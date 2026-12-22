@@ -15,19 +15,16 @@ function by function, with the original chunk in the script pack NDMW.AFS:
 The recompiled chunk is read with the host's own sizes from its header (a 64-bit luac writes
 8-byte size_t and Instruction); the retail one has 4-byte fields.
 
-    python3 scripts/lua_roundtrip.py                 # counts; non-zero when exact < baseline
+    python3 scripts/lua_roundtrip.py                 # counts; fails unless every chunk is exact
     python3 scripts/lua_roundtrip.py --diff 179 25   # first differing function of one chunk
-    python3 scripts/lua_roundtrip.py --update-baseline
 
-The gate is the exact count against config/lua-roundtrip-baseline.json: a decompiler change
-may not lower it. Record a raised count deliberately with --update-baseline. The pack defaults
-to ../local/extracted/NDMW.AFS (override with DW4_NDMW or --afs), luac to the download path
+A chunk that is not exact says something else than the game does. The pack defaults to
+../local/extracted/NDMW.AFS (override with DW4_NDMW or --afs), luac to the download path
 (DW4_LUAC or --luac).
 """
 import argparse
 import collections
 import difflib
-import json
 import os
 import struct
 import subprocess
@@ -36,11 +33,10 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lua_tree  # noqa: E402
-from lua_decompile import parse_chunk  # noqa: E402
+from lua_decompile import luac_text, parse_chunk  # noqa: E402
 from lua_dump import disasm  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BASELINE = os.path.join(ROOT, "config", "lua-roundtrip-baseline.json")
 LEVELS = ["exact", "same opcodes", "same count", "differs", "failed"]
 
 
@@ -119,7 +115,9 @@ def retail_chunks(afs):
 
 def recompile(luac, path, out):
     """The recompiled function, or the luac error text."""
-    res = subprocess.run([luac, "-s", "-o", out, path], capture_output=True, text=True)
+    with open(path, encoding="utf-8") as fh:
+        source = luac_text(fh.read())
+    res = subprocess.run([luac, "-s", "-o", out, "-"], input=source, capture_output=True, text=True)
     if res.returncode:
         return None, (res.stderr.strip().splitlines() or ["luac failed"])[0]
     with open(out, "rb") as fh:
@@ -164,39 +162,32 @@ def main(argv=None):
     ap.add_argument("--afs", default=os.environ.get("DW4_NDMW", os.path.join(ROOT, "..", "local", "extracted", "NDMW.AFS")))
     ap.add_argument("--luac", default=os.environ.get("DW4_LUAC", os.path.join(ROOT, "local", "lua-4.0.1", "bin", "luac")))
     ap.add_argument("--diff", nargs=2, type=int, metavar=("ENTRY", "CHUNK"))
-    ap.add_argument("--update-baseline", action="store_true")
     args = ap.parse_args(argv)
     for what, path in (("script pack", args.afs), ("luac", args.luac)):
         if not os.path.exists(path):
             sys.exit(f"{what} not found: {path} (tools/download_tools.py builds luac)")
-    out = os.path.join(tempfile.mkdtemp(), "chunk.luac")
+    folder = tempfile.TemporaryDirectory()
+    out = os.path.join(folder.name, "chunk.luac")
     if args.diff:
         return show_diff(args, out)
 
     counts = collections.Counter()
+    wrong = []
     for entry, chunk, orig in retail_chunks(args.afs):
-        new, error = recompile(args.luac, lua_tree.chunk_path(entry, chunk), out)
-        counts[4 if error else compare(orig, new)] += 1
-    total = sum(counts.values())
+        path = lua_tree.chunk_path(entry, chunk)
+        new, error = recompile(args.luac, path, out)
+        level = 4 if error else compare(orig, new)
+        counts[level] += 1
+        if level:
+            wrong.append(f"{LEVELS[level]}: {os.path.relpath(path, ROOT)}" + (f" ({error})" if error else ""))
     for i, name in enumerate(LEVELS):
         print(f"{name}: {counts[i]}")
-    print(f"chunks: {total}")
-    exact = counts[0]
-    if args.update_baseline:
-        with open(BASELINE, "w", encoding="utf-8") as fh:
-            json.dump({"exact": exact, "chunks": total,
-                       "note": "Exact recompiles of lua/ (scripts/lua_roundtrip.py). Record deliberately "
-                               "with --update-baseline."}, fh, indent=1, sort_keys=True)
-            fh.write("\n")
-        print(f"baseline recorded: {exact}")
-        return 0
-    baseline = json.load(open(BASELINE, encoding="utf-8"))["exact"]
-    if exact < baseline:
-        print(f"FAIL: {exact} exact, below the baseline {baseline}", file=sys.stderr)
+    print(f"chunks: {sum(counts.values())}")
+    if wrong:
+        print("\n".join(wrong[:20]), file=sys.stderr)
+        print(f"FAIL: {len(wrong)} chunks are not what the game has", file=sys.stderr)
         return 1
-    print(f"OK: {exact} exact (baseline {baseline})")
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

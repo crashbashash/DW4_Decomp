@@ -1,0 +1,2 @@
+# The units that differ in this version, and those only it has (tools/versiontables.py --keep).
+0x00467780	0x00467e70	sony_libscf	ee-gcc-2.9-as210	-O2 -G0 -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file

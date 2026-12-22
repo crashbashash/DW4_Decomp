@@ -19,7 +19,7 @@ igMetaObject *igPsx2VertexArray1_1::getClassTypeLazy()
 
 igMetaObject *igPsx2VertexArray1_1::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -27,7 +27,7 @@ igMetaObject *igPsx2VertexArray1_1::getClassTypeSafe()
 void *igPsx2VertexArray1_1::retrieveVTablePointer()
 {
     igPsx2VertexArray1_1 temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igPsx2VertexArray1_1::arkRegister()

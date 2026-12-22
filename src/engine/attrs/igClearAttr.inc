@@ -3,7 +3,6 @@ namespace Attrs {
 
 void igClearAttr::apply(igVisualContext *vc)
 {
-
     APPLY_TO_VC(vc, setClearDepth(getDepth()));
     APPLY_TO_VC(vc, setClearColor(_colorPacked));
     APPLY_TO_VC(vc, setClearStencil(getStencil()));

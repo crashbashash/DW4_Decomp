@@ -1,3 +1,4 @@
+/* error.c - reporting an error in the stream (libmpeg.a error.o). */
 #include "dw4/sony/libmpeg.h"
 #include "dw4/sony/libkernl.h"
 #include <stdio.h>

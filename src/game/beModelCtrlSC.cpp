@@ -1,4 +1,11 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/beModelCtrl.h"
+#include "dw4/game/beModelCtrlHITBOX.h"
+#include "dw4/game/beModelCtrlInfoRamData.h"
+#include "dw4/game/beModelCtrlSCEffect.h"
+#include "dw4/game/beModelCtrlSCHitBox.h"
+#include "dw4/game/beModelCtrlSCSound.h"
+#include "dw4/game/beSystem.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igInternalStringPool.h"
 #include "dw4/game/beBaseInfoDataList.h"
@@ -17,6 +24,9 @@
 namespace Gap {
 namespace Bec {
 
+/* What a hit box strikes, named after the message group it is sent to. */
+enum { HIT_PLAYER_BULLET, HIT_PLAYER_TALK, HIT_ENEMY_BULLET };
+
 Gap::Sg::IG_TRAVERSAL_RETURN beModelCtrlNode2TraversalFunction(igTraversal *trav, igObject *object)
 {
     return ((beModelCtrlNode2 *)object)->traverse((igCommonTraversal *)trav);
@@ -31,10 +41,6 @@ long long beModelCtrlNode2::localTime(long long now)
     long long time = __fixsfdi(scaled) << CLOCK_TICK_SHIFT;
     return time + _timeBias;
 }
-
-/* matching construct: the first look at the count goes through this accessor, or the list is read once for it and the
- * first attribute */
-static inline igAttrList *overrides(const beModelCtrlNode2 *node) { return node->_overrideAttrList; }
 
 /* Pushes the node's matrix (times the current model-view top) and its local time, then the
  * override attributes, traverses the children and pops everything in reverse. */
@@ -58,16 +64,12 @@ Gap::Sg::IG_TRAVERSAL_RETURN beModelCtrlNode2::traverse(igCommonTraversal *trav)
     trav->pushTime(time);
     manager->fastPushAttr(matrixAttr);
     manager->fastPushAttr(timeAttr);
-    int i = 0;
-    if (i < overrides(this)->getCount()) {
-        do {
-            manager->pushOverride(_overrideAttrList->get(i));
-            i++;
-        } while (i < _overrideAttrList->getCount());
+    for (int i = 0; i < getOverrideAttrList()->getCount(); i++) {
+        manager->pushOverride(getOverrideAttrList()->get(i));
     }
     const Gap::Sg::IG_TRAVERSAL_RETURN result = Gap::Sg::igTraverseGroup(trav, this);
-    for (int j = _overrideAttrList->getCount() - 1; j >= 0; j--) {
-        manager->popOverride(_overrideAttrList->get(j));
+    for (int i = getOverrideAttrList()->getCount() - 1; i >= 0; i--) {
+        manager->popOverride(getOverrideAttrList()->get(i));
     }
     manager->fastPopAttr(timeAttr);
     manager->fastPopAttr(matrixAttr);
@@ -89,27 +91,22 @@ void beModelCtrlNode2::userRegister()
  * reports a hit, the owner's BHit Lua function runs. */
 bool beModelCtrlSCHitBox::start(beBaseInfoRam *ram, int frames)
 {
-    igVec3f center;
-    igAABox *box;
-    float offsetY;
-    beModelCtrlInfoRamData *ramData;
-    beModelCtrlInfoWork *work;
-    beModelCtrl *ctrl;
-    beBaseInfo *info;
-    info = ram->_parentInfo;
-    ramData = (beModelCtrlInfoRamData *)ram->getData("ONE");
-    work = ramData->_work.p;
-    ctrl = (beModelCtrl *)ram->_parentManager;
+    beBaseInfo *info = ram->_parentInfo;
+    beModelCtrlInfoRamData *ramData = (beModelCtrlInfoRamData *)ram->getData("ONE");
+    beModelCtrlInfoWork *work = ramData->_work.p;
+    beModelCtrl *ctrl = (beModelCtrl *)ram->_parentManager;
     igSmartPointer<igAABox> hitBox = igAABox::_instantiateRefFromPool(userPool(this));
-    /* matching construct: two loops over the axes, whose unrolled bodies retail keeps behind the function's end; plain
-     * loops, one counter for both, inline functions and an invariant local inside the loop all leave them in line */
-    goto placeAtOffset;
-toNodeSpace:
+    for (int i = 0; i < 3; i++) {
+        hitBox->_min[i] = hitBox->_max[i] = getOffset()[i];
+    }
     igAABox::igAABoxTransform(hitBox, ramData->_node->_m);
-    box = hitBox;
-    center.combine(0.5f, box->_min, 0.5f, box->_max);
-    goto sizeAroundCenter;
-send:
+    igVec3f center;
+    hitBox->getCenter(center);
+    for (int i = 0; i < 3; i++) {
+        float size = getBoxSize()[i];
+        hitBox->_min[i] = center[i] - size / 2.0f;
+        hitBox->_max[i] = center[i] + size / 2.0f;
+    }
     if (ctrl->_isDebugHitBox && work != 0) {
         igNode *debugNode = work->_debugHitBoxNode;
         if (debugNode != 0) {
@@ -120,10 +117,10 @@ send:
         }
     }
     switch (_bulletMode) {
-    case 0:
+    case HIT_PLAYER_BULLET:
         ctrl->_messenger->selectGroup("HITPLAYERBULLET");
         break;
-    case 1:
+    case HIT_PLAYER_TALK:
         ctrl->_messenger->selectGroup("HITPLAYERTALK");
         break;
     default:
@@ -140,7 +137,7 @@ send:
         ctrl->_messenger->appendString(work->_hitParentName);
         ctrl->_messenger->appendInt(work->_hitParentRamNo);
     }
-    ctrl->_messenger->setRunCheck(1);
+    ctrl->_messenger->setRunCheck(true);
     ctrl->_messenger->dispatchSelected("CHKBULLET");
     if (ctrl->_messenger->getBoolCount() != 0) {
         const char *luaBHit = ramData->_work->_luaBHit;
@@ -149,21 +146,6 @@ send:
         }
     }
     return true;
-sizeAroundCenter:
-    for (int i = 0; i < 3; i++) {
-        float size = _boxSize[i];
-        hitBox->_min[i] = center[i] - size / 2.0f;
-        hitBox->_max[i] = size / 2.0f + center[i];
-    }
-    goto send;
-placeAtOffset:
-    hitBox->_min[0] = hitBox->_max[0] = _offset[0];
-    offsetY = _offset[1];
-    box = hitBox;
-    box->_max[1] = offsetY;
-    box->_min[1] = offsetY;
-    hitBox->_min[2] = hitBox->_max[2] = _offset[2];
-    goto toNodeSpace;
 }
 
 /* The hit box is sent again every frame until _endFrame. */
@@ -178,12 +160,12 @@ bool beModelCtrlSCHitBox::update(beBaseInfoRam *ram, int frames)
 
 /* Finds a free gene model (_geneRamNo) for _modelName and has it generate _seqName at the
  * owner, or at the hit parent named by the owner's work, with the offset, rotation and position
- * lock. A sequence that dies by itself ends the sub-command at once. */
+ * lock. With _isSeqDead the sub-command lives on, so that stop() erases the effect together with the owner's
+ * sequence; without it the effect is on its own from here. */
 bool beModelCtrlSCEffect::start(beBaseInfoRam *ram, int frames)
 {
-    beBaseInfo *info;
+    beBaseInfo *info = ram->_parentInfo;
     beBaseInfoManager *manager = ram->_parentManager;
-    info = ram->_parentInfo;
     manager->_messenger->sendNamed("MODELCTRL", _modelName, -1, "FIND_SPACE");
     if (manager->_messenger->getObjectCount() != 0) {
         _geneRamNo = ((beBaseInfoRam *)manager->_messenger->getObject(0))->_ramNo;
@@ -281,7 +263,7 @@ void beModelCtrlSubCom::update(beBaseInfoRam *ram)
     }
 }
 
-/* Stops every sub-command (an effect only when its sequence dies by itself) and empties the list. */
+/* Stops every sub-command (an effect only when it is to end with the sequence) and empties the list. */
 void beModelCtrlSubCom::stopAll(beBaseInfoRam *ram)
 {
     int i;
@@ -326,9 +308,8 @@ void beModelCtrlSubCom::addEffect(const char *modelName, const char *seqName, fl
     _comList->append(effect);
 }
 
-/* Appends a hit-box sub-command built from a HITBOX command; a length of -1 never ends. The bullet
- * mode (0 HITPLAYERBULLET, 1 HITPLAYERTALK, 2 HITENEMYBULLET) comes from the kind's ten-thousands
- * digit: 6 is mode 1, 7 and 8 are mode 2, and below 10000 a kind from 1000 on is mode 2. */
+/* Appends a hit-box sub-command built from a HITBOX command; a length of -1 never ends. What the box
+ * strikes follows from the kind's ten-thousands digit. */
 void beModelCtrlSubCom::addHitBox(beModelCtrlHITBOX *hitBox)
 {
     igSmartPointer<beModelCtrlSCHitBox> command = beModelCtrlSCHitBox::_instantiateRefFromPool(userPool(this));
@@ -339,17 +320,17 @@ void beModelCtrlSubCom::addHitBox(beModelCtrlHITBOX *hitBox)
     switch (hitBox->_kind / 10000) {
     case 0:
         if (hitBox->_kind < 1000) {
-            command->_bulletMode = 0;
+            command->_bulletMode = HIT_PLAYER_BULLET;
         } else {
-            command->_bulletMode = 2;
+            command->_bulletMode = HIT_ENEMY_BULLET;
         }
         break;
     case 6:
-        command->_bulletMode = 1;
+        command->_bulletMode = HIT_PLAYER_TALK;
         break;
     case 7:
     case 8:
-        command->_bulletMode = 2;
+        command->_bulletMode = HIT_ENEMY_BULLET;
         break;
     case 1:
     case 2:
@@ -358,7 +339,7 @@ void beModelCtrlSubCom::addHitBox(beModelCtrlHITBOX *hitBox)
     case 5:
     case 9:
     default:
-        command->_bulletMode = 0;
+        command->_bulletMode = HIT_PLAYER_BULLET;
         break;
     }
     command->_kind = hitBox->_kind;

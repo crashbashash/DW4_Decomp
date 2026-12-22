@@ -8,56 +8,86 @@
 extern "C" {
 #endif
 
-typedef struct SfdSj SfdSj;
+typedef struct SjObj SjObj;
 
-typedef struct SfdSjChunk {
+typedef struct SjChunk {
     char *data;
     int len;
-} SfdSjChunk;
+} SjChunk;
 
-typedef struct SfdSjVtbl {
-    void *queryInterface;                                          /* 0 */
-    void *addRef;                                                  /* 4 */
-    void *release;                                                 /* 8 */
-    void (*destroy)(SfdSj *sj);                                    /* 12 */
-    int (*getUuid)(SfdSj *sj);                                     /* 16 */
-    void (*reset)(SfdSj *sj);                                      /* 20 */
-    void (*getChunk)(SfdSj *sj, int id, int n, SfdSjChunk *ck);    /* 24 */
-    void (*ungetChunk)(SfdSj *sj, int id, SfdSjChunk *ck);         /* 28 */
-    void (*putChunk)(SfdSj *sj, int id, SfdSjChunk *ck);           /* 32 */
-    int (*getNumData)(SfdSj *sj, int id);                          /* 36 */
-} SfdSjVtbl;
+/* The id of a kind of joint, in the layout of a Windows GUID. */
+typedef struct SjUuid {
+    unsigned int data1;
+    unsigned short data2;
+    unsigned short data3;
+    unsigned char data4[8];
+} SjUuid;
+
+typedef void (*SjErrFunc)(void *obj, int code);
+
+/* What every joint can do. The first three slots, COM's, are empty in all of them. */
+typedef struct SjVtbl {
+    void *QueryInterface;
+    void *AddRef;
+    void *Release;
+    void (*Destroy)(SjObj *sj);
+    const SjUuid *(*GetUuid)(SjObj *sj);
+    void (*Reset)(SjObj *sj);
+    void (*GetChunk)(SjObj *sj, int line, int nbyte, SjChunk *ck);  /* gets nbyte or less, len 0 when there is none */
+    void (*UngetChunk)(SjObj *sj, int line, SjChunk *ck);           /* back to the line it was got from */
+    void (*PutChunk)(SjObj *sj, int line, SjChunk *ck);
+    int (*GetNumData)(SjObj *sj, int line);                         /* bytes waiting on the line */
+    int (*IsGetChunk)(SjObj *sj, int line, int nbyte, int *rbyte);  /* would GetChunk give all of nbyte? */
+    void (*EntryErrFunc)(SjObj *sj, SjErrFunc func, void *obj);
+} SjVtbl;
 
 /* An SJ handle: every joint's object starts with its function table. */
-struct SfdSj {
-    SfdSjVtbl *vtbl;
+struct SjObj {
+    const SjVtbl *vtbl;
 };
 
-typedef struct SfdBufStat {
-    SfdSjChunk ck0;  /* 0 */
-    SfdSjChunk ck1;  /* 8 */
-    char *tailData;
-    int tailLen;
-    int tailFlag;
-    int pad28;
-} SfdBufStat;
+#define SJ_Destroy(sj) (sj)->vtbl->Destroy(sj)
+#define SJ_GetUuid(sj) (sj)->vtbl->GetUuid(sj)
+#define SJ_Reset(sj) (sj)->vtbl->Reset(sj)
+#define SJ_GetChunk(sj, line, nbyte, ck) (sj)->vtbl->GetChunk(sj, line, nbyte, ck)
+#define SJ_UngetChunk(sj, line, ck) (sj)->vtbl->UngetChunk(sj, line, ck)
+#define SJ_PutChunk(sj, line, ck) (sj)->vtbl->PutChunk(sj, line, ck)
+#define SJ_GetNumData(sj, line) (sj)->vtbl->GetNumData(sj, line)
+#define SJ_IsGetChunk(sj, line, nbyte, rbyte) (sj)->vtbl->IsGetChunk(sj, line, nbyte, rbyte)
+#define SJ_EntryErrFunc(sj, func, obj) (sj)->vtbl->EntryErrFunc(sj, func, obj)
 
-/* The lines of a joint: chunks are got from one and put to the other. */
+/* The size to ask getChunk for when any will do. */
+#define SJCK_LEN_MAX 0x7fffffff
+
+/* The lines of a joint. A writer gets chunks from the free line and puts them, filled, to the data line; a reader
+ * gets them from the data line and gives them back to the free line. */
 enum SjLine {
     SJ_LIN_FREE = 0,
     SJ_LIN_DATA = 1
 };
 
-typedef void (*SjErrFunc)(void *obj, int code);
+/* The code a joint hands its error function: a line it does not have, or a chunk that does not belong there. */
+#define SJ_ERR_PRM (-3)
+
+/* The two byte counts an SJRBF keeps of each line. */
+enum SjFlow {
+    SJ_FLOW_GET = 0,
+    SJ_FLOW_PUT = 1
+};
+
+enum SjUniMode {
+    SJUNI_MODE_SEPA = 0,
+    SJUNI_MODE_JOIN = 1   /* a chunk that continues a line's end chunk is merged into it */
+};
 
 /* An SJX join; src/cri/sjx.c. */
 typedef struct SjxObj SjxObj;
 
 /* sjutl.c */
-void SJ_SplitChunk(SfdSjChunk *ck, int nbyte, SfdSjChunk *head, SfdSjChunk *rest);
-void SJ_MakeTag(SfdSjChunk *tag, const char *id);
-void SJ_GetTagContent(char *tag, SfdSjChunk *content);
-char *SJ_SearchTag(SfdSjChunk *ck, const char *id, const char *endid, SfdSjChunk *content);
+void SJ_SplitChunk(SjChunk *ck, int nbyte, SjChunk *head, SjChunk *rest);
+void SJ_MakeTag(SjChunk *tag, const char *id);
+void SJ_GetTagContent(char *tag, SjChunk *content);
+char *SJ_SearchTag(SjChunk *ck, const char *id, const char *endid, SjChunk *content);
 
 /* sjcrs.c */
 void SJCRS_Init(void);
@@ -73,35 +103,64 @@ void SJERR_CallErr(const char *message);
 /* sjmem.c */
 void SJMEM_Init(void);
 void SJMEM_Finish(void);
-SfdSj *SJMEM_Create(char *buf, int bsize);
-char *SJMEM_GetBufPtr(SfdSj *sj);
-int SJMEM_GetBufSize(SfdSj *sj);
+SjObj *SJMEM_Create(char *buf, int bsize);
+void SJMEM_Destroy(SjObj *sj);
+const SjUuid *SJMEM_GetUuid(SjObj *sj);
+void SJMEM_EntryErrFunc(SjObj *sj, SjErrFunc func, void *obj);
+void SJMEM_Reset(SjObj *sj);
+int SJMEM_GetNumData(SjObj *sj, int line);
+void SJMEM_GetChunk(SjObj *sj, int line, int nbyte, SjChunk *ck);
+void SJMEM_PutChunk(SjObj *sj, int line, SjChunk *ck);
+void SJMEM_UngetChunk(SjObj *sj, int line, SjChunk *ck);
+int SJMEM_IsGetChunk(SjObj *sj, int line, int nbyte, int *rbyte);
+char *SJMEM_GetBufPtr(SjObj *sj);
+int SJMEM_GetBufSize(SjObj *sj);
 
 /* sjrbf.c */
 void SJRBF_Init(void);
 void SJRBF_Finish(void);
-SfdSj *SJRBF_Create(char *buf, int bsize, int xsize);
-char *SJRBF_GetBufPtr(SfdSj *sj);
-int SJRBF_GetBufSize(SfdSj *sj);
-int SJRBF_GetXtrSize(SfdSj *sj);
-void SJRBF_SetFlowCnt(SfdSj *sj, int line, int flow, int cnt);
-int SJRBF_GetFlowCnt(SfdSj *sj, int line, int flow);
+SjObj *SJRBF_Create(char *buf, int bsize, int xsize);
+void SJRBF_Destroy(SjObj *sj);
+const SjUuid *SJRBF_GetUuid(SjObj *sj);
+void SJRBF_EntryErrFunc(SjObj *sj, SjErrFunc func, void *obj);
+void SJRBF_Reset(SjObj *sj);
+int SJRBF_GetNumData(SjObj *sj, int line);
+void SJRBF_GetChunk(SjObj *sj, int line, int nbyte, SjChunk *ck);
+void SJRBF_PutChunk(SjObj *sj, int line, SjChunk *ck);
+void SJRBF_UngetChunk(SjObj *sj, int line, SjChunk *ck);
+int SJRBF_IsGetChunk(SjObj *sj, int line, int nbyte, int *rbyte);
+char *SJRBF_GetBufPtr(SjObj *sj);
+int SJRBF_GetBufSize(SjObj *sj);
+int SJRBF_GetXtrSize(SjObj *sj);
+void SJRBF_SetFlowCnt(SjObj *sj, int line, int flow, int cnt);
+int SJRBF_GetFlowCnt(SjObj *sj, int line, int flow);
 
 /* sjuni.c */
 void SJUNI_Init(void);
 void SJUNI_Finish(void);
-SfdSj *SJUNI_Create(int mode, char *work, int wksize);
+SjObj *SJUNI_Create(int mode, char *work, int wksize);
+void SJUNI_Destroy(SjObj *sj);
+const SjUuid *SJUNI_GetUuid(SjObj *sj);
+void SJUNI_EntryErrFunc(SjObj *sj, SjErrFunc func, void *obj);
+void SJUNI_Reset(SjObj *sj);
+int SJUNI_GetNumData(SjObj *sj, int line);
+void SJUNI_GetChunk(SjObj *sj, int line, int nbyte, SjChunk *ck);
+void SJUNI_PutChunk(SjObj *sj, int line, SjChunk *ck);
+void SJUNI_UngetChunk(SjObj *sj, int line, SjChunk *ck);
+int SJUNI_IsGetChunk(SjObj *sj, int line, int nbyte, int *rbyte);
+int SJUNI_GetNumChunk(SjObj *sj, int line);
+int SJUNI_GetNumFreeNode(SjObj *sj);
 
-/* sjrmt.c: a remote handle is the IOP-side joint's address. */
-void *SJRBF_CreateRmt(int buf, int bsize, int xsize);
-void *SJMEM_CreateRmt(int buf, int bsize);
-void *SJUNI_CreateRmt(int mode, int work, int wksize);
+/* sjrmt.c: a remote handle is the IOP-side joint's address, and buffers and chunks are IOP memory too. */
+void *SJRBF_CreateRmt(void *buf, int bsize, int xsize);
+void *SJMEM_CreateRmt(void *buf, int bsize);
+void *SJUNI_CreateRmt(int mode, void *work, int wksize);
 void SJRMT_Destroy(void *sjrmt);
 int *SJRMT_GetUuid(void *sjrmt);
 void SJRMT_Reset(void *sjrmt);
-void SJRMT_GetChunk(void *sjrmt, int line, int nbyte, SfdSjChunk *ck);
-void SJRMT_UngetChunk(void *sjrmt, int line, SfdSjChunk *ck);
-int SJRMT_PutChunk(void *sjrmt, int line, SfdSjChunk *ck);
+void SJRMT_GetChunk(void *sjrmt, int line, int nbyte, SjChunk *ck);
+void SJRMT_UngetChunk(void *sjrmt, int line, SjChunk *ck);
+int SJRMT_PutChunk(void *sjrmt, int line, SjChunk *ck);
 int SJRMT_GetNumData(void *sjrmt, int line);
 int SJRMT_IsGetChunk(void *sjrmt, int line, int nbyte, int *rbyte);
 void SJRMT_Init(void);
@@ -111,7 +170,7 @@ void SJRMT_Finish(void);
 void SJX_ExecServer(void);
 void SJX_Init(void);
 void SJX_Finish(void);
-SjxObj *SJX_Create(SfdSj *sj, void *sjrmt, int line);
+SjxObj *SJX_Create(SjObj *sj, void *sjrmt, int line);
 void SJX_Destroy(SjxObj *sjx);
 void SJX_Reset(SjxObj *sjx);
 

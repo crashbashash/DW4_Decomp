@@ -140,7 +140,7 @@ class FreeMethods(unittest.TestCase):
         self.assertEqual(progress.method_shaped(syms, paths, {"igTransformSource"}), (2, 24, 1))
 
     def test_source_accuracy_counts_the_stand_ins(self):
-        root = tempfile.mkdtemp()
+        root = self.enterContext(tempfile.TemporaryDirectory())
         os.makedirs(os.path.join(root, "src", "engine"))
         os.makedirs(os.path.join(root, "src", "third_party"))
         os.makedirs(os.path.join(root, "include", "dw4", "support"))
@@ -152,11 +152,14 @@ class FreeMethods(unittest.TestCase):
             "int igNode_GetMetaObject(void) { return 0; }\n"
             "int igNode_Update(void) { return 0; }\n")
         open(os.path.join(root, "src", "third_party", "x.c"), "w").write("struct AView { int f4; };\n")
-        open(os.path.join(root, "include", "dw4", "support", "reflected.h"), "w").write(
-            "/* handle 0x1, 2 field(s), sizeof 16 (registered instance size) */\n"
-            "class igNode : public Gap::Core::igObject {\npublic:\n"
-            "    int _parent;                                   /* +8    igObjectRefMetaField */\n"
-            "    int _count;                                    /* +12   igIntMetaField */\n};\n")
+        open(os.path.join(root, "include", "dw4", "support", "igNode.h"), "w").write(
+            "/* 16 bytes */\n"
+            "class igNode : public igObject {\npublic:\n"
+            "    int _parent;                                   /* +8 */\n"
+            "    int _count;                                    /* +12 */\n};\n")
+        os.makedirs(os.path.join(root, "data"))
+        open(os.path.join(root, "data", "class-fields.tsv"), "w").write(
+            "igNode\t_parent\t8\tigObjectRefMetaField\tint\nigNode\t_count\t12\tigIntMetaField\tint\n")
         with mock.patch.object(progress, "ROOT", root), mock.patch.object(progress, "SRC", os.path.join(root, "src")):
             c = progress.source_accuracy()
         self.assertEqual(c, {"virtual_views.types": 1, "virtual_views.slots": 3, "boilerplate.functions": 1,
@@ -164,15 +167,19 @@ class FreeMethods(unittest.TestCase):
                              "members.offset_named": 1, "strings.externs": 1, "reflected.untyped_refs": 1})
 
     def test_a_typed_field_is_not_an_untyped_reference(self):
-        path = os.path.join(tempfile.mkdtemp(), "reflected.h")
+        root = self.enterContext(tempfile.TemporaryDirectory())
+        os.makedirs(os.path.join(root, "data"))
+        open(os.path.join(root, "data", "class-fields.tsv"), "w").write(
+            "igRenderer\t_visualContext\t8\tigObjectRefMetaField\nigOther\t_visualContext\t8\tigObjectRefMetaField\n")
+        path = os.path.join(root, "igRenderer.h")
         open(path, "w").write(
-            "/* handle 0x1, 1 field(s), sizeof 12 (registered instance size) */\n"
-            "class igRenderer : public Gap::Core::igObject {\npublic:\n"
-            "    igSmartPointer<igVisualContext> _visualContext; /* +8    igObjectRefMetaField */\n};\n"
-            "/* handle 0x2, 1 field(s), sizeof 12 (registered instance size) */\n"
-            "class igOther : public Gap::Core::igObject {\npublic:\n"
-            "    int _visualContext;                            /* +8    igObjectRefMetaField */\n};\n")
-        self.assertEqual(progress.untyped_refs(reflectedclasses.load(path)), 1)
+            "/* 12 bytes */\n"
+            "class igRenderer : public igObject {\npublic:\n"
+            "    igSmartPointer<igVisualContext> _visualContext; /* +8 */\n};\n"
+            "/* 12 bytes */\n"
+            "class igOther : public igObject {\npublic:\n"
+            "    int _visualContext;                            /* +8 */\n};\n")
+        self.assertEqual(progress.untyped_refs(reflectedclasses.load(path, root)), 1)
 
 
 class Covered(unittest.TestCase):

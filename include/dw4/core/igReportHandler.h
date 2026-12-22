@@ -1,5 +1,5 @@
-#ifndef DW4_IGREPORTHANDLER_H
-#define DW4_IGREPORTHANDLER_H
+#ifndef DW4_CORE_IGREPORTHANDLER_H
+#define DW4_CORE_IGREPORTHANDLER_H
 
 #include <stdarg.h>
 
@@ -34,6 +34,7 @@ int igReportDetail(const char *format, ...);
 #define IG_PRIVATE_REPORT_WARNING(X) IG_PRIVATE_REPORT_MACRO(Warning, X)
 #define IG_PRIVATE_REPORT_NOTICE(X) IG_PRIVATE_REPORT_MACRO(Notice, X)
 #define IG_PRIVATE_REPORT_INFO(X) IG_PRIVATE_REPORT_MACRO(Info, X)
+#define IG_PRIVATE_REPORT_DETAIL(X) IG_PRIVATE_REPORT_MACRO(Detail, X)
 #define IG_REPORT_ALWAYS(reportType, string) IG_PRIVATE_REPORT_##reportType(string)
 
 namespace Gap {

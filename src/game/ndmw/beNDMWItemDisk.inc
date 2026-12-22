@@ -19,7 +19,7 @@ igMetaObject *beNDMWItemDisk::getClassTypeLazy()
 
 igMetaObject *beNDMWItemDisk::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -27,7 +27,7 @@ igMetaObject *beNDMWItemDisk::getClassTypeSafe()
 void *beNDMWItemDisk::retrieveVTablePointer()
 {
     beNDMWItemDisk temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWItemDisk::arkRegister()

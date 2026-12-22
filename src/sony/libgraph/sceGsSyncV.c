@@ -1,3 +1,4 @@
+/* sceGsSyncV.c - sceGsSyncV: waits for the vertical blank and tells which field is shown (libgraph.a). */
 #include "dw4/sony/libgraph.h"
 #include "dw4/sony/libkernl.h"
 
@@ -11,10 +12,11 @@ int sceGsSyncV(int mode)
 
     if (g->vsync_set == 0) {
         VSync();
-        if (g->inter != 1) return 1;
+        if (g->inter != SCE_GS_INTERLACE) return 1;
         return (GS_CSR >> GS_CSR_FIELD) & 1;
     }
+    /* VSync2 returns GS_CSR as the vertical blank left it */
     field = (VSync2() >> GS_CSR_FIELD) & 1;
-    if (g->inter != 1) return 1;
+    if (g->inter != SCE_GS_INTERLACE) return 1;
     return field;
 }

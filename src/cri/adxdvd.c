@@ -1,4 +1,5 @@
-/* CRI ADX on PS2, disc side: the disc and memory devices, the disc read mode and file cache, and memory files named by address. */
+/* CRI ADX on PS2, disc side: sets up the disc and memory devices, the disc read mode and the file cache, and plays
+ * files that lie in memory. */
 #include "dw4/cri/adx_ps2.h"
 #include <stdio.h>
 #include "dw4/cri/cri_adxt.h"
@@ -8,12 +9,17 @@
 #include "dw4/cri/dvci.h"
 #include "dw4/cri/mfci.h"
 
+/* The name of a memory file: its address and its size. A bug of the original: MFCI takes the size in bytes, and these
+ * calls write it in sectors. */
+#define MFS_FNAME_FORMAT "%08x.%08x"
+#define MFS_FNAME_SIZE 32
+
 /* the build string in two parts, the first without a terminator; read so that they are linked */
 static volatile char adxrt_build[16] = "\nADXRT  Ver.2810";
 static volatile char adxrt_build_ver[] = " Build:Oct  6 2004 11:47:31\n";
 int adxt_srd_rmode_sw = 0;
 
-void adxps2_err_dvd(void *obj, const char *msg, int code)
+void adxps2_err_dvd(void *obj, const char *msg, void *hn)
 {
     ADXERR_CallErrFunc1(msg);
 }
@@ -91,28 +97,27 @@ int ADXPS2_SeekDvd(int lsn)
     return dvCiSetSeekPos(lsn);
 }
 
-/* A memory file is named by its address and its size in sectors. */
-void ADXT_StartMfs(void *adxt, void *addr, unsigned int size)
+void ADXT_StartMfs(AdxtObj *adxt, void *addr, unsigned int size)
 {
-    char fname[32];
+    char fname[MFS_FNAME_SIZE];
 
-    sprintf(fname, "%08x.%08x", addr, (size + 2047) / 2048);
+    sprintf(fname, MFS_FNAME_FORMAT, addr, (size + ADXT_SCT_LEN - 1) / ADXT_SCT_LEN);
     ADXT_StartFname(adxt, fname);
 }
 
-void ADXT_EntryMfs(void *adxt, void *addr, unsigned int size)
+void ADXT_EntryMfs(AdxtObj *adxt, void *addr, unsigned int size)
 {
-    char fname[32];
+    char fname[MFS_FNAME_SIZE];
 
-    sprintf(fname, "%08x.%08x", addr, (size + 2047) / 2048);
+    sprintf(fname, MFS_FNAME_FORMAT, addr, (size + ADXT_SCT_LEN - 1) / ADXT_SCT_LEN);
     ADXT_StartFnameLp(adxt, fname);
 }
 
-void *ADXF_OpenMfs(void *addr, unsigned int size, void *dir)
+AdxfHandle *ADXF_OpenMfs(void *addr, unsigned int size, void *dir)
 {
-    char fname[32];
+    char fname[MFS_FNAME_SIZE];
 
-    sprintf(fname, "%08x.%08x", addr, (size + 2047) / 2048);
+    sprintf(fname, MFS_FNAME_FORMAT, addr, (size + ADXT_SCT_LEN - 1) / ADXT_SCT_LEN);
     return ADXF_Open(fname, dir);
 }
 

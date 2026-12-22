@@ -97,7 +97,7 @@ size**, which the generated linker script enforces a unit at a time.
 - A later step splices the linked section back into a copy of the retail ELF.
   That is not needed to boot; it is what makes a mod *small*: the linked file is 7.3 MB because ld
   pads its segment and adds a separately named `.exceptix` section. Retail retains exception-index
-  data within its flat image ([combat example](../systems/combat-dispatcher.md)). A retail-shaped file
+  data within its flat image. A retail-shaped file
   of 4,541,744 bytes lets the disc be patched **in place**, so the ISO keeps its exact size and a mod
   is the bytes it actually changes.
 - The file is then written into the disc image (see below).
@@ -175,7 +175,7 @@ different addresses (`0x001137b8`, `0x001141b8`, `0x00114220`, …): the game li
 stub in more than once, which is also why `tools/split.py` suffixes duplicate names with
 `__<va>`.
 
-`config/SLUS-20836/syscalls.txt` is the generated table (`tools/syscalls.py`). The stubs are assembly in
+`config/SLUS-20836/syscalls.txt` is the table. The stubs are assembly in
 the original, and here `src/sony/libkernl/klib.S`, an owner-approved assembly source
 ([assembly sources](assembly-sources.md)). MWCC's own assembler rejects the `syscall` mnemonic without an operand
 (`unexpected end of line`).

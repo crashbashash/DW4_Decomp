@@ -1,5 +1,5 @@
-#ifndef DW4_IGOBJECT_RELEASE_H
-#define DW4_IGOBJECT_RELEASE_H
+#ifndef DW4_CORE_IGOBJECT_RELEASE_H
+#define DW4_CORE_IGOBJECT_RELEASE_H
 #include "dw4/core/igObject.h"
 /* The one spelling of the Alchemy reference release that retail expands at every use site (the
  * compiler does not inline functions here, so each release is open-coded in the caller): decrement
@@ -18,4 +18,4 @@
             (obj)->release();                                                                                     \
         }                                                                                         \
     } while (0)
-#endif /* DW4_IGOBJECT_RELEASE_H */
+#endif /* DW4_CORE_IGOBJECT_RELEASE_H */

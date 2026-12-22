@@ -1,48 +1,48 @@
-# dump_reflection.py — recover the engine's per-class reflection records
-# (MetaObject field tables) from the current Ghidra program.
-#
-# Digimon World 4 is built on the Alchemy/Gamebryo-derived `ig` framework.
-# Every class registers a `MetaObject` at static-init time through
-# `FUN_002fe9c0(base_idx, &handle, alloc, copy, ?, class_name, ?, init, ?, ?,
-#               method_table)`, and the matching post-create init fills the
-# class's field list from four parallel rodata arrays:
-#
-#   [field-ctor fn ptrs][0]   one per field; the fn allocates that field's value
-#   [field name ptrs   ][0]   "_" prefixed strings
-#   [field desc ptrs   ][0]   BSS MetaField* slots
-#   [field offsets     ][0]   byte offset inside the object
-#
-# all four 0-terminated and 8-byte aligned, with equal counts. The same
-# static-init code calls:
-#
-#   FUN_002fdf40(metaobj, ctor_table, count)          -- create the fields
-#   FUN_002fe000(metaobj, names, descs, offsets, start) -- name/offset them
-#
-# so the class name is recoverable by matching the MetaObject handle loaded at
-# each call site against the `&handle` argument of the registrar call.
-#
-# Output JSON is consumed by apply_reflection_names.py.
-#
-#   pyghidra-run <binary> --project-path ghidra-projects/dw4 \
-#       --project-name dw4 -postScript dump_reflection.py \
-#       --out ghidra-projects/dw4/reflection.json
-#
-# Args:
-#   --out PATH        default stdout
-#   --codemax 0xADDR  override the code/rodata boundary (default: auto-detect)
-#
-# @category PS2
-# @runtime PyGhidra
+#!/usr/bin/env python3
+"""dump_reflection.py — recover the engine's per-class reflection records
+(MetaObject field tables) from the executable.
 
+Digimon World 4 is built on the Alchemy/Gamebryo-derived `ig` framework.
+Every class registers a `MetaObject` at static-init time through
+`FUN_002fe9c0(base_idx, &handle, alloc, copy, ?, class_name, ?, init, ?, ?,
+              method_table)`, and the matching post-create init fills the
+class's field list from four parallel rodata arrays:
+
+  [field-ctor fn ptrs][0]   one per field; the fn allocates that field's value
+  [field name ptrs   ][0]   "_" prefixed strings
+  [field desc ptrs   ][0]   BSS MetaField* slots
+  [field offsets     ][0]   byte offset inside the object
+
+all four 0-terminated and 8-byte aligned, with equal counts. The same
+static-init code calls:
+
+  FUN_002fdf40(metaobj, ctor_table, count)          -- create the fields
+  FUN_002fe000(metaobj, names, descs, offsets, start) -- name/offset them
+
+so the class name is recoverable by matching the MetaObject handle loaded at
+each call site against the `&handle` argument of the registrar call.
+
+Each class's base comes from the same registrar. Its third code argument (`a3`) is a small getter that returns the
+base class's MetaObject (`lui at,hi; lw v0,lo(at); jr ra`, reached through a `j` thunk), so the handle is read out
+of the getter's body. Only igObject has no base. The type records cannot say this: all but one of them name igObject.
+
+    scripts/dump_reflection.py --out data/reflection.json
+    scripts/dump_reflection.py --hierarchy data/class-hierarchy.tsv
+
+The addresses of the three registration functions below are those of the USA version.
+"""
+import argparse
 import json
+import os
 import struct
-import typing
+import sys
 
-if typing.TYPE_CHECKING:
-    from typing import Any
-
-    currentProgram: Any = None
-    getScriptArgs: Any = None
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import project  # noqa: E402
+ELF = os.environ.get("DW4_ELF", os.path.join(ROOT, project.ELF))
+VADDR_BASE, FILE_BASE = project.IMAGE["start"], project.IMAGE["file_offset"]
+IMAGE_END, MEMORY_END = VADDR_BASE + project.IMAGE["size"], project.SECTIONS["end"]
 
 # Registrar / field-table consumers (addresses are stable for this build).
 REGISTER = 0x002FE9C0   # igMetaObject registration (class name in t1)
@@ -57,51 +57,11 @@ _NAME_WS = __import__("re").compile(r"\s+")
 A0, A1, A2, A3, T0, T1, T2, T3, SP = 4, 5, 6, 7, 8, 9, 10, 11, 29
 
 
-def _args(argv):
-    out_path, codemax = None, None
-    i = 0
-    while i < len(argv):
-        a = argv[i]
-        if a in ("--out", "-o") and i + 1 < len(argv):
-            out_path = argv[i + 1]
-            i += 2
-        elif a == "--codemax" and i + 1 < len(argv):
-            codemax = int(argv[i + 1], 0)
-            i += 2
-        else:
-            i += 1
-    return out_path, codemax
-
-
-def _read_image():
-    """Bulk-read the program's initialized memory (see dump_vtables.py)."""
-    from jpype import JArray, JByte
-
-    memory = currentProgram.getMemory()
-    default_space = currentProgram.getAddressFactory().getDefaultAddressSpace()
-    raw_blocks = memory.getBlocks()
-    all_blocks = [raw_blocks[i] for i in range(len(raw_blocks))]
-    blocks = [
-        b
-        for b in all_blocks
-        if b.isInitialized() and b.getStart().getAddressSpace() == default_space
-    ]
-    if not blocks:
-        raise SystemExit("dump_reflection: no initialized addressable memory blocks")
-    lo = min(b.getStart().getOffset() for b in blocks)
-    hi = max(b.getEnd().getOffset() + 1 for b in blocks)
-    buf = bytearray(hi - lo)
-    for b in blocks:
-        start = b.getStart().getOffset()
-        size = b.getEnd().getOffset() + 1 - start
-        jbuf = JArray(JByte)(size)
-        got = memory.getBytes(b.getStart(), jbuf)
-        if got != size:
-            raise SystemExit(
-                f"dump_reflection: short read at {hex(start)} ({got} of {size} bytes)"
-            )
-        buf[start - lo:start - lo + size] = bytearray((int(x) & 0xFF) for x in jbuf)
-    return lo, buf, hi
+def _read_image(path):
+    """-> (first address, bytes, end) of the executable's image."""
+    with open(path, "rb") as fh:
+        fh.seek(FILE_BASE)
+        return VADDR_BASE, fh.read(IMAGE_END - VADDR_BASE), IMAGE_END
 
 
 def _detect_codemax(lo, buf, hi):
@@ -286,7 +246,7 @@ def _read_descs(img, va, count):
     out = []
     for _ in range(count):
         w = img.u32(va)
-        if w is None or not (img.codemax <= w < 0x0058D280):
+        if w is None or not (img.codemax <= w < MEMORY_END):
             break
         out.append(w)
         va += 4
@@ -334,11 +294,8 @@ def _handle_of(img, regs, reg):
     return None
 
 
-def _main():
-    out_path, codemax_arg = _args(list(getScriptArgs()))
-    lo, buf, hi = _read_image()
-    codemax = codemax_arg if codemax_arg is not None else _detect_codemax(lo, buf, hi)
-    img = Image(lo, buf, hi, codemax)
+def fields_of_classes(img):
+    lo, hi, codemax = img.lo, img.hi, img.codemax
 
     # --- 1. class registrations: handle address -> class name ------------
     meta = {}
@@ -467,9 +424,9 @@ def _main():
             "fields": fields,
         }
 
-    out = {
-        "program": currentProgram.getName(),
-        "language": str(currentProgram.getLanguageID()),
+    return {
+        "program": "game.elf",
+        "language": "r5900:LE:32:default",
         "image_lo": hex(lo),
         "image_hi": hex(hi),
         "codemax": hex(codemax),
@@ -484,29 +441,69 @@ def _main():
         "field_types": field_types,
         "classes": classes,
     }
-    text = json.dumps(out, indent=1)
-    if out_path:
-        with open(out_path, "w", encoding="utf-8") as fh:
-            fh.write(text)
-        c = out["counts"]
-        print(
-            f"dump_reflection: {c['metaobjects']} MetaObjects, "
-            f"{c['with_fields']} with fields, {c['fields']} fields "
-            f"({c['ctor_chunks']} ctor chunks, "
-            f"{c['unresolved_name_calls']} unresolved name calls) -> {out_path}"
-        )
-    else:
-        print(text)
+
+
+def returned_handle(img, fn):
+    """The `*(handle)` address a small getter returns, or None."""
+    for _ in range(4):                                  # follow `j` thunks
+        w = img.u32(fn)
+        if (w >> 26) == 0x02:
+            fn = ((w & 0x03FFFFFF) << 2) | (fn & 0xF0000000)
+            continue
+        break
+    for k in range(24):
+        va = fn + k * 4
+        w = img.u32(va)
+        if (w >> 26) != 0x0F or ((w >> 16) & 31) != 1:  # lui at, hi
+            continue
+        hi = (w & 0xFFFF) << 16
+        for j in range(1, 6):
+            w2 = img.u32(va + j * 4)
+            if (w2 >> 26) in (0x23, 0x27) and ((w2 >> 21) & 31) == 1:
+                lo = w2 & 0xFFFF
+                return hi + (lo - 0x10000 if lo >= 0x8000 else lo)
+    return None
+
+
+def bases(img, classes):
+    """{class: its base, None for the root}."""
+    by_handle = {int(c["handle"], 16): c["class"] for c in classes.values()}
+    out = {}
+    for c in classes.values():
+        regs, _stack = resolve_call(img, int(c["register_site"], 16))
+        getter = regs.get(A3)
+        handle = returned_handle(img, getter) if isinstance(getter, int) else None
+        out[c["class"]] = by_handle.get(handle)
+    return out
 
 
 def main():
-    import traceback
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--elf", default=ELF)
+    ap.add_argument("--out", metavar="JSON", help="write the classes with their fields")
+    ap.add_argument("--hierarchy", metavar="TSV", help="write each class's base")
+    a = ap.parse_args()
+    if not (a.out or a.hierarchy):
+        ap.error("--out or --hierarchy says what to write")
+    lo, buf, hi = _read_image(a.elf)
+    img = Image(lo, buf, hi, _detect_codemax(lo, buf, hi))
+    found = fields_of_classes(img)
+    if a.out:
+        with open(a.out, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(found, indent=1))
+        print("dump_reflection: %(metaobjects)d classes, %(with_fields)d with fields, %(fields)d fields" % found["counts"]
+              + " -> " + a.out)
+    if a.hierarchy:
+        base = bases(img, found["classes"])
+        with open(a.hierarchy, "w") as fh:
+            fh.write("# Class hierarchy, recovered from the registrar's fn2 (base MetaObject).\n"
+                     "# GENERATED by scripts/dump_reflection.py --hierarchy; do not hand-edit.\n# class\tbase\n")
+            for name in sorted(base):
+                fh.write("%s\t%s\n" % (name, base[name] or "-"))
+        print("dump_reflection: %d classes, without a base: %s -> %s"
+              % (len(base), ", ".join(n for n, b in base.items() if b is None), a.hierarchy))
+    return 0
 
-    try:
-        _main()
-    except BaseException:
-        traceback.print_exc()
-        raise
 
-
-main()
+if __name__ == "__main__":
+    sys.exit(main())

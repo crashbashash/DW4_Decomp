@@ -18,7 +18,7 @@ igMetaField *igPlanarShadowShader::k_stencilState;
 
 igMetaObject *igPlanarShadowShader::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -26,7 +26,7 @@ igMetaObject *igPlanarShadowShader::getClassTypeSafe()
 void *igPlanarShadowShader::retrieveVTablePointer()
 {
     igPlanarShadowShader temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igPlanarShadowShader::arkRegister()

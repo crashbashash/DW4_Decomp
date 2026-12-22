@@ -1,3 +1,5 @@
+/* CRI ADXT start-up: ADXT_Init starts every library ADXT stands on and hands the servers to SVM's threads, or to one
+ * server for the main loop when no threads were set up. Also the header writer of Sofdec's audio. */
 #include "dw4/cri/cri_adxt.h"
 #include <string.h>
 #include "dw4/cri/svm.h"
@@ -13,7 +15,9 @@
 #include "dw4/cri/cri_adxf.h"
 #include "dw4/cri/dtx.h"
 
-typedef struct AdxEnc AdxEnc;
+#define ADXT_VSYNC_SVR_ID 1     /* ADXT's place among the V-sync servers */
+#define ADXT_ENC_OBUF_LEN 1024
+#define ADXT_ENC_IBUF_LEN 32    /* per channel */
 
 static char adxt_obj_tag[] = "MARK:adxt_obj";
 int adxt_init_cnt = 0;
@@ -24,48 +28,59 @@ int adxt_output_mono = 0;
 int adxt_fssvr_id = 0;
 int adxt_vsync_cnt = 0;
 AdxtObj adxt_obj[ADXT_MAX_OBJ] = {0};
-char adxt_enc_ibuf[1024] = {0};
-char adxt_enc_obuf[64] = {0};
+/* what the encoder of ADXT_InsertHdrSfa writes and reads */
+char adxt_enc_obuf[ADXT_ENC_OBUF_LEN] = {0};
+char adxt_enc_ibuf[2 * ADXT_ENC_IBUF_LEN] = {0};
 static char *volatile adxt_build_ref;
 
-void ADXT_ConfigVsyncSvr(int value) {
-    adxt_thrd_svr_sw = value;
+/* Whether ADXT_Init uses the threads of ADXM_SetupThrd. */
+void ADXT_ConfigVsyncSvr(int sw)
+{
+    adxt_thrd_svr_sw = sw;
 }
 
-void adxini_rnaerr_cbfn(void *unused, char *message) {
+void adxini_rnaerr_cbfn(void *obj, char *message)
+{
     ADXERR_CallErrFunc1(message);
 }
 
-void adxini_lscerr_cbfn(void *unused, const char *message) {
+void adxini_lscerr_cbfn(void *obj, const char *message)
+{
     ADXERR_CallErrFunc1(message);
 }
 
-void ADXT_VsyncProc(void) {
+void ADXT_VsyncProc(void)
+{
     adxt_vsync_cnt += 1;
+
     ADXT_ExecServer();
 }
 
-int adxt_exec_main_thrd(void *arg) {
+int adxt_exec_main_thrd(void *obj)
+{
     LSC_ExecServer();
     return 0;
 }
 
-int adxt_exec_tsvr(void *arg);
-int adxt_exec_fssvr(void *arg);
+int adxt_exec_tsvr(void *obj);
+int adxt_exec_fssvr(void *obj);
 
-int adxt_exec_main_nothrd(void *arg) {
+int adxt_exec_main_nothrd(void *obj)
+{
     adxt_exec_tsvr(0);
     adxt_exec_fssvr(0);
     adxt_exec_main_thrd(0);
     return 0;
 }
 
-int adxt_exec_tsvr(void *arg) {
+int adxt_exec_tsvr(void *obj)
+{
     ADXT_ExecServer();
     return 0;
 }
 
-int adxt_exec_fssvr(void *arg) {
+int adxt_exec_fssvr(void *obj)
+{
     ADXT_ExecFsSvr();
     return 0;
 }
@@ -73,6 +88,7 @@ int adxt_exec_fssvr(void *arg) {
 void ADXT_Init(void)
 {
     adxt_build_ref = "\nADXT/PS2EE Ver.9.31s281 Build:Oct  6 2004 11:47:30\n\0Append: GCC2096 SCE2810\n";
+
     if (adxt_init_cnt == 0) {
         ADXCRS_Init();
         ADXCRS_Lock();
@@ -90,26 +106,29 @@ void ADXT_Init(void)
         LSC_EntryErrFunc(adxini_lscerr_cbfn, 0);
         memset(adxt_obj, 0, sizeof(adxt_obj));
         if (ADXM_IsSetupThrd() == 1 && adxt_thrd_svr_sw == 1) {
-            SVM_SetCbSvrId(2, 1, adxt_exec_tsvr, 0);
-            adxt_fssvr_id = SVM_SetCbSvr(4, adxt_exec_fssvr, 0);
-            adxt_svr_id = SVM_SetCbSvr(5, adxt_exec_main_thrd, 0);
+            SVM_SetCbSvrId(SVM_SVTYPE_VSYNC, ADXT_VSYNC_SVR_ID, adxt_exec_tsvr, 0);
+            adxt_fssvr_id = SVM_SetCbSvr(SVM_SVTYPE_FS, adxt_exec_fssvr, 0);
+            adxt_svr_id = SVM_SetCbSvr(SVM_SVTYPE_MAIN, adxt_exec_main_thrd, 0);
         } else {
-            adxt_svr_id = SVM_SetCbSvr(5, adxt_exec_main_nothrd, 0);
+            adxt_svr_id = SVM_SetCbSvr(SVM_SVTYPE_MAIN, adxt_exec_main_nothrd, 0);
         }
         *(volatile int *)&adxt_vsync_cnt = 0;
         adxt_output_mono = 0;
-        ADXT_SetDefSvrFreq(60);
+        ADXT_SetDefSvrFreq(ADXT_DEF_SVRFREQ);
         ADXCRS_Unlock();
     }
     adxt_init_cnt++;
 }
 
-void ADXT_ResetLibrary(void) {
+void ADXT_ResetLibrary(void)
+{
     adxt_init_cnt = 0;
+
     ADXT_Init();
 }
 
-void ADXT_Finish(void) {
+void ADXT_Finish(void)
+{
     if (--adxt_init_cnt == 0) {
         dtx_send_sw = 0;
         ADXT_DestroyAll();
@@ -118,9 +137,9 @@ void ADXT_Finish(void) {
         ADXSTM_Finish();
         LSC_Finish();
         ADXCRS_Lock();
-        SVM_DelCbSvr(2, 1);
-        SVM_DelCbSvr(4, adxt_fssvr_id);
-        SVM_DelCbSvr(5, adxt_svr_id);
+        SVM_DelCbSvr(SVM_SVTYPE_VSYNC, ADXT_VSYNC_SVR_ID);
+        SVM_DelCbSvr(SVM_SVTYPE_FS, adxt_fssvr_id);
+        SVM_DelCbSvr(SVM_SVTYPE_MAIN, adxt_svr_id);
         SVM_Finish();
         ADXSJD_Finish();
         ADXERR_Finish();
@@ -132,40 +151,43 @@ void ADXT_Finish(void) {
     }
 }
 
+/* Puts an ADX header in front of headerless data: runs the encoder on silence until it has written its header and
+ * copies that into the input. */
 void ADXT_InsertHdrSfa(AdxtObj *adxt, int nch, int sfreq, int nsmpl)
 {
-    SfdSj *out[2];
-    SfdSjChunk ckIn;
-    SfdSjChunk ckOut;
-    SfdSj *in;
-    SfdSj *dst;
+    SjObj *sjpcm[2];
+    SjChunk ckhdr;
+    SjChunk cki;
+    SjObj *sjhdr;
+    SjObj *sji;
     AdxEnc *enc;
+
     ADXSJE_Init();
-    in = SJRBF_Create(adxt_enc_ibuf, 1024, 0);
-    out[0] = SJMEM_Create(adxt_enc_obuf, 32);
-    out[1] = SJMEM_Create(adxt_enc_obuf + 32, 32);
-    dst = adxt->sji;
-    enc = ADXSJE_Create(2, out, in);
+    sjhdr = SJRBF_Create(adxt_enc_obuf, ADXT_ENC_OBUF_LEN, 0);
+    sjpcm[0] = SJMEM_Create(adxt_enc_ibuf, ADXT_ENC_IBUF_LEN);
+    sjpcm[1] = SJMEM_Create(adxt_enc_ibuf + ADXT_ENC_IBUF_LEN, ADXT_ENC_IBUF_LEN);
+    sji = adxt->sji;
+    enc = ADXSJE_Create(2, sjpcm, sjhdr);
     ADXSJE_SetConfigSfa(enc, nch, sfreq, nsmpl);
     ADXSJE_Start(enc);
     ADXSJE_ExecServer();
-    in->vtbl->getChunk(in, 1, 1024, &ckIn);
-    if (ckIn.len == 0) {
+    SJ_GetChunk(sjhdr, SJ_LIN_DATA, ADXT_ENC_OBUF_LEN, &ckhdr);
+    if (ckhdr.len == 0) {
         for (;;) {
         }
     }
-    dst->vtbl->getChunk(dst, 0, ckIn.len, &ckOut);
-    if (ckOut.len < ckIn.len) {
+    SJ_GetChunk(sji, SJ_LIN_FREE, ckhdr.len, &cki);
+    if (cki.len < ckhdr.len) {
         for (;;) {
         }
     }
-    memcpy(ckOut.data, ckIn.data, ckIn.len);
-    in->vtbl->putChunk(in, 0, &ckIn);
-    dst->vtbl->putChunk(dst, 1, &ckOut);
+    memcpy(cki.data, ckhdr.data, ckhdr.len);
+    SJ_PutChunk(sjhdr, SJ_LIN_FREE, &ckhdr);
+    SJ_PutChunk(sji, SJ_LIN_DATA, &cki);
     ADXSJE_Stop(enc);
     ADXSJE_Destroy(enc);
-    in->vtbl->destroy(in);
-    out[1]->vtbl->destroy(out[1]);
-    out[0]->vtbl->destroy(out[0]);
+    SJ_Destroy(sjhdr);
+    SJ_Destroy(sjpcm[1]);
+    SJ_Destroy(sjpcm[0]);
     ADXSJE_Finish();
 }

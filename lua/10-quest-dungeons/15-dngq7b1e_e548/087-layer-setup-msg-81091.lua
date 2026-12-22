@@ -92,12 +92,12 @@ if be:SYSgetDifficulty() == 0 then
         for ramNo = 0, 3 do
             be:sd("MODELCTRL", "g_dbutton2", ramNo, "SQ_ONLOOP")
         end
+    else
+        for ramNo = 0, 3 do
+            be:sd("MODELCTRL", "g_dbutton2", ramNo, "SQ_POWERON")
+        end
     end
-    for ramNo = 0, 3 do
-        be:sd("MODELCTRL", "g_dbutton2", ramNo, "SQ_POWERON")
-    end
-end
-if be:SYSgetDifficulty() == 1 then
+elseif be:SYSgetDifficulty() == 1 then
     be:sd("MODELCTRL", "g_d3door", 0, "GENERATE", "V<-160,40,100>/V<0,90,0>/SQ_BOSS")
     be:sd("MODELCTRL", "g_d3door", 1, "GENERATE", "V<-40,40,100>/V<0,90,0>/SQ_BOSS")
     be:sd("MODELCTRL", "g_d3door", 2, "GENERATE", "V<-360,40,20>/V<0,90,0>/SQ_BOSS")
@@ -174,12 +174,12 @@ if be:SYSgetDifficulty() == 1 then
         for ramNo = 0, 3 do
             be:sd("MODELCTRL", "g_dbutton2", ramNo, "SQ_ONLOOP")
         end
+    else
+        for ramNo = 0, 3 do
+            be:sd("MODELCTRL", "g_dbutton2", ramNo, "SQ_POWERON")
+        end
     end
-    for ramNo = 0, 3 do
-        be:sd("MODELCTRL", "g_dbutton2", ramNo, "SQ_POWERON")
-    end
-end
-if be:SYSgetDifficulty() == 2 then
+elseif be:SYSgetDifficulty() == 2 then
     be:sd("MODELCTRL", "g_d3door", 0, "GENERATE", "V<-160,40,100>/V<0,90,0>/SQ_BOSS")
     be:sd("MODELCTRL", "g_d3door", 1, "GENERATE", "V<-40,40,100>/V<0,90,0>/SQ_BOSS")
     be:sd("MODELCTRL", "g_d3door", 2, "GENERATE", "V<-360,40,20>/V<0,90,0>/SQ_BOSS")
@@ -256,11 +256,13 @@ if be:SYSgetDifficulty() == 2 then
         for ramNo = 0, 3 do
             be:sd("MODELCTRL", "g_dbutton2", ramNo, "SQ_ONLOOP")
         end
+    else
+        for ramNo = 0, 3 do
+            be:sd("MODELCTRL", "g_dbutton2", ramNo, "SQ_POWERON")
+        end
     end
-    for ramNo = 0, 3 do
-        be:sd("MODELCTRL", "g_dbutton2", ramNo, "SQ_POWERON")
-    end
+else
+    be:MsgBox("エラー：難易度が想定外です。")
 end
-be:MsgBox("G[FïÕxªzèOÅ·B")
 be:sd("MODELCTRL", "i_fadewn01", 0, "GENERATE", "SQ_BLOUT00")
 funcPlayerStatusGenerate()

@@ -25,7 +25,7 @@
 #define SPRITE_SIZE     0x1c        /* x half the size of every sprite (p2SetSpriteHalfSize) */
 #define PASS            0x1c        /* z not 0: another pass follows; w the pass being drawn, from 1 */
 #define COLOUR_SCALE    0x1d        /* p2SetColorScaler */
-#define FIXED_POINT_OFFSETS 0x1e    /* x positions, y normals, z texture coordinates, w weights (p2UploadComponentScales) */
+#define FIXED_POINT_OFFSETS 0x1e    /* x positions, y normals, z texture coordinates, w weights (p2UploadComponentOffsets) */
 #define FOG             0x1f        /* x scale, y offset, z 1 when fog is on (p2UploadFog) */
 #define CLIP_RESULT     0x20        /* x not 0: some vertex is outside; y the planes all are outside of; z vertices a primitive */
 #define PARTICLE_TIME   0x2b        /* x a program to run first; y the time, z and w the span of ages drawn */

@@ -12,7 +12,7 @@ igLongMetaField *igLongMetaField::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igLongMetaField::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igLongMetaField::getClassTypeSafe()
 void *igLongMetaField::retrieveVTablePointer()
 {
     igLongMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igLongMetaField::arkRegister()

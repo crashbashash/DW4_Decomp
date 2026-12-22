@@ -68,9 +68,9 @@
 0x001eb570	p2FreeVuProgramNames	engine
 0x001eb5e0	p2SetComponentLayout	engine
 0x001eb650	p2GetComponentFixedScale	engine
-0x001eb6a0	p2GetComponentScale	engine
+0x001eb6a0	p2GetComponentOffset	engine
 0x001eb730	p2GetComponentSize	engine
-0x001eb810	p2UploadComponentScales	engine
+0x001eb810	p2UploadComponentOffsets	engine
 0x001ebaf0	p2SetFrameMode	engine
 0x001ebb10	p2SetDisplayFrameCount	engine
 0x001ebb70	p2SetDisplayFlag	engine
@@ -132,7 +132,7 @@
 0x001f0e70	p2UnpackBytePairs	engine
 0x001f0fa0	p2UnpackBytes	engine
 0x001f10c0	p2SetTexCoordArray	engine
-0x001f10e0	p2SetSpriteByteArray	engine
+0x001f10e0	p2SetSpriteRotationArray	engine
 0x001f10f0	p2SetVertexArrays	engine
 0x001f1120	p2DrawPoints	engine
 0x001f14b0	p2DrawLines	engine
@@ -168,7 +168,7 @@
 0x001fc350	p2CopyContext1ToContext2	engine
 0x001fc430	p2StagesTextured	engine
 0x001fc510	p2StagesUseVertexColour	engine
-0x001fc680	p2GetPassCombineMode	engine
+0x001fc680	p2GetPassTexgenMode	engine
 0x001fc770	p2WritePassPacket	engine
 0x00204100	p2ResetDmaPacketCount	engine
 0x00204150	p2SetPoolSize	engine
@@ -221,8 +221,8 @@
 0x0020e080	p2InitVifRegisters	engine
 0x0020e3c0	p2SetVifRowScale	engine
 0x0020e3d0	p2GetVifRowScale	engine
-0x0020e3e0	p2SetVifMask	engine
-0x0020e3f0	p2GetVifMask	engine
+0x0020e3e0	p2SetVifMode	engine
+0x0020e3f0	p2GetVifMode	engine
 0x0020e400	p2StartWatchdog	engine
 0x0020e4a0	p2PrintWatchdogReport	engine
 0x0020e6a0	p2RunWatchdog	engine

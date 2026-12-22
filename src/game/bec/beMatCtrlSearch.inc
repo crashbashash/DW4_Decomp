@@ -17,7 +17,7 @@ igMetaObject *beMatCtrlSearch::getClassTypeLazy()
 
 igMetaObject *beMatCtrlSearch::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -25,7 +25,7 @@ igMetaObject *beMatCtrlSearch::getClassTypeSafe()
 void *beMatCtrlSearch::retrieveVTablePointer()
 {
     beMatCtrlSearch temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beMatCtrlSearch::arkRegister()

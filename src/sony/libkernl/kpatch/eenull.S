@@ -5,13 +5,17 @@
 	.set	noat
 	.set	noreorder
 
+#define SYSCALL_RETURN_FROM_USER_HANDLER -8
+#define stack	$29
+#define handler	$3
+
 	.globl	UserModeDispatcher
 	.ent	UserModeDispatcher
 UserModeDispatcher:
-	lui	$29, 0x0008
-	jalr	$3
-	addiu	$29, $29, 0x1fc0
-	li	$3, -8
+	lui	stack, %hi(0x82000 - 64)
+	jalr	handler
+	addiu	stack, stack, %lo(0x82000 - 64)	/* delay slot */
+	li	$3, SYSCALL_RETURN_FROM_USER_HANDLER
 	syscall
 	.end	UserModeDispatcher
 	.p2align 4

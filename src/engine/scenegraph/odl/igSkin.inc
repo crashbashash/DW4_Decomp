@@ -14,7 +14,7 @@ igMetaObject *igSkin::getClassTypeLazy()
 
 igMetaObject *igSkin::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -22,7 +22,7 @@ igMetaObject *igSkin::getClassTypeSafe()
 void *igSkin::retrieveVTablePointer()
 {
     igSkin temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igSkin::arkRegister()

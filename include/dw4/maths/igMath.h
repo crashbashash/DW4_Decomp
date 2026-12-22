@@ -1,10 +1,13 @@
-#ifndef DW4_IGMATH_H
-#define DW4_IGMATH_H
+#ifndef DW4_MATHS_IGMATH_H
+#define DW4_MATHS_IGMATH_H
 
 #include <math.h>
+#include "dw4/support/gap_classes.h"
 
 /* The maths library's enums, function types and float helpers (alchemy-kit_202309 igMath/igMath.h). */
 
+namespace Gap {
+namespace Math {
 /* The channels of a transform key, as a mask. */
 enum IG_MATH_TRANSFORM {
     IG_MATH_TRANSFORM_TRANSLATION = 1,
@@ -20,7 +23,6 @@ enum IG_MATH_INTERPOLATION {
     IG_MATH_INTERPOLATION_SLERP
 };
 
-#ifdef __cplusplus
 enum IG_MATH_CONTAINMENT_RESULTS {
     IG_MATH_CONTAINMENT_RESULTS_NONE,
     IG_MATH_CONTAINMENT_RESULTS_PARTIAL,
@@ -49,6 +51,14 @@ enum IG_MATH_COLORSPACE_FORMAT {
     IG_MATH_COLORSPACE_FORMAT_HSV,
     IG_MATH_COLORSPACE_FORMAT_BGRA
 };
+}
+}
+
+/* The other libraries and the game write the names bare. */
+namespace Gap {
+using namespace Math;
+}
+using namespace Gap::Math;
 
 class igVec3f;
 class igVec4f;
@@ -101,13 +111,15 @@ typedef igTransformFunction *igTransformFunctionPtr;
 typedef igEmptyFunction *igEmptyFunctionPtr;
 typedef igIsEmptyFunction *igIsEmptyFunctionPtr;
 typedef igGetCenterFunction *igGetCenterFunctionPtr;
-#endif
 
 /* The largest float, and the difference below which two floats count as equal. */
 #define IGMAXFLOAT 3.402823466e+38f
 #define IGMINVALUE 5e-7f
 
+/* Pi (the kit's igMath.h). */
+#define IGPI (3.1415926535897932)
 #define IGPIf (3.141592654f)
+#define IG_DEGREES_PER_RADIAN 57.295779513f
 
 #define IGMIN(a, b) ((a) < (b) ? (a) : (b))
 #define IGMAX(a, b) ((a) > (b) ? (a) : (b))
@@ -129,6 +141,10 @@ static inline bool igIsPositivef(float value) { return !igIsNegativef(value); }
 #ifndef FLT_MAX
 #define FLT_MAX (3.40282347e+38F)
 #endif
+/* The smallest normal float. */
+#ifndef FLT_MIN
+#define FLT_MIN (1.17549435e-38F)
+#endif
 
 /* The absolute value, by clearing the sign bit. */
 static inline float igAbsf(float value) {
@@ -138,16 +154,13 @@ static inline float igAbsf(float value) {
 
 static inline float igAsinf(float a) { return asinf(IGMIN(IGMAX(a, -1.0f), 1.0f)); }
 static inline float igDegreesToRadiansf(float angle) { return 0.017453293f * angle; }
-static inline float degToRad(const float degrees) { return 0.0174532924f * degrees; }
+static inline float igRadiansToDegreesf(float angle) { return IG_DEGREES_PER_RADIAN * angle; }
+static inline float degToRad(const float degrees) { return 0.017453293f * degrees; }
 
-#ifdef __cplusplus
 extern "C" {
-#endif
 /* Parses elementCount numbers, optionally bracketed, from `string` into `array`, each elementSize bytes wide and read
  * as floats when isFloat is set; returns the characters consumed, 0 on failure. */
 int igConvertStringToArray(const char *string, void *array, int elementCount, int elementSize, int isFloat);
-#ifdef __cplusplus
 }
-#endif
 
 #endif

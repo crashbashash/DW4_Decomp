@@ -1,8 +1,7 @@
 namespace Gap {
 namespace Core {
-
-/* Read the pool info from its section of `registry` (the configuration registry by default). Without a
- * section, the defaults section names it under the info's own name. */
+/* Reads the info from its section of `registry` (the object system's by default). Without a section name, the memory
+ * pools section gives it under the info's own name. */
 igResult igMemoryPoolInfo::loadFromRegistry(igRegistry *registry, const char *sectionName)
 {
     igStringObjRef value;
@@ -57,7 +56,6 @@ char *g_memoryPoolInfoEventTrackerCapacityKey = "EventTrackerCapacity";
 
 namespace Gap {
 namespace Core {
-
 igResult igMemoryPoolInfo::loadFromRegistry(igRegistry *registry, int sectionHandle)
 {
     if (registry == 0) {

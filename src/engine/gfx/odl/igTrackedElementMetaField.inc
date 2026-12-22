@@ -29,7 +29,7 @@ igMetaObject *igTrackedElementMetaField::_Meta;
 
 igMetaObject *igTrackedElementMetaField::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -37,7 +37,7 @@ igMetaObject *igTrackedElementMetaField::getClassTypeSafe()
 void *igTrackedElementMetaField::retrieveVTablePointer()
 {
     igTrackedElementMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igTrackedElementMetaField::arkRegister()

@@ -1,3 +1,13 @@
+/* The GS takes alpha 0x80 as opaque: a colour's alpha is halved for it, 0xFF up to 0x80, and doubled when it is read back. */
+static inline unsigned int halveColorAlpha(unsigned int abgr) {
+    return (abgr & 0xFFFFFF) | (((abgr >> 1) & 0x7F000000) + (abgr & 0x01000000));
+}
+
+static inline unsigned int doubleColorAlpha(unsigned int abgr) {
+    unsigned int half = (abgr & 0x80000000) >> 7;
+    return (abgr & 0xFFFFFF) | (half + ((abgr & 0xFF000000) - half) * 2);
+}
+
 namespace Gap {
 namespace Gfx {
 
@@ -5,7 +15,7 @@ namespace Gfx {
  * current. */
 void igPsx2VisualContext::initializeRenderDestinations() {
     int destinationCount = 4;
-    igGetRegistryValue(ArkCore->getRegistry(), 4, "IG_GFX_VC_RD_ARRAY_SIZE", destinationCount, 4);
+    igGetRegistryValue(ArkCore->getRegistry(), igRegistry::SECTION_GFX, "IG_GFX_VC_RD_ARRAY_SIZE", destinationCount, 4);
     igPsx2RenderDestinationPool *pool = new (getListMemoryPool()) igPsx2RenderDestinationPool(destinationCount, "IG_GFX_VC_RD_ARRAY_SIZE");
     _pBufList = pool;
     _currentBuf = -1;
@@ -79,10 +89,10 @@ void igPsx2VisualContext::setRenderDestination(int iHandle, int unused) {
     igPsx2RenderDestination *destination = destinations + iHandle;
     igPsx2RenderDestination *current = destinations + _currentBuf;
     int type = destination->type;
-    if (type != 2 && current->type == 2) {
+    if (type != IG_GFX_RENDERDESTINATION_TEXTURE && current->type == IG_GFX_RENDERDESTINATION_TEXTURE) {
         p2RestoreRenderTarget();
         p2SetViewport(_iViewportX, _iViewportY, _iViewportW, _iViewportH, 1.0f - _viewportNear, 1.0f - _viewportFar);
-    } else if (type == 2) {
+    } else if (type == IG_GFX_RENDERDESTINATION_TEXTURE) {
         p2SetRenderTarget(destination->colorTarget, destination->depthTarget);
         p2SetViewport(0, 0, destination->width, destination->height, 1.0f - _viewportNear, 1.0f - _viewportFar);
     }
@@ -90,9 +100,9 @@ void igPsx2VisualContext::setRenderDestination(int iHandle, int unused) {
     updateScissor();
     if (destination->depthBitsPerPixel <= 0) {
         setDepthTestState(false);
-        return;
+    } else {
+        setDepthTestState(true);
     }
-    setDepthTestState(true);
 }
 
 void igPsx2VisualContext::setRenderDestination(int iHandle, int *piTex, int unused) {
@@ -115,27 +125,27 @@ void igPsx2VisualContext::setRenderDestination(int iHandle, int *piTex, int unus
         switch (buf->colorBitsPerPixel) {
         case 16:
         case 15:
-            colorFormat = 3;
-            format = 8;
+            colorFormat = P2_TEXTURE_FORMAT_CT16S;
+            format = IG_GFX_TEXTURE_FORMAT_RGBA_5551_16;
             break;
         case 24:
             if (buf->alphaBitsPerPixel == 0) {
-                colorFormat = 1;
-                format = 5;
+                colorFormat = P2_TEXTURE_FORMAT_CT24;
+                format = IG_GFX_TEXTURE_FORMAT_RGB_888_24;
             } else {
-                colorFormat = 0;
-                format = 7;
+                colorFormat = P2_TEXTURE_FORMAT_CT32;
+                format = IG_GFX_TEXTURE_FORMAT_RGBA_8888_32;
             }
             break;
         case 7:
         case 8:
         default:
-            colorFormat = 0;
-            format = 7;
+            colorFormat = P2_TEXTURE_FORMAT_CT32;
+            format = IG_GFX_TEXTURE_FORMAT_RGBA_8888_32;
             break;
         }
         if (index == -1) {
-            *piTex = allocateTexture(buf->width, buf->height, format, 3, 0, 1);
+            *piTex = allocateTexture(buf->width, buf->height, format, IG_GFX_TEXTURE_SOURCE_BUFFER, IG_GFX_TEXTURE_MODE_NONE, 1);
             buf->textureHandle = *piTex;
             tex = &_pTexList->elements[*piTex];
         }
@@ -147,22 +157,22 @@ void igPsx2VisualContext::setRenderDestination(int iHandle, int *piTex, int unus
             switch (buf->depthBitsPerPixel) {
             case 16:
             default:
-                depthFormat = 12;
+                depthFormat = P2_TEXTURE_FORMAT_Z16S;
                 break;
             case 24:
-                depthFormat = 10;
+                depthFormat = P2_TEXTURE_FORMAT_Z24;
                 break;
             case 32:
-                depthFormat = 9;
+                depthFormat = P2_TEXTURE_FORMAT_Z32;
                 break;
             }
-            buf->depthTarget = p2LoadTexture(0, buf->width, buf->height, depthFormat, 0);
+            buf->depthTarget = p2LoadTexture(0, buf->width, buf->height, depthFormat, P2_TEXTURE_SOURCE_IMAGE);
         }
-        buf->colorTarget = p2LoadTexture(0, buf->width, buf->height, colorFormat, 0);
+        buf->colorTarget = p2LoadTexture(0, buf->width, buf->height, colorFormat, P2_TEXTURE_SOURCE_IMAGE);
         if (buf->colorTarget != 0) {
             *tex->buffers = buf->colorTarget;
             tex->buffer = buf->depthTarget;
-            tex->state = 2;
+            tex->state = TEXTURE_IS_TARGET;
         } else {
             deleteTexture(*piTex);
             *piTex = -1;
@@ -175,9 +185,9 @@ void igPsx2VisualContext::setRenderDestination(int iHandle, int *piTex, int unus
     updateScissor();
     if (buf->depthBitsPerPixel <= 0) {
         setDepthTestState(false);
-        return;
+    } else {
+        setDepthTestState(true);
     }
-    setDepthTestState(true);
 }
 
 void igPsx2VisualContext::getRenderDestinationSize(int iHandle, int &piWidth, int &piHeight) const {
@@ -188,7 +198,7 @@ void igPsx2VisualContext::getRenderDestinationSize(int iHandle, int &piWidth, in
 bool igPsx2VisualContext::setRenderDestinationSize(int iHandle, int iWidth, int iHeight) {
     destinationAt(_pBufList, iHandle)->width = iWidth;
     destinationAt(_pBufList, iHandle)->height = iHeight;
-    return 1;
+    return true;
 }
 
 int igPsx2VisualContext::getCurrentRenderDestination() const {
@@ -199,7 +209,7 @@ IG_GFX_RENDERDESTINATION_TYPE igPsx2VisualContext::getRenderDestinationType(int 
     return (IG_GFX_RENDERDESTINATION_TYPE)*destinationWord((igDataList *)_pBufList, iHandle, offsetof(igPsx2RenderDestination, type));
 }
 
-void igPsx2VisualContext::setClearType(int type) {
+void igPsx2VisualContext::setClearType(IG_GFX_CLEARRENDERDESTINATION_TYPE_PSX2 type) {
     if (type == IG_GFX_CLEARRENDERDESTINATION_MULTIPLE_PSX2) {
         p2SetClearWidth(64);
         return;
@@ -209,11 +219,11 @@ void igPsx2VisualContext::setClearType(int type) {
 
 void igPsx2VisualContext::clearRenderDestination(unsigned int which) {
     int buffers = 0;
-    if (which & 1) {
-        buffers |= 1;
+    if (which & IG_GFX_RENDER_BUFFER_BITS_COLOR) {
+        buffers |= P2_CLEAR_COLOUR;
     }
-    if (which & 2) {
-        buffers |= 2;
+    if (which & IG_GFX_RENDER_BUFFER_BITS_DEPTH) {
+        buffers |= P2_CLEAR_DEPTH;
     }
     /* matching construct: retail loads the clear depth before the clear colour; the fields read as raw words do that,
      * the fields themselves the reverse */
@@ -224,10 +234,10 @@ bool igPsx2VisualContext::copyRenderDestinationToTexture(int srcHandle, int hTex
     igPsx2RenderDestination *source = &_pBufList->elements[srcHandle];
     igPsx2TextureRecord *texture = &_pTexList->elements[hTexture];
     if (*texture->buffers == 0) {
-        *texture->buffers = p2LoadTexture(0, texture->width, texture->height, igPsx2TextureFormat_GetP2Format(texture->format), 0);
+        *texture->buffers = p2LoadTexture(0, texture->width, texture->height, igPsx2TextureFormat_GetP2Format(texture->format), P2_TEXTURE_SOURCE_IMAGE);
     }
-    if ((destX == -1) || (destY == -1)) {
-        if (_textureStateFilter != 0) {
+    if (destX == -1 || destY == -1) {
+        if (_textureStateFilter) {
             int filter = (_textureMagFilter << 0x10) | _textureMinFilter;
             if (_currentTextureFilter[0] != filter) {
                 _currentTextureFilter[0] = filter;
@@ -236,13 +246,13 @@ bool igPsx2VisualContext::copyRenderDestinationToTexture(int srcHandle, int hTex
         }
         p2DrawFramebufferToTexture(source->colorTarget, *texture->buffers, srcX, srcY, width,
                                    height, 0);
-    } else if (source->type == 2) {
+    } else if (source->type == IG_GFX_RENDERDESTINATION_TEXTURE) {
         p2CopyTexture(source->colorTarget, srcX, srcY, *texture->buffers, destX, destY, width, height);
     } else {
         p2CopyFramebufferToTexture(*texture->buffers, srcX, srcY, destX, destY, width, height, 0);
     }
-    texture->state = 3;
-    return 1;
+    texture->state = TEXTURE_COPIED_INTO;
+    return true;
 }
 
 bool igPsx2VisualContext::copyRenderDestinationToMemory(int srcHandle, igImage *destImage, int srcX, int srcY, int width, int height) {
@@ -261,23 +271,23 @@ bool igPsx2VisualContext::readRenderDestination(int handle, igImage *image, int 
         pixels = this->getImageMemoryPool()->mallocAligned(width * height * 4, 16);
         allocated = true;
     }
-    if (destination->type == 2) {
+    if (destination->type == IG_GFX_RENDERDESTINATION_TEXTURE) {
         p2ReadTexture(x, y, width, height, destination->colorTarget, pixels, finish);
         format = _pTexList->elements[destination->textureHandle].format;
     } else {
         p2ReadBuffer(x, y, width, height, P2_READ_BACK_BUFFER, pixels, finish);
         if (destination->colorBitsPerPixel == 32) {
-            format = 7;
+            format = IG_GFX_TEXTURE_FORMAT_RGBA_8888_32;
         } else if (destination->colorBitsPerPixel == 24) {
             if (destination->alphaBitsPerPixel) {
-                format = 7;
+                format = IG_GFX_TEXTURE_FORMAT_RGBA_8888_32;
             } else {
-                format = 5;
+                format = IG_GFX_TEXTURE_FORMAT_RGB_888_24;
             }
         } else if (destination->colorBitsPerPixel == 15 || destination->colorBitsPerPixel == 16) {
-            format = 8;
+            format = IG_GFX_TEXTURE_FORMAT_RGBA_5551_16;
         } else {
-            format = 7;
+            format = IG_GFX_TEXTURE_FORMAT_RGBA_8888_32;
         }
     }
     if (allocated) {
@@ -286,7 +296,7 @@ bool igPsx2VisualContext::readRenderDestination(int handle, igImage *image, int 
     } else {
         image->load(pixels, (IG_GFX_TEXTURE_FORMAT)format, width, height);
     }
-    return 1;
+    return true;
 }
 
 void igPsx2VisualContext::setViewport(int x, int y, int w, int h, float nearZ, float farZ) {
@@ -296,7 +306,7 @@ void igPsx2VisualContext::setViewport(int x, int y, int w, int h, float nearZ, f
     _iViewportH = h;
     _viewportNear = nearZ;
     _viewportFar = farZ;
-    if (_scissorType == 0) {
+    if (_scissorType == IG_GFX_SCISSOR_TYPE_EQUALS_VIEWPORT) {
         updateScissor();
     }
     p2SetViewport(x, y, w, h, 1.0f - _viewportNear, 1.0f - _viewportFar);
@@ -321,31 +331,32 @@ void igPsx2VisualContext::getViewport(int &x, int &y, int &w, int &h, float &nea
 void igPsx2VisualContext::setClearColor(const igVec4f &rgba) {
     _clearColor.set(rgba);
     int green = (unsigned int)(255.0f * _clearColor.vec[1]) << 8;
-    _uiClearColor = ((unsigned int)(255.0f * ((128.0f * _clearColor.vec[3]) / 255.0f)) << 24)
+    _uiClearColor = ((unsigned int)(255.0f * (128.0f * _clearColor.vec[3] / 255.0f)) << 24)
         + (((unsigned int)(255.0f * _clearColor.vec[2]) << 16) + ((unsigned int)(255.0f * _clearColor.vec[0]) + green));
 }
 
 void igPsx2VisualContext::setClearColor(unsigned int color) {
-    _uiClearColor = (color & 0xffffff) | (((color >> 1) & 0x7f000000) + (color & 0x01000000));
+    _uiClearColor = halveColorAlpha(color);
 }
 
 unsigned igPsx2VisualContext::getClearColor() const {
-    int color = _uiClearColor;
-    unsigned int alphaHigh = (color & 0x80000000) >> 7;
-    return (color & 0xFFFFFF) | (alphaHigh + (((color & 0xFF000000) - alphaHigh) * 2));
+    return doubleColorAlpha(_uiClearColor);
 }
 
 void igPsx2VisualContext::getClearColor(igVec4f &abgr) const {
     abgr.unpackColor(IG_MATH_COLORSPACE_FORMAT_RGBA, _uiClearColor);
 }
 
+/* Sets the depth p2Clear writes, 0 to 1 here and 0 to 2^31 there. The depths in the buffer are turned round, the nearest is the
+ * greatest, because the GS has no test for less (g_p2DepthFunctions); so the clear depth is too. With the tests from
+ * IG_GFX_DEPTH_TEST_FUNCTION_GREATER on, which have bit 2 set, it is taken as it is. */
 void igPsx2VisualContext::setClearDepth(float val) {
     _clearDepth = val;
     if (_depthTestFunc & 4) {
-        _uiClearDepth = (unsigned)(2.1474836e9f * _clearDepth);
+        _uiClearDepth = (unsigned)(2147483648.0f * _clearDepth);
         return;
     }
-    _uiClearDepth = (unsigned)(2.1474836e9f * (1.0f - _clearDepth));
+    _uiClearDepth = (unsigned)(2147483648.0f * (1.0f - _clearDepth));
 }
 
 float igPsx2VisualContext::getClearDepth() const {
@@ -385,13 +396,25 @@ float igPsx2VisualContext::getPixelAspectRatio(int iHandle) const {
 /* A rectangle side limited to what remains of the destination, at least one pixel. */
 static inline int clampExtent(int limit, int remaining) {
     if (MIN(limit, remaining) > 1) return MIN(limit, remaining);
-    return 1;
+    return true;
 }
 
 /* A rectangle origin limited to the destination's size. */
 static inline int clampOrigin(int limit, int size) {
     if (MIN(limit, size) > 0) return MIN(limit, size);
     return 0;
+}
+
+static inline void setClippedScissor(const igPsx2RenderDestination *destination, const int &left, const int &top, const int &w, const int &h) {
+    int y = top;
+    int height = destination->height;
+    int clippedHeight = clampExtent(h, height - y);
+    int x = left;
+    int width = destination->width;
+    int clippedWidth = clampExtent(w, width - x);
+    y = clampOrigin(y, height);
+    x = clampOrigin(x, width);
+    p2SetScissor(x, y, clippedWidth, clippedHeight);
 }
 
 namespace Gap {
@@ -402,22 +425,10 @@ namespace Gfx {
 void igPsx2VisualContext::updateScissor() {
     igPsx2RenderDestination *destination = _pBufList->elements + _currentBuf;
     if (destination != 0) {
-        if (_scissorType == 0) {
-            int y = _iViewportY; int height = destination->height; int h = _iViewportH;
-            h = clampExtent(h, height - y);
-            { int x = _iViewportX; int width = destination->width; int w = _iViewportW;
-              w = clampExtent(w, width - x);
-              y = clampOrigin(y, height);
-              x = clampOrigin(x, width);
-              p2SetScissor(x, y, w, h); }
+        if (_scissorType == IG_GFX_SCISSOR_TYPE_EQUALS_VIEWPORT) {
+            setClippedScissor(destination, _iViewportX, _iViewportY, _iViewportW, _iViewportH);
         } else {
-            int y = _scissorY; int height = destination->height; int h = _scissorH;
-            h = clampExtent(h, height - y);
-            { int x = _scissorX; int width = destination->width; int w = _scissorW;
-              w = clampExtent(w, width - x);
-              y = clampOrigin(y, height);
-              x = clampOrigin(x, width);
-              p2SetScissor(x, y, w, h); }
+            setClippedScissor(destination, _scissorX, _scissorY, _scissorW, _scissorH);
         }
     }
 }
@@ -427,7 +438,7 @@ void igPsx2VisualContext::setScissor(int x, int y, int w, int h) {
     _scissorY = y;
     _scissorW = w;
     _scissorH = h;
-    if (_scissorType == 1) {
+    if (_scissorType == IG_GFX_SCISSOR_TYPE_INDEPENDENT) {
         updateScissor();
     }
 }

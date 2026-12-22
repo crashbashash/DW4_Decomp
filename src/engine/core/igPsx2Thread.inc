@@ -8,7 +8,7 @@ extern "C" int iResumeThread(int);
 extern "C" int iChangeThreadPriority(int, int);
 
 #pragma cplusplus off
-/* matching construct: hand search — the thread pointer is the argument's low word widened to 64 bits and never narrowed
+/* matching construct: the thread pointer is the argument's low word widened to 64 bits and never narrowed
  * again. A call without a prototype is the only form found that passes a 64-bit value as a pointer unconverted. */
 static inline struct igPsx2Thread *threadFromArgument(thread)
 struct igPsx2Thread *thread;
@@ -54,7 +54,7 @@ igResult igPsx2Thread::join(igThread *thread)
     igResult waited = psx2Thread->_threadDoneSema->obtainResource(true);
     igResult signalled = psx2Thread->_threadDoneSema->releaseResource();
     if (psx2Thread->_threadID != -1) {
-        while (ReferThreadStatus(psx2Thread->_threadID, 0) != 0x10) {
+        while (ReferThreadStatus(psx2Thread->_threadID, 0) != THREAD_DORMANT) {
             p2SleepMilliseconds(1);
         }
     }
@@ -120,7 +120,7 @@ igResult igPsx2Thread::resume()
     return ResumeThread(_threadID) < 0 ? g_resultFailure : g_resultSuccess;
 }
 
-igResult igPsx2Thread::setPriority(int priority)
+igResult igPsx2Thread::setPriority(Priority priority)
 {
     if (igThread::setPriority(priority) != g_resultSuccess) {
         return g_resultFailure;
@@ -130,13 +130,6 @@ igResult igPsx2Thread::setPriority(int priority)
     }
     return g_resultSuccess;
 }
-}
-}
-
-/* The thread's const id getter. A read through it is a `const int` read, which is not merged with
- * a plain read of the field: terminate() loads the id once for its saved copy and once for the call. */
-namespace Gap {
-namespace Core {
 
 igResult igPsx2Thread::terminateFromInterrupt()
 {
@@ -175,7 +168,7 @@ igResult igPsx2Thread::resumeFromInterrupt()
     return iResumeThread(_threadID) < 0 ? g_resultFailure : g_resultSuccess;
 }
 
-igResult igPsx2Thread::setPriorityFromInterrupt(int priority)
+igResult igPsx2Thread::setPriorityFromInterrupt(Priority priority)
 {
     if (igThread::setPriority(priority) != g_resultSuccess) {
         return g_resultFailure;
@@ -224,15 +217,8 @@ igResult igPsx2Thread::activate()
 
 bool igPsx2Thread::isActive() const
 {
-    int threadID = _threadID;
-    bool active = false;
-    if (threadID != -1) {
-        int status = ReferThreadStatus(threadID, 0);
-        if (status & 0xF) {
-            active = true;
-        }
-    }
-    return active;
+    /* any state but dormant: running, ready, waiting or suspended */
+    return _threadID != -1 && (ReferThreadStatus(_threadID, 0) & (THREAD_DORMANT - 1));
 }
 
 igResult igPsx2Thread::deactivate()

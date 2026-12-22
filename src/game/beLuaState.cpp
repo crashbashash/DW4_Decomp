@@ -1,4 +1,6 @@
-#include "dw4/support/reflected.h"
+#include "dw4/audio/igAdxFile.h"
+#include "dw4/game/beFileChkObj.h"
+#include "dw4/game/beLuaState.h"
 #include "dw4/core/igMemory.h"
 #include "dw4/game/beMemoryPool.h"
 #pragma push
@@ -53,7 +55,7 @@ int beLuaState::runFile(const char *fileName) {
         char *p = buffer + length;
         if (p[0] == '[' && p[1] == 'E' && p[2] == 'O' && p[3] == 'F' && p[4] == ']') {
             found = true;
-            p[0] = '0';
+            p[0] = '0'; /* A bug of the original: '\0' was meant; the length passed below saves it. */
             break;
         }
     }

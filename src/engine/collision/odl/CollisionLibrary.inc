@@ -15,7 +15,7 @@ bool g_CollisionLibrary_registered;
 
 void Gap::_libIGCollision_Init()
 {
-    if (g_CollisionLibrary_registered == 0) {
+    if (!g_CollisionLibrary_registered) {
         g_CollisionLibrary_registered = 1;
     }
 }

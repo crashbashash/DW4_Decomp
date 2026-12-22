@@ -19,7 +19,7 @@ igMetaObject *igQuaternionfList::getClassTypeLazy()
 
 igMetaObject *igQuaternionfList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -27,7 +27,7 @@ igMetaObject *igQuaternionfList::getClassTypeSafe()
 void *igQuaternionfList::retrieveVTablePointer()
 {
     igQuaternionfList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igQuaternionfList::arkRegister()

@@ -5,7 +5,7 @@ igMetaObject *beNDMWSaveIntfInfo::_Meta;
 
 igMetaObject *beNDMWSaveIntfInfo::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -13,7 +13,7 @@ igMetaObject *beNDMWSaveIntfInfo::getClassTypeSafe()
 void *beNDMWSaveIntfInfo::retrieveVTablePointer()
 {
     beNDMWSaveIntfInfo temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWSaveIntfInfo::arkRegister()

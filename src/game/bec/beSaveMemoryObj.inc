@@ -19,7 +19,7 @@ igMetaObject *beSaveMemoryObj::getClassTypeLazy()
 
 igMetaObject *beSaveMemoryObj::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -27,7 +27,7 @@ igMetaObject *beSaveMemoryObj::getClassTypeSafe()
 void *beSaveMemoryObj::retrieveVTablePointer()
 {
     beSaveMemoryObj temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beSaveMemoryObj::arkRegister()

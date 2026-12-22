@@ -4,18 +4,13 @@
  * semaphore a timer alarm signals. */
 
 #include "dw4/support/eekernel.h"
+#include "dw4/sony/eeregs.h"
 #include "dw4/sony/libkernl.h"
 
 typedef unsigned int u_int;
 
-#define STATUS_EIE 0x10000
-
 #define TOP_THREAD_STACK_SIZE 1024
 #define TOP_THREAD_REQUESTS 512
-
-/* DelayThread's errors */
-#define DELAY_ERROR_INTERRUPTS_DISABLED 0x80008008
-#define DELAY_ERROR_NO_SEMAPHORE 0x80008003
 
 enum ThreadRequestCommand {
     THREAD_REQUEST_WAKEUP,
@@ -109,7 +104,7 @@ int iWakeupThread(int thread)
     int self = iGetThreadId();
     int i;
     if (self != thread) return _iWakeupThread(thread);
-    if ((unsigned int)self >= 256 || topId == 0) return -1;
+    if (self < 0 || self > 255 || topId == 0) return -1;
     i = topArg.writeIndex & (TOP_THREAD_REQUESTS - 1);
     topArg.writeIndex = i + 1;
     topArg.entries[i].command = THREAD_REQUEST_WAKEUP;
@@ -121,7 +116,7 @@ int iWakeupThread(int thread)
 int iRotateThreadReadyQueue(int priority)
 {
     int i;
-    if ((unsigned int)priority >= 128 || topId == 0) return -1;
+    if (priority < 0 || priority > 127 || topId == 0) return -1;
     i = topArg.writeIndex & (TOP_THREAD_REQUESTS - 1);
     topArg.writeIndex = i + 1;
     topArg.entries[i].command = THREAD_REQUEST_ROTATE_READY_QUEUE;
@@ -135,7 +130,7 @@ int iSuspendThread(int thread)
     int self = iGetThreadId();
     int i;
     if (self != thread) return _iSuspendThread(thread);
-    if ((unsigned int)self >= 256 || topId == 0) return -1;
+    if (self < 0 || self > 255 || topId == 0) return -1;
     i = topArg.writeIndex & (TOP_THREAD_REQUESTS - 1);
     topArg.writeIndex = i + 1;
     topArg.entries[i].command = THREAD_REQUEST_SUSPEND;
@@ -152,13 +147,13 @@ int DelayThread(u_int usec)
     u_int stat;
     int sema;
     int ret;
-    __asm__ volatile("mfc0 %0, $12" : "=r"(stat));
-    if (!(stat & STATUS_EIE)) return DELAY_ERROR_INTERRUPTS_DISABLED;
+    GET_SR(stat);
+    if (!(stat & SR_EIE)) return KE_INTERRUPTS_OFF;
     param.maxCount = 1;
     param.option = (u_int)"DelayThread";
     param.initCount = 0;
     sema = CreateSema(&param);
-    if (sema < 0) return DELAY_ERROR_NO_SEMAPHORE;
+    if (sema < 0) return KE_NO_SEMAPHORE;
     ret = SetTimerAlarm(sceTimerUSec2BusClock(0, usec), _DelayThreadHandler, (void *)sema);
     if (ret < 0) {
         DeleteSema(sema);

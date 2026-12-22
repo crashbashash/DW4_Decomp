@@ -12,7 +12,7 @@ igMetaObject *beAction2DataList::getClassTypeLazy()
 
 igMetaObject *beAction2DataList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *beAction2DataList::getClassTypeSafe()
 void *beAction2DataList::retrieveVTablePointer()
 {
     beAction2DataList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beAction2DataList::arkRegister()

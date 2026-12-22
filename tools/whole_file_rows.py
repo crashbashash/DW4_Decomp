@@ -134,15 +134,17 @@ import compiler_names
 import datamap
 import demangle
 import exceptions
+import project
+import reflectedclasses
 import unitprofiles
 import unitobjects
 import verify
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CHECK_DATA = os.path.join(ROOT, "data", "check-data.tsv")
+CHECK_DATA = os.path.join(ROOT, project.data("check-data.tsv"))
 R_32, R_26, R_HI16, R_LO16, R_GPREL16 = 2, 4, 5, 6, 7
 FIELD_MASK = {R_32: 0xffffffff, R_26: 0x03ffffff, R_HI16: 0xffff, R_LO16: 0xffff, R_GPREL16: 0xffff}
-CLASS_MEMBERS = os.path.join(ROOT, "config", "class-members.tsv")
+CLASS_HEADERS = os.path.join(ROOT, "include", "dw4")
 
 
 def sext(value):
@@ -232,8 +234,6 @@ class Twins:
     def __init__(self, profile, source, tmp, config, wibo, hold=contextlib.nullcontext):
         self.profile, self.source, self.tmp, self.wibo, self.hold = profile, source, tmp, wibo, hold
         self.tables = dict(units=os.path.join(config, "units.tsv"),
-                           unit_flags=os.path.join(config, "unit-flags.tsv"),
-                           unit_compilers=os.path.join(config, "unit-compilers.tsv"),
                            symbols=os.path.join(config, "symbols.txt"))
         self.extents = verify.load_symbols(self.tables["symbols"])[1]
         self.objects, self.copies = {}, {}
@@ -370,25 +370,19 @@ def retyped(names, previous, placed, lo, hi):
     return {found[0]: gone[s][0] for s, found in new.items() if len(found) == 1 and len(gone.get(s, ())) == 1}
 
 
-def moved_vtables(syms, functions, members=None):
+def moved_vtables(syms, functions, headers=None):
     """[(class, key function or None)] of the classes the object registers (it defines their `_Meta`) and whose
     vtable it only references. MWCC emits a class's vtable, and the inline virtuals only the vtable names (getMeta),
     in the unit that defines the class's key function: the first virtual the class declares that is neither inline
     nor pure. Declared and defined nowhere in the file (a partial file leaving it to retail), it takes the vtable
     out, and a member of another class with the same shape fits the retail copy the moved one left. The key
-    function is the first such virtual `members` (config/class-members.tsv) declares, when the object does not
-    define it; None when the table gives no such declaration."""
-    members = members or CLASS_MEMBERS
-    virtuals = collections.defaultdict(list)     # class -> the virtuals it declares, neither inline nor pure
-    if os.path.exists(members):
-        with open(members) as fh:
-            for line in fh:
-                cls, declaration = (line.rstrip("\n").split("\t") + [""])[:2]
-                declaration = re.sub(r"^(?:(?:public|protected|private):\s*)+", "", declaration)
-                method = re.search(r"(~?\w+)\s*\(", declaration)
-                if (method and declaration.startswith("virtual ") and "{" not in declaration
-                        and not re.search(r"=\s*0\s*;", declaration)):
-                    virtuals[cls].append(method.group(1))
+    function is the first such virtual the class's header under `headers` declares, when the object does not
+    define it; None when the class declares none."""
+    declared = {}                                # class -> the virtuals it declares, neither inline nor pure
+    for path in reflectedclasses.headers(headers or CLASS_HEADERS):
+        for cls, body in reflectedclasses.bodies(open(path, errors="replace").read()):
+            declared[cls] = [m.group(1) for m in re.finditer(r"^    virtual [^;{}\n]*?(~?\w+)\s*\([^;{}\n]*;", body, re.M)
+                             if not re.search(r"=\s*0\s*;", m.group(0))]
     out = []
     for name, (section, _value, _size) in sorted(syms.items()):
         found = demangle.demangle(name)
@@ -397,7 +391,7 @@ def moved_vtables(syms, functions, members=None):
             continue
         defined = {d.name for d in map(demangle.demangle, functions)
                    if d and d.class_name == found.class_name and d.namespaces == found.namespaces}
-        first = (virtuals.get(found.class_base) or [None])[0]
+        first = (declared.get(found.class_base) or [None])[0]
         key = "::".join(found.namespaces + (found.class_name, first)) if first and first not in defined else None
         out.append(("::".join(found.namespaces + (found.class_name,)), key))
     return out
@@ -576,11 +570,11 @@ def unit_row(units_path, va):
     with open(units_path) as fh:
         rows = [line.rstrip("\n").split("\t") for line in fh]
     for fields in rows:
-        if not fields[0].startswith("0x") or len(fields) < 8:
+        if not fields[0].startswith("0x") or len(fields) < 7:
             continue
         lo, hi = int(fields[0], 16), int(fields[1], 16)
         if lo <= va < hi:
-            if fields[7].split(";")[0] != "whole file":
+            if fields[6].split(";")[0] != "whole file":
                 sys.exit("0x%x is in %s, which is not a whole-file unit" % (va, fields[2]))
             return lo, hi, fields[2], fields[3], fields[4], fields[5]
     sys.exit("no units.tsv row holds 0x%x" % va)
@@ -596,6 +590,11 @@ def unit_source(name, src=os.path.join(ROOT, "src")):
         sys.exit("unit %s: %s; name its file with --source" % (name, "files " + ", ".join(sorted(found))
                                                                 if found else "no source file"))
     return found[0]
+
+
+def named_source(previous):
+    """The file the previous rows of a range name in `source`, or None."""
+    return next((os.path.join(ROOT, "src", row["source"]) for row in previous.values() if row.get("source")), None)
 
 
 def data_rows(data):
@@ -1016,11 +1015,14 @@ def main(argv=None):
     ap.add_argument("--unit-va", type=lambda v: int(v, 0),
                     help="measure the whole-file units.tsv unit holding this address, from its row")
     ap.add_argument("--source", help="with --unit-va: the unit's file, when its name does not find it")
+    ap.add_argument("--macro-names", action="store_true",
+                    help="the file writes its functions' names through macros, or holds one routine per macro defined: "
+                         "the row names it in `source` (kept when the present row has one)")
     ap.add_argument("--at", action="append", default=[], metavar="NAME=VA")
     ap.add_argument("--drop", action="append", default=[], metavar="NAME",
                     help="a function that fits a retail start another owns: a duplicate when reached, else stripped")
-    ap.add_argument("--config", default=os.path.join(ROOT, "config", "SLUS-20836"))
-    ap.add_argument("--elf", default=os.path.join(ROOT, "orig", "SLUS-20836", "SLUS_208.36"))
+    ap.add_argument("--config", default=os.path.join(ROOT, project.tables_dir()))
+    ap.add_argument("--elf", default=os.path.join(ROOT, project.ELF))
     ap.add_argument("--wibo", default=os.path.join(ROOT, "local", "wibo"))
     ap.add_argument("--cxx", action="store_true", help="the object's names are mangled: keep symbols.txt plain")
     ap.add_argument("--partial", action="store_true",
@@ -1044,7 +1046,8 @@ def main(argv=None):
         if any(v is not None for v in (a.src, a.files, a.range, a.compiler, a.flags, a.unit)):
             ap.error("--unit-va takes the source, range and profile from units.tsv")
         lo, hi, unit_name, a.compiler, a.flags, a.exceptions = unit_row(units_path, a.unit_va)
-        source = os.path.abspath(a.source) if a.source else unit_source(unit_name)
+        source = (os.path.abspath(a.source) if a.source else
+                  named_source(previous_rows(os.path.join(a.config, "unit-objects.json"), lo, hi)) or unit_source(unit_name))
         a.src, (stem, a.ext) = os.path.dirname(source), os.path.splitext(os.path.basename(source))
         a.files, a.range = [stem], (lo, hi)
     elif a.source or any(v is None for v in (a.src, a.files, a.range, a.compiler, a.flags, a.unit)):
@@ -1192,6 +1195,9 @@ def main(argv=None):
             if by_va.get(members[0][0], (members[0][1],))[0] != members[0][1]:
                 # a mangled owner, or a `static` several files define that symbols.txt names apart
                 row["symbol"] = members[0][1]
+            if a.macro_names or named_source(previous):
+                row["source"] = os.path.relpath(os.path.abspath(os.path.join(a.src, stem + a.ext)),
+                                                os.path.join(ROOT, "src"))
             key = "0x%08x" % members[0][0]
             row = stable_row(row, previous.get(key), members[0][1], syms, resolves, elsewhere)
             rows[key] = row
@@ -1234,7 +1240,7 @@ def main(argv=None):
         # the rows are written only once they load and bind: a failed run leaves the file as it was
         write_overlay(path, merge_rows(json.load(open(path)), lo, hi, rows), symbols_path)
         if a.unit_va is None:
-            line = "0x%08x\t0x%08x\t%s_%s\t%s\t%s\t%s\t-\twhole file\n"
+            line = "0x%08x\t0x%08x\t%s_%s\t%s\t%s\t%s\twhole file\n"
             units_rows(units_path, lo, hi, [line % (start, end, a.unit, stem, a.compiler, a.flags, a.exceptions)
                                             for start, end, stem in sorted(spans)])
             for start, end, stem in data_spans:

@@ -1,16 +1,17 @@
-/* Gives a texture record its defaults: format 7, linear filters, repeat wrapping, no size, images or GS
- * textures, and no colour table. */
+/* A texture has up to six levels below the full size, and its record eight GS textures: the seven levels and the palette. */
+enum { MAX_MIP_LEVELS = 6, TEXTURE_BUFFERS = 8 };
+
 void igPsx2TextureRecord::reset() {
-    format = 7;
-    minFilter = 1;
-    magFilter = 1;
-    wrapU = 1;
-    wrapV = 1;
+    format = IG_GFX_TEXTURE_FORMAT_RGBA_8888_32;
+    minFilter = IG_GFX_TEXTURE_FILTER_LINEAR;
+    magFilter = IG_GFX_TEXTURE_FILTER_LINEAR;
+    wrapU = IG_GFX_TEXTURE_WRAP_REPEAT;
+    wrapV = IG_GFX_TEXTURE_WRAP_REPEAT;
     clampRegion[0] = 0;
     clampRegion[1] = 0x20;
     clampRegion[2] = 0;
     clampRegion[3] = 0x20;
-    source = 0;
+    source = IG_GFX_TEXTURE_SOURCE_IMAGE;
     width = -1;
     height = -1;
     depth = -1;
@@ -61,16 +62,14 @@ namespace Gfx {
  * textures, and clears the current-texture state and the stage enables. */
 void igPsx2VisualContext::initializeTextures() {
     int textureArraySize = 0x40;
-    igGetRegistryValue(ArkCore->getRegistry(), 4, "IG_GFX_VC_TEXTURE_ARRAY_SIZE", textureArraySize, 0x40);
+    igGetRegistryValue(ArkCore->getRegistry(), igRegistry::SECTION_GFX, "IG_GFX_VC_TEXTURE_ARRAY_SIZE", textureArraySize, 0x40);
     igPsx2TexturePool *pool = new (this->getListMemoryPool()) igPsx2TexturePool(textureArraySize, "IG_GFX_VC_TEXTURE_ARRAY_SIZE");
     _pTexList = pool;
     _currentTex = -1;
     _iNextFreeTexID = 1;
-    int i = 0;
-    do {
-        _texEnable[i] = 0;
-        i++;
-    } while (i < 16);
+    for (int i = 0; i < 16; i++) {
+        _texEnable[i] = false;
+    }
     _pTexLoadedList = igIntList::_instantiateFromPool(this->getListMemoryPool());
     _pTexLoadedList->release();
 }
@@ -119,9 +118,9 @@ void igPsx2VisualContext::createFrameBufferTextures() {
 
     freeFrameBufferTextures(0);
     p2GetDisplaySize(&displayWidth, &displayHeight, &colorFormat, &depthFormat);
-    _frameBufferTexture[0] = p2LoadTexture(0, displayWidth, displayHeight, colorFormat, 1);
-    _frameBufferTexture[1] = p2LoadTexture(0, displayWidth, displayHeight, colorFormat, 2);
-    _frameBufferTexture[2] = p2LoadTexture(0, displayWidth, displayHeight, depthFormat, 3);
+    _frameBufferTexture[0] = p2LoadTexture(0, displayWidth, displayHeight, colorFormat, P2_TEXTURE_SOURCE_FRONT);
+    _frameBufferTexture[1] = p2LoadTexture(0, displayWidth, displayHeight, colorFormat, P2_TEXTURE_SOURCE_BACK);
+    _frameBufferTexture[2] = p2LoadTexture(0, displayWidth, displayHeight, depthFormat, P2_TEXTURE_SOURCE_DEPTH);
 }
 
 void igPsx2VisualContext::freeFrameBufferTextures(int keepTextures) {
@@ -144,13 +143,12 @@ void igPsx2VisualContext::freeFrameBufferTextures(int keepTextures) {
     }
 }
 
-int igPsx2VisualContext::getAvailableTextureMemory(int which) const {
+int igPsx2VisualContext::getAvailableTextureMemory(IG_GFX_TEXTURE_MEMORY which) const {
     return 0;
 }
 
 void igPsx2VisualContext::setTextureStageState(int stage, bool enable) {
     int index;
-    int j;
     if (stage < 15) {
         index = stage;
     } else {
@@ -162,20 +160,13 @@ void igPsx2VisualContext::setTextureStageState(int stage, bool enable) {
         }
     }
     _texEnable[index] = enable;
-    if (index > 1) {
-        j = index - 1;
-    } else {
-        j = 0;
-    }
-    p2CurrentProgram = index;
-    p2CurrentGsRegisters = &p2GsRegisterSets[j];
+    p2SelectProgram(index);
     if (enable) {
         p2EnableCapability(P2_CAP_TEXTURE);
     } else {
         p2DisableCapability(P2_CAP_TEXTURE);
     }
-    p2CurrentProgram = 0;
-    p2CurrentGsRegisters = p2GsRegisterSets;
+    p2SelectProgram(0);
 }
 
 bool igPsx2VisualContext::getTextureStageState(int stage) const {
@@ -191,6 +182,8 @@ int igPsx2VisualContext::createTexture(int width, int height, IG_GFX_TEXTURE_FOR
     return allocateTexture(width, height, format, source, textureMode, imageCount);
 }
 
+/* Makes the record of a new texture and returns its handle; the GS texture is made when an image is loaded. imageCount is the
+ * number of levels, the full size among them. */
 int igPsx2VisualContext::allocateTexture(int width, int height, int format, int source, unsigned int textureMode, unsigned int imageCount)
 {
     igPsx2TexturePool *pool = _pTexList;
@@ -211,46 +204,49 @@ int igPsx2VisualContext::allocateTexture(int width, int height, int format, int 
     entry->sourceImage.clear();
     entry->image.clear();
     entry->depth = -1;
-    entry->mipCount = mipLevels > 6 ? 6 : mipLevels;
+    entry->mipCount = mipLevels > MAX_MIP_LEVELS ? MAX_MIP_LEVELS : mipLevels;
     entry->mipImages = 0;
-    entry->buffers = (P2Texture **)getInternalMemoryPool()->malloc(32);
-    for (int i = 0; i < 8; i++) {
+    entry->buffers = (P2Texture **)getInternalMemoryPool()->malloc(TEXTURE_BUFFERS * sizeof(P2Texture *));
+    for (int i = 0; i < TEXTURE_BUFFERS; i++) {
         entry->buffers[i] = 0;
     }
-    if (format < 0x10000) {
+    /* the statistics count its bytes; an indexed pixel has one or two half bytes */
+    if (format < IG_GFX_TEXTURE_FORMAT_X_8) {
         g_textureBytesAllocated += (unsigned int)(g_textureFormatBytesPerPixel[format] * (width * height));
     }
-    if (format >= 0x10000) {
-        g_textureBytesAllocated += (g_indexedTextureFormatNibblesPerPixel[format - 0x10000] * (width * height)) >> 1;
+    if (format >= IG_GFX_TEXTURE_FORMAT_X_8) {
+        g_textureBytesAllocated += (g_indexedTextureFormatNibblesPerPixel[format - IG_GFX_TEXTURE_FORMAT_X_8] * (width * height)) >> 1;
     }
-    if (entry->source == 2) {
+    /* the game writes a video texture's image itself */
+    if (entry->source == IG_GFX_TEXTURE_SOURCE_VIDEO) {
         entry->image = igImage::_instantiateRef();
         entry->image->setWidth(entry->width);
         entry->image->setHeight(entry->height);
         entry->image->setPixelFormat((IG_GFX_TEXTURE_FORMAT)entry->format);
         entry->image->setData(0, 0);
     }
-    if (textureMode == 1 && mipLevels == 0) {
+    /* all levels down to one pixel, as far as there is room */
+    if (textureMode == IG_GFX_TEXTURE_MODE_AUTO_GENERATE_MIPMAPS && mipLevels == 0) {
         int size = width < height ? width : height;
         int count = 0;
 
         while (size >>= 1) {
             count++;
         }
-        entry->mipCount = count < 6 ? count : 6;
+        entry->mipCount = count < MAX_MIP_LEVELS ? count : MAX_MIP_LEVELS;
     }
     if (entry->mipCount != 0) {
-        unsigned int mip;
-
-        entry->mipImages = (igSmartPointer<igImage> *)getInternalMemoryPool()->calloc(4, 6);
-        for (mip = 0; mip < 6; mip++) {
+        entry->mipImages = (igSmartPointer<igImage> *)getInternalMemoryPool()->calloc(sizeof(igSmartPointer<igImage>), MAX_MIP_LEVELS);
+        for (unsigned int mip = 0; mip < MAX_MIP_LEVELS; mip++) {
             entry->mipImages[mip].clear();
         }
     }
     entry->sharedClut = getSharedClut(format, &entry->format);
+    /* A texture of 8 or 4 bits a pixel that is higher than wide is made at least 128 pixels wide. */
     if (entry->width < 128 && entry->width < entry->height) {
-        if ((unsigned int)entry->format <= 2 || entry->format == 4 || entry->format == 6 || entry->format == 0x10000 ||
-            entry->format == 0x10001) {
+        if ((unsigned int)entry->format <= IG_GFX_TEXTURE_FORMAT_LA_44_8 || entry->format == IG_GFX_TEXTURE_FORMAT_RGB_332_8 ||
+            entry->format == IG_GFX_TEXTURE_FORMAT_RGBA_2222_8 || entry->format == IG_GFX_TEXTURE_FORMAT_X_8 ||
+            entry->format == IG_GFX_TEXTURE_FORMAT_X_4) {
             entry->width = 128;
         }
     }
@@ -263,6 +259,21 @@ bool igPsx2VisualContext::setTextureComponentSize(int handle, unsigned int inten
 }
 }
 
+/* What igPsx2TextureRecord.pixelFormat holds, by the channels and their bits. */
+enum {
+    TEXEL_GREY_4,
+    TEXEL_GREY_8,
+    TEXEL_GREY_ALPHA_44,
+    TEXEL_GREY_ALPHA_62,
+    TEXEL_GREY_ALPHA_71,
+    TEXEL_RGB_8,
+    TEXEL_RGBA_8,
+    TEXEL_RGBA_5551,
+    TEXEL_RGB_32,
+    TEXEL_ALPHA_4,
+    TEXEL_ALPHA_8
+};
+
 static inline unsigned int colourBits(unsigned int r, unsigned int g, unsigned int b) {
     if (r != 0) return r;
     if (g != 0) return g;
@@ -274,6 +285,7 @@ namespace Gfx {
 
 bool igPsx2VisualContext::setTextureComponentSize(int handle, unsigned int redBits, unsigned int greenBits, unsigned int blueBits, unsigned int alphaBits, bool palletized, bool bestFit) {
     igPsx2TextureRecord *entry = &_pTexList->elements[handle];
+    enum { RGBA = 1, RGB = 2, GREY = 4, GREY_ALPHA = 8, ALPHA = 16 };
     int kind;
     unsigned int bits;
 
@@ -282,70 +294,70 @@ bool igPsx2VisualContext::setTextureComponentSize(int handle, unsigned int redBi
     entry->blueBits = blueBits;
     entry->alphaBits = alphaBits;
     if (redBits == 0 && greenBits == 0 && blueBits == 0 && alphaBits != 0) {
-        kind = 16;
+        kind = ALPHA;
         bits = alphaBits;
     } else if (alphaBits == 0) {
         if (redBits == 0 || greenBits == 0 || blueBits == 0) {
-            kind = 4;
+            kind = GREY;
             bits = colourBits(redBits, greenBits, blueBits);
         } else {
-            kind = 2;
+            kind = RGB;
             bits = redBits + greenBits + blueBits;
         }
     } else {
         if (redBits == 0 || greenBits == 0 || blueBits == 0) {
-            kind = 8;
+            kind = GREY_ALPHA;
             bits = colourBits(redBits, greenBits, blueBits);
             bits += alphaBits;
         } else {
-            kind = 1;
+            kind = RGBA;
             bits = redBits + greenBits + blueBits + alphaBits;
         }
     }
     switch (kind) {
-    case 1:
+    case RGBA:
         if (bits < 9) {
-            entry->pixelFormat = 6;
+            entry->pixelFormat = TEXEL_RGBA_8;
         } else if (bits < 17 && alphaBits < 2) {
-            entry->pixelFormat = 7;
+            entry->pixelFormat = TEXEL_RGBA_5551;
         }
         break;
-    case 2:
+    case RGB:
         if (bits == 8) {
-            entry->pixelFormat = 5;
+            entry->pixelFormat = TEXEL_RGB_8;
         } else if (bits == 32) {
-            entry->pixelFormat = 8;
+            entry->pixelFormat = TEXEL_RGB_32;
         }
         break;
-    case 8:
+    case GREY_ALPHA:
         if (bits == 8) {
             if (alphaBits == 4) {
-                entry->pixelFormat = 2;
+                entry->pixelFormat = TEXEL_GREY_ALPHA_44;
             } else if (alphaBits == 2) {
-                entry->pixelFormat = 3;
+                entry->pixelFormat = TEXEL_GREY_ALPHA_62;
             } else if (alphaBits == 1) {
-                entry->pixelFormat = 4;
+                entry->pixelFormat = TEXEL_GREY_ALPHA_71;
             }
         }
         break;
-    case 4:
+    case GREY:
         if (bits == 8) {
-            entry->pixelFormat = 1;
+            entry->pixelFormat = TEXEL_GREY_8;
         } else if (bits == 4) {
-            entry->pixelFormat = 0;
+            entry->pixelFormat = TEXEL_GREY_4;
         }
         break;
-    case 16:
+    case ALPHA:
         if (bits == 8) {
-            entry->pixelFormat = 10;
+            entry->pixelFormat = TEXEL_ALPHA_8;
         } else if (bits == 4) {
-            entry->pixelFormat = 9;
+            entry->pixelFormat = TEXEL_ALPHA_4;
         }
         break;
     default:
-        return 0;
+        return false;
     }
-    return 1;
+    return true;
 }
 
 void igPsx2VisualContext::getTextureComponentSize(int handle, int &intensityBits, int &alphaBits, bool &palletized) const {
@@ -405,7 +417,7 @@ bool igPsx2VisualContext::setTexture(int texHandle, int stage)
     }
     int isTarget = entry != 0;
     if (isTarget) {
-        isTarget = entry->source == 2;
+        isTarget = entry->source == IG_GFX_TEXTURE_SOURCE_VIDEO;
     }
     bool reload = false;
     if (isTarget && entry->reload) {
@@ -433,10 +445,7 @@ bool igPsx2VisualContext::applyTextureState(void *texture, int stage, void *pale
     bool result = true;
     igPsx2TextureRecord *record = (igPsx2TextureRecord *)texture;
     igPsx2ClutRecord *clut = (igPsx2ClutRecord *)palette;
-    int registers = stage > 1 ? stage - 1 : 0;
-
-    p2CurrentProgram = stage;
-    p2CurrentGsRegisters = &p2GsRegisterSets[registers];
+    p2SelectProgram(stage);
     if (_currentTextureClampU[stage] != record->wrapU || _currentTextureClampV[stage] != record->wrapV) {
         _currentTextureClampU[stage] = record->wrapU;
         _currentTextureClampV[stage] = record->wrapV;
@@ -452,52 +461,50 @@ bool igPsx2VisualContext::applyTextureState(void *texture, int stage, void *pale
         }
     }
     if (clut != 0) {
-        clut->state = 5;
+        clut->state = CLUT_BOUND_WITH_TEXTURE;
         result = uploadClut(clutHandle);
         if (result) {
             record->buffers[record->bufferIndex] = p2GetImageTexture(clut->image);
             p2SetTexturePalette(record->buffers[0], record->buffers[record->bufferIndex]);
         }
     }
-    p2CurrentProgram = 0;
-    p2CurrentGsRegisters = &p2GsRegisterSets[0];
+    p2SelectProgram(0);
     return result;
 }
 
 /* Makes the GS textures of a record that has none: level 0 from its image, then each mip level, generated from the
- * level above when the record asked for generated levels (mode bit 0) and taken from mipImages otherwise. */
+ * level above when the record asked for generated levels and taken from mipImages otherwise. */
 void igPsx2VisualContext::loadTextureBuffers(igPsx2TextureRecord *entry)
 {
     int level = 0;
     int format;
 
     if (igImage::isIndexed((IG_GFX_TEXTURE_FORMAT)entry->format)) {
-        format = g_p2IndexedTextureFormats[entry->format - 0x10000];
+        format = g_p2IndexedTextureFormats[entry->format - IG_GFX_TEXTURE_FORMAT_X_8];
     } else {
         format = g_p2TextureFormats[entry->format];
     }
-    entry->buffers[0] = p2LoadTexture((void *)(entry->image != 0 ? entry->image->_pImage : 0), entry->width, entry->height, format, 0);
+    entry->buffers[0] = p2LoadTexture((void *)(entry->image != 0 ? entry->image->_pImage : 0), entry->width, entry->height, format, P2_TEXTURE_SOURCE_IMAGE);
     level++;
     int count = entry->mipCount;
     if (count != 0) {
-        if (entry->mode & 1) {
+        if (entry->mode & IG_GFX_TEXTURE_MODE_AUTO_GENERATE_MIPMAPS) {
             int width = entry->width;
             int height = entry->height;
             igSmartPointer<igImage> previous(entry->image);
-            int i;
 
-            for (i = 0; i < count; i++) {
+            for (int i = 0; i < count; i++) {
                 igSmartPointer<igImage> mip = igImage::_instantiateRefFromPool(this->getImageMemoryPool());
                 int mipFormat;
 
                 mip->reduce(previous);
                 entry->mipImages[i] = mip;
                 if (igImage::isIndexed((IG_GFX_TEXTURE_FORMAT)entry->format)) {
-                    mipFormat = g_p2IndexedTextureFormats[entry->format - 0x10000];
+                    mipFormat = g_p2IndexedTextureFormats[entry->format - IG_GFX_TEXTURE_FORMAT_X_8];
                 } else {
                     mipFormat = g_p2TextureFormats[entry->format];
                 }
-                entry->buffers[level] = p2LoadTexture((void *)mip->_pImage, mip->_px, mip->_py, mipFormat, 0);
+                entry->buffers[level] = p2LoadTexture((void *)mip->_pImage, mip->_px, mip->_py, mipFormat, P2_TEXTURE_SOURCE_IMAGE);
                 p2ChainTexture(entry->buffers[0], entry->buffers[level]);
                 level++;
                 width >>= 1;
@@ -510,21 +517,19 @@ void igPsx2VisualContext::loadTextureBuffers(igPsx2TextureRecord *entry)
                     height = 1;
                 }
             }
-            entry->mode &= ~1;
+            entry->mode &= ~IG_GFX_TEXTURE_MODE_AUTO_GENERATE_MIPMAPS;
         } else {
-            unsigned int i;
 
-            for (i = 0; i < entry->mipCount; i++) {
+            for (unsigned int i = 0; i < entry->mipCount; i++) {
                 int mipFormat;
-                igImage *mip;
 
                 if (igImage::isIndexed((IG_GFX_TEXTURE_FORMAT)entry->format)) {
-                    mipFormat = g_p2IndexedTextureFormats[entry->format - 0x10000];
+                    mipFormat = g_p2IndexedTextureFormats[entry->format - IG_GFX_TEXTURE_FORMAT_X_8];
                 } else {
                     mipFormat = g_p2TextureFormats[entry->format];
                 }
-                mip = entry->mipImages[i];
-                entry->buffers[level] = p2LoadTexture((void *)mip->_pImage, mip->_px, mip->_py, mipFormat, 0);
+                igImage *mip = entry->mipImages[i];
+                entry->buffers[level] = p2LoadTexture((void *)mip->_pImage, mip->_px, mip->_py, mipFormat, P2_TEXTURE_SOURCE_IMAGE);
                 p2ChainTexture(entry->buffers[0], entry->buffers[level]);
                 level++;
             }
@@ -539,6 +544,8 @@ int igPsx2VisualContext::getCurrentTexture(int stage) const {
     return _currentTex;
 }
 
+/* Frees a texture's GS textures but keeps its record. The palette's belongs to the colour table and goes with that. Those of a
+ * render destination are only fenced, for they are not freed here; the others are freed once their upload has ended. */
 void igPsx2VisualContext::unloadTexture(int texHandle) {
     igPsx2TextureRecord *entry = &_pTexList->elements[texHandle];
 
@@ -552,7 +559,7 @@ void igPsx2VisualContext::unloadTexture(int texHandle) {
         freeClutImage(entry->sharedClut);
         entry->buffers[entry->bufferIndex] = 0;
     }
-    if (entry->source == 3) {
+    if (entry->source == IG_GFX_TEXTURE_SOURCE_BUFFER) {
         if (entry->buffers[0] != 0) {
             p2FenceUsedTexture(entry->buffers[0]);
             if (entry->buffer != 0) {
@@ -560,9 +567,9 @@ void igPsx2VisualContext::unloadTexture(int texHandle) {
             }
         }
     } else if (entry->buffers != 0) {
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < TEXTURE_BUFFERS; i++) {
             if (entry->buffers[i] != 0) {
-                p2WaitDmaSequence(2, p2GetTextureUploadSequence(entry->buffers[i]));
+                p2WaitDmaSequence(P2_DMA_GIF, p2GetTextureUploadSequence(entry->buffers[i]));
                 p2FreeTexture(entry->buffers[i]);
                 entry->buffers[i] = 0;
             }
@@ -582,17 +589,17 @@ void igPsx2VisualContext::deleteTexture(int texHandle)
             clut->_id = -1;
         }
     }
-    if (entry->source == 3 && entry->buffers[0] != 0) {
+    if (entry->source == IG_GFX_TEXTURE_SOURCE_BUFFER && entry->buffers[0] != 0) {
         p2FreeTexture(entry->buffers[0]);
         if (entry->buffer != 0) {
             p2FreeTexture(entry->buffer);
         }
     }
-    if (entry->format < 0x10000) {
+    if (entry->format < IG_GFX_TEXTURE_FORMAT_X_8) {
         g_textureBytesAllocated += -(g_textureFormatBytesPerPixel[entry->format] * (entry->width * entry->height));
     }
-    if (entry->format >= 0x10000) {
-        g_textureBytesAllocated += (int)-((g_indexedTextureFormatNibblesPerPixel[entry->format - 0x10000] * (entry->width * entry->height)) >> 1);
+    if (entry->format >= IG_GFX_TEXTURE_FORMAT_X_8) {
+        g_textureBytesAllocated += (int)-((g_indexedTextureFormatNibblesPerPixel[entry->format - IG_GFX_TEXTURE_FORMAT_X_8] * (entry->width * entry->height)) >> 1);
     }
     entry->releaseImages();
     igPsx2TexturePool *pool = _pTexList;
@@ -606,7 +613,7 @@ bool igPsx2VisualContext::setTextureSource(int handle, igImage *image)
 
 bool igPsx2VisualContext::setTextureSource(int handle, void *buffer) {
     igPsx2TextureRecord *record = &_pTexList->elements[handle];
-    if (record->source != 2 || record->buffers == 0) {
+    if (record->source != IG_GFX_TEXTURE_SOURCE_VIDEO || record->buffers == 0) {
         return 0;
     }
     int format = record->format;
@@ -617,7 +624,7 @@ bool igPsx2VisualContext::setTextureSource(int handle, void *buffer) {
     } else if (format == IG_GFX_TEXTURE_FORMAT_X_4) {
         pixelsPerByte = 2;
     }
-    record->image->setData(buffer, (bytesPerPixel * (record->width * record->height)) / pixelsPerByte);
+    record->image->setData(buffer, bytesPerPixel * (record->width * record->height) / pixelsPerByte);
     record->reload = 1;
     return 1;
 }
@@ -691,15 +698,15 @@ bool igPsx2VisualContext::setTextureSource(int handle, igImage *image, unsigned 
         }
         entry->sourceImage = image;
     }
-    entry->state = 0;
+    entry->state = TEXTURE_FROM_IMAGE;
     igPsx2Clut *clut = (igPsx2Clut *)entry->image->_pClut.p;
     if (clut != 0) {
         int id = clut->_id;
         if (id == -1) {
             int entryCount = clut->_numEntries;
-            int layout = 1;
+            int layout = CLUT_LAYOUT_256;
             if (entry->format == IG_GFX_TEXTURE_FORMAT_X_4) {
-                layout = 0;
+                layout = CLUT_LAYOUT_16;
             }
             entry->clut = createClut(entryCount, layout);
             clut->_id = entry->clut;
@@ -765,27 +772,26 @@ void igPsx2VisualContext::getTextureAddressingMode(int handle, IG_GFX_TEXTURE_WR
     wrapV = (IG_GFX_TEXTURE_WRAP)textureAt(_pTexList, handle)->wrapV;
 }
 
-/* Gives every stage the default function (1) and coordinate source (0). */
 void igPsx2VisualContext::resetTextureStages() {
     for (int i = 0; i < 16; i++) {
-        _texStageFunc[i] = 1;
-        _texCoordSource[i] = 0;
+        _texStageFunc[i] = IG_GFX_TEXTURE_FUNCTION_MODULATE;
+        _texCoordSource[i] = IG_GFX_TEXTURE_COORD_SOURCE_VERTEX;
     }
 }
 
 void igPsx2VisualContext::setTextureMatrixProjectiveState(int stage, bool enable) {
     if (stage < 8) {
         if (_currentTextureProjectiveState[stage] == enable) {
-            redundantCount(IG_GFX_STATISTIC_REDUNDANT_TEXTURE_PROJECTIVE_STATE_0 + stage) = redundantCount(IG_GFX_STATISTIC_REDUNDANT_TEXTURE_PROJECTIVE_STATE_0 + stage) + 1;
+            redundantCount(IG_GFX_STATISTIC_REDUNDANT_TEXTURE_PROJECTIVE_STATE_0 + stage) += 1;
         }
     }
     _currentTextureProjectiveState[stage] = enable;
     if (stage == 0) {
         if (enable) {
-            p2EnableCapability(0x1A);
+            p2EnableCapability(P2_CAP_PROJECTIVE_TEXTURE);
             return;
         }
-        p2DisableCapability(0x1A);
+        p2DisableCapability(P2_CAP_PROJECTIVE_TEXTURE);
     }
 }
 
@@ -793,7 +799,7 @@ bool igPsx2VisualContext::getTextureMatrixProjectiveState(int stage) {
     return _currentTextureProjectiveState[stage];
 }
 
-void igPsx2VisualContext::setTextureStageFunc(int stage, int func) {
+void igPsx2VisualContext::setTextureStageFunc(int stage, IG_GFX_TEXTURE_FUNCTION func) {
     stage = stage < 15 ? stage : 15;
     if (stage < 8) {
         if (_texStageFunc[stage] == func) {
@@ -801,21 +807,17 @@ void igPsx2VisualContext::setTextureStageFunc(int stage, int func) {
         }
     }
     _texStageFunc[stage] = func;
-    int registers = stage > 1 ? stage - 1 : 0;
-    p2CurrentProgram = stage;
-    p2CurrentGsRegisters = &p2GsRegisterSets[registers];
+    p2SelectProgram(stage);
     p2SetTextureFunction(g_p2TextureFunctions[func]);
-    p2CurrentProgram = 0;
-    p2CurrentGsRegisters = p2GsRegisterSets;
+    p2SelectProgram(0);
 }
 
-void igPsx2VisualContext::setTextureFuncAndColorComponent(int function, bool colorComponent) {
+void igPsx2VisualContext::setTextureFuncAndColorComponent(IG_GFX_TEXTURE_FUNCTION function, bool colorComponent) {
     setTextureStageFuncAndColorComponent(0, function, colorComponent);
 }
 
-void igPsx2VisualContext::setTextureStageFuncAndColorComponent(int stage, int function, bool colorComponent) {
+void igPsx2VisualContext::setTextureStageFuncAndColorComponent(int stage, IG_GFX_TEXTURE_FUNCTION function, bool colorComponent) {
     int index;
-    int j;
 
     if (stage < 15) {
         index = stage;
@@ -828,25 +830,17 @@ void igPsx2VisualContext::setTextureStageFuncAndColorComponent(int stage, int fu
         }
     }
     _texStageFunc[index] = function;
-    if (index > 1) {
-        j = index - 1;
-    } else {
-        j = 0;
-    }
-    p2CurrentProgram = index;
-    p2CurrentGsRegisters = &p2GsRegisterSets[j];
+    p2SelectProgram(index);
     _bTextureColorComponent = colorComponent;
     p2SetTextureFunctionAndAlpha(g_p2TextureFunctions[function], colorComponent);
-    p2CurrentProgram = 0;
-    p2CurrentGsRegisters = p2GsRegisterSets;
+    p2SelectProgram(0);
 }
 
-int igPsx2VisualContext::getTextureStageFunc(int stage) const {
+IG_GFX_TEXTURE_FUNCTION igPsx2VisualContext::getTextureStageFunc(int stage) const {
     return _texStageFunc[stage < 15 ? stage : 15];
 }
 
 void igPsx2VisualContext::setTextureStageCoordSource(int stage, IG_GFX_TEXTURE_COORD_SOURCE source, int coordIndex) {
-    int i;
     stage = stage < 15 ? stage : 15;
     if (stage < 8) {
         if (_texCoordSource[stage] == source) {
@@ -858,36 +852,29 @@ void igPsx2VisualContext::setTextureStageCoordSource(int stage, IG_GFX_TEXTURE_C
     }
     _texCoordSource[stage] = source;
     _texCoordIndex[stage] = coordIndex;
-    if (stage > 1) {
-        i = stage - 1;
-    } else {
-        i = 0;
-    }
-    p2CurrentProgram = stage;
-    p2CurrentGsRegisters = &p2GsRegisterSets[i];
+    p2SelectProgram(stage);
     switch (source) {
-    case 0:
-        p2DisableCapability(P2_CAP_TEXTURE_COMBINE);
+    case IG_GFX_TEXTURE_COORD_SOURCE_VERTEX:
+        p2DisableCapability(P2_CAP_TEXGEN);
         break;
-    case 2:
-        p2EnableCapability(P2_CAP_TEXTURE_COMBINE);
-        p2SetTextureCombineMode(1);
+    case IG_GFX_TEXTURE_COORD_SOURCE_SPHERE_MAP:
+        p2EnableCapability(P2_CAP_TEXGEN);
+        p2SetTexgenMode(P2_TEXGEN_SPHERICAL);
         break;
-    case 1:
-        p2EnableCapability(P2_CAP_TEXTURE_COMBINE);
-        p2SetTextureCombineMode(0);
+    case IG_GFX_TEXTURE_COORD_SOURCE_CAMERA_SPACE_POSITION:
+        p2EnableCapability(P2_CAP_TEXGEN);
+        p2SetTexgenMode(P2_TEXGEN_LINEAR);
         break;
-    case 3:
-        p2EnableCapability(P2_CAP_TEXTURE_COMBINE);
-        p2SetTextureCombineMode(3);
+    case IG_GFX_TEXTURE_COORD_SOURCE_CAMERA_SPACE_NORMAL:
+        p2EnableCapability(P2_CAP_TEXGEN);
+        p2SetTexgenMode(P2_TEXGEN_EYE_NORMAL);
         break;
-    case 5:
-        p2EnableCapability(P2_CAP_TEXTURE_COMBINE);
-        p2SetTextureCombineMode(2);
+    case IG_GFX_TEXTURE_COORD_SOURCE_CAMERA_SPACE_POSITION_WITH_COLOR_PS2:
+        p2EnableCapability(P2_CAP_TEXGEN);
+        p2SetTexgenMode(P2_TEXGEN_EYE_MTC);
         break;
     }
-    p2CurrentProgram = 0;
-    p2CurrentGsRegisters = &p2GsRegisterSets[0];
+    p2SelectProgram(0);
 }
 
 /* The base is kept in its own local rather than written back into the parameter; otherwise the add
@@ -899,44 +886,44 @@ void igPsx2VisualContext::getTextureStageCoordSource(int stage, IG_GFX_TEXTURE_C
 }
 
 /* The shared colour table of an 8-bit intensity or alpha format: made on first use, its handle returned and the
- * palette kept in the context; *p2Format receives the GS format the texture is uploaded as. */
-int igPsx2VisualContext::getSharedClut(int format, int *p2Format) {
+ * palette kept in the context; *uploadFormat receives the format the texture is uploaded as. */
+int igPsx2VisualContext::getSharedClut(int format, int *uploadFormat) {
     int *palette = 0;
-    int r = -1;
+    int handle = -1;
     switch (format) {
-    case 0:
+    case IG_GFX_TEXTURE_FORMAT_L_8:
         if (_iCLUT_I8 == -1) {
             _iCLUT_I8 = createSharedClut(0, 8, &palette);
             _pCLUT_I8 = palette;
         }
-        r = _iCLUT_I8;
-        *p2Format = 0x10000;
+        handle = _iCLUT_I8;
+        *uploadFormat = IG_GFX_TEXTURE_FORMAT_X_8;
         break;
-    case 1:
+    case IG_GFX_TEXTURE_FORMAT_A_8:
         if (_iCLUT_A8 == -1) {
             _iCLUT_A8 = createSharedClut(8, 0, &palette);
             _pCLUT_A8 = palette;
         }
-        r = _iCLUT_A8;
-        *p2Format = 0x10000;
+        handle = _iCLUT_A8;
+        *uploadFormat = IG_GFX_TEXTURE_FORMAT_X_8;
         break;
-    case 3:
-    case 2:
+    case IG_GFX_TEXTURE_FORMAT_LA_88_16:
+    case IG_GFX_TEXTURE_FORMAT_LA_44_8:
         if (_iCLUT_IA16 == -1) {
             _iCLUT_IA16 = createSharedClut(4, 4, &palette);
             _pCLUT_IA16 = palette;
         }
-        *p2Format = 0x10000;
-        r = _iCLUT_IA16;
+        *uploadFormat = IG_GFX_TEXTURE_FORMAT_X_8;
+        handle = _iCLUT_IA16;
         break;
-    case 9:
-        *p2Format = 7;
+    case IG_GFX_TEXTURE_FORMAT_RGBA_4444_16:
+        *uploadFormat = IG_GFX_TEXTURE_FORMAT_RGBA_8888_32;
         break;
-    case 10:
-        *p2Format = 8;
+    case IG_GFX_TEXTURE_FORMAT_RGB_565_16:
+        *uploadFormat = IG_GFX_TEXTURE_FORMAT_RGBA_5551_16;
         break;
     }
-    return r;
+    return handle;
 }
 
 /* A channel of `bits` bits as a byte: the low bits a shorter channel leaves are filled with ones. */
@@ -970,10 +957,10 @@ int igPsx2VisualContext::createSharedClut(int alphaBits, const int intensityBits
     int layout;
     if (alphaBits + intensityBits >= 8) {
         entryCount = 256;
-        layout = 1;
+        layout = CLUT_LAYOUT_256;
     } else {
         entryCount = 16;
-        layout = 0;
+        layout = CLUT_LAYOUT_16;
     }
     int *colors = (int *)getDriverDataMemoryPool()->mallocAligned(entryCount * 4, 16);
     getColorBitsPerPixel(_currentBuf);
@@ -989,6 +976,7 @@ int igPsx2VisualContext::createSharedClut(int alphaBits, const int intensityBits
         int gray = expandTo8Bits(intensity, intensityBits);
         colors[i] = packColor(gray, gray, gray, toGsAlpha(expandTo8Bits(alpha, alphaBits)));
     }
+    /* entry 0 is black: opaque, or transparent where the format has an alpha */
     if (alphaBits == 0) {
         colors[0] = 0x80000000;
     } else {

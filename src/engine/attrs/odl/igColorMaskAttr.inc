@@ -16,7 +16,7 @@ igColorMaskAttr *igColorMaskAttr::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igColorMaskAttr::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -24,7 +24,7 @@ igMetaObject *igColorMaskAttr::getClassTypeSafe()
 void *igColorMaskAttr::retrieveVTablePointer()
 {
     igColorMaskAttr temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igColorMaskAttr::arkRegister()

@@ -17,7 +17,7 @@ long long igPsx2LongTimer::getResolutionAsLong() const {
 bool igPsx2LongTimer::_initialized;
 
 void igPsx2LongTimer::initTimer() {
-    _initialized = 1;
+    _initialized = true;
     p2InitTimer();
 }
 

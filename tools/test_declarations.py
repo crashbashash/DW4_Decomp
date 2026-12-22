@@ -270,12 +270,16 @@ UNIT_VIEW_TREE = {
                         "FLO Dp_Sub(FLO a, FLO b) { return a - b; }\nFLO Dp_Div(FLO a, FLO b) { return a / b; }\n",
     # a calling-convention macro and a memory-model one, each defined under conditions the tool cannot
     # decide (libpng's PNGAPI, zlib's FAR): every definition only decorates, so the types agree
-    "include/dw4/api.h": "typedef struct Api_State *Api_Ptr;\nvoid Api_Read(Api_Ptr);\nint Api_Wide(Api_Ptr);\n",
+    "include/dw4/api.h": "typedef struct Api_State *Api_Ptr;\nvoid Api_Read(Api_Ptr);\nint Api_Wide(Api_Ptr);\n"
+                         "long long Api_Size(void);\nshort Api_Half(void);\n",
     "src/third_party/api/apiconf.h": "#ifdef _WIN32\n#define API __cdecl\n#define FAR far\n#else\n#define API\n"
-                                     "#define FAR\n#endif\n#ifdef API_WIDE\n#define WIDE long long\n#endif\n",
+                                     "#define FAR\n#endif\n#ifdef API_WIDE\n#define WIDE long long\n#endif\n"
+                                     "#if WORD > 4\n#define SIZE long long\n#elif WORD > 2\n#define SIZE int\n#endif\n",
     "src/third_party/api/api.c": "#include \"apiconf.h\"\n#include \"dw4/api.h\"\n"
                                  "typedef struct Api_State FAR *Api_Ptr;\n"
-                                 "void API Api_Read(Api_Ptr p) { }\nWIDE Api_Wide(Api_Ptr p) { return 0; }\n",
+                                 "void API Api_Read(Api_Ptr p) { }\nWIDE Api_Wide(Api_Ptr p) { return 0; }\n"
+                                 # a type stock text chooses among several: one of them is the declared one, or none is
+                                 "SIZE Api_Size(void) { return 0; }\nSIZE Api_Half(void) { return 0; }\n",
 }
 
 
@@ -327,7 +331,7 @@ class UnitView(unittest.TestCase):
         self.assertNotIn("Api_Read", self.conflicts)
 
     def test_the_counts(self):
-        self.assertEqual(sorted(self.conflicts), ["Api_Wide", "Dp_Div", "Dp_Mul", "M_Cond", "M_Late", "M_Short"])
+        self.assertEqual(sorted(self.conflicts), ["Api_Half", "Api_Wide", "Dp_Div", "Dp_Mul", "M_Cond", "M_Late", "M_Short"])
         self.assertEqual(sorted(self.varargs), ["N_Two"])
 
 

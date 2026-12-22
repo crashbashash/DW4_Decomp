@@ -13,10 +13,10 @@ import unittest
 from unittest.mock import patch
 
 import linkgen
-import unitflags
 import unitobjects
 import units
 import verify
+from test_unitprofiles import write_table
 
 
 class EmittedObjects(unittest.TestCase):
@@ -65,8 +65,7 @@ extern "C" Result fixture_owner(int *p) { Result result(p); Tick(); return resul
             "emitted": {self.member_name: hex(self.MEMBER)},
             "externals": {"__dl__FPv": hex(self.EXTERNALS["fixture_delete"])}}}
         self.write_registry(self.good_registry)
-        self.flag_file = self.root / "flags.tsv"
-        self.flag_file.write_text(f"{hex(self.OWNER)}\t{self.flags}\n")
+        write_table(self.root / "units.tsv", {self.OWNER: self.flags})
 
         # Relocate the complete original compiler object with GNU ld, without
         # using the emitted-object verifier or extraction code as the oracle.
@@ -116,7 +115,7 @@ extern "C" Result fixture_owner(int *p) { Result result(p); Tick(); return resul
     def check(self, address=None, image=None, source=None):
         return verify.verify_one(address or self.OWNER, str(source or self.source),
             elf=str(image or self.image), symbols=str(self.symbols),
-            unit_flags=str(self.flag_file), unit_objects=str(self.registry), jumptables={})
+            unit_objects=str(self.registry), jumptables={})
 
     def test_every_body_matches_independent_linker_and_source_ownership(self):
         for address in (self.OWNER, self.MEMBER):
@@ -131,7 +130,7 @@ extern "C" Result fixture_owner(int *p) { Result result(p); Tick(); return resul
         self.assertIsNone(temporary)
         for address, (_, _, size) in self.bodies.values():
             ok, report = verify.verify_one(address, str(self.source), elf=str(self.image),
-                symbols=str(self.symbols), unit_flags=str(self.flag_file),
+                symbols=str(self.symbols),
                 unit_objects=str(self.registry), jumptables={}, verbose=True)
             self.assertTrue(ok, report)
             words = {int(i): (retail, ours) for i, retail, ours in
@@ -234,8 +233,7 @@ extern "C" Result fixture_owner(int *p) { Result result(p); Tick(); return resul
         self.assertFalse(ok)
         self.assertIn("__dl__FPv", report)
         self.write_registry(self.good_registry)
-        self.flag_file.write_text(f"{hex(self.OWNER)}\t-O3,p -Iinclude\n")
-        unitflags._CACHE.clear()
+        write_table(self.root / "units.tsv", {self.OWNER: "-O3,p -Iinclude"})
         ok, report = self.check()
         self.assertFalse(ok)
         # exceptions on: the object's records are compared with retail (none here), not a rejection
@@ -261,11 +259,10 @@ extern "C" Result fixture_owner(int *p) { Result result(p); Tick(); return resul
         real_scan = units.scan
         index = real_scan(str(self.root), symbols=str(self.symbols), unit_objects=str(self.registry))
         with patch.object(linkgen.unitfiles, "scan", return_value=index), \
-             patch.object(unitflags, "flags_for", return_value=self.flags), \
              contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(linkgen.main(["--all", "--layout", str(layout),
                 "--elf", str(self.image), "--symbols", str(self.symbols),
-                "--unit-objects", str(self.registry), "--unit-flags", str(self.flag_file),
+                "--unit-objects", str(self.registry),
                 "--out", str(self.root / "objects"), "--ld", str(script), "--jobs", "2"]), 0)
         subprocess.run(["mipsel-linux-gnu-ld", "--no-warn-mismatch", "-G0", "-T", str(script),
                         "-o", str(linked)], check=True, capture_output=True)
@@ -276,11 +273,10 @@ extern "C" Result fixture_owner(int *p) { Result result(p); Tick(); return resul
         corrupted.write_bytes(image)
         rejected = self.root / "rejected.ld"
         with patch.object(linkgen.unitfiles, "scan", return_value=index), \
-             patch.object(unitflags, "flags_for", return_value=self.flags), \
              contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(linkgen.main(["--all", "--layout", str(layout),
                 "--elf", str(corrupted), "--symbols", str(self.symbols),
-                "--unit-objects", str(self.registry), "--unit-flags", str(self.flag_file),
+                "--unit-objects", str(self.registry),
                 "--out", str(self.root / "bad-objects"), "--ld", str(rejected), "--jobs", "2"]), 2)
         self.assertFalse(rejected.exists())
 

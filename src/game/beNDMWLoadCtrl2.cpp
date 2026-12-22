@@ -1,4 +1,34 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beDataObjBool.h"
+#include "dw4/game/beDataObjBoolList.h"
+#include "dw4/game/beDataObjInt.h"
+#include "dw4/game/beDataObjIntList.h"
+#include "dw4/game/beDataObjList.h"
+#include "dw4/game/beDataObjObjectList.h"
+#include "dw4/game/beDataObjString.h"
+#include "dw4/game/beFont.h"
+#include "dw4/game/beLua.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/beSvDeliver.h"
+#include "dw4/game/beUnicodeObj.h"
+#include "dw4/game/ndmw/beNDMWItemAbilityChip.h"
+#include "dw4/game/ndmw/beNDMWItemBlueArmor.h"
+#include "dw4/game/ndmw/beNDMWItemDisk.h"
+#include "dw4/game/ndmw/beNDMWItemWeapon.h"
+#include "dw4/game/ndmw/beNDMWItemYellowArmor.h"
+#include "dw4/game/ndmw/beNDMWLoadCtrl2CommonIntf.h"
+#include "dw4/game/ndmw/beNDMWLoadCtrl2CtrlData.h"
+#include "dw4/game/ndmw/beNDMWLoadCtrl2Info.h"
+#include "dw4/game/ndmw/beNDMWLoadIntf2MesWin.h"
+#include "dw4/game/ndmw/beNDMWLoadIntf2TextOrder.h"
+#include "dw4/game/ndmw/beNDMWMcSlotGC.h"
+#include "dw4/game/ndmw/beNDMWMcSlotPS2.h"
+#include "dw4/game/ndmw/beNDMWMcSlotXbox.h"
+#include "dw4/insight/igInsightCore.h"
+#include "dw4/game/ndmw/windowMessages.h"
+#include "dw4/game/saveResult.h"
+#include "dw4/game/gameLimits.h"
+#include "dw4/game/padBits.h"
+#include "dw4/game/ndmw/loadMessages.h"
 #include "dw4/game/ndmw/beNDMWLoadCtrl2.h"
 #include "dw4/core/igInternalStringPool.h"
 #include "dw4/game/be.h"
@@ -14,7 +44,6 @@
 #include "dw4/core/igTDataList.h"
 #include "dw4/game/stateSteps.h"
 
-/* kept local: Gap::Core::igObjectList::setCount has no include/dw4 home (only CoreLibrary.h declares it). */
 /* One text line of a load-screen message: the text-control line it fills and the font it uses. */
 struct LoadMessageLine { const char *line; int player; int fontIndex; };
 /* A load-screen message: its id (group in bits 12-15), the text call number the txt_ script plays,
@@ -23,426 +52,189 @@ struct LoadMessageLine { const char *line; int player; int fontIndex; };
 enum { kMessageIdMask = 0xFFFFF, kFollowUp = 0x100000 };
 struct LoadMessage { int id; int txtCallNo; LoadMessageLine *lines; };
 
+using namespace Gap::Bec;
+
 extern "C" {
-LoadMessageLine g_loadMessageLines_404[] = { {"CHRSELFONT06", 0, 0}, {"CHRSELFONT06", 0, 1}, {"CHRSELFONT06", 0, 2}, {"CHRSELFONT06", 0, 3}, {"CHRSELFONT16", 0, 0}, {"CHRSELFONT16", 0, 1}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_10500[] = { {"CHRSELFONT06", 1, 0}, {"CHRSELFONT06", 1, 1}, {"CHRSELFONT06", 1, 2}, {"CHRSELFONT06", 1, 3}, {"CHRSELFONT16", 1, 0}, {"CHRSELFONT16", 1, 1}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_20500[] = { {"CHRSELFONT06", 2, 0}, {"CHRSELFONT06", 2, 1}, {"CHRSELFONT06", 2, 2}, {"CHRSELFONT06", 2, 3}, {"CHRSELFONT16", 2, 0}, {"CHRSELFONT16", 2, 1}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_30500[] = { {"CHRSELFONT06", 3, 0}, {"CHRSELFONT06", 3, 1}, {"CHRSELFONT06", 3, 2}, {"CHRSELFONT06", 3, 3}, {"CHRSELFONT16", 3, 0}, {"CHRSELFONT16", 3, 1}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_504[] = { {"CHRSELFONT16", 0, 0}, {"CHRSELFONT16", 0, 1}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_10504[] = { {"CHRSELFONT16", 1, 0}, {"CHRSELFONT16", 1, 1}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_20504[] = { {"CHRSELFONT16", 2, 0}, {"CHRSELFONT16", 2, 1}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_30504[] = { {"CHRSELFONT16", 3, 0}, {"CHRSELFONT16", 3, 1}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_400[] = { {"CHRSELFONT01", 0, 0}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_10400[] = { {"CHRSELFONT01", 1, 0}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_20400[] = { {"CHRSELFONT01", 2, 0}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_30400[] = { {"CHRSELFONT01", 3, 0}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_401[] = { {"CHRSELFONT02", 0, 0}, {"CHRSELFONT02", 0, 1}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_10401[] = { {"CHRSELFONT02", 1, 0}, {"CHRSELFONT02", 1, 1}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_20401[] = { {"CHRSELFONT02", 2, 0}, {"CHRSELFONT02", 2, 1}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_30401[] = { {"CHRSELFONT02", 3, 0}, {"CHRSELFONT02", 3, 1}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_403[] = { {"CHRSELFONT15", 0, 0}, {"CHRSELFONT15", 0, 1}, {"CHRSELFONT15", 0, 2}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_100C[] = { {"CHRSELFONT07", 0, 0}, {"CHRSELFONT07", 0, 1}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_1100C[] = { {"CHRSELFONT07", 1, 0}, {"CHRSELFONT07", 1, 1}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_2100C[] = { {"CHRSELFONT07", 2, 0}, {"CHRSELFONT07", 2, 1}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_3100C[] = { {"CHRSELFONT07", 3, 0}, {"CHRSELFONT07", 3, 1}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_110[] = { {"CHRSELFONT09", 0, 0}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_10110[] = { {"CHRSELFONT09", 1, 0}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_20110[] = { {"CHRSELFONT09", 2, 0}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_30110[] = { {"CHRSELFONT09", 3, 0}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_10[] = { {"CHRSELFONT09", 0, 1}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_10010[] = { {"CHRSELFONT09", 1, 1}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_20010[] = { {"CHRSELFONT09", 2, 1}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_30010[] = { {"CHRSELFONT09", 3, 1}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_300[] = { {"CHRSELFONT08", 0, 0}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_10300[] = { {"CHRSELFONT08", 1, 0}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_20300[] = { {"CHRSELFONT08", 2, 0}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_30300[] = { {"CHRSELFONT08", 3, 0}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_301[] = { {"CHRSELFONT08", 0, 1}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_10301[] = { {"CHRSELFONT08", 1, 1}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_20301[] = { {"CHRSELFONT08", 2, 1}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_30301[] = { {"CHRSELFONT08", 3, 1}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_302[] = { {"CHRSELFONT08", 0, 2}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_10302[] = { {"CHRSELFONT08", 1, 2}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_20302[] = { {"CHRSELFONT08", 2, 2}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_30302[] = { {"CHRSELFONT08", 3, 2}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_303[] = { {"CHRSELFONT08", 0, 3}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_10303[] = { {"CHRSELFONT08", 1, 3}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_20303[] = { {"CHRSELFONT08", 2, 3}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_30303[] = { {"CHRSELFONT08", 3, 3}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_1100[] = { {"CHRSELFONT07", 0, 10}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_11100[] = { {"CHRSELFONT07", 1, 10}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_21100[] = { {"CHRSELFONT07", 2, 10}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_31100[] = { {"CHRSELFONT07", 3, 10}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_102E[] = { {"CHRSELFONT07", 0, 11}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_1102E[] = { {"CHRSELFONT07", 1, 11}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_2102E[] = { {"CHRSELFONT07", 2, 11}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_3102E[] = { {"CHRSELFONT07", 3, 11}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_F0001[] = { {"TITLEFONT01", 1, 0}, {"TITLEFONT01", 1, 1}, {"TITLEFONT01", 1, 6}, {"TITLEFONT01", 1, 7}, {"TITLEFONT01", 1, 8}, {"TITLEFONT01", 1, 9}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_F0002[] = { {"TITLEFONT01", 1, 3}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_F0004[] = { {"TITLEFONT01", 1, 4}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_F0007[] = { {"TITLEFONT01", 1, 5}, {0, 0, 0} };
-LoadMessageLine g_loadMessageLines_F0006[] = { {"TITLEFONT01", 1, 2}, {0, 0, 0} };
+/* The lines of each window, a list for every player: the message window has four of text and two of answers. */
+LoadMessageLine g_messageWindowLines1P[] = { {"CHRSELFONT06", 0, 0}, {"CHRSELFONT06", 0, 1}, {"CHRSELFONT06", 0, 2}, {"CHRSELFONT06", 0, 3}, {"CHRSELFONT16", 0, 0}, {"CHRSELFONT16", 0, 1}, {0, 0, 0} };
+LoadMessageLine g_messageWindowLines2P[] = { {"CHRSELFONT06", 1, 0}, {"CHRSELFONT06", 1, 1}, {"CHRSELFONT06", 1, 2}, {"CHRSELFONT06", 1, 3}, {"CHRSELFONT16", 1, 0}, {"CHRSELFONT16", 1, 1}, {0, 0, 0} };
+LoadMessageLine g_messageWindowLines3P[] = { {"CHRSELFONT06", 2, 0}, {"CHRSELFONT06", 2, 1}, {"CHRSELFONT06", 2, 2}, {"CHRSELFONT06", 2, 3}, {"CHRSELFONT16", 2, 0}, {"CHRSELFONT16", 2, 1}, {0, 0, 0} };
+LoadMessageLine g_messageWindowLines4P[] = { {"CHRSELFONT06", 3, 0}, {"CHRSELFONT06", 3, 1}, {"CHRSELFONT06", 3, 2}, {"CHRSELFONT06", 3, 3}, {"CHRSELFONT16", 3, 0}, {"CHRSELFONT16", 3, 1}, {0, 0, 0} };
+LoadMessageLine g_messageAnswerLines1P[] = { {"CHRSELFONT16", 0, 0}, {"CHRSELFONT16", 0, 1}, {0, 0, 0} };
+LoadMessageLine g_messageAnswerLines2P[] = { {"CHRSELFONT16", 1, 0}, {"CHRSELFONT16", 1, 1}, {0, 0, 0} };
+LoadMessageLine g_messageAnswerLines3P[] = { {"CHRSELFONT16", 2, 0}, {"CHRSELFONT16", 2, 1}, {0, 0, 0} };
+LoadMessageLine g_messageAnswerLines4P[] = { {"CHRSELFONT16", 3, 0}, {"CHRSELFONT16", 3, 1}, {0, 0, 0} };
+LoadMessageLine g_lineWindow1Lines1P[] = { {"CHRSELFONT01", 0, 0}, {0, 0, 0} };
+LoadMessageLine g_lineWindow1Lines2P[] = { {"CHRSELFONT01", 1, 0}, {0, 0, 0} };
+LoadMessageLine g_lineWindow1Lines3P[] = { {"CHRSELFONT01", 2, 0}, {0, 0, 0} };
+LoadMessageLine g_lineWindow1Lines4P[] = { {"CHRSELFONT01", 3, 0}, {0, 0, 0} };
+LoadMessageLine g_lineWindow2Lines1P[] = { {"CHRSELFONT02", 0, 0}, {"CHRSELFONT02", 0, 1}, {0, 0, 0} };
+LoadMessageLine g_lineWindow2Lines2P[] = { {"CHRSELFONT02", 1, 0}, {"CHRSELFONT02", 1, 1}, {0, 0, 0} };
+LoadMessageLine g_lineWindow2Lines3P[] = { {"CHRSELFONT02", 2, 0}, {"CHRSELFONT02", 2, 1}, {0, 0, 0} };
+LoadMessageLine g_lineWindow2Lines4P[] = { {"CHRSELFONT02", 3, 0}, {"CHRSELFONT02", 3, 1}, {0, 0, 0} };
+LoadMessageLine g_difficultyLines1P[] = { {"CHRSELFONT15", 0, 0}, {"CHRSELFONT15", 0, 1}, {"CHRSELFONT15", 0, 2}, {0, 0, 0} };
+LoadMessageLine g_slotTitleLines1P[] = { {"CHRSELFONT07", 0, 0}, {"CHRSELFONT07", 0, 1}, {0, 0, 0} };
+LoadMessageLine g_slotTitleLines2P[] = { {"CHRSELFONT07", 1, 0}, {"CHRSELFONT07", 1, 1}, {0, 0, 0} };
+LoadMessageLine g_slotTitleLines3P[] = { {"CHRSELFONT07", 2, 0}, {"CHRSELFONT07", 2, 1}, {0, 0, 0} };
+LoadMessageLine g_slotTitleLines4P[] = { {"CHRSELFONT07", 3, 0}, {"CHRSELFONT07", 3, 1}, {0, 0, 0} };
+LoadMessageLine g_lowerStatusLines1P[] = { {"CHRSELFONT09", 0, 0}, {0, 0, 0} };
+LoadMessageLine g_lowerStatusLines2P[] = { {"CHRSELFONT09", 1, 0}, {0, 0, 0} };
+LoadMessageLine g_lowerStatusLines3P[] = { {"CHRSELFONT09", 2, 0}, {0, 0, 0} };
+LoadMessageLine g_lowerStatusLines4P[] = { {"CHRSELFONT09", 3, 0}, {0, 0, 0} };
+LoadMessageLine g_upperStatusLines1P[] = { {"CHRSELFONT09", 0, 1}, {0, 0, 0} };
+LoadMessageLine g_upperStatusLines2P[] = { {"CHRSELFONT09", 1, 1}, {0, 0, 0} };
+LoadMessageLine g_upperStatusLines3P[] = { {"CHRSELFONT09", 2, 1}, {0, 0, 0} };
+LoadMessageLine g_upperStatusLines4P[] = { {"CHRSELFONT09", 3, 1}, {0, 0, 0} };
+LoadMessageLine g_saveArea1Lines1P[] = { {"CHRSELFONT08", 0, 0}, {0, 0, 0} };
+LoadMessageLine g_saveArea1Lines2P[] = { {"CHRSELFONT08", 1, 0}, {0, 0, 0} };
+LoadMessageLine g_saveArea1Lines3P[] = { {"CHRSELFONT08", 2, 0}, {0, 0, 0} };
+LoadMessageLine g_saveArea1Lines4P[] = { {"CHRSELFONT08", 3, 0}, {0, 0, 0} };
+LoadMessageLine g_saveArea2Lines1P[] = { {"CHRSELFONT08", 0, 1}, {0, 0, 0} };
+LoadMessageLine g_saveArea2Lines2P[] = { {"CHRSELFONT08", 1, 1}, {0, 0, 0} };
+LoadMessageLine g_saveArea2Lines3P[] = { {"CHRSELFONT08", 2, 1}, {0, 0, 0} };
+LoadMessageLine g_saveArea2Lines4P[] = { {"CHRSELFONT08", 3, 1}, {0, 0, 0} };
+LoadMessageLine g_saveArea3Lines1P[] = { {"CHRSELFONT08", 0, 2}, {0, 0, 0} };
+LoadMessageLine g_saveArea3Lines2P[] = { {"CHRSELFONT08", 1, 2}, {0, 0, 0} };
+LoadMessageLine g_saveArea3Lines3P[] = { {"CHRSELFONT08", 2, 2}, {0, 0, 0} };
+LoadMessageLine g_saveArea3Lines4P[] = { {"CHRSELFONT08", 3, 2}, {0, 0, 0} };
+LoadMessageLine g_saveArea4Lines1P[] = { {"CHRSELFONT08", 0, 3}, {0, 0, 0} };
+LoadMessageLine g_saveArea4Lines2P[] = { {"CHRSELFONT08", 1, 3}, {0, 0, 0} };
+LoadMessageLine g_saveArea4Lines3P[] = { {"CHRSELFONT08", 2, 3}, {0, 0, 0} };
+LoadMessageLine g_saveArea4Lines4P[] = { {"CHRSELFONT08", 3, 3}, {0, 0, 0} };
+LoadMessageLine g_slotNameLines1P[] = { {"CHRSELFONT07", 0, 10}, {0, 0, 0} };
+LoadMessageLine g_slotNameLines2P[] = { {"CHRSELFONT07", 1, 10}, {0, 0, 0} };
+LoadMessageLine g_slotNameLines3P[] = { {"CHRSELFONT07", 2, 10}, {0, 0, 0} };
+LoadMessageLine g_slotNameLines4P[] = { {"CHRSELFONT07", 3, 10}, {0, 0, 0} };
+LoadMessageLine g_noCardLines1P[] = { {"CHRSELFONT07", 0, 11}, {0, 0, 0} };
+LoadMessageLine g_noCardLines2P[] = { {"CHRSELFONT07", 1, 11}, {0, 0, 0} };
+LoadMessageLine g_noCardLines3P[] = { {"CHRSELFONT07", 2, 11}, {0, 0, 0} };
+LoadMessageLine g_noCardLines4P[] = { {"CHRSELFONT07", 3, 11}, {0, 0, 0} };
+/* the title screen's options window */
+LoadMessageLine g_optionHeaderLines[] = { {"TITLEFONT01", 1, 0}, {"TITLEFONT01", 1, 1}, {"TITLEFONT01", 1, 6}, {"TITLEFONT01", 1, 7}, {"TITLEFONT01", 1, 8}, {"TITLEFONT01", 1, 9}, {0, 0, 0} };
+LoadMessageLine g_optionCameraLines[] = { {"TITLEFONT01", 1, 3}, {0, 0, 0} };
+LoadMessageLine g_optionLightLines[] = { {"TITLEFONT01", 1, 4}, {0, 0, 0} };
+LoadMessageLine g_optionCountryLines[] = { {"TITLEFONT01", 1, 5}, {0, 0, 0} };
+LoadMessageLine g_optionCountryHeaderLines[] = { {"TITLEFONT01", 1, 2}, {0, 0, 0} };
+/* A message of player 1 to 4: the player is in the id's bits 16 and 17 and counts 10000 in the call number. */
+#define PLAYER_MESSAGE(player, id, txtCallNo, lines) \
+    { ((player) - 1) << 16 | (id), ((player) - 1) * 10000 + (txtCallNo), lines##player##P }
+/* The messages every player has, up to those only player 1 gets and behind them. */
+#define PLAYER_MESSAGES_BEFORE(player) \
+    PLAYER_MESSAGE(player, LOAD_MSG_STATUS_NO_DATA, 116, g_upperStatusLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_CHECK_NO_DATA, 136, g_lowerStatusLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_AREA_1_NO_DATA, 150, g_saveArea1Lines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_AREA_2_NO_DATA, 151, g_saveArea2Lines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_AREA_3_NO_DATA, 152, g_saveArea3Lines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_AREA_4_NO_DATA, 153, g_saveArea4Lines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_JOIN, 160, g_lineWindow1Lines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_NEW_OR_CALL, 161, g_lineWindow2Lines)
+#define PLAYER_MESSAGES_BEHIND(player) \
+    PLAYER_MESSAGE(player, LOAD_MSG_ASK_SAVE, 200, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_SAVE_CHOICE, 201, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, kFollowUp | LOAD_MSG_SELECT_SAVE_AREA, 204, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_SELECT_KEYS, 300, g_messageAnswerLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_ASK_OVERWRITE, 205, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_OVERWRITE_CHOICE, 208, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_ASK_SAVE_HERE, 211, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_SAVE_HERE_CHOICE, 213, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_SAVED, 216, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_SAVED_CHOICE, 218, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_ASK_LOBBY, 221, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_LOBBY_CHOICE, 222, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_SELECT_DIGIMON, 225, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_SELECT_DIGIMON_TO_CALL, 227, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_DIGIMON_IN_USE, 230, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_ENTER_NAME, 232, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_ASK_NAME, 235, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_NAME_CHOICE, 236, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_PLEASE_WAIT, 239, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_PRESS_START, 240, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_WAIT_FOR_START, 243, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_PRESS_START_NO_CANCEL, 246, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_WAIT_FOR_START_NO_CANCEL, 248, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_KEYS, 250, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_KEYS_WITH_CANCEL, 251, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_SELECT_WHERE_TO_SAVE, 252, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_ASK_DELETE_DATA, 255, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_DELETE_DATA_CHOICE, 257, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_SAVING, 260, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_CALLING, 262, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_DIGIMON_NOT_FOUND, 264, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_CALL_CHOICE, 265, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_WAIT_FOR_PLAYERS_NO_CANCEL, 268, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_WAIT_FOR_PLAYERS, 270, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_ASK_CREATE, 1000, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_CREATE_CHOICE, 1002, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_CREATING, 1005, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_ACCESSING, 1007, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_ASK_FORMAT, 1009, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_FORMAT_CHOICE, 1012, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_FORMATTING, 1015, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_SELECT_TO_CALL, 1017, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_CALLING, 1019, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_SAVING, 1021, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_SLOT_NAMES, 1050, g_slotTitleLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_READ_FAILED, 1100, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_WRITE_FAILED, 1102, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_NO_GAME_DATA, 1104, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_DAMAGED, 1106, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_NOT_READY, 1108, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_NOT_INITIALIZED, 1110, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_DATA_DAMAGED, 1112, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_TOO_FULL, 1114, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_TOO_MANY_FILES, 1117, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_NOT_INSERTED, 1119, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_ASK_INSERT, 1120, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_INSERT_CHOICE, 1122, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_ASK_GO_ON_WITHOUT, 1125, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_GO_ON_CHOICE, 1127, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_CHECKING, 1130, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_FORMAT_RUNNING, 1132, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_FORMATTED, 1134, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_SELECT_TO_SAVE, 1144, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_CREATE_TOO_FULL, 1147, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_CANNOT_SAVE, 1150, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_NO_GAME_FILE, 1152, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_CANNOT_CALL, 1154, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_NOT_FORMATTED, 1156, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_FILE_CORRUPTED, 1300, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_ASK_REPLACE_FILE, 1301, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_REPLACE_CHOICE, 1302, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_SLOT_EMPTY, 1304, g_noCardLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_SLOT_1, 1200, g_slotNameLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_SLOT_2, 1201, g_slotNameLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_SLOT_1A, 1202, g_slotNameLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_SLOT_1B, 1203, g_slotNameLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_SLOT_1C, 1204, g_slotNameLines), \
+    PLAYER_MESSAGE(player, CARD_MSG_PS2 | CARD_MSG_SLOT_1D, 1205, g_slotNameLines)
+
 LoadMessage g_loadMessageTable[] = {
-    {0xF0001, 30, g_loadMessageLines_F0001},
-    {0xF0002, 40, g_loadMessageLines_F0002},
-    {0xF0003, 41, g_loadMessageLines_F0002},
-    {0xF0004, 42, g_loadMessageLines_F0004},
-    {0xF0005, 43, g_loadMessageLines_F0004},
-    {0xF0006, 44, g_loadMessageLines_F0006},
-    {0xF0007, 45, g_loadMessageLines_F0007},
-    {0xF0008, 46, g_loadMessageLines_F0007},
-    {0xF0009, 47, g_loadMessageLines_F0007},
-    {0xF000A, 48, g_loadMessageLines_F0007},
-    {0xF000B, 49, g_loadMessageLines_F0007},
-    {0xF000C, 50, g_loadMessageLines_F0007},
-    {0xF000D, 51, g_loadMessageLines_F0007},
-    {0x10, 116, g_loadMessageLines_10},
-    {0x110, 136, g_loadMessageLines_110},
-    {0x300, 150, g_loadMessageLines_300},
-    {0x301, 151, g_loadMessageLines_301},
-    {0x302, 152, g_loadMessageLines_302},
-    {0x303, 153, g_loadMessageLines_303},
-    {0x400, 160, g_loadMessageLines_400},
-    {0x401, 161, g_loadMessageLines_401},
-    {0x402, 163, g_loadMessageLines_401},
-    {0x403, 165, g_loadMessageLines_403},
-    {0x404, 168, g_loadMessageLines_404},
-    {0x500, 200, g_loadMessageLines_404},
-    {0x502, 201, g_loadMessageLines_404},
-    {kFollowUp | 0x503, 204, g_loadMessageLines_404},
-    {0x504, 300, g_loadMessageLines_504},
-    {0x505, 205, g_loadMessageLines_404},
-    {0x507, 208, g_loadMessageLines_404},
-    {0x508, 211, g_loadMessageLines_404},
-    {0x50A, 213, g_loadMessageLines_404},
-    {0x50B, 216, g_loadMessageLines_404},
-    {0x50D, 218, g_loadMessageLines_404},
-    {0x50E, 221, g_loadMessageLines_404},
-    {0x510, 222, g_loadMessageLines_404},
-    {0x511, 225, g_loadMessageLines_404},
-    {0x513, 227, g_loadMessageLines_404},
-    {0x515, 230, g_loadMessageLines_404},
-    {0x517, 232, g_loadMessageLines_404},
-    {0x519, 235, g_loadMessageLines_404},
-    {0x51B, 236, g_loadMessageLines_404},
-    {0x51C, 239, g_loadMessageLines_404},
-    {0x51D, 240, g_loadMessageLines_404},
-    {0x51F, 243, g_loadMessageLines_404},
-    {0x521, 246, g_loadMessageLines_404},
-    {0x522, 248, g_loadMessageLines_404},
-    {0x523, 250, g_loadMessageLines_404},
-    {0x524, 251, g_loadMessageLines_404},
-    {0x525, 252, g_loadMessageLines_404},
-    {0x527, 255, g_loadMessageLines_404},
-    {0x529, 257, g_loadMessageLines_404},
-    {0x52A, 260, g_loadMessageLines_404},
-    {0x52B, 262, g_loadMessageLines_404},
-    {0x52C, 264, g_loadMessageLines_404},
-    {0x52D, 265, g_loadMessageLines_404},
-    {0x52F, 268, g_loadMessageLines_404},
-    {0x530, 270, g_loadMessageLines_404},
-    {0x1000, 1000, g_loadMessageLines_404},
-    {0x1002, 1002, g_loadMessageLines_404},
-    {0x1003, 1005, g_loadMessageLines_404},
-    {0x1004, 1007, g_loadMessageLines_404},
-    {0x1005, 1009, g_loadMessageLines_404},
-    {0x1007, 1012, g_loadMessageLines_404},
-    {0x1008, 1015, g_loadMessageLines_404},
-    {0x1009, 1017, g_loadMessageLines_404},
-    {0x100A, 1019, g_loadMessageLines_404},
-    {0x100B, 1021, g_loadMessageLines_404},
-    {0x100C, 1050, g_loadMessageLines_100C},
-    {0x100D, 1100, g_loadMessageLines_404},
-    {0x100E, 1102, g_loadMessageLines_404},
-    {0x100F, 1104, g_loadMessageLines_404},
-    {0x1010, 1106, g_loadMessageLines_404},
-    {0x1011, 1108, g_loadMessageLines_404},
-    {0x1012, 1110, g_loadMessageLines_404},
-    {0x1013, 1112, g_loadMessageLines_404},
-    {0x1014, 1114, g_loadMessageLines_404},
-    {0x1015, 1117, g_loadMessageLines_404},
-    {0x1016, 1119, g_loadMessageLines_404},
-    {0x1017, 1120, g_loadMessageLines_404},
-    {0x1018, 1122, g_loadMessageLines_404},
-    {0x101A, 1125, g_loadMessageLines_404},
-    {0x101B, 1127, g_loadMessageLines_404},
-    {0x101D, 1130, g_loadMessageLines_404},
-    {0x101E, 1132, g_loadMessageLines_404},
-    {0x101F, 1134, g_loadMessageLines_404},
-    {0x1024, 1144, g_loadMessageLines_404},
-    {0x1026, 1147, g_loadMessageLines_404},
-    {0x1027, 1150, g_loadMessageLines_404},
-    {0x1028, 1152, g_loadMessageLines_404},
-    {0x1029, 1154, g_loadMessageLines_404},
-    {0x102A, 1156, g_loadMessageLines_404},
-    {0x102B, 1300, g_loadMessageLines_404},
-    {0x102C, 1301, g_loadMessageLines_404},
-    {0x102D, 1302, g_loadMessageLines_404},
-    {0x102E, 1304, g_loadMessageLines_102E},
-    {0x1100, 1200, g_loadMessageLines_1100},
-    {0x1101, 1201, g_loadMessageLines_1100},
-    {0x1102, 1202, g_loadMessageLines_1100},
-    {0x1103, 1203, g_loadMessageLines_1100},
-    {0x1104, 1204, g_loadMessageLines_1100},
-    {0x1105, 1205, g_loadMessageLines_1100},
-    {0x10010, 10116, g_loadMessageLines_10010},
-    {0x10110, 10136, g_loadMessageLines_10110},
-    {0x10300, 10150, g_loadMessageLines_10300},
-    {0x10301, 10151, g_loadMessageLines_10301},
-    {0x10302, 10152, g_loadMessageLines_10302},
-    {0x10303, 10153, g_loadMessageLines_10303},
-    {0x10400, 10160, g_loadMessageLines_10400},
-    {0x10401, 10161, g_loadMessageLines_10401},
-    {0x10500, 10200, g_loadMessageLines_10500},
-    {0x10502, 10201, g_loadMessageLines_10500},
-    {kFollowUp | 0x10503, 10204, g_loadMessageLines_10500},
-    {0x10504, 10300, g_loadMessageLines_10504},
-    {0x10505, 10205, g_loadMessageLines_10500},
-    {0x10507, 10208, g_loadMessageLines_10500},
-    {0x10508, 10211, g_loadMessageLines_10500},
-    {0x1050A, 10213, g_loadMessageLines_10500},
-    {0x1050B, 10216, g_loadMessageLines_10500},
-    {0x1050D, 10218, g_loadMessageLines_10500},
-    {0x1050E, 10221, g_loadMessageLines_10500},
-    {0x10510, 10222, g_loadMessageLines_10500},
-    {0x10511, 10225, g_loadMessageLines_10500},
-    {0x10513, 10227, g_loadMessageLines_10500},
-    {0x10515, 10230, g_loadMessageLines_10500},
-    {0x10517, 10232, g_loadMessageLines_10500},
-    {0x10519, 10235, g_loadMessageLines_10500},
-    {0x1051B, 10236, g_loadMessageLines_10500},
-    {0x1051C, 10239, g_loadMessageLines_10500},
-    {0x1051D, 10240, g_loadMessageLines_10500},
-    {0x1051F, 10243, g_loadMessageLines_10500},
-    {0x10521, 10246, g_loadMessageLines_10500},
-    {0x10522, 10248, g_loadMessageLines_10500},
-    {0x10523, 10250, g_loadMessageLines_10500},
-    {0x10524, 10251, g_loadMessageLines_10500},
-    {0x10525, 10252, g_loadMessageLines_10500},
-    {0x10527, 10255, g_loadMessageLines_10500},
-    {0x10529, 10257, g_loadMessageLines_10500},
-    {0x1052A, 10260, g_loadMessageLines_10500},
-    {0x1052B, 10262, g_loadMessageLines_10500},
-    {0x1052C, 10264, g_loadMessageLines_10500},
-    {0x1052D, 10265, g_loadMessageLines_10500},
-    {0x1052F, 10268, g_loadMessageLines_10500},
-    {0x10530, 10270, g_loadMessageLines_10500},
-    {0x11000, 11000, g_loadMessageLines_10500},
-    {0x11002, 11002, g_loadMessageLines_10500},
-    {0x11003, 11005, g_loadMessageLines_10500},
-    {0x11004, 11007, g_loadMessageLines_10500},
-    {0x11005, 11009, g_loadMessageLines_10500},
-    {0x11007, 11012, g_loadMessageLines_10500},
-    {0x11008, 11015, g_loadMessageLines_10500},
-    {0x11009, 11017, g_loadMessageLines_10500},
-    {0x1100A, 11019, g_loadMessageLines_10500},
-    {0x1100B, 11021, g_loadMessageLines_10500},
-    {0x1100C, 11050, g_loadMessageLines_1100C},
-    {0x1100D, 11100, g_loadMessageLines_10500},
-    {0x1100E, 11102, g_loadMessageLines_10500},
-    {0x1100F, 11104, g_loadMessageLines_10500},
-    {0x11010, 11106, g_loadMessageLines_10500},
-    {0x11011, 11108, g_loadMessageLines_10500},
-    {0x11012, 11110, g_loadMessageLines_10500},
-    {0x11013, 11112, g_loadMessageLines_10500},
-    {0x11014, 11114, g_loadMessageLines_10500},
-    {0x11015, 11117, g_loadMessageLines_10500},
-    {0x11016, 11119, g_loadMessageLines_10500},
-    {0x11017, 11120, g_loadMessageLines_10500},
-    {0x11018, 11122, g_loadMessageLines_10500},
-    {0x1101A, 11125, g_loadMessageLines_10500},
-    {0x1101B, 11127, g_loadMessageLines_10500},
-    {0x1101D, 11130, g_loadMessageLines_10500},
-    {0x1101E, 11132, g_loadMessageLines_10500},
-    {0x1101F, 11134, g_loadMessageLines_10500},
-    {0x11024, 11144, g_loadMessageLines_10500},
-    {0x11026, 11147, g_loadMessageLines_10500},
-    {0x11027, 11150, g_loadMessageLines_10500},
-    {0x11028, 11152, g_loadMessageLines_10500},
-    {0x11029, 11154, g_loadMessageLines_10500},
-    {0x1102A, 11156, g_loadMessageLines_10500},
-    {0x1102B, 11300, g_loadMessageLines_10500},
-    {0x1102C, 11301, g_loadMessageLines_10500},
-    {0x1102D, 11302, g_loadMessageLines_10500},
-    {0x1102E, 11304, g_loadMessageLines_1102E},
-    {0x11100, 11200, g_loadMessageLines_11100},
-    {0x11101, 11201, g_loadMessageLines_11100},
-    {0x11102, 11202, g_loadMessageLines_11100},
-    {0x11103, 11203, g_loadMessageLines_11100},
-    {0x11104, 11204, g_loadMessageLines_11100},
-    {0x11105, 11205, g_loadMessageLines_11100},
-    {0x20010, 20116, g_loadMessageLines_20010},
-    {0x20110, 20136, g_loadMessageLines_20110},
-    {0x20300, 20150, g_loadMessageLines_20300},
-    {0x20301, 20151, g_loadMessageLines_20301},
-    {0x20302, 20152, g_loadMessageLines_20302},
-    {0x20303, 20153, g_loadMessageLines_20303},
-    {0x20400, 20160, g_loadMessageLines_20400},
-    {0x20401, 20161, g_loadMessageLines_20401},
-    {0x20500, 20200, g_loadMessageLines_20500},
-    {0x20502, 20201, g_loadMessageLines_20500},
-    {kFollowUp | 0x20503, 20204, g_loadMessageLines_20500},
-    {0x20504, 20300, g_loadMessageLines_20504},
-    {0x20505, 20205, g_loadMessageLines_20500},
-    {0x20507, 20208, g_loadMessageLines_20500},
-    {0x20508, 20211, g_loadMessageLines_20500},
-    {0x2050A, 20213, g_loadMessageLines_20500},
-    {0x2050B, 20216, g_loadMessageLines_20500},
-    {0x2050D, 20218, g_loadMessageLines_20500},
-    {0x2050E, 20221, g_loadMessageLines_20500},
-    {0x20510, 20222, g_loadMessageLines_20500},
-    {0x20511, 20225, g_loadMessageLines_20500},
-    {0x20513, 20227, g_loadMessageLines_20500},
-    {0x20515, 20230, g_loadMessageLines_20500},
-    {0x20517, 20232, g_loadMessageLines_20500},
-    {0x20519, 20235, g_loadMessageLines_20500},
-    {0x2051B, 20236, g_loadMessageLines_20500},
-    {0x2051C, 20239, g_loadMessageLines_20500},
-    {0x2051D, 20240, g_loadMessageLines_20500},
-    {0x2051F, 20243, g_loadMessageLines_20500},
-    {0x20521, 20246, g_loadMessageLines_20500},
-    {0x20522, 20248, g_loadMessageLines_20500},
-    {0x20523, 20250, g_loadMessageLines_20500},
-    {0x20524, 20251, g_loadMessageLines_20500},
-    {0x20525, 20252, g_loadMessageLines_20500},
-    {0x20527, 20255, g_loadMessageLines_20500},
-    {0x20529, 20257, g_loadMessageLines_20500},
-    {0x2052A, 20260, g_loadMessageLines_20500},
-    {0x2052B, 20262, g_loadMessageLines_20500},
-    {0x2052C, 20264, g_loadMessageLines_20500},
-    {0x2052D, 20265, g_loadMessageLines_20500},
-    {0x2052F, 20268, g_loadMessageLines_20500},
-    {0x20530, 20270, g_loadMessageLines_20500},
-    {0x21000, 21000, g_loadMessageLines_20500},
-    {0x21002, 21002, g_loadMessageLines_20500},
-    {0x21003, 21005, g_loadMessageLines_20500},
-    {0x21004, 21007, g_loadMessageLines_20500},
-    {0x21005, 21009, g_loadMessageLines_20500},
-    {0x21007, 21012, g_loadMessageLines_20500},
-    {0x21008, 21015, g_loadMessageLines_20500},
-    {0x21009, 21017, g_loadMessageLines_20500},
-    {0x2100A, 21019, g_loadMessageLines_20500},
-    {0x2100B, 21021, g_loadMessageLines_20500},
-    {0x2100C, 21050, g_loadMessageLines_2100C},
-    {0x2100D, 21100, g_loadMessageLines_20500},
-    {0x2100E, 21102, g_loadMessageLines_20500},
-    {0x2100F, 21104, g_loadMessageLines_20500},
-    {0x21010, 21106, g_loadMessageLines_20500},
-    {0x21011, 21108, g_loadMessageLines_20500},
-    {0x21012, 21110, g_loadMessageLines_20500},
-    {0x21013, 21112, g_loadMessageLines_20500},
-    {0x21014, 21114, g_loadMessageLines_20500},
-    {0x21015, 21117, g_loadMessageLines_20500},
-    {0x21016, 21119, g_loadMessageLines_20500},
-    {0x21017, 21120, g_loadMessageLines_20500},
-    {0x21018, 21122, g_loadMessageLines_20500},
-    {0x2101A, 21125, g_loadMessageLines_20500},
-    {0x2101B, 21127, g_loadMessageLines_20500},
-    {0x2101D, 21130, g_loadMessageLines_20500},
-    {0x2101E, 21132, g_loadMessageLines_20500},
-    {0x2101F, 21134, g_loadMessageLines_20500},
-    {0x21024, 21144, g_loadMessageLines_20500},
-    {0x21026, 21147, g_loadMessageLines_20500},
-    {0x21027, 21150, g_loadMessageLines_20500},
-    {0x21028, 21152, g_loadMessageLines_20500},
-    {0x21029, 21154, g_loadMessageLines_20500},
-    {0x2102A, 21156, g_loadMessageLines_20500},
-    {0x2102B, 21300, g_loadMessageLines_20500},
-    {0x2102C, 21301, g_loadMessageLines_20500},
-    {0x2102D, 21302, g_loadMessageLines_20500},
-    {0x2102E, 21304, g_loadMessageLines_2102E},
-    {0x21100, 21200, g_loadMessageLines_21100},
-    {0x21101, 21201, g_loadMessageLines_21100},
-    {0x21102, 21202, g_loadMessageLines_21100},
-    {0x21103, 21203, g_loadMessageLines_21100},
-    {0x21104, 21204, g_loadMessageLines_21100},
-    {0x21105, 21205, g_loadMessageLines_21100},
-    {0x30010, 30116, g_loadMessageLines_30010},
-    {0x30110, 30136, g_loadMessageLines_30110},
-    {0x30300, 30150, g_loadMessageLines_30300},
-    {0x30301, 30151, g_loadMessageLines_30301},
-    {0x30302, 30152, g_loadMessageLines_30302},
-    {0x30303, 30153, g_loadMessageLines_30303},
-    {0x30400, 30160, g_loadMessageLines_30400},
-    {0x30401, 30161, g_loadMessageLines_30401},
-    {0x30500, 30200, g_loadMessageLines_30500},
-    {0x30502, 30201, g_loadMessageLines_30500},
-    {kFollowUp | 0x30503, 30204, g_loadMessageLines_30500},
-    {0x30504, 30300, g_loadMessageLines_30504},
-    {0x30505, 30205, g_loadMessageLines_30500},
-    {0x30507, 30208, g_loadMessageLines_30500},
-    {0x30508, 30211, g_loadMessageLines_30500},
-    {0x3050A, 30213, g_loadMessageLines_30500},
-    {0x3050B, 30216, g_loadMessageLines_30500},
-    {0x3050D, 30218, g_loadMessageLines_30500},
-    {0x3050E, 30221, g_loadMessageLines_30500},
-    {0x30510, 30222, g_loadMessageLines_30500},
-    {0x30511, 30225, g_loadMessageLines_30500},
-    {0x30513, 30227, g_loadMessageLines_30500},
-    {0x30515, 30230, g_loadMessageLines_30500},
-    {0x30517, 30232, g_loadMessageLines_30500},
-    {0x30519, 30235, g_loadMessageLines_30500},
-    {0x3051B, 30236, g_loadMessageLines_30500},
-    {0x3051C, 30239, g_loadMessageLines_30500},
-    {0x3051D, 30240, g_loadMessageLines_30500},
-    {0x3051F, 30243, g_loadMessageLines_30500},
-    {0x30521, 30246, g_loadMessageLines_30500},
-    {0x30522, 30248, g_loadMessageLines_30500},
-    {0x30523, 30250, g_loadMessageLines_30500},
-    {0x30524, 30251, g_loadMessageLines_30500},
-    {0x30525, 30252, g_loadMessageLines_30500},
-    {0x30527, 30255, g_loadMessageLines_30500},
-    {0x30529, 30257, g_loadMessageLines_30500},
-    {0x3052A, 30260, g_loadMessageLines_30500},
-    {0x3052B, 30262, g_loadMessageLines_30500},
-    {0x3052C, 30264, g_loadMessageLines_30500},
-    {0x3052D, 30265, g_loadMessageLines_30500},
-    {0x3052F, 30268, g_loadMessageLines_30500},
-    {0x30530, 30270, g_loadMessageLines_30500},
-    {0x31000, 31000, g_loadMessageLines_30500},
-    {0x31002, 31002, g_loadMessageLines_30500},
-    {0x31003, 31005, g_loadMessageLines_30500},
-    {0x31004, 31007, g_loadMessageLines_30500},
-    {0x31005, 31009, g_loadMessageLines_30500},
-    {0x31007, 31012, g_loadMessageLines_30500},
-    {0x31008, 31015, g_loadMessageLines_30500},
-    {0x31009, 31017, g_loadMessageLines_30500},
-    {0x3100A, 31019, g_loadMessageLines_30500},
-    {0x3100B, 31021, g_loadMessageLines_30500},
-    {0x3100C, 31050, g_loadMessageLines_3100C},
-    {0x3100D, 31100, g_loadMessageLines_30500},
-    {0x3100E, 31102, g_loadMessageLines_30500},
-    {0x3100F, 31104, g_loadMessageLines_30500},
-    {0x31010, 31106, g_loadMessageLines_30500},
-    {0x31011, 31108, g_loadMessageLines_30500},
-    {0x31012, 31110, g_loadMessageLines_30500},
-    {0x31013, 31112, g_loadMessageLines_30500},
-    {0x31014, 31114, g_loadMessageLines_30500},
-    {0x31015, 31117, g_loadMessageLines_30500},
-    {0x31016, 31119, g_loadMessageLines_30500},
-    {0x31017, 31120, g_loadMessageLines_30500},
-    {0x31018, 31122, g_loadMessageLines_30500},
-    {0x3101A, 31125, g_loadMessageLines_30500},
-    {0x3101B, 31127, g_loadMessageLines_30500},
-    {0x3101D, 31130, g_loadMessageLines_30500},
-    {0x3101E, 31132, g_loadMessageLines_30500},
-    {0x3101F, 31134, g_loadMessageLines_30500},
-    {0x31024, 31144, g_loadMessageLines_30500},
-    {0x31026, 31147, g_loadMessageLines_30500},
-    {0x31027, 31150, g_loadMessageLines_30500},
-    {0x31028, 31152, g_loadMessageLines_30500},
-    {0x31029, 31154, g_loadMessageLines_30500},
-    {0x3102A, 31156, g_loadMessageLines_30500},
-    {0x3102B, 31300, g_loadMessageLines_30500},
-    {0x3102C, 31301, g_loadMessageLines_30500},
-    {0x3102D, 31302, g_loadMessageLines_30500},
-    {0x3102E, 31304, g_loadMessageLines_3102E},
-    {0x31100, 31200, g_loadMessageLines_31100},
-    {0x31101, 31201, g_loadMessageLines_31100},
-    {0x31102, 31202, g_loadMessageLines_31100},
-    {0x31103, 31203, g_loadMessageLines_31100},
-    {0x31104, 31204, g_loadMessageLines_31100},
-    {0x31105, 31205, g_loadMessageLines_31100},
+    /* the options window */
+    {LOAD_MSG_OPTION_LABELS, 30, g_optionHeaderLines},
+    {LOAD_MSG_OPTION_CAMERA_NEAR, 40, g_optionCameraLines},
+    {LOAD_MSG_OPTION_CAMERA_FAR, 41, g_optionCameraLines},
+    {LOAD_MSG_OPTION_LIGHT_SOFT, 42, g_optionLightLines},
+    {LOAD_MSG_OPTION_LIGHT_HARD, 43, g_optionLightLines},
+    {LOAD_MSG_OPTION_LANGUAGE_LABEL, 44, g_optionCountryHeaderLines},
+    {LOAD_MSG_OPTION_JAPAN, 45, g_optionCountryLines},
+    {LOAD_MSG_OPTION_USA, 46, g_optionCountryLines},
+    {LOAD_MSG_OPTION_ENGLISH, 47, g_optionCountryLines},
+    {LOAD_MSG_OPTION_FRENCH, 48, g_optionCountryLines},
+    {LOAD_MSG_OPTION_GERMAN, 49, g_optionCountryLines},
+    {LOAD_MSG_OPTION_ITALIAN, 50, g_optionCountryLines},
+    {LOAD_MSG_OPTION_SPANISH, 51, g_optionCountryLines},
+    PLAYER_MESSAGES_BEFORE(1),
+    /* the choice of the difficulty */
+    {LOAD_MSG_TWO_DIFFICULTIES, 163, g_lineWindow2Lines1P},
+    {LOAD_MSG_THREE_DIFFICULTIES, 165, g_difficultyLines1P},
+    {LOAD_MSG_SELECT_DIFFICULTY, 168, g_messageWindowLines1P},
+    PLAYER_MESSAGES_BEHIND(1),
+    PLAYER_MESSAGES_BEFORE(2),
+    PLAYER_MESSAGES_BEHIND(2),
+    PLAYER_MESSAGES_BEFORE(3),
+    PLAYER_MESSAGES_BEHIND(3),
+    PLAYER_MESSAGES_BEFORE(4),
+    PLAYER_MESSAGES_BEHIND(4),
     {-1, 0, 0}
 };
 /* Font names by player (row) and font (column). */
@@ -489,61 +281,31 @@ namespace Bec {
 void beNDMWLoadIntf2TextOrder::configure(const char *line, const char *font, const char *text, int align, int color) {
     switch (align) {
     case 0:
-        _messenger->selectReceivers("TEXTCTL", 0, -1);
-        _messenger->appendString(line);
-        _messenger->appendString(font);
-        _messenger->appendString("LEFT");
-        _messenger->dispatchSelected("ALIGN");
+        sendCell(this, line, font, "LEFT", "ALIGN");
         break;
     case 1:
-        _messenger->selectReceivers("TEXTCTL", 0, -1);
-        _messenger->appendString(line);
-        _messenger->appendString(font);
-        _messenger->appendString("CENTER");
-        _messenger->dispatchSelected("ALIGN");
+        sendCell(this, line, font, "CENTER", "ALIGN");
         break;
     case 2:
-        _messenger->selectReceivers("TEXTCTL", 0, -1);
-        _messenger->appendString(line);
-        _messenger->appendString(font);
-        _messenger->appendString("RIGHT");
-        _messenger->dispatchSelected("ALIGN");
+        sendCell(this, line, font, "RIGHT", "ALIGN");
         break;
     }
     switch (color) {
     case 0:
-        _messenger->selectReceivers("TEXTCTL", 0, -1);
-        _messenger->appendString(line);
-        _messenger->appendString(font);
-        _messenger->dispatchSelected("DEFAULTCOLOR");
+        sendCell(this, line, font, "DEFAULTCOLOR");
         break;
     case 1:
-        _messenger->selectReceivers("TEXTCTL", 0, -1);
-        _messenger->appendString(line);
-        _messenger->appendString(font);
-        _messenger->dispatchSelected("CANCELCOLOR");
+        sendCell(this, line, font, "CANCELCOLOR");
         break;
     case 2:
         break;
     }
-    _messenger->selectReceivers("TEXTCTL", 0, -1);
-    _messenger->appendString(line);
-    _messenger->appendString(font);
-    _messenger->appendString(text);
-    _messenger->dispatchSelected("TEXTSET");
-    _messenger->selectReceivers("TEXTCTL", 0, -1);
-    _messenger->appendString(line);
-    _messenger->appendString(font);
-    _messenger->appendString("SET");
-    _messenger->dispatchSelected("SWITCH");
+    sendCell(this, line, font, text, "TEXTSET");
+    sendCell(this, line, font, "SET", "SWITCH");
 }
 
 void beNDMWLoadIntf2TextOrder::publishLine(const char *line, const char *font) {
-    _messenger->selectReceivers("TEXTCTL", 0, -1);
-    _messenger->appendString(line);
-    _messenger->appendString(font);
-    _messenger->appendString("CLR");
-    _messenger->dispatchSelected("SWITCH");
+    sendCell(this, line, font, "CLR", "SWITCH");
 }
 
 void beNDMWLoadIntf2TextOrder::configureFont(const char *line, int player, int fontIndex, const char *text, int align, int color) {
@@ -562,9 +324,9 @@ inline void beNDMWLoadIntf2TextOrder::callText(int index, int group) {
     case 0:
         _lua->runNamedChunk("txt_mem.lua", 0);
         break;
-    case 0x1000:
-    case 0x2000:
-    case 0x3000:
+    case CARD_MSG_PS2:
+    case CARD_MSG_GAMECUBE:
+    case CARD_MSG_XBOX:
         _lua->runNamedChunk("txt_Tar.lua", 0);
         break;
     }
@@ -587,9 +349,9 @@ void beNDMWLoadIntf2TextOrder::publishIdLines(int messageId, int withFollowUp) {
             publishLine(line->line, g_loadFontNames[line->player][line->fontIndex]);
             line++;
         }
-        callText(index, messageId & 0xF000);
+        callText(index, messageId & CARD_MSG_SET_MASK);
         if (withFollowUp == 1 && (g_loadMessageTable[index].id & kFollowUp)) {
-            callText(++index, messageId & 0xF000);
+            callText(++index, messageId & CARD_MSG_SET_MASK);
         }
     }
 }
@@ -621,25 +383,13 @@ void beNDMWLoadIntf2TextOrder::configureUnicode(const char *line, int player, in
     const char *font = g_loadFontNames[player][fontIndex];
     switch (align) {
     case 0:
-        _messenger->selectReceivers("TEXTCTL", 0, -1);
-        _messenger->appendString(line);
-        _messenger->appendString(font);
-        _messenger->appendString("LEFT");
-        _messenger->dispatchSelected("ALIGN");
+        sendCell(this, line, font, "LEFT", "ALIGN");
         break;
     case 1:
-        _messenger->selectReceivers("TEXTCTL", 0, -1);
-        _messenger->appendString(line);
-        _messenger->appendString(font);
-        _messenger->appendString("CENTER");
-        _messenger->dispatchSelected("ALIGN");
+        sendCell(this, line, font, "CENTER", "ALIGN");
         break;
     case 2:
-        _messenger->selectReceivers("TEXTCTL", 0, -1);
-        _messenger->appendString(line);
-        _messenger->appendString(font);
-        _messenger->appendString("RIGHT");
-        _messenger->dispatchSelected("ALIGN");
+        sendCell(this, line, font, "RIGHT", "ALIGN");
         break;
     }
     _messenger->selectGroup("TEXTCTL");
@@ -647,23 +397,13 @@ void beNDMWLoadIntf2TextOrder::configureUnicode(const char *line, int player, in
     _messenger->appendString(font);
     _messenger->appendObject(unicodeText);
     _messenger->dispatchSelected("TEXTSET");
-    _messenger->selectReceivers("TEXTCTL", 0, -1);
-    _messenger->appendString(line);
-    _messenger->appendString(font);
-    _messenger->appendString("SET");
-    _messenger->dispatchSelected("SWITCH");
+    sendCell(this, line, font, "SET", "SWITCH");
     switch (color) {
     case 0:
-        _messenger->selectReceivers("TEXTCTL", 0, -1);
-        _messenger->appendString(line);
-        _messenger->appendString(font);
-        _messenger->dispatchSelected("DEFAULTCOLOR");
+        sendCell(this, line, font, "DEFAULTCOLOR");
         return;
     case 1:
-        _messenger->selectReceivers("TEXTCTL", 0, -1);
-        _messenger->appendString(line);
-        _messenger->appendString(font);
-        _messenger->dispatchSelected("CANCELCOLOR");
+        sendCell(this, line, font, "CANCELCOLOR");
     case 2:
         ;
     }
@@ -690,9 +430,9 @@ void beNDMWLoadIntf2MesWin::update() {
                         int repeat = pad->_repeat;
                         int stick = pad->_lTrg | pad->_lRpt;
                         bool up = true;
-                        if (!(stick & 1) && !((trigger | repeat) & 0x10)) up = false;
+                        if (!(stick & STICK_UP) && !((trigger | repeat) & PAD_UP)) up = false;
                         bool down = true;
-                        if (!(stick & 4) && !((trigger | repeat) & 0x40)) down = false;
+                        if (!(stick & STICK_DOWN) && !((trigger | repeat) & PAD_DOWN)) down = false;
                         if (up) {
                             if (_curPoint == 1) {
                                 _curPoint = 0;
@@ -705,7 +445,7 @@ void beNDMWLoadIntf2MesWin::update() {
                                 _messenger->sendNamed("MODELCTRL", "j_chrselmesswin", _ramNo, "SQ_LINEDW01");
                                 _statCtrl = 3;
                             }
-                        } else if (trigger & 0x4000) {
+                        } else if (trigger & PAD_CROSS) {
                             if (_curPoint == 0) {
                                 _messenger->sendNamed("MODELCTRL", "j_chrselmesswin", _ramNo, "SQ_LINEON00");
                             } else {
@@ -743,7 +483,7 @@ void beNDMWLoadIntf2MesWin::update() {
                         _statCtrl = _statCtrl + 1;
                         break;
                     case 1:
-                        if (_padManager->getPadForPlayer(_ramNo)->_trigger & 0x4000) {
+                        if (_padManager->getPadForPlayer(_ramNo)->_trigger & PAD_CROSS) {
                             _messenger->sendNamed("MODELCTRL", "j_chrselmesswin", _ramNo, "SQ_NEXTON00");
                             _statCtrl = _statCtrl + 1;
                         }
@@ -772,20 +512,17 @@ void beNDMWLoadIntf2MesWin::update() {
         if (_isMesCom == 1) {
             if (_isSystemMes == 1) {
                 _textOrder->publishIdLines(_sysMesNo, 1);
-            } else if (_isMesErase == 0) {
+            } else if (!_isMesErase) {
                 _isDisp = 1;
                 _textOrder->publishIdLines(_mesNo, 1);
             } else {
-                int line = 0;
-                do {
+                int line;
+                for (line = 0; line < 4; line++) {
                     _textOrder->clearFont("CHRSELFONT06", _ramNo, line);
-                    line += 1;
-                } while (line < 4);
-                line = 4;
-                do {
+                }
+                for (line = 4; line < 6; line++) {
                     _textOrder->clearFont("CHRSELFONT16", _ramNo, line - 4);
-                    line += 1;
-                } while (line < 6);
+                }
                 _isMesErase = 0;
                 _isDisp = 0;
                 if (_isWinClose == 1) {
@@ -907,7 +644,7 @@ void beNDMWLoadCtrl2CommonIntf::updateCutConnect() {
     _flagWork->get(2)->_isCutConnect = 0;
     _flagWork->get(3)->_isCutConnect = 0;
     for (int slot = 0; slot < mcUtilCtrl(*this)->_slot->getCount(); slot++) {
-        if (mcUtilCtrl(*this)->_slot->get(slot)->_isConnect == 0) {
+        if (!mcUtilCtrl(*this)->_slot->get(slot)->_isConnect) {
             for (int slotPlayer = 0; slotPlayer < _slotSaveData->getCount(); slotPlayer++) {
                 if (slot == _slotSaveData->get(slotPlayer)->_connectNO) {
                     igIntList *accessList = _slotSaveData->get(slotPlayer)->_accessPlList.p;
@@ -920,128 +657,99 @@ void beNDMWLoadCtrl2CommonIntf::updateCutConnect() {
     }
 }
 
-int beNDMWLoadCtrl2CommonIntf::stepNoticeQuestion(int player, beNDMWLoadIntf2MesWin *mesWin, int promptNo, int questionNo, int cursor, int depth) {
-    beNDMWLoadSavePlWork *work;
+/* A message about the card stays for three seconds at least, however soon the card is done. */
+#define MESSAGE_TIME 3000000000ULL
 
-    int result = 0;
+/* The step functions below count their steps in the stage level the caller names: _sysStat0 to _sysStat3 of the player's work.
+ * Storing a level sets the deeper ones back to 0. */
+static inline int stageLevel(beNDMWLoadCtrl2CommonIntf *common, int player, int level) {
     int state = 0;
-    switch (depth) {
-    case 0:
-        state = _flagWork->get(player)->_sysStat0;
-        break;
-    case 1:
-        state = _flagWork->get(player)->_sysStat1;
-        break;
-    case 2:
-        state = _flagWork->get(player)->_sysStat2;
-        break;
-    case 3:
-        state = _flagWork->get(player)->_sysStat3;
-        break;
+    switch (level) {
+    case 0: state = common->_flagWork->get(player)->_sysStat0; break;
+    case 1: state = common->_flagWork->get(player)->_sysStat1; break;
+    case 2: state = common->_flagWork->get(player)->_sysStat2; break;
+    case 3: state = common->_flagWork->get(player)->_sysStat3; break;
     }
+    return state;
+}
+
+static inline void setStageLevel(beNDMWLoadCtrl2CommonIntf *common, int player, int level, int state) {
+    switch (level) {
+    case 0: setStage(common->_flagWork->get(player), state); break;
+    case 1: setStageStep(common->_flagWork->get(player), state); break;
+    case 2: setStageSubStep(common->_flagWork->get(player), state); break;
+    case 3: common->_flagWork->get(player)->_sysStat3 = state; break;
+    }
+}
+
+int beNDMWLoadCtrl2CommonIntf::stepNoticeQuestion(int player, beNDMWLoadIntf2MesWin *mesWin, int promptNo, int questionNo, int cursor, int depth) {
+    int result = STEP_RUNNING;
+    int state = stageLevel(this, player, depth);
     switch (state) {
     case 0:
         mesWin->requestPrompt(promptNo);
-        state += 1;
+        state++;
         break;
     case 1:
         if (mesWin->getIsCtrl() == 0) {
-            state += 1;
+            state++;
         }
         break;
     case 2:
         mesWin->requestQuestion(questionNo, cursor);
-        state += 1;
+        state++;
         break;
     case 3:
         if (mesWin->getIsCtrl() == 0) {
             int point = mesWin->getCurPoint();
             switch (point) {
             case 0:
-                result = 1;
+                result = STEP_DONE;
                 break;
             case 1:
-                result = 2;
+                result = STEP_FAILED;
                 break;
             }
         }
         break;
     }
-    switch (depth) {
-    case 0:
-        work = _flagWork->get(player);
-        setStage(work, state);
-        break;
-    case 1:
-        work = _flagWork->get(player);
-        setStageStep(work, state);
-        break;
-    case 2:
-        work = _flagWork->get(player);
-        setStageSubStep(work, state);
-        break;
-    case 3:
-        _flagWork->get(player)->_sysStat3 = state;
-        break;
-    }
+    setStageLevel(this, player, depth, state);
     return result;
 }
 
 int beNDMWLoadCtrl2CommonIntf::stepCheckMemoryCard(int player, beNDMWLoadIntf2MesWin *mesWin, int slot, int depth) {
     beNDMWMcUtilCtrl *util;
-    int result = 0;
-    int state = 0;
-    switch (depth) {
-    case 0: state = _flagWork->get(player)->_sysStat0; break;
-    case 1: state = _flagWork->get(player)->_sysStat1; break;
-    case 2: state = _flagWork->get(player)->_sysStat2; break;
-    case 3: state = _flagWork->get(player)->_sysStat3; break;
-    }
+    int result = STEP_RUNNING;
+    int state = stageLevel(this, player, depth);
     switch (state) {
     case 0:
-        _mcUtilCtrl->request(3, slot);
-        state += 1;
+        _mcUtilCtrl->request(CARD_REQUEST_CHECK, slot);
+        state++;
         break;
     case 1:
         util = _mcUtilCtrl;
         if (util->_isResult == 1) {
             switch (util->_result) {
-            case 2: state += 1; break;
-            default: result = 2; break;
+            case MC_RESULT_OK: state++; break;
+            default: result = STEP_FAILED; break;
             }
         }
         break;
     case 2:
-        _mcUtilCtrl->request(1, slot);
-        state += 1;
+        _mcUtilCtrl->request(CARD_REQUEST_FIND_FILE, slot);
+        state++;
         break;
     case 3:
         util = _mcUtilCtrl;
         if (util->_isResult == 1) {
             switch (util->_result) {
-            case 2: result = 1; break;
-            default: result = 2; break;
+            case MC_RESULT_OK: result = STEP_DONE; break;
+            default: result = STEP_FAILED; break;
             }
         }
         break;
     }
-    switch (depth) {
-    case 0: {
-        beNDMWLoadSavePlWork *r = _flagWork->get(player);
-        setStage(r, state);
-        break; }
-    case 1: {
-        beNDMWLoadSavePlWork *r = _flagWork->get(player);
-        setStageStep(r, state);
-        break; }
-    case 2: {
-        beNDMWLoadSavePlWork *r = _flagWork->get(player);
-        setStageSubStep(r, state);
-        break; }
-    case 3:
-        _flagWork->get(player)->_sysStat3 = state;
-        break;
-    }
+    setStageLevel(this, player, depth, state);
     return result;
 }
 }
@@ -1073,102 +781,73 @@ namespace Gap {
 namespace Bec {
 
 int beNDMWLoadCtrl2CommonIntf::stepCreateSaveFile(int player, beNDMWLoadIntf2MesWin *mesWin, int slot, int depth) {
-    int result = 0;
-    int state = 0;
-    switch (depth) {
-    case 0: state = _flagWork->get(player)->_sysStat0; break;
-    case 1: state = _flagWork->get(player)->_sysStat1; break;
-    case 2: state = _flagWork->get(player)->_sysStat2; break;
-    case 3: state = _flagWork->get(player)->_sysStat3; break;
-    }
+    int result = STEP_RUNNING;
+    int state = stageLevel(this, player, depth);
     beNDMWMcUtilCtrl *util;
     switch (state) {
     case 0: {
         int messageNo = -1;
         switch (_kindHard) {
-        case 0: messageNo = (player << 16) | 0x1003; break;
-        case 1: messageNo = (player << 16) | 0x2003; break;
-        case 2: messageNo = (player << 16) | 0x3003; break;
+        case HARDWARE_PS2: messageNo = playerMessage(player, CARD_MSG_PS2 + CARD_MSG_CREATING); break;
+        case HARDWARE_GAMECUBE: messageNo = playerMessage(player, CARD_MSG_GAMECUBE + CARD_MSG_CREATING); break;
+        case HARDWARE_XBOX: messageNo = playerMessage(player, CARD_MSG_XBOX + CARD_MSG_CREATING); break;
         }
         mesWin->requestMessage(messageNo);
-        _mcUtilCtrl->request(6, slot);
-        state += 1;
+        _mcUtilCtrl->request(CARD_REQUEST_FREE_SIZE, slot);
+        state++;
         break;
     }
     case 1:
         util = _mcUtilCtrl;
         if (util->_isResult == 1) {
             switch (util->_result) {
-            case 2: state += 1; break;
-            default: result = 2; break;
+            case MC_RESULT_OK: state++; break;
+            default: result = STEP_FAILED; break;
             }
         }
         break;
     case 2:
-        _mcUtilCtrl->request(0, slot);
-        _inforam->startTimer("MakeDataTime", 0xB2D05E00ULL);
-        state += 1;
+        _mcUtilCtrl->request(CARD_REQUEST_MAKE_FILE, slot);
+        _inforam->startTimer("MakeDataTime", MESSAGE_TIME);
+        state++;
         break;
     case 3:
         if (_mcUtilCtrl->_slot->get(slot)->_isConnect == 1) {
             if (_inforam->isTimerExpired("MakeDataTime") != 1) break;
-            state += 1;
+            state++;
         } else {
-            state += 1;
+            state++;
         }
     case 4:
         util = _mcUtilCtrl;
         if (util->_isResult == 1) {
             switch (util->_result) {
-            case 2: result = 1; break;
-            default: result = 2; break;
+            case MC_RESULT_OK: result = STEP_DONE; break;
+            default: result = STEP_FAILED; break;
             }
         }
         break;
     }
-    beNDMWLoadSavePlWork *work;
-    switch (depth) {
-    case 0:
-        work = _flagWork->get(player);
-        setStage(work, state);
-        break;
-    case 1:
-        work = _flagWork->get(player);
-        setStageStep(work, state);
-        break;
-    case 2:
-        work = _flagWork->get(player);
-        setStageSubStep(work, state);
-        break;
-    case 3:
-        _flagWork->get(player)->_sysStat3 = state;
-        break;
-    }
+    setStageLevel(this, player, depth, state);
     return result;
 }
 
 int beNDMWLoadCtrl2CommonIntf::stepReadMedia(int player, beNDMWLoadIntf2MesWin *mesWin, int slot, int depth) {
     unsigned short *unicodeText;
 
-    int result = 0;
-    int state = 0;
-    switch (depth) {
-    case 0: state = _flagWork->get(player)->_sysStat0; break;
-    case 1: state = _flagWork->get(player)->_sysStat1; break;
-    case 2: state = _flagWork->get(player)->_sysStat2; break;
-    case 3: state = _flagWork->get(player)->_sysStat3; break;
-    }
+    int result = STEP_RUNNING;
+    int state = stageLevel(this, player, depth);
     int charIndex;
     switch (state) {
     case 0:
-        _mcUtilCtrl->request(4, slot);
-        state += 1;
+        _mcUtilCtrl->request(CARD_REQUEST_READ, slot);
+        state++;
         break;
     case 1:
         if (_mcUtilCtrl->_isResult == 1) {
             switch (_mcUtilCtrl->_result) {
-            case 2: {
-                result = 1;
+            case MC_RESULT_OK: {
+                result = STEP_DONE;
                 igSmartPointer<beNDMWLoadSlotPlayer> slotPlayer = beNDMWLoadSlotPlayer::_instantiateRefFromPool(userPool(this));
                 for (int i = 0; i < 4; i++) {
                     igSmartPointer<beNDMWDegiData> degi = beNDMWDegiData::_instantiateRefFromPool(userPool(this));
@@ -1201,146 +880,79 @@ int beNDMWLoadCtrl2CommonIntf::stepReadMedia(int player, beNDMWLoadIntf2MesWin *
                 break;
             }
             default:
-                result = 2;
+                result = STEP_FAILED;
                 break;
             }
         }
         break;
     }
-    beNDMWLoadSavePlWork *work;
-    switch (depth) {
-    case 0:
-        work = _flagWork->get(player);
-        setStage(work, state);
-        break;
-    case 1:
-        work = _flagWork->get(player);
-        setStageStep(work, state);
-        break;
-    case 2:
-        work = _flagWork->get(player);
-        setStageSubStep(work, state);
-        break;
-    case 3:
-        _flagWork->get(player)->_sysStat3 = state;
-        break;
-    }
+    setStageLevel(this, player, depth, state);
     return result;
 }
 
 int beNDMWLoadCtrl2CommonIntf::stepWriteSaveData(int player, beNDMWLoadIntf2MesWin *mesWin, int slot, int saveIndex, int depth) {
-    beNDMWLoadSavePlWork *work;
-    int result = 0;
-    int state = 0;
-    switch (depth) {
-    case 0: state = _flagWork->get(player)->_sysStat0; break;
-    case 1: state = _flagWork->get(player)->_sysStat1; break;
-    case 2: state = _flagWork->get(player)->_sysStat2; break;
-    case 3: state = _flagWork->get(player)->_sysStat3; break;
-    }
+    int result = STEP_RUNNING;
+    int state = stageLevel(this, player, depth);
     switch (state) {
     case 0:
         _flagWork->get(player)->_haveSaveData->writeToBuffer(_mcUtilCtrl->_svData->_data, saveIndex, _gameUseData->get(player));
-        _mcUtilCtrl->request(5, slot);
-        _inforam->startTimer("SaveDataTime", 0xB2D05E00ULL);
-        state += 1;
+        _mcUtilCtrl->request(CARD_REQUEST_WRITE, slot);
+        _inforam->startTimer("SaveDataTime", MESSAGE_TIME);
+        state++;
         break;
     case 1:
         if (_mcUtilCtrl->_slot->get(slot)->_isConnect == 1) {
             if (_inforam->isTimerExpired("SaveDataTime") != 1) break;
-            state += 1;
+            state++;
         } else {
-            state += 1;
+            state++;
         }
     case 2: {
         beNDMWMcUtilCtrl *util = _mcUtilCtrl;
         if (util->_isResult == 1) {
             switch (util->_result) {
-            case 2: result = 1; _flagWork->get(player)->_haveSaveData->_saveDataList->get(saveIndex)->copyFrom(_gameUseData->get(player)); break;
-            default: result = 2; break;
+            case MC_RESULT_OK: result = STEP_DONE; _flagWork->get(player)->_haveSaveData->_saveDataList->get(saveIndex)->copyFrom(_gameUseData->get(player)); break;
+            default: result = STEP_FAILED; break;
             }
         }
         break;
     }
     }
-    switch (depth) {
-    case 0:
-        work = _flagWork->get(player);
-        setStage(work, state);
-        break;
-    case 1:
-        work = _flagWork->get(player);
-        setStageStep(work, state);
-        break;
-    case 2:
-        work = _flagWork->get(player);
-        setStageSubStep(work, state);
-        break;
-    case 3:
-        _flagWork->get(player)->_sysStat3 = state;
-        break;
-    }
+    setStageLevel(this, player, depth, state);
     return result;
 }
 
 int beNDMWLoadCtrl2CommonIntf::stepFormatMemoryCard(int player, beNDMWLoadIntf2MesWin *mesWin, int slot, int depth) {
-    int result = 0;
-    int state = 0;
-    switch (depth) {
-    case 0: state = _flagWork->get(player)->_sysStat0; break;
-    case 1: state = _flagWork->get(player)->_sysStat1; break;
-    case 2: state = _flagWork->get(player)->_sysStat2; break;
-    case 3: state = _flagWork->get(player)->_sysStat3; break;
-    }
+    int result = STEP_RUNNING;
+    int state = stageLevel(this, player, depth);
     switch (state) {
     case 0:
-        _mcUtilCtrl->request(2, slot);
+        _mcUtilCtrl->request(CARD_REQUEST_FORMAT, slot);
         state++;
         _mcUtilCtrl->_isFormatRun = 1;
         break;
     case 1: {
         beNDMWMcUtilCtrl *util = _mcUtilCtrl;
         if (util->_isResult == 1) {
-            switch (util->_result) { case 2: result = 1; break; default: result = 2; break; }
+            switch (util->_result) { case MC_RESULT_OK: result = STEP_DONE; break; default: result = STEP_FAILED; break; }
         }
         break;
     }
     }
-    switch (depth) {
-    case 0: {
-        beNDMWLoadSavePlWork *work = _flagWork->get(player);
-        setStage(work, state);
-        break;
-    }
-    case 1: {
-        beNDMWLoadSavePlWork *work = _flagWork->get(player);
-        setStageStep(work, state);
-        break;
-    }
-    case 2: {
-        beNDMWLoadSavePlWork *work = _flagWork->get(player);
-        setStageSubStep(work, state);
-        break;
-    }
-    case 3:
-        _flagWork->get(player)->_sysStat3 = state;
-        break;
-    }
+    setStageLevel(this, player, depth, state);
     return result;
 }
 
 void beNDMWLoadCtrl2CommonIntf::giveCtrlTo(int player) {
     beNDMWLoadSavePlWork *work;
-    int i = 0;
-    do {
+    for (int i = 0; i < MAX_PLAYERS; i++) {
         work = _flagWork->get(i);
-        setStage(work, 1);
+        setStage(work, STAGE_WAIT);
         _flagWork->get(i)->_isCtrl = 0;
         _flagWork->get(i)->_sysCount0 = 60;
-        i++;
-    } while (i < 4);
+    }
     work = _flagWork->get(player);
-    setStage(work, 0);
+    setStage(work, STAGE_SCREENS);
     _flagWork->get(player)->_isCtrl = 1;
     _flagWork->get(player)->_sysCount0 = 0;
 }
@@ -1349,7 +961,7 @@ void beNDMWLoadCtrl2CommonIntf::startUtilFor(int player, int state) {
     beNDMWLoadSavePlWork *work;
     for (int i = 0; i < 4; i++) {
         work = _flagWork->get(i);
-        setStage(work, 1);
+        setStage(work, STAGE_WAIT);
         _flagWork->get(i)->_isCtrl = 0;
         if (_flagWork->get(i)->_sysCount0 <= 0) _flagWork->get(i)->_sysCount0 = 10;
     }
@@ -1564,43 +1176,43 @@ void beNDMWDegiData::loadFromProperties(beDataObjList *player) {
 /* The pool `owner` creates its objects in: its own, or the default selector's. */
 static inline igMemoryPool *itemPool(igObject *owner) {
     igMemoryPool *pool = owner->getMemoryPool();
-    return g_useOwnerAllocator != 0 ? pool : igGetMemoryPool(kIGMemoryPoolHandleUser0);
+    return g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleUser0);
 }
 
 namespace Gap {
 namespace Bec {
 
-igSmartPointer<beNDMWItemBase> beNDMWDegiData::createItem(int id) {
+igSmartPointer<igObject> beNDMWDegiData::createItem(int id) {
     int kind = (id >> 12) & 0xF;
     if (kind == 0) {
         {
             igSmartPointer<beNDMWItemWeapon> item = beNDMWItemWeapon::_instantiateRefFromPool(itemPool(this));
             item->unpack(id);
-            return igSmartPointer<beNDMWItemBase>(item);
+            return igSmartPointer<igObject>(item);
         }
     } else if (kind == 1) {
         {
             igSmartPointer<beNDMWItemBlueArmor> item = beNDMWItemBlueArmor::_instantiateRefFromPool(itemPool(this));
             item->unpack(id);
-            return igSmartPointer<beNDMWItemBase>(item);
+            return igSmartPointer<igObject>(item);
         }
     } else if (kind == 2) {
         {
             igSmartPointer<beNDMWItemYellowArmor> item = beNDMWItemYellowArmor::_instantiateRefFromPool(itemPool(this));
             item->unpack(id);
-            return igSmartPointer<beNDMWItemBase>(item);
+            return igSmartPointer<igObject>(item);
         }
     } else if (kind == 3) {
         {
             igSmartPointer<beNDMWItemAbilityChip> item = beNDMWItemAbilityChip::_instantiateRefFromPool(itemPool(this));
             item->unpack(id);
-            return igSmartPointer<beNDMWItemBase>(item);
+            return igSmartPointer<igObject>(item);
         }
     } else if (kind == 4) {
         {
             igSmartPointer<beNDMWItemDisk> item = beNDMWItemDisk::_instantiateRefFromPool(itemPool(this));
             item->unpack(id);
-            return igSmartPointer<beNDMWItemBase>(item);
+            return igSmartPointer<igObject>(item);
         }
     } else {
         return 0;
@@ -1657,7 +1269,7 @@ void beNDMWDegiData::storeToProperties(beDataObjList *player, beFont *font) {
         int id = record->deviceFolder[i];
         if (id == -1)
             break;
-        igSmartPointer<beNDMWItemBase> item(createItem(id));
+        igSmartPointer<igObject> item(createItem(id));
         deviceFolderList->append(item);
     }
     igObjectList *diskFolderList = player->searchObjectList("DISKFOLDER")->_data;
@@ -1666,7 +1278,7 @@ void beNDMWDegiData::storeToProperties(beDataObjList *player, beFont *font) {
         int id = record->diskFolder[i];
         if (id == -1)
             break;
-        igSmartPointer<beNDMWItemBase> item(createItem(id));
+        igSmartPointer<igObject> item(createItem(id));
         diskFolderList->append(item);
     }
     igBoolList *cardList = player->searchBoolList("CARDLIST")->_data;
@@ -1680,7 +1292,7 @@ void beNDMWDegiData::storeToProperties(beDataObjList *player, beFont *font) {
         int id = record->bankDevice[i];
         if (id == -1)
             break;
-        igSmartPointer<beNDMWItemBase> item(createItem(id));
+        igSmartPointer<igObject> item(createItem(id));
         bankDeviceList->append(item);
     }
     player->searchInt("BANKBIT")->_data = record->bankBit;
@@ -1689,7 +1301,7 @@ void beNDMWDegiData::storeToProperties(beDataObjList *player, beFont *font) {
     for (int i = 0; i < 3; i++) {
         int id = record->powerSocket[i];
         if (id != -1) {
-            igSmartPointer<beNDMWItemBase> item((beNDMWItemBase *)player->searchObjectList("DEVICEFOLDER")->_data->get(id));
+            igSmartPointer<igObject> item(player->searchObjectList("DEVICEFOLDER")->_data->get(id));
             powerSocketList->append(item);
         } else {
             powerSocketList->append(0);
@@ -1700,7 +1312,7 @@ void beNDMWDegiData::storeToProperties(beDataObjList *player, beFont *font) {
     for (int i = 0; i < 5; i++) {
         int id = record->powerPocket[i];
         if (id != -1) {
-            igSmartPointer<beNDMWItemBase> item((beNDMWItemBase *)player->searchObjectList("DEVICEFOLDER")->_data->get(id));
+            igSmartPointer<igObject> item(player->searchObjectList("DEVICEFOLDER")->_data->get(id));
             powerPocketList->append(item);
         } else {
             powerPocketList->append(0);
@@ -1711,7 +1323,7 @@ void beNDMWDegiData::storeToProperties(beDataObjList *player, beFont *font) {
     {
         int id = record->mainSlot;
         if (id != -1) {
-            igSmartPointer<beNDMWItemBase> item((beNDMWItemBase *)player->searchObjectList("DEVICEFOLDER")->_data->get(id));
+            igSmartPointer<igObject> item(player->searchObjectList("DEVICEFOLDER")->_data->get(id));
             mainSlotList->append(item);
         } else {
             mainSlotList->append(0);
@@ -1722,7 +1334,7 @@ void beNDMWDegiData::storeToProperties(beDataObjList *player, beFont *font) {
     for (int i = 0; i < 5; i++) {
         int id = record->mainPocket[i];
         if (id != -1) {
-            igSmartPointer<beNDMWItemBase> item((beNDMWItemBase *)player->searchObjectList("DEVICEFOLDER")->_data->get(id));
+            igSmartPointer<igObject> item(player->searchObjectList("DEVICEFOLDER")->_data->get(id));
             mainPocketList->append(item);
         } else {
             mainPocketList->append(0);
@@ -1732,7 +1344,7 @@ void beNDMWDegiData::storeToProperties(beDataObjList *player, beFont *font) {
     int subSlotId = record->subSlot;
     ClearList(subSlotList);
     if (subSlotId != -1) {
-        igSmartPointer<beNDMWItemBase> item((beNDMWItemBase *)player->searchObjectList("DEVICEFOLDER")->_data->get(subSlotId));
+        igSmartPointer<igObject> item(player->searchObjectList("DEVICEFOLDER")->_data->get(subSlotId));
         subSlotList->append(item);
     } else {
         subSlotList->append(0);
@@ -1923,46 +1535,46 @@ void beNDMWMcUtilCtrl::update() {
                 break;
             case 0:
                 switch (_kind) {
-                case 0:
+                case CARD_REQUEST_MAKE_FILE:
                     memset(_svData->_data, 0, _svData->_size);
                     _messenger->selectReceivers("SAVEUTILITY", 0, -1);
                     _messenger->appendInt(_tgCon);
                     _messenger->appendObject(_svData);
                     _messenger->dispatchSelected("REQUEST_FILEMAKE");
                     break;
-                case 1:
+                case CARD_REQUEST_FIND_FILE:
                     _messenger->selectReceivers("SAVEUTILITY", 0, -1);
                     _messenger->appendInt(_tgCon);
                     _messenger->dispatchSelected("REQUEST_FILEFIND");
                     break;
-                case 2:
+                case CARD_REQUEST_FORMAT:
                     _messenger->selectReceivers("SAVEUTILITY", 0, -1);
                     _messenger->appendInt(_tgCon);
                     _messenger->dispatchSelected("REQUEST_FORMAT");
                     break;
-                case 3:
+                case CARD_REQUEST_CHECK:
                     _messenger->selectReceivers("SAVEUTILITY", 0, -1);
                     _messenger->appendInt(_tgCon);
                     _messenger->dispatchSelected("REQUEST_USE_CHECK");
                     break;
-                case 4:
+                case CARD_REQUEST_READ:
                     _messenger->selectReceivers("SAVEUTILITY", 0, -1);
                     _messenger->appendInt(_tgCon);
                     _messenger->appendObject(_svData);
                     _messenger->dispatchSelected("REQUEST_READ_MEDIA");
                     break;
-                case 5:
+                case CARD_REQUEST_WRITE:
                     _messenger->selectReceivers("SAVEUTILITY", 0, -1);
                     _messenger->appendInt(_tgCon);
                     _messenger->appendObject(_svData);
                     _messenger->dispatchSelected("REQUEST_WRITE_MEDIA");
                     break;
-                case 6:
+                case CARD_REQUEST_FREE_SIZE:
                     _messenger->selectReceivers("SAVEUTILITY", 0, -1);
                     _messenger->appendInt(_tgCon);
                     _messenger->dispatchSelected("REQUEST_GETFREESIZE");
                     break;
-                case 7:
+                case CARD_REQUEST_REPORT:
                     _messenger->selectReceivers("SAVEUTILITY", 0, -1);
                     _messenger->appendInt(_tgCon);
                     _messenger->dispatchSelected("REPORT_GAMEDATA");
@@ -1987,7 +1599,7 @@ void beNDMWMcUtilCtrl::update() {
                 break;
             }
         } else {
-            _result = 2;
+            _result = MC_RESULT_OK;
             _isRun = 0;
             _isResult = 1;
         }
@@ -2081,7 +1693,7 @@ void beNDMWLoadCtrl2::updateRam(beBaseInfoRam *ram) {
                     intf->_flagWork->get(i)->_isClose = 0;
                     beNDMWLoadSavePlWork *work = intf->_flagWork->get(i);
                     i++;
-                    setStage(work, 2);
+                    setStage(work, STAGE_CLOSE);
                 } while (i < 4);
                 nextSubStep(ctrl);
                 break;
@@ -2143,7 +1755,7 @@ void beNDMWLoadCtrl2::updateRam(beBaseInfoRam *ram) {
             break;
         case 1:
             if (intf->_mcUtilCtrl->isRemoved() == 1) {
-                if (ctrl->_isTitle == 0) {
+                if (!ctrl->_isTitle) {
                     _messenger->selectReceivers("PLAYERPOINT", 0, -1);
                     _messenger->appendInt(4);
                     _messenger->dispatchSelected("SETGENERATEPOS");
@@ -2203,13 +1815,11 @@ bool beNDMWLoadCtrl2::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
             setState(newCtrl, i);
             if (message == GENERATE_TITLE) {
                 ctrl->_isTitle = i;
-                j = 0;
-                do {
+                for (j = 0; j < 4; j++) {
                     _messenger->selectGroup("GAMERAM");
                     _messenger->appendInt(j);
                     _messenger->dispatchSelected("GAMEDATAINIT");
-                    j++;
-                } while (j < 4);
+                }
             } else {
                 do {
                     _messenger->selectGroup("GAMERAM");
@@ -2244,7 +1854,7 @@ bool beNDMWLoadCtrl2::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
                 common->_flagWork->append(flag);
                 }
             }
-            common->_kindHard = 0;
+            common->_kindHard = HARDWARE_PS2;
             common->_mcUtilCtrl->init(_messenger, 0);
             ram->_dataList->append(common);
             }

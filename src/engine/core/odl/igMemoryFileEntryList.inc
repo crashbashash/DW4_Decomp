@@ -11,7 +11,7 @@ igMemoryFileEntryList *igMemoryFileEntryList::_instantiateFromPool(igMemoryPool 
 
 igMetaObject *igMemoryFileEntryList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -19,7 +19,7 @@ igMetaObject *igMemoryFileEntryList::getClassTypeSafe()
 void *igMemoryFileEntryList::retrieveVTablePointer()
 {
     igMemoryFileEntryList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igMemoryFileEntryList::arkRegister()

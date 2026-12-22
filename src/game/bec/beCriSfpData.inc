@@ -9,7 +9,7 @@ igMetaField *beCriSfpData::k_isTransfer;
 
 igMetaObject *beCriSfpData::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -17,7 +17,7 @@ igMetaObject *beCriSfpData::getClassTypeSafe()
 void *beCriSfpData::retrieveVTablePointer()
 {
     beCriSfpData temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beCriSfpData::arkRegister()

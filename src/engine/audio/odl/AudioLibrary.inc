@@ -6,7 +6,7 @@ bool g_AudioLibrary_registered;
 
 void Gap::_libIGAudio_Init()
 {
-    if (g_AudioLibrary_registered == 0) {
+    if (!g_AudioLibrary_registered) {
         g_AudioLibrary_registered = 1;
     }
 }

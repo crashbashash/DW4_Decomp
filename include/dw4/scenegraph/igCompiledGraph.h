@@ -1,7 +1,13 @@
-#ifndef DW4_IGCOMPILEDGRAPH_H
-#define DW4_IGCOMPILEDGRAPH_H
+#ifndef DW4_SCENEGRAPH_IGCOMPILEDGRAPH_H
+#define DW4_SCENEGRAPH_IGCOMPILEDGRAPH_H
 
-#include "dw4/support/reflected.h"
+#include "dw4/attrs/igMatrixOptStateAttr.h"
+#include "dw4/attrs/igModelViewMatrixAttrList.h"
+#include "dw4/attrs/igNonRefCountedAttrList.h"
+#include "dw4/core/igIntList.h"
+#include "dw4/scenegraph/igBlendListRecord.h"
+#include "dw4/scenegraph/igCompiledTransformList.h"
+#include "dw4/scenegraph/igEnvironmentMapShader2List.h"
 #include "dw4/core/igTDataList.h"
 
 namespace Gap {

@@ -11,7 +11,6 @@ static inline igObject *asAttr(igObject *object) {
 namespace Gap {
 namespace Attrs {
 
-/* createDefault: instantiate `meta`, and when it is an igAttr seed it from the managed context. */
 igSmartPointer<igAttr> igVisualContextAttrDefaultManager::createDefaultAttr(igMetaObject *meta, int unitID) const
 {
     if (meta == 0 || _visualContext == 0) {

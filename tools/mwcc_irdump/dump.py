@@ -42,9 +42,8 @@ def unit_flags(spec):
     va = by_name[spec][0] if spec in by_name else int(spec, 16)
     res = unitprofiles.resolve(va, project.DEFAULT_FLAGS, project.DEFAULT_COMPILER,
                                units=os.path.join(b52.ROOT, cfg["splits"]) if "splits" in cfg else None,
-                               unit_flags=os.path.join(b52.ROOT, cfg["unit_flags"]),
-                               unit_compilers=os.path.join(b52.ROOT, cfg["unit_compilers"]), symbols=symbols)
-    profile = res.override or res.profile
+                               symbols=symbols)
+    profile = res.profile
     compiler = profile.compiler if os.path.isabs(profile.compiler) else os.path.join(b52.ROOT, profile.compiler)
     if b52.sha256(compiler) != b52.SHA256:
         raise SystemExit("%s builds under %s, not 3.0b52-030722; the dump copy is b52 only" % (spec, profile.compiler))

@@ -84,13 +84,13 @@ class ApplyNames(unittest.TestCase):
                 '/* starts the stream through MWSTM_ReqStart */\n'
                 'void f(void) { MWSTM_ReqStart(); }\n')
         with tempfile.TemporaryDirectory(prefix='dw4-name-batch-') as td:
-            base=fixture(td,[(0x100000,'MWSTM_ReqStart')],[(0x100000,'mwsfsvr_StartStm')],
+            base=fixture(td,[(0x100000,'MWSTM_ReqStart')],[(0x100000,'mwsfd_StartStm')],
                          {'src/cri/mwsfsvr.c':source})
             run_batch(base,'--apply')
             self.assertEqual((base/'src/cri/mwsfsvr.c').read_text(),
-                             source.replace('void MWSTM_ReqStart','void mwsfsvr_StartStm')
-                                   .replace('through MWSTM_ReqStart','through mwsfsvr_StartStm')
-                                   .replace('{ MWSTM_ReqStart()','{ mwsfsvr_StartStm()'))
+                             source.replace('void MWSTM_ReqStart','void mwsfd_StartStm')
+                                   .replace('through MWSTM_ReqStart','through mwsfd_StartStm')
+                                   .replace('{ MWSTM_ReqStart()','{ mwsfd_StartStm()'))
             self.assertIn('"E211141 MWSTM_ReqStart: can\'t start"',(base/'src/cri/mwsfsvr.c').read_text())
 
     GENERIC={

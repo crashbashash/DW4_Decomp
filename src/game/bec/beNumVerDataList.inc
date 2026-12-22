@@ -12,7 +12,7 @@ igMetaObject *beNumVerDataList::getClassTypeLazy()
 
 igMetaObject *beNumVerDataList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *beNumVerDataList::getClassTypeSafe()
 void *beNumVerDataList::retrieveVTablePointer()
 {
     beNumVerDataList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNumVerDataList::arkRegister()

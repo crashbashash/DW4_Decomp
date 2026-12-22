@@ -21,7 +21,7 @@ igMetaObject *beBaseInfoRam::getClassTypeLazy()
 
 igMetaObject *beBaseInfoRam::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -29,7 +29,7 @@ igMetaObject *beBaseInfoRam::getClassTypeSafe()
 void *beBaseInfoRam::retrieveVTablePointer()
 {
     beBaseInfoRam temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beBaseInfoRam::arkRegister()

@@ -8,7 +8,7 @@ igMetaField *igPsx2Semaphore::k_maxCount;
 
 igMetaObject *igPsx2Semaphore::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -16,7 +16,7 @@ igMetaObject *igPsx2Semaphore::getClassTypeSafe()
 void *igPsx2Semaphore::retrieveVTablePointer()
 {
     igPsx2Semaphore temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igPsx2Semaphore::arkRegister()

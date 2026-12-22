@@ -46,12 +46,12 @@ static int alarmCount = 0;
 static u_long usedAlarms = 0;
 
 static SyscallEntry kSysEntry[6] = {
-    {0xfc, kSetAlarm},
-    {0xfe, kSetAlarm},
-    {0xfd, kReleaseAlarm},
-    {0xff, kReleaseAlarm},
-    {0x12c, kAlarmInterrupt},
-    {8, ReturnFromUserHandler},
+    {SYSCALL_SET_ALARM, kSetAlarm},
+    {SYSCALL_I_SET_ALARM, kSetAlarm},
+    {SYSCALL_RELEASE_ALARM, kReleaseAlarm},
+    {SYSCALL_I_RELEASE_ALARM, kReleaseAlarm},
+    {SYSCALL_T3_INTR, kAlarmInterrupt},
+    {SYSCALL_RESUME_T3_INTR, ReturnFromUserHandler},
 };
 
 static Alarm alarms[MAX_ALARMS];

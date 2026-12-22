@@ -2,7 +2,6 @@
 #include "dw4/cri/svm.h"
 #include "dw4/cri/sj.h"
 
-
 void SJERR_CallErr(const char *message)
 {
     SVM_CallErr1(message);

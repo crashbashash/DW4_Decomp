@@ -1,5 +1,5 @@
-#ifndef DW4_IGELF_H
-#define DW4_IGELF_H
+#ifndef DW4_CORE_IGELF_H
+#define DW4_CORE_IGELF_H
 
 /* The 32-bit ELF file format, in the names it is published with, as far as igElfFile reads it. */
 

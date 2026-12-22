@@ -4,10 +4,7 @@
 #include "dw4/cri/cri_cvfs.h"
 #include "dw4/cri/mfci.h"
 
-/* End-of-stream margin handed to each ADXT stream. */
-int adxt_stm_eos = 25;
-
-void adxps2_err_mem(void *obj, const char *msg, int code)
+void adxps2_err_mem(void *obj, const char *msg, void *hn)
 {
     ADXERR_CallErrFunc1(msg);
 }

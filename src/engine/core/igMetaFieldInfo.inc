@@ -25,21 +25,18 @@ void *igMetaFieldInfo::resolve(const char *key)
         const char *separator = strstr(key, g_metaFieldScopeSeparator);
         if (separator != 0) {
             const char *fieldName = separator + strlen(g_metaFieldScopeSeparator);
-            int count;
             int i;
             int j;
-            int fieldCount;
-            igMetaObject *meta;
             __internalObjectList *registry = ArkCore->getObjectMetaList();
-            count = registry->getCount();
+            int count = registry->getCount();
             for (i = 0; i < count; i++) {
-                meta = 0;
+                igMetaObject *meta = 0;
                 if (i < registry->getCount()) {
                     meta = registry->getMetaObject(i);
                 }
                 const char *className = meta->getName();
                 if (strncmp(className, key, strlen(className)) == 0) {
-                    fieldCount = meta->getMetaFieldCount();
+                    int fieldCount = meta->getMetaFieldCount();
                     for (j = 0; j < fieldCount; j++) {
                         igMetaField *field = meta->getIndexedMetaField(j);
                         if (strcmp(field->_fieldName, fieldName) == 0) {

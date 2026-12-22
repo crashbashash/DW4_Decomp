@@ -1,4 +1,6 @@
-#include "dw4/support/reflected.h"
+#include "dw4/gui/igMouseCursor.h"
+#include "dw4/viewer/igViewerAction.h"
+#include "dw4/viewer/igViewerGuiFactory.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/viewer/igViewerUIElements.h"
 

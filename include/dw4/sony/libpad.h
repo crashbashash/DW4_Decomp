@@ -6,6 +6,23 @@
 extern "C" {
 #endif
 
+/* scePadGetState: no controller; one that takes no mode changes; ready. */
+#define scePadStateDiscon 0
+#define scePadStateFindCTP1 2
+#define scePadStateStable 6
+/* scePadGetReqState */
+#define scePadReqStateComplete 0
+#define scePadReqStateFaild 1
+/* scePadInfoMode's term: the terminal id now, the one of the main mode, 0 when there is only one. */
+#define InfoModeCurID 1
+#define InfoModeCurExID 2
+/* Terminal ids: the plain controller, and one with its sticks on. */
+#define PAD_ID_DIGITAL 4
+#define PAD_ID_ANALOG 7
+/* scePadSetMainMode's lock: whether the controller's ANALOG button still switches. */
+#define PAD_MODE_UNLOCK 2
+#define PAD_MODE_LOCK 3
+
 /* scePadRead's reply: status, terminal id, buttons (a set bit is released), right and left stick, pressures. */
 struct scePadData {
     unsigned char status;

@@ -13,7 +13,7 @@ igMetaObject *igNormalizeNormalsStateAttr::getClassTypeLazy()
 
 igMetaObject *igNormalizeNormalsStateAttr::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *igNormalizeNormalsStateAttr::getClassTypeSafe()
 void *igNormalizeNormalsStateAttr::retrieveVTablePointer()
 {
     igNormalizeNormalsStateAttr temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igNormalizeNormalsStateAttr::arkRegister()

@@ -1,5 +1,5 @@
-#ifndef DW4_IGARKCORE_H
-#define DW4_IGARKCORE_H
+#ifndef DW4_CORE_IGARKCORE_H
+#define DW4_CORE_IGARKCORE_H
 
 #include "dw4/core/igMemory.h"
 #include "dw4/core/igStringRef.h"

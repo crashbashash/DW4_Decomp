@@ -1,5 +1,10 @@
 #include <stdio.h>
 #include <string.h>
+#include "dw4/audio/igAdxAfsFileList.h"
+#include "dw4/audio/igAdxAudio.h"
+#include "dw4/core/igNonRefCountedThreadList.h"
+#include "dw4/core/igStringRefList.h"
+#include "dw4/core/igThreadManager.h"
 #include "dw4/audio/igAdx.h"
 #include "dw4/core/igInternalStringPool.h"
 #include "dw4/core/igDataLists.h"
@@ -25,6 +30,7 @@ extern "C" {
 #include "dw4/sony/sifdev.h"
 #include "dw4/sony/libcdvd_calls.h"
 #include "dw4/sony/libsdr.h"
+#include "dw4/support/version.h"
 }
 
 /* The CRI file-system parameters igAdx::setupIop hands ADXPS2: the host root and the two file-info caches. */
@@ -54,17 +60,19 @@ namespace Gap {
 
 int igAdxAudio::initialize(int maxChannels, int type, int maxStreams, int maxFrequency) {
     if (!_bIsInitialized) {
-        int samples, sectors, streamSize;
         _iMaxChannels = maxChannels;
         _iType = type;
         _iMaxStreams = maxStreams;
         _iMaxFrequency = maxFrequency;
-        samples = _iMaxFrequency / 1000 * (_iMaxChannels * 25000) / 44;
-        sectors = ((_iMaxStreams + 1) * samples + 0x800) / 0x800;
-        streamSize = (sectors << 11) + 0x24;
-        { int decodeSize = _iMaxChannels * 0x40C0; _iWorkSize = decodeSize + streamSize + 0x40; }
-        _pWorkArea = (char *)Gap::Core::igMemory::igMallocAlignedFromPool(_iWorkSize, 16, getMemoryPool());
-        if (_pWorkArea == 0) return 0;
+        int streamBytes = _iMaxFrequency / 1000 * (_iMaxChannels * 25000) / 44;
+        int sectors = ((_iMaxStreams + 1) * streamBytes + ADXT_SCT_LEN) / ADXT_SCT_LEN;
+        int inputSize = sectors * ADXT_SCT_LEN + ADXT_IBUF_XLEN;
+        int outputSize = _iMaxChannels * ADXT_CH_WORK;
+        _iWorkSize = outputSize + inputSize + 64; /* ADXT_Create aligns the work area to 64 bytes */
+        _pWorkArea = (char *)Core::igMemory::igMallocAlignedFromPool(_iWorkSize, 16, getMemoryPool());
+        if (_pWorkArea == 0) {
+            return 0;
+        }
         _bIsInitialized = true;
     }
     return 1;
@@ -90,8 +98,7 @@ struct AdxtObj *igAdxAudio::createHandle(int maxChannels, int type, int maxStrea
 
 int igAdxAudio::startMemory(void *data, int size) {
     if (_adxt == 0) {
-        _adxt = createHandle(_iMaxChannels, _iType, _iMaxStreams,
-                                               _iMaxFrequency, 0);
+        _adxt = createHandle(_iMaxChannels, _iType, _iMaxStreams, _iMaxFrequency, false);
         if (_adxt == 0) {
             return 0;
         }
@@ -100,53 +107,48 @@ int igAdxAudio::startMemory(void *data, int size) {
     return 1;
 }
 
-bool igAdxAudio::createHandleAndStartFile(const char *name, int maxChannels, int type, int maxStreams, int maxFrequency) {
-    _adxt = createHandle(maxChannels, type, maxStreams, maxFrequency, true);
-    int index = Gap::igAdx::findAfsFile(name);
+/* Plays a file: the one of an AFS archive that has the name, else a file of its own. */
+static inline void startByName(AdxtObj *const &adxt, const char *name) {
+    int index = igAdx::findAfsFile(name);
     if (index != -1) {
         igAdxAfsFile *file = g_adxAfsFileList->get(index);
-        ADXT_StartAfs(_adxt, file->_ptNumber, file->_fileNumber);
+        ADXT_StartAfs(adxt, file->_ptNumber, file->_fileNumber);
     } else {
-        ADXT_StartFname(_adxt, (char *)name);
+        ADXT_StartFname(adxt, (char *)name);
     }
+}
+
+bool igAdxAudio::createHandleAndStartFile(const char *name, int maxChannels, int type, int maxStreams, int maxFrequency) {
+    _adxt = createHandle(maxChannels, type, maxStreams, maxFrequency, true);
+    startByName(_adxt, name);
     return true;
 }
 
 bool igAdxAudio::startFile(const char *name) {
     if (_adxt != 0) {
-        int index = Gap::igAdx::findAfsFile(name);
-        if (index != -1) {
-            igAdxAfsFile *file = g_adxAfsFileList->get(index);
-            ADXT_StartAfs(_adxt, file->_ptNumber, file->_fileNumber);
-        } else {
-            ADXT_StartFname(_adxt, (char *)name);
-        }
+        startByName(_adxt, name);
         return true;
     }
-    return createHandleAndStartFile(name, _iMaxChannels, _iType,
-                                               _iMaxStreams, _iMaxFrequency);
+    return createHandleAndStartFile(name, _iMaxChannels, _iType, _iMaxStreams, _iMaxFrequency);
 }
 
 void igAdxAudio::stop() {
-    AdxtObj *adxt = _adxt;
-    if (adxt != 0) {
-        ADXT_Stop(adxt);
+    if (_adxt != 0) {
+        ADXT_Stop(_adxt);
     }
 }
 
 void igAdxAudio::pause(int pause) {
-    AdxtObj *adxt = _adxt;
-    if (adxt != 0) {
-        ADXT_Pause(adxt, pause);
+    if (_adxt != 0) {
+        ADXT_Pause(_adxt, pause);
     }
 }
 
 int igAdxAudio::getPauseState() {
-    AdxtObj *adxt = _adxt;
-    if (adxt == 0) {
+    if (_adxt == 0) {
         return -1;
     }
-    return ADXT_GetStatPause(adxt);
+    return ADXT_GetStatPause(_adxt);
 }
 
 void igAdxAudio::shutdown() {
@@ -154,37 +156,33 @@ void igAdxAudio::shutdown() {
         ADXT_Destroy(_adxt);
     }
     if (_pWorkArea != 0) {
-        Gap::Core::igMemory::igFreeToPool(_pWorkArea, getMemoryPool());
+        Core::igMemory::igFreeToPool(_pWorkArea, getMemoryPool());
     }
 }
 
 void igAdxAudio::setOutVolume(int volume) {
-    AdxtObj *adxt = _adxt;
-    if (adxt != 0) {
-        ADXT_SetOutVol(adxt, volume);
+    if (_adxt != 0) {
+        ADXT_SetOutVol(_adxt, volume);
     }
 }
 
 int igAdxAudio::getOutVolume() {
-    AdxtObj *adxt = _adxt;
-    if (adxt == 0) {
+    if (_adxt == 0) {
         return 0;
     }
-    return ADXT_GetOutVol(adxt);
+    return ADXT_GetOutVol(_adxt);
 }
 
 int igAdxAudio::getStatus() {
-    AdxtObj *adxt = _adxt;
-    if (adxt == 0) {
+    if (_adxt == 0) {
         return -1;
     }
-    return ADXT_GetStat(adxt);
+    return ADXT_GetStat(_adxt);
 }
 
 void igAdx::createScratchString() {
     igMemoryPool *pool = igGetMemoryPool("User0");
-    g_adxScratchString.release();
-    g_adxScratchString.p = igStringObj::_instantiateFromPool(pool);
+    g_adxScratchString = igStringObj::_instantiateRefFromPool(pool);
 }
 
 void igAdx::shutdown() {
@@ -193,15 +191,15 @@ void igAdx::shutdown() {
     g_adxScratchString.clear();
     mwPlyFinishSfdFx();
     SNDF_Finish();
-    DisableIntc(2);
-    RemoveIntcHandler(2, g_adxVblankHandlerId);
+    DisableIntc(INTC_VBLANK_S);
+    RemoveIntcHandler(INTC_VBLANK_S, g_adxVblankHandlerId);
     igMemoryPool *allocator = igGetMemoryPool("User0");
     if (g_adxHostFileCache.buf != 0) {
-        Gap::Core::igMemory::igFreeToPool(g_adxHostFileCache.buf, allocator);
+        Core::igMemory::igFreeToPool(g_adxHostFileCache.buf, allocator);
         g_adxHostFileCache.buf = 0;
     }
     if (g_adxDvdFileCache.buf != 0) {
-        Gap::Core::igMemory::igFreeToPool(g_adxDvdFileCache.buf, allocator);
+        Core::igMemory::igFreeToPool(g_adxDvdFileCache.buf, allocator);
         g_adxDvdFileCache.buf = 0;
     }
     ADXM_ShutdownThrd();
@@ -215,11 +213,11 @@ void igAdx::userAllocateFields(bool allocatePersistentFields)
 void igAdx::userResetFields(bool resetPersistent) {
     igObject::userResetFields(resetPersistent);
     g_adxVblankHandlerId = 0;
-    g_adxIopReady = 0;
+    g_adxIopReady = false;
     g_adxUnusedFlag = 0;
-    g_adxMediaMode = 0;
-    g_adxUseFileInfoCache = 0;
-    memset(g_adxHostRootPath, 0, 0x100);
+    g_adxMediaMode = kAdxNoDisc;
+    g_adxUseFileInfoCache = false;
+    memset(g_adxHostRootPath, 0, sizeof(g_adxHostRootPath));
     g_adxAfsFileList.clear();
     g_adxPartitionCount = 0;
 }
@@ -238,8 +236,8 @@ void igAdx::userRelease() {
     igObject::userRelease();
 }
 
-void igAdx::errorCallback(void *obj, char *msg) {
-
+void igAdx::errorCallback(void *obj, char *msg)
+{
 }
 
 void igAdx::setModulePath(const char *path) {
@@ -247,7 +245,7 @@ void igAdx::setModulePath(const char *path) {
         strcpy(g_adxModulePath, path);
         return;
     }
-    memset(g_adxModulePath, 0, 0x100);
+    memset(g_adxModulePath, 0, sizeof(g_adxModulePath));
 }
 
 void igAdx::setHostRootPath(const char *path) {
@@ -255,48 +253,54 @@ void igAdx::setHostRootPath(const char *path) {
         strcpy(g_adxHostRootPath, path);
         return;
     }
-    memset(g_adxHostRootPath, 0, 0x100);
+    memset(g_adxHostRootPath, 0, sizeof(g_adxHostRootPath));
 }
+
+/* CRI's version of the library, which the module's place depends on. */
+#define ADX_VERSION "9.31s281"
+
+/* The file lists read in advance: this many files, for each its name and the eight bytes that say where it is. */
+enum { kFileCacheFiles = 13, kFileCacheNameLength = 32 };
 
 bool igAdx::setupIop() {
     char path[512];
 
-    if (g_adxIopReady != 0) {
+    if (g_adxIopReady) {
         return true;
     }
     sceSifInitRpc(0);
     sceSifInitIopHeap();
     sceCdInit(0);
     switch (g_adxMediaMode) {
-    case 1:
-        sceCdMmode(1);
+    case kAdxCd:
+        sceCdMmode(SCECdCD);
         break;
-    case 2:
-        sceCdMmode(2);
+    case kAdxDvd:
+        sceCdMmode(SCECdDVD);
         break;
     }
     g_igPsx2_resetIopServices = 0;
-    igPsx2_LoadIopModule("sdrdrv.irx", 1, 0, 0);
+    igPsx2_LoadIopModule("sdrdrv.irx", kIopModuleSony, 0, 0);
     sceSdRemoteInit();
-    sceSdRemote(1, 0x8000, 0);
-    sceSdRemote(1, 0x8010, 0x980, 0x3FFF);
-    sceSdRemote(1, 0x8010, 0xA80, 0x3FFF);
-    sceSdRemote(1, 0x8010, 0x981, 0x3FFF);
-    sceSdRemote(1, 0x8010, 0xA81, 0x3FFF);
+    sceSdRemote(1, rSdInit, 0);
+    sceSdRemote(1, rSdSetParam, SD_P_MVOLL | SD_CORE_0, 0x3FFF);
+    sceSdRemote(1, rSdSetParam, SD_P_MVOLR | SD_CORE_0, 0x3FFF);
+    sceSdRemote(1, rSdSetParam, SD_P_MVOLL | SD_CORE_1, 0x3FFF);
+    sceSdRemote(1, rSdSetParam, SD_P_MVOLR | SD_CORE_1, 0x3FFF);
     if (g_adxModulePath[0] != 0) {
         sprintf(path, "%s/cri_adxi.irx", g_adxModulePath);
-    } else if (strcmp("9.31s281", "9.18") == 0) {
+    } else if (strcmp(ADX_VERSION, "9.18") == 0) {
         sprintf(path, "/cri/ps2/iop/modules/cri_adxi.irx");
     } else {
         sprintf(path, "/usr/local/cri/ps2/mwlib/iop/drv/cri_adxi.irx");
     }
-    igPsx2_LoadIopModule(path, 0, 0x13, "sdinit=0\0spucore=1");
+    igPsx2_LoadIopModule(path, kIopModulePath, sizeof("sdinit=0\0spucore=1"), "sdinit=0\0spucore=1");
     if (g_adxModulePath[0] != 0) {
         sprintf(path, "%s/sndfi.irx", g_adxModulePath);
     } else {
         sprintf(path, "/cri/ps2/iop/modules/sndfi.irx");
     }
-    igPsx2_LoadIopModule(path, 0, 0, 0);
+    igPsx2_LoadIopModule(path, kIopModulePath, 0, 0);
     SndfInitParam sndfParam;
     memset(&sndfParam, 0, sizeof(sndfParam));
     sndfParam.iopWorkSize = 0x30000;
@@ -306,36 +310,36 @@ bool igAdx::setupIop() {
     SNDF_Init(&sndfParam);
     ADXPS2_SetupMemFs(0);
     if (g_adxHostRootPath[0] != 0) {
-        memset(&g_adxHostFsParams, 0, 0x10);
+        memset(&g_adxHostFsParams, 0, sizeof(g_adxHostFsParams));
         g_adxHostFsParams.rootdir = g_adxHostRootPath;
         ADXPS2_SetupHostFs(&g_adxHostFsParams);
     } else {
         ADXPS2_SetupHostFs(0);
     }
     igMemoryPool *allocator = igGetMemoryPool("User0");
-    if (g_adxUseFileInfoCache != 0) {
-        memset(&g_adxHostFileCache, 0, 0x10);
+    if (g_adxUseFileInfoCache) {
+        memset(&g_adxHostFileCache, 0, sizeof(g_adxHostFileCache));
         g_adxHostFileCache.flist = "cdvd.fic";
-        g_adxHostFileCache.fnamelen = 0x20;
-        g_adxHostFileCache.bufsize = ((g_adxHostFileCache.fnamelen + 1) * 0xD) + 0x68;
-        g_adxHostFileCache.buf = Gap::Core::igMemory::igMallocAlignedFromPool(g_adxHostFileCache.bufsize, 0x10, allocator);
+        g_adxHostFileCache.fnamelen = kFileCacheNameLength;
+        g_adxHostFileCache.bufsize = (g_adxHostFileCache.fnamelen + 1) * kFileCacheFiles + kFileCacheFiles * 8;
+        g_adxHostFileCache.buf = Core::igMemory::igMallocAlignedFromPool(g_adxHostFileCache.bufsize, 16, allocator);
         ADXPS2_LoadFcacheHost(&g_adxHostFileCache);
     }
-    if (g_adxMediaMode != 0) {
+    if (g_adxMediaMode != kAdxNoDisc) {
         ADXPS2_SetupDvdFs(0);
-        if (g_adxUseFileInfoCache != 0) {
-            memset(&g_adxDvdFileCache, 0, 0x10);
+        if (g_adxUseFileInfoCache) {
+            memset(&g_adxDvdFileCache, 0, sizeof(g_adxDvdFileCache));
             g_adxDvdFileCache.flist = "cdvd.fic";
-            g_adxDvdFileCache.fnamelen = 0x20;
-            g_adxDvdFileCache.bufsize = ((g_adxDvdFileCache.fnamelen + 1) * 0xD) + 0x68;
-            g_adxDvdFileCache.buf = Gap::Core::igMemory::igMallocAlignedFromPool(g_adxDvdFileCache.bufsize, 0x10, allocator);
+            g_adxDvdFileCache.fnamelen = kFileCacheNameLength;
+            g_adxDvdFileCache.bufsize = (g_adxDvdFileCache.fnamelen + 1) * kFileCacheFiles + kFileCacheFiles * 8;
+            g_adxDvdFileCache.buf = Core::igMemory::igMallocAlignedFromPool(g_adxDvdFileCache.bufsize, 16, allocator);
             ADXPS2_LoadFcacheDvd(&g_adxDvdFileCache);
         }
     }
-    DisableIntc(2);
-    g_adxVblankHandlerId = AddIntcHandler(2, (int (*)(int))&ADXM_ExecVint, 0);
-    EnableIntc(2);
-    g_adxIopReady = 1;
+    DisableIntc(INTC_VBLANK_S);
+    g_adxVblankHandlerId = AddIntcHandler(INTC_VBLANK_S, &ADXM_ExecVint, 0);
+    EnableIntc(INTC_VBLANK_S);
+    g_adxIopReady = true;
     return true;
 }
 
@@ -363,6 +367,9 @@ void igAdx::execVsync()
 
 void igAdx::execServer(int count) {
     ADXM_ExecMain();
+#if VERSION >= VERSION_EUR
+    if (count == 0) return;
+#endif
     SNDF_ExecServer();
 }
 
@@ -373,15 +380,15 @@ void igAdx::setPartitionCount(int count) {
         if (g_adxPartitionCount > 0) {
             for (i = 0; i < g_adxPartitionCount; i++) {
                 if (g_adxPartitionBuffers[i] != 0) {
-                    Gap::Core::igMemory::igFreeToPool(g_adxPartitionBuffers[i], pool);
+                    Core::igMemory::igFreeToPool(g_adxPartitionBuffers[i], pool);
                 }
             }
         }
-        Gap::Core::igMemory::igFreeToPool((void *)g_adxPartitionBuffers, pool);
+        Core::igMemory::igFreeToPool((void *)g_adxPartitionBuffers, pool);
     }
     g_adxPartitionCount = count;
     if (count > 0) {
-        g_adxPartitionBuffers = (void **)Gap::Core::igMemory::igMallocAlignedFromPool(count * 4, 0x10, pool);
+        g_adxPartitionBuffers = (void **)Core::igMemory::igMallocAlignedFromPool(count * sizeof(void *), 16, pool);
         for (i = 0; i < g_adxPartitionCount; i++) {
             g_adxPartitionBuffers[i] = 0;
         }
@@ -389,6 +396,9 @@ void igAdx::setPartitionCount(int count) {
     }
 }
 
+/* Adds the path of an archive to be loaded. loadPartition finds it again by the partition's number, so the archives have to
+ * come in the order of their numbers; `partition` itself is not looked at. Without a name, all paths are forgotten, and the
+ * list of the files inside the archives as well. */
 void igAdx::addPartitionName(int partition, const char *name) {
     if (name != 0) {
         g_adxPartitionNames->append((char *)name);
@@ -410,23 +420,27 @@ void igAdx::setInsideFiles(igAdxAfsFileList *files) {
     }
 }
 
-int igAdx::loadPartition(int stream, const char *path, int mode, int length)
+/* Loads the file table of an AFS archive as `partition` and waits for it, false when that fails: CRI's header of a table
+ * and two bytes a file. CRI takes `directory` as the archive's directory record; the game has none, 0. */
+int igAdx::loadPartition(int partition, const char *path, int directory, int fileCount)
 {
-    if (!g_adxIopReady) return 0;
-    int size = ((length + 1) * 2 + 282) & ~3;
-    if (size > 0) {
-        g_adxPartitionBuffers[stream] = Gap::Core::igMemory::igMallocAlignedFromPool(size, 16, igGetMemoryPool("User0"));
+    if (!g_adxIopReady) {
+        return 0;
     }
-    addPartitionName(stream, (char *)path);
-    char *name = g_adxPartitionNames->get(stream).p;
-    ADXF_LoadPartitionNw(stream, name, (void *)mode, (AdxfPtInfo *)g_adxPartitionBuffers[stream]);
+    int size = ((fileCount + 1) * 2 + 282) & ~3;
+    if (size > 0) {
+        g_adxPartitionBuffers[partition] = Core::igMemory::igMallocAlignedFromPool(size, 16, igGetMemoryPool("User0"));
+    }
+    addPartitionName(partition, (char *)path);
+    char *name = g_adxPartitionNames->get(partition).p;
+    ADXF_LoadPartitionNw(partition, name, (void *)directory, (AdxfPtInfo *)g_adxPartitionBuffers[partition]);
     bool waiting = true;
     do {
-        switch (ADXF_GetPtStatEx(stream)) {
-        case 3:
+        switch (ADXF_GetPtStatEx(partition)) {
+        case ADXF_STAT_READEND:
             waiting = false;
             break;
-        case 4:
+        case ADXF_STAT_ERROR:
             return 0;
         default:
             execServer(0);
@@ -442,7 +456,7 @@ int igAdx::loadPartition(int stream, const char *path, int mode, int length)
 int igAdx::findAfsFile(const char *name) {
     char digits[16];
     char path[256];
-    if (g_adxAfsFileList.p) {
+    if (g_adxAfsFileList != 0) {
         int close = -1;
         if (name[0] == '[') {
             for (unsigned int i = 1; i < strlen(name); i++) {
@@ -452,7 +466,7 @@ int igAdx::findAfsFile(const char *name) {
                 }
             }
             if (close != -1 && close >= 3) {
-                memset(digits, 0, 16);
+                memset(digits, 0, sizeof(digits));
                 strncpy(digits, name + 1, 1);
                 g_adxScratchString->set(digits);
                 int partition;

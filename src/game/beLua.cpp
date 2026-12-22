@@ -1,8 +1,13 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beLOA.h"
+#include "dw4/game/beLua.h"
+#include "dw4/game/beLuaInfo.h"
+#include "dw4/game/beSystem.h"
+#include "dw4/insight/igInsightCore.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/scenegraph/igTraversal.h"
 #include "dw4/scenegraph/igCommonTraversal.h"
+#include "dw4/game/beTime.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -52,7 +57,7 @@ Gap::Sg::IG_TRAVERSAL_RETURN beLOA::traverse(igCommonTraversal *traversal)
     case 1:
         if (_color[3] > _maxAlpha) {
             alpha = &_color.vec[3];
-            frames = (float)(now - _oldTime) / 16666667.0f;
+            frames = (float)(now - _oldTime) / NANOSECONDS_PER_FRAME;
             *alpha -= frames * _addAlpha;
             if (*alpha < _maxAlpha) {
                 *alpha = _maxAlpha;
@@ -63,7 +68,7 @@ Gap::Sg::IG_TRAVERSAL_RETURN beLOA::traverse(igCommonTraversal *traversal)
     case 3:
         alpha = &_color[3];
         if (*alpha < 1.0f) {
-            frames = (float)(now - _oldTime) / 16666667.0f;
+            frames = (float)(now - _oldTime) / NANOSECONDS_PER_FRAME;
             if ((*alpha += frames * _addAlpha) > 1.0f) {
                 *alpha = 1.0f;
                 _status = 0;

@@ -7,15 +7,11 @@ void igCullFaceAttr::synchronizeDefault(igVisualContext *vc)
     setMode(vc->getCullFaceMode());
 }
 
-/* Setter for the cull mode (`_mode`, +16); slot 33 is the matching `_enabled` setter. */
-
 void igCullFaceAttr::setMode(IG_GFX_CULL_FACE_MODE m)
 {
     _mode = m;
 }
 
-/* Setter: stores the cull-face enable flag (`_enabled`, an igBoolMetaField of the reflected
- * igCullFaceAttr). */
 void igCullFaceAttr::setState(bool enabled)
 {
     _enabled = enabled;

@@ -12,7 +12,7 @@ igMetaObject *igAnimationTransitionDefinitionList::getClassTypeLazy()
 
 igMetaObject *igAnimationTransitionDefinitionList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igAnimationTransitionDefinitionList::getClassTypeSafe()
 void *igAnimationTransitionDefinitionList::retrieveVTablePointer()
 {
     igAnimationTransitionDefinitionList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igAnimationTransitionDefinitionList::arkRegister()

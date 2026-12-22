@@ -4,14 +4,12 @@ if be:MDLgetRamNo() == 0 then
     for ramNo = 0, 2 do
         be:sd("MODELCTRL", "g_dcap", ramNo, "SQ_DDMG")
     end
-end
-if be:MDLgetRamNo() == 1 then
+elseif be:MDLgetRamNo() == 1 then
     be:FLGset(139, 1)
     for ramNo = 3, 12 do
         be:sd("MODELCTRL", "g_dcap", ramNo, "SQ_DDMG")
     end
-end
-if be:MDLgetRamNo() == 2 then
+elseif be:MDLgetRamNo() == 2 then
     be:FLGset(140, 1)
     if be:FLGisOn(143) ~= 1 then
         for ramNo = 13, 22 do
@@ -30,8 +28,7 @@ elseif be:MDLgetRamNo() == 4 then
     for ramNo = 30, 41 do
         be:sd("MODELCTRL", "g_dcap", ramNo, "SQ_DDMG")
     end
-end
-if be:MDLgetRamNo() == 5 then
+elseif be:MDLgetRamNo() == 5 then
     be:FLGset(143, 1)
     if be:FLGisOn(129) ~= 1 then
         for ramNo = 42, 46 do

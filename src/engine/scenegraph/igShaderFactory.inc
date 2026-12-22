@@ -27,7 +27,6 @@ void igShaderFactory::setFileCachingMode(FILE_CACHING_MODE mode)
 
 void igShaderFactory::resetFileCache()
 {
-
 }
 }
 }

@@ -1,32 +1,22 @@
+/* sceIpuInit.c - sceIpuInit: resets the image processing unit and loads its tables with defaults (libipu.a). */
+#include "dw4/sony/eeregs.h"
 #include "dw4/sony/libipu.h"
 #include "dw4/sony/libkernl.h"
+
 typedef int quadword __attribute__((mode(TI)));
 
-
-#define IPU_CMD (*(volatile unsigned int *)0x10002000)
-#define IPU_CTRL (*(volatile unsigned int *)0x10002010)
 #define IPU_IN_FIFO (*(volatile quadword *)0x10007010)
-#define D4_CHCR (*(volatile unsigned int *)0x1000b400)
-#define D_ENABLER (*(volatile unsigned int *)0x1000f520)
-#define D_ENABLEW (*(volatile unsigned int *)0x1000f590)
-
-#define D_ENABLE_CPND 0x10000
-#define IPU_CTRL_RST 0x40000000
-#define IPU_CMD_BCLR 0x00000000
-#define IPU_CMD_SETIQ_INTRA 0x50000000
-#define IPU_CMD_SETIQ_NONINTRA 0x58000000
-#define IPU_CMD_SETVQ 0x60000000
-#define IPU_CMD_FDEC 0x90000000
-
 
 static char __ps2_libinfo__[16] = "PsIIlibipu  2800";
 
+/* MPEG's default quantiser matrices: the intra matrix in zigzag order, and one row of the non-intra
+ * matrix, whose rows are all alike */
 static unsigned char iqval[80] __attribute__((aligned(16))) = {
-    0x08, 0x10, 0x10, 0x13, 0x10, 0x13, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16, 0x1a, 0x18, 0x1a, 0x1b,
-    0x1b, 0x1b, 0x1a, 0x1a, 0x1a, 0x1a, 0x1b, 0x1b, 0x1b, 0x1d, 0x1d, 0x1d, 0x22, 0x22, 0x22, 0x1d,
-    0x1d, 0x1d, 0x1b, 0x1b, 0x1d, 0x1d, 0x20, 0x20, 0x22, 0x22, 0x25, 0x26, 0x25, 0x23, 0x23, 0x22,
-    0x23, 0x26, 0x26, 0x28, 0x28, 0x28, 0x30, 0x30, 0x2e, 0x2e, 0x38, 0x38, 0x3a, 0x45, 0x45, 0x53,
-    0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10,
+    8, 16, 16, 19, 16, 19, 22, 22, 22, 22, 22, 22, 26, 24, 26, 27,
+    27, 27, 26, 26, 26, 26, 27, 27, 27, 29, 29, 29, 34, 34, 34, 29,
+    29, 29, 27, 27, 29, 29, 32, 32, 34, 34, 37, 38, 37, 35, 35, 34,
+    35, 38, 38, 40, 40, 40, 48, 48, 46, 46, 56, 56, 58, 69, 69, 83,
+    16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16,
 };
 
 /* 16-colour VQ palette, RGB555 */
@@ -47,12 +37,13 @@ static void setD4_CHCR(unsigned int chcr)
 
 void sceIpuInit(void)
 {
-    quadword *p = 0;    /* set twice: alias analysis cannot fold p to iqval, so each read of p[4] is reissued */
+    /* matching construct: set at once to iqval the function is a word shorter */
+    quadword *p = 0;
 
-    setD4_CHCR(1);
+    setD4_CHCR(D_CHCR_DIR);
     IPU_CTRL = IPU_CTRL_RST;
     while ((int)IPU_CTRL < 0);
-    IPU_CMD = IPU_CMD_BCLR;
+    IPU_CMD = IPU_BCLR;
     while ((int)IPU_CTRL < 0);
 
     p = (quadword *)iqval;
@@ -64,20 +55,20 @@ void sceIpuInit(void)
     IPU_IN_FIFO = p[4];
     IPU_IN_FIFO = p[4];
     IPU_IN_FIFO = p[4];
-    IPU_CMD = IPU_CMD_SETIQ_INTRA;
+    IPU_CMD = IPU_SETIQ_INTRA;
     while ((int)IPU_CTRL < 0);
-    IPU_CMD = IPU_CMD_SETIQ_NONINTRA;
+    IPU_CMD = IPU_SETIQ_NON_INTRA;
     while ((int)IPU_CTRL < 0);
 
     IPU_IN_FIFO = ((quadword *)vqval)[0];
     IPU_IN_FIFO = ((quadword *)vqval)[1];
-    IPU_CMD = IPU_CMD_SETVQ;
+    IPU_CMD = IPU_SETVQ;
     while ((int)IPU_CTRL < 0);
-    IPU_CMD = IPU_CMD_FDEC;
+    IPU_CMD = IPU_SETTH;
     while ((int)IPU_CTRL < 0);
 
     IPU_CTRL = IPU_CTRL_RST;
     while ((int)IPU_CTRL < 0);
-    IPU_CMD = IPU_CMD_BCLR;
+    IPU_CMD = IPU_BCLR;
     while ((int)IPU_CTRL < 0);
 }

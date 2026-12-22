@@ -5,28 +5,37 @@
 #include "dw4/cri/cri_adxt.h"
 #include "dw4/cri/adxamp.h"
 #include "dw4/cri/adxcrs.h"
+#include "dw4/cri/adxdcd.h"
 
 #define ADXAMP_MAX_OBJ 16
 #define ADXAMP_MAX_CH 2
+#define ADXAMP_DEF_FRMLEN 0.1f
 
-/* AdxAmpObj.stat */
 enum AdxAmpStat {
     ADXAMP_STAT_STOP = 0,
     ADXAMP_STAT_EXEC = 2
 };
 
+/* One measured frame, as the output joint carries it. */
+typedef struct AdxAmpRec {
+    int peak;
+    int nsmpl;      /* samples before it */
+    int sfreq;
+    int frmsmpl;    /* samples in it */
+} AdxAmpRec;
+
 typedef struct AdxAmpObj {
     signed char used;               /* 0x00 */
-    signed char stat;               /* 0x01: ADXAMP_STAT_* */
+    signed char stat;               /* 0x01: AdxAmpStat */
     signed char maxnch;             /* 0x02 */
-    char rsrv;                      /* 0x03 */
-    SfdSj *sji[ADXAMP_MAX_CH];      /* 0x04: decoded samples in */
-    SfdSj *sjo[ADXAMP_MAX_CH];      /* 0x0c: amplitude records out */
+    char rsv;                       /* 0x03 */
+    SjObj *sji[ADXAMP_MAX_CH];      /* 0x04: decoded samples in */
+    SjObj *sjo[ADXAMP_MAX_CH];      /* 0x0c: amplitude records out */
     int nsmpl[ADXAMP_MAX_CH];       /* 0x14: samples measured, per channel */
     int nch;                        /* 0x1c */
     int sfreq;                      /* 0x20 */
     float frmlen;                   /* 0x24: seconds per measured frame */
-    float frmprd;                   /* 0x28 */
+    float frmprd;                   /* 0x28: seconds from frame to frame; not used */
     int nfrm;                       /* 0x2c: frames measured */
 } AdxAmpObj;
 
@@ -50,7 +59,7 @@ void ADXAMP_Finish(void)
     }
 }
 
-AdxAmpObj *ADXAMP_Create(int maxnch, SfdSj **sji, SfdSj **sjo)
+AdxAmpObj *ADXAMP_Create(int maxnch, SjObj **sji, SjObj **sjo)
 {
     AdxAmpObj *amp;
     int i;
@@ -72,12 +81,12 @@ AdxAmpObj *ADXAMP_Create(int maxnch, SfdSj **sji, SfdSj **sjo)
         amp->sji[ch] = sji[ch];
         amp->sjo[ch] = sjo[ch];
     }
-    amp->sfreq = 44100;
+    amp->sfreq = ADX_DEF_SFREQ;
     amp->stat = ADXAMP_STAT_STOP;
     amp->nfrm = 0;
-    amp->frmlen = 0.1f;
+    amp->frmlen = ADXAMP_DEF_FRMLEN;
     amp->nch = maxnch;
-    amp->frmprd = 0.1f;
+    amp->frmprd = ADXAMP_DEF_FRMLEN;
     amp->used = 1;
     ADXCRS_Unlock();
     return amp;
@@ -100,8 +109,8 @@ int ADXAMP_GetStat(AdxAmpObj *amp)
 /* Empties every input and output stream joint and starts measuring. */
 void ADXAMP_Start(AdxAmpObj *amp)
 {
-    SfdSjChunk ck;
-    SfdSj *sj;
+    SjChunk ck;
+    SjObj *sj;
     int ch;
 
     for (ch = 0; ch < amp->maxnch; ch++) {
@@ -110,17 +119,17 @@ void ADXAMP_Start(AdxAmpObj *amp)
     amp->nfrm = 0;
     for (ch = 0; ch < amp->maxnch; ch++) {
         sj = amp->sji[ch];
-        sj->vtbl->reset(sj);
-        sj->vtbl->getChunk(sj, 0, sj->vtbl->getNumData(sj, 0), &ck);
+        SJ_Reset(sj);
+        SJ_GetChunk(sj, SJ_LIN_FREE, SJ_GetNumData(sj, SJ_LIN_FREE), &ck);
         memset(ck.data, 0, ck.len);
-        sj->vtbl->ungetChunk(sj, 0, &ck);
+        SJ_UngetChunk(sj, SJ_LIN_FREE, &ck);
     }
     for (ch = 0; ch < amp->maxnch; ch++) {
         sj = amp->sjo[ch];
-        sj->vtbl->reset(sj);
-        sj->vtbl->getChunk(sj, 0, sj->vtbl->getNumData(sj, 0), &ck);
+        SJ_Reset(sj);
+        SJ_GetChunk(sj, SJ_LIN_FREE, SJ_GetNumData(sj, SJ_LIN_FREE), &ck);
         memset(ck.data, 0, ck.len);
-        sj->vtbl->ungetChunk(sj, 0, &ck);
+        SJ_UngetChunk(sj, SJ_LIN_FREE, &ck);
     }
     amp->stat = ADXAMP_STAT_EXEC;
 }
@@ -184,59 +193,58 @@ float ADXAMP_GetFrmPrd(AdxAmpObj *amp)
     return amp->frmprd;
 }
 
-/* One frame of every channel at a time: the peak of the absolute sample values, written with the running
- * sample count, the sample rate and the frame length as a 16-byte record. */
+/* As many whole frames as the input holds and the output has room for: the peak of the absolute sample values of
+ * each. */
 void adxamp_extract(AdxAmpObj *amp)
 {
-    SfdSjChunk ck;
-    SfdSjChunk rec;
+    SjChunk ck;
+    SjChunk ckrec;
     short *sample;
-    int *out;
+    AdxAmpRec *rec;
     int ch;
-    int frm;
-    int navail;
+    int frmsmpl = (int)(amp->sfreq * amp->frmlen);
+    int nready;
     int nroom;
-    int n;
+    int nfrm;
     int got;
-    int count;
+    int nsmpl;
     int peak;
-    int value;
+    int level;
     int i;
     int k;
 
-    frm = (int)(amp->sfreq * amp->frmlen);
     for (ch = 0; ch < amp->nch; ch++) {
-        navail = amp->sji[ch]->vtbl->getNumData(amp->sji[ch], 1) / 2 / frm;
-        nroom = amp->sjo[ch]->vtbl->getNumData(amp->sjo[ch], 0) / 16;
-        n = navail < nroom ? navail : nroom;
-        for (i = 0; i < n; i++) {
+        nready = SJ_GetNumData(amp->sji[ch], SJ_LIN_DATA) / (int)sizeof(short) / frmsmpl;
+        nroom = SJ_GetNumData(amp->sjo[ch], SJ_LIN_FREE) / (int)sizeof(AdxAmpRec);
+        nfrm = nready < nroom ? nready : nroom;
+        for (i = 0; i < nfrm; i++) {
             peak = 0;
-            for (got = 0; got < frm; got += count) {
-                amp->sji[ch]->vtbl->getChunk(amp->sji[ch], 1, (frm - got) * 2, &ck);
-                count = ck.len / 2;
-                for (sample = (short *)ck.data, k = 0; k < count; k++, sample++) {
-                    value = *sample;
-                    if (value < 0) {
-                        value = -value;
+            for (got = 0; got < frmsmpl; got += nsmpl) {
+                SJ_GetChunk(amp->sji[ch], SJ_LIN_DATA, (frmsmpl - got) * 2, &ck);
+                nsmpl = ck.len / 2;
+                for (sample = (short *)ck.data, k = 0; k < nsmpl; k++, sample++) {
+                    level = *sample;
+                    if (level < 0) {
+                        level = -level;
                     }
-                    if (peak < value) {
-                        peak = value;
+                    if (peak < level) {
+                        peak = level;
                     }
                 }
-                amp->sji[ch]->vtbl->putChunk(amp->sji[ch], 0, &ck);
+                SJ_PutChunk(amp->sji[ch], SJ_LIN_FREE, &ck);
             }
-            amp->sjo[ch]->vtbl->getChunk(amp->sjo[ch], 0, 16, &rec);
-            if (rec.len == 0) {
+            SJ_GetChunk(amp->sjo[ch], SJ_LIN_FREE, sizeof(AdxAmpRec), &ckrec);
+            if (ckrec.len == 0) {
                 for (;;) {
                 }
             }
-            out = (int *)rec.data;
-            out[0] = peak;
-            out[1] = amp->nsmpl[ch];
-            out[2] = amp->sfreq;
-            out[3] = frm;
-            amp->sjo[ch]->vtbl->putChunk(amp->sjo[ch], 1, &rec);
-            amp->nsmpl[ch] += frm;
+            rec = (AdxAmpRec *)ckrec.data;
+            rec->peak = peak;
+            rec->nsmpl = amp->nsmpl[ch];
+            rec->sfreq = amp->sfreq;
+            rec->frmsmpl = frmsmpl;
+            SJ_PutChunk(amp->sjo[ch], SJ_LIN_DATA, &ckrec);
+            amp->nsmpl[ch] += frmsmpl;
             amp->nfrm++;
         }
     }

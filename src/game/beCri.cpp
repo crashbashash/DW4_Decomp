@@ -3,7 +3,18 @@
  * plays, stops, fades and pauses them for beSound, transfers the sound banks (beCriSfpData) to the
  * sound IOP module, and installs the ADX file system. The file opens with the traversal callbacks of the
  * copy nodes beCopyModelCtrl2 and beCopyTransform. See docs/engine/sound-format.md. */
-#include "dw4/support/reflected.h"
+#include "dw4/audio/igAdxFile.h"
+#include "dw4/core/igMemoryRefMetaField.h"
+#include "dw4/core/igResource.h"
+#include "dw4/game/beCopyModelCtrl2.h"
+#include "dw4/game/beCopyTransform.h"
+#include "dw4/game/beCri.h"
+#include "dw4/game/beCriAcxData.h"
+#include "dw4/game/beCriFxInfo.h"
+#include "dw4/game/beCriSfpData.h"
+#include "dw4/game/beSoundData.h"
+#include "dw4/game/beSystem.h"
+#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igTDataList.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/audio/igAdx.h"
@@ -23,6 +34,7 @@
 
 #include "dw4/support/emptyString.h"
 #include "dw4/cri/cri_sndf.h"
+#include "dw4/game/soundTypes.h"
 extern "C" {
 igGetMetaObjectFunction *g_savedIgFileAbstractProxy;
 SndfTables g_sfpPortSizes;
@@ -168,7 +180,7 @@ void beCri::begin() {
 
 /* Stop: stops every handle and releases the voices. */
 void beCri::end() {
-    stopGroup(5);
+    stopGroup(SOUND_ALL);
     _hdBGM->_audio->shutdown();
     _hdENV->_audio->shutdown();
     releaseEffectVoices();
@@ -235,15 +247,15 @@ void beCri::update() {
             case 1:
                 if (audio->isPaused() == 0) {
                     switch (volume->_isExec) {
-                    case 3: /* a fade runs */
-                        if (audio->_audioType == 3) {
+                    case FADE_RUNNING:
+                        if (audio->_audioType == AUDIO_SNDF) {
                             level = volume->stepSndfLevel(_baseVolume);
                         } else {
                             level = volume->stepAdxLevel(_baseVolume);
                         }
                         audio->setVolume(level);
                         if (volume->_end == 0.0f) {
-                            if (audio->_audioType == 3) {
+                            if (audio->_audioType == AUDIO_SNDF) {
                                 if (level < 13) stopHandle(handle);
                             } else if (level < -209) {
                                 stopHandle(handle);
@@ -290,7 +302,7 @@ int beCri::acquireVoice(unsigned char kind, short priority) {
             }
         }
     }
-    /* the original never sets best to -1: with no handle to take, both lines use an unset value */
+    /* A bug of the original: best is never set to -1, so with no handle to take both lines use an unset value. */
     if (best != -1) stopHandle(_hdSEs->get(best));
     return best;
 }
@@ -305,22 +317,22 @@ long long beCri::playStream(igObjectList *names, beSoundData *cue) {
     if (cue->_memoryIdx != -1) return 0;
     handle = 0; audio = 0; volume = 0;
     switch (cue->_type) {
-    case 4:
-    case 3:
+    case SOUND_EFFECT_FREEZES:
+    case SOUND_EFFECT:
         return 0;
-    case 1:
+    case SOUND_BGM:
         handle = _hdBGM;
         audio = handle->_audio;
         volume = handle->_volume;
         break;
-    case 2:
+    case SOUND_ENV:
         handle = _hdENV;
         audio = handle->_audio;
         volume = handle->_volume;
         break;
     }
     if (audio->getStatus() == 1) {
-        if (volume->_isExec == 0) volume->startFade(_baseVolume, 1.0f, 0.0f, 10.0f);
+        if (volume->_isExec == FADE_OFF) volume->startFade(_baseVolume, 1.0f, 0.0f, 10.0f);
         return 0;
     }
     volume->_max = cue->_volume;
@@ -328,7 +340,7 @@ long long beCri::playStream(igObjectList *names, beSoundData *cue) {
     audio->pause(1);
     audio->setVolume(volume->_max + _baseVolume);
     if (audio->playFile(name) & 0xff) {
-        if (_pauseOnetime != 0) _pauseOnetime = 0; else audio->pause(0);
+        if (_pauseOnetime) _pauseOnetime = 0; else audio->pause(0);
         long long playID = _request + 1;
         _request = playID;
         handle->_playID = playID;
@@ -350,8 +362,8 @@ long long beCri::playEffect(igObjectList *names, beSoundData *cue) {
     const char *name;
     if (_hdSEs->getCount() <= 0) return -1;
     switch (cue->_type) {
-    case 1: return 0;
-    case 2: return 0;
+    case SOUND_BGM: return 0;
+    case SOUND_ENV: return 0;
     default: break;
     }
     unsigned char ok = 0;
@@ -364,7 +376,7 @@ long long beCri::playEffect(igObjectList *names, beSoundData *cue) {
         beCriVolume *fileVolume = handle->_volume;
         fileVolume->_max = cue->_volume;
         name = ((igNamedObject *)names->get(cue->_fnameIdx))->getName();
-        fileAudio->_audioType = 1;
+        fileAudio->_audioType = AUDIO_ADX_FILE;
         fileAudio->pause(1);
         fileAudio->setVolume(fileVolume->_max + _baseVolume);
         ok = fileAudio->playFile(name);
@@ -388,7 +400,7 @@ long long beCri::playEffect(igObjectList *names, beSoundData *cue) {
             return 0;
         }
         switch (_dataType) {
-        case 0:
+        case CRI_DATA_ADX:
             memoryBank = (beCriSfpData *)_lsBinObjs->get(found);
             if (memoryBank->_dataBuffer != 0) {
                 index = acquireVoice(1, cue->_priority);
@@ -399,7 +411,7 @@ long long beCri::playEffect(igObjectList *names, beSoundData *cue) {
                 beCriAudio *memoryAudio = handle->_audio;
                 beCriVolume *memoryVolume = handle->_volume;
                 memoryVolume->_max = cue->_volume;
-                memoryAudio->_audioType = 2;
+                memoryAudio->_audioType = AUDIO_ADX_MEMORY;
                 memoryAudio->pause(1);
                 memoryAudio->setVolume(memoryVolume->_max + _baseVolume);
                 ok = memoryAudio->playMemory(memoryBank->_dataBuffer, cue->_memoryIdx);
@@ -409,8 +421,8 @@ long long beCri::playEffect(igObjectList *names, beSoundData *cue) {
                 return 0;
             }
             break;
-        case 1:
-            if (((beCriSfpData *)_lsBinObjs->get(found))->_isTransfer != 0) {
+        case CRI_DATA_SFP:
+            if (((beCriSfpData *)_lsBinObjs->get(found))->_isTransfer) {
                 index = acquireVoice(0, cue->_priority);
                 if (index < 0 || index >= _hdSEs->getCount()) {
                     return 0;
@@ -420,6 +432,8 @@ long long beCri::playEffect(igObjectList *names, beSoundData *cue) {
                 handle->_volume->_max = cue->_volume;
                 ok = sfpAudio->playSfp(index, cue->_memoryIdx);
                 if (ok) sfpAudio->setVolume(127);
+                /* A bug of the original: the flag may be a stream's that still waits for the old one to fade out; it then starts
+                 * to play at once instead of paused. */
                 if (_pauseOnetime) _pauseOnetime = 0;
             } else {
                 return 0;
@@ -448,16 +462,16 @@ void beCri::stopHandle(beCriHandle *handle) {
     beCriAudio *audio = handle->_audio;
     beCriVolume *volume = handle->_volume;
     handle->_playID = 0;
-    handle->_type = 0;
-    volume->_isExec = 0;
+    handle->_type = SOUND_NONE;
+    volume->_isExec = FADE_OFF;
     volume->_max = 0;
     volume->_current = 0;
     volume->_sta = 0;
     volume->_end = 0;
-    if (audio->_audioType == 3) {
+    if (audio->_audioType == AUDIO_SNDF) {
         audio->setVolume(0);
     } else {
-        audio->setVolume(-999);
+        audio->setVolume(ADX_SILENT);
     }
     audio->stop();
     handle->setName(0);
@@ -484,25 +498,25 @@ void beCri::stopByID(long long playID) {
     }
 }
 
-/* Stops a group of handles: 1 the BGM, 2 the ambience, 3 and 4 the effects, 5 (and any other) all. */
+/* Stops the handles of a SoundType: either effect type stops every effect, and any type but these stops all. */
 void beCri::stopGroup(int group) {
     int i;
     int j;
 
     switch (group) {
-    case 1:
+    case SOUND_BGM:
         stopHandle(_hdBGM);
         break;
-    case 2:
+    case SOUND_ENV:
         stopHandle(_hdENV);
         break;
-    case 3:
-    case 4:
+    case SOUND_EFFECT:
+    case SOUND_EFFECT_FREEZES:
         for (i = 0; i < _hdSEs->getCount(); i++) {
             stopHandle(_hdSEs->get(i));
         }
         break;
-    case 5:
+    case SOUND_ALL:
     default:
         stopHandle(_hdBGM);
         stopHandle(_hdENV);
@@ -577,7 +591,7 @@ void beCri::setupPartitions(int count, igAdxAfsFileList *insideFiles) {
 }
 
 void beCri::loadPartition(int partition, const char *path, int fileCount) {
-    if ((partition < 0) || (partition >= g_adxPartitionCount)) {
+    if (partition < 0 || partition >= g_adxPartitionCount) {
         return;
     }
     Gap::igAdx::loadPartition(partition, path, 0, fileCount);
@@ -609,7 +623,7 @@ void beCri::createEffectVoices() {
 
 /* Stops the effect handles, releases their voices and empties the list. */
 void beCri::releaseEffectVoices() {
-    stopGroup(3);
+    stopGroup(SOUND_EFFECT);
     while (_hdSEs->getCount() > 0) {
         _hdSEs->get(0)->_audio->shutdown();
         _hdSEs->remove(0);
@@ -620,13 +634,13 @@ void beCri::releaseEffectVoices() {
 void beCri::setFreezeAudible(int audible) {
     for (int i = 0; i < _hdSEs->getCount(); i++) {
         beCriHandle *handle = _hdSEs->get(i);
-        if (handle->_playID != 0 && handle->_type == 4) {
+        if (handle->_playID != 0 && handle->_type == SOUND_EFFECT_FREEZES) {
             beCriAudio *audio = handle->_audio;
             if (audio->getStatus() == 1) {
                 if (audible != 0) {
-                    audio->setVolume(audio->_audioType == 3 ? 127 : 0);
+                    audio->setVolume(audio->_audioType == AUDIO_SNDF ? 127 : 0);
                 } else {
-                    audio->setVolume(audio->_audioType == 3 ? 0 : -999);
+                    audio->setVolume(audio->_audioType == AUDIO_SNDF ? 0 : ADX_SILENT);
                 }
             }
         }
@@ -636,7 +650,7 @@ void beCri::setFreezeAudible(int audible) {
 /* Starts the transfer of a sound bank to its port: frees what the port held, records the bank's
  * sizes and sends the data. 0 when the module refuses. */
 bool beCri::transferSfp(beCriSfpData *bank) {
-    if (bank->_isTransfer != 0) {
+    if (bank->_isTransfer) {
         return 1;
     }
     int port = bank->_portNo;
@@ -656,16 +670,16 @@ bool beCri::transferSfp(beCriSfpData *bank) {
 }
 
 /* MAKEBINLIST: gives each sound bank not yet transferred its port and starts the first transfer; the
- * rest wait (state 1) for beCri_IsTransferDone to chain them, a transferred bank is state 2. */
+ * rest wait (state 1) for isTransferDone to chain them, a transferred bank is state 2. */
 bool beCri::startSfpTransfers() {
     bool ok = true;
     igObjectList *banks = _lsBinObjs;
-    if (_dataType == 1) {
+    if (_dataType == CRI_DATA_SFP) {
         bool first = true;
         int i;
         for (i = 0; i < banks->getCount(); i++) {
             beCriSfpData *bank = (beCriSfpData *)banks->get(i);
-            if (bank->_isTransfer == 0) {
+            if (!bank->_isTransfer) {
                 bank->_portNo = i;
                 if (first) {
                     if (!transferSfp(bank)) ok = false;
@@ -691,7 +705,7 @@ bool beCri::freeSfpData(int includeFirst) {
         beCriSfpData *bank = (beCriSfpData *)_lsBinObjs->get(i);
         if (acx != bank->getMeta()) {
             igMetaObject *sfp = beCriSfpData::getClassMeta();
-            if (sfp == bank->getMeta() && bank->_isTransfer != 0) {
+            if (sfp == bank->getMeta() && bank->_isTransfer) {
                 int port = bank->_portNo;
                 if (g_sfpPortSizes.tblSize[port] != 0 || g_sfpPortSizes.pcmSize[port] != 0) {
                     SNDF_FreePort(port);
@@ -724,7 +738,7 @@ bool beCri::isTransferDone() {
                 bank->_isTransfer = 1;
                 if (i < _lsBinObjs->getCount() - 1) {
                     beCriSfpData *next = (beCriSfpData *)_lsBinObjs->getArray()[i + 1];
-                    if (next->_isTransfer == 0) {
+                    if (!next->_isTransfer) {
                         transferSfp(next);
                     }
                 }
@@ -742,8 +756,8 @@ bool beCri::isTransferDone() {
     return ok;
 }
 
-/* FXCTL: when `name` (NONE when null) names the first beCriFxInfo, its reverb level goes to the sound
- * IOP module, else the full level 127. */
+/* FXCTL: when `name` (NONE when null) names the first beCriFxInfo, the sound banks play with its reverb, else
+ * without one. */
 void beCri::setFx(const char *name) {
     igInfoList *infos = _infoList;
     if (infos->getCount() > 0) {
@@ -752,13 +766,13 @@ void beCri::setFx(const char *name) {
             name = "NONE";
         }
         if (strcmp(name, info->getName()) == 0) {
-            SNDF_SetMasterParam(0xA4000000, info->_reverb);
+            SNDF_SetMasterParam(SNDF_MSG_REVERB, info->_reverb);
             return;
         }
-        SNDF_SetMasterParam(0xA4000000, 0x7F);
+        SNDF_SetMasterParam(SNDF_MSG_REVERB, SNDF_REVERB_OFF);
         return;
     }
-    SNDF_SetMasterParam(0xA4000000, 0x7F);
+    SNDF_SetMasterParam(SNDF_MSG_REVERB, SNDF_REVERB_OFF);
 }
 
 /* ISREADY: 1 unless the handle named `name` plays an ADX voice not yet in state 3 (playing); ALL tests
@@ -770,7 +784,7 @@ bool beCri::isReady(const char *name) {
         _hdSEs->append(_hdENV);
         for (int i = 0; i < _hdSEs->getCount(); i++) {
             beCriHandle *each = _hdSEs->get(i);
-            if (each->_playID != 0 && each->_audio->_audioType == 1 && (each->_audio->_adxt)->getStatus() != 3) {
+            if (each->_playID != 0 && each->_audio->_audioType == AUDIO_ADX_FILE && each->_audio->_adxt->getStatus() != 3) {
                 allReady = 0;
                 break;
             }
@@ -781,15 +795,15 @@ bool beCri::isReady(const char *name) {
     }
     bool ready = 1;
     if (_hdBGM->getName() != 0 && strcmp(_hdBGM->getName(), name) == 0) {
-        if ((_hdBGM->_audio->_adxt)->getStatus() != 3) ready = 0;
+        if (_hdBGM->_audio->_adxt->getStatus() != 3) ready = 0;
     } else if (_hdENV->getName() != 0 && strcmp(_hdENV->getName(), name) == 0) {
-        if ((_hdENV->_audio->_adxt)->getStatus() != 3) ready = 0;
+        if (_hdENV->_audio->_adxt->getStatus() != 3) ready = 0;
     } else {
         for (int j = 0; j < _hdSEs->getCount(); j++) {
             beCriHandle *handle = _hdSEs->get(j);
             if (handle->getName() != 0 && strlen(handle->getName()) != 0
                 && strcmp(name, handle->getName()) == 0 && handle->_playID != 0
-                && (handle->_audio->_adxt)->getStatus() != 3) {
+                && handle->_audio->_adxt->getStatus() != 3) {
                 ready = 0;
                 break;
             }
@@ -803,7 +817,7 @@ void beCri::setSndfVolume(int volume) {
     if (_sndfVolume == 0) {
         if (volume <= 0 || volume > 127) volume = 127;
         _sndfVolume = volume;
-        SNDF_SendControl(0, 0xA0010000, volume);
+        SNDF_SendControl(0, SNDF_MSG_MASTER_VOLUME, volume);
     }
 }
 

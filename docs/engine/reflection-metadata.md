@@ -3,7 +3,7 @@
 Every class of the engine and the game describes itself: a `MetaObject` for the class and a `MetaField` for each field, with **name, offset and type**. The `.igb` files are written and read by these descriptions, and they are the only
 place where a program without symbols still spells out its data structures. [Objects and metadata](objects-and-metadata.md) tells what the engine does with them; this page is about reading them out of the binary.
 
-`scripts/dump_reflection.py` writes them to `data/reflection.json`: 1,075 classes, 659 of them with fields of their own, 3,680 fields. `scripts/gen_type_headers.py` makes `include/dw4/support/reflected.h` from it.
+`scripts/dump_reflection.py` writes them to `data/reflection.json`: 1,075 classes, 659 of them with fields of their own, 3,680 fields. `make reflected-check` compares the class headers (`include/dw4/<library>/<Class>.h`) with it.
 
 ## 1. Where they are
 
@@ -123,30 +123,11 @@ has no virtual overrides. The methods are in `config/SLUS-20836/names/ObjectMode
 ## 5. Running it
 
 ```sh
-ghidra-post orig/SLUS-20836/SLUS_208.36 \
-    --project-path ghidra-projects/dw4 --project-name dw4 --no-analysis \
-    -postScript scripts/dump_reflection.py \
-    --out ghidra-projects/dw4/reflection.json
-
-# then refresh the committed snapshot
-scripts/sync_data.sh
+python3 scripts/dump_reflection.py --out data/reflection.json
+python3 scripts/dump_reflection.py --hierarchy data/class-hierarchy.tsv    # each class's base
 ```
 
-### Applying it to Ghidra
-
-```sh
-# dry run (default): report only
-ghidra-post orig/SLUS-20836/SLUS_208.36 \
-    --project-path ghidra-projects/dw4 --project-name dw4 --no-analysis \
-    -postScript scripts/apply_reflection_names.py \
-    --reflection ghidra-projects/dw4/reflection.json --report build/reflect.json
-
-# commit: one StructureDataType per class under /DW4/reflection (+ table labels)
-ghidra-post ... -postScript apply_reflection_names.py \
-    --reflection .../reflection.json --label-tables --apply
-```
-
-`apply_reflection_names.py` makes a structure of each class with fields, under `/DW4/reflection`, and labels its tables. Running it twice changes nothing more. Make a copy of the project first.
+It reads the executable, and its result is the committed file byte for byte. The addresses of the three registration functions stand at the top of the program; another version has others.
 
 ### `reflection.json` shape
 
@@ -172,37 +153,7 @@ ghidra-post ... -postScript apply_reflection_names.py \
 - The strings `__ct`, `__dt`, `__as` and `__eq` at `0x004fde68` are the compiler's table for writing names, not methods of a class.
 - Some classes have no fields of their own. `beNDMWStatusInfo` is one: the enemies' values are not in it but in a [table of the archive](../systems/enemy-data.md).
 
-## 7. Engine object types (`ig*`) and game data types (`be*`, `Gap::Bec::`)
-
-Class names are enumerable from `data/reflection.json` rather than hand-listed. A partial view
-of the game types for orientation:
-
-| Group | Types |
-| --- | --- |
-| Character stats | `beBaseInfo`, `beBaseInfoData`, `beBaseInfoDataList`, `beBaseInfoRam`, `beBaseInfoRamList` |
-| Status | `beNDMWStatusInfo`, `beNDMWStatusInfoRam`, `beNDMWPanelWazaInfo`, `beNDMWPanelWazaInfoRam`, `beNDMWStageCtlInfo` |
-| Model control | `beModelCtrlData`, `beModelCtrlInfo`, `beModelCtrlInfoRamData`, `beModelCtrlAIData`, `beModelCtrlAIMap`, `beModelCtrlHITBOX`, `beModelCtrlACTION`, `beModelCtrlCTRL`, `beModelCtrlJUMP`, `beModelCtrlMOVE`, `beModelCtrlLABEL`, `beModelCtrlMUTEKI`, `beModelCtrlWCHECK`, `beModelCtrlLUACALL` |
-| Action | `beAction2Data`, `beAction2InfoRam`, `beAction2MOTIONSET`, `beAction2FADESET`, `beAction2FLASHSET`, `beAction2JOINTSET`, `beAction2WAITCHECK`, `beActionStarterData`, `beActionStarterInfo` |
-| Combat | `beAsTargetModelData`, `beHitLandModelInfo`, `beHitLandDelivInfo`, `beChangePosTransformInfo`, `beCopyTransform` |
-| Camera/light | `beCameraCtrlInfo`, `beCameraBoxData`, `beCameraDemoData`, `beLightCtrlInfo` |
-| Groups/layers | `beLayerGroup`, `beLayerInfo`, `beLayerGroupList` |
-| Misc info | `beBkColorInfo`, `beMatCtrlData`, `beMeterCtrlInfo`, `beNumberCtrlInfo`, `beParticleCtrl2Info`, `bePoint01Info`, `beSelectCtrlInfo`, `beShadow01Info`, `beSwitchCtrlInfo`, `beTextureCtrlAttr`, `beNumVerData` |
-| Lua | `beLuaData`, `beLuaDataList`, `beLuaDataObject`, `beLuaDataObjectist`, `beLuaInfo`, `beLuaState` |
-| Save | `beSaveDataDeliver`, `beSaveMemoryObj`, `beSaveApi`, `beSaveUtil`, `beSaveUtilInfo`, `beSaveUtilInfoRam`, `beSvPs2McImage128k`, `beNDMWMcSlotPS2/GC/Xbox`, `beNDMWMcUtilCtrl` |
-| Platform | `beUnicode`, `beUnicodeObj`, `beUnicodeObjList` |
-
-## 8. Stat field names (from the `beBaseInfo` / `beNDMWStatusInfo` data)
-
-```
-hp  mhp  mp  mmp  level  lv  def  power  hit  waza  no  kazu
-stun  sleep  poison  guard  powerdown  attackdown
-```
-
-(`waza` = technique/skill, `kazu` = count, `no` = number.)
-
-No field of a class has these names. They are column names of the databases and names of records in the [game RAM](game-ram.md).
-
-## 9. Live objects: an object's class is its `+0` vtable pointer
+## 7. Live objects: an object's class is its `+0` vtable pointer
 
 Sections 1–4 say what a class *looks like*. This says how to find an **instance** of one in a running
 game, which is the object identity a [type in the source](classes.md#finding-an-objects-class) needs.
@@ -242,7 +193,7 @@ false hits are to be expected, and the result is the same after loading the stat
 are live, their works sitting at `0x1801b78` and up. The active generators can be read without scanning for
 that vtable, by resolving each `beGeneraterInfoRam._work` (`+0x2c`).
 
-## 10. The generated code
+## 8. The generated code
 
 The accessors, registrars and field set-up functions of each class are generated code, which stands in the source in the
 original generator's form ([generated boilerplate](reflection-registration.md#generated-boilerplate)). What decides whether such a
@@ -261,4 +212,4 @@ function matches:
 * **A `double` default is passed as a 128-bit value** (`dsll32 v0; ... pcpyld a1,zero,v0`) by 3.0b38 and 3.0b52, and as
   `dsll32 a1,v0,0` by 3.0-011126.
 
-The validity test is in [the guard family](guard-family.md) and the vtable accessor in [`*_GetVTable`](getvtable-fold.md).
+How these functions tell the compilers apart is in [the toolchain](toolchain.md#telling-builds-apart).

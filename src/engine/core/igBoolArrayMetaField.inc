@@ -13,12 +13,9 @@ unsigned short igBoolArrayMetaField::computeSize()
 
 void igBoolArrayMetaField::setDefault(bool val)
 {
-    bool *mem;
-    int i;
-
     setDefaultMemory(0);
-    mem = (bool *)_default;
-    for (i = 0; i < getNum(); i++) {
+    bool *mem = (bool *)_default;
+    for (int i = 0; i < getNum(); i++) {
         mem[i] = val;
     }
 }

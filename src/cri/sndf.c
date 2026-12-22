@@ -1,10 +1,12 @@
+/* CRI SNDF: the EE side of the driver for sound banks, sequences and sound effects. The work is done on the IOP by
+ * SNDFI.IRX: commands that need an answer are remote calls (sndf_CallRpc); messages, sequence and sound commands wait
+ * in a queue that SNDF_ExecServer sends once a frame. */
 #include "dw4/cri/sndf.h"
 #include <string.h>
 #include "dw4/sony/sif.h"
 #include "dw4/sony/sifdev.h"
 #include "dw4/sony/libkernl.h"
 #include "dw4/sony/libsdr.h"
-#include "dw4/cri/cri_sndf.h"
 
 /* sdrdrv's remote calls (Sony sdrcmd.h) */
 #define rSdVoiceTrans 0x80D0
@@ -14,14 +16,38 @@
 #define SNDF_RPC_CMD_ID 0x534E4446
 #define SNDF_RPC_SVR_ID 0x53465356
 
+/* The commands of the first; those with a port carry it in their low byte. */
+enum SndfRpc {
+    SNDF_RPC_START = 0x100,
+    SNDF_RPC_STOP = 0x200,
+    SNDF_RPC_SET_PORT_SIZES = 0x300,
+    SNDF_RPC_FREE_PORT = 0x700,
+    SNDF_RPC_LOAD_IOP_BANK = 0x800,
+    SNDF_RPC_OPEN_PORT = 0xA00,
+    SNDF_RPC_GET_EVENT = 0xE00,
+    SNDF_RPC_INIT = 0x1300,
+    SNDF_RPC_SET_STATUS_BLOCK = 0x1600,
+    SNDF_RPC_SET_CALLBACK = 0x1700,
+    SNDF_RPC_EXEC_SERVER = 0x8000,  /* the only one of the second */
+    SNDF_RPC_CLEAR_QUEUE = 0xF900,
+    SNDF_RPC_GET_ERROR = 0xFB00,
+    SNDF_RPC_GET_EFFECT = 0xFC00,
+    SNDF_RPC_GET_VOICE_COUNT = 0xFD00,
+    SNDF_RPC_GET_PORT_SIZES = 0xFE00
+};
+
+#define SNDF_BIND_WAIT 10000            /* turns between two tries to bind a server */
+#define SNDF_SPU_BANK_ADDR 0x20000      /* the first port's place in the sound memory */
+#define SNDF_MIN_BUF_SIZE 0x8000        /* the IOP buffer of an upload: as much as is free, within these */
+#define SNDF_MAX_BUF_SIZE 0x100000
+#define SNDF_SEQ_ADDR_FLAG 0x80000000   /* marks the address of sequence data */
+
 static int sndf_rpc_busy = 0;
 static int sndf_initialized = 0;
 static int sndf_started = 0;
-/* The build string's address; only SNDF_Init reads it. */
 static char *const volatile sndf_version = "\nSNDF Ver.2.09c Build:Oct  4 2004 20:48:06\n";
 static int sndf_dma_channel = 0;
 SndfContext *sndf_ctx = 0;
-/* pan position remap of output mode 2 (the 0xA0002900 message) */
 int sndf_pan_remap[180] = {
     158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172,
     173, 174, 175, 176, 177, 178, 179, 0, 1, 3, 5, 7, 9, 11, 13,
@@ -39,10 +65,10 @@ int sndf_pan_remap[180] = {
 
 static int sndf_rpc_buf[64] __attribute__((aligned(64)));
 static SndfOutbox sndf_svr_sendbuf __attribute__((aligned(64)));
-static SndfMessage sndf_svr_recvbuf __attribute__((aligned(64)));
+static SndfReply sndf_svr_recvbuf __attribute__((aligned(64)));
 static struct _sif_client_data sndf_cmd_client;  /* the IOP's SNDF command server */
 static struct _sif_client_data sndf_svr_client;  /* the IOP's SFSV server */
-static int sndf_rpc_init_flag;
+static int sndf_rpc_init_flag;  /* nothing reads it */
 static SndfStatus sndf_status __attribute__((aligned(64)));
 static SndfContext sndf_context;
 
@@ -53,36 +79,37 @@ int SNDF_Init(SndfInitParam *prm)
     int arg[4];
 
     sndf_rpc_init_flag = 1;
-    sndf_version;  /* the build string is referenced, never used */
+    sndf_version;  /* read so that it is linked */
     sceSifInitRpc(0);
     while (1) {
         if (sceSifBindRpc(&sndf_cmd_client, SNDF_RPC_CMD_ID, 0) < 0) {
             while (1) {
             }
         }
-        wait = 10000;
+        wait = SNDF_BIND_WAIT;
         while (wait--) {
         }
-        if (sndf_cmd_client.serve != 0)
+        if (sndf_cmd_client.serve != 0) {
             break;
+        }
     }
     while (1) {
         if (sceSifBindRpc(&sndf_svr_client, SNDF_RPC_SVR_ID, 0) < 0) {
             while (1) {
             }
         }
-        wait = 10000;
+        wait = SNDF_BIND_WAIT;
         while (wait--) {
         }
         if (sndf_svr_client.serve != 0)
-            break;  /* braces here add a word of loop padding */
+            break;  /* matching construct: no braces; natural: 42 words differ */
     }
     arg[0] = prm->iopWorkSize;
     arg[1] = (int)prm->iopWork;
     arg[2] = prm->initSound;
     arg[3] = prm->dmaChannel;
     sndf_dma_channel = prm->dmaChannel;
-    result = sndf_CallRpc(0x1300, arg, 4, 4);
+    result = sndf_CallRpc(SNDF_RPC_INIT, arg, 4, 4);
     if (result == 0) {
         sndf_initialized = 1;
     }
@@ -91,9 +118,8 @@ int SNDF_Init(SndfInitParam *prm)
 
 int SNDF_Finish(void)
 {
-    int result;
+    int result = -1;
 
-    result = -1;
     if (sndf_initialized != 0) {
         sndf_initialized = 0;
         result = 0;
@@ -108,14 +134,14 @@ int SNDF_Start(void)
 
     if (sndf_initialized != 0) {
         sndf_ctx = &sndf_context;
-        sndf_CallRpc(0x100, 0, 0, 8);
+        sndf_CallRpc(SNDF_RPC_START, 0, 0, 8);
         result = sndf_rpc_buf[0];
         sndf_ctx->iopBase = sndf_rpc_buf[1];
         memset(&sndf_status, 0, sizeof(sndf_status));
         memset(&sndf_svr_sendbuf, 0, sizeof(sndf_svr_sendbuf));
         if (result == 0) {
             req[0] = (int)&sndf_status;
-            sndf_ctx->statusResult = sndf_CallRpc(0x1600, req, 1, 4);
+            sndf_ctx->statusResult = sndf_CallRpc(SNDF_RPC_SET_STATUS_BLOCK, req, 1, 4);
         }
         sndf_InitContext();
         if (result == 0) {
@@ -134,31 +160,30 @@ void sndf_InitContext(void)
     sndf_ctx->readIndex = 0;
     sndf_ctx->sending = 0;
     sndf_ctx->sizesSet = 0;
-    sndf_ctx->mode = 1;
+    sndf_ctx->mode = SNDF_MODE_STEREO;
     sndf_ctx->reserved = 0;
     sndf_ctx->transferFunc = 0;
     sndf_ctx->eventFunc = 0;
     sndf_ctx->transIdle = 1;
-    for (i = 0; i < 32; i++) {
+    for (i = 0; i < SNDF_MAX_PORT; i++) {
         sndf_ctx->portOpen[i] = 0;
-        sndf_ctx->transferState[i] = 0;
-        sndf_ctx->transferMode[i] = 0;
+        sndf_ctx->transferState[i] = SNDF_TRANSFER_NONE;
+        sndf_ctx->transferMode[i] = SNDF_TRANSFER_BY_SNDF;
         sndf_ctx->transferResult[i] = 0;
-        sndf_ctx->transferPort[i] = 0xFF;
+        sndf_ctx->transferPort[i] = SNDF_NO_TRANSFER;
     }
-    for (i = 0; i < 128; i++) {
-        sndf_ctx->ring[i].kind = 0;
+    for (i = 0; i < SNDF_QUEUE_LEN; i++) {
+        sndf_ctx->ring[i].kind = SNDF_QUEUE_FREE;
     }
 }
 
 int SNDF_Stop(void)
 {
     int reply;
-    int result;
+    int result = -1;
 
-    result = -1;
     if (sndf_started != 0) {
-        reply = sndf_CallRpc(0x200, 0, 0, 4);
+        reply = sndf_CallRpc(SNDF_RPC_STOP, 0, 0, 4);
         sndf_started = 0;
         result = reply;
     }
@@ -172,13 +197,13 @@ int SNDF_SetPortSizes(SndfTables *tables)
     int i;
 
     sndf_ctx->sizesSet = 1;
-    for (i = 0; i < 32; i++) {
+    for (i = 0; i < SNDF_MAX_PORT; i++) {
         request.tblSize[i] = tables->tblSize[i];
         request.pcmSize[i] = tables->pcmSize[i];
     }
-    result = sndf_CallRpc(0x300, (int *)&request, 64, 4);
+    result = sndf_CallRpc(SNDF_RPC_SET_PORT_SIZES, (int *)&request, 64, 4);
     if (result == 0) {
-        for (i = 0; i < 32; i++) {
+        for (i = 0; i < SNDF_MAX_PORT; i++) {
             sndf_ctx->tables.tblSize[i] = tables->tblSize[i];
             sndf_ctx->tables.pcmSize[i] = tables->pcmSize[i];
         }
@@ -186,79 +211,81 @@ int SNDF_SetPortSizes(SndfTables *tables)
     return result;
 }
 
+/* Loads a bank and waits for it. */
 int SNDF_LoadBank(unsigned int channel, SndfBank *bank)
 {
     int status;
 
     if (sndf_ctx->transIdle == 0) {
-        return -30;
+        return SNDF_ERR_BUSY;
     }
     SNDF_StartTransfer(channel, bank);
     do {
         sndf_ExecTransfer(channel);
         status = SNDF_GetTransferStatus(channel);
-    } while (status == 1);
-    if (status == 2) {
+    } while (status == SNDF_TRANSFER_BUSY);
+    if (status == SNDF_TRANSFER_END) {
         status = 0;
     }
     return status;
 }
 
+/* Sends a bank's tables to the IOP and sets its wave data up for sndf_ExecTransfer to send, block by block. */
 int SNDF_StartTransfer(unsigned int channel, SndfBank *bank)
 {
     sceSifDmaData dma;
     int tblAddr;
     int result;
-    unsigned int id;
-    unsigned int largest;
+    unsigned int dmaid;
+    unsigned int nfree;
     unsigned int waveSize;
 
     if (bank == 0) {
-        return -128;
+        return SNDF_ERR_PRM;
     }
-    if (sndf_ctx->transferPort[channel] != 255) {
-        return -20;
+    if (sndf_ctx->transferPort[channel] != SNDF_NO_TRANSFER) {
+        return SNDF_ERR_LOADING;
     }
     SyncDCache(bank, (char *)bank + bank->size - 1);
-    if (channel >= 32) {
-        return -1;
+    if (channel >= SNDF_MAX_PORT) {
+        return SNDF_ERR_CHANNEL;
     }
     if (sndf_ctx->sizesSet == 0) {
-        return -4;
+        return SNDF_ERR_NO_SIZES;
     }
     result = sndf_GetPortArea(channel, &tblAddr, &sndf_ctx->transfers[channel].spuAddr);
     if (result < 0) {
         return result;
     }
     if (sndf_ctx->tables.tblSize[channel] < bank->headerSize) {
-        return -6;
+        return SNDF_ERR_SIZE;
     }
     if (sndf_ctx->tables.pcmSize[channel] < bank->waveSize) {
-        return -6;
+        return SNDF_ERR_SIZE;
     }
     dma.data = (unsigned int)bank;
     dma.addr = tblAddr;
     dma.size = bank->headerSize;
     dma.mode = 0;
-    id = sceSifSetDma(&dma, 1);
-    while (sceSifDmaStat(id) >= 0) {
+    dmaid = sceSifSetDma(&dma, 1);
+    while (sceSifDmaStat(dmaid) >= 0) {
     }
-    sndf_ctx->transfers[channel].bufferSize = 0x8000;
-    largest = sceSifQueryMaxFreeMemSize();
-    if (largest != -1) {
-        if (sndf_ctx->transfers[channel].bufferSize < (largest >> 6) << 6) {
-            sndf_ctx->transfers[channel].bufferSize = (largest >> 6) << 6;
+    sndf_ctx->transfers[channel].bufferSize = SNDF_MIN_BUF_SIZE;
+    nfree = sceSifQueryMaxFreeMemSize();
+    if (nfree != -1) {
+        if (sndf_ctx->transfers[channel].bufferSize < (nfree >> 6) << 6) {
+            sndf_ctx->transfers[channel].bufferSize = (nfree >> 6) << 6;
         }
     }
-    if (sndf_ctx->transfers[channel].bufferSize > 0xFFFFF) {
-        sndf_ctx->transfers[channel].bufferSize = 0x100000;
+    if (sndf_ctx->transfers[channel].bufferSize > SNDF_MAX_BUF_SIZE - 1) {
+        sndf_ctx->transfers[channel].bufferSize = SNDF_MAX_BUF_SIZE;
     }
     sndf_ctx->transfers[channel].iopBuffer = sceSifAllocIopHeap(sndf_ctx->transfers[channel].bufferSize);
     if (sndf_ctx->transfers[channel].iopBuffer == 0) {
-        return -10;
+        return SNDF_ERR_IOP_MEMORY;
     }
-    sndf_ctx->transferState[channel] = 1;
-    sndf_ctx->transferMode[channel] = 0;
+    sndf_ctx->transferState[channel] = SNDF_TRANSFER_BUSY;
+    sndf_ctx->transferMode[channel] = SNDF_TRANSFER_BY_SNDF;
     sndf_ctx->transferPort[channel] = channel & 0xFF;
     waveSize = bank->waveSize;
     sndf_ctx->transfers[channel].data = (char *)bank + bank->waveOffset;
@@ -266,20 +293,21 @@ int SNDF_StartTransfer(unsigned int channel, SndfBank *bank)
     if (waveSize < sndf_ctx->transfers[channel].bufferSize) {
         sndf_ctx->transfers[channel].bufferSize = waveSize;
     }
-    sndf_ctx->transfers[channel].state = 1;
+    sndf_ctx->transfers[channel].state = SNDF_STEP_SEND;
     return result;
 }
 
+/* Loads a bank that lies in IOP memory. */
 int SNDF_LoadIopBank(unsigned int channel, int iopAddr)
 {
     int request[1];
     int result;
 
-    if (channel >= 32) {
-        return -1;
+    if (channel >= SNDF_MAX_PORT) {
+        return SNDF_ERR_CHANNEL;
     }
     request[0] = iopAddr;
-    result = sndf_CallRpc(channel | 0x800, request, 1, 4);
+    result = sndf_CallRpc(channel | SNDF_RPC_LOAD_IOP_BANK, request, 1, 4);
     if (result == 0) {
         sndf_ctx->portOpen[channel] = 1;
     }
@@ -290,10 +318,10 @@ int SNDF_OpenPort(unsigned int channel)
 {
     int result;
 
-    if (channel >= 32) {
-        return -1;
+    if (channel >= SNDF_MAX_PORT) {
+        return SNDF_ERR_CHANNEL;
     }
-    result = sndf_CallRpc(channel | 0xA00, 0, 0, 4);
+    result = sndf_CallRpc(channel | SNDF_RPC_OPEN_PORT, 0, 0, 4);
     if (result == 0) {
         sndf_ctx->portOpen[channel] = 1;
     }
@@ -304,16 +332,17 @@ int SNDF_FreePort(unsigned int channel)
 {
     int result;
 
-    if (channel >= 32) {
-        return -1;
+    if (channel >= SNDF_MAX_PORT) {
+        return SNDF_ERR_CHANNEL;
     }
-    result = sndf_CallRpc(channel | 0x700, 0, 0, 4);
+    result = sndf_CallRpc(channel | SNDF_RPC_FREE_PORT, 0, 0, 4);
     if (result == 0) {
         sndf_ctx->portOpen[channel] = 0;
     }
     return result;
 }
 
+/* Where a closed port's bank goes: the ports lie one after the other. */
 int sndf_GetPortArea(unsigned int channel, int *tblAddr, int *spuAddr)
 {
     int result = 0;
@@ -321,8 +350,8 @@ int sndf_GetPortArea(unsigned int channel, int *tblAddr, int *spuAddr)
     int pcmOffset = 0;
     unsigned int i;
 
-    if (channel >= 32) {
-        return -1;
+    if (channel >= SNDF_MAX_PORT) {
+        return SNDF_ERR_CHANNEL;
     }
     if (sndf_ctx->tables.tblSize[channel] != 0 && sndf_ctx->tables.pcmSize[channel] != 0) {
         if (sndf_ctx->portOpen[channel] == 0) {
@@ -331,82 +360,88 @@ int sndf_GetPortArea(unsigned int channel, int *tblAddr, int *spuAddr)
                 pcmOffset += sndf_ctx->tables.pcmSize[i];
             }
             *tblAddr = sndf_ctx->iopBase + tblOffset;
-            *spuAddr = pcmOffset + 0x20000;
+            *spuAddr = pcmOffset + SNDF_SPU_BANK_ADDR;
         } else {
-            result = -3;
+            result = SNDF_ERR_PORT_OPEN;
         }
     } else {
-        result = -2;
+        result = SNDF_ERR_NO_AREA;
     }
     return result;
 }
 
+/* Stops everything that sounds, or all of one sort, on every channel. */
 int SNDF_SendSysMessage(unsigned int message)
 {
     switch (message) {
-    case 0xA0000100:
-    case 0xA0000200:
-    case 0xA0000300:
-    case 0xA0000400:
+    case SNDF_MSG_STOP_ALL:
+    case SNDF_MSG_STOP_SONGS:
+    case SNDF_MSG_STOP_EFFECTS:
+    case SNDF_MSG_STOP_CURVES:
         break;
     default:
-        return -2;
+        return SNDF_ERR_MSG;
     }
-    return sndf_SendMessage(SWAP32_A(message));
+    return sndf_SendMessage(SNDF_SWAP32(message));
 }
 
+/* The volumes of a channel's song, by the message that sets them; for the fades, how far the fade has come. A channel
+ * whose fade in has not begun should give 0, but the IOP reports the channel's number and this looks for its bit. */
 int SNDF_GetControl(unsigned int channel, int kind)
 {
-    if (channel >= 32) {
-        return -128;
+    if (channel >= SNDF_MAX_PORT) {
+        return SNDF_ERR_PRM;
     }
     switch (kind) {
-    case 0xA0040000:
-        return sndf_status.controls[channel * SNDF_CONTROL_SIZE + 10];
-    case 0xA0100000:
-        return sndf_status.controls[channel * SNDF_CONTROL_SIZE + 11];
-    case 0xA0090000:
-        if ((sndf_status.mask >> channel) & 1) {
+    case SNDF_MSG_VOLUME:
+        return sndf_status.ports[channel][SNDF_PORT_VOLUME];
+    case SNDF_MSG_TONE_VOLUME:
+        return sndf_status.ports[channel][SNDF_PORT_TONE_VOLUME];
+    case SNDF_MSG_FADE_IN:
+        if ((sndf_status.fadeInChannel >> channel) & 1) {
             return 0;
         }
-    case 0xA00A0000:
-        return sndf_status.controls[channel * SNDF_CONTROL_SIZE + 9];
-    case 0x100:
+        /* fall through */
+    case SNDF_MSG_FADE_OUT:
+        return sndf_status.ports[channel][SNDF_PORT_FADE_VOLUME];
+    case SNDF_GET_VOICE_COUNT:
         return sndf_status.voiceCount[channel];
     }
-    return -128;
+    return SNDF_ERR_PRM;
 }
 
+/* The volume or the pan (-64 to 63) of a part of a channel, from the first of its mixers. */
 int SNDF_GetCtrlChange(unsigned int channel, int part, int kind)
 {
-    if (channel >= 32) {
-        return -128;
+    if (channel >= SNDF_MAX_PORT) {
+        return SNDF_ERR_PRM;
     }
     switch (kind) {
-    case 0xB0270000:
-        return sndf_status.params[sndf_status.programs[channel][part].index].a;
-    case 0xB02A0000:
-        return sndf_status.params[sndf_status.programs[channel][part].index].b - 64;
+    case SNDF_MSG_PART_VOLUME_NEXT:
+        return sndf_status.mixers[sndf_status.parts[channel][part].mixer[0]].volume;
+    case SNDF_MSG_PART_PAN_NEXT:
+        return sndf_status.mixers[sndf_status.parts[channel][part].mixer[0]].pan - 64;
     }
-    return -128;
+    return SNDF_ERR_PRM;
 }
 
+/* 0: no sequence plays from the channel's bank, 256: one does, 257: the first one found is paused. */
 int SNDF_GetPlayStatus(unsigned int channel)
 {
     int result = 0;
     int i;
     SndfStatus *status;
-    SndfStream *streams;
+    SndfTrack *tracks;
 
-    if (channel >= 32) {
-        return -1;
+    if (channel >= SNDF_MAX_PORT) {
+        return SNDF_ERR_CHANNEL;
     }
     status = &sndf_status;
-    streams = status->streams;
-    for (i = 0; i < 16; i++) {
-        if ((streams[i].flags & 0x80) && streams[i].channel == (unsigned char)channel) {
+    tracks = status->tracks;
+    for (i = 0; i < SNDF_MAX_TRACK; i++) {
+        if ((tracks[i].flags & SNDF_TRACK_USED) && tracks[i].channel == (unsigned char)channel) {
             result = 256;
-            if (streams[i].flags & 1) {
+            if (tracks[i].flags & SNDF_TRACK_PAUSED) {
                 result = 257;
             }
             break;
@@ -417,12 +452,13 @@ int SNDF_GetPlayStatus(unsigned int channel)
 
 int SNDF_GetEvent(void)
 {
-    return sndf_CallRpc(0xE00, 0, 0, 4);
+    return sndf_CallRpc(SNDF_RPC_GET_EVENT, 0, 0, 4);
 }
 
+/* The message of the last sound that could not be prepared because its pitch is out of range. */
 int SNDF_GetErrorMessage(void)
 {
-    return sndf_CallRpc(0xFB00, 0, 0, 4);
+    return sndf_CallRpc(SNDF_RPC_GET_ERROR, 0, 0, 4);
 }
 
 int SNDF_GetProcTime(void)
@@ -434,27 +470,29 @@ void SNDF_GetPortSizes(int *tblSize, int *pcmSize)
 {
     int i;
 
-    sndf_CallRpc(0xFE00, 0, 0, 0x80);
-    for (i = 0; i < 32; i++) {
+    sndf_CallRpc(SNDF_RPC_GET_PORT_SIZES, 0, 0, 0x80);
+    for (i = 0; i < SNDF_MAX_PORT; i++) {
         *tblSize++ = sndf_rpc_buf[i];
-        *pcmSize++ = sndf_rpc_buf[i + 32];
+        *pcmSize++ = sndf_rpc_buf[i + SNDF_MAX_PORT];
     }
 }
 
+/* The reverb in use, as SNDF_SetMasterParam chose it. */
 void SNDF_GetEffect(unsigned char *bank, unsigned char *preset)
 {
-    sndf_CallRpc(0xFC00, 0, 0, 8);
+    sndf_CallRpc(SNDF_RPC_GET_EFFECT, 0, 0, 8);
     *bank = sndf_rpc_buf[0];
     *preset = sndf_rpc_buf[1];
 }
 
-void SNDF_GetVoiceCount(int *first, int *second, int *third, int *fourth)
+/* How many voices of each of the SPU2's two cores play notes of sequences (`songs`) and other sounds. */
+void SNDF_GetVoiceCount(int *songs0, int *others0, int *songs1, int *others1)
 {
-    sndf_CallRpc(0xFD00, 0, 0, 0x10);
-    *first = sndf_rpc_buf[0];
-    *second = sndf_rpc_buf[1];
-    *third = sndf_rpc_buf[2];
-    *fourth = sndf_rpc_buf[3];
+    sndf_CallRpc(SNDF_RPC_GET_VOICE_COUNT, 0, 0, 0x10);
+    *songs0 = sndf_rpc_buf[0];
+    *others0 = sndf_rpc_buf[1];
+    *songs1 = sndf_rpc_buf[2];
+    *others1 = sndf_rpc_buf[3];
 }
 
 void SNDF_GetQueueCount(int *eeQueued, int *iopQueued)
@@ -465,13 +503,13 @@ void SNDF_GetQueueCount(int *eeQueued, int *iopQueued)
 
 void SNDF_ClearQueue(void)
 {
-    sndf_CallRpc(0xF900, 0, 0, 4);
+    sndf_CallRpc(SNDF_RPC_CLEAR_QUEUE, 0, 0, 4);
 }
 
-void SNDF_SetCallback(void (*func)(int arg, int event))
+void SNDF_SetCallback(void (*func)(int channel, int event))
 {
     sndf_ctx->eventFunc = func;
-    sndf_CallRpc(0x1700, 0, 0, 4);
+    sndf_CallRpc(SNDF_RPC_SET_CALLBACK, 0, 0, 4);
 }
 
 int SNDF_GetOutputMode(void)
@@ -479,14 +517,15 @@ int SNDF_GetOutputMode(void)
     return sndf_status.outputMode;
 }
 
+/* 1: plays, 0: prepared, -1: over, -2: no such id. */
 int SNDF_GetSoundStatus(int id)
 {
     int result = 0;
-    int i = id - 1;
+    int slot = id - 1;
 
-    if ((unsigned int)i < 24) {
-        if (sndf_ctx->slots[i].used == 1) {
-            if (sndf_ctx->slots[i].playing != 0) {
+    if ((unsigned int)slot < SNDF_MAX_SLOT) {
+        if (sndf_ctx->slots[slot].used == 1) {
+            if (sndf_ctx->slots[slot].playing != 0) {
                 result = 1;
             }
         } else {
@@ -498,35 +537,36 @@ int SNDF_GetSoundStatus(int id)
     return result;
 }
 
-int sndf_CallRpc(int cmd, int *args, int n, int size)
+/* Runs a command on the IOP; the answer, rsize bytes, stays in sndf_rpc_buf, and its first word is returned. */
+int sndf_CallRpc(int cmd, int *args, int narg, int rsize)
 {
     int i;
 
     if (sndf_rpc_busy == 0) {
         sndf_rpc_busy = 1;
-        for (i = 0; i < n; i++) {
+        for (i = 0; i < narg; i++) {
             sndf_rpc_buf[i] = *args++;
         }
-        sceSifCallRpc(&sndf_cmd_client, cmd, 0, sndf_rpc_buf, n * 4, sndf_rpc_buf, size, 0, 0);
+        sceSifCallRpc(&sndf_cmd_client, cmd, 0, sndf_rpc_buf, narg * 4, sndf_rpc_buf, rsize, 0, 0);
         sndf_rpc_busy = 0;
         return sndf_rpc_buf[0];
     }
-    return -0x100;
+    return SNDF_ERR_RPC_BUSY;
 }
 
-int sndf_PushCommand(unsigned short kind, unsigned short arg, int a, int b, int c, int d)
+int sndf_PushCommand(unsigned short kind, unsigned short port, int a, int b, int c, int d)
 {
     SndfContext *ctx = sndf_ctx;
     int result = 0;
 
-    if ((signed char)ctx->count >= 0 && ctx->ring[ctx->writeIndex].kind == 0) {
+    if ((signed char)ctx->count >= 0 && ctx->ring[ctx->writeIndex].kind == SNDF_QUEUE_FREE) {
         ctx->ring[ctx->writeIndex].kind = kind;
-        ctx->ring[ctx->writeIndex].arg = arg;
+        ctx->ring[ctx->writeIndex].port = port;
         ctx->ring[ctx->writeIndex].a = a;
         ctx->ring[ctx->writeIndex].b = b;
         ctx->ring[ctx->writeIndex].c = c;
         ctx->ring[ctx->writeIndex].d = d;
-        ctx->writeIndex = (ctx->writeIndex + 1) & 0x7F;
+        ctx->writeIndex = (ctx->writeIndex + 1) % SNDF_QUEUE_LEN;
         sndf_ctx->count++;
     } else {
         result = -1;
@@ -534,32 +574,35 @@ int sndf_PushCommand(unsigned short kind, unsigned short arg, int a, int b, int 
     return result;
 }
 
+/* Queues a command for a sequence; SNDF_SEQ_GETSTATUS is answered at once from the status block. */
 int SNDF_SeqCommand(unsigned int cmd, unsigned char id, int value)
 {
     SndfContext *ctx = sndf_ctx;
     int result = 0;
 
     if (ctx->sending != 0) {
-        return -30;
+        return SNDF_ERR_BUSY;
     }
     ctx->sending = -1;
     if (id != 0) {
-        if (cmd == 7) {
-            result = sndf_status.ports[id].state;
+        if (cmd == SNDF_SEQ_GETSTATUS) {
+            result = sndf_status.seqs[id].state;
         } else {
             switch (cmd) {
-            case 1:
-                result = sndf_PushCommand(2, 0xFFFF, 1, id, value | 0x80000000, 0);
+            case SNDF_SEQ_SET:
+                result = sndf_PushCommand(SNDF_QUEUE_SEQ, SNDF_ALL_PORTS, SNDF_SEQ_SET, id,
+                                          value | SNDF_SEQ_ADDR_FLAG, 0);
                 break;
-            case 2:
-            case 3:
-            case 4:
-            case 5:
-            case 6:
-                result = sndf_PushCommand(2, 0xFFFF, cmd, id, value, 0);
+            case SNDF_SEQ_PLAY:
+            case SNDF_SEQ_STOP:
+            case SNDF_SEQ_VOLUME:
+            case SNDF_SEQ_PAN:
+            case SNDF_SEQ_OWN_PAN:
+                result = sndf_PushCommand(SNDF_QUEUE_SEQ, SNDF_ALL_PORTS, cmd, id, value, 0);
                 break;
-            case 8:
-                result = sndf_PushCommand(2, 0xFFFF, 8, id, value / 100 + 64, ((value % 100) << 6) / 100 + 64);
+            case SNDF_SEQ_PITCH:
+                result = sndf_PushCommand(SNDF_QUEUE_SEQ, SNDF_ALL_PORTS, SNDF_SEQ_PITCH, id, SNDF_SEMITONES(value),
+                                          SNDF_SEMITONE_REST(value));
                 break;
             }
         }
@@ -575,34 +618,36 @@ int SNDF_GetTransferStatus(unsigned int channel)
     int result = 0;
     int error;
 
-    if (channel >= 32) {
-        return -1;
+    if (channel >= SNDF_MAX_PORT) {
+        return SNDF_ERR_CHANNEL;
     }
     error = sndf_ctx->transferResult[channel];
     if (error != 0) {
         sndf_ctx->transferResult[channel] = 0;
-        result = (error != -256) ? error : 3;
-    } else if (sndf_ctx->transferState[channel] == 1) {
-        result = 1;
-    } else if (sndf_ctx->transferState[channel] == 2) {
-        sndf_ctx->transferState[channel] = 0;
-        result = 2;
+        result = (error != SNDF_ERR_RPC_BUSY) ? error : SNDF_TRANSFER_RETRY;
+    } else if (sndf_ctx->transferState[channel] == SNDF_TRANSFER_BUSY) {
+        result = SNDF_TRANSFER_BUSY;
+    } else if (sndf_ctx->transferState[channel] == SNDF_TRANSFER_END) {
+        sndf_ctx->transferState[channel] = SNDF_TRANSFER_NONE;
+        result = SNDF_TRANSFER_END;
     }
     return result;
 }
 
+/* Runs in an interrupt when the IOP has answered SNDF_ExecServer's call. Hands on the event the IOP reports, which a
+ * sequence can raise, and marks the send buffer as free again. */
 void sndf_SvrCallback(void *reply)
 {
-    SndfMessage copy;
-    int *src = ((SndfMessage *)reply)->word;
-    int *dst = copy.word;
+    SndfReply copy;
+    int *src = (int *)reply;
+    int *dst = (int *)&copy;
     int i;
 
     for (i = 0; i < 4; i++) {
         *dst++ = *src++;
     }
-    if (sndf_ctx->eventFunc != 0 && copy.word[2] != 0) {
-        sndf_ctx->eventFunc(copy.word[1], copy.word[2]);
+    if (sndf_ctx->eventFunc != 0 && copy.event != 0) {
+        sndf_ctx->eventFunc(copy.channel, copy.event);
     }
     sndf_svr_sendbuf.count = 0;
     __asm__ ("sync");
@@ -614,11 +659,11 @@ void sndf_SvrCallback(void *reply)
 void sndf_ExecTransfer(unsigned int channel)
 {
     sceSifDmaData dma;
-    unsigned int id;
+    unsigned int dmaid;
 
-    if (sndf_ctx->transferState[channel] == 1 && sndf_ctx->transferMode[channel] == 0
+    if (sndf_ctx->transferState[channel] == SNDF_TRANSFER_BUSY && sndf_ctx->transferMode[channel] == SNDF_TRANSFER_BY_SNDF
         && (sndf_ctx->transIdle = sceSdRemote(1, rSdVoiceTransStatus, sndf_dma_channel, 0)) == 1) {
-        if (sndf_ctx->transfers[channel].state == 1) {
+        if (sndf_ctx->transfers[channel].state == SNDF_STEP_SEND) {
             if (sndf_ctx->transfers[channel].remaining < sndf_ctx->transfers[channel].bufferSize) {
                 sndf_ctx->transfers[channel].bufferSize = sndf_ctx->transfers[channel].remaining;
             }
@@ -626,8 +671,8 @@ void sndf_ExecTransfer(unsigned int channel)
             dma.addr = (unsigned int)sndf_ctx->transfers[channel].iopBuffer;
             dma.size = sndf_ctx->transfers[channel].bufferSize;
             dma.mode = 0;
-            id = sceSifSetDma(&dma, 1);
-            while (sceSifDmaStat(id) >= 0) {
+            dmaid = sceSifSetDma(&dma, 1);
+            while (sceSifDmaStat(dmaid) >= 0) {
             }
             sceSdRemote(1, rSdVoiceTrans, sndf_dma_channel, 0, sndf_ctx->transfers[channel].iopBuffer,
                         sndf_ctx->transfers[channel].spuAddr, sndf_ctx->transfers[channel].bufferSize);
@@ -635,60 +680,63 @@ void sndf_ExecTransfer(unsigned int channel)
             sndf_ctx->transfers[channel].data += sndf_ctx->transfers[channel].bufferSize;
             sndf_ctx->transfers[channel].remaining -= sndf_ctx->transfers[channel].bufferSize;
             if (sndf_ctx->transfers[channel].remaining == 0) {
-                sndf_ctx->transfers[channel].state = 2;
+                sndf_ctx->transfers[channel].state = SNDF_STEP_CLOSE;
             }
-        } else if (sndf_ctx->transfers[channel].state == 2) {
+        } else if (sndf_ctx->transfers[channel].state == SNDF_STEP_CLOSE) {
             sceSifFreeIopHeap(sndf_ctx->transfers[channel].iopBuffer);
             sndf_ctx->transferResult[channel] = SNDF_OpenPort(channel);
-            sndf_ctx->transferState[channel] = 2;
-            sndf_ctx->transferPort[channel] = 0xFF;
+            sndf_ctx->transferState[channel] = SNDF_TRANSFER_END;
+            sndf_ctx->transferPort[channel] = SNDF_NO_TRANSFER;
         }
     }
 }
 
+/* Once a frame: sends what is queued, unless the last call still runs, and moves the banks on. */
 void SNDF_ExecServer(void)
 {
     unsigned int i;
     SndfContext *ctx;
 
+    /* The IOP writes sndf_status and clears slotsRead with it, so that the slots are taken over once. */
     InvalidDCache(&sndf_status, (char *)&sndf_status + sizeof(sndf_status) - 1);
     if (sndf_status.slotsRead == 0) {
         memcpy(sndf_ctx->slots, sndf_status.slots, sizeof(sndf_status.slots));
         sndf_status.slotsRead = 1;
     }
+    /* Move the queue into the send buffer, which is empty once the last call has been answered. */
     if (sndf_ctx->count != 0 && sndf_svr_sendbuf.count == 0) {
         do {
             ctx = sndf_ctx;
             sndf_svr_sendbuf.ring[sndf_svr_sendbuf.count].kind = ctx->ring[ctx->readIndex].kind;
-            sndf_svr_sendbuf.ring[sndf_svr_sendbuf.count].arg = ctx->ring[ctx->readIndex].arg;
+            sndf_svr_sendbuf.ring[sndf_svr_sendbuf.count].port = ctx->ring[ctx->readIndex].port;
             sndf_svr_sendbuf.ring[sndf_svr_sendbuf.count].a = ctx->ring[ctx->readIndex].a;
             sndf_svr_sendbuf.ring[sndf_svr_sendbuf.count].b = ctx->ring[ctx->readIndex].b;
             sndf_svr_sendbuf.ring[sndf_svr_sendbuf.count].c = ctx->ring[ctx->readIndex].c;
             sndf_svr_sendbuf.ring[sndf_svr_sendbuf.count].d = ctx->ring[ctx->readIndex].d;
-            if (++sndf_svr_sendbuf.count >= 128) {
+            if (++sndf_svr_sendbuf.count >= SNDF_QUEUE_LEN) {
                 break;
             }
-            ctx->ring[ctx->readIndex].kind = 0;
+            ctx->ring[ctx->readIndex].kind = SNDF_QUEUE_FREE;
             ctx->ring[ctx->readIndex].c = 0;
-            ctx->readIndex = (ctx->readIndex + 1) & 0x7F;
+            ctx->readIndex = (ctx->readIndex + 1) % SNDF_QUEUE_LEN;
             sndf_ctx->count--;
         } while (sndf_ctx->count != 0);
     }
+    /* The call is made with an empty buffer too; its answer brings the events. */
     if (sceSifCheckStatRpc(&sndf_svr_client.rpcd) == 0) {
         SyncDCache(&sndf_svr_sendbuf, (char *)&sndf_svr_sendbuf + sizeof(sndf_svr_sendbuf) - 1);
-        sceSifCallRpc(&sndf_svr_client, 0x8000, SIF_RPCM_NOWAIT, &sndf_svr_sendbuf, sizeof(sndf_svr_sendbuf),
-                      &sndf_svr_recvbuf, sizeof(sndf_svr_recvbuf), sndf_SvrCallback, &sndf_svr_recvbuf);
+        sceSifCallRpc(&sndf_svr_client, SNDF_RPC_EXEC_SERVER, SIF_RPCM_NOWAIT, &sndf_svr_sendbuf,
+                      sizeof(sndf_svr_sendbuf), &sndf_svr_recvbuf, sizeof(sndf_svr_recvbuf), sndf_SvrCallback,
+                      &sndf_svr_recvbuf);
     }
-    i = 0;
     if (sndf_ctx->transferFunc != 0) {
-        for (i = 0; i < 32; i++) {
-            if ((sndf_ctx->transferMode[i] & 3) == 1 && sndf_ctx->transferState[i] == 1) {
+        for (i = 0; i < SNDF_MAX_PORT; i++) {
+            if ((sndf_ctx->transferMode[i] & 3) == SNDF_TRANSFER_BY_FUNC && sndf_ctx->transferState[i] == SNDF_TRANSFER_BUSY) {
                 sndf_ctx->transferResult[i] = sndf_ctx->transferFunc(i);
             }
         }
-        i = 0;
     }
-    do {
-        sndf_ExecTransfer(i++);
-    } while (i < 32);
+    for (i = 0; i < SNDF_MAX_PORT; i++) {
+        sndf_ExecTransfer(i);
+    }
 }

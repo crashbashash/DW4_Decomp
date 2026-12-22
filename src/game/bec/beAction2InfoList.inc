@@ -5,7 +5,7 @@ igMetaObject *beAction2InfoList::_Meta;
 
 igMetaObject *beAction2InfoList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -13,7 +13,7 @@ igMetaObject *beAction2InfoList::getClassTypeSafe()
 void *beAction2InfoList::retrieveVTablePointer()
 {
     beAction2InfoList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beAction2InfoList::arkRegister()

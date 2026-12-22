@@ -18,7 +18,7 @@ bool igClut::loadBuffer(IG_GFX_TEXTURE_FORMAT fmt, unsigned int numEntries, unsi
     estimateClutSizeAndStride(fmt, numEntries, clutSize, stride);
     _clutSize = clutSize;
     _stride = stride;
-    _pData = (unsigned char *)mallocAligned(_clutSize, 0x80);
+    _pData = (unsigned char *)mallocAligned(_clutSize, IG_IMAGE_ALIGNMENT);
     if (clutData != 0) {
         memcpy(_pData, clutData, getSize());
     } else {
@@ -34,6 +34,9 @@ bool igClut::load(IG_GFX_TEXTURE_FORMAT fmt, unsigned int numEntries, unsigned c
     return result;
 }
 
+/* Undoes scaleAlphaWork: from the GS's alpha, where 0x80 is opaque, back to 0 to 255. Below 0x80 the alpha is doubled; 0x80
+ * gives 0xFE, and what is above falls again from there. True when the colours have an alpha that was changed; the ones without
+ * alpha and with another format than 32 bits are left. */
 bool igClut::unScaleAlphaWork()
 {
     unsigned int i;
@@ -98,7 +101,7 @@ void igClut::copy(const igClut *src, bool copy)
         _clutSize = src->_clutSize;
         _isAlphaScaled = src->_isAlphaScaled;
         if (copy) {
-            _pData = (unsigned char *)mallocAligned(_clutSize, 0x80);
+            _pData = (unsigned char *)mallocAligned(_clutSize, IG_IMAGE_ALIGNMENT);
             memcpy(_pData, src->_pData, (unsigned int)_clutSize);
         }
     }
@@ -114,6 +117,7 @@ bool igClut::scaleAlpha()
     return true;
 }
 
+/* Halves the alpha of the colours for the GS, for which 0x80 is opaque. Only 32-bit colours have one to change. */
 bool igClut::scaleAlphaWork()
 {
     unsigned int i;
@@ -158,6 +162,9 @@ bool igClut::load(const char *fileName)
     return false;
 }
 
+/* An Adobe colour table file: 256 colours of three bytes. */
+#define ACT_COLORS 256
+
 bool igClut::loadAct(const char *fileName)
 {
     int i;
@@ -171,7 +178,7 @@ bool igClut::loadAct(const char *fileName)
     if (file->fopen(fileName, "rb") == 0) {
         return false;
     }
-    _pData = (unsigned char *)mallocAligned(0x400, 0x80);
+    _pData = (unsigned char *)mallocAligned(ACT_COLORS * 4, IG_IMAGE_ALIGNMENT);
     unsigned char *entry = _pData;
     i = 0;
     do {
@@ -179,11 +186,11 @@ bool igClut::loadAct(const char *fileName)
         i++;
         entry[3] = 0xff;
         entry += 4;
-    } while ((unsigned)i < 0x100);
-    if ((unsigned)i < 0x100) memset(entry, 0, (0x100 - i) * 4);
-    _clutSize = 0x400;
+    } while ((unsigned)i < ACT_COLORS);
+    if ((unsigned)i < ACT_COLORS) memset(entry, 0, (ACT_COLORS - i) * 4);
+    _clutSize = ACT_COLORS * 4;
     _stride = 4;
-    _numEntries = 0x100;
+    _numEntries = ACT_COLORS;
     _fmt = IG_GFX_TEXTURE_FORMAT_RGBA_8888_32;
     file->fclose();
     return true;

@@ -1,5 +1,5 @@
-#ifndef DW4_PGANIMATIONCONTEXT_H
-#define DW4_PGANIMATIONCONTEXT_H
+#ifndef DW4_ENBAYA_PGANIMATIONCONTEXT_H
+#define DW4_ENBAYA_PGANIMATIONCONTEXT_H
 
 #include "dw4/enbaya/PgAnimationStream.h"
 
@@ -111,7 +111,7 @@ public:
 
     /* The place a context of `size` bytes is built in: `memory` itself. */
     static void *place(unsigned int size, void *memory);
-    /* matching construct: hand search — the call inside the inline operator keeps the loop that constructs the
+    /* matching construct: the call inside the inline operator keeps the loop that constructs the
      * track states */
     static void *operator new(unsigned int size, void *memory) { return place(size, memory); }
     /* The bytes a context for `trackCount` tracks takes. */
@@ -170,7 +170,7 @@ private:
     float isBetweenKeys(float time) { return time <= _laterTime && time >= _earlierTime; }
     PgKeyframe *getLaterKey(int track);
     PgKeyframe *getEarlierKey(int track);
-    void computeNextKeys(int trackCount, float scale, float time, int forward);
+    void computeNextKeys(int trackCount, float scale, float time, bool forward);
     void computeFirstKeys(int trackCount, float scale, signed char *changeMasks);
     void moveTo(float time);
     void readFirstKey(int trackCount, PgFirstKeyReader *reader);

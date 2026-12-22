@@ -1,6 +1,23 @@
+/* CRI ADXHDR: reads a whole ADX header into one structure and writes a plain one; ADXT_GetHdrInfo is how a game
+ * asks. */
 #include "dw4/cri/cri_adxt.h"
+#include "dw4/cri/adxdcd.h"
 #include <string.h>
 #include "dw4/cri/adxerrs.h"
+
+#define ADXHDR_BASE_LEN 16      /* the fixed fields after the header's length */
+#define ADXHDR_IDLY_LEN 12      /* what version 4 has after them: the initial samples */
+#define ADXHDR_EXT_LEN 4        /* the loop count */
+#define ADXHDR_LOOP_LEN 20      /* one loop record */
+#define ADXHDR_PLY_LEN 12       /* one channel's playback record */
+#define ADXHDR_CRI_LEN 6        /* the copyright "(c)CRI" that ends the header */
+#define ADXHDR_MIN_LEN 36       /* a header with the fixed fields only */
+#define ADXHDR_VER_AHX 6
+
+/* What ADX_DecodeHeader and ADX_EncodeHeader return, 0 for success. */
+#define ADXHDR_ERR_SHORT (-1)   /* too few bytes for the mark or for any header */
+#define ADXHDR_ERR_LEN (-2)     /* fewer bytes than the header's length asks for */
+#define ADXHDR_ERR_MARK (-4)    /* not an ADX header */
 
 /* CRI's ADXLOOPPRM: one loop record of the header. */
 typedef struct AdxLoopPrm {
@@ -17,11 +34,11 @@ typedef struct AdxPlyPrm {
     short volflg;
     short vol;
     signed char dslvflg;
-    signed char dslv;
+    signed char dslv;       /* direct level */
     signed char fxchflg;
-    signed char fxch;
+    signed char fxch;       /* effect channel */
     signed char fxlvflg;
-    signed char fxlv;
+    signed char fxlv;       /* effect level */
     signed char panflg;
     signed char pan;
 } AdxPlyPrm;
@@ -44,49 +61,55 @@ typedef struct AdxHdr {
     signed char rsv2;
 } AdxHdr;
 
-void ADXHDR_WriteBeShort(unsigned char *bytes, short value) {
+void ADXHDR_WriteBeShort(unsigned char *bytes, short value)
+{
     bytes[1] = value;
     bytes[0] = (unsigned short)value >> 8;
 }
 
-void ADXHDR_WriteLeShort(unsigned char *bytes, short value) {
+void ADXHDR_WriteLeShort(unsigned char *bytes, short value)
+{
     bytes[0] = value;
     bytes[1] = (unsigned short)value >> 8;
 }
 
-void ADXHDR_WriteBeLong(unsigned char *bytes, unsigned int value) {
+void ADXHDR_WriteBeLong(unsigned char *bytes, unsigned int value)
+{
     bytes[0] = value >> 24;
     bytes[1] = value >> 16;
     bytes[2] = value >> 8;
     bytes[3] = value;
 }
 
-void ADXHDR_WriteLeLong(unsigned char *bytes, unsigned int value) {
+void ADXHDR_WriteLeLong(unsigned char *bytes, unsigned int value)
+{
     bytes[0] = value;
     bytes[1] = value >> 8;
     bytes[2] = value >> 16;
     bytes[3] = value >> 24;
 }
 
-void adxhdr_get_base_info(unsigned char *src, AdxHdr *h)
+void adxhdr_get_base_info(unsigned char *src, AdxHdr *hdr)
 {
-    h->code = *src++;
-    h->blksize = *src++;
-    h->bps = *src++;
-    h->nch = *src++;
-    h->sfreq = (src[0] << 24) | (src[1] << 16) | (src[2] << 8) | src[3];
+    hdr->code = *src++;
+    hdr->blksize = *src++;
+    hdr->bps = *src++;
+    hdr->nch = *src++;
+    hdr->sfreq = (src[0] << 24) | (src[1] << 16) | (src[2] << 8) | src[3];
     src += 4;
-    h->total_nsmpl = (src[0] << 24) | (src[1] << 16) | (src[2] << 8) | src[3];
+    hdr->total_nsmpl = (src[0] << 24) | (src[1] << 16) | (src[2] << 8) | src[3];
     src += 4;
-    h->cof = (src[0] << 8) | src[1];
+    hdr->cof = (src[0] << 8) | src[1];
     src += 2;
-    h->ver = src[0];
-    h->rev = src[1];
+    hdr->ver = src[0];
+    hdr->rev = src[1];
 }
 
-void adxhdr_get_ext_info(unsigned char *src, AdxHdr *h) {
+void adxhdr_get_ext_info(unsigned char *src, AdxHdr *hdr)
+{
     unsigned char *field = src + 2;
-    h->nloop = field[1] | (field[0] << 8);
+
+    hdr->nloop = field[1] | (field[0] << 8);
 }
 
 void adxhdr_get_loop_prm(unsigned char *src, AdxLoopPrm *dst)
@@ -133,105 +156,107 @@ void adxhdr_get_ply_prm(unsigned char *src, AdxPlyPrm *dst)
     }
 }
 
-int ADX_DecodeHeader(void *data, int size, int *hdrSize, AdxHdr *hdr)
+int ADX_DecodeHeader(void *data, int size, int *hdrlen, AdxHdr *hdr)
 {
     unsigned char *buf = data;
-    int sig;
+    int mark;
     int len;
     int i;
-    if (hdrSize != 0) {
-        *hdrSize = 0;
+
+    if (hdrlen != 0) {
+        *hdrlen = 0;
     }
     if (size < 4) {
-        return -1;
+        return ADXHDR_ERR_SHORT;
     }
-    sig = buf[1] | (buf[0] << 8);
+    mark = buf[1] | (buf[0] << 8);
     buf += 2;
-    if (sig != 0x8000) {
-        return -4;
+    if (mark != ADX_MARK_HEADER) {
+        return ADXHDR_ERR_MARK;
     }
     len = (buf[0] << 8) | buf[1];
     buf += 2;
-    if (hdrSize != 0) {
-        *hdrSize = len;
+    if (hdrlen != 0) {
+        *hdrlen = len;
     }
     if (hdr == 0) {
         return 0;
     }
     if (size < len + 4) {
-        return -2;
+        return ADXHDR_ERR_LEN;
     }
-    len -= 6;
-    if (len < 16) {
-        return -2;
+    len -= ADXHDR_CRI_LEN;
+    if (len < ADXHDR_BASE_LEN) {
+        return ADXHDR_ERR_LEN;
     }
     adxhdr_get_base_info(buf, hdr);
-    buf += 16;
-    len -= 16;
-    if (hdr->ver == 4) {
-        buf += 12;
-        len -= 12;
+    buf += ADXHDR_BASE_LEN;
+    len -= ADXHDR_BASE_LEN;
+    if (hdr->ver == ADX_VER_IDLY) {
+        buf += ADXHDR_IDLY_LEN;
+        len -= ADXHDR_IDLY_LEN;
     }
-    if (len < 4) {
+    if (len < ADXHDR_EXT_LEN) {
         return 0;
     }
     adxhdr_get_ext_info(buf, hdr);
-    buf += 4;
-    if (len < hdr->nloop * 20) {
+    buf += ADXHDR_EXT_LEN;
+    if (len < hdr->nloop * ADXHDR_LOOP_LEN) {
         return 0;
     }
     for (i = 0; i < hdr->nloop; i++) {
-        adxhdr_get_loop_prm(buf, &hdr->loopprm[i]);
+        adxhdr_get_loop_prm(buf, &hdr->loopprm[i]);  /* A bug of the original: buf does not move on to the next one */
     }
-    len -= hdr->nloop * 20;
+    len -= hdr->nloop * ADXHDR_LOOP_LEN;
     for (i = 0; i < hdr->nch; i++) {
-        if (len < 12) {
+        if (len < ADXHDR_PLY_LEN) {
             return 0;
         }
-        len -= 12;
+        len -= ADXHDR_PLY_LEN;
         adxhdr_get_ply_prm(buf, &hdr->plyprm[i]);
-        buf += 12;
+        buf += ADXHDR_PLY_LEN;
     }
     return 0;
 }
 
-void adxhdr_set_base_info(unsigned char *dst, AdxHdr *h)
+void adxhdr_set_base_info(unsigned char *dst, AdxHdr *hdr)
 {
-    unsigned char *p;
+    unsigned char *copyright = (unsigned char *)"(c)CRI";
     int i;
-    p = (unsigned char *)"(c)CRI";
-    *dst++ = h->code;
-    *dst++ = h->blksize;
-    *dst++ = h->bps;
-    *dst++ = h->nch;
-    ADXHDR_WriteBeLong(dst, h->sfreq);
+
+    *dst++ = hdr->code;
+    *dst++ = hdr->blksize;
+    *dst++ = hdr->bps;
+    *dst++ = hdr->nch;
+    ADXHDR_WriteBeLong(dst, hdr->sfreq);
     dst += 4;
-    ADXHDR_WriteBeLong(dst, h->total_nsmpl);
+    ADXHDR_WriteBeLong(dst, hdr->total_nsmpl);
     dst += 4;
-    ADXHDR_WriteBeShort(dst, h->cof);
+    ADXHDR_WriteBeShort(dst, hdr->cof);
     dst += 2;
-    *dst++ = h->ver;
-    *dst++ = h->rev;
+    *dst++ = hdr->ver;
+    *dst++ = hdr->rev;
     for (i = 9; i >= 0; i--) {
         *dst++ = 0;
     }
     for (i = 6; i >= 0; i--) {
-        *dst++ = *p++;
+        *dst++ = *copyright++;
     }
 }
 
-int ADX_EncodeHeader(unsigned char *buffer, int size, int *written, AdxHdr *h) {
+int ADX_EncodeHeader(unsigned char *buffer, int size, int *written, AdxHdr *hdr)
+{
     if (written != 0) {
         *written = 0;
     }
-    if (size < 36) {
-        return -1;
+    if (size < ADXHDR_MIN_LEN) {
+        return ADXHDR_ERR_SHORT;
     }
-    buffer[1] = 0;
-    buffer[0] = 0x80;
-    ADXHDR_WriteBeShort(buffer + 2, 32);
-    adxhdr_set_base_info(buffer + 4, h);
-    *written = 36;
+    buffer[1] = ADX_MARK_HEADER & 0xFF;
+    buffer[0] = ADX_MARK_HEADER >> 8;
+    ADXHDR_WriteBeShort(buffer + 2, ADXHDR_MIN_LEN - 4);
+    adxhdr_set_base_info(buffer + 4, hdr);
+    *written = ADXHDR_MIN_LEN;
     return 0;
 }
 
@@ -239,27 +264,28 @@ void ADXT_GetHdrInfo(void *buf, int size, AdxtHdrInfo *out)
 {
     AdxtHdrInfo info;
     AdxHdr hdr;
-    int work[4];
-    int ret;
+    int hdrlen[4];
+    int result;
+
     if (buf == 0 || out == 0) {
         ADXERR_CallErrFunc1("E02041201: NULL pointer is specified.(ADXT_GetHdrInfo)");
         return;
     }
     memset(&info, 0, sizeof(info));
     memset(&hdr, 0, sizeof(hdr));
-    ret = ADX_DecodeHeader(buf, size, work, &hdr);
-    if (ret == -4) {
+    result = ADX_DecodeHeader(buf, size, hdrlen, &hdr);
+    if (result == ADXHDR_ERR_MARK) {
         ADXERR_CallErrFunc1("E02041201: Can not get header information.(ADXT_GetHdrInfo)");
         return;
     }
-    if (ret < 0) {
+    if (result < 0) {
         ADXERR_CallErrFunc1("E02041201: Buffer size is too short.(ADXT_GetHdrInfo)");
         return;
     }
-    if (hdr.ver == 6) {
-        info.fmt = 2;
+    if (hdr.ver == ADXHDR_VER_AHX) {
+        info.fmt = ADXT_FMT_AHX;
     } else {
-        info.fmt = 1;
+        info.fmt = ADXT_FMT_ADX;
     }
     info.sfreq = hdr.sfreq;
     info.nch = hdr.nch;

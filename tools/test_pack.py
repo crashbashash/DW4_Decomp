@@ -1,23 +1,31 @@
+import contextlib
+import functools
+import io
 import os
-import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import pack  # noqa: E402
 import units  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SCRIPT = os.path.join(ROOT, "tools", "pack.py")
 
 
 class PackTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # one reading of the source tree for every pack of the class
+        cls.enterClassContext(contextlib.chdir(ROOT))
+        pack.load_tools(ROOT)
+        cls.enterClassContext(patch.object(pack.units, "scan", functools.lru_cache(units.scan)))
+
     def run_pack(self, function, *extra, ext=".c"):
         with tempfile.TemporaryDirectory() as out:
-            r = subprocess.run([sys.executable, SCRIPT, "--function", function, "--out", out, *extra],
-                               cwd=ROOT, capture_output=True, text=True)
-            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertFalse(pack.main(["--function", function, "--out", out, *extra]))
             with open(os.path.join(out, "pack.md")) as fh:
                 md = fh.read()
             with open(os.path.join(out, "pack" + ext)) as fh:

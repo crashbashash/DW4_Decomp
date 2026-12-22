@@ -11,7 +11,6 @@ void igMatrixOptStateAttr::synchronizeDefault(igVisualContext *vc)
     setState(APPLY_TO_VC(vc, getMatrixOptimizationState()));
 }
 
-/* Setter for the attribute's reflected _enabled flag. */
 void igMatrixOptStateAttr::setState(bool enabled)
 {
     _enabled = enabled;

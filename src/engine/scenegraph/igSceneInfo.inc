@@ -35,11 +35,6 @@ void igSceneInfo::appendCameraPaths(igNode *node, igGraphPath *path) {
         }
     }
 }
-}
-}
-
-namespace Gap {
-namespace Sg {
 
 void igSceneInfo::updateCameraList()
 {
@@ -53,7 +48,7 @@ void igSceneInfo::updateCameraList()
 void igSceneInfo::updateAnimationTime()
 {
     igSmartPointer<igDirectory> directory = igDirectory::_instantiateRefFromPool(getMemoryPool());
-    directory->addObject(_sceneGraph, 0, 0);
+    directory->addObject(_sceneGraph, 0, igDirEntry::kLocal);
     updateAnimationTime(directory);
 }
 

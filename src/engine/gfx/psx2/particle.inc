@@ -33,12 +33,12 @@ int igPsx2ParticleArray::update(unsigned int num, unsigned int offset, int *stat
         return igParticleArray::update(num, offset, status, time);
     }
     _currentTime = time;
-    if (!(time <= _particleLifeEnd + _particleLifetimeEndOffset)) {
-        *status = 1;
+    if (time > _particleLifeEnd + _particleLifetimeEndOffset) {
+        *status = PARTICLES_OVER;
         return 1;
     }
     if (time < _particleLifeStart) {
-        *status = 2;
+        *status = PARTICLES_NOT_STARTED;
         return 1;
     }
     g_particleUpdateCount++;
@@ -48,16 +48,16 @@ int igPsx2ParticleArray::update(unsigned int num, unsigned int offset, int *stat
         igVisualContext *context = igVisualContext::findFirst();
         if (context != 0) {
             configure(_particleFormat, _maxNum, context, _particleLifeStart, _particleLifeEnd);
-            *status = 0;
+            *status = PARTICLES_ALIVE;
         } else {
-            *status = 1;
+            *status = PARTICLES_OVER;
             return 0;
         }
     } else {
-        *status = 0;
+        *status = PARTICLES_ALIVE;
     }
     if (g_igPsx2DisableExt_particleRenderVu1Disabled) {
-        *status = 1;
+        *status = PARTICLES_OVER;
         _currentTime = 1.0f + _particleLifeEnd;
     }
     return 1;
@@ -71,7 +71,7 @@ void igPsx2ParticleArray::draw() {
     float time = _currentTime;
     if (!(time <= _particleLifeEnd + _particleLifetimeEndOffset) || time < _particleLifeStart) return;
     g_particleCount += _particleNum;
-    if (p2IsCapabilityEnabled(0x17) != 0) {
+    if (p2IsCapabilityEnabled(P2_CAP_MULTIPASS) != 0) {
         p2DisableCapability(P2_CAP_MULTIPASS);
     }
     p2DrawParticles(_ps2ParticleFormat, _particleNum, _particleOffset, _currentTime);
@@ -122,7 +122,7 @@ void igPsx2ParticleArray::setParticle(const igParticleRecord *particle, unsigned
         return;
     }
     if (_bSynchronize) {
-        p2WaitDmaSequence(1, _lSequence);
+        p2WaitDmaSequence(P2_DMA_VIF1, _lSequence);
     }
     Psx2ParticleFormat *format = _ps2ParticleFormat;
     p2SetParticlePosition(format, index, particle->position.vec, particle->velocity.vec, particle->acceleration.vec);
@@ -173,7 +173,7 @@ void igPsx2ParticleArray::setLifeEnd(float time) {
     *(int *)&_ps2ParticleFormat->lifeEnd = 0x7F800000; /* infinity */
 }
 
-void igPsx2ParticleArray::setTimeControlState(int state) {
+void igPsx2ParticleArray::setTimeControlState(IG_GFX_PARTICLE_ARRAY_LIFE_CONTROL state) {
     _timeControlState = state;
     setLifeStart(_particleLifeStart);
     setLifeEnd(_particleLifeEnd);
@@ -261,7 +261,7 @@ void igPsx2ParticleArray::releaseDefaults() {
         if (_bSynchronize) {
             long long sequence = _lSequence;
             if (sequence != 0) {
-                p2WaitDmaSequence(1, sequence);
+                p2WaitDmaSequence(P2_DMA_VIF1, sequence);
             }
         }
         Gap::Core::igMemory::igFree((Gap::igMemoryRef)_ps2ParticleFormat);

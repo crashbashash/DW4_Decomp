@@ -18,7 +18,7 @@ igMetaObject *beNDMWMdlMapCursor::getClassTypeLazy()
 
 igMetaObject *beNDMWMdlMapCursor::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -26,7 +26,7 @@ igMetaObject *beNDMWMdlMapCursor::getClassTypeSafe()
 void *beNDMWMdlMapCursor::retrieveVTablePointer()
 {
     beNDMWMdlMapCursor temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWMdlMapCursor::arkRegister()

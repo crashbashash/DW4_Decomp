@@ -1,7 +1,7 @@
 """cc.py — the command line that turns one C file into an object.
 
 MWCC builds run under wibo as `<wibo> <mwccps2.exe> -c <flags> <source> -o <object>`. A unit pinned to
-the Sony EE GCC (`config/SLUS-20836/unit-compilers.tsv` names an `ee-gcc` executable) runs natively through
+the Sony EE GCC (`config/SLUS-20836/units.tsv` names an `ee-gcc` executable) runs natively through
 tools/eegcc_compile.py instead, and the VU1 programs are assembled by tools/vuasm.py. Every compile site (verify, check, linkgen) builds its command here.
 
 A source that includes a libkernl kernel patch's bytes (`#include "tlbsrc.inc"`) gets the patch built first

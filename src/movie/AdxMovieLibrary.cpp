@@ -1,7 +1,20 @@
-#include "dw4/support/reflected.h"
+#include "dw4/audio/igAdxAfsFileList.h"
+#include "dw4/audio/igAdxAudio.h"
+#include "dw4/audio/igAdxFile.h"
+#include "dw4/core/igBoolMetaField.h"
+#include "dw4/core/igEnumMetaField.h"
+#include "dw4/core/igIntMetaField.h"
+#include "dw4/core/igObjectRefMetaField.h"
+#include "dw4/core/igRawRefMetaField.h"
+#include "dw4/core/igShortMetaField.h"
+#include "dw4/core/igStructMetaField.h"
+#include "dw4/core/igUnsignedLongMetaField.h"
+#include "dw4/lua/igFileNameList.h"
+#include "dw4/movie/igCriMovieCodec.h"
+#include "dw4/movie/igCriMovieData.h"
+#include "dw4/movie/igMoviePlugin.h"
 #include "dw4/audio/igAdx.h"
 #include "dw4/core/igInternalStringPool.h"
-#include "dw4/core/igInfo.h"
 #include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/support/gap_classes.h"
 #include "dw4/core/igMetaEnum.h"
@@ -11,7 +24,7 @@
 #include "dw4/core/igArkCore.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igStringMetaField.h"
-#include "dw4/gfx/GfxMetaEnums.h"
+#include "dw4/gfx/igGfx.h"
 #include "dw4/insight/igInfoManager.h"
 #include "dw4/movie/igMovieRenderer.h"
 #include "dw4/support/ClassRegistration.h"
@@ -45,7 +58,7 @@ void Gap::libAdxMovie_arkRegister()
 
 void Gap::_libAdxMovie_Init()
 {
-    if (g_AdxMovieLibrary_registered == 0) {
+    if (!g_AdxMovieLibrary_registered) {
         g_AdxMovieLibrary_registered = 1;
     }
 }
@@ -56,7 +69,7 @@ igMetaObject *igAdx::_Meta;
 
 igMetaObject *igAdx::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -64,7 +77,7 @@ igMetaObject *igAdx::getClassTypeSafe()
 void *igAdx::retrieveVTablePointer()
 {
     igAdx temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igAdx::arkRegister()
@@ -116,7 +129,7 @@ igMetaObject *igAdxAfsFileList::getClassTypeLazy()
 
 igMetaObject *igAdxAfsFileList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -124,7 +137,7 @@ igMetaObject *igAdxAfsFileList::getClassTypeSafe()
 void *igAdxAfsFileList::retrieveVTablePointer()
 {
     igAdxAfsFileList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igAdxAfsFileList::arkRegister()
@@ -158,7 +171,7 @@ igMetaField *igAdxAfsFile::k_fileNumber;
 
 igMetaObject *igAdxAfsFile::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -166,7 +179,7 @@ igMetaObject *igAdxAfsFile::getClassTypeSafe()
 void *igAdxAfsFile::retrieveVTablePointer()
 {
     igAdxAfsFile temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igAdxAfsFile::arkRegister()
@@ -209,7 +222,7 @@ igMetaObject *igFileNameList::_Meta;
 
 igMetaObject *igFileNameList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -217,7 +230,7 @@ igMetaObject *igFileNameList::getClassTypeSafe()
 void *igFileNameList::retrieveVTablePointer()
 {
     igFileNameList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igFileNameList::arkRegister()
@@ -250,7 +263,7 @@ igMetaField *igFileName::k_pathList;
 
 igMetaObject *igFileName::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -258,7 +271,7 @@ igMetaObject *igFileName::getClassTypeSafe()
 void *igFileName::retrieveVTablePointer()
 {
     igFileName temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igFileName::arkRegister()
@@ -327,7 +340,7 @@ igAdxFile *igAdxFile::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igAdxFile::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -335,7 +348,7 @@ igMetaObject *igAdxFile::getClassTypeSafe()
 void *igAdxFile::retrieveVTablePointer()
 {
     igAdxFile temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igAdxFile::arkRegister()
@@ -436,7 +449,7 @@ igMetaObject *igAdxAudio::getClassTypeLazy()
 
 igMetaObject *igAdxAudio::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -444,7 +457,7 @@ igMetaObject *igAdxAudio::getClassTypeSafe()
 void *igAdxAudio::retrieveVTablePointer()
 {
     igAdxAudio temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igAdxAudio::arkRegister()
@@ -520,7 +533,7 @@ igMetaObject *igMovieCodecList::getClassTypeLazy()
 
 igMetaObject *igMovieCodecList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -528,7 +541,7 @@ igMetaObject *igMovieCodecList::getClassTypeSafe()
 void *igMovieCodecList::retrieveVTablePointer()
 {
     igMovieCodecList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igMovieCodecList::arkRegister()
@@ -567,7 +580,7 @@ igMetaObject *igMovieCodec::getClassTypeLazy()
 
 igMetaObject *igMovieCodec::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -575,7 +588,7 @@ igMetaObject *igMovieCodec::getClassTypeSafe()
 void *igMovieCodec::retrieveVTablePointer()
 {
     igMovieCodec temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igMovieCodec::arkRegister()
@@ -608,7 +621,7 @@ igMetaField *igCriMovieCodec::k_audioContext;
 
 igMetaObject *igCriMovieCodec::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -616,7 +629,7 @@ igMetaObject *igCriMovieCodec::getClassTypeSafe()
 void *igCriMovieCodec::retrieveVTablePointer()
 {
     igCriMovieCodec temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 
@@ -689,7 +702,7 @@ igCriMovieData *igCriMovieData::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igCriMovieData::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -697,7 +710,7 @@ igMetaObject *igCriMovieData::getClassTypeSafe()
 void *igCriMovieData::retrieveVTablePointer()
 {
     igCriMovieData temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igCriMovieData::arkRegister()
@@ -776,7 +789,7 @@ igMetaObject *igMovieInfoList::getClassTypeLazy()
 
 igMetaObject *igMovieInfoList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -784,7 +797,7 @@ igMetaObject *igMovieInfoList::getClassTypeSafe()
 void *igMovieInfoList::retrieveVTablePointer()
 {
     igMovieInfoList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igMovieInfoList::arkRegister()
@@ -829,7 +842,7 @@ igMetaObject *igTextureBindAttrList::getClassTypeLazy()
 
 igMetaObject *igTextureBindAttrList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -837,7 +850,7 @@ igMetaObject *igTextureBindAttrList::getClassTypeSafe()
 void *igTextureBindAttrList::retrieveVTablePointer()
 {
     igTextureBindAttrList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igTextureBindAttrList::arkRegister()
@@ -942,7 +955,7 @@ igMovieInfo *igMovieInfo::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igMovieInfo::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -950,7 +963,7 @@ igMetaObject *igMovieInfo::getClassTypeSafe()
 void *igMovieInfo::retrieveVTablePointer()
 {
     igMovieInfo temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 
@@ -1097,7 +1110,7 @@ igMetaObject *igMovieRenderer::getClassTypeLazy()
 
 igMetaObject *igMovieRenderer::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -1105,7 +1118,7 @@ igMetaObject *igMovieRenderer::getClassTypeSafe()
 void *igMovieRenderer::retrieveVTablePointer()
 {
     igMovieRenderer temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 
@@ -1177,7 +1190,7 @@ igMetaObject *igMovieManager::getClassTypeLazy()
 
 igMetaObject *igMovieManager::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -1185,7 +1198,7 @@ igMetaObject *igMovieManager::getClassTypeSafe()
 void *igMovieManager::retrieveVTablePointer()
 {
     igMovieManager temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 
@@ -1262,7 +1275,7 @@ igMetaField *igMoviePlugin::k_movieManager;
 
 igMetaObject *igMoviePlugin::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -1270,7 +1283,7 @@ igMetaObject *igMoviePlugin::getClassTypeSafe()
 void *igMoviePlugin::retrieveVTablePointer()
 {
     igMoviePlugin temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igMoviePlugin::arkRegister()

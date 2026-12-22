@@ -1,5 +1,5 @@
-#ifndef DW4_P2VU0_H
-#define DW4_P2VU0_H
+#ifndef DW4_P2_P2VU0_H
+#define DW4_P2_P2VU0_H
 
 struct p2Vu0Lock;
 

@@ -2,12 +2,9 @@
 
 namespace Gap {
 namespace Core {
-
 int igFloatMetaField::setMemoryByString(void *dstMem, const char *strVal, igDirectory *dir)
 {
-    int consumed;
-
-    consumed = 0;
+    int consumed = 0;
     sscanf(strVal, "%f%n", (float *)dstMem, &consumed);
     return consumed;
 }
@@ -30,7 +27,7 @@ void igFloatMetaField::setDefault(float def)
 }
 
 int igFloatMetaField::computeRequiredAlignment() {
-    return 0x10;
+    return 16;
 }
 }
 }

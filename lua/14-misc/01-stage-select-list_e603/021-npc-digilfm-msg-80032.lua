@@ -13,7 +13,7 @@ local showText = function(...)
         be:DMsetSD("TEXTCTL", nil, -1, "SWITCH", "TALKFONT0" .. local_2 .. "/font0" .. i .. "/CLR")
     end
 end
-funcOpenMessage("talk", "n_digilfm", "fWt")
+funcOpenMessage("talk", "n_digilfm", "デジルフ")
 mswk80032 = "TALKFONT02/font00/I<55>"
 funcOneMessage(mswk80032)
 mswk80049 = "TALKFONT02/font01/I<0>"

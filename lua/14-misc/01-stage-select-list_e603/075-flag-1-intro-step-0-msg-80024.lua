@@ -58,5 +58,5 @@ be:SYSctlDeviceFolder("SET", 2, "armor2", 42, 0, 0)
 be:SYSctlDeviceFolder("SET", 3, "armor2", 42, 0, 0)
 mswk80024 = "TALKFONT02/font00/I<207>"
 funcOneMessage(mswk80024)
-funcCloseMessage("talk", "n_digilff", "fWt")
+funcCloseMessage("talk", "n_digilff", "デジルフ")
 be:DMrun()

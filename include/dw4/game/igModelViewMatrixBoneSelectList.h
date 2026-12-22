@@ -1,6 +1,6 @@
 #ifndef DW4_GAME_IGMODELVIEWMATRIXBONESELECTLIST_H
 #define DW4_GAME_IGMODELVIEWMATRIXBONESELECTLIST_H
-#include "dw4/support/reflected.h"
+#include "dw4/scenegraph/igModelViewMatrixBoneSelect.h"
 
 namespace Gap {
 namespace Bec {

@@ -7,7 +7,6 @@ void igStringMetaField::releaseDefaults()
     igObject::releaseDefaults();
 }
 
-/* Post-construction defaults: the root's, then a default slot of its own. */
 void igStringMetaField::initDefaults()
 {
     igObject::initDefaults();
@@ -22,7 +21,6 @@ int igStringMetaField::setMemoryByString(void *dstMem, const char *strVal, igDir
     return strlen(strVal);
 }
 
-/* The kit's inline set() is left out of line here (scenegraph's copy is the one retail keeps). */
 void igStringMetaField::setFromMemory(igObject *object, const void *fieldStorage)
 {
     set(object, *(const char *const *)fieldStorage);
@@ -33,10 +31,9 @@ igStringRef igStringMetaField::getStringFromMemory(const void *srcMem, igDirecto
     return *(const igStringRef *)srcMem;
 }
 
-/* Value storage size: one pointer. */
 unsigned short igStringMetaField::computeSize()
 {
-    return 4;
+    return sizeof(void *);
 }
 
 void igStringMetaField::setDefault(const char *def)
@@ -46,18 +43,14 @@ void igStringMetaField::setDefault(const char *def)
 
 int igStringMetaField::getIoSize(const igObject *obj) const
 {
-    const char *text;
-    int size;
-    int len;
-
-    if (_persistent == 0) {
+    if (!_persistent) {
         return 0;
     }
-    size = 0;
-    text = get(obj);
+    int size = 0;
+    const char *text = get(obj);
     size += 4;
     if (text != 0) {
-        len = strlen(text) + 1;
+        int len = strlen(text) + 1;
         size += (len + 3) & ~3;
     }
     return size;
@@ -68,11 +61,14 @@ int igStringMetaField::getIoSize(const igObject *obj) const
 /* The pool a temporary buffer for a field of `owner` comes from. */
 static inline igMemoryPool *temporaryPool(const igObject *owner) {
     igMemoryPool *pool = owner->getMemoryPool();
-    return g_useOwnerAllocator != 0 ? pool : igGetMemoryPool(kIGMemoryPoolHandleTemporary);
+    return g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleTemporary);
 }
 
 /* The raw form of a string field: a byte count, then the characters padded to a word. */
-struct RawStringValue { int size; char text[4]; };
+struct RawStringValue {
+    int size;
+    char text[4];   /* as many as `size` says */
+};
 
 namespace Gap {
 namespace Core {
@@ -87,13 +83,13 @@ int igStringMetaField::readRawFieldMemory(void *fieldMem, const void *srcMem, ig
     if (endianSwap) {
         igIntMetaField::getMetaField()->endianSwapMemory(&size, 1);
     }
-    consumed += 4;
+    consumed += sizeof(raw->size);
     if (size > 0) {
-        const char *p = raw->text;
+        const char *cursor = raw->text;
         int remaining = size;
-        while (remaining && *p) {
+        while (remaining && *cursor) {
             remaining--;
-            p++;
+            cursor++;
         }
         if (remaining != 0) {
             *string = raw->text;
@@ -113,23 +109,18 @@ int igStringMetaField::readRawFieldMemory(void *fieldMem, const void *srcMem, ig
 
 int igStringMetaField::writeRawFieldMemory(const void *fieldMem, void *dstMem, igDirectory *dir, bool endianSwap) const
 {
-    char *const *v;
-    char *cursor;
-    int size;
-    int len;
-
-    v = (char *const *)fieldMem;
-    cursor = (char *)dstMem;
-    if (*v != 0) {
-        len = strlen(*v) + 1;
-        size = (len + 3) & ~3;
+    char *const *string = (char *const *)fieldMem;
+    char *cursor = (char *)dstMem;
+    if (*string != 0) {
+        int length = strlen(*string) + 1;
+        int size = (length + 3) & ~3;
         *(int *)cursor = size;
         if (endianSwap) {
-            igIntMetaField *d = igIntMetaField::getMetaField();
-            d->endianSwapMemory((int *)cursor, 1);
+            igIntMetaField *intField = igIntMetaField::getMetaField();
+            intField->endianSwapMemory((int *)cursor, 1);
         }
         cursor += 4;
-        strcpy(cursor, *v);
+        strcpy(cursor, *string);
         cursor += size;
     } else {
         *(int *)cursor = 0;
@@ -138,12 +129,10 @@ int igStringMetaField::writeRawFieldMemory(const void *fieldMem, void *dstMem, i
     return cursor - (char *)dstMem;
 }
 
-/* no-op value hook. */
 void igStringMetaField::endianSwapMemory(void *mem, int nElts) const
 {
 }
 
-/* no-op value hook. */
 void igStringMetaField::endianSwap(igObject *obj) const
 {
 }
@@ -163,15 +152,11 @@ void igStringMetaField::copyByValueShallow(igObject *dst, const igObject *src)
     set(dst, get(src));
 }
 
-/* Null-aware lexical comparison: two nulls compare equal, null sorts before non-null, otherwise
- * strcmp. */
+/* As strcmp; a null sorts before every text. */
 int igStringMetaField::compare(const igObject *obj1, const igObject *obj2) const
 {
-    const char *tokenA;
-    const char *tokenB;
-
-    tokenA = get(obj1);
-    tokenB = get(obj2);
+    const char *tokenA = get(obj1);
+    const char *tokenB = get(obj2);
     if (tokenA == 0) {
         return -(tokenB != 0);
     }
@@ -185,11 +170,9 @@ void igStringMetaField::construct(igObject *src)
 {
 }
 
-/* When the field is flagged _destruct, assigns a null token to the object's member, which releases
- * the string it held. */
 void igStringMetaField::destruct(igObject *src)
 {
-    if (_destruct != 0) {
+    if (_destruct) {
         set(src, igStringRef());
     }
 }
@@ -243,9 +226,9 @@ igStringMetaField::igStringMetaField(bool boot) : igRefMetaField(boot)
 
 igStringMetaField::igStringMetaField()
 {
-    _refCounted = 1;
-    _shallowCopyMethod = 2;
-    _destruct = 1;
+    _refCounted = true;
+    _shallowCopyMethod = igMetaField::kCopyByValueShallow;
+    _destruct = true;
 }
 
 igStringMetaField::igStringMetaField(const igStringMetaField &other) : igRefMetaField(other)

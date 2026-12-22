@@ -1,9 +1,7 @@
-/* reflected.h comes first, outside the guard: it reads this header itself, just before the first converted class
- * deriving from the kit's template, so the template follows its parent igObjectPool there whichever header a
- * unit names first. */
-#include "dw4/support/reflected.h"
-#ifndef DW4_IGTOBJECTPOOL_H
-#define DW4_IGTOBJECTPOOL_H
+#ifndef DW4_SCENEGRAPH_IGTOBJECTPOOL_H
+#define DW4_SCENEGRAPH_IGTOBJECTPOOL_H
+
+#include "dw4/scenegraph/igObjectPool.h"
 
 namespace Gap {
 namespace Sg {

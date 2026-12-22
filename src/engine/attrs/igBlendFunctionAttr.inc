@@ -29,8 +29,6 @@ void igBlendFunctionAttr::synchronizeDefault(igVisualContext *vc)
         _extension = (igBlendEquationExt *)vc->getExt("igBlendEquationExt");
 }
 
-/* Setter for the destination blend factor (`_dst`, +16); `_src` at +12 is the source factor. */
-
 void igBlendFunctionAttr::setDestination(IG_GFX_BLENDING_FUNCTION d)
 {
     _dst = d;

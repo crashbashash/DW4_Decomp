@@ -1,90 +1,48 @@
-# Digimon World 4: script progression gates
+# The way to the end
 
-These are static script predicates, not a verified speedrun route. Decoding the script numbers with a signed bias one too large
-gives incorrect flag IDs and values and a spurious Lua-to-save inversion. See the
-[numeric audit](../engine/lua-numeric-audit.md).
+What the scripts ask before they open the next part of the game. This is read from the scripts, not from play.
 
-## City teleporter predicate
+## Key items
 
-`lua/05-city-overworld/01-stag0403-city-quest-hub_e709/034-layer-setup-msg-61097.lua:122` reads:
+A key item is one of twelve switches (`FLAGFOLDER`) that are saved with the game. Picking one up sets the switch of its number, and scripts ask for it with `SYSctlFlagFolder("IS", number)`. The status menu's list shows those that are set.
 
-```lua
-if be:FLGisOn(376) ~= 1 and be:FLGisOn(377) ~= 1 and be:FLGisOn(378) ~= 1
-   and be:FLGisOn(379) ~= 1 and be:FLGisOn(380) ~= 1 then
-    if be:FLGisOn(381) == 1 then
-        -- generate/power on g_cytelep1; disable hitpopblockz040
-    end
-end
-```
+| | Item | From | Opens |
+| ---: | --- | --- | --- |
+| 0 | Blosso ID | Blossomon, `dng101b2` | with 1, the gate to Goblin Fortress in `stag0101` |
+| 1 | Mammothmon ID | Mammothmon, `dng102b3` | |
+| 2 | Boat Key | Ophanimon, in the lobby | the boat from `stag0102` to `stag0103` |
+| 3 | Ophanimon ID | Ophanimon | the protection of the Home Server, in the lobby |
+| 4 | SkullGrey ID | SkullGreymon, `dng204b2` | with 5, the gate to Station X in `stag0202` |
+| 5 | Scorpio ID | Scorpiomon, `dng205b3` | |
+| 6 | Shogun ID | ShogunGekomon, `dng307b2` | with 7 and 8, the way through Mangrove Forest: a Gekomon in `stag0302` |
+| 7 | MRδ04 ID | `dng308b3` | |
+| 8 | Diaboro ID | Diaboromon, `dng309b4` | |
+| 9 | MRε05 ID | `dng411b3` | with 10, the last way in `stag0403` |
+| 10 | LordKnight ID | LordKnightmon, `dng412b4` | |
+| 11 | Offering | the quest of the Forbidden Shrine | the way on in `dngq3b2e`, where a pedestal [takes it](digivolution-and-sidequests.md#the-offering) |
 
-A `375..379 !=0 AND 380 ==0` reading of this condition is the signed-bias error. This predicate
-alone does not establish the whole game's critical path or an area-to-flag
-mapping. In particular, do not label it the only final-boss gate without
-checking the stage-transition and persistent-folder services.
+The bosses drop their items always ([drop lists](drop-tables.md#the-lists)).
 
-## Machine Pit stages
+At the gate of Goblin Fortress the two items switch on the floor buttons, as many as there are players in the game, fallen ones too. A button is down only while somebody stands on it, and the gate opens when all are down at once. It stays open after that.
 
-`lua/05-city-overworld/` is misnamed: its stages are Machine Pit areas, not a city (`stag0401` Battle
-Arena, `stag0403` Mechanical Core, `stag0404` Core Area). `stag0403` is the World 4 content hub, with
-exits to `dng411b1`, `dng412b1`, the `dngq*` quest dungeons and `stagML11`. `stag0401` has no scripts
-and no exits, and is reached from the World 4 and quest dungeons. No exit script in another stage
-names `stag0403` or `stag0404`: `stag0403`'s only script reference is its own reload in
-`026-flag-905-city-entryway-state.lua` after the starship cutscene.
+The other changes of stage ask for a switch, a flag or a fallen boss in the same stage, not for a key item.
 
-## Persistent folders
+## Flags a boss leaves
 
-Exactly one stage exit tests a persistent folder: `stag0102` to `stag0103` requires folder 2
-(`013-exit-to-stag0103.lua`). The other folder checks are not transitions:
+| Boss | Flag kept | Flag of the round |
+| --- | ---: | ---: |
+| Apocalymon, `stagBS01` | 67 | 600 |
+| MaloMyotismon, `stagBS02` | 68 | 603 |
+| Lucemon, `stagBS03` | 69 | 607 |
+| LordKnightmon, `dng412b4` | 83 | 609 |
+| the last one, `stagBS06` | 70 | 610 |
 
-| Stage | Folders | Effect |
-| --- | --- | --- |
-| `stag0101` | 0, 1 | sets flag 900 for an in-stage switch |
-| `stag0202` | 4, 5 | sets flag 901 for an in-stage switch |
-| `stag0302` | 6, 7, 8 | sets flag 902 for `n_gekoa` dialogue |
-| `stag0403` | 9, 10 | sets flag 905 for the arrival sequence |
-| `dngq3b2e` | 11 | picks a quest reward |
+All flags are in the [flag map](flags/flag-map.md). Thirteen of them, 598 to 610, stand for the bosses beaten since the game was started from the title, which clears them. They are set on hard and very hard only. With all of them set a [special enemy](drop-tables.md#the-lists) appears at the start of `stag0101`.
 
-The `stag0101` Goblin Fortress gate `g_gobgatez01` is opened unconditionally in
-`017-layer-setup-sq-poweron.lua`. A folder check in a layer or NPC script is not evidence of a gate: trace the
-flag it sets to what that flag controls.
+## The last fight
 
-## The final chain
+`stagBS04`, `stagBS05` and `stagBS06` follow each other. Each fight's end makes a gate (`g_dbossgate`, then `g_dreturngate`), and stepping into it is what counts; no flag is asked. After the third come the ending and its credits in `stagIS20`.
 
-The final chain advances on gate objects, not flags. `e751/009-exit-to-stagbs05.lua` and
-`e758/018-exit-to-stagbs06.lua` fire when `g_dbossgate` is live, and `e765/012-exit-to-stagis20.lua`
-when `g_dreturngate` is live; none of the three tests a flag. Each gate is generated by that phase's
-victory script (`017-boss-devl1e-sq-sdmg.lua`, `014-boss-devl21-sq-damage.lua`, `005-boss-devl31-sq-sdmg.lua`). The flag
-writes in the final victory block are bookkeeping and do not gate the ending.
+## What a load does
 
-## Direct write sites
-
-| Script evidence | Writes |
-| --- | --- |
-| `lua/11-bosses/01-boss01-apocalymon_e730/006-boss-bit-sq-ddmg.lua:113` | Apocalymon sequence: flag 67 = 1; scene flag 600 = 1 |
-| `entry_0737` | BelialVamdemon sequence: flag 68; scene flag 603 |
-| `entry_0744` | Lucemon sequence: flag 69; scene flag 607 |
-| `entry_0425` | LordKnightmon sequence: flag 83; scene flag 609 |
-| `lua/11-bosses/06-boss06-devimon-3_e765/005-boss-devl31-sq-sdmg.lua:132` | final phase: flag 70 = 1; conditional flags 86/610 = 1 |
-| `lua/01-lobby-hub/06-lobby-quest-board_e824/104-npc-digilfm-msg-25075.lua` | flags 571..575, 409, 380 and 424 = 1; folder 11 SET |
-| `lua/01-lobby-hub/06-lobby-quest-board_e824/106-npc-digilfm-msg-25081.lua` | flag 381 = 1 |
-
-The final-phase difficulty test is `SYSgetDifficulty() > 0`; script difficulty
-values are 0/1/2. Exact associations with observed save checkpoints need
-validation. Retain raw save diffs separately from script-derived labels.
-
-## Validation boundary
-
-Generated [flag cross-references](flags/flag-xref.tsv) contain all 11,866
-operations and their original entry/chunk/line evidence. Numeric source
-regeneration is checked by `scripts/verify_lua_decode.py`. These readable scripts
-remain analysis output with best-effort control-flow reconstruction. Progression outcomes still require
-matched retail state/input comparisons.
-
-## Open questions
-
-- How key items gate travel is unproven. The key-item descriptions (disc offsets `0x7B38A2B` and
-  `0x7E329FB`) say Mammothmon ID opens the gate to Goblin Fortress, SkullGrey ID the gate to Station
-  X, Shogun ID gets through Mangrove Forest, Boat Key the boat at Numenume River, Ophanimon ID the
-  Home Server protection, and Offering calms the ghost in the Forbidden Shrine. Only one stage exit
-  tests a folder ([Persistent folders](#persistent-folders)), so the mechanism behind these
-  descriptions still needs tracing.
+The script of the [title screen](../../lua/00-title-menus/04-title-screen_e806/006-flag-82-clear.lua) clears the flags and key items and puts back those that are kept for the difficulty chosen: each has copies elsewhere among the 1,024 flags, one set for each difficulty ([the list](flags/flag-map.md#what-a-load-does)). So the difficulties have their own progress.

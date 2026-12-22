@@ -1,4 +1,13 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beLua.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/bePadManager.h"
+#include "dw4/game/ndmw/beNDMWLogo.h"
+#include "dw4/game/ndmw/beNDMWLogoCtrlData.h"
+#include "dw4/game/ndmw/beNDMWLogoInfo.h"
+#include "dw4/insight/igInsightCore.h"
+#include "dw4/game/ndmw/beNDMWLoadCtrl2.h"
+#include "dw4/game/saveResult.h"
+#include "dw4/game/ndmw/windowMessages.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/game/be.h"
 #include "dw4/game/beBaseInfoDataList.h"
@@ -30,9 +39,24 @@ enum CardErrorStep {
     CardErrorRetryClose = 9,
     CardErrorSkip = 10
 };
-/* beNDMWMcUtilCtrl request kinds, and the result of a request that succeeded. */
-enum McRequest { McRequestFileFind = 1, McRequestUseCheck = 3, McRequestGetFreeSize = 6 };
-enum { McResultOk = 2 };
+/* The numbers of txt_Tar.lua this screen uses, with their American texts. */
+enum LogoMessage {
+    LOGO_MSG_NO_CARD = 91000,       /* There are no memory cards (PS2) inserted. ... Do you wish to continue without saving? */
+    LOGO_MSG_NO_CARD_CHOICE = 91001, /* Yes, continue. / No. Insert a another memory card (PS2). */
+    LOGO_MSG_CARD_FULL = 91010,     /* Insufficient free space on memory card (PS2). ... Do you wish to continue? */
+    LOGO_MSG_CARD_FULL_CHOICE = 91011,
+    LOGO_MSG_CARD_UNUSABLE = 91020, /* This memory card (PS2) is corrupted. ... Do you wish to continue? */
+    LOGO_MSG_CARD_UNUSABLE_CHOICE = 91021,
+    LOGO_MSG_INSERT_CARD = 91100,   /* Insert a memory card (PS2) and press the button. */
+    LOGO_MSG_CHECKING = 91200,      /* Checking memory card (PS2). Do not remove the memory card (PS2) ... */
+    LOGO_MSG_SLOT_1 = 91300,        /* MEMORY CARD slot 1, and so on */
+    LOGO_MSG_SLOT_2,
+    LOGO_MSG_SLOT_1A,
+    LOGO_MSG_SLOT_1B,
+    LOGO_MSG_SLOT_1C,
+    LOGO_MSG_SLOT_1D,
+    LOGO_MSG_MULTITAP_SLOT_2
+};
 /* Bits of a slot's card result. */
 enum CardFlag { CardUnusable = 0x04, CardFull = 0x08, CardPresent = 0x80 };
 
@@ -87,19 +111,19 @@ static inline void findCardError(beNDMWLogo *self) {
 /* Names slot `slot` of a multitap (five slots). */
 static inline void showMultitapSlot(beNDMWLogo *self, int slot) {
     switch (slot) {
-    case 0: self->runMessageScript(91302); break;
-    case 1: self->runMessageScript(91306); break;
-    case 2: self->runMessageScript(91303); break;
-    case 3: self->runMessageScript(91304); break;
-    case 4: self->runMessageScript(91305); break;
+    case 0: self->runMessageScript(LOGO_MSG_SLOT_1A); break;
+    case 1: self->runMessageScript(LOGO_MSG_MULTITAP_SLOT_2); break;
+    case 2: self->runMessageScript(LOGO_MSG_SLOT_1B); break;
+    case 3: self->runMessageScript(LOGO_MSG_SLOT_1C); break;
+    case 4: self->runMessageScript(LOGO_MSG_SLOT_1D); break;
     }
 }
 
 /* Names slot `slot` without a multitap (two slots). */
 static inline void showSlot(beNDMWLogo *self, int slot) {
     switch (slot) {
-    case 0: self->runMessageScript(91300); break;
-    case 1: self->runMessageScript(91301); break;
+    case 0: self->runMessageScript(LOGO_MSG_SLOT_1); break;
+    case 1: self->runMessageScript(LOGO_MSG_SLOT_2); break;
     }
 }
 
@@ -145,8 +169,7 @@ void beNDMWLogo::prepare() {
 /* Per-frame update. Each slot's card is checked for use, then for a save (FILEFIND); a second pass
  * asks the usable cards for room (GETFREESIZE). A save or room for one sets _isUseSave and goes on
  * to logo.lua; otherwise the first full or unusable card is reported and the player chooses to go
- * on without saving or to check again. The numbers given to beNDMWLogo_RunMessageScript are
- * txt_Tar.lua call numbers. */
+ * on without saving or to check again. */
 void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
     beNDMWMcUtilCtrl *util;
 
@@ -171,11 +194,8 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
                     ctrl->_st3++;
                     break;
                 case 1:
-                    _messenger->selectReceivers("MODELCTRL", "i_messwn", 0);
-                    _messenger->appendString("SQ_OPEN");
-                    _messenger->dispatchSelected("ISSEQNAME");
-                    if (_messenger->getBool(0) == false) {
-                        runMessageScript(91200);
+                    if (isPlaying(this, "i_messwn", "SQ_OPEN") == false) {
+                        runMessageScript(LOGO_MSG_CHECKING);
                         nextSubStep(ctrl);
                     }
                     break;
@@ -216,9 +236,9 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
             case 1:
                 switch (ctrl->_st3) {
                 case 0:
-                    _mcUtilCtrl->request(McRequestUseCheck, _connect);
+                    _mcUtilCtrl->request(CARD_REQUEST_CHECK, _connect);
                     _isMtap = _mcUtilCtrl->_isMtap;
-                    if (_isMtap == 0) {
+                    if (!_isMtap) {
                         _cardResult[2] = 0;
                         _cardResult[3] = 0;
                         _cardResult[4] = 0;
@@ -229,7 +249,7 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
                     util = _mcUtilCtrl;
                     if (util->_isResult == 1) {
                         switch (util->_result) {
-                        case McResultOk:
+                        case MC_RESULT_OK:
                             _cardResult[_connect]
  |= CardPresent;
                             nextSubStep(ctrl);
@@ -255,14 +275,14 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
             case 2:
                 switch (ctrl->_st3) {
                 case 0:
-                    _mcUtilCtrl->request(McRequestFileFind, _connect);
+                    _mcUtilCtrl->request(CARD_REQUEST_FIND_FILE, _connect);
                     ctrl->_st3++;
                     break;
                 case 1:
                     util = _mcUtilCtrl;
                     if (util->_isResult == 1) {
                         switch (util->_result) {
-                        case McResultOk:
+                        case MC_RESULT_OK:
                             _isUseSave = 1;
                             setStep(ctrl, CardCheckClose);
                             break;
@@ -287,7 +307,7 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
             case 0:
                 _connect = 0;
                 nextSubStep(ctrl);
-                if (_isMtap == 0) {
+                if (!_isMtap) {
                     _cardResult[2] = 0;
                     _cardResult[3] = 0;
                     _cardResult[4] = 0;
@@ -298,14 +318,14 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
  & CardPresent) {
                     switch (ctrl->_st3) {
                     case 0:
-                        _mcUtilCtrl->request(McRequestGetFreeSize, _connect);
+                        _mcUtilCtrl->request(CARD_REQUEST_FREE_SIZE, _connect);
                         ctrl->_st3++;
                         break;
                     case 1:
                         util = _mcUtilCtrl;
                         if (util->_isResult == 1) {
                             switch (util->_result) {
-                            case McResultOk:
+                            case MC_RESULT_OK:
                                 _isUseSave = 1;
                                 setStep(ctrl, CardCheckClose);
                                 break;
@@ -378,22 +398,19 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
             nextStep(ctrl);
             break;
         case CardErrorExplain:
-            _messenger->selectReceivers("MODELCTRL", "i_messwn", 0);
-            _messenger->appendString("SQ_OPEN");
-            _messenger->dispatchSelected("ISSEQNAME");
-            if (_messenger->getBool(0) == false) {
+            if (isPlaying(this, "i_messwn", "SQ_OPEN") == false) {
                 switch (_errType) {
                 case CardUnusable:
                     showFlaggedSlots(this, CardUnusable);
-                    runMessageScript(91020);
+                    runMessageScript(LOGO_MSG_CARD_UNUSABLE);
                     break;
                 case CardFull:
                     showFlaggedSlots(this, CardFull);
-                    runMessageScript(91010);
+                    runMessageScript(LOGO_MSG_CARD_FULL);
                     break;
                 default:
                     showAllSlots(this);
-                    runMessageScript(91000);
+                    runMessageScript(LOGO_MSG_NO_CARD);
                     break;
                 }
                 nextStep(ctrl);
@@ -433,11 +450,11 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
                 _messenger->appendString("NOCANCEL");
                 _messenger->dispatchSelected("GENERATE");
                 if (_errType == CardUnusable) {
-                    runMessageScript(91021);
+                    runMessageScript(LOGO_MSG_CARD_UNUSABLE_CHOICE);
                 } else if (_errType == CardFull) {
-                    runMessageScript(91011);
+                    runMessageScript(LOGO_MSG_CARD_FULL_CHOICE);
                 } else {
-                    runMessageScript(91001);
+                    runMessageScript(LOGO_MSG_NO_CARD_CHOICE);
                 }
                 nextSubStep(ctrl);
                 break;
@@ -482,11 +499,8 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
             nextStep(ctrl);
             break;
         case CardErrorRetryExplain:
-            _messenger->selectReceivers("MODELCTRL", "i_messwn", 0);
-            _messenger->appendString("SQ_OPEN");
-            _messenger->dispatchSelected("ISSEQNAME");
-            if (_messenger->getBool(0) == false) {
-                runMessageScript(91100);
+            if (isPlaying(this, "i_messwn", "SQ_OPEN") == false) {
+                runMessageScript(LOGO_MSG_INSERT_CARD);
                 nextStep(ctrl);
             }
             break;

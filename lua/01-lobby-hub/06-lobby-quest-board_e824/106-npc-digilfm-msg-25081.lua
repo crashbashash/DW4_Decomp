@@ -21,8 +21,8 @@ be:FLGset(386, 0)
 be:FLGset(387, 0)
 be:FLGset(388, 0)
 be:SYSctlFlagFolder("CLR", 11)
-funcCloseMessage("talk", "n_digilfm", "fWt", 8, "noturn")
-funcOpenMessage("talk", "n_digilfm", "fWt", 8)
+funcCloseMessage("talk", "n_digilfm", "デジルフ", 8, "noturn")
+funcOpenMessage("talk", "n_digilfm", "デジルフ", 8)
 mswk25081 = "TALKFONT02/font00/I<569>"
 funcOneMessage(mswk25081)
 mswk25082 = "TALKFONT02/font00/I<570>"
@@ -33,7 +33,7 @@ mswk25084 = "TALKFONT02/font00/I<572>"
 funcOneMessage(mswk25084)
 mswk25085 = "TALKFONT02/font00/I<573>"
 funcOneMessage(mswk25085)
-funcCloseMessage("talk", "n_digilfm", "fWt", 8)
+funcCloseMessage("talk", "n_digilfm", "デジルフ", 8)
 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
 be:DMrun()

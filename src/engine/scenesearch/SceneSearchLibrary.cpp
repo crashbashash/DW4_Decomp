@@ -11,7 +11,7 @@ void Gap::libIGSceneSearch_arkRegister()
 
 void Gap::_libIGSceneSearch_Init()
 {
-    if (g_SceneSearchLibrary_registered == 0) {
+    if (!g_SceneSearchLibrary_registered) {
         g_SceneSearchLibrary_registered = 1;
     }
 }
@@ -40,7 +40,7 @@ igMetaField *igSearchSceneGraph::k_nextOfTypeCode;
 
 igMetaObject *igSearchSceneGraph::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -48,7 +48,7 @@ igMetaObject *igSearchSceneGraph::getClassTypeSafe()
 void *igSearchSceneGraph::retrieveVTablePointer()
 {
     igSearchSceneGraph temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igSearchSceneGraph::arkRegister()

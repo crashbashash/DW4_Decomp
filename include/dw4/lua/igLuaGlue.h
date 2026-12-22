@@ -1,9 +1,10 @@
-#ifndef DW4_IGLUAGLUE_H
-#define DW4_IGLUAGLUE_H
+#ifndef DW4_LUA_IGLUAGLUE_H
+#define DW4_LUA_IGLUAGLUE_H
 
 #include "dw4/lua/lua.h"
 #include "dw4/lua/Hashed.h"
-#include "dw4/support/reflected.h"
+#include "dw4/core/igObject.h"
+#include "dw4/core/igObjectMacros.h"
 #include "dw4/core/igMemory.h"
 
 /* The binding between C++ and Lua: the classes, methods, fields and enums a

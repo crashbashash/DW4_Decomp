@@ -1,8 +1,8 @@
 /* png.h - the stock libpng 1.0.8 entry points the Gfx library's PNG image loader calls (the library
  * itself is src/third_party/libpng, compiled as C). Opaque structs: the loader only passes the
  * pointers on. Names, argument lists and the 32-bit `long` of the game's build follow upstream's png.h. */
-#ifndef DW4_PNG_H
-#define DW4_PNG_H
+#ifndef DW4_GFX_PNG_H
+#define DW4_GFX_PNG_H
 
 struct png_struct_def;
 struct png_info_struct;

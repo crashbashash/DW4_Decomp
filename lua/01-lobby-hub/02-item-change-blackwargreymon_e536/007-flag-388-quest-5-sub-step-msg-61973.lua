@@ -28,5 +28,5 @@ if skip ~= 1 then
     end
     be:FLGset(388, 1)
 end
-funcCloseMessage("talk", "n_agumon", "AO")
+funcCloseMessage("talk", "n_agumon", "アグモン")
 be:DMrun()

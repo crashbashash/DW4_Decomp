@@ -1,5 +1,5 @@
-#ifndef DW4_IGSYSTEMMEMORY_H
-#define DW4_IGSYSTEMMEMORY_H
+#ifndef DW4_CORE_IGSYSTEMMEMORY_H
+#define DW4_CORE_IGSYSTEMMEMORY_H
 
 #include "dw4/core/igResult.h"
 

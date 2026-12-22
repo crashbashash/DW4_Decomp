@@ -39,7 +39,7 @@ igMetaObject *beAction2InfoWork::getClassTypeLazy()
 
 igMetaObject *beAction2InfoWork::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -47,7 +47,7 @@ igMetaObject *beAction2InfoWork::getClassTypeSafe()
 void *beAction2InfoWork::retrieveVTablePointer()
 {
     beAction2InfoWork temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 }

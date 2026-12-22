@@ -1,6 +1,6 @@
 /* newlib's malloc statistics, as its malloc.h declares them. */
-#ifndef NEWLIB_MALLINFO_H
-#define NEWLIB_MALLINFO_H
+#ifndef DW4_NEWLIB_NEWLIB_MALLINFO_H
+#define DW4_NEWLIB_NEWLIB_MALLINFO_H
 
 #ifdef __cplusplus
 extern "C" {

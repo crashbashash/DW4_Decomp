@@ -6,16 +6,46 @@
 #include "dw4/sony/libcdvd.h"
 #include <string.h>
 
+#define CD_NAME_MAX 256
+
+/* the init server's status word: the two module versions beside it do not count, or they do not and debug output is
+ * wanted; the major version sceCdInit wants, or it returns 2 */
+#define CD_INIT_NO_VERSIONS 255
+#define CD_INIT_DEBUG 254
+#define CD_MODULE_MAJOR 2
+
 /* The search request the N-command server takes and the record it answers with. */
 typedef struct _CdSearchBuffer {
     sceCdlFILE file;
-    char name[256];
+    char name[CD_NAME_MAX];
     struct _CdSearchBuffer *self;
     int layer;
 } CdSearchBuffer;
 
 /* the SIF command cdvdman sends when the console is powered off */
 #define CD_CMD_POWER_OFF 0x80000012
+
+/* sceCdSync's and sceCdSyncS's pause between polls */
+#define CD_POLL_USEC 4000
+/* in sceCdCbfunc_num: the callback thread is to end */
+#define CD_FUNC_END_THREAD (-1)
+/* A mode of sceCdDiskReady: it answers -1, not SCECdNotReady, when the drive could not be asked. */
+#define CD_READY_REPORT_BUSY 8
+#define CD_BUSY_ANSWER(mode) ((mode) != CD_READY_REPORT_BUSY ? SCECdNotReady : -1)
+/* the number of binds sceCdDiskReady gives the newer server */
+#define CD_READY_BINDS 17
+
+/* what _sceCdSC hands out of the N-command and the S-command channel */
+enum {
+    CD_SC_NCMD_SEMA = 0x8001,
+    CD_SC_NCMD_SEND,
+    CD_SC_NCMD_RECEIVE,
+    CD_SC_NCMD_CLIENT,
+    CD_SC_SCMD_SEMA = 0x8011,
+    CD_SC_SCMD_SEND,
+    CD_SC_SCMD_RECEIVE,
+    CD_SC_SCMD_CLIENT
+};
 
 static void _sceCd_cbLoop(void *arg);
 static int PowerOffCB(void);
@@ -98,7 +128,7 @@ static void _sceCd_cbLoop(void *arg)
 
     while (1) {
         WaitSema(cb_semid);
-        if (sceCdCbfunc_num == -1) {
+        if (sceCdCbfunc_num == CD_FUNC_END_THREAD) {
             _sceCd_c_cb_sem = 0;
             sceCdCbfunc_num = 0;
             cb_thid = 0;
@@ -185,7 +215,7 @@ static void cdvd_exit(void)
     int enabled;
 
     if (cb_thid != 0) {
-        sceCdCbfunc_num = -1;
+        sceCdCbfunc_num = CD_FUNC_END_THREAD;
         SignalSema(cb_semid);
     }
     DeleteSema(_sceCd_ncmd_semid);
@@ -245,10 +275,26 @@ static int PowerOffCB(void)
     return 1;
 }
 
+/* Binds one of cdvdman's servers, trying until it is there, and notes it in `bound`. */
+#define BIND_SERVER(client, server, bound, error) \
+    while (1) { \
+        if (sceSifBindRpc(&(client), server, 0) < 0) { \
+            if (SCE_CD_debug > 0) { \
+                scePrintf(error); \
+            } \
+            waitBeforeRetry(); \
+            continue; \
+        } \
+        if ((client).serve != 0) { \
+            (bound) = 0; \
+            break; \
+        } \
+        waitBeforeRetry(); \
+    }
+
 int sceCdLayerSearchFile(sceCdlFILE *fp, const char *name, int layer)
 {
     int i;
-    int spin;
     int ret;
 
     cmd_sem_init();
@@ -263,26 +309,11 @@ int sceCdLayerSearchFile(sceCdlFILE *fp, const char *name, int layer)
     }
     sceSifInitRpc(0);
     if (_sf_bind < 0) {
-        while (1) {
-            if (sceSifBindRpc(&cdrdsf, CD_SEARCH_SERVER, 0) < 0) {
-                if (SCE_CD_debug > 0) {
-                    scePrintf("Libcdvd bind err CdSearchFile\n");
-                }
-                spin = 0x100000;
-                while (spin--);
-                continue;
-            }
-            if (cdrdsf.serve != 0) {
-                _sf_bind = 0;
-                break;
-            }
-            spin = 0x100000;
-            while (spin--);
-        }
+        BIND_SERVER(cdrdsf, CD_SEARCH_SERVER, _sf_bind, "Libcdvd bind err CdSearchFile\n")
     }
-    for (i = 0; i < 256 && (_sf_data.name[i] = name[i]) != 0; i++);
-    if (i == 256) {
-        _sf_data.name[255] = 0;
+    for (i = 0; i < CD_NAME_MAX && (_sf_data.name[i] = name[i]) != 0; i++);
+    if (i == CD_NAME_MAX) {
+        _sf_data.name[CD_NAME_MAX - 1] = 0;
     }
     if (SCE_CD_debug > 0) {
         scePrintf("ee call cmd search %s\n", _sf_data.name);
@@ -316,7 +347,6 @@ int sceCdSearchFile(sceCdlFILE *fp, const char *name)
 
 int _sceCd_ncmd_prechk(int cmd)
 {
-    int spin;
 
     cmd_sem_init();
     if (_sceCd_ncmd_semid != PollSema(_sceCd_ncmd_semid)) {
@@ -333,22 +363,7 @@ int _sceCd_ncmd_prechk(int cmd)
     }
     sceSifInitRpc(0);
     if (_ncmd_bind < 0) {
-        while (1) {
-            if (sceSifBindRpc(&_sceCd_cd_ncmd, CD_NCMD_SERVER, 0) < 0) {
-                if (SCE_CD_debug > 0) {
-                    scePrintf("Libcdvd bind err N CMD\n");
-                }
-                spin = 0x100000;
-                while (spin--);
-                continue;
-            }
-            if (_sceCd_cd_ncmd.serve != 0) {
-                break;
-            }
-            spin = 0x100000;
-            while (spin--);
-        }
-        _ncmd_bind = 0;
+        BIND_SERVER(_sceCd_cd_ncmd, CD_NCMD_SERVER, _ncmd_bind, "Libcdvd bind err N CMD\n")
     }
     return 1;
 }
@@ -376,7 +391,7 @@ int sceCdSync(int mode)
             scePrintf("N cmd wait\n");
         }
         while (_sceCd_c_cb_sem || sceSifCheckStatRpc(&_sceCd_cd_ncmd.rpcd)) {
-            DelayThread(4000);
+            DelayThread(CD_POLL_USEC);
         }
         return 0;
     }
@@ -393,7 +408,7 @@ int sceCdSyncS(int mode)
             scePrintf("S cmd wait\n");
         }
         while (sceSifCheckStatRpc(&_sceCd_cd_scmd.rpcd)) {
-            DelayThread(4000);
+            DelayThread(CD_POLL_USEC);
         }
         return 0;
     }
@@ -402,7 +417,6 @@ int sceCdSyncS(int mode)
 
 int _sceCd_scmd_prechk(int cmd)
 {
-    int spin;
 
     cmd_sem_init();
     if (_sceCd_scmd_semid != PollSema(_sceCd_scmd_semid)) {
@@ -419,38 +433,22 @@ int _sceCd_scmd_prechk(int cmd)
     }
     sceSifInitRpc(0);
     if (_scmd_bind < 0) {
-        while (1) {
-            if (sceSifBindRpc(&_sceCd_cd_scmd, CD_SCMD_SERVER, 0) < 0) {
-                if (SCE_CD_debug > 0) {
-                    scePrintf("Libcdvd bind err S cmd\n");
-                }
-                spin = 0x100000;
-                while (spin--);
-                continue;
-            }
-            if (_sceCd_cd_scmd.serve != 0) {
-                break;
-            }
-            spin = 0x100000;
-            while (spin--);
-        }
-        _scmd_bind = 0;
+        BIND_SERVER(_sceCd_cd_scmd, CD_SCMD_SERVER, _scmd_bind, "Libcdvd bind err S cmd\n")
     }
     return 1;
 }
 
-/* Hands out a channel's internals: 0x800N the N-command channel's, 0x801N the S-command channel's
- * semaphore (1), send buffer (2), receive buffer (3) and client (4). */
+/* Hands out one of a channel's internals (CD_SC_*) to the library's other files. */
 int _sceCdSC(int cmd, int *result)
 {
-    *result = cmd == 0x8001 ? _sceCd_ncmd_semid
-            : cmd == 0x8003 ? (int)_sceCd_ncmdrdata
-            : cmd == 0x8002 ? (int)_sceCd_ncmdsdata
-            : cmd == 0x8004 ? (int)&_sceCd_cd_ncmd
-            : cmd == 0x8011 ? _sceCd_scmd_semid
-            : cmd == 0x8013 ? (int)_sceCd_scmdrdata
-            : cmd == 0x8012 ? (int)_sceCd_scmdsdata
-            : cmd == 0x8014 ? (int)&_sceCd_cd_scmd
+    *result = cmd == CD_SC_NCMD_SEMA ? _sceCd_ncmd_semid
+            : cmd == CD_SC_NCMD_RECEIVE ? (int)_sceCd_ncmdrdata
+            : cmd == CD_SC_NCMD_SEND ? (int)_sceCd_ncmdsdata
+            : cmd == CD_SC_NCMD_CLIENT ? (int)&_sceCd_cd_ncmd
+            : cmd == CD_SC_SCMD_SEMA ? _sceCd_scmd_semid
+            : cmd == CD_SC_SCMD_RECEIVE ? (int)_sceCd_scmdrdata
+            : cmd == CD_SC_SCMD_SEND ? (int)_sceCd_scmdsdata
+            : cmd == CD_SC_SCMD_CLIENT ? (int)&_sceCd_cd_scmd
             : 0;
     return 1;
 }
@@ -458,7 +456,6 @@ int _sceCdSC(int cmd, int *result)
 int sceCdInit(int init_mode)
 {
     static int c_cnt = 0;
-    int spin;
     int ret;
     int bind;
     int version1;
@@ -485,8 +482,7 @@ int sceCdInit(int init_mode)
             if (SCE_CD_debug > 0) {
                 scePrintf("Libcdvd bind err %d CD_Init %d\n", bind, c_cnt);
             }
-            spin = 0x100000;
-            while (spin--);
+            waitBeforeRetry();
             continue;
         }
         if (cdit.serve != 0) {
@@ -494,8 +490,7 @@ int sceCdInit(int init_mode)
             _it_bind = 0;
             break;
         }
-        spin = 0x100000;
-        while (spin--);
+        waitBeforeRetry();
     }
     sceSifWriteBackDCache(_i_mode, 4);
     if (sceSifCallRpc(&cdit, 0, 0, _i_mode, 4, _sceCd_scmdrdata, 16, 0, 0) < 0) {
@@ -506,10 +501,10 @@ int sceCdInit(int init_mode)
     version2 = UNCACHED_WORD(&_sceCd_scmdrdata[2]);
     status = UNCACHED_WORD(&_sceCd_scmdrdata[3]);
     ret = 1;
-    if (status != 255) {
-        if (status == 254) {
+    if (status != CD_INIT_NO_VERSIONS) {
+        if (status == CD_INIT_DEBUG) {
             SCE_CD_debug = 1;
-        } else if (version1 / 256 < 2 || version2 / 256 < 2) {
+        } else if (version1 / 256 < CD_MODULE_MAJOR || version2 / 256 < CD_MODULE_MAJOR) {
             ret = 2;
         }
     }
@@ -536,7 +531,6 @@ int sceCdInit(int init_mode)
 
 int sceCdDiskReady_old(int mode)
 {
-    int spin;
     int ret;
 
     if (SCE_CD_debug > 0) {
@@ -544,36 +538,21 @@ int sceCdDiskReady_old(int mode)
     }
     cmd_sem_init();
     if (_sceCd_scmd_semid != PollSema(_sceCd_scmd_semid)) {
-        return 6;
+        return SCECdNotReady;
     }
     if (sceCdSyncS(1)) {
         SignalSema(_sceCd_scmd_semid);
-        return mode != 8 ? 6 : -1;
+        return CD_BUSY_ANSWER(mode);
     }
     sceSifInitRpc(0);
     if (_scmd_dr_bind < 0) {
-        while (1) {
-            if (sceSifBindRpc(&cddr, CD_DISK_READY_OLD_SERVER, 0) < 0) {
-                if (SCE_CD_debug > 0) {
-                    scePrintf("Libcdvd bind err CdDiskReady\n");
-                }
-                spin = 0x100000;
-                while (spin--);
-                continue;
-            }
-            if (cddr.serve != 0) {
-                _scmd_dr_bind = 0;
-                break;
-            }
-            spin = 0x100000;
-            while (spin--);
-        }
+        BIND_SERVER(cddr, CD_DISK_READY_OLD_SERVER, _scmd_dr_bind, "Libcdvd bind err CdDiskReady\n")
     }
     _dr_mode = mode;
     sceSifWriteBackDCache(&_dr_mode, 4);
     if (sceSifCallRpc(&cddr, 0, 0, &_dr_mode, 4, _sceCd_scmdrdata, 4, 0, 0) < 0) {
         SignalSema(_sceCd_scmd_semid);
-        return mode != 8 ? 6 : -1;
+        return CD_BUSY_ANSWER(mode);
     }
     if (SCE_CD_debug > 0) {
         scePrintf("DiskReady ended\n");
@@ -583,11 +562,11 @@ int sceCdDiskReady_old(int mode)
     return ret;
 }
 
-/* Tries the newer disk-ready server for 17 binds, then falls back to the old one. */
+/* Asks the newer disk-ready server, or the old one when it does not appear. */
 int sceCdDiskReady(int mode)
 {
     int tries;
-    int spin;
+    int spins; /* matching construct: with waitBeforeRetry five words differ */
     int ret;
 
     if (SCE_CD_debug > 0) {
@@ -595,7 +574,7 @@ int sceCdDiskReady(int mode)
     }
     cmd_sem_init();
     if (_sceCd_rcmd_semid != PollSema(_sceCd_rcmd_semid)) {
-        return mode != 8 ? 6 : -1;
+        return CD_BUSY_ANSWER(mode);
     }
     sceSifInitRpc(0);
     tries = 0;
@@ -605,20 +584,20 @@ int sceCdDiskReady(int mode)
                 if (SCE_CD_debug > 0) {
                     scePrintf("Libcdvd bind err CdDiskReady\n");
                 }
-                spin = 0x100000;
-                while (spin--);
+                spins = 0x100000;
+                while (spins--);
                 continue;
             }
             if (cddr.serve != 0) {
                 _scmd_dr_bind = 0;
                 break;
             }
-            if (tries >= 17) {
+            if (tries >= CD_READY_BINDS) {
                 SignalSema(_sceCd_rcmd_semid);
                 return sceCdDiskReady_old(mode);
             }
-            spin = 0x100000;
-            while (spin--);
+            spins = 0x100000;
+            while (spins--);
             tries++;
         }
     }
@@ -626,7 +605,7 @@ int sceCdDiskReady(int mode)
     sceSifWriteBackDCache(&_dr_mode, 4);
     if (sceSifCallRpc(&cddr, 0, 0, &_dr_mode, 4, _sceCd_rcmdrdata, 4, 0, 0) < 0) {
         SignalSema(_sceCd_rcmd_semid);
-        return mode != 8 ? 6 : -1;
+        return CD_BUSY_ANSWER(mode);
     }
     if (SCE_CD_debug > 0) {
         scePrintf("DiskReady ended\n");

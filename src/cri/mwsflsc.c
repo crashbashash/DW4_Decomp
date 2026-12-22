@@ -1,5 +1,5 @@
-/* MWSFD seamless playback over LSC: queues files on the player's link stream controller and starts,
- * loops and releases the queue; the file names, AFS entries and file ranges become LSC entries. */
+/* MWSFLSC: files played one behind the other without a break, or one in a loop. They are queued on the player's LSC, which reads them
+ * into the input ring one after the other; SFD passes over the end codes between them (sfdsync.c). */
 #include "dw4/cri/mwply.h"
 #include "dw4/cri/lsc.h"
 #include <stdio.h>
@@ -8,7 +8,9 @@
 #include "dw4/cri/sfd.h"
 #include "dw4/cri/cri_adxf.h"
 
-
+void mwPlyReleaseSeamless(MwsfdPly *ply);
+int MWSFLSC_GetStmId(MwsfdPly *ply, int no);
+const char *MWSFLSC_GetStmFname(MwsfdPly *ply, int id);
 
 void mwPlyEntryFname(MwsfdPly *ply, const char *fname)
 {
@@ -21,7 +23,7 @@ void mwPlyEntryFname(MwsfdPly *ply, const char *fname)
         return;
     }
     if (LSC_EntryFname(ply->lsc, fname) < 0) {
-        ply->stat = 4;
+        ply->stat = MWSFD_STAT_ERROR;
         MWSFSVM_Error("E204021: mwPlyEntryFname: Can't entry file'%s'", fname);
         return;
     }
@@ -30,7 +32,7 @@ void mwPlyEntryFname(MwsfdPly *ply, const char *fname)
 
 void mwPlyStartSeamless(MwsfdPly *ply)
 {
-    SfdSj *sj;
+    SjObj *sj;
 
     if (MWSFD_IsEnableHndl(ply) == 0) {
         MWSFSVM_Error("E1122634: mwPlyStartSeamless: handle is invalid.");
@@ -42,7 +44,7 @@ void mwPlyStartSeamless(MwsfdPly *ply)
     LSC_Start(ply->lsc);
     sj = ply->sj;
     if (sj != 0) {
-        sj->vtbl->reset(sj);
+        SJ_Reset(sj);
     }
     MWSFCRE_SetSupplySj(ply);
 }
@@ -72,8 +74,6 @@ void mwPlyStartFnameLp(MwsfdPly *ply, const char *fname)
     mwPlySetLpFlg(ply, 1);
     mwPlyStartSeamless(ply);
 }
-
-void mwPlyReleaseSeamless(MwsfdPly *ply);
 
 void mwPlyReleaseLp(MwsfdPly *ply)
 {
@@ -149,9 +149,6 @@ void mwPlyStartFnameRangeLp(MwsfdPly *ply, char *fname, int ofst, int nsct)
     mwPlyStartSeamless(ply);
 }
 
-int MWSFLSC_GetStmId(MwsfdPly *ply, int no);
-const char *MWSFLSC_GetStmFname(MwsfdPly *ply, int id);
-
 const char *mwPlyGetSlFname(MwsfdPly *ply, int no)
 {
     if (MWSFD_IsEnableHndl(ply) == 0) {
@@ -193,10 +190,9 @@ int MWSFLSC_GetStmRdSct(MwsfdPly *ply, int id)
     return LSC_GetStmRdSct(ply->lsc, id);
 }
 
-/* LSC state 3 is its error state */
 int MWSFLSC_IsFsStatErr(LscObj *lsc)
 {
-    return LSC_GetStat(lsc) == 3;
+    return LSC_GetStat(lsc) == LSC_STAT_ERROR;
 }
 
 void MWSFLSC_SetFlowLimit(MwsfdPly *ply, int min)
@@ -213,8 +209,8 @@ void MWSFLSC_GetFlowLimit(MwsfdPly *ply, int *min)
     *min = LSC_GetFlowLimit(ply->lsc);
 }
 
-/* takes the handle untyped and types it after the check: typed from the start, GCC keeps the
- * switch byte in a register across the store of linkPrev */
+/* sw 1: another file follows the one played; 0: the supply ends with the last one queued.
+ * matching construct: a typed parameter keeps linkReq in a register (natural: 25 words differ) */
 void mwPlyLinkStm(void *hn, int sw)
 {
     MwsfdPly *ply;
@@ -233,12 +229,12 @@ void mwPlyLinkStm(void *hn, int sw)
     ply->linkReq = sw;
 }
 
-/* plays a sector range by a name of the form "<first sector>.<sector count>" */
+/* Loops sectors of the disc: their first and their number are the file name. */
 void mwPlyStartSctLp(MwsfdPly *ply, int sct, unsigned int size)
 {
     char fname[20];
 
-    sprintf(fname, "%08x.%08x", sct, (size + 2047) >> 11);
+    sprintf(fname, "%08x.%08x", sct, (size + 2047) / 2048);
     mwPlyStartFnameLp(ply, fname);
     memset(fname, 0, sizeof(fname));
 }

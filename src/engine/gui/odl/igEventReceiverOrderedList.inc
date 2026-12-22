@@ -12,7 +12,7 @@ igMetaObject *igEventReceiverOrderedList::getClassTypeLazy()
 
 igMetaObject *igEventReceiverOrderedList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igEventReceiverOrderedList::getClassTypeSafe()
 void *igEventReceiverOrderedList::retrieveVTablePointer()
 {
     igEventReceiverOrderedList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igEventReceiverOrderedList::arkRegister()

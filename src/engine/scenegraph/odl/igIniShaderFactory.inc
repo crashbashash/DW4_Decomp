@@ -14,7 +14,7 @@ igMetaField *igIniShaderFactory::k_cachedObjects;
 
 igMetaObject *igIniShaderFactory::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -22,7 +22,7 @@ igMetaObject *igIniShaderFactory::getClassTypeSafe()
 void *igIniShaderFactory::retrieveVTablePointer()
 {
     igIniShaderFactory temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igIniShaderFactory::arkRegister()

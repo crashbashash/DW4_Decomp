@@ -14,7 +14,7 @@ igMetaObject *igRenderListAttr::getClassTypeLazy()
 
 igMetaObject *igRenderListAttr::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -22,7 +22,7 @@ igMetaObject *igRenderListAttr::getClassTypeSafe()
 void *igRenderListAttr::retrieveVTablePointer()
 {
     igRenderListAttr temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igRenderListAttr::arkRegister()
@@ -69,8 +69,8 @@ void igRenderListAttr::arkRegisterInitialize()
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->_metaObject = igVisualContext::getClassTypeLazy();
         metaField->_persistent = 0;
-        metaField->_deepCopyMethod = 1;
-        metaField->_shallowCopyMethod = 1;
+        metaField->_deepCopyMethod = igMetaField::kCopyByReference;
+        metaField->_shallowCopyMethod = igMetaField::kCopyByReference;
         metaField->_isAlikeShallowMethod = 3;
     }
     metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);

@@ -6,19 +6,28 @@
 #include "dw4/cri/adxcrs.h"
 #include "dw4/cri/adxerrs.h"
 #include "dw4/cri/adxdcd.h"
+#include "dw4/cri/cri_adxt.h"
+
+/* the mark at the start of a header or a footer */
+#define RD_MARK(p) ((unsigned short)((*(unsigned short *)(p) << 8) | ((unsigned char *)(p))[1]))
 
 #define ADXSJD_MAX_HDR 0xc800
-#define SWAP16(x) ((unsigned short)(((x) << 8) | ((x) >> 8)))
+#define ADXSJD_MAX_WRLEN 0x4000     /* bytes one step may write per channel */
+#define ADXSJD_NO_LIMIT 0x7FFFFFFF
+#define ADXSJD_NO_TRAP 0x1fffffff   /* samples to the next trap when none is set */
+#define ADXSJD_MIN_HDR 16           /* bytes that must be there before a header is tried */
 
 int sfa_init_cnt = 0;
-int adxsjd_use_reserved = 0; /* no function reads it */
-void (*adxsjd_header_hook)(AdxbObj *adxb, int rate) = 0;
-AdxSjdObj adxsjd_objs[ADXSJD_MAX_OBJ] = {0};
+int adxsjd_use_reserved = 0;  /* no function reads it */
+void (*adxsjd_header_hook)(AdxbObj *adxb, int sfreq) = 0;
+AdxSjdObj adxsjd_obj[ADXSJD_MAX_OBJ] = {0};
 
 void adxsjd_decode_prep(AdxSjdObj *sjd);
-short *adxsjd_get_wr(void *obj, int *offset, int *room, int *until_trap);
+short *adxsjd_get_wr(void *obj, int *wpos, int *nroom, int *lp_nsmpl);
 void adxsjd_decexec_start(AdxSjdObj *sjd);
 void adxsjd_decexec_end(AdxSjdObj *sjd);
+void adxsjd_insert_proc(AdxSjdObj *sjd);
+void adxsjd_discard_proc(AdxSjdObj *sjd);
 
 void SFA_Init(void)
 {
@@ -33,18 +42,18 @@ void SFA_Finish(void)
 void ADXSJD_Init(void)
 {
     ADXB_Init();
-    memset(adxsjd_objs, 0, sizeof(adxsjd_objs));
+    memset(adxsjd_obj, 0, sizeof(adxsjd_obj));
 }
 
 void ADXSJD_Finish(void)
 {
-    memset(adxsjd_objs, 0, sizeof(adxsjd_objs));
+    memset(adxsjd_obj, 0, sizeof(adxsjd_obj));
 }
 
 void adxsjd_clear(AdxSjdObj *sjd)
 {
     sjd->dtrpsmpl = -1;
-    sjd->maxdecsmpl = 0x7FFFFFFF;
+    sjd->maxdecsmpl = ADXSJD_NO_LIMIT;
     sjd->skip = 0;
     sjd->hdrlen = 0;
     sjd->total_decsmpl = 0;
@@ -52,33 +61,32 @@ void adxsjd_clear(AdxSjdObj *sjd)
     sjd->decpos = 0;
     sjd->dtrpcnt = 0;
     sjd->dtrpdtlen = 0;
-    /* matching construct: as a plain statement it is scheduled after the fill store */
+    /* matching construct: the block; natural: 9 words differ */
     do {
         sjd->empty_end = 0;
     } while (0);
     sjd->fill = 0;
 }
 
-AdxSjdObj *ADXSJD_Create(SfdSj *sji, int nch, SfdSj **sjo)
+AdxSjdObj *ADXSJD_Create(SjObj *sji, int nch, SjObj **sjo)
 {
     AdxSjdObj *sjd;
-    SfdSj *sj0;
+    SjObj *sj0 = sjo[0];
     void *buf;
     int bsize;
     int xsize;
     int i;
     int ch;
 
-    sj0 = sjo[0];
     for (i = 0; i < ADXSJD_MAX_OBJ; i++) {
-        if (adxsjd_objs[i].used == 0) {
+        if (adxsjd_obj[i].used == 0) {
             break;
         }
     }
     if (i == ADXSJD_MAX_OBJ) {
         return 0;
     }
-    sjd = &adxsjd_objs[i];
+    sjd = &adxsjd_obj[i];
     buf = SJRBF_GetBufPtr(sj0);
     bsize = SJRBF_GetBufSize(sj0) / 2;
     xsize = SJRBF_GetXtrSize(sj0) / 2;
@@ -123,23 +131,23 @@ char ADXSJD_GetStat(AdxSjdObj *sjd)
     return sjd->stat;
 }
 
-void ADXSJD_SetInSj(AdxSjdObj *sjd, SfdSj *sji)
+void ADXSJD_SetInSj(AdxSjdObj *sjd, SjObj *sji)
 {
     sjd->sji = sji;
     ADXB_SetAhxInSj(sjd->adxb, sji);
     ADXB_SetAc3InSj(sjd->adxb, sji);
 }
 
-void ADXSJD_SetOutSj(AdxSjdObj *sjd, int ch, SfdSj *sjo)
+void ADXSJD_SetOutSj(AdxSjdObj *sjd, int ch, SjObj *sjo)
 {
     sjd->sjo[ch] = sjo;
 }
 
-void ADXSJD_SetMaxDecSmpl(AdxSjdObj *sjd, int value)
+void ADXSJD_SetMaxDecSmpl(AdxSjdObj *sjd, int nsmpl)
 {
-    sjd->maxdecsmpl = value;
-    ADXB_SetAhxDecSmpl(sjd->adxb, value);
-    ADXB_SetAc3DecSmpl(sjd->adxb, value);
+    sjd->maxdecsmpl = nsmpl;
+    ADXB_SetAhxDecSmpl(sjd->adxb, nsmpl);
+    ADXB_SetAc3DecSmpl(sjd->adxb, nsmpl);
 }
 
 void ADXSJD_TermSupply(AdxSjdObj *sjd)
@@ -160,60 +168,62 @@ void ADXSJD_Stop(AdxSjdObj *sjd)
     sjd->stat = ADXSJD_STAT_STOP;
 }
 
+/* Skips the zeros before the header, reads it and drops it from the input, unless its decoder wants it. */
 void adxsjd_decode_prep(AdxSjdObj *sjd)
 {
-    SfdSj *sji;
+    SjObj *sji;
     AdxbObj *adxb;
-    SfdSjChunk ck;
-    SfdSjChunk part;
+    SjChunk ck;
+    SjChunk rest;
     int i;
     int hdrlen;
     int type;
 
     sji = sjd->sji;
     adxb = sjd->adxb;
-    sji->vtbl->getChunk(sji, 1, ADXSJD_MAX_HDR, &ck);
+    SJ_GetChunk(sji, SJ_LIN_DATA, ADXSJD_MAX_HDR, &ck);
     for (i = 0; i < ck.len; i++) {
         if (ck.data[i] != 0) {
             break;
         }
     }
-    SJ_SplitChunk(&ck, i, &part, &ck);
-    sji->vtbl->putChunk(sji, 0, &part);
-    if (ck.len < 16) {
-        sji->vtbl->ungetChunk(sji, 1, &ck);
+    SJ_SplitChunk(&ck, i, &rest, &ck);
+    SJ_PutChunk(sji, SJ_LIN_FREE, &rest);
+    if (ck.len < ADXSJD_MIN_HDR) {
+        SJ_UngetChunk(sji, SJ_LIN_DATA, &ck);
         return;
     }
     hdrlen = ADXB_DecodeHeader(adxb, ck.data, ck.len);
     if (hdrlen == 0 || ck.len < hdrlen) {
-        sji->vtbl->ungetChunk(sji, 1, &ck);
+        SJ_UngetChunk(sji, SJ_LIN_DATA, &ck);
         return;
     }
     if (hdrlen < 0) {
-        if ((short)adxb->def_fmttype != 0) {
+        if ((short)adxb->def_fmttype != ADXB_FORMAT_ADX) {
             ADXB_SetDefPrm(adxb);
             hdrlen = 0;
         } else {
-            sji->vtbl->ungetChunk(sji, 1, &ck);
+            SJ_UngetChunk(sji, SJ_LIN_DATA, &ck);
             ADXERR_CallErrFunc2("E03010901 ADXB_DecodeHeader: ", "Can not decode this file format.");
             sjd->stat = ADXSJD_STAT_ERROR;
             return;
         }
     }
     sjd->hdrlen = hdrlen;
-    if (ADXB_GetFormat(adxb) == 4) {
+    if (ADXB_GetFormat(adxb) == ADXB_FORMAT_AU) {
         sjd->empty_end = 1;
     }
-    if (ADXB_GetFormat(adxb) == 2) {
-        memcpy(sjd->hdr, ck.data, ck.len > 64 ? 64 : ck.len);
+    if (ADXB_GetFormat(adxb) == ADXB_FORMAT_SPSD) {
+        memcpy(sjd->hdr, ck.data, ck.len > (int)sizeof(sjd->hdr) ? (int)sizeof(sjd->hdr) : ck.len);
     }
     type = ADXB_GetFormat(adxb);
-    if (type == 10 || type == 11 || type == 12 || type == 20 || type == 15) {
-        sji->vtbl->ungetChunk(sji, 1, &ck);
+    if (type == ADXB_FORMAT_AHX || type == ADXB_FORMAT_EXT11 || type == ADXB_FORMAT_EXT12 || type == ADXB_FORMAT_EXT20
+        || type == ADXB_FORMAT_AC3) {  /* the decoder reads the header itself */
+        SJ_UngetChunk(sji, SJ_LIN_DATA, &ck);
     } else {
-        SJ_SplitChunk(&ck, hdrlen, &ck, &part);
-        sji->vtbl->putChunk(sji, 0, &ck);
-        sji->vtbl->ungetChunk(sji, 1, &part);
+        SJ_SplitChunk(&ck, hdrlen, &ck, &rest);
+        SJ_PutChunk(sji, SJ_LIN_FREE, &ck);
+        SJ_UngetChunk(sji, SJ_LIN_DATA, &rest);
     }
     if (adxb->pl2 != 0 && adxsjd_header_hook != 0) {
         adxsjd_header_hook(adxb, adxb->sfreq);
@@ -221,33 +231,38 @@ void adxsjd_decode_prep(AdxSjdObj *sjd)
     sjd->stat = ADXSJD_STAT_DECODE;
 }
 
-short *adxsjd_get_wr(void *obj, int *offset, int *room, int *until_trap)
+/* ADXB asks where to decode to. Takes the free part of each channel's output joint and answers for the first, the others being
+ * filled in step: *wpos the position in its ring, *nroom the samples it takes, at most one step's, *lp_nsmpl the samples up to
+ * the trap (a loop's end). Returns the start of the ring. Positions are in samples of 2 bytes. */
+short *adxsjd_get_wr(void *obj, int *wpos, int *nroom, int *lp_nsmpl)
 {
     AdxSjdObj *sjd = obj;
-    SfdSj *sjo = sjd->sjo[0];
+    SjObj *sjo = sjd->sjo[0];
     int ch;
-    int n;
+    int nsmpl;
 
     for (ch = 0; ch < ADXB_GetNumChan(sjd->adxb); ch++) {
-        sjd->sjo[ch]->vtbl->getChunk(sjd->sjo[ch], 0, 0x4000, &sjd->cko[ch]);
+        SJ_GetChunk(sjd->sjo[ch], SJ_LIN_FREE, ADXSJD_MAX_WRLEN, &sjd->cko[ch]);
     }
-    *offset = (sjd->cko[0].data - (char *)SJRBF_GetBufPtr(sjo)) / 2;
-    n = sjd->cko[0].len / 2;
-    *room = n < sjd->maxdecsmpl ? n : sjd->maxdecsmpl;
+    *wpos = (sjd->cko[0].data - (char *)SJRBF_GetBufPtr(sjo)) / 2;
+    nsmpl = sjd->cko[0].len / 2;
+    *nroom = nsmpl < sjd->maxdecsmpl ? nsmpl : sjd->maxdecsmpl;
     if (sjd->dtrpsmpl >= 0) {
-        *until_trap = sjd->dtrpsmpl - sjd->dtrpcnt;
+        *lp_nsmpl = sjd->dtrpsmpl - sjd->dtrpcnt;
     } else {
-        *until_trap = 0x1fffffff;
+        *lp_nsmpl = ADXSJD_NO_TRAP;
     }
     return ADXB_GetPcmBuf(sjd->adxb);
 }
 
+/* Hands the next piece of input to the decoder, or ends: at the footer, after the last sample, or, for a format without
+ * an end, once the input is empty. */
 void adxsjd_decexec_start(AdxSjdObj *sjd)
 {
     AdxbObj *adxb;
-    SfdSj *sji;
-    SfdSjChunk rest;
-    short ofst;
+    SjObj *sji;
+    SjChunk rest;
+    short ftrlen;
     int i;
     int len;
     int found;
@@ -257,26 +272,25 @@ void adxsjd_decexec_start(AdxSjdObj *sjd)
     if (sjd->dtrpsmpl >= 0 && sjd->dtrpcnt >= sjd->dtrpsmpl && sjd->dtrpfunc != 0) {
         sjd->dtrpfunc(sjd->dtrpobj);
     }
-    if (sjd->empty_end == 1 && sji->vtbl->getNumData(sji, 1) == 0) {
+    if (sjd->empty_end == 1 && SJ_GetNumData(sji, SJ_LIN_DATA) == 0) {
         sjd->stat = ADXSJD_STAT_DECEND;
         return;
     }
-    sji->vtbl->getChunk(sji, 1, 0x7fffffff, &sjd->cki);
-    if (ADXB_GetFormat(adxb) == 0 && sjd->cki.len >= 4
-        && (unsigned short)((*(unsigned short *)sjd->cki.data << 8) | ((unsigned char *)sjd->cki.data)[1]) == 0x8001) {
+    SJ_GetChunk(sji, SJ_LIN_DATA, SJCK_LEN_MAX, &sjd->cki);
+    if (ADXB_GetFormat(adxb) == ADXB_FORMAT_ADX && sjd->cki.len >= 4 && RD_MARK(sjd->cki.data) == ADX_MARK_FOOTER) {
         sjd->stat = ADXSJD_STAT_DECEND;
-        if (ADX_DecodeFooter(sjd->cki.data, sjd->cki.len, &ofst) == 0) {
-            if (sjd->cki.len < ofst) {
-                sji->vtbl->ungetChunk(sji, 1, &sjd->cki);
+        if (ADX_DecodeFooter(sjd->cki.data, sjd->cki.len, &ftrlen) == 0) {
+            if (sjd->cki.len < ftrlen) {
+                SJ_UngetChunk(sji, SJ_LIN_DATA, &sjd->cki);
                 return;
             }
-            SJ_SplitChunk(&sjd->cki, ofst, &sjd->cki, &rest);
-            sji->vtbl->putChunk(sji, 0, &sjd->cki);
-            sji->vtbl->ungetChunk(sji, 1, &rest);
+            SJ_SplitChunk(&sjd->cki, ftrlen, &sjd->cki, &rest);
+            SJ_PutChunk(sji, SJ_LIN_FREE, &sjd->cki);
+            SJ_UngetChunk(sji, SJ_LIN_DATA, &rest);
         }
-        if (sjd->lnksw != 0) {
+        if (sjd->lnksw != 0) {  /* skip the padding up to the linked stream */
             for (;;) {
-                sji->vtbl->getChunk(sji, 1, 0x7fffffff, &sjd->cki);
+                SJ_GetChunk(sji, SJ_LIN_DATA, SJCK_LEN_MAX, &sjd->cki);
                 len = sjd->cki.len;
                 if (len == 0) {
                     break;
@@ -288,8 +302,8 @@ void adxsjd_decexec_start(AdxSjdObj *sjd)
                 }
                 found = i < len;
                 SJ_SplitChunk(&sjd->cki, i, &sjd->cki, &rest);
-                sji->vtbl->putChunk(sji, 0, &sjd->cki);
-                sji->vtbl->ungetChunk(sji, 1, &rest);
+                SJ_PutChunk(sji, SJ_LIN_FREE, &sjd->cki);
+                SJ_UngetChunk(sji, SJ_LIN_DATA, &rest);
                 if (found) {
                     break;
                 }
@@ -299,76 +313,78 @@ void adxsjd_decexec_start(AdxSjdObj *sjd)
     }
     if (sjd->decpos >= ADXSJD_GetTotalNumSmpl(sjd)) {
         sjd->stat = ADXSJD_STAT_DECEND;
-        sji->vtbl->ungetChunk(sji, 1, &sjd->cki);
+        SJ_UngetChunk(sji, SJ_LIN_DATA, &sjd->cki);
         return;
     }
-    if (ADXSJD_GetBlkSmpl(sjd) > sjd->sjo[0]->vtbl->getNumData(sjd->sjo[0], 0) / 2) {
-        sji->vtbl->ungetChunk(sji, 1, &sjd->cki);
+    if (ADXSJD_GetBlkSmpl(sjd) > SJ_GetNumData(sjd->sjo[0], SJ_LIN_FREE) / 2) {
+        SJ_UngetChunk(sji, SJ_LIN_DATA, &sjd->cki);
         return;
     }
-    if (ADXB_GetFormat(adxb) == 10) {
-        sji->vtbl->ungetChunk(sji, 1, &sjd->cki);
+    if (ADXB_GetFormat(adxb) == ADXB_FORMAT_AHX) {
+        SJ_UngetChunk(sji, SJ_LIN_DATA, &sjd->cki);
     }
-    if (ADXB_GetFormat(adxb) == 15) {
-        sji->vtbl->ungetChunk(sji, 1, &sjd->cki);
+    if (ADXB_GetFormat(adxb) == ADXB_FORMAT_AC3) {
+        SJ_UngetChunk(sji, SJ_LIN_DATA, &sjd->cki);
     }
     ADXB_EntryData(adxb, sjd->cki.data, sjd->cki.len);
     ADXB_Start(adxb);
 }
 
+/* Passes on the samples of a finished step and gives the input it used back. */
 void adxsjd_decexec_end(AdxSjdObj *sjd)
 {
     AdxbObj *adxb;
-    SfdSj *sji;
-    SfdSjChunk ck;
-    SfdSjChunk rest;
-    int total;
-    int bytes;
-    int n;
+    SjObj *sji;
+    SjChunk ck;
+    SjChunk rest;
+    int nleft;
+    int nbyte;
+    int nsmpl;
     int ch;
 
     adxb = sjd->adxb;
     sji = sjd->sji;
-    total = ADXB_GetTotalNumSmpl(adxb);
-    bytes = ADXB_GetDecDtLen(adxb);
-    n = ADXB_GetDecNumSmpl(adxb);
-    total -= sjd->decpos;
-    if (n >= total) {
-        n = total;
+    nleft = ADXB_GetTotalNumSmpl(adxb);
+    nbyte = ADXB_GetDecDtLen(adxb);
+    nsmpl = ADXB_GetDecNumSmpl(adxb);
+    nleft -= sjd->decpos;
+    if (nsmpl >= nleft) {
+        nsmpl = nleft;
     }
-    SJ_SplitChunk(&sjd->cki, bytes, &ck, &rest);
-    sji->vtbl->putChunk(sji, 0, &ck);
-    sji->vtbl->ungetChunk(sji, 1, &rest);
+    SJ_SplitChunk(&sjd->cki, nbyte, &ck, &rest);
+    SJ_PutChunk(sji, SJ_LIN_FREE, &ck);
+    SJ_UngetChunk(sji, SJ_LIN_DATA, &rest);
     for (ch = 0; ch < ADXB_GetNumChan(sjd->adxb); ch++) {
-        SJ_SplitChunk(&sjd->cko[ch], n * 2, &ck, &rest);
+        SJ_SplitChunk(&sjd->cko[ch], nsmpl * 2, &ck, &rest);
         if (sjd->dfltfunc != 0) {
             sjd->dfltfunc(sjd->dfltobj, ch, ck.data, ck.len);
         }
-        sjd->sjo[ch]->vtbl->putChunk(sjd->sjo[ch], 1, &ck);
-        sjd->sjo[ch]->vtbl->ungetChunk(sjd->sjo[ch], 0, &rest);
+        SJ_PutChunk(sjd->sjo[ch], SJ_LIN_DATA, &ck);
+        SJ_UngetChunk(sjd->sjo[ch], SJ_LIN_FREE, &rest);
     }
-    sjd->total_decsmpl += n;
-    sjd->total_decdtlen += bytes;
-    sjd->decpos += n;
-    sjd->dtrpcnt += n;
-    sjd->dtrpdtlen += bytes;
+    sjd->total_decsmpl += nsmpl;
+    sjd->total_decdtlen += nbyte;
+    sjd->decpos += nsmpl;
+    sjd->dtrpcnt += nsmpl;
+    sjd->dtrpdtlen += nbyte;
     ADXB_Reset(adxb);
 }
 
+/* The counts once more, for the formats that decode on their own. */
 void adxsjd_decexec_extra(AdxSjdObj *sjd)
 {
     AdxbObj *adxb = sjd->adxb;
     int total = ADXB_GetTotalNumSmpl(adxb);
-    int added = ADXB_GetDecDtLen(adxb);
-    int step = ADXB_GetDecNumSmpl(adxb);
-    int remaining = total - sjd->decpos;
+    int nbyte = ADXB_GetDecDtLen(adxb);
+    int nsmpl = ADXB_GetDecNumSmpl(adxb);
+    int nleft = total - sjd->decpos;
 
-    if (step < remaining) {
-        remaining = step;
+    if (nsmpl < nleft) {
+        nleft = nsmpl;
     }
-    sjd->total_decsmpl += remaining;
-    sjd->total_decdtlen += added;
-    sjd->decpos += remaining;
+    sjd->total_decsmpl += nleft;
+    sjd->total_decdtlen += nbyte;
+    sjd->decpos += nleft;
 }
 
 void adxsjd_decode_exec(AdxSjdObj *sjd)
@@ -377,21 +393,19 @@ void adxsjd_decode_exec(AdxSjdObj *sjd)
     short type;
 
     adxb = sjd->adxb;
-    if (ADXB_GetStat(adxb) == 0) {
+    if (ADXB_GetStat(adxb) == ADXB_STAT_STOP) {
         adxsjd_decexec_start(sjd);
     }
     ADXB_ExecHndl(adxb);
-    if (ADXB_GetStat(adxb) == 3) {
+    if (ADXB_GetStat(adxb) == ADXB_STAT_DECEND) {
         adxsjd_decexec_end(sjd);
     }
     type = adxb->fmttype;
-    if (type == 10 || type == 20 || type == 11 || type == 12 || type == 15) {
+    if (type == ADXB_FORMAT_AHX || type == ADXB_FORMAT_EXT20 || type == ADXB_FORMAT_EXT11 || type == ADXB_FORMAT_EXT12
+        || type == ADXB_FORMAT_AC3) {
         adxsjd_decexec_extra(sjd);
     }
 }
-
-void adxsjd_insert_proc(AdxSjdObj *sjd);
-void adxsjd_discard_proc(AdxSjdObj *sjd);
 
 void ADXSJD_ExecHndl(AdxSjdObj *sjd)
 {
@@ -412,64 +426,64 @@ void ADXSJD_ExecHndl(AdxSjdObj *sjd)
     }
 }
 
+/* Puts silence before the next samples, as much of it as every channel has room for. */
 void adxsjd_insert_proc(AdxSjdObj *sjd)
 {
-    SfdSjChunk ck;
+    SjChunk ck;
     int i;
-    int n;
-    int half;
+    int nbyte = sjd->fill * 2;
+    int nsmpl;
 
-    n = sjd->fill * 2;
     for (i = 0; i < sjd->maxnch; i++) {
-        sjd->sjo[i]->vtbl->getChunk(sjd->sjo[i], 0, 0x7fffffff, &ck);
-        if (ck.len <= n) {
-            n = ck.len;
+        SJ_GetChunk(sjd->sjo[i], SJ_LIN_FREE, SJCK_LEN_MAX, &ck);
+        if (ck.len <= nbyte) {
+            nbyte = ck.len;
         }
-        sjd->sjo[i]->vtbl->ungetChunk(sjd->sjo[i], 0, &ck);
+        SJ_UngetChunk(sjd->sjo[i], SJ_LIN_FREE, &ck);
     }
-    half = n / 2;
-    n = half * 2;
-    if (n <= 0) {
+    nsmpl = nbyte / 2;
+    nbyte = nsmpl * 2;
+    if (nbyte <= 0) {
         return;
     }
     for (i = 0; i < sjd->maxnch; i++) {
-        sjd->sjo[i]->vtbl->getChunk(sjd->sjo[i], 0, n, &ck);
-        memset(ck.data, 0, n);
-        sjd->sjo[i]->vtbl->putChunk(sjd->sjo[i], 1, &ck);
+        SJ_GetChunk(sjd->sjo[i], SJ_LIN_FREE, nbyte, &ck);
+        memset(ck.data, 0, nbyte);
+        SJ_PutChunk(sjd->sjo[i], SJ_LIN_DATA, &ck);
     }
-    sjd->fill -= half;
+    sjd->fill -= nsmpl;
 }
 
+/* Drops decoded samples, as many as every channel holds. */
 void adxsjd_discard_proc(AdxSjdObj *sjd)
 {
-    SfdSjChunk ck;
+    SjChunk ck;
     int i;
-    int n;
-    int half;
+    int nbyte = sjd->skip * 2;
+    int nsmpl;
 
-    n = sjd->skip * 2;
     for (i = 0; i < sjd->maxnch; i++) {
-        sjd->sjo[i]->vtbl->getChunk(sjd->sjo[i], 1, 0x7fffffff, &ck);
-        if (ck.len <= n) {
-            n = ck.len;
+        SJ_GetChunk(sjd->sjo[i], SJ_LIN_DATA, SJCK_LEN_MAX, &ck);
+        if (ck.len <= nbyte) {
+            nbyte = ck.len;
         }
-        sjd->sjo[i]->vtbl->ungetChunk(sjd->sjo[i], 1, &ck);
+        SJ_UngetChunk(sjd->sjo[i], SJ_LIN_DATA, &ck);
     }
-    half = n / 2;
-    n = half * 2;
-    if (n <= 0) {
+    nsmpl = nbyte / 2;
+    nbyte = nsmpl * 2;
+    if (nbyte <= 0) {
         return;
     }
     for (i = 0; i < sjd->maxnch; i++) {
-        sjd->sjo[i]->vtbl->getChunk(sjd->sjo[i], 1, n, &ck);
-        sjd->sjo[i]->vtbl->putChunk(sjd->sjo[i], 0, &ck);
+        SJ_GetChunk(sjd->sjo[i], SJ_LIN_DATA, nbyte, &ck);
+        SJ_PutChunk(sjd->sjo[i], SJ_LIN_FREE, &ck);
     }
-    sjd->skip -= half;
+    sjd->skip -= nsmpl;
 }
 
 void ADXSJD_ExecServer(void)
 {
-    AdxSjdObj *sjd = adxsjd_objs;
+    AdxSjdObj *sjd = adxsjd_obj;
     int i;
 
     for (i = ADXSJD_MAX_OBJ - 1; i >= 0; i--, sjd++) {
@@ -489,14 +503,14 @@ int ADXSJD_GetDecNumSmpl(AdxSjdObj *sjd)
     return sjd->total_decsmpl;
 }
 
-void ADXSJD_EntryDecFunc(AdxSjdObj *sjd, void (*func)(void *context, int count, int bytes), void *context)
+void ADXSJD_EntryDecFunc(AdxSjdObj *sjd, AdxbDecFunc func, void *obj)
 {
-    ADXB_EntryDecFunc(sjd->adxb, func, context);
+    ADXB_EntryDecFunc(sjd->adxb, func, obj);
 }
 
-void ADXSJD_SetDecPos(AdxSjdObj *sjd, int value)
+void ADXSJD_SetDecPos(AdxSjdObj *sjd, int pos)
 {
-    sjd->decpos = value;
+    sjd->decpos = pos;
 }
 
 int ADXSJD_GetDecPos(AdxSjdObj *sjd)
@@ -504,9 +518,9 @@ int ADXSJD_GetDecPos(AdxSjdObj *sjd)
     return sjd->decpos;
 }
 
-void ADXSJD_SetLnkSw(AdxSjdObj *sjd, int value)
+void ADXSJD_SetLnkSw(AdxSjdObj *sjd, int sw)
 {
-    sjd->lnksw = value;
+    sjd->lnksw = sw;
 }
 
 int ADXSJD_GetLnkSw(AdxSjdObj *sjd)
@@ -514,14 +528,14 @@ int ADXSJD_GetLnkSw(AdxSjdObj *sjd)
     return sjd->lnksw;
 }
 
-void ADXSJD_SetExtString(AdxSjdObj *sjd, const char *text)
+void ADXSJD_SetExtString(AdxSjdObj *sjd, const char *str)
 {
-    ADXB_SetExtString(sjd->adxb, text);
+    ADXB_SetExtString(sjd->adxb, str);
 }
 
-void ADXSJD_SetDefExtString(const char *text)
+void ADXSJD_SetDefExtString(const char *str)
 {
-    ADXB_SetDefExtString(text);
+    ADXB_SetDefExtString(str);
 }
 
 void ADXSJD_ResetDefFmt(AdxSjdObj *sjd)
@@ -529,33 +543,35 @@ void ADXSJD_ResetDefFmt(AdxSjdObj *sjd)
     ADXB_ResetDefFmt(sjd->adxb);
 }
 
-int ADXSJD_AdjustSmpl(AdxSjdObj *sjd, int amount)
+/* Shifts the sound against its clock: nsmpl samples of silence are inserted, or -nsmpl samples are dropped, before the next ones
+ * go out. */
+int ADXSJD_AdjustSmpl(AdxSjdObj *sjd, int nsmpl)
 {
     ADXCRS_Lock();
-    if (amount > 0) {
-        sjd->fill += amount;
+    if (nsmpl > 0) {
+        sjd->fill += nsmpl;
     } else {
-        sjd->skip -= amount;
+        sjd->skip -= nsmpl;
     }
     ADXCRS_Unlock();
-    return amount;
+    return nsmpl;
 }
 
-void ADXSJD_EntryFltFunc(AdxSjdObj *sjd, void (*func)(void *context, int ch, char *data, int len), void *context)
+void ADXSJD_EntryFltFunc(AdxSjdObj *sjd, void (*func)(void *obj, int ch, char *data, int len), void *obj)
 {
     sjd->dfltfunc = func;
-    sjd->dfltobj = context;
+    sjd->dfltobj = obj;
 }
 
-void ADXSJD_EntryTrapFunc(AdxSjdObj *sjd, void (*func)(void *context), void *context)
+void ADXSJD_EntryTrapFunc(AdxSjdObj *sjd, void (*func)(void *obj), void *obj)
 {
     sjd->dtrpfunc = func;
-    sjd->dtrpobj = context;
+    sjd->dtrpobj = obj;
 }
 
-void ADXSJD_SetTrapNumSmpl(AdxSjdObj *sjd, int value)
+void ADXSJD_SetTrapNumSmpl(AdxSjdObj *sjd, int nsmpl)
 {
-    sjd->dtrpsmpl = value;
+    sjd->dtrpsmpl = nsmpl;
 }
 
 int ADXSJD_GetTrapNumSmpl(AdxSjdObj *sjd)
@@ -563,9 +579,9 @@ int ADXSJD_GetTrapNumSmpl(AdxSjdObj *sjd)
     return sjd->dtrpsmpl;
 }
 
-void ADXSJD_SetTrapCnt(AdxSjdObj *sjd, int value)
+void ADXSJD_SetTrapCnt(AdxSjdObj *sjd, int cnt)
 {
-    sjd->dtrpcnt = value;
+    sjd->dtrpcnt = cnt;
 }
 
 int ADXSJD_GetTrapCnt(AdxSjdObj *sjd)
@@ -573,9 +589,9 @@ int ADXSJD_GetTrapCnt(AdxSjdObj *sjd)
     return sjd->dtrpcnt;
 }
 
-void ADXSJD_SetTrapDtLen(AdxSjdObj *sjd, int value)
+void ADXSJD_SetTrapDtLen(AdxSjdObj *sjd, int len)
 {
-    sjd->dtrpdtlen = value;
+    sjd->dtrpdtlen = len;
 }
 
 int ADXSJD_GetTrapDtLen(AdxSjdObj *sjd)
@@ -669,14 +685,14 @@ short ADXSJD_GetDefOutVol(AdxSjdObj *sjd)
     return 0;
 }
 
-short ADXSJD_GetDefPan(AdxSjdObj *sjd, int arg)
+short ADXSJD_GetDefPan(AdxSjdObj *sjd, int ch)
 {
     if (ADXB_GetAinfLen(sjd->adxb) > 0) {
         if (sjd->stat == ADXSJD_STAT_DECODE || sjd->stat == ADXSJD_STAT_DECEND) {
-            return ADXB_GetDefPan(sjd->adxb, arg);
+            return ADXB_GetDefPan(sjd->adxb, ch);
         }
     }
-    return -128;
+    return ADXT_PAN_AUTO;
 }
 
 char *ADXSJD_GetDataId(AdxSjdObj *sjd)

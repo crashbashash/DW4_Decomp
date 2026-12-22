@@ -108,38 +108,17 @@ int countBits(unsigned int v) {
 /* The vertex format a pre-1.1 vertex array's `_vtype` word describes: two bits each for positions and normals,
  * four for colours, and one bit per texture coordinate set, blend weight and blend index. */
 igVertexFormat getFormatFromType(unsigned int vtype) {
-    unsigned int flags = 0;
-    if (vtype & 3) {
-        flags |= 1;
-    } else {
-        flags &= ~1;
-    }
-    if (vtype & 0xC) {
-        flags |= 2;
-    } else {
-        flags &= ~2;
-    }
-    if (vtype & 0xF0) {
-        flags |= 4;
-    } else {
-        flags &= ~4;
-    }
-    unsigned int count = countBits(vtype & 0xF0000);
-    count &= 0xFF;
-    count <<= 16;
-    flags &= 0xFFF0FFFF;
-    flags |= count;
+    igVertexFormat format;
+    format.setHasPositions(vtype & 3);
+    format.setHasNormals(vtype & 0xC);
+    format.setHasVertexColors(vtype & 0xF0);
+    int count = countBits(vtype & 0xF0000);
+    format.setTextureCoordCount(count);
     count = countBits(vtype & 0xF00);
-    count &= 0xFF;
-    count <<= 4;
-    flags &= ~0xF0;
-    flags |= count;
+    format.setBlendWeightCount(count);
     count = countBits(vtype & 0xF000);
-    count &= 0xFF;
-    count <<= 8;
-    flags &= ~0xF00;
-    flags |= count;
-    return igVertexFormat(flags);
+    format.setBlendIndexCount(count);
+    return format;
 }
 
 unsigned int igVertexArray1_1::configure(unsigned int vertexFormatFlags, unsigned int vertexCount, unsigned int usageFlags, igVisualContext *context)
@@ -152,9 +131,8 @@ unsigned int igVertexArray1_1::configure(unsigned int vertexFormatFlags, unsigne
  * _blendIndices, and its `_vtype` word into _vertexFormat. */
 void igVertexArray1_1::makeConcrete(igMetaObject *meta)
 {
-    /* matching construct: the order of the declarations gives retail's registers, and the loops are written with goto:
-     * retail takes the stream table's address on every pass, which a for loop moves out of it (24 bytes less, or with a
-     * reference to the table 40 more) */
+    /* matching construct: the loops are gotos and the streams reached by byte offset. A for loop takes the table's address
+     * ahead of itself (48 bytes more); with an index 14 words get other registers */
     unsigned int count;
     unsigned int i;
     void *source;
@@ -214,7 +192,6 @@ void igVertexArray1_1::cache()
 
 unsigned int igVertexArray1_1::allocateAbstractVertexArrayMemory()
 {
-    unsigned int size;
 
     unsigned int total = 0;
     const igVertexFormat &vertexFormat = getVertexFormat();
@@ -222,12 +199,12 @@ unsigned int igVertexArray1_1::allocateAbstractVertexArrayMemory()
         _memPool = getMemoryPool();
     }
     if (vertexFormat.hasPositions()) {
-        size = _numVerts * 12;
+        unsigned int size = _numVerts * 12;
         _vdata[VERTEX_STREAM_POSITION] = _memPool.p->malloc(size);
         total += size;
     }
     if (vertexFormat.hasNormals()) {
-        size = _numVerts * 12;
+        unsigned int size = _numVerts * 12;
         if (vertexFormat.hasBinormals() || vertexFormat.hasTangents()) {
             size += _numVerts * 24;
         }
@@ -235,19 +212,19 @@ unsigned int igVertexArray1_1::allocateAbstractVertexArrayMemory()
         total += size;
     }
     if (vertexFormat.hasVertexColors()) {
-        size = _numVerts * 4;
+        unsigned int size = _numVerts * 4;
         _vdata[VERTEX_STREAM_COLOR] = _memPool.p->malloc(size);
         total += size;
     }
     if (vertexFormat.getBlendWeightCount() != 0) {
-        size = _numVerts * vertexFormat.getBlendWeightCount() * 4;
+        unsigned int size = _numVerts * vertexFormat.getBlendWeightCount() * 4;
         total += size;
         if (_blendWeights == 0) {
             _blendWeights = (float *)_memPool.p->mallocAligned(size, 0x10);
         }
     }
     if (vertexFormat.getBlendIndexCount() != 0) {
-        size = _numVerts * vertexFormat.getBlendIndexCount();
+        unsigned int size = _numVerts * vertexFormat.getBlendIndexCount();
         total += size;
         if (_blendIndices == 0) {
             _blendIndices = (unsigned char *)_memPool.p->mallocAligned(size, 0x10);
@@ -255,7 +232,7 @@ unsigned int igVertexArray1_1::allocateAbstractVertexArrayMemory()
     }
     for (unsigned int i = 0; i < vertexFormat.getTextureCoordCount(); i++) {
         unsigned int stream = i + VERTEX_STREAM_TEXTURE_COORD;
-        size = _numVerts * 8;
+        unsigned int size = _numVerts * 8;
         _vdata[stream] = _memPool.p->malloc(size);
         total += size;
     }
@@ -269,36 +246,31 @@ const igVertexFormat &igVertexArray1_1::getVertexFormat() const
     return _vertexFormat;
 }
 
+/* Frees one stream of a vertex array's table. */
+static inline void freeStream(void **&streams, unsigned int index) {
+    void *stream = streams[index];
+    if (stream != 0) {
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)stream);
+        streams[index] = 0;
+    }
+}
+
 void igVertexArray1_1::freeAbstractVertexArrayMemory()
 {
     unsigned int i;
-    void ***streams;
-    void *stream;
     const igVertexFormat &vertexFormat = getVertexFormat();
 
     if (vertexFormat.hasPositions()) {
-        streams = &_vdata;
-        stream = (*streams)[VERTEX_STREAM_POSITION];
-        if (stream != 0) {
-            Gap::Core::igMemory::igFree((Gap::igMemoryRef)stream);
-            (*streams)[VERTEX_STREAM_POSITION] = 0;
-        }
+        void **&streams = _vdata;
+        freeStream(streams, VERTEX_STREAM_POSITION);
     }
     if (vertexFormat.hasNormals()) {
-        streams = &_vdata;
-        stream = (*streams)[VERTEX_STREAM_NORMAL];
-        if (stream != 0) {
-            Gap::Core::igMemory::igFree((Gap::igMemoryRef)stream);
-            (*streams)[VERTEX_STREAM_NORMAL] = 0;
-        }
+        void **&streams = _vdata;
+        freeStream(streams, VERTEX_STREAM_NORMAL);
     }
     if (vertexFormat.hasVertexColors()) {
-        streams = &_vdata;
-        stream = (*streams)[VERTEX_STREAM_COLOR];
-        if (stream != 0) {
-            Gap::Core::igMemory::igFree((Gap::igMemoryRef)stream);
-            (*streams)[VERTEX_STREAM_COLOR] = 0;
-        }
+        void **&streams = _vdata;
+        freeStream(streams, VERTEX_STREAM_COLOR);
     }
     if (_blendWeights != 0) {
         Gap::Core::igMemory::igFree((Gap::igMemoryRef)_blendWeights);
@@ -308,22 +280,17 @@ void igVertexArray1_1::freeAbstractVertexArrayMemory()
         Gap::Core::igMemory::igFree((Gap::igMemoryRef)_blendIndices);
         _blendIndices = 0;
     }
-    /* matching construct: retail takes the stream table's address on every pass, which a for loop moves out of it
-     * (8 bytes less, or with a reference to the table 40 more) */
+    /* matching construct: a for loop takes the table's address once, ahead of itself (40 bytes more) */
     i = 0;
     goto test;
-top: {
+freeCoords: {
+        void **&streams = _vdata;
         unsigned int index = i + VERTEX_STREAM_TEXTURE_COORD;
-        void ***coordStreams = &_vdata;
-        stream = (*coordStreams)[index];
-        if (stream != 0) {
-            Gap::Core::igMemory::igFree((Gap::igMemoryRef)stream);
-            (*coordStreams)[index] = 0;
-        }
+        freeStream(streams, index);
     }
     i++;
 test:
-    if (i < vertexFormat.getTextureCoordCount()) goto top;
+    if (i < vertexFormat.getTextureCoordCount()) goto freeCoords;
     freePointSpriteMemory();
     freeAbstractBiNormalsAndTangentsMemory();
 }
@@ -365,6 +332,8 @@ void igVertexArray1_1::validateBlendWeights()
     }
 }
 
+/* A bug of the original: this and the getter step by the number of weights a vertex has, where configure and makeConcrete lay the
+ * indices out by the number of indices. The two differ only when a format holds more of one than of the other. */
 void igVertexArray1_1::setBlendMatrixIndex(unsigned int which, unsigned int idx, unsigned char matrixIndex)
 {
     unsigned char *indices = _blendIndices;
@@ -425,7 +394,7 @@ unsigned int igVertexArray1_1::reconfigure(const igVertexFormat &vertexFormat, u
     resized->_memPool = _memPool;
     unsigned int result = resized->configure(vertexFormat, vertexCount, usageFlags, context);
     unsigned int count = _numVerts;
-    count = (count < vertexCount) ? count : vertexCount;
+    count = count < vertexCount ? count : vertexCount;
     igVertexFormat common = vertexFormat & getVertexFormat();
     for (unsigned int i = 0; i < count; i++) {
         copyVertex(resized, i, this, i, common);
@@ -503,18 +472,9 @@ void igVertexArray1_1::freePointSpriteMemory()
 {
     void **&streams = _vdata;
 
-    if (streams[VERTEX_STREAM_SPRITE_CENTER] != 0) {
-        Gap::Core::igMemory::igFree((Gap::igMemoryRef)streams[VERTEX_STREAM_SPRITE_CENTER]);
-        streams[VERTEX_STREAM_SPRITE_CENTER] = 0;
-    }
-    if (streams[VERTEX_STREAM_SPRITE_SIZE] != 0) {
-        Gap::Core::igMemory::igFree((Gap::igMemoryRef)streams[VERTEX_STREAM_SPRITE_SIZE]);
-        streams[VERTEX_STREAM_SPRITE_SIZE] = 0;
-    }
-    if (streams[VERTEX_STREAM_SPRITE_RADIAN] != 0) {
-        Gap::Core::igMemory::igFree((Gap::igMemoryRef)streams[VERTEX_STREAM_SPRITE_RADIAN]);
-        streams[VERTEX_STREAM_SPRITE_RADIAN] = 0;
-    }
+    freeStream(streams, VERTEX_STREAM_SPRITE_CENTER);
+    freeStream(streams, VERTEX_STREAM_SPRITE_SIZE);
+    freeStream(streams, VERTEX_STREAM_SPRITE_RADIAN);
 }
 
 unsigned int igVertexArray1_1::allocatePointSpriteMemory()
@@ -546,14 +506,8 @@ void igVertexArray1_1::freeAbstractBiNormalsAndTangentsMemory()
 {
     void **&streams = _vdata;
 
-    if (streams[VERTEX_STREAM_BINORMAL] != 0) {
-        Gap::Core::igMemory::igFree((Gap::igMemoryRef)streams[VERTEX_STREAM_BINORMAL]);
-        streams[VERTEX_STREAM_BINORMAL] = 0;
-    }
-    if (streams[VERTEX_STREAM_TANGENT] != 0) {
-        Gap::Core::igMemory::igFree((Gap::igMemoryRef)streams[VERTEX_STREAM_TANGENT]);
-        streams[VERTEX_STREAM_TANGENT] = 0;
-    }
+    freeStream(streams, VERTEX_STREAM_BINORMAL);
+    freeStream(streams, VERTEX_STREAM_TANGENT);
 }
 
 unsigned int igVertexArray1_1::allocateAbstractBiNormalsAndTangentsMemory()

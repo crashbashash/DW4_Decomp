@@ -52,10 +52,10 @@ void p2InitVu0(void) {
  * waited to p2WaitTimes. */
 void p2LockVu0(const char *owner) {
     long long start;
-    long long end;
 
     p2ReadClock(&start);
     p2BlockOnSema(p2Vu0LockState.sema);
+    long long end;
     p2ReadClock(&end);
     p2Vu0LockState.owner = owner;
     p2WaitTimes[P2_WAIT_VU0_LOCK] += (int)(end - start);

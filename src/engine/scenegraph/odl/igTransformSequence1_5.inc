@@ -15,7 +15,7 @@ igMetaField *igTransformSequence1_5::k_compressedDataObject;
 
 igMetaObject *igTransformSequence1_5::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -23,7 +23,7 @@ igMetaObject *igTransformSequence1_5::getClassTypeSafe()
 void *igTransformSequence1_5::retrieveVTablePointer()
 {
     igTransformSequence1_5 temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igTransformSequence1_5::arkRegister()

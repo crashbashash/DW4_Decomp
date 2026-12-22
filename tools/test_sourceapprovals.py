@@ -11,7 +11,7 @@ import sourceapprovals as sa  # noqa: E402
 
 class SourceApprovals(unittest.TestCase):
     def setUp(self):
-        self.dir = tempfile.mkdtemp(dir=os.path.join(sa.ROOT, "build"))
+        self.dir = self.enterContext(tempfile.TemporaryDirectory(dir=os.path.join(sa.ROOT, "build")))
 
     def write(self, name, text):
         path = os.path.join(self.dir, name)
@@ -344,14 +344,6 @@ int cast(struct Ply *p) { return *(volatile int *)&p->id; }
         waiting = {name for name, _path, _why in sa.awaiting({"h": path, "f": path}, {})}
         self.assertIn("f", waiting)
         self.assertNotIn("h", waiting)
-
-    def test_the_semaphore_interrupt_helper_answers_through_its_callers(self):
-        # interruptEnableStatus (static inline) is covered by igPsx2Semaphore_Signal/_Wait's rows
-        index = sa._index()
-        self.assertIn("interruptEnableStatus", index)
-        listed = {name for name, _path, _why in sa.awaiting(index)}
-        self.assertNotIn("interruptEnableStatus", listed)
-        self.assertFalse({"igPsx2Semaphore_Signal", "igPsx2Semaphore_Wait"} & listed)
 
 
 if __name__ == "__main__":

@@ -33,7 +33,7 @@ import units  # noqa: E402
 import verify  # noqa: E402
 
 ROOT = verify.ROOT
-SYMBOLS = os.path.join(ROOT, "config", "SLUS-20836", "symbols.txt")
+SYMBOLS = os.path.join(ROOT, project.table("symbols.txt"))
 REGS = ("zero", "at", "v0", "v1", "a0", "a1", "a2", "a3", "t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7",
         "s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7", "t8", "t9", "k0", "k1", "gp", "sp", "fp", "ra")
 
@@ -163,9 +163,7 @@ def asm_listing(path, by_va):
 
 
 def compile_function(name, source, out, extra_flags=""):
-    """Compile `name` from `source` as tools/check.py does (into `out`); ValueError on failure.
-    tools/project.py `compile_unit` builds a function that has a provisional per-function override under
-    that override; check.py tries the unit profile first, so for those few the two can differ."""
+    """Compile `name` from `source` as tools/check.py does (into `out`); ValueError on failure."""
     if project.compile_unit(project.DEFAULT_VERSION, name, os.path.abspath(source), out,
                             extra_flags=extra_flags, quiet=True) or not os.path.exists(out):
         raise ValueError("%s: %s does not compile" % (source, name))

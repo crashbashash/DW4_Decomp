@@ -1,92 +1,27 @@
-# Open questions / TODO (index)
+# Open questions
 
-What is **not yet known**, gathered in one place. Each row points at the document that owns the
-detail; this page is a checklist and an index, not a duplicate. Status: **open** (unanswered),
-**unconfirmed** (answered tentatively, needs a live test), **blocked** (needs an asset/state we do
-not have), **decision** (a choice for the operator, not a fact to discover).
+Most questions stand at the end of the page they belong to, under "Open questions":
 
-_Questions that have an answer are not kept in the tables; see [Answered](#answered)._
+```sh
+grep -rl "^## Open questions" docs
+```
 
-## Engine & formats
+Those a player or an explorer of the game would like answered most:
 
-| Question | Status | Detail in |
-|---|---|---|
-| Object-graph serialization + locating `beBaseInfoData` / `beNDMWStatusInfo` | open for data other than the enemy stats; the enemy stats are the 649-row `AREA.AFS` table, not igBinary objects | [`../engine/igbinary-format.md`](../engine/igbinary-format.md), [`enemy-data.md`](enemy-data.md) |
-| CodeWarrior build fingerprinting (compile + diff against the archived compiler) | open | [`../engine/toolchain.md`](../engine/toolchain.md) |
-| `OUTER.DAT` (204 MB), IOP modules | unexplored | no doc yet |
+| Question | Page |
+| --- | --- |
+| How many random numbers are drawn between the start of the game and a certain crown or drop, in ordinary play | [random numbers](rng.md) |
 
-## Enemy, spawn & drop data
+And without a page:
 
-| Question | Status | Detail in |
-|---|---|---|
-| Do enemies **terrain-snap** Y like the player? | open for enemies | [`enemy-spawn-system.md`](enemy-spawn-system.md) §7. The player **does** snap up (measured); the enemy's three found copies are *derived*, so writing them measures the refresh schedule, not the entity. The clean experiment is named: author a spawn Y **below** the floor in `_genePosList` |
-| Decode the per-stage generator igb tables (positions/rows for every stage, not just the two sampled) | open: a sweep of the 143 generator-bearing packs; the instance encoding is solved | same §7. Enumerating `beGenerater*` by vtable reads a loaded stage's generator rows directly (72 generators in stag0102 with enemy id, start/fill mode strings and timings), so the decode has a live cross-check |
-| Any `_genePosIsGlobal=0` (stage-local) spawn entries anywhere | open | same §7 |
-| Drop-list `rank` field meaning; `abChip` ids; weapon ids 256–265 model order | open | [`drop-tables.md`](drop-tables.md) |
-| ~16 variant models with no row of their own (`f_devl*`, `e_mecha2st0203`, `e_mecha4dn`, …) | unconfirmed | same §7.4 |
-| Every boss row except `e_mecha4` row 60 are unmeasured (they scale by construction) | unconfirmed | same §7.4 |
-| Boss enemy-drop amounts: two rows pay out different amounts; which is authoritative? | open | - |
-
-## Items, techniques & content
-
-| Question | Status | Detail in |
-|---|---|---|
-| Technique damage: does a maxed technique level boost damage; effective vs displayed cap | open | [`techniques.md`](techniques.md) "Open questions" |
-| Item **stat** database (id → base stats + model) in `NDMW.AFS` | open | [`items.md`](items.md) "Still open" |
-| message-id → entry-9 string resolution (the text system step) | open | same |
-| Item `0x8000` bit 11 meaning | open | same |
-| Digivolution: byte → Lua encoding; Susanomon (form 15) has no `SETSHINKA` site; per-quest flag map; `*(gp-32428)`; the `entry_0603` grant-all loop | open | [`digivolution-and-sidequests.md`](digivolution-and-sidequests.md) §7 |
-
-## Gameplay facts still unverified
-
-| Question | Status | Detail in |
-|---|---|---|
-| RNG: call frequency of the lobby `funcRandom` `SYSgetRandom(2)` coin-flip draws | open | [`rng.md`](rng.md) §8 |
-| RNG: exact crown-roll group count (2 vs 3) per crown-capable stage | open | [`rng.md`](rng.md) §8 |
-| RNG: is a desirable roll (pink crown / rare layout) reachable cheaply from fresh-boot seed 5150 | open | [`rng.md`](rng.md) §8 |
-| Whether an end-game card can enter a world at all (gate offers no destination on `endgame.ps2`) | open | observed live once, never re-checked |
-| Which flag/folder combination opens that gate | open | same |
-| Attack held while moving in a world (needs a good save) | open | same |
+* Whether one can attack while running.
 
 ## Answered
 
-Detail lives in the linked doc, not repeated here:
-the save-field byte map and level formula ([`save-format.md`](save-format.md)); MP/EXP/LEVEL
-storage ([`../engine/game-ram.md`](../engine/game-ram.md)); the Lua decompiler
-([`../engine/lua-decompilation.md`](../engine/lua-decompilation.md)); the igBinary header +
-string table (partial: [`../engine/igbinary-format.md`](../engine/igbinary-format.md)); the enemy stat-table
-location and the crown rank→colour mapping; the drop-table weighted roll
-([`drop-tables.md`](drop-tables.md)); and the warp-gate `(name,pos)` question.
-The **class reflection records** (MetaObject field tables) are decoded: per-class field
-names/offsets/types, the class-name association and
-the MetaObject registrar ([`../engine/reflection-metadata.md`](../engine/reflection-metadata.md),
-`data/reflection.json`).
+* **A character from the end of the game may be offered no destination at the lobby's gate.** The gate goes by the [chapter](flags/flag-map.md#chapters) of the difficulty chosen: flag 2, 4, 5, 6 or 86. A difficulty not played yet has none of them and begins with the lessons.
 
-Answers that stop a repeated search:
+## Searched for and not there
 
-- **igBinary field-descriptor semantics**: 6-byte `{type_id, ordinal, size}`;
-  `ordinal` → byte offset and the omitted fields are explained.
-  [`../engine/igbinary-format.md`](../engine/igbinary-format.md) "Next steps";
-  [`../engine/reflection-metadata.md`](../engine/reflection-metadata.md) §6.
-- **The four numbers of the script function `sd`** (29 to 32): two operations, a message sent at once and one sent later, each with and
-  without arguments. [`../engine/messenger.md`](../engine/messenger.md)
-- **Enemy model swap**: works for models whose geometry is resident in the stage and spawns
-  nothing for the rest, confirmed with an instance count.
-  [`enemy-spawn-system.md`](enemy-spawn-system.md) §6b/§7. `beGeneraterInfoWork._enemyRamList` (+20)
-  is a live per-work pointer.
-- **Timer-mode semantics** (`_startData` units, `GENE_TIMER`) and how `add` interacts with
-  `_geneMaxCount`: `_startData`/`_fillData` are **frames at 60 fps**; keys
-  `BOOT_TIMER`/`GENE_TIMER`; `_geneMaxCount` is the alive-at-once cap.
-  [`enemy-spawn-system.md`](enemy-spawn-system.md) §7.
-- **Destructibles**: the practice stage's props are `MODELCTRL ... GENERATE` `KIND_OBJECT` models with
-  no `enemy` row and the shared object default of 100 HP. A hit runs the pack's `hit_<model>.lua`,
-  which subtracts a fixed amount (`MDLaddHp` -20, -34 or -50), not a fraction of max and unrelated to
-  the attacker's strength.
-- **Drop tables: the pack-internal id/`X` encoding**: element arrays read with no live reference;
-  a stage's three difficulty-tier packs carry the same drop table.
-  [`drop-tables.md`](drop-tables.md) §6.
-- **A flat ~88-record `beNDMWStatusInfo` definition table indexed by `RecNo`** does not exist
-  (refuted): the stat table is **649 rows of plain data in `AREA.AFS`/ISO** (HPMAX i32
-  col-major @0x78D64C5 + 12 i16 row-major @0x78DACB9 + 3 u8 row-major @0x78DA51D, 665 copies);
-  "×667" is a miscount and "×88" an instance count. The live read path corroborates it.
-  [`enemy-data.md`](enemy-data.md) §"The enemy stat table".
+* **A second table of enemy values.** `beNDMWStatusInfo` objects exist in the stages and hold only names; the [database](enemy-data.md) is the only one.
+* **A scan for lights in a savestate.** The [lights](../engine/p2-lighting.md#which-program-lights-a-draw) exist only while a picture is drawn.
+* **Anything in `OUTER.DAT`.** It is [zeros](../engine/afs-archives.md).

@@ -12,7 +12,7 @@ igMatrix44fMetaField *igMatrix44fMetaField::_instantiateFromPool(igMemoryPool *p
 
 igMetaObject *igMatrix44fMetaField::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igMatrix44fMetaField::getClassTypeSafe()
 void *igMatrix44fMetaField::retrieveVTablePointer()
 {
     igMatrix44fMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igMatrix44fMetaField::arkRegister()

@@ -5,7 +5,7 @@ __internalNonRefCountedObjectList *__internalNonRefCountedObjectList::_instantia
 {
     __internalNonRefCountedObjectList *list;
 
-    if (ArkCore->_isBootstrapped != 0) {
+    if (ArkCore->_isBootstrapped) {
         arkRegister();
         list = (__internalNonRefCountedObjectList *)_Meta->createInstance(pool);
     } else {
@@ -18,7 +18,7 @@ __internalNonRefCountedObjectList *__internalNonRefCountedObjectList::_instantia
 
 igObject *__internalNonRefCountedObjectList::createCopy(CopyMethod copyMethod) const
 {
-    if (ArkCore->_isBootstrapped != 0) {
+    if (ArkCore->_isBootstrapped) {
         arkRegister();
         return igObject::createCopy(copyMethod);
     }
@@ -34,7 +34,7 @@ igMetaObject *__internalNonRefCountedObjectList::getClassTypeLazy()
 
 igMetaObject *__internalNonRefCountedObjectList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -42,7 +42,7 @@ igMetaObject *__internalNonRefCountedObjectList::getClassTypeSafe()
 void *__internalNonRefCountedObjectList::retrieveVTablePointer()
 {
     __internalNonRefCountedObjectList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void __internalNonRefCountedObjectList::arkRegister()

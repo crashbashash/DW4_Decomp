@@ -60,7 +60,7 @@ igMetaObject *igProjectiveShadowShader::getClassTypeLazy() {
 
 igMetaObject *igProjectiveShadowShader::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -68,7 +68,7 @@ igMetaObject *igProjectiveShadowShader::getClassTypeSafe()
 void *igProjectiveShadowShader::retrieveVTablePointer()
 {
     igProjectiveShadowShader temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igProjectiveShadowShader::arkRegister()
@@ -129,7 +129,7 @@ void igProjectiveShadowShader::arkRegisterInitialize()
     }
     {
         igFloatMetaField *metaField = (igFloatMetaField *)metaObject->getIndexedMetaField(start + 5);
-        metaField->setDefault(0.30000001192092896f);
+        metaField->setDefault(0.3f);
     }
     {
         igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 6);
@@ -201,7 +201,7 @@ void igProjectiveShadowShader::arkRegisterInitialize()
     }
     {
         igFloatMetaField *metaField = (igFloatMetaField *)metaObject->getIndexedMetaField(start + 19);
-        metaField->setDefault(0.10000000149011612f);
+        metaField->setDefault(0.1f);
     }
     {
         igFloatMetaField *metaField = (igFloatMetaField *)metaObject->getIndexedMetaField(start + 20);

@@ -86,7 +86,7 @@ igMetaObject *igIGBFile::getClassTypeLazy()
 
 igMetaObject *igIGBFile::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -94,7 +94,7 @@ igMetaObject *igIGBFile::getClassTypeSafe()
 void *igIGBFile::retrieveVTablePointer()
 {
     igIGBFile temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 void igIGBFile::arkRegister()
 {

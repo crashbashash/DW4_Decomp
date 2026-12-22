@@ -68,23 +68,11 @@ venv/
 __pycache__/
 *.pyc
 
-# =============================================================================
-# Permuter harness output. target.o is a copy of game code and target.s is its
-# transcription, so neither may be committed (CLAUDE.md, Assets: no binary
-# extracts). build_target.sh regenerates both.
-# =============================================================================
-tools/permuter/*/target.o
-tools/permuter/*/target.s
-tools/permuter/*/output-*/
-
 # Temporary one-function splits written by tools/units.py while checking a
 # translation unit; removed on success, ignored so a killed run cannot commit one.
 dw4u_*
 
-# Object files are never game data we want: they are build output (or, in the
-# permuter harness, a raw copy of game bytes). Belt-and-braces after one slipped
-# into a commit: the extension list below did not cover a stray name like
-# target_padded.o.
+# Object files are never game data we want: they are build output.
 *.o
 
 # =============================================================================
@@ -99,8 +87,7 @@ build/
 /asm/
 
 # =============================================================================
-# Local toolchain copies — your wibo, the proprietary mwcps2, the open-source
-# decomp-permuter. `DW4_*` points at these (see README, Toolchains);
+# Local toolchain copies — your wibo, the proprietary mwcps2. `DW4_*` points at these (see README, Toolchains);
 # they are never redistributed here, so they are never committed.
 # =============================================================================
 local/

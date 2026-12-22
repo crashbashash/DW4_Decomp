@@ -20,7 +20,7 @@ igMetaObject *igCullFaceAttr::getClassTypeLazy()
 
 igMetaObject *igCullFaceAttr::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -28,7 +28,7 @@ igMetaObject *igCullFaceAttr::getClassTypeSafe()
 void *igCullFaceAttr::retrieveVTablePointer()
 {
     igCullFaceAttr temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igCullFaceAttr::arkRegister()

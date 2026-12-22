@@ -8,7 +8,7 @@ __internalObjectList *__internalObjectList::_instantiateFromPool(igMemoryPool *p
 {
     __internalObjectList *list;
 
-    if (ArkCore->_isBootstrapped != 0) {
+    if (ArkCore->_isBootstrapped) {
         arkRegister();
         list = (__internalObjectList *)_Meta->createInstance(pool);
     } else {
@@ -21,7 +21,7 @@ __internalObjectList *__internalObjectList::_instantiateFromPool(igMemoryPool *p
 
 igObject *__internalObjectList::createCopy(CopyMethod copyMethod) const
 {
-    if (ArkCore->_isBootstrapped != 0) {
+    if (ArkCore->_isBootstrapped) {
         arkRegister();
         return igObject::createCopy(copyMethod);
     }
@@ -37,7 +37,7 @@ igMetaObject *__internalObjectList::getClassTypeLazy()
 
 igMetaObject *__internalObjectList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -45,7 +45,7 @@ igMetaObject *__internalObjectList::getClassTypeSafe()
 void *__internalObjectList::retrieveVTablePointer()
 {
     __internalObjectList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void __internalObjectList::arkRegister()

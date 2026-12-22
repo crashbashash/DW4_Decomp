@@ -167,7 +167,7 @@ void Gap::libNdmw_arkRegister()
 
 void Gap::_libNdmw_Init()
 {
-    if (g_NdmwLibrary_registered == 0) {
+    if (!g_NdmwLibrary_registered) {
         g_NdmwLibrary_registered = 1;
     }
 }

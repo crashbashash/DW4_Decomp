@@ -13,7 +13,7 @@ beSvFileMakeApi *beSvFileMakeApi::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *beSvFileMakeApi::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *beSvFileMakeApi::getClassTypeSafe()
 void *beSvFileMakeApi::retrieveVTablePointer()
 {
     beSvFileMakeApi temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beSvFileMakeApi::arkRegister()

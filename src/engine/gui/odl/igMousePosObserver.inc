@@ -17,7 +17,7 @@ igMousePosObserver *igMousePosObserver::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igMousePosObserver::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -25,7 +25,7 @@ igMetaObject *igMousePosObserver::getClassTypeSafe()
 void *igMousePosObserver::retrieveVTablePointer()
 {
     igMousePosObserver temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igMousePosObserver::arkRegister()

@@ -15,7 +15,7 @@ igMetaField *beModelCtrlAIMap::k_targetMode;
 
 igMetaObject *beModelCtrlAIMap::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -23,7 +23,7 @@ igMetaObject *beModelCtrlAIMap::getClassTypeSafe()
 void *beModelCtrlAIMap::retrieveVTablePointer()
 {
     beModelCtrlAIMap temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 }

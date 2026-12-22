@@ -6,7 +6,7 @@ igMetaField *beBkColorInfo::k_rgba;
 
 igMetaObject *beBkColorInfo::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -14,7 +14,7 @@ igMetaObject *beBkColorInfo::getClassTypeSafe()
 void *beBkColorInfo::retrieveVTablePointer()
 {
     beBkColorInfo temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beBkColorInfo::arkRegister()

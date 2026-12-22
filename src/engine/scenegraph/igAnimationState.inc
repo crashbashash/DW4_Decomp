@@ -22,19 +22,15 @@ void igAnimationState::updateLocalTime(long long currentAbsoluteTime) {
 }
 
 void igAnimationState::activate() {
-
 }
 
 void igAnimationState::deactivate() {
-
 }
 
 void igAnimationState::preVisit() {
-
 }
 
 void igAnimationState::postVisit() {
-
 }
 }
 }

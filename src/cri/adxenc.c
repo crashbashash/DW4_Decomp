@@ -1,9 +1,40 @@
+/* CRI ADXENC: the ADXSJE encoder, from 16-bit PCM in one joint per channel to an ADX stream in another, with the
+ * filters it needs, and ADXKEY, its copy of the key generator SKG. Only ADXT_InsertHdrSfa uses it, for the header. */
+#include <stdlib.h>
 #include <string.h>
 #include "dw4/cri/cri_adxt.h"
 #include "dw4/cri/adxenc.h"
 #include "dw4/cri/adxcrs.h"
 #include "dw4/cri/adxdcd.h"
 #include "dw4/cri/skg.h"
+
+#define ADXSJE_MAX_OBJ 8
+#define ADXSJE_MAX_FILT 16
+#define ADXSJE_SCT_LEN 2048             /* a looped stream is padded to whole sectors */
+#define ADXSJE_AINF_LEN 36              /* the AINF chunk with its id and length */
+#define ADXSJE_AINF_ID 0x41494E46       /* "AINF" */
+#define ADXSJE_CINF_ID 0x43494E46       /* "CINF" */
+#define ADXSJE_SFA_HDINFO 284           /* header length of a Sofdec audio stream */
+#define ADXSJE_MAX_NSMPL 0x7fff0000
+#define ADXSJE_CODE_ADPCM 3             /* the encoding of a standard ADX file */
+#define ADXSJE_VERSION 0x100
+#define ADXSJE_KEY_MASK 0x7fff
+#define ADXSJE_COEF_SHIFT 12            /* the filter coefficients are in 1/4096 */
+
+/* The quantizer: a 4-bit level is a residual scaled to 16 bits and divided by 32768 / 7, rounded to nearest. */
+#define ADXSJE_MAX_LEVEL 7
+#define ADXSJE_MIN_LEVEL (-8)
+#define ADXSJE_LEVEL_STEP 4681
+#define ADXSJE_LEVEL_HALF 2340
+
+#define CLAMP16(v) ((v) > 32767 ? 32767 : ((v) < -32768 ? -32768 : (v)))
+
+enum AdxSjeStat {
+    ADXSJE_STAT_STOP = 0,
+    ADXSJE_STAT_PREP = 1,       /* waits for the first samples, then writes the header */
+    ADXSJE_STAT_EXEC = 2,
+    ADXSJE_STAT_END = 3
+};
 
 /* CRI's _iir_filt: the second-order predictor the encoder runs to rebuild what the decoder will hear. */
 typedef struct IirFilt {
@@ -12,7 +43,7 @@ typedef struct IirFilt {
     short rsv2;         /* 0x02 */
     short k0;           /* 0x04 */
     short k1;           /* 0x06 */
-    short d0;           /* 0x08 */
+    short d0;           /* 0x08: the last two samples */
     short d1;           /* 0x0a */
 } IirFilt;
 
@@ -30,26 +61,26 @@ typedef struct PredictFilt {
     short d0_1;                 /* 0x10 */
     short d1_1;                 /* 0x12 */
     int nsmpl;                  /* 0x14 */
-    short rsig[32];             /* 0x18 */
-    signed char rsig_q[32];     /* 0x58 */
-    int max;                    /* 0x78 */
-    short gain;                 /* 0x7c */
-    char pad126[2];
-    double dgain;               /* 0x80 */
-    IirFilt *iflt;              /* 0x88 */
-    char pad140[4];
+    short rsig[ADX_BLK_SMPL];   /* 0x18: the residuals of a block */
+    signed char rsig_q[ADX_BLK_SMPL];   /* 0x58: the same as 4-bit levels */
+    int max;                    /* 0x78: the largest residual */
+    short gain;                 /* 0x7c: the block's scale */
+    char rsv3[2];
+    double dgain;               /* 0x80: what scales the largest residual to 32767 */
+    IirFilt *iflt;              /* 0x88: the decoder's side */
+    char rsv4[4];
 } PredictFilt;
 
 /* CRI's ADX_SJENC, grown in this build from 728 to 760 bytes by the AINF and common-information members. */
 struct AdxEnc {
     signed char used;           /* 0x00 */
-    signed char stat;           /* 0x01 */
+    signed char stat;           /* 0x01: AdxSjeStat */
     signed char maxnch;         /* 0x02 */
     signed char endflag;        /* 0x03 */
-    SfdSj *sji[2];              /* 0x04 */
-    SfdSj *sjo;                 /* 0x0c */
-    SfdSjChunk cki[2];          /* 0x10 */
-    SfdSjChunk cko;             /* 0x20 */
+    SjObj *sji[2];              /* 0x04 */
+    SjObj *sjo;                 /* 0x0c */
+    SjChunk cki[2];             /* 0x10 */
+    SjChunk cko;                /* 0x20 */
     int total_encsmpl;          /* 0x28 */
     int total_encdtlen;         /* 0x2c */
     int encpos;                 /* 0x30 */
@@ -64,7 +95,7 @@ struct AdxEnc {
     int bps;                    /* 0x54 */
     int nch;                    /* 0x58 */
     int sfreq;                  /* 0x5c */
-    int encd_nsmpl;             /* 0x60 */
+    int encd_nsmpl;             /* 0x60: the sample count the header gives */
     int cof;                    /* 0x64 */
     int ins_nsmpl;              /* 0x68 */
     int nloop;                  /* 0x6c */
@@ -75,26 +106,26 @@ struct AdxEnc {
     PredictFilt *pflt[2];       /* 0x80 */
     short preblk_d0[2];         /* 0x88 */
     short preblk_d1[2];         /* 0x8c */
-    short osig[2][32];          /* 0x90 */
-    short rsig[2][32];          /* 0x110 */
-    short rsig_g[2][32];        /* 0x190 */
-    short rsig_q[2][32];        /* 0x210 */
+    short osig[2][ADX_BLK_SMPL];    /* 0x90: the block's samples */
+    short rsig[2][ADX_BLK_SMPL];    /* 0x110: its residuals */
+    short rsig_g[2][ADX_BLK_SMPL];  /* 0x190: scaled to 16 bits */
+    short rsig_q[2][ADX_BLK_SMPL];  /* 0x210: as the decoder will rebuild them */
     short gain[2];              /* 0x290 */
-    char pad660[4];
+    char rsv1[4];
     double dgain[2];            /* 0x298 */
     int sdata[2][4];            /* 0x2a8: one block's packed nibbles per channel */
-    short idly0[2];             /* 0x2c8 */
+    short idly0[2];             /* 0x2c8: the samples the decoder starts from */
     short idly1[2];             /* 0x2cc */
-    unsigned short key;         /* 0x2d0 */
+    unsigned short key;         /* 0x2d0: the key stream: key = key * km + ka per block */
     unsigned short km;          /* 0x2d2 */
     unsigned short ka;          /* 0x2d4 */
     signed char ainf_flg;       /* 0x2d6: the header carries an AINF block */
-    char dataid[16];            /* 0x2d7 */
-    char pad743;
+    char dataid[ADX_DATAID_LEN];            /* 0x2d7 */
+    char rsv2;
     short outvol;               /* 0x2e8 */
     short outpan[2];            /* 0x2ea */
-    signed char cinf_flg;       /* 0x2ee */
-    char pad751;
+    signed char cinf_flg;       /* 0x2ee: the header carries common information of the caller's */
+    char rsv3;
     void *cinf;                 /* 0x2f0 */
     int cinf_len;               /* 0x2f4 */
 };
@@ -104,14 +135,13 @@ static void (*adxkey_err_func)(void *obj, const char *msg) = 0;
 static void *adxkey_err_obj = 0;
 static int AdxGainDataMax;
 static char *cri_str;
-static AdxEnc adxsje_obj[8];
-static IirFilt adxsje_iirflt_obj[16];
-static PredictFilt adxsje_prdflt_obj[16];
+static AdxEnc adxsje_obj[ADXSJE_MAX_OBJ];
+static IirFilt adxsje_iirflt_obj[ADXSJE_MAX_FILT];
+static PredictFilt adxsje_prdflt_obj[ADXSJE_MAX_FILT];
 
-int abs(int value);
-int adxsje_calc_rsig(AdxEnc *e, int ch);
-void adxsje_set_rsig(AdxEnc *e, int ch);
-int adxsje_output_header(AdxEnc *e, SfdSj *out);
+int adxsje_calc_rsig(AdxEnc *enc, int ch);
+void adxsje_set_rsig(AdxEnc *enc, int ch);
+int adxsje_output_header(AdxEnc *enc, SjObj *sjo);
 
 int ADXKEY_NopFunc(void)
 {
@@ -148,9 +178,9 @@ int ADXKEY_Finish(void)
 int ADXKEY_GenerateKey(const char *str, int len, unsigned short *k0, unsigned short *k1, unsigned short *k2)
 {
     int i;
-    short a;
-    short b;
-    short c;
+    short key0;
+    short key1;
+    short key2;
 
     if (adxkey_init_cnt == 0) {
         ADXKEY_Init();
@@ -161,21 +191,21 @@ int ADXKEY_GenerateKey(const char *str, int len, unsigned short *k0, unsigned sh
     if (str == 0 && len <= 0) {
         return 0;
     }
-    a = skg_tbl[256];
+    key0 = skg_tbl[SKG_KEY0_START];
     for (i = 0; i < len; i++) {
-        a = skg_tbl[a * skg_tbl[128 + str[i]] % 1024];
+        key0 = skg_tbl[key0 * skg_tbl[SKG_CHAR + str[i]] % SKG_TBL_NUM];
     }
-    b = skg_tbl[512];
+    key1 = skg_tbl[SKG_KEY1_START];
     for (i = 0; i < len; i++) {
-        b = skg_tbl[b * skg_tbl[128 + str[i]] % 1024];
+        key1 = skg_tbl[key1 * skg_tbl[SKG_CHAR + str[i]] % SKG_TBL_NUM];
     }
-    c = skg_tbl[768];
+    key2 = skg_tbl[SKG_KEY2_START];
     for (i = 0; i < len; i++) {
-        c = skg_tbl[c * skg_tbl[128 + str[i]] % 1024];
+        key2 = skg_tbl[key2 * skg_tbl[SKG_CHAR + str[i]] % SKG_TBL_NUM];
     }
-    *k0 = a;
-    *k1 = b;
-    *k2 = c;
+    *k0 = key0;
+    *k1 = key1;
+    *k2 = key2;
     return 0;
 }
 
@@ -184,13 +214,13 @@ int ADXKEY_GetDefKey(unsigned short *k0, unsigned short *k1, unsigned short *k2)
     if (adxkey_init_cnt == 0) {
         ADXKEY_Init();
     }
-    ADXKEY_GenerateKey("CRI-MW", 6, k0, k1, k2);
+    ADXKEY_GenerateKey("CRI-MW", SKG_DEF_KEY_LEN, k0, k1, k2);
     return 0;
 }
 
-int ADXKEY_GetNextKey(unsigned short *x, unsigned short *mul, unsigned short *add)
+int ADXKEY_GetNextKey(unsigned short *seed, unsigned short *mul, unsigned short *add)
 {
-    *x = *x * *mul + *add;
+    *seed = *seed * *mul + *add;
     return 0;
 }
 
@@ -198,7 +228,7 @@ static char *adxenc_build = "\nADXENC/PS2EE Ver.1.09 Build:Oct  6 2004 11:47:27\
 
 int ADXSJE_GetVersion(void)
 {
-    return 256;
+    return ADXSJE_VERSION;
 }
 
 const char *ADXSJE_GetVerStr(void)
@@ -206,87 +236,88 @@ const char *ADXSJE_GetVerStr(void)
     return "ADXENC.DLL Ver.1.09 Oct  6 2004";
 }
 
-static int AdxGainDataMax = 4096;
+static int AdxGainDataMax = 4096;  /* the largest scale of a block */
 
-int adxsje_nsmpl_to_ofst(int count, int base, int bits)
+int adxsje_nsmpl_to_ofst(int nch, int hdrlen, int nsmpl)
 {
-    return (bits + 31) / 32 * count * 18 + base + 4;
+    return (nsmpl + ADX_BLK_SMPL - 1) / ADX_BLK_SMPL * nch * ADX_BLK_LEN + hdrlen + 4;
 }
 
-void ADXSJE_CalcLpInfo(int nch, int len, int len2, int *hdrlen, int *pad, int *size, int *size2)
+/* For a loop from lp_spos to lp_epos: the silence to insert so that it starts on a block, the header length that puts
+ * its start on a sector, and its ends in bytes. */
+void ADXSJE_CalcLpInfo(int nch, int lp_spos, int lp_epos, int *hdrlen, int *ins_nsmpl, int *lp_sofst,
+                      int *lp_eofst)
 {
-    int blk;
+    int unit = nch == 1 ? ADX_BLK_SMPL * 2 : ADX_BLK_SMPL;
     int nblk;
     int body;
     int hdr;
     int tail;
 
-    blk = nch == 1 ? 64 : 32;
-    *pad = (blk - len % blk) % blk;
-    nblk = (len + *pad) / 32 * nch;
-    body = nblk * 18;
+    *ins_nsmpl = (unit - lp_spos % unit) % unit;
+    nblk = (lp_spos + *ins_nsmpl) / ADX_BLK_SMPL * nch;
+    body = nblk * ADX_BLK_LEN;
     hdr = ADX_CalcHdrInfoLen(1, 0, 4, 4);
-    tail = (2048 - (body + hdr + 4) % 2048) % 2048;
+    tail = (ADXSJE_SCT_LEN - (body + hdr + 4) % ADXSJE_SCT_LEN) % ADXSJE_SCT_LEN;
     *hdrlen = hdr + tail;
-    *size = adxsje_nsmpl_to_ofst(nch, *hdrlen, len + *pad);
-    *size2 = adxsje_nsmpl_to_ofst(nch, *hdrlen, len2 + *pad);
+    *lp_sofst = adxsje_nsmpl_to_ofst(nch, *hdrlen, lp_spos + *ins_nsmpl);
+    *lp_eofst = adxsje_nsmpl_to_ofst(nch, *hdrlen, lp_epos + *ins_nsmpl);
 }
 
-int ADXSJE_GetInfo(unsigned char *data, int size, int *out_c, int *out_e, int *out_f, int *out_g)
+int ADXSJE_GetInfo(unsigned char *data, int size, int *bps, int *nch, int *sfreq, int *nsmpl)
 {
-    short value_a;
-    signed char value_b;
-    signed char value_c;
-    signed char value_d;
-    signed char value_e;
-    int value_h;
-    int result;
+    short hdrlen;
+    signed char code8;
+    signed char bps8;
+    signed char blklen8;
+    signed char nch8;
+    int blksmpl;
+    int result = ADX_DecodeInfo(data, size, &hdrlen, &code8, &bps8, &blklen8, &nch8, sfreq, nsmpl, &blksmpl);
 
-    result = ADX_DecodeInfo(data, size, &value_a, &value_b, &value_c, &value_d, &value_e, out_f, out_g, &value_h);
-    *out_e = value_e;
-    *out_c = value_c;
+    *nch = nch8;
+    *bps = bps8;
     return result;
 }
 
-int adxsje_write68(void *src, int size, int n, SfdSj *sj)
+/* Writes nitem items of size bytes, big-endian, all or none; returns how many. */
+int adxsje_write68(void *src, int size, int nitem, SjObj *sj)
 {
-    SfdSjChunk ck;
-    int nbyte;
+    SjChunk ck;
+    int nbyte = size * nitem;
     int i;
-    int *s4;
-    int *d4;
-    short *s2;
-    short *d2;
-    int w;
+    int *src32;
+    int *dst32;
+    short *src16;
+    short *dst16;
+    int word;
 
-    nbyte = size * n;
-    sj->vtbl->getChunk(sj, 0, nbyte, &ck);
+    SJ_GetChunk(sj, SJ_LIN_FREE, nbyte, &ck);
     if (ck.len < nbyte) {
-        sj->vtbl->ungetChunk(sj, 0, &ck);
+        SJ_UngetChunk(sj, SJ_LIN_FREE, &ck);
         return 0;
     }
     if (size == 4) {
-        s4 = src;
-        d4 = (int *)ck.data;
-        for (i = 0; i < n; i++) {
-            w = *s4++;
-            *d4++ = ((w >> 24) & 0xff) | ((w >> 8) & 0xff00) | ((w << 8) & 0xff0000) | (w << 24);
+        src32 = src;
+        dst32 = (int *)ck.data;
+        for (i = 0; i < nitem; i++) {
+            word = *src32++;
+            *dst32++ = ((word >> 24) & 0xff) | ((word >> 8) & 0xff00) | ((word << 8) & 0xff0000) | (word << 24);
         }
     } else if (size == 2) {
-        s2 = src;
-        d2 = (short *)ck.data;
-        for (i = 0; i < n; i++) {
-            *d2++ = ((*s2 >> 8) & 0xff) | ((*s2 << 8) & 0xff00);
-            s2++;
+        src16 = src;
+        dst16 = (short *)ck.data;
+        for (i = 0; i < nitem; i++) {
+            *dst16++ = ((*src16 >> 8) & 0xff) | ((*src16 << 8) & 0xff00);
+            src16++;
         }
     } else if (size == 1) {
-        memcpy(ck.data, src, (unsigned short)n);
+        memcpy(ck.data, src, (unsigned short)nitem);
     } else {
         for (;;) {
         }
     }
-    sj->vtbl->putChunk(sj, 1, &ck);
-    return n;
+    SJ_PutChunk(sj, SJ_LIN_DATA, &ck);
+    return nitem;
 }
 
 void iirflt_init(void)
@@ -296,62 +327,64 @@ void iirflt_init(void)
 
 IirFilt *iirflt_create(void)
 {
-    IirFilt *entry;
+    IirFilt *flt;
     int i;
 
-    for (i = 0; i < 16; i++) {
-        entry = &adxsje_iirflt_obj[i];
-        if (entry->used == 0) {
+    for (i = 0; i < ADXSJE_MAX_FILT; i++) {
+        flt = &adxsje_iirflt_obj[i];
+        if (flt->used == 0) {
             break;
         }
     }
-    if (i < 16) {
-        return entry;
+    if (i < ADXSJE_MAX_FILT) {
+        return flt;
     }
     return 0;
 }
 
-void iirflt_destroy(IirFilt *entry)
+void iirflt_destroy(IirFilt *flt)
 {
-    if (entry != 0) {
-        entry->used = 0;
-        memset(entry, 0, sizeof(IirFilt));
+    if (flt != 0) {
+        flt->used = 0;
+        memset(flt, 0, sizeof(IirFilt));
     }
 }
 
-void iirflt_set_coef(IirFilt *p, short k0, short k1)
+void iirflt_set_coef(IirFilt *flt, short k0, short k1)
 {
-    p->k0 = k0;
-    p->k1 = k1;
+    flt->k0 = k0;
+    flt->k1 = k1;
 }
 
-void iirflt_set_delay(IirFilt *p, short h0, short h1)
+void iirflt_set_delay(IirFilt *flt, short d0, short d1)
 {
-    p->d0 = h0;
-    p->d1 = h1;
+    flt->d0 = d0;
+    flt->d1 = d1;
 }
 
-void iirflt_get_delay(IirFilt *p, unsigned short *h0, unsigned short *h1)
+void iirflt_get_delay(IirFilt *flt, unsigned short *d0, unsigned short *d1)
 {
-    unsigned short t = p->d0;
-    *h0 = t;
-    *h1 = p->d1;
+    unsigned short last = flt->d0;
+
+    *d0 = last;
+    *d1 = flt->d1;
 }
 
-short iirflt_put_sig(IirFilt *state, short input)
+/* One sample as the decoder rebuilds it: the prediction plus the residual. */
+short iirflt_put_sig(IirFilt *flt, short input)
 {
-    int value;
+    int smpl;
     short output;
 
-    if (state != 0) {
-        value = ((state->k0 * state->d0 + state->k1 * state->d1) >> 12) + input;
-        if (value < 32767) {
-            output = value < -32768 ? -32768 : value;
+    if (flt != 0) {
+        smpl = ((flt->k0 * flt->d0 + flt->k1 * flt->d1) >> ADXSJE_COEF_SHIFT) + input;
+        if (smpl < 32767) {
+            output = smpl < -32768 ? -32768 : smpl;
         } else {
             output = 32767;
         }
-        state->d1 = state->d0;
-        state->d0 = output;
+        flt->d1 = flt->d0;
+        flt->d0 = output;
         return output;
     }
     return input;
@@ -359,34 +392,34 @@ short iirflt_put_sig(IirFilt *state, short input)
 
 PredictFilt *pflt_create(int nsmpl)
 {
-    IirFilt *pred = iirflt_create();
-    PredictFilt *entry;
+    IirFilt *iflt = iirflt_create();
+    PredictFilt *flt;
     int i;
 
-    if (pred == 0) {
+    if (iflt == 0) {
         return 0;
     }
-    for (i = 0; i < 16; i++) {
-        entry = &adxsje_prdflt_obj[i];
-        if (entry->used == 0) {
+    for (i = 0; i < ADXSJE_MAX_FILT; i++) {
+        flt = &adxsje_prdflt_obj[i];
+        if (flt->used == 0) {
             break;
         }
     }
-    /* Retail writes these even when the table is full (into the last entry). */
-    entry->nsmpl = nsmpl;
-    entry->iflt = pred;
-    if (i < 16) {
-        entry->used = 1;
-        return entry;
+    /* A bug of the original: written, into the last filter, even when none is free */
+    flt->nsmpl = nsmpl;
+    flt->iflt = iflt;
+    if (i < ADXSJE_MAX_FILT) {
+        flt->used = 1;
+        return flt;
     }
     return 0;
 }
 
-void pflt_destroy(PredictFilt *entry)
+void pflt_destroy(PredictFilt *flt)
 {
-    if (entry != 0) {
-        entry->used = 0;
-        memset(entry, 0, sizeof(PredictFilt));
+    if (flt != 0) {
+        flt->used = 0;
+        memset(flt, 0, sizeof(PredictFilt));
     }
 }
 
@@ -396,27 +429,28 @@ void pflt_set_coef(PredictFilt *f, short k0, short k1)
     f->k1 = k1;
 }
 
-void pflt_calc_coef(PredictFilt *f, int id, int arg)
+void pflt_calc_coef(PredictFilt *f, int cof, int sfreq)
 {
-    short first;
-    short second;
+    short k0;
+    short k1;
 
-    ADX_GetCoefficient((short)id, arg, &first, &second);  /* the encoder passes the cutoff as a 16-bit value */
-    pflt_set_coef(f, first, second);
-    iirflt_set_coef(f->iflt, first, second);
+    ADX_GetCoefficient((short)cof, sfreq, &k0, &k1);
+    pflt_set_coef(f, k0, k1);
+    iirflt_set_coef(f->iflt, k0, k1);
 }
 
-void pflt_set_delay(PredictFilt *f, short h0, short h1)
+void pflt_set_delay(PredictFilt *f, short d0, short d1)
 {
-    f->d0 = h0;
-    f->d1 = h1;
+    f->d0 = d0;
+    f->d1 = d1;
 }
 
+/* The residual of sample i against the prediction; the first sample starts a new block. */
 void pflt_put_sig(PredictFilt *f, int i, short input)
 {
     int j;
-    int value;
-    short output;
+    int resid;
+    short resid16;
     int level;
     unsigned short prev;
 
@@ -427,9 +461,9 @@ void pflt_put_sig(PredictFilt *f, int i, short input)
         f->max = 0;
     }
     if (f != 0) {
-        value = input - ((f->k0 * f->d0) >> 12) - ((f->k1 * f->d1) >> 12);
-        f->rsig[i] = output = value > 32767 ? 32767 : (value < -32768 ? -32768 : value);
-        level = abs(output);
+        resid = input - ((f->k0 * f->d0) >> ADXSJE_COEF_SHIFT) - ((f->k1 * f->d1) >> ADXSJE_COEF_SHIFT);
+        f->rsig[i] = resid16 = CLAMP16(resid);
+        level = abs(resid16);
         if (f->max < level) {
             f->max = level;
         }
@@ -439,13 +473,12 @@ void pflt_put_sig(PredictFilt *f, int i, short input)
     }
 }
 
+/* The scale that brings the block's largest residual into 4 bits. */
 void pflt_calc_gain(PredictFilt *f)
 {
-    int scale;
-    int n;
+    int needed = (f->max - 1) / ADXSJE_MAX_LEVEL + 1;
+    int scale = (needed < AdxGainDataMax) ? needed : AdxGainDataMax;
 
-    n = (f->max - 1) / 7 + 1;
-    scale = (n < AdxGainDataMax) ? n : AdxGainDataMax;
     scale = (scale < 1) ? 1 : scale;
     f->gain = scale;
     if (f->max == 0) {
@@ -456,265 +489,263 @@ void pflt_calc_gain(PredictFilt *f)
 }
 
 static char *cri_str = "(c)CRI";
-static AdxEnc adxsje_obj[8] = {0};
-static IirFilt adxsje_iirflt_obj[16] = {0};
-static PredictFilt adxsje_prdflt_obj[16] = {0};
+static AdxEnc adxsje_obj[ADXSJE_MAX_OBJ] = {0};
+static IirFilt adxsje_iirflt_obj[ADXSJE_MAX_FILT] = {0};
+static PredictFilt adxsje_prdflt_obj[ADXSJE_MAX_FILT] = {0};
 
+/* Sample i of the block's residual, what the prediction left over; 0 without a filter. */
 short pflt_get_rsig(PredictFilt *f, int i)
 {
-    short v;
+    short value = 0;
 
-    v = 0;
     if (f != 0) {
-        v = f->rsig[i];
+        value = f->rsig[i];
     }
-    return v;
+    return value;
 }
 
+/* The same as the 4-bit level it is stored with. */
 int pflt_get_rsig_q(PredictFilt *f, int i)
 {
-    int v;
+    int value = 0;
 
-    v = 0;
     if (f != 0) {
-        v = f->rsig_q[i];
+        value = f->rsig_q[i];
     }
-    return v;
+    return value;
 }
 
-void pflt_set_rsig_q(PredictFilt *f, int i, signed char v)
+void pflt_set_rsig_q(PredictFilt *f, int i, signed char level)
 {
-    f->rsig_q[i] = v;
+    f->rsig_q[i] = level;
 }
 
-int adxsje_get_pcm_data(AdxEnc *x, int pos, int n, short **bufs)
+/* Takes nsmpl samples of every channel, or nothing when one has fewer. */
+int adxsje_get_pcm_data(AdxEnc *enc, int pos, int nsmpl, short **osig)
 {
-    SfdSjChunk ck;
+    SjChunk ck;
     int i;
-    int cnt;
-    SfdSj **sj;
+    int ngot;
+    SjObj **sji;
 
-    sj = x->sji;
-    cnt = 0;
-    for (i = 0; i < x->nch; i++) {
-        cnt = sj[i]->vtbl->getNumData(sj[i], 1) / sizeof(short);
-        if (cnt < n) {
+    sji = enc->sji;
+    ngot = 0;
+    for (i = 0; i < enc->nch; i++) {
+        ngot = SJ_GetNumData(sji[i], SJ_LIN_DATA) / sizeof(short);
+        if (ngot < nsmpl) {
             return 0;
         }
     }
-    for (i = 0; i < x->nch; i++) {
-        for (cnt = 0; cnt < n;) {
-            sj[i]->vtbl->getChunk(sj[i], 1, n * 2, &ck);
-            memcpy(&bufs[i][cnt], ck.data, ck.len);
-            cnt += (short)(ck.len / sizeof(short));
-            sj[i]->vtbl->putChunk(sj[i], 0, &ck);
+    for (i = 0; i < enc->nch; i++) {
+        for (ngot = 0; ngot < nsmpl;) {
+            SJ_GetChunk(sji[i], SJ_LIN_DATA, nsmpl * 2, &ck);
+            memcpy(&osig[i][ngot], ck.data, ck.len);
+            ngot += (short)(ck.len / sizeof(short));
+            SJ_PutChunk(sji[i], SJ_LIN_FREE, &ck);
         }
     }
-    return cnt;
+    return ngot;
 }
 
-int adxsje_calc_rsig(AdxEnc *e, int ch)
+/* Finds the block's scale, then its levels, filtering against the samples the decoder will have. */
+int adxsje_calc_rsig(AdxEnc *enc, int ch)
 {
-    PredictFilt *f;
-    IirFilt *pred;
-    unsigned short h0;
-    unsigned short h1;
+    PredictFilt *pflt;
+    IirFilt *iflt;
+    unsigned short d0;
+    unsigned short d1;
     short sample;
-    short decoded;
+    short resid;
     int level;
     int i;
 
-    f = e->pflt[ch];
-    pred = f->iflt;
-    pflt_set_delay(f, e->preblk_d0[ch], e->preblk_d1[ch]);
-    /* matching construct: e->osig[ch][i], or a pointer to the channel's samples, computes the row once */
-    for (i = 0; i < e->nsmpl_blk; i++) {
-        pflt_put_sig(f, i, *(e->osig[ch] + i));
+    pflt = enc->pflt[ch];
+    iflt = pflt->iflt;
+    pflt_set_delay(pflt, enc->preblk_d0[ch], enc->preblk_d1[ch]);
+    /* matching construct: *(osig[ch] + i), here and below; natural (osig[ch][i]): 53 words differ */
+    for (i = 0; i < enc->nsmpl_blk; i++) {
+        pflt_put_sig(pflt, i, *(enc->osig[ch] + i));
     }
-    pflt_calc_gain(f);
-    iirflt_set_delay(f->iflt, e->preblk_d0[ch], e->preblk_d1[ch]);
-    for (i = 0; i < e->nsmpl_blk; i++) {
-        sample = *(e->osig[ch] + i);
-        iirflt_get_delay(pred, &h0, &h1);
-        pflt_set_delay(f, h0, h1);
-        pflt_put_sig(f, i, sample);
-        level = pflt_get_rsig(f, i) * f->dgain;
-        level = (short)(level > 32767 ? 32767 : (level < -32768 ? -32768 : level));
-        level = (level < 0 ? level - 2340 : level + 2340) / 4681;
-        level = level >= 7 ? 7 : (level < -8 ? -8 : level);
-        pflt_set_rsig_q(f, i, level);
-        level *= f->gain;
-        decoded = level > 32767 ? 32767 : (level < -32768 ? -32768 : level);
-        iirflt_put_sig(f->iflt, decoded);
+    pflt_calc_gain(pflt);
+    iirflt_set_delay(pflt->iflt, enc->preblk_d0[ch], enc->preblk_d1[ch]);
+    for (i = 0; i < enc->nsmpl_blk; i++) {
+        sample = *(enc->osig[ch] + i);
+        iirflt_get_delay(iflt, &d0, &d1);
+        pflt_set_delay(pflt, d0, d1);
+        pflt_put_sig(pflt, i, sample);
+        level = pflt_get_rsig(pflt, i) * pflt->dgain;
+        level = (short)CLAMP16(level);
+        level = (level < 0 ? level - ADXSJE_LEVEL_HALF : level + ADXSJE_LEVEL_HALF) / ADXSJE_LEVEL_STEP;
+        level = level >= ADXSJE_MAX_LEVEL ? ADXSJE_MAX_LEVEL : (level < ADXSJE_MIN_LEVEL ? ADXSJE_MIN_LEVEL : level);
+        pflt_set_rsig_q(pflt, i, level);
+        level *= pflt->gain;
+        resid = CLAMP16(level);
+        iirflt_put_sig(pflt->iflt, resid);
     }
     return 0;
 }
 
-/* Quantizes channel ch's block: the filter residuals, scaled to 16 bits, become 4-bit nibbles (4681 = 32768 / 7 per
- * step, rounded half away from zero) packed big-end first into e->sdata[ch]; recon gets the dequantized samples. */
-void adxsje_set_rsig(AdxEnc *e, int ch)
+/* Quantizes channel ch's block: the filter residuals, scaled to 16 bits, become 4-bit levels packed big-end first into
+ * enc->sdata[ch]; recon gets the dequantized samples. */
+void adxsje_set_rsig(AdxEnc *enc, int ch)
 {
-    int j = 0;
-    PredictFilt *f;
-    short *resid;
-    short *norm;
-    short *recon;
-    unsigned char *data;
-    int per;
-    int byte;
+    int nput = 0;
+    PredictFilt *pflt;
+    short *resid = enc->rsig[ch];
+    short *norm = enc->rsig_g[ch];
+    short *recon = enc->rsig_q[ch];
+    unsigned char *data = (unsigned char *)enc->sdata[ch];
+    int per_byte = 8 / enc->bps;
+    int ofst;
     int level;
     int i;
     int nib;
 
-    resid = e->rsig[ch];
-    norm = e->rsig_g[ch];
-    recon = e->rsig_q[ch];
-    data = (unsigned char *)e->sdata[ch];
-    per = 8 / e->bps;
-    f = e->pflt[ch];
-    byte = -1;
-    for (i = 0; i < e->nsmpl_blk; i++) {
-        resid[i] = pflt_get_rsig(f, i);
-        level = resid[i] * f->dgain;
-        level = (level > 32767) ? 32767 : ((level < -32768) ? -32768 : level);
+    pflt = enc->pflt[ch];
+    ofst = -1;
+    for (i = 0; i < enc->nsmpl_blk; i++) {
+        resid[i] = pflt_get_rsig(pflt, i);
+        level = resid[i] * pflt->dgain;
+        level = CLAMP16(level);
         norm[i] = level;
         if (norm[i] < 0) {
-            level = (level - 2340) / 4681;
+            level = (level - ADXSJE_LEVEL_HALF) / ADXSJE_LEVEL_STEP;
         } else {
-            level = (level + 2340) / 4681;
+            level = (level + ADXSJE_LEVEL_HALF) / ADXSJE_LEVEL_STEP;
         }
-        nib = level >= 7 ? 7 : (level < -8 ? -8 : level);
-        level = nib * f->gain * f->dgain;
-        level = (level > 32767) ? 32767 : ((level < -32768) ? -32768 : level);
+        nib = level >= ADXSJE_MAX_LEVEL ? ADXSJE_MAX_LEVEL : (level < ADXSJE_MIN_LEVEL ? ADXSJE_MIN_LEVEL : level);
+        level = nib * pflt->gain * pflt->dgain;
+        level = CLAMP16(level);
         recon[i] = level;
-        if (i % per == 0) {
-            byte++;
-            data[byte] = 0;
-            j = 1;
+        if (i % per_byte == 0) {
+            ofst++;
+            data[ofst] = 0;
+            nput = 1;
         }
-        nib = ((nib << (8 - e->bps)) & 0xff) >> (8 - e->bps);
-        data[byte] |= nib << ((per - j) * e->bps);
-        j++;
+        nib = ((nib << (8 - enc->bps)) & 0xff) >> (8 - enc->bps);
+        data[ofst] |= nib << ((per_byte - nput) * enc->bps);
+        nput++;
     }
 }
 
-int adxsje_encode_blk(AdxEnc *e)
+/* Encodes the next block of every channel into sdata; a last short one is filled up with silence. */
+int adxsje_encode_blk(AdxEnc *enc)
 {
-    short *bufs[2];
-    unsigned short h0;
-    unsigned short h1;
-    int n;
+    short *osig[2];
+    unsigned short d0;
+    unsigned short d1;
+    int nsmpl;
     int i;
     int ch;
-    PredictFilt *f;
-    IirFilt *pred;
+    PredictFilt *pflt;
+    IirFilt *iflt;
 
-    bufs[0] = e->osig[0];
-    bufs[1] = e->osig[1];
-    n = e->total_nsmpl - e->encpos;
-    if (e->nsmpl_blk < n) {
-        n = e->nsmpl_blk;
+    osig[0] = enc->osig[0];
+    osig[1] = enc->osig[1];
+    nsmpl = enc->total_nsmpl - enc->encpos;
+    if (enc->nsmpl_blk < nsmpl) {
+        nsmpl = enc->nsmpl_blk;
     }
-    if (adxsje_get_pcm_data(e, e->encpos, n, bufs) == 0) {
+    if (adxsje_get_pcm_data(enc, enc->encpos, nsmpl, osig) == 0) {
         return 0;
     }
-    if (n < e->nsmpl_blk) {
-        for (i = 0; i < e->nch; i++) {
-            if (bufs[i] != 0) {
-                memset(bufs[i] + n, 0, (e->nsmpl_blk - n) * 2);
+    if (nsmpl < enc->nsmpl_blk) {
+        for (i = 0; i < enc->nch; i++) {
+            if (osig[i] != 0) {
+                memset(osig[i] + nsmpl, 0, (enc->nsmpl_blk - nsmpl) * 2);
             }
         }
     }
-    e->encpos += e->nsmpl_blk;
-    for (ch = 0; ch < e->nch; ch++) {
-        adxsje_calc_rsig(e, ch);
-        f = e->pflt[ch];
-        pred = f->iflt;
-        e->gain[ch] = f->gain;
-        e->dgain[ch] = f->dgain;
-        iirflt_get_delay(pred, &h0, &h1);
-        e->preblk_d0[ch] = h0;
-        e->preblk_d1[ch] = h1;
-        adxsje_set_rsig(e, ch);
+    enc->encpos += enc->nsmpl_blk;
+    for (ch = 0; ch < enc->nch; ch++) {
+        adxsje_calc_rsig(enc, ch);
+        pflt = enc->pflt[ch];
+        iflt = pflt->iflt;
+        enc->gain[ch] = pflt->gain;
+        enc->dgain[ch] = pflt->dgain;
+        iirflt_get_delay(iflt, &d0, &d1);
+        enc->preblk_d0[ch] = d0;
+        enc->preblk_d1[ch] = d1;
+        adxsje_set_rsig(enc, ch);
     }
-    return e->nsmpl_blk;
+    return enc->nsmpl_blk;
 }
 
-int adxsje_output_sdata(AdxEnc *e)
+/* Writes one block per channel, its scale scrambled with the key; silence gets scale 0. */
+int adxsje_output_sdata(AdxEnc *enc)
 {
-    int *blk;
-    SfdSj *sj;
-    short s;
-    char b;
-    int total;
+    int *sdata;
+    SjObj *sjo;
+    short scale;
+    char byte;
+    int total = 0;
     int i;
 
-    total = 0;
-    sj = e->sjo;
-    for (i = 0; i < e->nch; i++) {
-        s = e->key ^ (e->gain[i] - 1);
-        blk = e->sdata[i];
-        e->key = (e->key * e->km + e->ka) & 0x7fff;
-        if (blk[0] == 0 && blk[1] == 0 && blk[2] == 0 && blk[3] == 0) {
-            s = 0;
+    sjo = enc->sjo;
+    for (i = 0; i < enc->nch; i++) {
+        scale = enc->key ^ (enc->gain[i] - 1);
+        sdata = enc->sdata[i];
+        enc->key = (enc->key * enc->km + enc->ka) & ADXSJE_KEY_MASK;
+        if (sdata[0] == 0 && sdata[1] == 0 && sdata[2] == 0 && sdata[3] == 0) {
+            scale = 0;
         }
-        b = s >> 8;
-        adxsje_write68(&b, 1, 1, sj);
-        b = s;
-        adxsje_write68(&b, 1, 1, sj);
-        adxsje_write68(blk, 1, 16, sj);
-        total += 18;
+        byte = scale >> 8;
+        adxsje_write68(&byte, 1, 1, sjo);
+        byte = scale;
+        adxsje_write68(&byte, 1, 1, sjo);
+        adxsje_write68(sdata, 1, ADX_BLK_LEN - 2, sjo);
+        total += ADX_BLK_LEN;
     }
     return total;
 }
 
-int adxsje_encode_data(AdxEnc *e)
+int adxsje_encode_data(AdxEnc *enc)
 {
-    SfdSj *sj;
-    int total;
+    SjObj *sjo;
+    int total = 0;
 
-    total = 0;
-    sj = e->sjo;
+    sjo = enc->sjo;
     do {
-        if (sj->vtbl->getNumData(sj, 0) / 18 / e->nch <= 0) {
+        if (SJ_GetNumData(sjo, SJ_LIN_FREE) / ADX_BLK_LEN / enc->nch <= 0) {
             break;
         }
-        if (adxsje_encode_blk(e) == 0) {
+        if (adxsje_encode_blk(enc) == 0) {
             break;
         }
-        total += adxsje_output_sdata(e);
-    } while (e->encpos < e->total_nsmpl);
+        total += adxsje_output_sdata(enc);
+    } while (enc->encpos < enc->total_nsmpl);
     return total;
 }
 
-int adxsje_write_end_code(AdxEnc *e)
+/* The footer: its mark, its length and zeros, to the end of a sector when the stream loops. */
+int adxsje_write_end_code(AdxEnc *enc)
 {
     int len;
-    unsigned short tag;
+    unsigned short word;
     char zero;
-    int n;
+    int rest;
     int i;
-    SfdSj *sj;
+    SjObj *sjo;
     int ofst;
 
-    sj = e->sjo;
-    ofst = e->total_encdtlen;
-    if (e->nloop <= 0) {
-        len = e->blklen;
+    sjo = enc->sjo;
+    ofst = enc->total_encdtlen;
+    if (enc->nloop <= 0) {
+        len = enc->blklen;
     } else {
-        len = (ofst + e->blklen + 2047) / 2048 * 2048 - ofst;
+        len = (ofst + enc->blklen + ADXSJE_SCT_LEN - 1) / ADXSJE_SCT_LEN * ADXSJE_SCT_LEN - ofst;
     }
-    n = len - 4;
-    if (sj->vtbl->getNumData(sj, 0) < len) {
+    rest = len - 4;
+    if (SJ_GetNumData(sjo, SJ_LIN_FREE) < len) {
         return 0;
     }
-    tag = 0x8001;
-    adxsje_write68(&tag, 2, 1, sj);
-    tag = n;
-    adxsje_write68(&tag, 2, 1, sj);
+    word = ADX_MARK_FOOTER;
+    adxsje_write68(&word, 2, 1, sjo);
+    word = rest;
+    adxsje_write68(&word, 2, 1, sjo);
     zero = 0;
-    for (i = 0; i < n; i++) {
-        adxsje_write68(&zero, 1, 1, sj);
+    for (i = 0; i < rest; i++) {
+        adxsje_write68(&zero, 1, 1, sjo);
     }
     return len;
 }
@@ -722,134 +753,137 @@ int adxsje_write_end_code(AdxEnc *e)
 /* Writes one item of the header and counts its bytes; a short write abandons the header. */
 #define ADXSJE_PUT(p, size, n)                                    \
     if (adxsje_write68((p), (size), (n), sj) != (n)) {            \
-        goto err;                                                 \
+        goto fail;                                                \
     }                                                             \
     len += (size) * (n)
 
 /* Writes the ADX header: the fixed part, the loop records, the AINF and CINF chunks, zero padding and the
  * copyright string. Returns its size, or 0 when the output stream has no room or a write falls short. */
-int adxsje_output_header(AdxEnc *e, SfdSj *sj)
+int adxsje_output_header(AdxEnc *enc, SjObj *sj)
 {
-    SfdSjChunk ck;
-    int i4;
-    unsigned short tag;
-    short hdr;
-    short i2;
-    signed char i1;
+    SjChunk ck;
+    int word;
+    unsigned short mark;
+    short hdinfo_size;
+    short half;
+    signed char byte;
     int padlen;
-    int crilen;
+    int crilen = strlen(cri_str);
     int room;
     int len;
     int i;
 
-    crilen = strlen(cri_str);
-    sj->vtbl->getChunk(sj, 0, 0x7fffffff, &ck);
+    SJ_GetChunk(sj, SJ_LIN_FREE, SJCK_LEN_MAX, &ck);
     room = ck.len;
-    sj->vtbl->ungetChunk(sj, 0, &ck);
-    if (room < e->hdinfo_size + 4) {
+    SJ_UngetChunk(sj, SJ_LIN_FREE, &ck);
+    if (room < enc->hdinfo_size + 4) {
         return 0;
     }
-    tag = 0x8000;
-    if (adxsje_write68(&tag, 2, 1, sj) != 1) {
-        goto err;
+    mark = ADX_MARK_HEADER;
+    if (adxsje_write68(&mark, 2, 1, sj) != 1) {
+        goto fail;
     }
-    hdr = e->hdinfo_size;
-    if (adxsje_write68(&hdr, 2, 1, sj) != 1) {
-        goto err;
+    hdinfo_size = enc->hdinfo_size;
+    if (adxsje_write68(&hdinfo_size, 2, 1, sj) != 1) {
+        goto fail;
     }
+    /* the fixed part */
     len = 0;
-    i1 = e->code;
-    ADXSJE_PUT(&i1, 1, 1);
-    i1 = e->blklen;
-    ADXSJE_PUT(&i1, 1, 1);
-    i1 = e->bps;
-    ADXSJE_PUT(&i1, 1, 1);
-    i1 = e->nch;
-    ADXSJE_PUT(&i1, 1, 1);
-    i4 = e->sfreq;
-    ADXSJE_PUT(&i4, 4, 1);
-    i4 = e->encd_nsmpl;
-    ADXSJE_PUT(&i4, 4, 1);
-    i2 = e->cof;
-    ADXSJE_PUT(&i2, 2, 1);
-    i1 = 4;
-    ADXSJE_PUT(&i1, 1, 1);
-    if ((short)e->key == 0) {  /* matching construct: read signed here only */
-        i1 = 0;
+    byte = enc->code;
+    ADXSJE_PUT(&byte, 1, 1);
+    byte = enc->blklen;
+    ADXSJE_PUT(&byte, 1, 1);
+    byte = enc->bps;
+    ADXSJE_PUT(&byte, 1, 1);
+    byte = enc->nch;
+    ADXSJE_PUT(&byte, 1, 1);
+    word = enc->sfreq;
+    ADXSJE_PUT(&word, 4, 1);
+    word = enc->encd_nsmpl;
+    ADXSJE_PUT(&word, 4, 1);
+    half = enc->cof;
+    ADXSJE_PUT(&half, 2, 1);
+    byte = ADX_VER_IDLY; /* the version with the two channels' initial samples */
+    ADXSJE_PUT(&byte, 1, 1);
+    if ((short)enc->key == 0) {  /* matching construct: the cast; natural: 1 word differs */
+        byte = 0;
     } else {
-        i1 = 8;
+        byte = ADX_FLAG_KEYSTR;
     }
-    ADXSJE_PUT(&i1, 1, 1);
-    i4 = 0;
-    ADXSJE_PUT(&i4, 4, 1);
-    i2 = e->idly0[0];
-    ADXSJE_PUT(&i2, 2, 1);
-    i2 = e->idly1[0];
-    ADXSJE_PUT(&i2, 2, 1);
-    i2 = e->idly0[1];
-    ADXSJE_PUT(&i2, 2, 1);
-    i2 = e->idly1[1];
-    ADXSJE_PUT(&i2, 2, 1);
-    if (e->nloop > 0) {
-        i2 = e->ins_nsmpl;
-        ADXSJE_PUT(&i2, 2, 1);
-        i2 = e->nloop;
-        ADXSJE_PUT(&i2, 2, 1);
-        for (i = 0; i < e->nloop; i++) {
-            i2 = i;
-            ADXSJE_PUT(&i2, 2, 1);
-            i2 = 1;
-            ADXSJE_PUT(&i2, 2, 1);
-            i4 = e->lp_spos;
-            ADXSJE_PUT(&i4, 4, 1);
-            i4 = e->lp_sofst;
-            ADXSJE_PUT(&i4, 4, 1);
-            i4 = e->lp_epos;
-            ADXSJE_PUT(&i4, 4, 1);
-            i4 = e->lp_eofst;
-            ADXSJE_PUT(&i4, 4, 1);
+    ADXSJE_PUT(&byte, 1, 1);
+    word = 0;
+    ADXSJE_PUT(&word, 4, 1);
+    half = enc->idly0[0];
+    ADXSJE_PUT(&half, 2, 1);
+    half = enc->idly1[0];
+    ADXSJE_PUT(&half, 2, 1);
+    half = enc->idly0[1];
+    ADXSJE_PUT(&half, 2, 1);
+    half = enc->idly1[1];
+    ADXSJE_PUT(&half, 2, 1);
+    if (enc->nloop > 0) {
+        /* the loops: the samples put before the first one, and the records */
+        half = enc->ins_nsmpl;
+        ADXSJE_PUT(&half, 2, 1);
+        half = enc->nloop;
+        ADXSJE_PUT(&half, 2, 1);
+        for (i = 0; i < enc->nloop; i++) {
+            half = i;
+            ADXSJE_PUT(&half, 2, 1);
+            half = 1;
+            ADXSJE_PUT(&half, 2, 1);
+            word = enc->lp_spos;
+            ADXSJE_PUT(&word, 4, 1);
+            word = enc->lp_sofst;
+            ADXSJE_PUT(&word, 4, 1);
+            word = enc->lp_epos;
+            ADXSJE_PUT(&word, 4, 1);
+            word = enc->lp_eofst;
+            ADXSJE_PUT(&word, 4, 1);
         }
     }
-    if (e->ainf_flg == 1) {
-        if (e->nloop == 0) {
-            i4 = 0;
-            ADXSJE_PUT(&i4, 4, 1);
+    if (enc->ainf_flg == 1) {
+        if (enc->nloop == 0) {
+            word = 0;
+            ADXSJE_PUT(&word, 4, 1);
         }
-        i4 = 0x41494e46;  /* "AINF" */
-        ADXSJE_PUT(&i4, 4, 1);
-        i4 = 24;
-        ADXSJE_PUT(&i4, 4, 1);
-        ADXSJE_PUT(e->dataid, 1, 16);
-        i2 = e->outvol;
-        ADXSJE_PUT(&i2, 2, 1);
-        i2 = 0;
-        ADXSJE_PUT(&i2, 2, 1);
-        i2 = e->outpan[0];
-        ADXSJE_PUT(&i2, 2, 1);
-        i2 = e->outpan[1];
-        ADXSJE_PUT(&i2, 2, 1);
+        /* volume and panning */
+        word = ADXSJE_AINF_ID;
+        ADXSJE_PUT(&word, 4, 1);
+        word = ADXSJE_AINF_LEN - 12;
+        ADXSJE_PUT(&word, 4, 1);
+        ADXSJE_PUT(enc->dataid, 1, (int)sizeof(enc->dataid));
+        half = enc->outvol;
+        ADXSJE_PUT(&half, 2, 1);
+        half = 0;
+        ADXSJE_PUT(&half, 2, 1);
+        half = enc->outpan[0];
+        ADXSJE_PUT(&half, 2, 1);
+        half = enc->outpan[1];
+        ADXSJE_PUT(&half, 2, 1);
     }
-    if (e->cinf_flg == 1) {
-        if (e->nloop == 0) {
-            i4 = 0;
-            ADXSJE_PUT(&i4, 4, 1);
+    if (enc->cinf_flg == 1) {
+        if (enc->nloop == 0) {
+            word = 0;
+            ADXSJE_PUT(&word, 4, 1);
         }
-        i4 = 0x43494e46;  /* "CINF" */
-        ADXSJE_PUT(&i4, 4, 1);
-        i4 = e->cinf_len;
-        ADXSJE_PUT(&i4, 4, 1);
-        if (e->cinf_len != 0 && e->cinf != 0) {
-            ADXSJE_PUT(e->cinf, 1, e->cinf_len);
+        /* a block of the application's */
+        word = ADXSJE_CINF_ID;
+        ADXSJE_PUT(&word, 4, 1);
+        word = enc->cinf_len;
+        ADXSJE_PUT(&word, 4, 1);
+        if (enc->cinf_len != 0 && enc->cinf != 0) {
+            ADXSJE_PUT(enc->cinf, 1, enc->cinf_len);
         }
     }
-    i1 = 0;
-    padlen = e->hdinfo_size - crilen;
+    byte = 0;
+    padlen = enc->hdinfo_size - crilen;
     while (len < padlen) {
-        ADXSJE_PUT(&i1, 1, 1);
+        ADXSJE_PUT(&byte, 1, 1);
     }
     ADXSJE_PUT(cri_str, 1, crilen);
     return len + 4;
-err:
+fail:
     return 0;
 }
 
@@ -867,371 +901,366 @@ void ADXSJE_Finish(void)
 
 /* Takes a free encoder for nch input streams and one output stream, with the defaults: 4-bit ADX at 44100 Hz
  * in 18-byte blocks, a cutoff of 500 and no loop. */
-AdxEnc *ADXSJE_Create(int nch, SfdSj **in, SfdSj *out)
+AdxEnc *ADXSJE_Create(int nch, SjObj **sji, SjObj *sjo)
 {
-    AdxEnc *e;
+    AdxEnc *enc;
     int i;
     int j;
 
-    for (i = 0; i < 8; i++) {
+    for (i = 0; i < ADXSJE_MAX_OBJ; i++) {
         if (adxsje_obj[i].used == 0) {
             break;
         }
     }
-    if (i == 8) {
+    if (i == ADXSJE_MAX_OBJ) {
         return 0;
     }
-    e = &adxsje_obj[i];
-    e->maxnch = nch;
+    enc = &adxsje_obj[i];
+    enc->maxnch = nch;
     for (j = 0; j < nch; j++) {
-        e->sji[j] = in[j];
+        enc->sji[j] = sji[j];
     }
-    e->sjo = out;
-    e->stat = 0;
-    e->total_encsmpl = 0;
-    e->total_encdtlen = 0;
-    e->encpos = 0;
-    e->maxencsmpl = 0x7fff0000;
-    e->hdinfo_size = ADX_CalcHdrInfoLen(0, 0, 4, 4);
-    e->code = 3;
-    e->nch = nch;
-    e->sfreq = 44100;
-    e->bps = 4;
-    e->blklen = 18;
-    e->nsmpl_blk = (e->blklen - 2) * 8 / e->bps;
-    e->encd_nsmpl = 0x7fff0000;
-    e->cof = 500;
-    e->ins_nsmpl = 0;
-    e->nloop = 0;
-    e->lp_spos = 0;
-    e->lp_sofst = 0;
-    e->lp_epos = 0;
-    e->lp_eofst = 0;
-    e->org_nsmpl = 0;
-    e->total_nsmpl = 0;
-    e->strm_nsmpl = ((e->encd_nsmpl - 1) / e->nsmpl_blk + 1) * e->nsmpl_blk;
-    e->pflt[0] = pflt_create(e->nsmpl_blk);
-    e->pflt[1] = pflt_create(e->nsmpl_blk);
-    e->idly0[0] = e->idly1[0] = 0;
-    e->idly0[1] = e->idly1[1] = 0;
-    e->ainf_flg = 0;
-    e->outvol = 0;
-    e->outpan[0] = -128;
-    e->outpan[1] = -128;
-    memset(e->dataid, 0, 16);
-    e->used = 1;
-    return e;
+    enc->sjo = sjo;
+    enc->stat = ADXSJE_STAT_STOP;
+    enc->total_encsmpl = 0;
+    enc->total_encdtlen = 0;
+    enc->encpos = 0;
+    enc->maxencsmpl = ADXSJE_MAX_NSMPL;
+    enc->hdinfo_size = ADX_CalcHdrInfoLen(0, 0, 4, 4);
+    enc->code = ADXSJE_CODE_ADPCM;
+    enc->nch = nch;
+    enc->sfreq = ADX_DEF_SFREQ;
+    enc->bps = 4;
+    enc->blklen = ADX_BLK_LEN;
+    enc->nsmpl_blk = (enc->blklen - 2) * 8 / enc->bps;
+    enc->encd_nsmpl = ADXSJE_MAX_NSMPL;
+    enc->cof = ADX_DEF_COF;
+    enc->ins_nsmpl = 0;
+    enc->nloop = 0;
+    enc->lp_spos = 0;
+    enc->lp_sofst = 0;
+    enc->lp_epos = 0;
+    enc->lp_eofst = 0;
+    enc->org_nsmpl = 0;
+    enc->total_nsmpl = 0;
+    enc->strm_nsmpl = ((enc->encd_nsmpl - 1) / enc->nsmpl_blk + 1) * enc->nsmpl_blk;
+    enc->pflt[0] = pflt_create(enc->nsmpl_blk);
+    enc->pflt[1] = pflt_create(enc->nsmpl_blk);
+    enc->idly0[0] = enc->idly1[0] = 0;
+    enc->idly0[1] = enc->idly1[1] = 0;
+    enc->ainf_flg = 0;
+    enc->outvol = 0;
+    enc->outpan[0] = ADXT_PAN_AUTO;
+    enc->outpan[1] = ADXT_PAN_AUTO;
+    memset(enc->dataid, 0, sizeof(enc->dataid));
+    enc->used = 1;
+    return enc;
 }
 
-
-void ADXSJE_Destroy(AdxEnc *e)
+void ADXSJE_Destroy(AdxEnc *enc)
 {
-    if (e == 0) {
+    if (enc == 0) {
         return;
     }
     ADXCRS_Lock();
-    if (e->pflt[0] != 0) {
-        pflt_destroy(e->pflt[0]);
+    if (enc->pflt[0] != 0) {
+        pflt_destroy(enc->pflt[0]);
     }
-    if (e->pflt[1] != 0) {
-        pflt_destroy(e->pflt[1]);
+    if (enc->pflt[1] != 0) {
+        pflt_destroy(enc->pflt[1]);
     }
-    /* the four status bytes */
-    memset(e, 0, 4);
+    memset(enc, 0, 4);  /* used, stat, maxnch and endflag */
     ADXCRS_Unlock();
 }
 
-void ADXSJE_Start(AdxEnc *x)
+void ADXSJE_Start(AdxEnc *enc)
 {
-    SfdSjChunk ck;
+    SjChunk ck;
     int i;
     int len;
 
-    for (i = 0; i < x->nch; i++) {
-        len = x->ins_nsmpl * 2;
+    for (i = 0; i < enc->nch; i++) {
+        len = enc->ins_nsmpl * 2;
         if (len > 0) {
-            x->sji[i]->vtbl->getChunk(x->sji[i], 0, len, &ck);
+            SJ_GetChunk(enc->sji[i], SJ_LIN_FREE, len, &ck);
             if (ck.len != len) {
-                x->sji[i]->vtbl->ungetChunk(x->sji[i], 0, &ck);
+                SJ_UngetChunk(enc->sji[i], SJ_LIN_FREE, &ck);
                 for (;;) {
                 }
             }
             memset(ck.data, 0, ck.len);
-            x->sji[i]->vtbl->putChunk(x->sji[i], 1, &ck);
+            SJ_PutChunk(enc->sji[i], SJ_LIN_DATA, &ck);
         }
     }
-    x->total_encsmpl = 0;
-    x->total_encdtlen = 0;
-    x->encpos = 0;
-    x->endflag = 0;
-    x->stat = 1;
+    enc->total_encsmpl = 0;
+    enc->total_encdtlen = 0;
+    enc->encpos = 0;
+    enc->endflag = 0;
+    enc->stat = ADXSJE_STAT_PREP;
 }
 
-int ADXSJE_GetStat(AdxEnc *e)
+int ADXSJE_GetStat(AdxEnc *enc)
 {
-    return e->stat;
+    return enc->stat;
 }
 
-void ADXSJE_Stop(AdxEnc *e)
+void ADXSJE_Stop(AdxEnc *enc)
 {
-    e->endflag = 1;
+    enc->endflag = 1;
 }
 
-void ADXSJE_SetSfreq(AdxEnc *e, int v)
+void ADXSJE_SetSfreq(AdxEnc *enc, int sfreq)
 {
-    e->sfreq = v;
+    enc->sfreq = sfreq;
 }
 
-void ADXSJE_SetHdInfoSize(AdxEnc *e, int v)
+void ADXSJE_SetHdInfoSize(AdxEnc *enc, int size)
 {
-    e->hdinfo_size = v;
+    enc->hdinfo_size = size;
 }
 
-void ADXSJE_SetNumChan(AdxEnc *e, int v)
+void ADXSJE_SetNumChan(AdxEnc *enc, int nch)
 {
-    e->nch = v;
+    enc->nch = nch;
 }
 
-void ADXSJE_SetOutBps(AdxEnc *e, int v)
+void ADXSJE_SetOutBps(AdxEnc *enc, int bps)
 {
-    e->bps = v;
+    enc->bps = bps;
 }
 
-void ADXSJE_SetBlkSmpl(AdxEnc *e, int blklen)
+void ADXSJE_SetBlkSmpl(AdxEnc *enc, int nsmpl)
 {
-    e->nsmpl_blk = blklen;
-    if (e->pflt[0] != 0) {
-        pflt_destroy(e->pflt[0]);
+    enc->nsmpl_blk = nsmpl;
+    if (enc->pflt[0] != 0) {
+        pflt_destroy(enc->pflt[0]);
     }
-    e->pflt[0] = pflt_create(e->nsmpl_blk);
-    if (e->pflt[1] != 0) {
-        pflt_destroy(e->pflt[1]);
+    enc->pflt[0] = pflt_create(enc->nsmpl_blk);
+    if (enc->pflt[1] != 0) {
+        pflt_destroy(enc->pflt[1]);
     }
-    e->pflt[1] = pflt_create(e->nsmpl_blk);
+    enc->pflt[1] = pflt_create(enc->nsmpl_blk);
 }
 
-void ADXSJE_SetBlkLen(AdxEnc *e, int v)
+void ADXSJE_SetBlkLen(AdxEnc *enc, int len)
 {
-    e->blklen = v;
+    enc->blklen = len;
 }
 
-void ADXSJE_SetTotalNumSmpl(AdxEnc *e, int v)
+void ADXSJE_SetTotalNumSmpl(AdxEnc *enc, int nsmpl)
 {
-    e->total_nsmpl = v;
-    e->encd_nsmpl = v;
+    enc->total_nsmpl = nsmpl;
+    enc->encd_nsmpl = nsmpl;
 }
 
-void ADXSJE_SetCof(AdxEnc *e, int v)
+void ADXSJE_SetCof(AdxEnc *enc, int cof)
 {
-    e->cof = v;
+    enc->cof = cof;
 }
 
-void ADXSJE_SetNumLoop(AdxEnc *e, int v)
+void ADXSJE_SetNumLoop(AdxEnc *enc, int nloop)
 {
-    e->nloop = v;
+    enc->nloop = nloop;
 }
 
-void ADXSJE_SetLpInsNsmpl(AdxEnc *e, int v)
+void ADXSJE_SetLpInsNsmpl(AdxEnc *enc, int nsmpl)
 {
-    e->ins_nsmpl = v;
+    enc->ins_nsmpl = nsmpl;
 }
 
-void ADXSJE_SetLpStartPos(AdxEnc *e, int v)
+void ADXSJE_SetLpStartPos(AdxEnc *enc, int pos)
 {
-    e->lp_spos = v;
+    enc->lp_spos = pos;
 }
 
-void ADXSJE_SetLpStartOfst(AdxEnc *e, int v)
+void ADXSJE_SetLpStartOfst(AdxEnc *enc, int ofst)
 {
-    e->lp_sofst = v;
+    enc->lp_sofst = ofst;
 }
 
-void ADXSJE_SetLpEndPos(AdxEnc *e, int v)
+void ADXSJE_SetLpEndPos(AdxEnc *enc, int pos)
 {
-    e->lp_epos = v;
+    enc->lp_epos = pos;
 }
 
-void ADXSJE_SetLpEndOfst(AdxEnc *e, int v)
+void ADXSJE_SetLpEndOfst(AdxEnc *enc, int ofst)
 {
-    e->lp_eofst = v;
+    enc->lp_eofst = ofst;
 }
 
-void ADXSJE_SetAinfOutputVol(AdxEnc *e, int v)
+void ADXSJE_SetAinfOutputVol(AdxEnc *enc, int vol)
 {
-    if (e->ainf_flg != 1) {
-        e->ainf_flg = 1;
-        e->hdinfo_size += 36;
+    if (enc->ainf_flg != 1) {
+        enc->ainf_flg = 1;
+        enc->hdinfo_size += ADXSJE_AINF_LEN;
     }
-    e->outvol = v;
+    enc->outvol = vol;
 }
 
-void ADXSJE_SetAinfOutputPan(AdxEnc *e, int i, int v)
+void ADXSJE_SetAinfOutputPan(AdxEnc *enc, int ch, int pan)
 {
-    if (e->ainf_flg != 1) {
-        e->ainf_flg = 1;
-        e->hdinfo_size += 36;
+    if (enc->ainf_flg != 1) {
+        enc->ainf_flg = 1;
+        enc->hdinfo_size += ADXSJE_AINF_LEN;
     }
-    e->outpan[i] = v;
+    enc->outpan[ch] = pan;
 }
 
-void ADXSJE_SetAinfDataId(AdxEnc *e, const char *name)
+void ADXSJE_SetAinfDataId(AdxEnc *enc, const char *id)
 {
-    if (e->ainf_flg != 1) {
-        e->ainf_flg = 1;
-        e->hdinfo_size += 36;
+    if (enc->ainf_flg != 1) {
+        enc->ainf_flg = 1;
+        enc->hdinfo_size += ADXSJE_AINF_LEN;
     }
-    memset(e->dataid, 0, 16);
-    strncpy(e->dataid, name, 16);
+    memset(enc->dataid, 0, sizeof(enc->dataid));
+    strncpy(enc->dataid, id, sizeof(enc->dataid));
 }
 
-void ADXSJE_ClearAinf(AdxEnc *e)
+void ADXSJE_ClearAinf(AdxEnc *enc)
 {
-    if (e->ainf_flg == 1) {
-        e->ainf_flg = 0;
-        e->hdinfo_size += 36;
+    if (enc->ainf_flg == 1) {
+        enc->ainf_flg = 0;
+        enc->hdinfo_size += ADXSJE_AINF_LEN;  /* A bug of the original: should shrink again */
     }
-    e->outvol = 0;
-    e->outpan[0] = -128;
-    e->outpan[1] = -128;
-    memset(e->dataid, 0, 16);
+    enc->outvol = 0;
+    enc->outpan[0] = ADXT_PAN_AUTO;
+    enc->outpan[1] = ADXT_PAN_AUTO;
+    memset(enc->dataid, 0, sizeof(enc->dataid));
 }
 
-void ADXSJE_SetCommonInf(AdxEnc *e, void *cinf, int len)
+void ADXSJE_SetCommonInf(AdxEnc *enc, void *cinf, int len)
 {
-    if (e->cinf_flg != 1) {
-        e->cinf_flg = 1;
-        e->cinf = cinf;
-        e->cinf_len = len;
-        e->hdinfo_size += (len + 2047) / 2048 * 2048 + 4;
-    }
-}
-
-void ADXSJE_SetConfigSfa(AdxEnc *e, int nch, int sfreq, int nsmpl)
-{
-    ADXSJE_SetNumChan(e, nch);
-    ADXSJE_SetSfreq(e, sfreq);
-    ADXSJE_SetTotalNumSmpl(e, nsmpl);
-    ADXSJE_SetHdInfoSize(e, 284);
-}
-
-void ADXSJE_SetExtString(AdxEnc *e, const char *text)
-{
-    unsigned short a, b, c;
-
-    ADXKEY_GenerateKey(text, strlen(text), &a, &b, &c);
-    e->key = a;
-    e->km = b;
-    e->ka = c;
-}
-
-int ADXSJE_GetEncDtLen(AdxEnc *e)
-{
-    return e->total_encdtlen;
-}
-
-int ADXSJE_GetEncNumSmpl(AdxEnc *e)
-{
-    return e->encpos;
-}
-
-void ADXSJE_SetEncPos(AdxEnc *e, int v)
-{
-    e->encpos = v;
-}
-
-int ADXSJE_GetEncPos(AdxEnc *e)
-{
-    return e->encpos;
-}
-
-void ADXSJE_SetInSj(AdxEnc *e, unsigned int i, SfdSj *sj)
-{
-    if (i < 2) {
-        e->sji[i] = sj;
+    if (enc->cinf_flg != 1) {
+        enc->cinf_flg = 1;
+        enc->cinf = cinf;
+        enc->cinf_len = len;
+        enc->hdinfo_size += (len + ADXSJE_SCT_LEN - 1) / ADXSJE_SCT_LEN * ADXSJE_SCT_LEN + 4;
     }
 }
 
-void ADXSJE_SetOutSj(AdxEnc *e, SfdSj *sj)
+void ADXSJE_SetConfigSfa(AdxEnc *enc, int nch, int sfreq, int nsmpl)
 {
-    e->sjo = sj;
+    ADXSJE_SetNumChan(enc, nch);
+    ADXSJE_SetSfreq(enc, sfreq);
+    ADXSJE_SetTotalNumSmpl(enc, nsmpl);
+    ADXSJE_SetHdInfoSize(enc, ADXSJE_SFA_HDINFO);
 }
 
-void adxsje_encode_prep(AdxEnc *e)
+/* Has the stream scrambled with a key made from the string: a start value and the multiplier and addend for the next (SKG). */
+void ADXSJE_SetExtString(AdxEnc *enc, const char *str)
 {
-    SfdSjChunk ck;
-    SfdSj *out;
+    unsigned short k0, km, ka;
+
+    ADXKEY_GenerateKey(str, strlen(str), &k0, &km, &ka);
+    enc->key = k0;
+    enc->km = km;
+    enc->ka = ka;
+}
+
+int ADXSJE_GetEncDtLen(AdxEnc *enc)
+{
+    return enc->total_encdtlen;
+}
+
+int ADXSJE_GetEncNumSmpl(AdxEnc *enc)
+{
+    return enc->encpos;
+}
+
+void ADXSJE_SetEncPos(AdxEnc *enc, int pos)
+{
+    enc->encpos = pos;
+}
+
+int ADXSJE_GetEncPos(AdxEnc *enc)
+{
+    return enc->encpos;
+}
+
+void ADXSJE_SetInSj(AdxEnc *enc, unsigned int ch, SjObj *sj)
+{
+    if (ch < 2) {
+        enc->sji[ch] = sj;
+    }
+}
+
+void ADXSJE_SetOutSj(AdxEnc *enc, SjObj *sj)
+{
+    enc->sjo = sj;
+}
+
+void adxsje_encode_prep(AdxEnc *enc)
+{
+    SjChunk ck;
+    SjObj *sjo;
     int i;
-    int n;
+    int hdrlen;
 
-    out = e->sjo;
-    for (i = 0; i < e->nch; i++) {
-        e->sji[i]->vtbl->getChunk(e->sji[i], 1, 2, &ck);
+    sjo = enc->sjo;
+    for (i = 0; i < enc->nch; i++) {
+        SJ_GetChunk(enc->sji[i], SJ_LIN_DATA, 2, &ck);
         if (ck.len == 0) {
             break;
         }
-        e->idly0[i] = e->idly1[i] = *(short *)ck.data;
-        e->sji[i]->vtbl->ungetChunk(e->sji[i], 1, &ck);
+        enc->idly0[i] = enc->idly1[i] = *(short *)ck.data;
+        SJ_UngetChunk(enc->sji[i], SJ_LIN_DATA, &ck);
     }
-    if (i < e->nch) {
+    if (i < enc->nch) {
         return;
     }
-    for (i = 0; i < e->nch; i++) {
-        e->preblk_d0[i] = e->idly0[i];
-        e->preblk_d1[i] = e->idly1[i];
+    for (i = 0; i < enc->nch; i++) {
+        enc->preblk_d0[i] = enc->idly0[i];
+        enc->preblk_d1[i] = enc->idly1[i];
     }
-    n = adxsje_output_header(e, out);
-    if (n == 0) {
+    hdrlen = adxsje_output_header(enc, sjo);
+    if (hdrlen == 0) {
         return;
     }
-    e->total_encdtlen += n;
-    for (i = 0; i < e->nch; i++) {
-        pflt_calc_coef(e->pflt[i], e->cof, e->sfreq);
+    enc->total_encdtlen += hdrlen;
+    for (i = 0; i < enc->nch; i++) {
+        pflt_calc_coef(enc->pflt[i], enc->cof, enc->sfreq);
     }
-    e->stat = 2;
+    enc->stat = ADXSJE_STAT_EXEC;
 }
 
-void adxsje_encode_exec(AdxEnc *e)
+void adxsje_encode_exec(AdxEnc *enc)
 {
-    int count;
+    int nbyte;
 
-    /* matching construct: a while loop on endflag orders the blocks differently */
-loop:
-    if (e->endflag == 0) {
-        while ((count = adxsje_encode_data(e)) != 0) {
-            e->total_encdtlen += count;
-            if (e->encpos >= e->total_nsmpl) {
-                e->endflag = 1;
-                goto loop;
+    /* matching construct: the goto; natural (while on endflag): 34 words differ */
+again:
+    if (enc->endflag == 0) {
+        while ((nbyte = adxsje_encode_data(enc)) != 0) {
+            enc->total_encdtlen += nbyte;
+            if (enc->encpos >= enc->total_nsmpl) {
+                enc->endflag = 1;
+                goto again;
             }
         }
         return;
     }
-    if (adxsje_write_end_code(e) > 0) {
-        e->stat = 3;
+    if (adxsje_write_end_code(enc) > 0) {
+        enc->stat = ADXSJE_STAT_END;
     }
 }
 
-void ADXSJE_ExecHndl(AdxEnc *e)
+void ADXSJE_ExecHndl(AdxEnc *enc)
 {
-    if (e->stat == 1) {
-        adxsje_encode_prep(e);
-    } else if (e->stat == 2) {
-        adxsje_encode_exec(e);
+    if (enc->stat == ADXSJE_STAT_PREP) {
+        adxsje_encode_prep(enc);
+    } else if (enc->stat == ADXSJE_STAT_EXEC) {
+        adxsje_encode_exec(enc);
     }
 }
 
 void ADXSJE_ExecServer(void)
 {
+    AdxEnc *enc = adxsje_obj;
     int i;
-    AdxEnc *e;
 
-    e = adxsje_obj;
-    i = 7;
-    do {
-        if (e->used == 1) {
-            ADXSJE_ExecHndl(e);
+    for (i = 0; i < ADXSJE_MAX_OBJ; i++, enc++) {
+        if (enc->used == 1) {
+            ADXSJE_ExecHndl(enc);
         }
-        i -= 1;
-        e++;
-    } while (i >= 0);
+    }
 }

@@ -1,7 +1,12 @@
-#ifndef DW4_IGSIMPLESHADER_H
-#define DW4_IGSIMPLESHADER_H
+#ifndef DW4_SCENEGRAPH_IGSIMPLESHADER_H
+#define DW4_SCENEGRAPH_IGSIMPLESHADER_H
 
-#include "dw4/support/reflected.h"
+#include "dw4/support/gap_classes.h"
+#include "dw4/core/igBitMask.h"
+#include "dw4/datapump/igDataPumpManager.h"
+#include "dw4/scenegraph/igSg.h"
+#include "dw4/scenegraph/igShaderData.h"
+#include "dw4/scenegraph/igShaderProcessor.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/scenegraph/igShader.h"
 

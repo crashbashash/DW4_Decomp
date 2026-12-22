@@ -19,7 +19,7 @@ igPsx2Media *igPsx2Media::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igPsx2Media::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -27,7 +27,7 @@ igMetaObject *igPsx2Media::getClassTypeSafe()
 void *igPsx2Media::retrieveVTablePointer()
 {
     igPsx2Media temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igPsx2Media::arkRegister()
@@ -68,7 +68,7 @@ void igPsx2Media::arkRegisterInitialize()
     {
         igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->_memType = igUnsignedCharMetaField::getMetaField();
-        metaField->_resetMethod = 3;
+        metaField->_resetMethod = igMetaField::kResetByNoReset;
         metaField->_destruct = 1;
         metaField->_releaseOnCopy = 1;
         metaField->_releaseOnReset = 1;
@@ -86,7 +86,7 @@ void igPsx2Media::arkRegisterInitialize()
     {
         igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getIndexedMetaField(start + 3);
         metaField->_memType = igUnsignedCharMetaField::getMetaField();
-        metaField->_resetMethod = 3;
+        metaField->_resetMethod = igMetaField::kResetByNoReset;
         metaField->_destruct = 1;
         metaField->_releaseOnCopy = 1;
         metaField->_releaseOnReset = 1;
@@ -94,14 +94,14 @@ void igPsx2Media::arkRegisterInitialize()
     {
         igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getIndexedMetaField(start + 4);
         metaField->_memType = igUnsignedCharMetaField::getMetaField();
-        metaField->_resetMethod = 3;
+        metaField->_resetMethod = igMetaField::kResetByNoReset;
         metaField->_destruct = 1;
         metaField->_releaseOnCopy = 1;
         metaField->_releaseOnReset = 1;
     }
     {
         igRawRefMetaField *metaField = (igRawRefMetaField *)metaObject->getIndexedMetaField(start + 5);
-        metaField->_resetMethod = 3;
+        metaField->_resetMethod = igMetaField::kResetByNoReset;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 6);

@@ -51,7 +51,7 @@ igMetaObject *igCopyRenderDestinationAttr::getClassTypeLazy()
 
 igMetaObject *igCopyRenderDestinationAttr::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -59,7 +59,7 @@ igMetaObject *igCopyRenderDestinationAttr::getClassTypeSafe()
 void *igCopyRenderDestinationAttr::retrieveVTablePointer()
 {
     igCopyRenderDestinationAttr temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igCopyRenderDestinationAttr::arkRegister()

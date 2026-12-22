@@ -1,6 +1,6 @@
-/* MWSFFRM: the MWSFD player's frame side. Frame sync, the frame handed out by mwPlyGetCurFrm and its
- * release, the picture types and plane layout converted between SFD and MWSFD, the picture user
- * data, and the per-picture log ring the SFD's picture callback fills. */
+/* MWSFFRM: the frames of an MWSFD player. mwPlyGetCurFrm hands out the frame that is due, converted from SFD's form, and
+ * mwPlyRelCurFrm gives it back. The CRI headers of the files played are kept too (mwsffrm_AnalySofdecHeader): they say how the
+ * frames are to be shown. */
 #include "dw4/cri/mwply.h"
 #include "dw4/cri/sfh.h"
 #include "dw4/cri/sfmpv.h"
@@ -9,39 +9,36 @@
 #include "dw4/cri/sud.h"
 #include "dw4/cri/cri_mwsfd.h"
 #include "dw4/cri/sfd.h"
+#include "dw4/cri/mps.h"
+#include "dw4/cri/m2v.h"
 
-#define SFD_STM_VIDEO 224
-#define SFD_CB_PICUSR 0x4B    /* the picture user data callback */
-#define SFD_CB_PICUSR_OBJ 0x4C
-
-
-void mwply_UpdateUsrLen(MwsfdPly *ply, MwsfdFrm *frm);
-void mwply_SetFrmInf(MwsfdPly *ply, SfdFrameInfo *frm, MwsfdFrm *out);
+void mwsffrm_CheckConcat(MwsfdPly *ply, MwsfdFrm *frm);
+void mwl_convFrmInfFromSFD(MwsfdPly *ply, SfdFrameInfo *frm, MwsfdFrm *out);
 void mwply_GetFrmUsrData(MwsfdPly *ply, SfdFrameInfo *frm, MwsfdFrm *out);
-int mwply_MulDivMs(int time, int fps, int tunit);
+int mwsffrm_CalcFrmCnt(int time, int fps, int tunit);
 
 int MWSFD_GetFrmSync(MwsfdPly *ply);
 int MWSFD_IsEnablePicUsr(MwsfdPly *ply);
 void mwl_convYccPlaneFromSFD(SfdPlanes *src, MwsfdPlanes *dst);
-int mwl_convBufFmtToSFD(unsigned int ptype);
+int mwl_convBufFmtToSFD(unsigned int buffmt);
 int mwl_convPtypeToSFD(unsigned int ptype);
-int mwply_GetCurPicHdrInfo(MwsfdPly *ply);
+int mwsffrm_GetCurMaxFrm(MwsfdPly *ply);
 int mwsffrm_AnalyTotalFrm(SfhHn *hdr);
-int mwply_GetMuxKind1(SfhHn *hdr);
-int mwply_GetMuxKind2(SfhHn *hdr);
-int mwply_GetPicCompoMode(SfhHn *hdr);
-int mwply_IsPicItemType3(SfhHn *hdr);
-void mwply_LogPic(MwsfdPly *ply, char *buf, unsigned int size);
-int mwply_GetLogItemTypeThree(MwsfdPly *ply, int slot);
-int mwply_GetLogHdrInfo(MwsfdPly *ply, int slot);
-int mwply_GetLogCompoMode(MwsfdPly *ply, int slot);
-int mwply_GetCurPicCompoMode(MwsfdPly *ply);
+int mwsffrm_AnalyNumAud(SfhHn *hdr);
+int mwsffrm_AnalyNumVid(SfhHn *hdr);
+int mwsffrm_AnalyFxType(SfhHn *hdr);
+int mwsffrm_AnalyCcs(SfhHn *hdr);
+void mwsffrm_AnalySofdecHeader(MwsfdPly *ply, char *buf, unsigned int size);
+int mwsffrm_GetSfhInfCcs(MwsfdPly *ply, int slot);
+int mwsffrm_GetSfhInfMaxFrm(MwsfdPly *ply, int slot);
+int mwsffrm_GetSfhInfFxType(MwsfdPly *ply, int slot);
+int mwsffrm_GetCurFxType(MwsfdPly *ply);
 void mwply_SetPicInf(MwsfdPly *ply, SfdFrameInfo *frm);
-void mwply_UpdatePicUsrData(MwsfdPly *ply, SfdFrameInfo *frm);
-void mwply_ApplyItemType3(MwsfdPly *ply);
-int mwply_IsCurPicItemTypeThree(MwsfdPly *ply);
+void mwsffrm_SavePicUsrDat(MwsfdPly *ply, SfdFrameInfo *frm);
+void mwsffrm_CheckColAdjByFrm(MwsfdPly *ply);
+int mwsffrm_IsCurFrmCcs(MwsfdPly *ply);
 int mwPlyIsNextFrmReady(MwsfdPly *ply);
-int mwl_convBufFmtFromSFD(unsigned int ptype);
+int mwl_convBufFmtFromSFD(unsigned int buffmt);
 int mwl_convPtypeFromSFD(unsigned int ptype);
 int mwsffrm_DecideFrmType(MwsfdPly *ply, SfdFrameInfo *frm);
 
@@ -68,14 +65,14 @@ int MWSFD_GetFrmSync(MwsfdPly *ply)
     return ply->frmSync;
 }
 
-/* hands out the current frame in out, catching up first when the sync is off (frmSync 0): frames
- * past the pool size that are already waiting are released and counted as skipped */
+/* Hands out the frame that is due, or bufadr 0. With MWSFD_FRMSYNC_TIME, frames behind which the next one is due already are
+ * given back at once. */
 void mwPlyGetCurFrm(MwsfdPly *ply, MwsfdFrm *out)
 {
     void *sfd;
     SfdFrameInfo *frm;
     int i;
-    int skip;
+    int nfrm;
 
     if (MWSFD_IsEnableHndl(ply) == 0) {
         MWSFSVM_Error("E1122614: mwPlyGetCurFrm: handle is invalid.");
@@ -85,11 +82,12 @@ void mwPlyGetCurFrm(MwsfdPly *ply, MwsfdFrm *out)
     sfd = mwPlyGetSfdHn(ply);
     SFD_GetFrm(sfd, &frm);
     if (frm != 0) {
-        if (ply->frmSync == 0) {
+        if (ply->frmSync == MWSFD_FRMSYNC_TIME) {
+            nfrm = ply->cre.nfrmPoolWk;
             i = 0;
-            skip = ply->cre.nfrmPoolWk;
+            /* matching construct: a plain for loop tests in another place (natural: 54 words differ) */
             do {
-                if (i >= skip)
+                if (i >= nfrm)
                     break;
                 i++;
                 if (mwPlyIsNextFrmReady(ply) != 1)
@@ -100,53 +98,53 @@ void mwPlyGetCurFrm(MwsfdPly *ply, MwsfdFrm *out)
             } while (1);
         }
         if (frm != 0) {
-            ply->limit++;
+            ply->frmGot++;
             ply->curFrm = frm;
             mwply_SetPicInf(ply, frm);
-            mwply_SetFrmInf(ply, frm, out);
-            mwply_UpdatePicUsrData(ply, frm);
-            mwply_UpdateUsrLen(ply, out);
-            mwply_ApplyItemType3(ply);
+            mwl_convFrmInfFromSFD(ply, frm, out);
+            mwsffrm_SavePicUsrDat(ply, frm);
+            mwsffrm_CheckConcat(ply, out);
+            mwsffrm_CheckColAdjByFrm(ply);
             out->frmType = mwsffrm_DecideFrmType(ply, frm);
-            ply->logPos = out->concat_cnt;
-            MWSFSFX_SetFxType(ply, mwply_GetCurPicCompoMode(ply));
+            ply->sfhNo = out->concat_cnt;
+            MWSFSFX_SetFxType(ply, mwsffrm_GetCurFxType(ply));
             return;
         }
     }
     out->bufadr = 0;
 }
 
-/* takes the frame's concatenation count, letting mwsfsfx_UpdateAddInf act first when it grows */
-void mwply_UpdateUsrLen(MwsfdPly *ply, MwsfdFrm *frm)
+/* Each joined file has its own additional information. */
+void mwsffrm_CheckConcat(MwsfdPly *ply, MwsfdFrm *frm)
 {
     if (ply->usrBuf.concatCnt < frm->concat_cnt) {
-        mwsfsfx_UpdateAddInf(ply);
+        MWSFTAG_UpdateTagInf(ply);
     }
     ply->usrBuf.concatCnt = frm->concat_cnt;
 }
 
-void mwply_ApplyItemType3(MwsfdPly *ply)
+/* CCS: the colours are adjusted when the header or the picture user data asks for it; the latter counts. */
+void mwsffrm_CheckColAdjByFrm(MwsfdPly *ply)
 {
-    int flag;
+    int ccs;
 
-    if (mwply_IsCurPicItemTypeThree(ply) == 1) {
-        flag = 1;
+    if (mwsffrm_IsCurFrmCcs(ply) == 1) {
+        ccs = 1;
     } else {
-        flag = 0;
+        ccs = 0;
     }
     if (MWSFD_IsEnablePicUsr(ply) == 1) {
         if (MWSFSFX_IsFrmCcs(ply) == 1) {
-            flag = 1;
+            ccs = 1;
         } else {
-            flag = 0;
+            ccs = 0;
         }
     }
-    MWSFD_SetColAdj(ply, flag);
+    MWSFD_SetColAdj(ply, ccs);
 }
 
-/* converts the SFD frame into the frame handed out: types in MWSFD's form, the frame numbers from the
- * times and the frame rate, the user data and the picture details */
-void mwply_SetFrmInf(MwsfdPly *ply, SfdFrameInfo *frm, MwsfdFrm *out)
+/* An SFD frame as MWSFD hands it out; the frame numbers come from the times. */
+void mwl_convFrmInfFromSFD(MwsfdPly *ply, SfdFrameInfo *frm, MwsfdFrm *out)
 {
     void *sfd = ply->sfd;
     unsigned char *bufadr = frm->buf;
@@ -169,8 +167,8 @@ void mwply_SetFrmInf(MwsfdPly *ply, SfdFrameInfo *frm, MwsfdFrm *out)
     if (SFD_GetFps(sfd, &fps) != 0) {
         MWSFSVM_Error("E201301: MWSFD: GetFps failed.");
     }
-    fno = mwply_MulDivMs(time, fps, tunit);
-    fno_per_file = mwply_MulDivMs(time_per_file, fps, tunit);
+    fno = mwsffrm_CalcFrmCnt(time, fps, tunit);
+    fno_per_file = mwsffrm_CalcFrmCnt(time_per_file, fps, tunit);
     out->bufadr = bufadr;
     out->buffmt = buffmt;
     out->width = width;
@@ -191,8 +189,7 @@ void mwply_SetFrmInf(MwsfdPly *ply, SfdFrameInfo *frm, MwsfdFrm *out)
     out->tail = *(MwsfdFrmTail *)frm->tail.words;
 }
 
-/* the frame's user data without its 4-byte header; none while picture user data is off or the
- * player still uses its system buffer */
+/* The picture user data without its start code; only with a buffer from the application (mwPlyAttachPicUsrBuf). */
 void mwply_GetFrmUsrData(MwsfdPly *ply, SfdFrameInfo *frm, MwsfdFrm *out)
 {
     MwsfdPicUsrBuf *sys = &ply->sysPicUsrBuf;
@@ -214,27 +211,27 @@ void mwply_GetFrmUsrData(MwsfdPly *ply, SfdFrameInfo *frm, MwsfdFrm *out)
 }
 
 /* the frame number at `time` (in `tunit` per second) for `fps`, the frame rate times 1000 */
-int mwply_MulDivMs(int time, int fps, int tunit)
+int mwsffrm_CalcFrmCnt(int time, int fps, int tunit)
 {
     return UTY_MulDiv(time, fps, tunit * 1000);
 }
 
-int mwl_convBufFmtFromSFD(unsigned int ptype)
+int mwl_convBufFmtFromSFD(unsigned int buffmt)
 {
     int result;
 
-    switch (ptype) {
-    case 1:
-        result = 1;
+    switch (buffmt) {
+    case SFD_BUFFMT_MB_YCC420:
+        result = MWSFD_BUFFMT_MB_YCC420;
         break;
-    case 2:
-        result = 2;
+    case SFD_BUFFMT_MB_ARGB8888:
+        result = MWSFD_BUFFMT_MB_ARGB8888;
         break;
-    case 3:
-        result = 3;
+    case SFD_BUFFMT_PLN_YCC420:
+        result = MWSFD_BUFFMT_PLN_YCC420;
         break;
     default:
-        result = 3;
+        result = MWSFD_BUFFMT_PLN_YCC420;
         break;
     }
     return result;
@@ -245,21 +242,21 @@ int mwl_convPtypeFromSFD(unsigned int ptype)
     int result;
 
     switch (ptype) {
-    case 1:
-        result = 1;
+    case M2V_PICTYPE_I:
+        result = MWSFD_PTYPE_I;
         break;
-    case 2:
-        result = 2;
+    case M2V_PICTYPE_P:
+        result = MWSFD_PTYPE_P;
         break;
-    case 3:
-        result = 3;
+    case M2V_PICTYPE_B:
+        result = MWSFD_PTYPE_B;
         break;
-    case 4:
-        result = 4;
+    case M2V_PICTYPE_D:
+        result = MWSFD_PTYPE_D;
         break;
     default:
         MWSFSVM_Error("mwl_convPtypeFromSFD : Invalid Ptype");
-        result = 1;
+        result = MWSFD_PTYPE_I;
         break;
     }
     return result;
@@ -267,16 +264,16 @@ int mwl_convPtypeFromSFD(unsigned int ptype)
 
 int mwsffrm_DecideFrmType(MwsfdPly *ply, SfdFrameInfo *frm)
 {
-    int ret = 0;
+    int type = MWSFD_FRMTYPE_PROG;
 
     switch ((unsigned int)frm->tail.detail.picture_structure) {
-    case 1:
-    case 2:
-        ret = 2;
+    case M2V_PICSTRUCT_TOP_FIELD:
+    case M2V_PICSTRUCT_BOTTOM_FIELD:
+        type = MWSFD_FRMTYPE_FIELD;
         break;
-    case 3:
+    case M2V_PICSTRUCT_FRAME:
         if (frm->tail.detail.progressive_frame == 0)
-            ret = 2;
+            type = MWSFD_FRMTYPE_FIELD;
         break;
     case 0:
     default:
@@ -284,14 +281,14 @@ int mwsffrm_DecideFrmType(MwsfdPly *ply, SfdFrameInfo *frm)
         break;
     }
     if (MWSFD_GetUsePicUsr() == 1 && MWSFD_IsFrmDivField(ply) == 1)
-        ret = 2;
-    return ret;
+        type = MWSFD_FRMTYPE_FIELD;
+    return type;
 }
 
 void mwply_SetPicInf(MwsfdPly *ply, SfdFrameInfo *frm)
 {
     MwsfdPicInf *pic = &ply->pic;
-    int chromaPosH = frm->chromaPosH; /* read first: retail schedules this load ahead of the stores */
+    int chromaPosH = frm->chromaPosH;
 
     pic->pictureStructure = frm->tail.detail.picture_structure;
     pic->chromaFormat = frm->tail.detail.chroma_format;
@@ -303,10 +300,10 @@ void mwply_SetPicInf(MwsfdPly *ply, SfdFrameInfo *frm)
     pic->rsv = 0;
 }
 
-/* copies the frame's user data into the player's buffer and passes it on to MWSFSFX_SetPicUsrDat */
-void mwply_UpdatePicUsrData(MwsfdPly *ply, SfdFrameInfo *frm)
+/* Keeps the SUD block of the picture user data, which says how the frame is to be shown, and gives it to SFX. */
+void mwsffrm_SavePicUsrDat(MwsfdPly *ply, SfdFrameInfo *frm)
 {
-    SfdSjChunk *usr = frm->picUsr;
+    SjChunk *usr = frm->picUsr;
     char *addr = usr->data;
     int size = usr->len;
     char *data;
@@ -364,7 +361,7 @@ typedef struct SfdFrmInfWords {
     void *width, *height, *x_mb, *y_mb, *picType, *time, *unit, *bufFmt, *buf, *errcnt, *rcvcnt, *concat_cnt;
 } SfdFrmInfWords;
 
-/* the reverse of mwply_SetFrmInf: an MWSFD frame as SFD's frame information */
+/* the reverse of mwl_convFrmInfFromSFD: an MWSFD frame as SFD's frame information */
 void mwl_convFrmInfToSFD(MwsfdFrm *src, SfdFrmInfWords *dst)
 {
     int bufadr, buffmt, width, height, x_mb, y_mb, ptype;
@@ -390,22 +387,22 @@ void mwl_convFrmInfToSFD(MwsfdFrm *src, SfdFrmInfWords *dst)
     dst->concat_cnt = (void *)src->concat_cnt;
 }
 
-int mwl_convBufFmtToSFD(unsigned int ptype)
+int mwl_convBufFmtToSFD(unsigned int buffmt)
 {
     int result;
 
-    switch (ptype) {
-    case 1:
-        result = 1;
+    switch (buffmt) {
+    case MWSFD_BUFFMT_MB_YCC420:
+        result = SFD_BUFFMT_MB_YCC420;
         break;
-    case 2:
-        result = 2;
+    case MWSFD_BUFFMT_MB_ARGB8888:
+        result = SFD_BUFFMT_MB_ARGB8888;
         break;
-    case 3:
-        result = 3;
+    case MWSFD_BUFFMT_PLN_YCC420:
+        result = SFD_BUFFMT_PLN_YCC420;
         break;
     default:
-        result = 3;
+        result = SFD_BUFFMT_PLN_YCC420;
         break;
     }
     return result;
@@ -416,42 +413,40 @@ int mwl_convPtypeToSFD(unsigned int ptype)
     int result;
 
     switch (ptype) {
-    case 1:
-        result = 1;
+    case MWSFD_PTYPE_I:
+        result = M2V_PICTYPE_I;
         break;
-    case 2:
-        result = 2;
+    case MWSFD_PTYPE_P:
+        result = M2V_PICTYPE_P;
         break;
-    case 3:
-        result = 3;
+    case MWSFD_PTYPE_B:
+        result = M2V_PICTYPE_B;
         break;
-    case 4:
-        result = 4;
+    case MWSFD_PTYPE_D:
+        result = M2V_PICTYPE_D;
         break;
     default:
         MWSFSVM_Error("mwl_convPtypeToSFD : Invalid Ptype");
-        result = 1;
+        result = M2V_PICTYPE_I;
         break;
     }
     return result;
 }
 
-/* the SFD plane layout in the order the SFX conversion takes: the three plane addresses (base
- * first) and the matching strides (luma, then chroma twice) */
 void mwl_convYccPlaneFromSFD(SfdPlanes *src, MwsfdPlanes *dst)
 {
-    dst->addr0 = src->base;
-    dst->addr1 = src->luma;
-    dst->stride1 = src->chromaStride;
-    dst->stride0 = src->lumaStride;
-    dst->addr2 = src->chroma;
-    dst->stride2 = src->chromaStride;
+    dst->y = src->y;
+    dst->cb = src->cb;
+    dst->cbwidth = src->cwidth;
+    dst->ywidth = src->ywidth;
+    dst->cr = src->cr;
+    dst->crwidth = src->cwidth;
 }
 
 void mwPlyRelCurFrm(MwsfdPly *ply)
 {
-    int limit;
-    int count;
+    int got;
+    int rel;
     SfdFrameInfo *frm;
     void *sfd;
 
@@ -459,13 +454,13 @@ void mwPlyRelCurFrm(MwsfdPly *ply)
         MWSFSVM_Error("E1122615: mwPlyRelCurFrm: handle is invalid.");
         return;
     }
-    limit = ply->limit;
-    count = ply->count;
+    got = ply->frmGot;
+    rel = ply->frmRel;
     frm = ply->curFrm;
     sfd = mwPlyGetSfdHn(ply);
-    if (count < limit) {
+    if (rel < got) {
         SFD_RelFrm(sfd, frm);
-        ply->limit = ply->count = ply->count + 1;
+        ply->frmGot = ply->frmRel = ply->frmRel + 1;
     }
 }
 
@@ -478,7 +473,7 @@ int mwPlyIsNextFrmReady(MwsfdPly *ply)
     return SFD_IsNextFrmReady(mwPlyGetSfdHn(ply));
 }
 
-/* the next picture's user data, past its 4-byte header */
+/* The user data of the frame SFD_GetFrm would give next, without its start code. */
 void mwPlyGetNextPicUsr(MwsfdPly *ply, char **addr, int *size)
 {
     int n;
@@ -499,20 +494,21 @@ void mwPlyGetNextPicUsr(MwsfdPly *ply, char **addr, int *size)
     }
 }
 
-/* the counter advanced by one while below its limit, the counter at the limit, 0 past it */
+/* The number of the last frame handed out: one more than were given back while the application holds one, else the same. 0 when
+ * the counts make no sense. */
 int MWSFD_GetLastFrmCnt(MwsfdPly *ply)
 {
-    int limit = ply->limit;
-    int count = ply->count;
-    int next;
+    int got = ply->frmGot;
+    int rel = ply->frmRel;
+    int no;
 
-    if (count < limit)
-        next = count + 1;
-    else if (limit == count)
-        next = count;
+    if (rel < got)
+        no = rel + 1;
+    else if (got == rel)
+        no = rel;
     else
-        next = 0;
-    return next;
+        no = 0;
+    return no;
 }
 
 int mwPlyGetNumSkipDisp(MwsfdPly *ply)
@@ -524,9 +520,9 @@ int mwPlyGetNumSkipDisp(MwsfdPly *ply)
     return ply->numSkipDisp;
 }
 
-void mwPlyGetCurPicHdrInfo(MwsfdPly *ply)
+void mwPlyGetTotalFrmNum(MwsfdPly *ply)
 {
-    mwply_GetCurPicHdrInfo(ply);
+    mwsffrm_GetCurMaxFrm(ply);
 }
 
 int mwsffrm_AnalyTotalFrm(SfhHn *hdr)
@@ -539,12 +535,11 @@ int mwsffrm_AnalyTotalFrm(SfhHn *hdr)
     return -1;
 }
 
-/* reads the picture header out of the stream's first sectors, looking in sectors 1 to 3: the header
- * info, composition mode and the two mux kinds, or -1 for the first two when none parses */
-void mwply_GetPicInf(char *buf, unsigned int size, MwsfdHdrInf *hdr)
+/* The CRI header is in the second or third sector of a file. */
+void MWSFFRM_AnalyTotalFrmNum(char *buf, unsigned int size, MwsfdHdrInf *hdr)
 {
     SfhHn *sfh;
-    int v[2];
+    int ok[2];
     int off;
     int sector;
 
@@ -555,15 +550,15 @@ void mwply_GetPicInf(char *buf, unsigned int size, MwsfdHdrInf *hdr)
         off = (sector - 1) * 2048;
         sfh = SFH_Create(buf + off, size - off);
         if (sfh != 0) {
-            if (SFH_IsSfdHeader(sfh, v) == 0 || v[0] == 0) {
+            if (SFH_IsSfdHeader(sfh, ok) == 0 || ok[0] == 0) {
                 hdr->frmnum = -1;
                 hdr->compoMode = -1;
                 SFH_Destroy(sfh);
             } else {
                 hdr->frmnum = mwsffrm_AnalyTotalFrm(sfh);
-                hdr->compoMode = mwply_GetPicCompoMode(sfh);
-                hdr->muxKind2 = mwply_GetMuxKind2(sfh);
-                hdr->muxKind1 = mwply_GetMuxKind1(sfh);
+                hdr->compoMode = mwsffrm_AnalyFxType(sfh);
+                hdr->numVid = mwsffrm_AnalyNumVid(sfh);
+                hdr->numAud = mwsffrm_AnalyNumAud(sfh);
                 SFH_Destroy(sfh);
                 return;
             }
@@ -571,37 +566,37 @@ void mwply_GetPicInf(char *buf, unsigned int size, MwsfdHdrInf *hdr)
     }
 }
 
-/* the current picture's composition mode, 0x51 and 0x61 reported as 0x41 */
-int mwPlyGetCurPicCompoMode(MwsfdPly *ply)
+/* The composition mode the header of the file being played asks for. */
+int mwPlyGetFxType(MwsfdPly *ply)
 {
     int mode;
 
-    mode = mwply_GetCurPicCompoMode(ply);
-    if (mode == 0x51 || mode == 0x61) {
-        mode = 0x41;
+    mode = mwsffrm_GetCurFxType(ply);
+    if (mode == MWSFD_COMPO_ALPH3_110 || mode == MWSFD_COMPO_ALPH3_211) {
+        mode = MWSFD_COMPO_ALPH3;
     }
     return mode;
 }
 
-/* the composition mode from the video stream's header info value */
-int mwply_GetPicCompoMode(SfhHn *hdr)
+/* The composition mode from the header's effect type of the first video stream. */
+int mwsffrm_AnalyFxType(SfhHn *hdr)
 {
-    int v;
-    int ret;
+    int fxtype;
+    int mode;
 
-    if (!SFH_AnlyFtrFxType(hdr, SFD_STM_VIDEO, &v))
-        return 17;
-    switch (v) {
-    case 1: ret = 33; break;
-    case 3: ret = 81; break;
-    case 6: ret = 97; break;
+    if (!SFH_AnlyFtrFxType(hdr, MPS_STMID_VIDEO, &fxtype))
+        return MWSFD_COMPO_OPAQ;
+    switch (fxtype) {
+    case 1: mode = MWSFD_COMPO_ALPHFULL; break;
+    case 3: mode = MWSFD_COMPO_ALPH3_110; break;
+    case 6: mode = MWSFD_COMPO_ALPH3_211; break;
     case 0: case 2: case 4: case 5: case 7: case 8:
-    default: ret = 17; break;
+    default: mode = MWSFD_COMPO_OPAQ; break;
     }
-    return ret;
+    return mode;
 }
 
-int mwply_GetMuxKind1(SfhHn *hdr)
+int mwsffrm_AnalyNumAud(SfhHn *hdr)
 {
     int value;
 
@@ -611,7 +606,7 @@ int mwply_GetMuxKind1(SfhHn *hdr)
     return -1;
 }
 
-int mwply_GetMuxKind2(SfhHn *hdr)
+int mwsffrm_AnalyNumVid(SfhHn *hdr)
 {
     int value;
 
@@ -621,123 +616,126 @@ int mwply_GetMuxKind2(SfhHn *hdr)
     return -1;
 }
 
-void mwply_ResetPicLog(MwsfdPly *ply)
+void MWSFFRM_InitSfhInfTable(MwsfdPly *ply)
 {
     int i;
 
-    ply->picCount = 0;
-    ply->logPos = 0;
-    ply->logWrite = 0;
-    for (i = 0; i < 8; i++) {
-        ply->log[i].valid = 0;
-        ply->log[i].picNo = 0;
-        ply->log[i].itemTypeThree = 0;
-        ply->log[i].hdrInfo = 0;
-        ply->log[i].compoMode = 17;
+    ply->sfhCnt = 0;
+    ply->sfhNo = 0;
+    ply->sfhWr = 0;
+    for (i = 0; i < MWSFD_NSFH; i++) {
+        ply->sfhInf[i].valid = 0;
+        ply->sfhInf[i].no = 0;
+        ply->sfhInf[i].ccs = 0;
+        ply->sfhInf[i].maxfrm = 0;
+        ply->sfhInf[i].compoMode = MWSFD_COMPO_OPAQ;
     }
     MWSFSFX_SetColAdj(ply, 0);
 }
 
-void mwply_SetPicUsrCb(MwsfdPly *ply)
+void MWSFFRM_SetShfCbFn(MwsfdPly *ply)
 {
     void *sfd = ply->sfd;
 
-    SFD_SetCond(sfd, SFD_CB_PICUSR, (int)mwply_LogPic);
-    SFD_SetCond(sfd, SFD_CB_PICUSR_OBJ, (int)ply);
+    SFD_SetCond(sfd, SFD_COND_SFH_FN, (int)mwsffrm_AnalySofdecHeader);
+    SFD_SetCond(sfd, SFD_COND_SFH_OBJ, (int)ply);
 }
 
-/* the SFD's picture user data callback: counts the picture and, when its user data parses as a
- * header with a video stream, logs the picture in the ring */
-void mwply_LogPic(MwsfdPly *ply, char *buf, unsigned int size)
+/* SFD calls this with each CRI header: once for each file joined to the stream. */
+void mwsffrm_AnalySofdecHeader(MwsfdPly *ply, char *buf, unsigned int size)
 {
     SfhHn *hdr;
-    int v[2];
-    int itemTypeThree, hdrInfo, compoMode;
+    int ok[2];
+    int ccs, maxfrm, compoMode;
     int i;
 
-    ply->picCount++;
+    ply->sfhCnt++;
     if (size < 2048 || buf == 0)
         return;
     hdr = SFH_Create(buf, size);
     if (hdr == 0)
         return;
-    if (SFH_IsSfdHeader(hdr, v) == 0 || v[0] == 0) {
+    if (SFH_IsSfdHeader(hdr, ok) == 0 || ok[0] == 0) {
         SFH_Destroy(hdr);
         return;
     }
-    itemTypeThree = mwply_IsPicItemType3(hdr);
-    hdrInfo = mwsffrm_AnalyTotalFrm(hdr);
-    compoMode = mwply_GetPicCompoMode(hdr);
-    i = ply->logWrite;
-    ply->log[i].picNo = ply->picCount - 1;
-    ply->log[i].itemTypeThree = itemTypeThree;
-    ply->log[i].hdrInfo = hdrInfo;
-    ply->log[i].compoMode = compoMode;
-    ply->log[i].valid = 1;
-    ply->logWrite = (ply->logWrite + 1) % 8;
+    ccs = mwsffrm_AnalyCcs(hdr);
+    maxfrm = mwsffrm_AnalyTotalFrm(hdr);
+    compoMode = mwsffrm_AnalyFxType(hdr);
+    i = ply->sfhWr;
+    ply->sfhInf[i].no = ply->sfhCnt - 1;
+    ply->sfhInf[i].ccs = ccs;
+    ply->sfhInf[i].maxfrm = maxfrm;
+    ply->sfhInf[i].compoMode = compoMode;
+    ply->sfhInf[i].valid = 1;
+    ply->sfhWr = (ply->sfhWr + 1) % MWSFD_NSFH;
     SFH_Destroy(hdr);
 }
 
-/* whether the header lists the video stream and its info value is 3 */
-int mwply_IsPicItemType3(SfhHn *hdr)
+/* Whether the first video stream has the colour type of a CCS movie. */
+int mwsffrm_AnalyCcs(SfhHn *hdr)
 {
-    int v[2];
+    int exist;
+    int colType;
 
-    if (SFH_IsExistStmId(hdr, SFD_STM_VIDEO, v) == 0 || v[0] == 0) {
+    if (SFH_IsExistStmId(hdr, MPS_STMID_VIDEO, &exist) == 0 || exist == 0) {
         return 0;
     }
-    if (SFH_AnlyFtrColType(hdr, SFD_STM_VIDEO, &v[1]) == 0) {
+    if (SFH_AnlyFtrColType(hdr, MPS_STMID_VIDEO, &colType) == 0) {
         return 0;
     }
-    return v[1] == 3;
+    return colType == 3;
 }
 
-/* the current picture's log entries (ring slot logPos % 8), with defaults before any is logged */
-int mwply_IsCurPicItemTypeThree(MwsfdPly *ply)
+/* Whether the colours of the current frame need adjusting. As the next two, it is told by the CRI header of the file the frame
+ * is from: the last MWSFD_NSFH headers are kept, by the file's number. 0 without a header. */
+int mwsffrm_IsCurFrmCcs(MwsfdPly *ply)
 {
-    int slot = ply->logPos % 8;
+    int slot = ply->sfhNo % MWSFD_NSFH;
 
-    if (ply->log[slot].valid == 0)
+    if (ply->sfhInf[slot].valid == 0)
         return 0;
-    return mwply_GetLogItemTypeThree(ply, slot);
+    return mwsffrm_GetSfhInfCcs(ply, slot);
 }
 
-int mwply_GetLogItemTypeThree(MwsfdPly *ply, int slot)
+int mwsffrm_GetSfhInfCcs(MwsfdPly *ply, int slot)
 {
-    return ply->log[slot].itemTypeThree;
+    return ply->sfhInf[slot].ccs;
 }
 
-int mwply_GetCurPicHdrInfo(MwsfdPly *ply)
+/* The number of frames of the current frame's file, by its header; 0 without one. */
+int mwsffrm_GetCurMaxFrm(MwsfdPly *ply)
 {
-    int slot = ply->logPos % 8;
+    int slot = ply->sfhNo % MWSFD_NSFH;
 
-    if (ply->log[slot].valid == 0)
+    if (ply->sfhInf[slot].valid == 0)
         return 0;
-    return mwply_GetLogHdrInfo(ply, slot);
+    return mwsffrm_GetSfhInfMaxFrm(ply, slot);
 }
 
-int mwply_GetLogHdrInfo(MwsfdPly *ply, int slot)
+int mwsffrm_GetSfhInfMaxFrm(MwsfdPly *ply, int slot)
 {
-    return ply->log[slot].hdrInfo;
+    return ply->sfhInf[slot].maxfrm;
 }
 
-int mwply_GetCurPicCompoMode(MwsfdPly *ply)
+/* How the current frame is to be composed (MWSFD_COMPO_*), by its file's header; opaque without one. */
+int mwsffrm_GetCurFxType(MwsfdPly *ply)
 {
-    int slot = ply->logPos % 8;
+    int slot = ply->sfhNo % MWSFD_NSFH;
 
-    if (ply->log[slot].valid == 0)
-        return 17;
-    return mwply_GetLogCompoMode(ply, slot);
+    if (ply->sfhInf[slot].valid == 0)
+        return MWSFD_COMPO_OPAQ;
+    return mwsffrm_GetSfhInfFxType(ply, slot);
 }
 
-int mwply_GetLogCompoMode(MwsfdPly *ply, int slot)
+int mwsffrm_GetSfhInfFxType(MwsfdPly *ply, int slot)
 {
-    return ply->log[slot].compoMode;
+    return ply->sfhInf[slot].compoMode;
 }
 
-int mwply_GetLogPos(MwsfdPly *ply)
+int mwsffrm_GetCurSfhNo(MwsfdPly *ply)
 {
-    return ply->logPos;
+    return ply->sfhNo;
 }
 
 int mwPlyGetNumRemainFrm(MwsfdPly *ply)

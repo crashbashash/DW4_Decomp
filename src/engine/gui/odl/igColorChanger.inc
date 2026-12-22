@@ -12,7 +12,7 @@ igMetaObject *igColorChanger::getClassTypeLazy()
 
 igMetaObject *igColorChanger::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igColorChanger::getClassTypeSafe()
 void *igColorChanger::retrieveVTablePointer()
 {
     igColorChanger temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igColorChanger::arkRegister()

@@ -5,7 +5,7 @@ igMetaObject *beSvPlatDataPC::_Meta;
 
 igMetaObject *beSvPlatDataPC::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -13,7 +13,7 @@ igMetaObject *beSvPlatDataPC::getClassTypeSafe()
 void *beSvPlatDataPC::retrieveVTablePointer()
 {
     beSvPlatDataPC temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 }

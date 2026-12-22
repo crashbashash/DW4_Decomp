@@ -19,7 +19,7 @@ igMetaObject *igDataPumpInfo::getClassTypeLazy()
 
 igMetaObject *igDataPumpInfo::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -27,7 +27,7 @@ igMetaObject *igDataPumpInfo::getClassTypeSafe()
 void *igDataPumpInfo::retrieveVTablePointer()
 {
     igDataPumpInfo temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igDataPumpInfo::arkRegister()

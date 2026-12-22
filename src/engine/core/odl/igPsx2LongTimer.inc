@@ -5,7 +5,7 @@ igMetaObject *igPsx2LongTimer::_Meta;
 
 igMetaObject *igPsx2LongTimer::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -13,7 +13,7 @@ igMetaObject *igPsx2LongTimer::getClassTypeSafe()
 void *igPsx2LongTimer::retrieveVTablePointer()
 {
     igPsx2LongTimer temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igPsx2LongTimer::arkRegister()

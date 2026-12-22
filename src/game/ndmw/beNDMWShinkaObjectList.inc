@@ -12,7 +12,7 @@ igMetaObject *beNDMWShinkaObjectList::getClassTypeLazy()
 
 igMetaObject *beNDMWShinkaObjectList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *beNDMWShinkaObjectList::getClassTypeSafe()
 void *beNDMWShinkaObjectList::retrieveVTablePointer()
 {
     beNDMWShinkaObjectList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWShinkaObjectList::arkRegister()

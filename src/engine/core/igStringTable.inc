@@ -156,9 +156,9 @@ int igStringTable::next(int offset) const
         return -1;
     }
     while (offset < size) {
-        char c = *string;
+        char character = *string;
         offset++;
-        if (c == 0) {
+        if (character == 0) {
             if (offset >= size) {
                 break;
             }
@@ -169,6 +169,7 @@ int igStringTable::next(int offset) const
     return -1;
 }
 
+/* Lua's hash of a string (hash_s in lstring.c), over all its characters and from 0, by the number of buckets. */
 int igStringTable::hash(const char *string) const
 {
     unsigned int value = 0;

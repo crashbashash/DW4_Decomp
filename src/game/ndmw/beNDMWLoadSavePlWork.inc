@@ -25,7 +25,7 @@ beNDMWLoadSavePlWork *beNDMWLoadSavePlWork::_instantiateFromPool(igMemoryPool *p
 
 igMetaObject *beNDMWLoadSavePlWork::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -33,7 +33,7 @@ igMetaObject *beNDMWLoadSavePlWork::getClassTypeSafe()
 void *beNDMWLoadSavePlWork::retrieveVTablePointer()
 {
     beNDMWLoadSavePlWork temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWLoadSavePlWork::arkRegister()

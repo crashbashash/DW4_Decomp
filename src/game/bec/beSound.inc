@@ -21,7 +21,7 @@ igMetaObject *beSound::getClassTypeLazy()
 
 igMetaObject *beSound::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -29,7 +29,7 @@ igMetaObject *beSound::getClassTypeSafe()
 void *beSound::retrieveVTablePointer()
 {
     beSound temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 }

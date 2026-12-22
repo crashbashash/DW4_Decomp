@@ -1,11 +1,18 @@
 namespace Gap {
 namespace Gfx {
 
+enum {
+    SPRITE_VERTICES = 6     /* two triangles: 0 top left, 1 and 5 bottom left, 2 and 4 top right, 3 bottom right */
+};
+
 void igPointSpriteExt::setContext(igContext *context)
 {
     _context = (igVisualContext *)context;
 }
 
+/* Makes `vertexArray` hold `maxNum` sprites as quads, six vertices each, and returns its size in bytes. The centres,
+ * sizes and angles are needed once for a sprite, not for a vertex, so the arrays the format made for the last two are
+ * replaced by smaller ones. Without texture coordinates in the format every sprite shows the whole texture. */
 int igPointSpriteExt::configureVertexArray(igVertexArray *vertexArray, const igVertexFormat &format, unsigned int maxNum, int usageFlags)
 {
     unsigned int i;
@@ -15,42 +22,39 @@ int igPointSpriteExt::configureVertexArray(igVertexArray *vertexArray, const igV
     if (format.getTextureCoordCount() == 0) {
         quadFormat.setTextureCoordCount(1);
     }
-    unsigned int vertexCount = maxNum * 6;
+    unsigned int vertexCount = maxNum * SPRITE_VERTICES;
     int size = _vertexArray->configure(quadFormat, vertexCount, usageFlags, 0);
-    int centerSize = maxNum * 12;
+    int centerSize = maxNum * sizeof(igVec3f);
     void *centers = igGetMemoryPool(kIGMemoryPoolHandleDefault)->malloc(centerSize);
     _vertexArray->_vdata[VERTEX_STREAM_SPRITE_CENTER] = centers;
     size = centerSize + size;
     unsigned int sizeCoordCount = format.getPointSpriteCoordCount();
     if (sizeCoordCount != 0) {
-        int quadSize = maxNum * 24;
+        int quadSize = maxNum * SPRITE_VERTICES * 4;
         void *sizes = _vertexArray->_vdata[VERTEX_STREAM_SPRITE_SIZE];
         int oldSize = quadSize * (unsigned char)sizeCoordCount;
-        void *buffer;
-        int newSize;
 
         if (sizes != 0) {
             Gap::Core::igMemory::igFree((Gap::igMemoryRef)sizes);
             size -= oldSize;
             _vertexArray->_vdata[VERTEX_STREAM_SPRITE_SIZE] = 0;
         }
-        newSize = format.getPointSpriteCoordCount() * 4 * maxNum;
-        buffer = ((igVertexArray1_1 *)vertexArray)->_memPool.get()->malloc(newSize);
+        int newSize = format.getPointSpriteCoordCount() * 4 * maxNum;
+        void *buffer = ((igVertexArray1_1 *)vertexArray)->_memPool.get()->malloc(newSize);
         size += newSize;
         _vertexArray->_vdata[VERTEX_STREAM_SPRITE_SIZE] = buffer;
     }
     if (format.hasSpriteRadians()) {
         void *radians = _vertexArray->_vdata[VERTEX_STREAM_SPRITE_RADIAN];
-        int oldSize = maxNum * 24;
+        int oldSize = maxNum * SPRITE_VERTICES * 4;
         void *buffer;
-        int newSize;
 
         if (radians != 0) {
             Gap::Core::igMemory::igFree((Gap::igMemoryRef)radians);
             size -= oldSize;
             _vertexArray->_vdata[VERTEX_STREAM_SPRITE_RADIAN] = 0;
         }
-        newSize = maxNum * 4;
+        int newSize = maxNum * 4;
         buffer = ((igVertexArray1_1 *)vertexArray)->_memPool.get()->malloc(newSize);
         size += newSize;
         _vertexArray->_vdata[VERTEX_STREAM_SPRITE_RADIAN] = buffer;
@@ -145,15 +149,11 @@ void igPointSpriteExt::draw(int count, int first) {
         unsigned int index;
         /* matching construct: the order of the declarations gives the floats their registers; declared where they are set, in
          * two orders, several swap */
-        float sinY;
         float cosX;
         float cosY;
         float angle;
-        float cosine;
-        float sine;
         float sinX;
         float topX;
-        float topY;
         /* the unsigned sum keeps the sprite index apart from the signed `first + i` the position calls and the
          * vertex base recompute (a shared sum would drop two instructions) */
         index = (unsigned int)first + (unsigned int)i;
@@ -166,12 +166,10 @@ void igPointSpriteExt::draw(int count, int first) {
         }
         if (_spriteSizeSpace == IG_GFX_SPRITE_SIZE_SCREEN_COORDINATE) {
             igVec4f projected;
-            float w;
-            float inverse;
             getPosition(first + i, center);
             projected.transformPoint(center, _modelviewMatrix);
-            w = projected.vec[3];
-            inverse = 1.0f / w;
+            float w = projected.vec[3];
+            float inverse = 1.0f / w;
             center.vec[0] = inverse * projected.vec[0];
             center.vec[1] = inverse * projected.vec[1];
             center.vec[2] = -w;
@@ -179,20 +177,21 @@ void igPointSpriteExt::draw(int count, int first) {
             getPosition(first + i, center);
             center.transformPoint(center, _modelviewMatrix);
         }
-        vertex = (first + i) * 6;
+        vertex = (first + i) * SPRITE_VERTICES;
         if (rotate) {
             angle = getRadian(index);
         } else {
             angle = 0.0f;
         }
-        cosine = cosf(angle);
-        sine = sinf(angle);
+        /* the corners: the half extents turned by the angle, once added to the centre and once taken off it */
+        float cosine = cosf(angle);
+        float sine = sinf(angle);
         cosX = cosine * half.vec[0];
-        sinY = sine * half.vec[1];
+        float sinY = sine * half.vec[1];
         sinX = sine * half.vec[0];
         cosY = cosine * half.vec[1];
         topX = cosX + sinY;
-        topY = cosY - sinX;
+        float topY = cosY - sinX;
         corner.vec[0] = center.vec[0] - topX;
         corner.vec[1] = topY + center.vec[1];
         corner.vec[2] = center.vec[2];
@@ -214,7 +213,7 @@ void igPointSpriteExt::draw(int count, int first) {
         corner.vec[2] = center.vec[2];
         _vertexArray->setPosition(vertex + 3, corner);
     }
-    _context->draw(IG_GFX_DRAW_TRIANGLES, count * 2, first * 6);
+    _context->draw(IG_GFX_DRAW_TRIANGLES, count * 2, first * SPRITE_VERTICES);
 }
 
 void igPointSpriteExt::updateScreenMatrices()
@@ -226,12 +225,11 @@ void igPointSpriteExt::updateScreenMatrices()
     _context->getRenderDestinationSize(destination, width, height);
     if (_currentWindowWidth != width || _currentWindowHeight != height) {
         float halfWidth;
-        float halfHeight;
 
         _currentWindowWidth = width;
         _currentWindowHeight = height;
         halfWidth = (float)width / 2.0f;
-        halfHeight = (float)height / 2.0f;
+        float halfHeight = (float)height / 2.0f;
         _previousProjection.getFrustumParameters(_frustumLeft, _frustumRight, _frustumBottom, _frustumTop, _frustumNear, _frustumFar);
         _orthoMatrix.makeOrthographicProjection(-halfWidth, halfWidth, -halfHeight, halfHeight, _frustumNear, _frustumFar);
         float inverseWidth = 1.0f / (_frustumRight - _frustumLeft);
@@ -279,68 +277,71 @@ void igPointSpriteExt::getPosition(unsigned int index, igVec3f &position) const
 
 void igPointSpriteExt::setColor(unsigned int index, unsigned int abgr)
 {
-    for (int i = 0; i < 6; i++) {
-        _vertexArray->setColor(i + index * 6, abgr);
+    for (int i = 0; i < SPRITE_VERTICES; i++) {
+        _vertexArray->setColor(i + index * SPRITE_VERTICES, abgr);
     }
 }
 
 void igPointSpriteExt::setColor(unsigned int index, const igVec4f &rgba)
 {
-    for (int i = 0; i < 6; i++) {
-        _vertexArray->setColor(i + index * 6, rgba);
+    for (int i = 0; i < SPRITE_VERTICES; i++) {
+        _vertexArray->setColor(i + index * SPRITE_VERTICES, rgba);
     }
 }
 
 unsigned int igPointSpriteExt::getColor(unsigned int index) const
 {
-    return _vertexArray->getColor(index * 6);
+    return _vertexArray->getColor(index * SPRITE_VERTICES);
 }
 
 void igPointSpriteExt::getColor(unsigned int index, igVec4f &rgba) const
 {
-    _vertexArray->getColor(index * 6, rgba);
+    _vertexArray->getColor(index * SPRITE_VERTICES, rgba);
 }
 
+/* Sets the texture coordinate of a sprite's top left corner (which 0) or bottom right one (which 1). Each of the two other
+ * corners shares one component with it: the top right has u of the bottom right and v of the top left, the bottom left the
+ * other way round. */
 void igPointSpriteExt::setTextureCoord(int which, unsigned int index, const igVec2f &coord)
 {
     igVec2f vertexCoord;
     int base;
 
     if (which == 0) {
-        base = index * 6;
+        base = index * SPRITE_VERTICES;
         _vertexArray->setTextureCoord(0, base, coord);
     } else {
-        base = index * 6;
+        base = index * SPRITE_VERTICES;
         _vertexArray->setTextureCoord(0, base + 3, coord);
     }
-    int second = base + 2;
-    _vertexArray->getTextureCoord(0, second, vertexCoord);
-    unsigned char other = !which;
+    int topRight = base + 2;
+    _vertexArray->getTextureCoord(0, topRight, vertexCoord);
+    unsigned char other = !which;    /* 0 is u, 1 is v */
     vertexCoord.vec[other] = coord.vec[other];
-    _vertexArray->setTextureCoord(0, second, vertexCoord);
+    _vertexArray->setTextureCoord(0, topRight, vertexCoord);
     _vertexArray->setTextureCoord(0, base + 4, vertexCoord);
-    int first = base + 1;
-    _vertexArray->getTextureCoord(0, first, vertexCoord);
+    int bottomLeft = base + 1;
+    _vertexArray->getTextureCoord(0, bottomLeft, vertexCoord);
     vertexCoord.vec[which] = coord.vec[which];
-    _vertexArray->setTextureCoord(0, first, vertexCoord);
+    _vertexArray->setTextureCoord(0, bottomLeft, vertexCoord);
     _vertexArray->setTextureCoord(0, base + 5, vertexCoord);
 }
 
 void igPointSpriteExt::getTextureCoord(int which, unsigned int index, igVec2f &coord) const
 {
     if (which == 0) {
-        _vertexArray->getTextureCoord(0, index * 6, coord);
+        _vertexArray->getTextureCoord(0, index * SPRITE_VERTICES, coord);
         return;
     }
-    _vertexArray->getTextureCoord(0, index * 6 + 3, coord);
+    _vertexArray->getTextureCoord(0, index * SPRITE_VERTICES + 3, coord);
 }
 
 const igVec2f *igPointSpriteExt::getTextureCoord(int which, unsigned int index) const
 {
     if (which == 0) {
-        return _vertexArray->getTextureCoord(0, index * 6);
+        return _vertexArray->getTextureCoord(0, index * SPRITE_VERTICES);
     }
-    return _vertexArray->getTextureCoord(0, index * 6 + 3);
+    return _vertexArray->getTextureCoord(0, index * SPRITE_VERTICES + 3);
 }
 
 void igPointSpriteExt::setPointSpriteSize(unsigned int index, float size)

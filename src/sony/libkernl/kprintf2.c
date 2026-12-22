@@ -1,6 +1,7 @@
 /* kprintf2.c - libkernl's formatted kernel output (libkernl.a kprintf2.o). kprintf writes to the
  * serial port, scePrintf to the host console over DECI2; both run one formatter, which sends every
  * character through the current output function. */
+#include "dw4/sony/eeregs.h"
 #include "dw4/sony/libkernl.h"
 
 typedef unsigned long u_long;
@@ -8,11 +9,6 @@ typedef unsigned long u_long;
 typedef char *va_list;
 #define va_start(ap, last) ((ap) = (char *)__builtin_next_arg(last) - (8 - __builtin_args_info(0)) * 8)
 #define va_arg(ap, type) (*(type *)((ap += 8) - 8))
-
-/* the EE serial port: interrupt status and transmit FIFO */
-#define SIO_ISR (*(volatile int *)0x1000F130)
-#define SIO_TXFIFO (*(volatile char *)0x1000F180)
-#define SIO_ISR_TX_FULL 0x8000
 
 #define DECI2_LINE_MAX 128
 /* the conversion buffer's last index: the digits end there, and a zero-padded width stops there */
@@ -143,6 +139,7 @@ static void kvprintf(const char *fmt, va_list ap)
         pad = 0;
         length = 0;
         if (*fmt == '%') {
+        /* matching construct: a modifier goes back here; as a loop 78 instructions differ */
         next:
             fmt++;
             switch (*fmt) {

@@ -12,11 +12,11 @@ if count ~= 0 then
     be:FLGset(64, 1)
     mswk80025 = "TALKFONT02/font00/I<41>"
     funcOneMessage(mswk80025)
-    funcCloseMessage("talk", "n_digilff", "fWt")
+    funcCloseMessage("talk", "n_digilff", "デジルフ")
     be:DMrun()
 else
     mswk80026 = "TALKFONT02/font00/I<42>"
     funcOneMessage(mswk80026)
-    funcCloseMessage("talk", "n_digilff", "fWt")
+    funcCloseMessage("talk", "n_digilff", "デジルフ")
     be:DMrun()
 end

@@ -16,7 +16,7 @@ igMetaObject *igGroup::getClassTypeLazy()
 
 igMetaObject *igGroup::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -24,7 +24,7 @@ igMetaObject *igGroup::getClassTypeSafe()
 void *igGroup::retrieveVTablePointer()
 {
     igGroup temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igGroup::arkRegister()
@@ -65,10 +65,10 @@ void igGroup::arkRegisterInitialize()
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->_metaObject = igNodeList::getClassTypeLazy();
-        metaField->_resetMethod = 3;
+        metaField->_resetMethod = igMetaField::kResetByNoReset;
         metaField->_construct = 1;
-        metaField->_deepCopyMethod = 0;
-        metaField->_shallowCopyMethod = 2;
+        metaField->_deepCopyMethod = igMetaField::kCopyByValue;
+        metaField->_shallowCopyMethod = igMetaField::kCopyByValueShallow;
     }
     metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }

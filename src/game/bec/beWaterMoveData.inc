@@ -8,7 +8,7 @@ igMetaField *beWaterMoveData::k_posList;
 
 igMetaObject *beWaterMoveData::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -16,7 +16,7 @@ igMetaObject *beWaterMoveData::getClassTypeSafe()
 void *beWaterMoveData::retrieveVTablePointer()
 {
     beWaterMoveData temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beWaterMoveData::arkRegister()

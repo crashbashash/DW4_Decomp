@@ -11,7 +11,7 @@ igMessageFilter *igMessageFilter::_instantiateFromPool(igMemoryPool *pool)
     return (igMessageFilter *)_Meta->createInstance(pool);
 }
 
-/* The kit defines this in the class body; igMessage is declared after igMessageFilter in reflected.h, whose
+/* The kit defines this in the class body; igMessage is declared after igMessageFilter, whose
  * inline bodies need it complete, so it is defined here (retail's copy is this unit's). */
 int igMessageFilter::acceptMessage(igMessage *msg)
 {
@@ -20,7 +20,7 @@ int igMessageFilter::acceptMessage(igMessage *msg)
 
 igMetaObject *igMessageFilter::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -28,7 +28,7 @@ igMetaObject *igMessageFilter::getClassTypeSafe()
 void *igMessageFilter::retrieveVTablePointer()
 {
     igMessageFilter temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igMessageFilter::arkRegister()

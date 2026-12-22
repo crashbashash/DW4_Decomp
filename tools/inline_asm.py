@@ -20,6 +20,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
+import project  # noqa: E402
 
 _START = re.compile(r"(?:__asm__|__asm|\basm)\s*(?:volatile|__volatile__)?\s*([{(])")
 _COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
@@ -96,7 +97,7 @@ def _functions(path):
     table = units.scan("src")
     rel = os.path.relpath(path, ROOT)
     out = []
-    with open(os.path.join(ROOT, "data", "check-categories.tsv")) as fh:
+    with open(os.path.join(ROOT, project.data("check-categories.tsv"))) as fh:
         for line in fh:
             if line[0] != "#":
                 row = line.rstrip("\n").split("\t")
@@ -113,7 +114,7 @@ def _keeps_its_category(path, text, functions):
     os.close(fd)
     try:
         for va, name, category in functions:
-            source, extra = units.standalone(tmp, name, symbols="config/SLUS-20836/symbols.txt")
+            source, extra = units.standalone(tmp, name, symbols=project.table("symbols.txt"))
             try:
                 _ok, report = verify.verify_one(va, source)
             finally:

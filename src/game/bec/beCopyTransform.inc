@@ -6,7 +6,7 @@ igMetaField *beCopyTransform::k_srcTransform;
 
 igMetaObject *beCopyTransform::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -14,7 +14,7 @@ igMetaObject *beCopyTransform::getClassTypeSafe()
 void *beCopyTransform::retrieveVTablePointer()
 {
     beCopyTransform temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beCopyTransform::arkRegister()

@@ -1,6 +1,5 @@
 # A fixed environment for building the decompilation. It holds tools only: the repository and your
-# disc are mounted at run time, so the image contains no game data. See "Building in a container" in
-# the README.
+# disc are mounted at run time, so the image contains no game data. See "Docker" in the README.
 #
 #   docker build -t dw4-decomp docker/
 #

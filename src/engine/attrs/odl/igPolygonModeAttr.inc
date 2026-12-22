@@ -13,7 +13,7 @@ igMetaObject *igPolygonModeAttr::getClassTypeLazy()
 
 igMetaObject *igPolygonModeAttr::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *igPolygonModeAttr::getClassTypeSafe()
 void *igPolygonModeAttr::retrieveVTablePointer()
 {
     igPolygonModeAttr temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igPolygonModeAttr::arkRegister()

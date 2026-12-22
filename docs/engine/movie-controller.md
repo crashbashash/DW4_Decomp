@@ -1,7 +1,7 @@
 # The movie controller (`beMovie`)
 
 [beMovie.cpp](../../src/game/beMovie.cpp) plays the movies of a stage. The file also holds the voices of `beCriAudio` and the fades of `beCriVolume`
-([sound](sound-format.md#besound-runtime-play-stop-commands-and-the-voice-pool)) and the named timers ([model actions](model-actions.md#the-clocks)).
+([sound](sound-format.md#playing)) and the named timers ([model actions](model-actions.md#the-clocks)).
 
 ## Per-frame update
 

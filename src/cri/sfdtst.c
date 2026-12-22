@@ -1,9 +1,11 @@
+/* SFTST: the time stabiliser. The time of the audio comes in steps, too coarse to show frames by, so the time given out runs with a
+ * finer clock and is corrected when the two drift apart on average. sfadxt_GetTimeTst calls SFTST_Calc each time the time is
+ * asked for. SFDEB_InitTst sets a buffer for a log of it. */
 #include <stdio.h>
 #include <string.h>
 #include "dw4/cri/uty.h"
 #include "dw4/cri/sfd.h"
 #include "dw4/cri/sfadxt.h"
-
 
 static int sftst_debout_siz = 0;
 static char *sftst_debout_buf = 0;
@@ -18,51 +20,53 @@ void sftst_DebWrite(SfdTst *tst);
 int sftst_CalcMovAve(SfdTst *tst);
 void sftst_DebInit(void);
 
-void SFTST_Create(SfdTst *p)
+/* The stabiliser's defaults. The average is over 10 differences. An average below one field (16683 us) is left alone; a
+ * difference above 0.2 s makes the output jump to the master. Nothing is added at a start or after a pause. */
+void SFTST_Create(SfdTst *tst)
 {
-    memset(p, 0, 0x1C0);
-    p->tstflg = 1;
-    p->pastat = 0;
-    p->adjmode = 0;
-    p->paused = 1;
-    p->count = 10;
-    sftst_ResetHist(p);
-    p->master_time = 0;
-    p->master_unit = 1;
-    p->help_time = 0;
-    p->help_unit = 1;
-    p->out_time = 0;
-    p->out_unit = 1;
-    p->tolerance = 0x412B;
-    p->tolerance_unit = 1000000;
-    p->excess = 200000;
-    p->excess_unit = 1000000;
-    p->adj_start = 0;
-    p->adj_start_unit = 1000000;
-    p->adj_poff = 0;
-    p->adj_poff_unit = 1000000;
-    p->base_hlp = -1;
-    p->base_out = 0;
-    p->mt_max = 0;
-    p->adj_limit = 0;
-    p->adj_front = 0;
-    p->adj_rear = 0;
-    p->resethist = 0;
-    p->excesserr = 0;
-    p->movave_1st = 0;
-    p->movave_2nd = 0;
-    p->diff_l_max = 0;
-    p->diff_l_min = 0;
-    p->diff_a_max = 0;
-    p->diff_a_min = 0;
+    memset(tst, 0, sizeof(SfdTst));
+    tst->tstflg = 1;
+    tst->pastat = 0;
+    tst->adjmode = 0;
+    tst->adjflg = 1;
+    tst->count = 10;
+    sftst_ResetHist(tst);
+    tst->master.num = 0;
+    tst->master.den = 1;
+    tst->help.num = 0;
+    tst->help.den = 1;
+    tst->out.num = 0;
+    tst->out.den = 1;
+    tst->tolerance.num = 16683;
+    tst->tolerance.den = 1000000;
+    tst->excess.num = 200000;
+    tst->excess.den = 1000000;
+    tst->adj_start.num = 0;
+    tst->adj_start.den = 1000000;
+    tst->adj_poff.num = 0;
+    tst->adj_poff.den = 1000000;
+    tst->base_hlp = -1;
+    tst->base_out = 0;
+    tst->mt_max = 0;
+    tst->adj_limit = 0;
+    tst->adj_front = 0;
+    tst->adj_rear = 0;
+    tst->resethist = 0;
+    tst->excesserr = 0;
+    tst->movave_1st = 0;
+    tst->movave_2nd = 0;
+    tst->diff_l_max = 0;
+    tst->diff_l_min = 0;
+    tst->diff_a_max = 0;
+    tst->diff_a_min = 0;
     sftst_DebInit();
 }
 
 void sftst_ResetHist(SfdTst *tst)
 {
-    memset(tst->values, 0, 0xF0);
+    memset(tst->values, 0, sizeof(tst->values));
     tst->pos = 0;
-    tst->resethist = tst->resethist + 1;
+    tst->resethist++;
 }
 
 void SFTST_SetTstFlg(SfdTst *tst, int value)
@@ -70,36 +74,24 @@ void SFTST_SetTstFlg(SfdTst *tst, int value)
     tst->tstflg = value;
 }
 
-/* Returns the first copied value so it holds v0 and the second takes v1. */
-long SFTST_SetTolerance(SfdTst *tst, SfdRatio *ratio)
+void SFTST_SetTolerance(SfdTst *tst, SfdRatio *time)
 {
-    long r = ratio->num;
-    tst->tolerance = r;
-    tst->tolerance_unit = ratio->den;
-    return r;
+    tst->tolerance = *time;
 }
 
-void SFTST_SetExcessErr(SfdTst *tst, SfdRatio *ratio)
+void SFTST_SetExcessErr(SfdTst *tst, SfdRatio *time)
 {
-    tst->excess = ratio->num;
-    tst->excess_unit = ratio->den;
+    tst->excess = *time;
 }
 
-void SFTST_SetAdjStart(SfdTst *tst, SfdRatio *ratio)
+void SFTST_SetAdjStart(SfdTst *tst, SfdRatio *time)
 {
-    tst->adj_start = ratio->num;
-    tst->adj_start_unit = ratio->den;
+    tst->adj_start = *time;
 }
 
-long SFTST_SetAdjPoff(SfdTst *tst, SfdRatio *ratio)
+void SFTST_SetAdjPoff(SfdTst *tst, SfdRatio *time)
 {
-    long a;
-    long b;
-    a = ratio->num;
-    tst->adj_poff = a;
-    b = ratio->den;
-    tst->adj_poff_unit = b;
-    return a;
+    tst->adj_poff = *time;
 }
 
 void SFTST_SetMovaveRange(SfdTst *tst, int count)
@@ -114,20 +106,22 @@ void SFTST_Pause(SfdTst *tst, unsigned int pastat)
     tst->pastat = pastat;
 }
 
-void SFTST_SetAdjFlg(SfdTst *tst, int paused)
+void SFTST_SetAdjFlg(SfdTst *tst, int adjflg)
 {
-    tst->paused = paused;
+    tst->adjflg = adjflg;
 }
 
 void SFTST_GoNextFrame(SfdTst *tst, SfdRatio *ratio)
 {
-    if (tst->paused == 0) {
-        tst->out_time += tst->out_unit * ratio->num / ratio->den;
+    if (tst->adjflg == 0) {
+        tst->out.num += tst->out.den * ratio->num / ratio->den;
     }
 }
 
-/* Stabilises the output time against the master time: tracks the master's maximum, and once adjusting
- * keeps a moving average of their difference, nudging the output base when it leaves the tolerance. */
+/* Makes the output time out from the master's time mt (the audio's, which moves in steps) and the help clock hlp (fine, but not
+ * the audio's). The output runs on with the help clock from a base, a pair of times (base_hlp, base_out); correcting it means to
+ * set a new base. While the master runs (adjmode 1) that happens when the difference is too large, once or on average. While it
+ * stands (adjmode 0) the output waits for it. The output never goes back. */
 void SFTST_Calc(SfdTst *tst, SfdRatio *mt, SfdRatio *hlp, SfdRatio *out)
 {
     long adj;
@@ -144,51 +138,56 @@ void SFTST_Calc(SfdTst *tst, SfdRatio *mt, SfdRatio *hlp, SfdRatio *out)
         *out = *mt;
         return;
     }
+    /* the master may not go back either */
     mt->num = (tst->mt_max > mt->num) ? tst->mt_max : mt->num;
+    /* the master has begun to move, at the start or after a pause: the first base is its time */
     if (tst->pastat == 1) {
         tst->adjmode = 0;
     } else if (tst->adjmode == 0) {
         if (mt->num > tst->mt_max) {
             tst->adjmode = 1;
             if (tst->base_hlp == -1) {
-                adj = mt->den * tst->adj_start / tst->adj_start_unit;
+                adj = mt->den * tst->adj_start.num / tst->adj_start.den;
             } else {
-                adj = mt->den * tst->adj_poff / tst->adj_poff_unit;
+                adj = mt->den * tst->adj_poff.num / tst->adj_poff.den;
             }
             tst->base_hlp = hlp->num;
             tst->base_out = mt->num + adj;
             sftst_ResetHist(tst);
-        } else if (tst->paused == 0) {
+        } else if (tst->adjflg == 0) {
             tst->adjmode = 1;
         }
     }
     tst->mt_max = (tst->mt_max > mt->num) ? tst->mt_max : mt->num;
+    /* est: where the output would be without a correction */
     if (tst->base_hlp != -1) {
         est = tst->base_out + mt->den * (hlp->num - tst->base_hlp) / hlp->den;
     } else {
         est = 0;
     }
     if (tst->adjmode == 0) {
-        if (tst->mt_max < est) {
-            if (tst->paused != 0) {
+        if (tst->mt_max < est) { /* waits: at the master, or where it was once the audio has ended */
+            if (tst->adjflg != 0) {
                 tst->base_hlp = hlp->num;
                 tst->base_out = tst->mt_max;
             } else {
                 tst->base_hlp = hlp->num;
-                tst->base_out = tst->out_time;
+                tst->base_out = tst->out.num;
             }
             tst->adj_limit++;
         }
-    } else if (tst->paused == 1) {
-        excess = mt->den * tst->excess / tst->excess_unit;
+    } else if (tst->adjflg == 1) {
+        /* far away: jumps to the master */
+        excess = mt->den * tst->excess.num / tst->excess.den;
         if (excess < ((mt->num - est < 0) ? -(mt->num - est) : mt->num - est)) {
             tst->base_hlp = hlp->num;
             tst->base_out = mt->num;
             sftst_ResetHist(tst);
             tst->excesserr++;
         } else {
+            /* too far away on average: moves by whole halves of the tolerance towards the master */
             ave = sftst_UpdateMovAve(tst, (int)(mt->num - est));
-            tol = mt->den * tst->tolerance / tst->tolerance_unit;
+            tol = mt->den * tst->tolerance.num / tst->tolerance.den;
             if (tol < ((ave < 0) ? -ave : ave)) {
                 if (tol < ave) {
                     q = ave * 2 / tol - 1;
@@ -211,16 +210,17 @@ void SFTST_Calc(SfdTst *tst, SfdRatio *mt, SfdRatio *hlp, SfdRatio *out)
     }
     out->num = t;
     out->den = mt->den;
-    if (out->num < tst->out_time) {
-        out->num = tst->out_time;
-        out->den = tst->out_unit;
+    if (out->num < tst->out.num) {
+        out->num = tst->out.num;
+        out->den = tst->out.den;
     }
-    tst->master_time = mt->num;
-    tst->master_unit = mt->den;
-    tst->help_time = hlp->num;
-    tst->help_unit = hlp->den;
-    tst->out_time = out->num;
-    tst->out_unit = out->den;
+    tst->master.num = mt->num;
+    tst->master.den = mt->den;
+    tst->help.num = hlp->num;
+    tst->help.den = hlp->den;
+    tst->out.num = out->num;
+    tst->out.den = out->den;
+    /* for the debug print */
     d = (int)(mt->num - out->num);
     if (tst->adjmode == 0) {
         tst->diff_l_max = (tst->diff_l_max > d) ? tst->diff_l_max : d;
@@ -233,6 +233,7 @@ void SFTST_Calc(SfdTst *tst, SfdRatio *mt, SfdRatio *hlp, SfdRatio *out)
     sftst_DebWrite(tst);
 }
 
+/* Takes up a new difference in place of the oldest, and returns the average of the last tst->count. */
 int sftst_UpdateMovAve(SfdTst *tst, int value)
 {
     int *pos = &tst->pos;
@@ -294,11 +295,11 @@ void sftst_DebWrite(SfdTst *tst)
     if (sftst_debout_buf == 0)
         return;
     len = sprintf(buf, "%p, %ld, %ld, %08lX%08lX, %ld, %ld, %ld, %ld,   %ld, %ld,   %ld, %ld, %ld, %ld,   %ld, %ld,   %ld, %ld, %ld, %ld, %ld,   %ld, %ld,   %ld \n", tst,
-                  tst->help_time / tst->help_unit,
-                  (long)UTY_MulDiv(1000, tst->help_time, tst->help_unit),
-                  tst->help_time >> 32, tst->help_time, tst->help_time & 0x7FFFFFFF,
-                  tst->mt_max, tst->master_time, tst->out_time,
-                  tst->master_time - tst->out_time, tst->mt_max - tst->out_time,
+                  tst->help.num / tst->help.den,
+                  (long)UTY_MulDiv(1000, tst->help.num, tst->help.den),
+                  tst->help.num >> 32, tst->help.num, tst->help.num & 0x7FFFFFFF,
+                  tst->mt_max, tst->master.num, tst->out.num,
+                  tst->master.num - tst->out.num, tst->mt_max - tst->out.num,
                   (long)tst->diff_l_max, (long)tst->diff_l_min, (long)tst->diff_a_max, (long)tst->diff_a_min,
                   (long)tst->pastat, (long)tst->adjmode, (long)tst->resethist, (long)tst->excesserr,
                   (long)tst->adj_limit, (long)tst->adj_front, (long)tst->adj_rear,

@@ -6,10 +6,6 @@ typedef unsigned long u_long;
 
 #define TIMER_ALARMS 64
 
-#define KE_ILLEGAL_ID 0x80008002
-#define KE_NO_ALARM 0x80008005
-#define KE_ILLEGAL_HANDLER 0x80000016
-
 /* An alarm's id is its address shifted up by 4 with the low byte of its counter's id (odd, so never
  * 0) below it; the alarms are 16-byte aligned. */
 typedef struct Alarm {
@@ -65,7 +61,7 @@ int SetTimerAlarm(u_long clocks, AlarmCallback callback, void *arg)
     alarm = head;
     if (alarm == 0) {
         if (intr) EIntr();
-        return KE_NO_ALARM;
+        return KE_NONE_FREE;
     }
     counter = AllocTimerCounter();
     if (counter < 0) {
@@ -93,7 +89,7 @@ int iSetTimerAlarm(u_long clocks, AlarmCallback callback, void *arg)
     head = g_pFreeAlarm;
     if (head) g_pFreeAlarm = head->next;
     alarm = head;
-    if (alarm == 0) return KE_NO_ALARM;
+    if (alarm == 0) return KE_NONE_FREE;
     counter = iAllocTimerCounter();
     if (counter < 0) {
         alarm->next = g_pFreeAlarm;

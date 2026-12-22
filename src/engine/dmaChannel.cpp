@@ -10,6 +10,7 @@
 #include "dw4/support/eekernel.h"
 #include "dw4/sony/libkernl.h"
 #include "dw4/core/igMemory.h"
+#include "dw4/core/igMemoryPoolHandles.h"
 #define D_CTRL ((unsigned int *)0x1000e000)
 #define D0_CHCR ((unsigned int *)0x10008000)
 #define D0_QWC ((unsigned int *)0x10008020)
@@ -20,6 +21,14 @@
 #define D2_CHCR ((unsigned int *)0x1000a000)
 #define D2_QWC ((unsigned int *)0x1000a020)
 #define D2_TADR ((unsigned int *)0x1000a030)
+
+/* D_CTRL: the DMAC runs. */
+#define D_CTRL_DMAE 1
+/* Dn_CHCR: from memory; a chain of tags; end on a tag's interrupt bit; start. */
+#define CHCR_DIR 0x1
+#define CHCR_CHAIN 0x4
+#define CHCR_TIE 0x80
+#define CHCR_STR 0x100
 
 /* Register writes the assembler must leave in the order written: CHCR starts a channel, so everything
  * else the channel needs comes before it. */
@@ -58,6 +67,9 @@ void p2StartDmaPacket(int channel);
 static void p2WaitDmaCondition(void);
 }
 
+#define P2_DEFAULT_PACKET_COUNT 20
+
+/* In quadwords; -1 takes p2InitDmaChannels' choice. */
 p2DmaPacketSize p2DmaPacketSizes[P2_DMA_CHANNEL_COUNT] = {
     { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }
 };
@@ -96,7 +108,8 @@ long long p2StatDmaOverlapTime;
 int p2DmaHandlerIds[P2_DMA_CHANNEL_COUNT];
 p2DmaPredicate *p2DmaPredicatePool;
 p2DmaCompletion *p2DmaCompletionPool;
-p2PredicateName p2PredicateNames[10];
+#define P2_PREDICATE_NAME_COUNT 10
+p2PredicateName p2PredicateNames[P2_PREDICATE_NAME_COUNT];
 
 char p2StoreImagePending;
 
@@ -108,6 +121,15 @@ static inline void p2EndDmaChain(int channel) {
     p2DmaPacket *const *current = p2DmaCurrentPacket;
 
     *(p2DmaTag *)current[channel]->cursor = p2DmaEndTag;
+}
+
+/* Signals a semaphore from an interrupt handler, unless it is at its limit. */
+static inline void p2WakeFromHandler(const int &sema) {
+    struct SemaParam info;
+    iReferSemaStatus(sema, &info);
+    if (info.currentCount != info.maxCount) {
+        iSignalSema(sema);
+    }
 }
 
 void p2SubmitDmaPacket(int channel) {
@@ -186,18 +208,10 @@ void p2CompleteDmaPacket(int channel, p2DmaPacket *packet) {
         p2SignalDmaWait(0);
         packet->signalWait = 0;
     } else if (p2DmaWaitSequence[channel] > 0 && p2DmaWaitSequence[channel] <= p2DmaCompletedSequence[channel]) {
-        struct SemaParam info;
-        iReferSemaStatus(p2DmaWaitSema, &info);
-        if (info.currentCount != info.maxCount) {
-            iSignalSema(p2DmaWaitSema);
-        }
+        p2WakeFromHandler(p2DmaWaitSema);
     }
     if (p2DmaWaitingForPacket[channel]) {
-        struct SemaParam info;
-        iReferSemaStatus(p2DmaFreePacketSema[channel], &info);
-        if (info.currentCount != info.maxCount) {
-            iSignalSema(p2DmaFreePacketSema[channel]);
-        }
+        p2WakeFromHandler(p2DmaFreePacketSema[channel]);
         p2DmaWaitingForPacket[channel] = 0;
     }
     p2FreeDmaCompletions(channel);
@@ -213,8 +227,8 @@ void p2CompleteDmaPacket(int channel, p2DmaPacket *packet) {
 int p2Vif0DmaHandler(int channel) {
     p2DmaPacket *packet = p2DmaActivePacket[P2_DMA_VIF0];
     if (packet != 0) {
-        p2DmaWatchFlags.busy &= ~0x20;
-        p2DmaWatchFlags.seen &= ~0x20;
+        p2DmaWatchFlags.busy &= ~P2_WATCH_DMA_VIF0;
+        p2DmaWatchFlags.seen &= ~P2_WATCH_DMA_VIF0;
         p2CompleteDmaPacket(channel, packet);
     }
     asm { sync }
@@ -222,20 +236,24 @@ int p2Vif0DmaHandler(int channel) {
     return 0;
 }
 
-/* Adds the clock ticks from start to end to total; the clock counts to 0x10000 and wraps. */
+/* The hardware counter of p2ReadClock has 16 bits; an interrupt counts its overflows. Read between the two, the time is one
+ * round behind. */
+#define P2_CLOCK_ROUND 0x10000
+
+/* Adds the clock ticks from start to end to total. */
 static inline void p2AddDmaTime(long long *total, unsigned long long *start, unsigned long long *end) {
     if (*end < *start) {
-        *total += *end + 0x10000 - *start;
+        *total += *end + P2_CLOCK_ROUND - *start;
     }
     if (*end > *start) {
         *total += *end - *start;
     }
 }
 
-/* The same from when both channels became busy, while they are. */
+/* The same for the time VIF1 and GIF transfer at once: `start` is when the second of them began, 0 when they do not overlap. */
 static inline void p2AddDmaOverlapTime(long long *total, unsigned long long *start, unsigned long long *end) {
     if (*start != 0 && *end < *start) {
-        *total += *end + 0x10000 - *start;
+        *total += *end + P2_CLOCK_ROUND - *start;
     }
     if (*start != 0 && *end > *start) {
         *total += *end - *start;
@@ -247,8 +265,8 @@ static inline void p2AddDmaOverlapTime(long long *total, unsigned long long *sta
 int p2Vif1DmaHandler(int channel) {
     p2DmaPacket *packet = p2DmaActivePacket[P2_DMA_VIF1];
     if (packet != 0) {
-        p2DmaWatchFlags.busy &= ~0x40;
-        p2DmaWatchFlags.seen &= ~0x40;
+        p2DmaWatchFlags.busy &= ~P2_WATCH_DMA_VIF1;
+        p2DmaWatchFlags.seen &= ~P2_WATCH_DMA_VIF1;
         p2ReadClock(&p2Vif1DmaEndTime);
         p2AddDmaTime(&p2StatVif1DmaTime, (unsigned long long *)&p2Vif1DmaStartTime,
                      (unsigned long long *)&p2Vif1DmaEndTime);
@@ -266,8 +284,8 @@ int p2Vif1DmaHandler(int channel) {
 int p2GifDmaHandler(int channel) {
     p2DmaPacket *packet = p2DmaActivePacket[P2_DMA_GIF];
     if (packet != 0) {
-        p2DmaWatchFlags.busy &= ~0x80;
-        p2DmaWatchFlags.seen &= ~0x80;
+        p2DmaWatchFlags.busy &= ~P2_WATCH_DMA_GIF;
+        p2DmaWatchFlags.seen &= ~P2_WATCH_DMA_GIF;
         p2ReadClock(&p2GifDmaEndTime);
         p2AddDmaTime(&p2StatGifDmaTime, (unsigned long long *)&p2GifDmaStartTime,
                      (unsigned long long *)&p2GifDmaEndTime);
@@ -284,8 +302,8 @@ int p2GifDmaHandler(int channel) {
 /* Gives a packet its chain buffer: size quadwords from the driver heap, 128-byte aligned and reached
  * through the uncached-accelerated segment, with reserve quadwords kept back below the end. */
 void p2InitDmaPacket(p2DmaPacket *packet, int size, int reserve, int softLimit) {
-    packet->memory = Memory_AllocateAligned16(size * sizeof(unsigned __int128) + 127, 22);
-    packet->chain = (char *)((((unsigned int)packet->memory + 127) & ~127) | 0x30000000);
+    packet->memory = Memory_AllocateAligned16(size * sizeof(p2PacketQuad) + 127, kIGMemoryPoolHandleDMAID);
+    packet->chain = (char *)((((unsigned int)packet->memory + 127) & ~127) | EE_UNCACHED_ACCELERATED);
     packet->cursor = packet->chain;
     packet->end = packet->chain + size * 16 - 16;
     packet->limit = packet->end - reserve * 16;
@@ -302,14 +320,14 @@ void p2InitDmaPacket(p2DmaPacket *packet, int size, int reserve, int softLimit) 
     packet->storeImageTarget.qwc = 0;
     packet->storeImageTarget.addr = 0;
     packet->waitSequence = -1;
-    ((p2DmaTag *)packet->chain)->id = 7;
+    ((p2DmaTag *)packet->chain)->id = P2_DMA_TAG_END;
     ((p2DmaTag *)packet->chain)->qwc = 0;
 }
 
 /* Sets up one channel's packet ring and installs its DMAC handler. */
 void p2InitDmaChannel(int channel) {
     if (p2DmaPacketCount[channel] == -1) {
-        p2DmaPacketCount[channel] = 20;
+        p2DmaPacketCount[channel] = P2_DEFAULT_PACKET_COUNT;
     }
     p2DmaFreePackets[channel] = -1;
     p2DmaCurrentPacket[channel] = 0;
@@ -361,7 +379,7 @@ void p2InitDmaChannels(void) {
     } else {
         p2DmaHandlerIds[P2_DMA_VIF0] = -1;
     }
-    *D_CTRL = 1;
+    *D_CTRL = D_CTRL_DMAE;
 }
 
 void p2InitDmaPredicatePool(void) {
@@ -375,27 +393,31 @@ void p2InitDmaPredicatePool(void) {
 void p2ReserveDmaPredicates(int count) {
     int i = 0;
     p2DmaPredicate *node = p2DmaPredicatePool;
-    while (i < count) {
+    for (; i < count; i++) {
         if (node == 0) {
             break;
         }
         node = node->next;
-        i++;
     }
     if (i != count) {
         p2GrowPool(P2_POOL_DMA_PREDICATE, &p2DmaPredicatePool);
     }
 }
 
+/* The status register's EIE and IE bits, both set: interrupts are on, so this is not a handler. */
+static inline unsigned int p2InterruptsEnabled(void) {
+    unsigned int status;
+    __asm__("mfc0 %0, $12\n\tsrl $6, %0, 16\n\tand %0, %0, $6" : "=r"(status) : : "$6");
+    return status & 1;
+}
+
 void p2AddDmaPredicate(int channel, int (*predicate)(long long), long long arg) {
     p2DmaPacket *packet = p2DmaCurrentPacket[channel];
     p2DmaPredicate *node;
-    unsigned int status;
     if (p2DmaPredicatePool == 0) {
         p2GrowPool(P2_POOL_DMA_PREDICATE, &p2DmaPredicatePool);
     }
-    __asm__("mfc0 %0, $12\n\tsrl $6, %0, 16\n\tand %0, %0, $6" : "=r"(status) : : "$6");
-    if (status & 1) {
+    if (p2InterruptsEnabled()) {
         DIntr();
         node = p2DmaPredicatePool;
         p2DmaPredicatePool = node->next;
@@ -425,13 +447,11 @@ static void p2FreeDmaPredicates(int channel) {
 int p2DmaPredicatesSatisfied(int channel) {
     p2DmaPredicate *node = p2DmaActivePacket[channel]->predicates;
     int satisfied = 1;
-    while (node != 0) {
-        int result = node->test(node->arg) ? 1 : 0;
-        satisfied &= result;
-        if (satisfied == 0) {
+    for (; node != 0; node = node->next) {
+        satisfied &= node->test(node->arg) ? 1 : 0;
+        if (!satisfied) {
             break;
         }
-        node = node->next;
     }
     return satisfied;
 }
@@ -444,12 +464,11 @@ void p2InitDmaCompletionPool(void) {
 void p2ReserveDmaCompletions(int count) {
     int i = 0;
     p2DmaCompletion *node = p2DmaCompletionPool;
-    while (i < count) {
+    for (; i < count; i++) {
         if (node == 0) {
             break;
         }
         node = node->next;
-        i++;
     }
     if (i != count) {
         p2GrowPool(P2_POOL_DMA_COMPLETION, &p2DmaCompletionPool);
@@ -459,12 +478,10 @@ void p2ReserveDmaCompletions(int count) {
 void p2AddDmaCompletion(int channel, void (*func)(void *), void *arg) {
     p2DmaPacket *packet = p2DmaCurrentPacket[channel];
     p2DmaCompletion *node;
-    unsigned int status;
     if (p2DmaCompletionPool == 0) {
         p2GrowPool(P2_POOL_DMA_COMPLETION, &p2DmaCompletionPool);
     }
-    __asm__("mfc0 %0, $12\n\tsrl $6, %0, 16\n\tand %0, %0, $6" : "=r"(status) : : "$6");
-    if (status & 1) {
+    if (p2InterruptsEnabled()) {
         DIntr();
         node = p2DmaCompletionPool;
         p2DmaCompletionPool = node->next;
@@ -510,35 +527,35 @@ void p2StartDmaPacket(int channel) {
     asm { sync }
     switch (channel) {
     case P2_DMA_VIF0:
-        p2DmaWatchFlags.busy |= 0x20;
+        p2DmaWatchFlags.busy |= P2_WATCH_DMA_VIF0;
         P2_IN_ORDER(
             *D0_QWC = 0;
-            *D0_TADR = (unsigned int)packet->chain & 0x0fffffff;
-            *D0_CHCR = 389;
+            *D0_TADR = (unsigned int)packet->chain & EE_PHYSICAL_ADDRESS;
+            *D0_CHCR = CHCR_DIR | CHCR_CHAIN | CHCR_TIE | CHCR_STR;
         )
         break;
     case P2_DMA_VIF1:
-        p2DmaWatchFlags.busy |= 0x40;
+        p2DmaWatchFlags.busy |= P2_WATCH_DMA_VIF1;
         p2ReadClock(&p2Vif1DmaStartTime);
         if (p2DmaChannelIdle[P2_DMA_VIF1] == 0 && p2DmaChannelIdle[P2_DMA_GIF] == 0) {
             p2DmaOverlapStartTime = p2Vif1DmaStartTime;
         }
         P2_IN_ORDER(
             *D1_QWC = 0;
-            *D1_TADR = (unsigned int)packet->chain & 0x0fffffff;
-            *D1_CHCR = 389;
+            *D1_TADR = (unsigned int)packet->chain & EE_PHYSICAL_ADDRESS;
+            *D1_CHCR = CHCR_DIR | CHCR_CHAIN | CHCR_TIE | CHCR_STR;
         )
         break;
     case P2_DMA_GIF:
-        p2DmaWatchFlags.busy |= 0x80;
+        p2DmaWatchFlags.busy |= P2_WATCH_DMA_GIF;
         p2ReadClock(&p2GifDmaStartTime);
         if (p2DmaChannelIdle[P2_DMA_VIF1] == 0 && p2DmaChannelIdle[P2_DMA_GIF] == 0) {
             p2DmaOverlapStartTime = p2GifDmaStartTime;
         }
         P2_IN_ORDER(
             *D2_QWC = 0;
-            *D2_TADR = (unsigned int)packet->chain & 0x0fffffff;
-            *D2_CHCR = 389;
+            *D2_TADR = (unsigned int)packet->chain & EE_PHYSICAL_ADDRESS;
+            *D2_CHCR = CHCR_DIR | CHCR_CHAIN | CHCR_TIE | CHCR_STR;
         )
         break;
     }
@@ -566,9 +583,8 @@ long long p2AddPreviousFinishFuncPredicate(void) {
 }
 
 void p2RegisterPredicateName(int (*predicate)(long long), const char *name) {
-    int i = 0;
-    while (i < 10 && p2PredicateNames[i].predicate != 0) {
-        i += 1;
+    int i;
+    for (i = 0; i < P2_PREDICATE_NAME_COUNT && p2PredicateNames[i].predicate != 0; i++) {
     }
     p2PredicateNames[i].predicate = predicate;
     p2PredicateNames[i].name = name;
@@ -582,6 +598,7 @@ int textureLoadedPredicate(long long sequence) {
     return p2DmaCompletedSequence[P2_DMA_GIF] >= sequence;
 }
 
+/* Whether a packet that is closed still waits for its turn: the channel is at an earlier one, and that one is closed too. */
 int p2DmaPacketQueued(int channel, p2DmaPacket *packet) {
     p2DmaPacket *active = p2DmaActivePacket[channel];
     int queued = 0;
@@ -596,11 +613,7 @@ int p2DmaSequenceLastCompleted(int channel, long long sequence) {
 }
 
 void p2SignalDmaWait(int unused) {
-    struct SemaParam info;
-    iReferSemaStatus(p2DmaWaitSema, &info);
-    if (info.currentCount != info.maxCount) {
-        iSignalSema(p2DmaWaitSema);
-    }
+    p2WakeFromHandler(p2DmaWaitSema);
 }
 
 long long p2GetVif1WaitSequence(void) {
@@ -624,7 +637,7 @@ void p2WaitDmaSequence(int channel, long long sequence) {
     EIntr();
     if (wait) {
         DIntr();
-        p2DmaWatchFlags.busy |= 2;
+        p2DmaWatchFlags.busy |= P2_WATCH_DMA_FINISH_SEQUENCE;
         EIntr();
         p2FlushVif1Packet();
         const long long *completed = p2DmaCompletedSequence;
@@ -637,8 +650,8 @@ void p2WaitDmaSequence(int channel, long long sequence) {
             p2WaitTimes[P2_WAIT_DMA] += (int)(end - start);
         }
         DIntr();
-        p2DmaWatchFlags.busy &= ~2;
-        p2DmaWatchFlags.seen &= ~2;
+        p2DmaWatchFlags.busy &= ~P2_WATCH_DMA_FINISH_SEQUENCE;
+        p2DmaWatchFlags.seen &= ~P2_WATCH_DMA_FINISH_SEQUENCE;
         EIntr();
         p2DmaWaitSequence[channel] = 0;
     }
@@ -660,7 +673,7 @@ void p2ShutdownDmaChannels(void) {
         p2DmaPacket **current = &p2DmaCurrentPacket[channel];
         p2DmaPacket *packet = *current;
         do {
-            Memory_FreeToSelector(packet->memory, 22);
+            Memory_FreeToSelector(packet->memory, kIGMemoryPoolHandleDMAID);
             packet->memory = 0;
             if (packet->predicates == 0 && channel == P2_DMA_GIF) p2FreeDmaPredicates(channel);
             packet = packet->next;
@@ -677,7 +690,7 @@ void p2ShutdownDmaChannels(void) {
         do {
             p2DmaPacket *block = packet;
             packet = packet->next;
-            Memory_FreeToSelector(block, 22);
+            Memory_FreeToSelector(block, kIGMemoryPoolHandleDMAID);
         } while (packet != head);
         *current = 0;
         p2DmaCompletedSequence[channel] = -1;
@@ -689,6 +702,7 @@ void p2ShutdownDmaChannels(void) {
     } while (channel <= P2_DMA_GIF);
 }
 
+/* Waits until the channels D_PCR names have ended: that is the condition bc0f tests. */
 static void p2WaitDmaCondition(void)
 {
     asm {
@@ -733,7 +747,7 @@ void p2StoreImage(p2DmaPacket *packet) {
     char interrupts = status & 1;
     int timeout = 0;
     target = &packet->storeImageTarget;
-    *D_PCR = 2;
+    *D_PCR = 1 << P2_DMA_VIF1;
     while ((*GIF_STAT & GIF_STAT_IDLE_MASK) != GIF_STAT_IDLE) {
         if (++timeout >= P2_STORE_IMAGE_TIMEOUT) {
             p2DebugBreak();
@@ -763,26 +777,26 @@ void p2StoreImage(p2DmaPacket *packet) {
         int third = target->qwc - (first + second);
         P2_IN_ORDER(
             *D1_QWC = first;
-            *D1_MADR = target->addr & 0x0FFFFFFF;
-            *D1_CHCR = 0x100;
+            *D1_MADR = target->addr & EE_PHYSICAL_ADDRESS;
+            *D1_CHCR = CHCR_STR;
         )
         asm { sync }
         asm { sync.p }
         p2WaitDmaCondition();
         if (second >= 16) {
             P2_IN_ORDER(
-                *D_STAT = 2;
+                *D_STAT = 1 << P2_DMA_VIF1;
                 *D1_QWC = second & 0xFFF8;
-                *D1_CHCR = 0x100;
+                *D1_CHCR = CHCR_STR;
             )
             asm { sync }
             asm { sync.p }
             p2WaitDmaCondition();
             if (third >= 16) {
                 P2_IN_ORDER(
-                    *D_STAT = 2;
+                    *D_STAT = 1 << P2_DMA_VIF1;
                     *D1_QWC = third & 0xFFF8;
-                    *D1_CHCR = 0x100;
+                    *D1_CHCR = CHCR_STR;
                 )
                 asm { sync }
                 asm { sync.p }
@@ -821,7 +835,7 @@ void p2StoreImage(p2DmaPacket *packet) {
     p2writeGSPrivRegister(GSPRIV_BUSDIR);
     *D_PCR = 0;
     if (target->qwc >= 8) {
-        *D_STAT = 2;
+        *D_STAT = 1 << P2_DMA_VIF1;
     }
     if (interrupts) {
         EnableDmac(P2_DMA_VIF1);

@@ -5,7 +5,7 @@ igMetaObject *beModelCtrlLABEL::_Meta;
 
 igMetaObject *beModelCtrlLABEL::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -13,7 +13,7 @@ igMetaObject *beModelCtrlLABEL::getClassTypeSafe()
 void *beModelCtrlLABEL::retrieveVTablePointer()
 {
     beModelCtrlLABEL temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beModelCtrlLABEL::arkRegister()

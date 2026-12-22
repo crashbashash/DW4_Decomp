@@ -11,7 +11,7 @@ igMetaField *igPsx2BlendEquationExt::k_blendConstant;
 
 igMetaObject *igPsx2BlendEquationExt::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -19,7 +19,7 @@ igMetaObject *igPsx2BlendEquationExt::getClassTypeSafe()
 void *igPsx2BlendEquationExt::retrieveVTablePointer()
 {
     igPsx2BlendEquationExt temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igPsx2BlendEquationExt::arkRegister()

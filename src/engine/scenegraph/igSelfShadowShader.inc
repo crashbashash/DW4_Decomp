@@ -1,5 +1,7 @@
 /* by _shadowTexFormat, the format the shadow is copied back in */
-const int g_shadowTexFormats[3] = { 7, 7, 7 };
+const int g_shadowTexFormats[3] = {
+    IG_GFX_TEXTURE_FORMAT_RGBA_8888_32, IG_GFX_TEXTURE_FORMAT_RGBA_8888_32, IG_GFX_TEXTURE_FORMAT_RGBA_8888_32
+};
 int g_maxLightStateCount = -1;
 
 namespace Gap {
@@ -250,10 +252,10 @@ void igSelfShadowShader::updateMatrices(const igMatrix44f &inverseViewMatrix)
     float range = _zFar - _zNear;
     igMatrix44f depthToColor(g_matrix44Zero);
     depthToColor.mat[2][3] = 128.0f / range;
-    depthToColor.mat[3][3] = 128.0f + (128.0f * (_depthBias + _zNear)) / range;
+    depthToColor.mat[3][3] = 128.0f + 128.0f * (_depthBias + _zNear) / range;
     viewDepth->multiply(*viewDepth, depthToColor);
     depthToColor.mat[2][3] = -128.0f / range;
-    depthToColor.mat[3][3] = (128.0f * -_zNear) / range;
+    depthToColor.mat[3][3] = 128.0f * -_zNear / range;
     *lightDepth = depthToColor;
 }
 
@@ -263,7 +265,8 @@ void igSelfShadowShader::initTraversalFunctions()
     int child;
     _casterFunctions->copy(igCommonTraversal::_getTraversalFunctions(), kDeepCopy);
     _receiverFunctions->copy(igCommonTraversal::_getTraversalFunctions(), kDeepCopy);
-    igMetaObject *skipped[7] = {
+    enum { SKIPPED_CLASSES = 7 };
+    igMetaObject *skipped[SKIPPED_CLASSES] = {
         igLightStateSet::getClassMeta(),
         igEnvironmentMapShader2::getClassMeta(),
         igMultiTextureShader::getClassMeta(),
@@ -272,7 +275,7 @@ void igSelfShadowShader::initTraversalFunctions()
         igShader::getClassMeta(),
         igShader2::getClassMeta(),
     };
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < SKIPPED_CLASSES; i++) {
         igMetaObject **meta = &skipped[i];
         count = (*meta)->getDerivedTypeCount();
         for (child = 0; child < count; child++) {

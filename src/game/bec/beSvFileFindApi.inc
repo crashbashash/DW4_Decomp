@@ -11,7 +11,7 @@ beSvFileFindApi *beSvFileFindApi::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *beSvFileFindApi::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -19,7 +19,7 @@ igMetaObject *beSvFileFindApi::getClassTypeSafe()
 void *beSvFileFindApi::retrieveVTablePointer()
 {
     beSvFileFindApi temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beSvFileFindApi::arkRegister()

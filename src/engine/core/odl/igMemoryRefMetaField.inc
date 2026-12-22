@@ -18,7 +18,7 @@ igMemoryRefMetaField *igMemoryRefMetaField::_instantiateFromPool(igMemoryPool *p
 {
     igMemoryRefMetaField *field;
 
-    if (ArkCore->_isBootstrapped != 0) {
+    if (ArkCore->_isBootstrapped) {
         arkRegister();
         field = (igMemoryRefMetaField *)_Meta->createInstance(pool);
     } else {
@@ -31,7 +31,7 @@ igMemoryRefMetaField *igMemoryRefMetaField::_instantiateFromPool(igMemoryPool *p
 
 igObject *igMemoryRefMetaField::createCopy(CopyMethod copyMethod) const
 {
-    if (ArkCore->_isBootstrapped != 0) {
+    if (ArkCore->_isBootstrapped) {
         arkRegister();
         return igObject::createCopy(copyMethod);
     }
@@ -40,7 +40,7 @@ igObject *igMemoryRefMetaField::createCopy(CopyMethod copyMethod) const
 
 igMetaObject *igMemoryRefMetaField::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -48,7 +48,7 @@ igMetaObject *igMemoryRefMetaField::getClassTypeSafe()
 void *igMemoryRefMetaField::retrieveVTablePointer()
 {
     igMemoryRefMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igMemoryRefMetaField::arkRegister()
@@ -102,7 +102,7 @@ void igMemoryRefMetaField::arkRegisterInitialize()
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->_metaObject = igMetaField::getClassTypeLazy();
         metaField->_refCounted = 0;
-        metaField->_deepCopyMethod = 1;
+        metaField->_deepCopyMethod = igMetaField::kCopyByReference;
     }
     {
         igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 2);
@@ -134,7 +134,7 @@ void igMemoryRefMetaField::arkRegisterInitialize()
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 6);
         metaField->_metaObject = igMetaField::getClassTypeLazy();
-        metaField->_deepCopyMethod = 1;
+        metaField->_deepCopyMethod = igMetaField::kCopyByReference;
     }
     metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }

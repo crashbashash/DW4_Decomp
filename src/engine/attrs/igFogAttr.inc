@@ -3,7 +3,7 @@ namespace Attrs {
 
 void igFogAttr::apply(igVisualContext *rc)
 {
-    APPLY_TO_VC(rc, setFogMode((IG_GFX_FOG_MODE)_mode));
+    APPLY_TO_VC(rc, setFogMode((IG_GFX_FOG_MODE)getMode()));
     APPLY_TO_VC(rc, setFogDensity(_density));
     APPLY_TO_VC(rc, setFogColor(_color));
     APPLY_TO_VC(rc, setFogNear(_nearVal));

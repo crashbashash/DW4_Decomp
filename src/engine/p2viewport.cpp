@@ -38,7 +38,7 @@ void p2SetDepthBias(int bias) {
 
 void p2UploadViewport(void) {
     p2PacketQuad *packet = (p2PacketQuad *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
-    p2ViewportUnpack.immediate = 44;
+    p2ViewportUnpack.immediate = P2_VU_VIEWPORT_SCALE;
     packet->tag = p2ViewportUploadTag;
     packet[1].code[0] = p2ViewportFlush;
     packet[1].code[1] = p2ViewportUnpack;
@@ -59,20 +59,31 @@ void p2UploadViewport(void) {
     p2EndVif1Write(packet[4].word);
 }
 
+/* p2SetViewport's rectangle for the registry's showGuardBand. */
+enum { P2_GUARD_BAND_VIEW_X = 286, P2_GUARD_BAND_VIEW_Y = 198, P2_GUARD_BAND_VIEW_WIDTH = 53, P2_GUARD_BAND_VIEW_HEIGHT = 37 };
+
+/* Sets the rectangle of the buffer that is drawn into, y counted from the bottom, and the depth range. The VU1 programs multiply
+ * a position in clip space, behind the division by w, by the scale and add the offset. The scale is half the rectangle, times
+ * p2ViewportScale by which the clip volume is larger; its y is negative because the GS counts lines from the top. The offset is
+ * the rectangle's middle in GS coordinates. */
 void p2SetViewport(int x, int y, int width, int height, float nearZ, float farZ) {
     int bufferHeight;
 
     int antialias = (p2GetDisplayFlags() & P2_DISPLAY_ANTIALIAS) != 0;
+    /* the registry's showGuardBand: the picture small in the middle of the screen, the guard band around it */
     if (p2ClearPasses != 0) {
-        x = 286;
-        y = 198;
-        width = 53;
-        height = 37;
+        x = P2_GUARD_BAND_VIEW_X;
+        y = P2_GUARD_BAND_VIEW_Y;
+        width = P2_GUARD_BAND_VIEW_WIDTH;
+        height = P2_GUARD_BAND_VIEW_HEIGHT;
     }
+    /* a field has half the lines */
     if (p2Display.frameMode == 0 && p2Display.interlaced > 0 && p2Display.renderTarget == -1) {
         y = y / 2;
         height = height / 2;
     }
+    /* The greatest depth the depth buffer holds, without its lowest four bits. For a render destination the scale follows the
+     * format of its depth buffer, the offset stays the display's. */
     int depthBits = p2Display.depthBits == 32 ? 24 : p2Display.depthBits;
     int depthMax = (1LL << depthBits) - 1;
     depthMax &= ~0xF;
@@ -82,12 +93,12 @@ void p2SetViewport(int x, int y, int width, int height, float nearZ, float farZ)
     } else {
         if (p2DepthTarget > -1) {
             switch (((P2Texture *)p2DepthTarget)->format) {
-            case 11:
-            case 12:
+            case P2_TEXTURE_FORMAT_Z16:
+            case P2_TEXTURE_FORMAT_Z16S:
                 depthRange = 0xFFFF;
                 break;
-            case 9:
-            case 10:
+            case P2_TEXTURE_FORMAT_Z32:
+            case P2_TEXTURE_FORMAT_Z24:
             default:
                 depthRange = 0xFFFFFF;
                 break;
@@ -107,6 +118,7 @@ void p2SetViewport(int x, int y, int width, int height, float nearZ, float farZ)
     p2ViewportVuScale[1] = ((float)-height / 2.0f) * p2ViewportScale;
     p2ViewportVuScale[2] = depthRange * ((farZ - nearZ) / 2.0f);
     depthMax += p2DepthBias * 2;
+    /* XYOFFSET has the origin of the window in sixteenths of a pixel */
     p2ViewportVuOffset[0] = (float)(p2CurrentGsRegisters->xyoffset[0].field.ofx / 16) + ((float)x + halfWidth);
     p2ViewportVuOffset[1] = (float)(p2CurrentGsRegisters->xyoffset[0].field.ofy / 16) +
                       ((float)bufferHeight - ((float)y + (float)height / 2.0f));

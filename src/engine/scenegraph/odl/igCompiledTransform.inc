@@ -19,7 +19,7 @@ igMetaField *igCompiledTransform::k_boneIndex;
 
 igMetaObject *igCompiledTransform::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -27,7 +27,7 @@ igMetaObject *igCompiledTransform::getClassTypeSafe()
 void *igCompiledTransform::retrieveVTablePointer()
 {
     igCompiledTransform temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igCompiledTransform::arkRegister()

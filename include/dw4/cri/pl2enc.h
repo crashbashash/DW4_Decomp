@@ -6,6 +6,7 @@
 extern "C" {
 #endif
 
+#define PL2ENC_WORK_SIZE 1024   /* the work area PL2ENC_Create needs */
 #define PL2ENC_MAX_DELAY 96     /* words in each surround delay line */
 #define PL2ENC_BLK_SMPL 32      /* samples PL2ENC_ExecOneBlk encodes */
 

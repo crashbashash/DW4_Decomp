@@ -1,5 +1,5 @@
-#ifndef DW4_IGMEMORY_H
-#define DW4_IGMEMORY_H
+#ifndef DW4_CORE_IGMEMORY_H
+#define DW4_CORE_IGMEMORY_H
 
 #include "dw4/support/gap_classes.h"
 

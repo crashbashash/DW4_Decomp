@@ -19,7 +19,7 @@ igMetaObject *igUnsignedIntList::getClassTypeLazy()
 
 igMetaObject *igUnsignedIntList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -27,7 +27,7 @@ igMetaObject *igUnsignedIntList::getClassTypeSafe()
 void *igUnsignedIntList::retrieveVTablePointer()
 {
     igUnsignedIntList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igUnsignedIntList::arkRegister()

@@ -13,7 +13,7 @@ igCustomStateField *igCustomStateField::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igCustomStateField::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *igCustomStateField::getClassTypeSafe()
 void *igCustomStateField::retrieveVTablePointer()
 {
     igCustomStateField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igCustomStateField::arkRegister()

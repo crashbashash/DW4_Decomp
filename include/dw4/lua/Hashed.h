@@ -1,5 +1,5 @@
-#ifndef DW4_HASHED_H
-#define DW4_HASHED_H
+#ifndef DW4_LUA_HASHED_H
+#define DW4_LUA_HASHED_H
 
 #include "dw4/core/igMemory.h"
 #include <string.h>
@@ -76,7 +76,7 @@ public:
 };
 
 template <class T, unsigned int pow> unsigned int Hashed<T, pow>::_Pow = pow;
-template <class T, unsigned int pow> unsigned int Hashed<T, pow>::_Size = (1 << pow);
+template <class T, unsigned int pow> unsigned int Hashed<T, pow>::_Size = 1 << pow;
 template <class T, unsigned int pow> unsigned int Hashed<T, pow>::_Count = 0;
 template <class T, unsigned int pow> T **Hashed<T, pow>::_Table = 0;
 template <class T, unsigned int pow> int Hashed<T, pow>::_NumIterators = 0;
@@ -160,7 +160,7 @@ void Hashed<T, pow>::checkSize()
 inline unsigned int hashString(const char *str, int len, unsigned int hash)
 {
     while (len--)
-        hash = ((hash << 5) + (hash << 2) + hash) + *str++;
+        hash = (hash << 5) + (hash << 2) + hash + *str++;
     return hash;
 }
 

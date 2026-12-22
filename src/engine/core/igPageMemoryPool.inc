@@ -85,7 +85,7 @@ igResult igPageMemoryPool::configureFromInfo(igMemoryPoolInfo *memoryPoolInfo)
         setPoolOptionFlags(_poolOptionFlags | kPhysicalAllocator);
     }
     if (messages != 0) {
-        int level = _messageLevel;
+        MessageLevel level = _messageLevel;
         if (strstr(messages, "NoMessages") != 0) {
             level = kNoMessages;
         } else if (strstr(messages, "ErrorMessages") != 0) {
@@ -114,34 +114,29 @@ void igPageMemoryPool::activate()
 void igPageMemoryPool::reset()
 {
     igMemoryPool *pool;
-    int i;
     clearLocalStatistics();
     pool = getMemoryPool();
-    i = 0;
-    do {
+    for (int i = 0; i < kIGPageMemoryRegionCount; i++) {
         unsigned int **region = &_regionBits[i];
         unsigned int *bits = *region;
         if (bits != 0) {
             pool->free(bits);
             *region = 0;
         }
-        i++;
-    } while (i < kIGPageMemoryRegionCount);
+    }
 }
 
 void igPageMemoryPool::deactivate()
 {
-    if (_isActive != 0) {
+    if (_isActive) {
         if ((int)_localNetAllocated != 0) {
             IG_MEMORY_POOL_REPORT_NOTIFICATION(("igPageMemoryPool[%d](E84) being reset with outstanding memory blocks of %d bytes.\n", _poolIndex, (int)_localNetAllocated));
             displayOutstandingAllocations();
-        } else {
-            if (_localNetAllocationCount != 0) {
-                IG_MEMORY_POOL_REPORT_NOTIFICATION(("igPageMemoryPool[%d](E85) being reset with %d outstanding allocations.\n", _poolIndex, (int)_localNetAllocationCount));
-                displayOutstandingAllocations();
-            }
+        } else if (_localNetAllocationCount != 0) {
+            IG_MEMORY_POOL_REPORT_NOTIFICATION(("igPageMemoryPool[%d](E85) being reset with %d outstanding allocations.\n", _poolIndex, (int)_localNetAllocationCount));
+            displayOutstandingAllocations();
         }
-        _isActive = 0;
+        _isActive = false;
         reset();
     }
 }
@@ -163,12 +158,12 @@ igResult igPageMemoryPool::setRawMemoryForPool(void *rawMemory, long long bytes,
 
 bool igPageMemoryPool::usesAlchemyRawMemory()
 {
-    return 0;
+    return false;
 }
 
 bool igPageMemoryPool::usesRawMemory() const
 {
-    return 1;
+    return true;
 }
 
 igResult igPageMemoryPool::setAutoLockAllocationState(bool autoLock)
@@ -301,27 +296,23 @@ void *igPageMemoryPool::mallocAligned(unsigned int size, unsigned short alignmen
 void *igPageMemoryPool::calloc(int elementCount, int elementSize)
 {
     int total = elementCount * elementSize;
-    void *p = memoryOperation(0, total, 0);
-    if (p != 0) {
-        if (total != 0) {
-            if (isFillMemory() || !isZeroMemory()) {
-                memset(p, 0, total);
-            }
+    void *mem = memoryOperation(0, total, 0);
+    if (mem != 0 && total != 0) {
+        if (isFillMemory() || !isZeroMemory()) {
+            memset(mem, 0, total);
         }
     }
-    return p;
+    return mem;
 }
 
 void *igPageMemoryPool::callocAligned(int elementCount, int elementSize, unsigned short alignment)
 {
     int total = elementCount * elementSize;
     void *mem = memoryOperation(0, total, alignment);
-    if (mem != 0) {
-        if (total != 0) {
-            int flags = _poolOptionFlags;
-            if (hasPoolOption(flags, kFillMemory) || !hasPoolOption(flags, kZeroMemory)) {
-                memset(mem, 0, total);
-            }
+    if (mem != 0 && total != 0) {
+        int flags = _poolOptionFlags;
+        if (hasPoolOption(flags, kFillMemory) || !hasPoolOption(flags, kZeroMemory)) {
+            memset(mem, 0, total);
         }
     }
     return mem;
@@ -349,7 +340,6 @@ igResult igPageMemoryPool::gangAllocAligned(int n, unsigned int *size, void **ar
 
 void igPageMemoryPool::gangFree(unsigned int n, void **array)
 {
-
 }
 
 void igPageMemoryPool::free(void *mem)
@@ -364,7 +354,7 @@ bool igPageMemoryPool::contains(const void *mem) const
 
 bool igPageMemoryPool::implementsGetMemorySize() const
 {
-    return 1;
+    return true;
 }
 
 unsigned int igPageMemoryPool::getMemorySize(const void *mem) const
@@ -391,7 +381,6 @@ void igPageMemoryPool::setEventTracker(igEventTracker *eventTracker)
 
 void igPageMemoryPool::dump(unsigned int bytesPerGrouping, unsigned int groupingsPerLine, unsigned int digitsOfAddr, const char *filename)
 {
-
 }
 
 int igPageMemoryPool::getMemoryPoolIndex()
@@ -411,7 +400,6 @@ void *igPageMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned shor
 {
     unsigned int blockSize = 0;
     void *result;
-    void *pages;
 
     if (isAssertOnMemoryOperation()) {
         IG_MEMORY_POOL_REPORT_WARNING(("igPageMemoryPool(E110): Assert-on-memory-operation is in effect and %s was requested.",
@@ -429,7 +417,7 @@ void *igPageMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned shor
             result = 0;
             blockSize = oldMem != 0 ? getBlockSize(oldMem) : 0;
             if (blockSize != 0 && isFillMemory()) {
-                memset(oldMem, 0xFD, blockSize);
+                memset(oldMem, kFreedMemoryFill, blockSize);
             }
             if (_updateStatistics) {
                 updateUserStatistics(blockSize, blockSize, 0);
@@ -459,6 +447,7 @@ void *igPageMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned shor
             result = 0;
             break;
         }
+        void *pages;
         if (oldMem != 0) {
             blockSize = getBlockSize(oldMem);
             if (alignment <= kIGPageMemoryRegionPageSize) {
@@ -488,7 +477,7 @@ void *igPageMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned shor
         }
         if (result != 0 && oldMem == 0) {
             if (isFillMemory()) {
-                memset(result, 0xCD, newSize);
+                memset(result, kNewMemoryFill, newSize);
             } else if (isZeroMemory()) {
                 memset(result, 0, newSize);
             }
@@ -572,41 +561,31 @@ bool igPageMemoryPool::getPageState(const void *mem) const
  * block), or clears both. */
 void igPageMemoryPool::setPageState(void *mem, int size, bool isAllocated)
 {
-    {
-        unsigned int word, bit;
-        unsigned int *bits;
-        unsigned int page;
-        bits = _regionBits[(unsigned int)mem / kIGPageMemoryRegionSizeBytes];
-        page = (unsigned int)mem % kIGPageMemoryRegionSizeBytes / kIGPageMemoryRegionPageSize;
-        word = page / kIGPageMemoryRegionWordFieldCount;
-        bit = kIGPageMemoryBlockStart << (page % kIGPageMemoryRegionWordFieldCount * kIGPageMemoryBlockBitCount);
-        if (bits == 0) {
-            bits = (unsigned int *)getMemoryPool()->calloc(kIGPageMemoryRegionBitBufferSize, sizeof(unsigned int));
-            _regionBits[(unsigned int)mem / kIGPageMemoryRegionSizeBytes] = bits;
-        }
-        if (isAllocated) {
-            bits[word] |= bit;
-        } else {
-            bits[word] &= ~bit;
-        }
+    unsigned int word, bit;
+    unsigned int *bits = _regionBits[(unsigned int)mem / kIGPageMemoryRegionSizeBytes];
+    unsigned int page = (unsigned int)mem % kIGPageMemoryRegionSizeBytes / kIGPageMemoryRegionPageSize;
+    word = page / kIGPageMemoryRegionWordFieldCount;
+    bit = kIGPageMemoryBlockStart << (page % kIGPageMemoryRegionWordFieldCount * kIGPageMemoryBlockBitCount);
+    if (bits == 0) {
+        bits = (unsigned int *)getMemoryPool()->calloc(kIGPageMemoryRegionBitBufferSize, sizeof(unsigned int));
+        _regionBits[(unsigned int)mem / kIGPageMemoryRegionSizeBytes] = bits;
+    }
+    if (isAllocated) {
+        bits[word] |= bit;
+    } else {
+        bits[word] &= ~bit;
     }
     if (size > 0) {
         size -= 1;
     }
     mem = (char *)mem + size;
     {
-        unsigned int *bits;
-        unsigned int page;
-        unsigned int **region;
-        unsigned int word;
-        unsigned int bit;
-        /* matching construct: the pointer goes through char *, which gives the addition its operand order (one
-         * instruction) */
-        region = (unsigned int **)(char *)_regionBits + (unsigned int)mem / kIGPageMemoryRegionSizeBytes;
-        bits = *region;
-        page = (unsigned int)mem % kIGPageMemoryRegionSizeBytes / kIGPageMemoryRegionPageSize;
-        word = page / kIGPageMemoryRegionWordFieldCount;
-        bit = kIGPageMemoryBlockEnd << (page % kIGPageMemoryRegionWordFieldCount * kIGPageMemoryBlockBitCount);
+        unsigned int **regions = _regionBits;
+        unsigned int **region = regions + (unsigned int)mem / kIGPageMemoryRegionSizeBytes;
+        unsigned int *bits = *region;
+        unsigned int page = (unsigned int)mem % kIGPageMemoryRegionSizeBytes / kIGPageMemoryRegionPageSize;
+        unsigned int word = page / kIGPageMemoryRegionWordFieldCount;
+        unsigned int bit = kIGPageMemoryBlockEnd << (page % kIGPageMemoryRegionWordFieldCount * kIGPageMemoryBlockBitCount);
         if (bits == 0) {
             bits = (unsigned int *)getMemoryPool()->calloc(kIGPageMemoryRegionBitBufferSize, sizeof(unsigned int));
             *region = bits;
@@ -625,17 +604,14 @@ unsigned int igPageMemoryPool::getBlockSize(const void *mem) const
     unsigned int region = (unsigned int)mem / kIGPageMemoryRegionSizeBytes;
     unsigned int *bits = _regionBits[region];
     unsigned int size = kIGPageMemoryRegionPageSize;
-    unsigned int page;
     unsigned int field;
-    unsigned int end;
-    unsigned int word;
     if (bits == 0) {
         return 0;
     }
-    page = (unsigned int)mem % kIGPageMemoryRegionSizeBytes / kIGPageMemoryRegionPageSize;
+    unsigned int page = (unsigned int)mem % kIGPageMemoryRegionSizeBytes / kIGPageMemoryRegionPageSize;
     field = page % kIGPageMemoryRegionWordFieldCount;
-    word = page / kIGPageMemoryRegionWordFieldCount;
-    end = kIGPageMemoryBlockEnd << (field * kIGPageMemoryBlockBitCount);
+    unsigned int word = page / kIGPageMemoryRegionWordFieldCount;
+    unsigned int end = kIGPageMemoryBlockEnd << (field * kIGPageMemoryBlockBitCount);
     if (((kIGPageMemoryBlockStart << (field * kIGPageMemoryBlockBitCount)) & bits[word]) == 0) {
         return 0;
     }
@@ -678,18 +654,13 @@ unsigned int igPageMemoryPool::getBlockSize(const void *mem) const
 
 void igPageMemoryPool::displayOutstandingAllocations()
 {
-    int region;
-    unsigned int *bits;
-    unsigned int word;
-    unsigned int bit;
-
-    for (region = 0; region < kIGPageMemoryRegionCount; region++) {
-        bits = _regionBits[region];
+    for (int region = 0; region < kIGPageMemoryRegionCount; region++) {
+        unsigned int *bits = _regionBits[region];
         if (bits != 0) {
-            for (word = 0; word < kIGPageMemoryRegionBitBufferSize; word++, bits++) {
+            for (unsigned int word = 0; word < kIGPageMemoryRegionBitBufferSize; word++, bits++) {
                 if (*bits != 0) {
-                    /* This counts bits, not pages, so the addresses it prints run ahead, as in retail. */
-                    for (bit = 0; bit < 32; bit++) {
+                    /* A bug of the original: it counts bits, two a page, as pages, so the addresses run ahead */
+                    for (unsigned int bit = 0; bit < 32; bit++) {
                         if (*bits & (1 << bit)) {
                             int address = region * kIGPageMemoryRegionSizeBytes + word * (32 * kIGPageMemoryRegionPageSize) + bit * kIGPageMemoryRegionPageSize;
                             IG_PRINTF(("    Outstanding allocation at 0x%08x size %d\n", address, getBlockSize((void *)address)));

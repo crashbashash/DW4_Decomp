@@ -1,4 +1,10 @@
-#include "dw4/support/reflected.h"
+#include "dw4/attrs/igParticleAttr.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/beParticleCtrl2.h"
+#include "dw4/game/beParticleCtrl2Info.h"
+#include "dw4/game/beParticleCtrl2InfoRam.h"
+#include "dw4/game/beSystem.h"
+#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/maths/igMathConstants.h"
@@ -7,10 +13,7 @@
 #include "dw4/core/igObject.h"
 #include "dw4/support/emptyString.h"
 #include "dw4/game/stateSteps.h"
-
-struct Rel { static inline void go(igObject *object) {
-    igObject::release(object);
-} };
+#include "dw4/maths/igMath.h"
 
 namespace Gap {
 namespace Bec {
@@ -39,8 +42,7 @@ static inline int StateOf(const beParticleCtrl2InfoRam *ram) {
     return ram->_st0;
 }
 
-static inline void AdvanceState
-(beParticleCtrl2InfoRam *ram) {
+static inline void AdvanceState(beParticleCtrl2InfoRam *ram) {
     nextState(ram);
 }
 
@@ -48,7 +50,7 @@ static inline void AdvanceState
 void beParticleCtrl2::updateRam(beBaseInfoRam *ramArg) {
     beParticleCtrl2InfoRam *ram = (beParticleCtrl2InfoRam *)ramArg;
     beParticleCtrl2Info *info = (beParticleCtrl2Info *)ram->_parentInfo;
-    if (ram->_isRun != 0) {
+    if (ram->_isRun) {
         beParticleCtrl2InfoWork *work = ram->_work;
         if (work != 0) {
             igMatrix44f matrix;
@@ -123,7 +125,7 @@ bool beParticleCtrl2::onMessage(beBaseInfoRam *ramArg, beMessengerWork *work) {
                 rotationY = rotation[1];
                 rotationX = rotation[0];
                 rotationZ = rotation[2];
-                if (!(rotationY <= 6.2831855f)) {
+                if (!(rotationY <= 2.0f * IGPIf)) {
                     rotationY = (float)(_system->_random->getNumber() % 6144U) / 1000.0f;
                 }
             } else {
@@ -157,21 +159,21 @@ bool beParticleCtrl2::onMessage(beBaseInfoRam *ramArg, beMessengerWork *work) {
             ram->_transform->setMatrix(&identity);
         }
         ram->_isRun = 1;
-        setState(ram, 0);
+        setState(ram, PARTICLE_START);
         break;
     case SQ_ERAS:
-        setState(ram, 2);
+        setState(ram, PARTICLE_STOP);
         break;
     case ISRUN:
         _messenger->appendBool(ram->_isRun);
         break;
     case ONFREEZE:
-        if (ram->_isRun != 0) {
+        if (ram->_isRun) {
             ram->_particleTimer->_timeRunning = 0;
         }
         break;
     case OFFREEZE:
-        if (ram->_isRun != 0) {
+        if (ram->_isRun) {
             ram->_particleTimer->_timeRunning = 1;
         }
         break;

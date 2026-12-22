@@ -60,60 +60,61 @@ import re
 import sys
 
 import cc
+import project
 import unitprofiles
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LAYOUT = os.path.join(ROOT, "config", "SLUS-20836", "layout.txt")
-VTABLES = os.path.join(ROOT, "data", "vtables.json")
-STRINGS = os.path.join(ROOT, "data", "strings.json")
-REFLECTION = os.path.join(ROOT, "data", "reflection.json")
-CHECK_DATA = os.path.join(ROOT, "data", "check-data.tsv")
-CATEGORIES = os.path.join(ROOT, "data", "check-categories.tsv")
-DATA_LAYOUT = os.path.join(ROOT, "data", "data-layout.tsv")
-EXCEPTIONS = os.path.join(ROOT, "config", "SLUS-20836", "exceptions.txt")
-REGIONS_TSV = os.path.join(ROOT, "config", "SLUS-20836", "regions.tsv")
-UNITS = os.path.join(ROOT, "config", "SLUS-20836", "units.tsv")
-DATA_OWNERS = os.path.join(ROOT, "config", "SLUS-20836", "data-owners.tsv")
+LAYOUT = os.path.join(ROOT, project.table("layout.txt"))
+VTABLES = os.path.join(ROOT, project.data("vtables.json"))
+STRINGS = os.path.join(ROOT, project.data("strings.json"))
+REFLECTION = os.path.join(ROOT, project.data("reflection.json"))
+CHECK_DATA = os.path.join(ROOT, project.data("check-data.tsv"))
+CATEGORIES = os.path.join(ROOT, project.data("check-categories.tsv"))
+DATA_LAYOUT = os.path.join(ROOT, project.data("data-layout.tsv"))
+EXCEPTIONS = os.path.join(ROOT, project.table("exceptions.txt"))
+REGIONS_TSV = os.path.join(ROOT, project.table("regions.tsv"))
+UNITS = os.path.join(ROOT, project.table("units.tsv"))
+DATA_OWNERS = os.path.join(ROOT, project.table("data-owners.tsv"))
 FULLY_MATCHED = ("match", "assembly")
 
 # The image: the one file-backed section, plus the zero-initialised tail the loader
 # still maps (`tools/retailasm.py:load_bounds` reads both from the program headers).
-IMG_LO, IMG_HI = 0x100000, 0x58D280
-FILE_HI = 0x554B00
+SECTIONS = project.SECTIONS         # config/<GAMEID>/config.yml
+IMG_LO, IMG_HI = project.IMAGE["start"], SECTIONS["end"]
+FILE_HI = SECTIONS["sbss"]
 # Most specific first: an earlier kind wins a byte two sources claim.
 KINDS = ["code", "source", "align", "jtbl", "exc", "literal", "vtable", "str", "handle", "table", "region", "pad",
          "named", "ref", "ptr", "?"]
-DATA_NAMES = os.path.join(ROOT, "config", "SLUS-20836", "data-names.tsv")
+DATA_NAMES = os.path.join(ROOT, project.table("data-names.tsv"))
 # kinds known by where a datum starts, not where it ends: their extent runs to the next datum
 START_ONLY = ("named", "ref", "ptr")
-GETVTABLES = os.path.join(ROOT, "data", "vtables-getvtable.json")
+GETVTABLES = os.path.join(ROOT, project.data("vtables-getvtable.json"))
 NOT_DATA = ("function-symbol", "published-accessor", "string-literal", "class-name", "class-handle")
 # The compiler's float and double literals, reached through gp (tools/verify.py LITERAL_POOL), and the
 # static-initializer table `__init_cpp` walks (verify.STATIC_INITIALIZERS).
-LITERAL_POOL = (0x554880, 0x554974)
-STATIC_INITIALIZERS = (0x522440, 0x522480)
+LITERAL_POOL = (SECTIONS["literal"], SECTIONS["literal_end"])
+STATIC_INITIALIZERS = (SECTIONS["ctor"], SECTIONS["vtables"])
 # regions.tsv data rows that only say "data follows" rather than what it is
 GENERIC_REGIONS = ("data", "vtables")
 # The retail linker's output sections, each from its start: the section kind a compiled datum must have to be
-# the one retail placed there. The read-only sequence starts at 0x4d1c00 (config/SLUS-20836/regions.tsv; the
+# the one retail placed there. The read-only sequence starts at 0x4d1c00 in the USA version (regions.tsv; the
 # runtime's RTTI pointer there compiles read-only), the rest as docs/engine/data-regions.md measures them.
 # `literal` is the float and double pool the linker makes from the objects' .lit4 and .lit8.
-REGIONS = ((0x481C00, ".data"), (0x4D1C00, ".rodata"), (0x522440, ".ctor"), (0x522480, ".vtables"),
-           (0x542AE0, ".exception"), (0x546FB0, ".exceptix"), (0x554880, "literal"), (0x554980, ".sdata"),
-           (0x554B00, ".sbss"), (0x554F00, ".bss"))
-MICROCODE = 0x467180            # the VU1 microcode, an initialised section of its own between the code and .data
+REGIONS = tuple((SECTIONS[name], "literal" if name == "literal" else "." + name) for name in (
+    "data", "rodata", "ctor", "vtables", "exception", "exceptix", "literal", "sdata", "sbss", "bss"))
+MICROCODE = SECTIONS["microcode"]            # the VU1 microcode, an initialised section of its own between the code and .data
 # The retail linker starts a datum at the previous one's end rounded up to its own alignment, and to 8 at
 # least, except in the regions of single words, where 4 is enough
 WORD_REGIONS = (".ctor", ".exception", ".exceptix", "literal", ".sdata", ".sbss")
 # Each output section starts at the previous one's end rounded up to its own alignment: (start, start, alignment),
-# neighbours without bytes for `alignment_spans`. 0x51fd00 starts the static-initializer code; the last one is the
-# end of memory, behind the common symbols.
-SECTION_STARTS = [(start, start, alignment) for start, alignment in (
-    (MICROCODE, 128), (0x481C00, 128), (0x4D1C00, 128), (0x51FD00, 128), (0x522440, 64), (0x522480, 128), (0x542AE0, 16),
-    (0x546FB0, 16), (0x554880, 128), (0x554980, 128), (0x554B00, 128), (0x554F00, 128), (0x58D280, 128))]
+# neighbours without bytes for `alignment_spans`. `init` is the static-initializer code; `end` is the end of memory,
+# behind the common symbols.
+SECTION_STARTS = [(SECTIONS[name], SECTIONS[name], alignment) for name, alignment in (
+    ("microcode", 128), ("data", 128), ("rodata", 128), ("init", 128), ("ctor", 64), ("vtables", 128), ("exception", 16),
+    ("exceptix", 16), ("literal", 128), ("sdata", 128), ("sbss", 128), ("bss", 128), ("end", 128))]
 # What the original's linker script wrote itself: [(address, word)]. The word behind the exception index is no
 # object's: nothing refers to it, and the original linker's EXCEPTION statement ends with the last entry.
-LINKER_WORDS = [(0x554860, 0x100000)]
+LINKER_WORDS = [(SECTIONS["exceptix_end"], 0x100000)]
 # the names the linker script gives to places in the image, which start no datum
 LINKER_SYMBOL_RE = re.compile(r"__\w+_(?:start|end|size)__")
 

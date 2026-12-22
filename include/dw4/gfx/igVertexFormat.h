@@ -1,5 +1,5 @@
-#ifndef DW4_IGVERTEXFORMAT_H
-#define DW4_IGVERTEXFORMAT_H
+#ifndef DW4_GFX_IGVERTEXFORMAT_H
+#define DW4_GFX_IGVERTEXFORMAT_H
 
 #ifdef __cplusplus
 /* The kit's vertex format (alchemy-kit_202309 include/igGfx/igVertexArray.h): one flags word saying which
@@ -24,7 +24,7 @@ public:
     {
         const unsigned int mask = POSITION_MASK;
         if (hasPosition) {
-            _flags |= (1 << POSITION_SHIFT);
+            _flags |= 1 << POSITION_SHIFT;
         } else {
             _flags &= ~mask;
         }
@@ -34,7 +34,7 @@ public:
     {
         const unsigned int mask = NORMAL_MASK;
         if (hasNormals) {
-            _flags |= (1 << NORMAL_SHIFT);
+            _flags |= 1 << NORMAL_SHIFT;
         } else {
             _flags &= ~mask;
         }
@@ -44,7 +44,7 @@ public:
     {
         const unsigned int mask = COLOR_MASK;
         if (hasVertexColors) {
-            _flags |= (1 << COLOR_SHIFT);
+            _flags |= 1 << COLOR_SHIFT;
         } else {
             _flags &= ~mask;
         }
@@ -98,7 +98,7 @@ public:
     {
         const unsigned int mask = BINORMAL_MASK;
         if (hasBinormals) {
-            _flags |= (1 << BINORMAL_SHIFT);
+            _flags |= 1 << BINORMAL_SHIFT;
         } else {
             _flags &= ~mask;
         }
@@ -108,7 +108,7 @@ public:
     {
         const unsigned int mask = TANGENT_MASK;
         if (hasTangents) {
-            _flags |= (1 << TANGENT_SHIFT);
+            _flags |= 1 << TANGENT_SHIFT;
         } else {
             _flags &= ~mask;
         }
@@ -118,7 +118,7 @@ public:
     {
         const unsigned int mask = ROTATION_MASK;
         if (hasRotations) {
-            _flags |= (1 << ROTATION_SHIFT);
+            _flags |= 1 << ROTATION_SHIFT;
         } else {
             _flags &= ~mask;
         }

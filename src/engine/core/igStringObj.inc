@@ -57,7 +57,7 @@ void igStringObj::insertBefore(const char *nstr, unsigned int index, unsigned in
     } else {
         memcpy(buffer, _buffer, index);
         memcpy(buffer + index, nstr, strLength);
-        memcpy(buffer + (index + strLength), _buffer + index, (_length - index) + 1);
+        memcpy(buffer + (index + strLength), _buffer + index, _length - index + 1);
     }
     if (_buffer != 0) {
         free(_buffer);
@@ -128,7 +128,7 @@ int igStringObj::vprintf(const char *format, va_list args)
 {
     char buffer[2048];
     int length = vsprintf(buffer, format, args);
-    if (length > 2047) {
+    if (length > (int)sizeof(buffer) - 1) {
         length = -1;
     } else {
         set(buffer, length);
@@ -137,8 +137,6 @@ int igStringObj::vprintf(const char *format, va_list args)
 }
 }
 }
-
-static inline char *pick(char *a, char *d) { if (a == 0) { return d; } return a; }
 
 namespace Gap {
 namespace Core {
@@ -279,7 +277,6 @@ int igStrcasecmp(const char *s1, const char *s2)
 namespace Gap {
 namespace Core {
 
-/* Strips leading and trailing white space (ctype _S) from the string. */
 /* Drops the leading and trailing white space. */
 void igStringObj::trimSpace()
 {

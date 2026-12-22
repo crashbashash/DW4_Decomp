@@ -1,7 +1,17 @@
-#ifndef DW4_IGSELFSHADOWSHADER_H
-#define DW4_IGSELFSHADOWSHADER_H
+#ifndef DW4_SCENEGRAPH_IGSELFSHADOWSHADER_H
+#define DW4_SCENEGRAPH_IGSELFSHADOWSHADER_H
 
-#include "dw4/support/reflected.h"
+#include "dw4/attrs/igColorAttr.h"
+#include "dw4/attrs/igCopyRenderDestinationAttr.h"
+#include "dw4/attrs/igLightAttr.h"
+#include "dw4/attrs/igModelViewMatrixAttr.h"
+#include "dw4/attrs/igProjectionMatrixAttr.h"
+#include "dw4/attrs/igSetRenderDestinationAttr.h"
+#include "dw4/attrs/igTexGenMatrixAttr.h"
+#include "dw4/attrs/igTextureBindAttr.h"
+#include "dw4/attrs/igTextureMatrixAttr.h"
+#include "dw4/attrs/igViewportAttr.h"
+#include "dw4/scenegraph/igGroup.h"
 #include "dw4/maths/igMatrix44f.h"
 
 namespace Gap {

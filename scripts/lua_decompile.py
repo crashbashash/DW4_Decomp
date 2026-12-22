@@ -13,13 +13,10 @@ Lua 4.0.1 semantics (retail evidence::
   * OP_CALL: A = stack position of function, B = nresults.
   * OP_PUSHSELF: pops receiver, pushes [method, receiver].
   * Jump target = pc + 1 + s, including numeric-for branches.
-  * Jump opcodes are the STOCK pop variants (JMPONT/JMPONF are never
-    emitted, so there is no `and`/`or` short-circuit in the scripts):
-      38 = JMPT = pop, jump if truthy   -> condition `not x`
-      39 = JMPF = pop, jump if falsy    -> condition `x`
-  * Comparison jumps (32-37) are standard: pop both, jump if comparison is
-    TRUE.  As an if/while condition they are the "skip when false" branch,
-    so the reconstructed condition is the INVERSE of the opcode.
+  * JMPT/JMPF pop a value and jump when it is true/false; a comparison jump
+    pops two and jumps when the comparison holds.  `and` and `or` in a
+    condition are such jumps to the false and to the true side.  JMPONT and
+    JMPONF, which keep the value (`x = a or b`), never occur in the scripts.
   * Local variable names are stripped (nlocvars == 0); synthetic names used.
 
 Usage:
@@ -52,11 +49,14 @@ OP = {n: i for i, n in enumerate(OPCODES)}
 
 CMP_JUMPS = {OP['OP_JMPNE'], OP['OP_JMPEQ'], OP['OP_JMPLT'],
              OP['OP_JMPLE'], OP['OP_JMPGT'], OP['OP_JMPGE']}
-JMP_ALL = CMP_JUMPS | {OP['OP_JMPT'], OP['OP_JMPF'], OP['OP_JMP'],
-                       OP['OP_JMPONT'], OP['OP_JMPONF']}
+COND_JUMPS = CMP_JUMPS | {OP['OP_JMPT'], OP['OP_JMPF']}
 
-# inverse comparison: a comparison jump skips the then-body when the
-# comparison is TRUE, so the reconstructed condition is the inverse.
+# A comparison jumps when it holds. As `a == b and ...` it skips on the
+# opposite (CMP_INV), as `a == b or ...` it goes on to the body (CMP).
+CMP = {
+    OP['OP_JMPNE']: '~=', OP['OP_JMPEQ']: '==', OP['OP_JMPLT']: '<',
+    OP['OP_JMPLE']: '<=', OP['OP_JMPGT']: '>', OP['OP_JMPGE']: '>=',
+}
 CMP_INV = {
     OP['OP_JMPNE']: '==', OP['OP_JMPEQ']: '~=', OP['OP_JMPLT']: '>=',
     OP['OP_JMPLE']: '>', OP['OP_JMPGT']: '<=', OP['OP_JMPGE']: '<',
@@ -147,7 +147,24 @@ PREC = {'or': 1, 'and': 2, 'compare': 3, 'concat': 4, 'add': 5,
 
 
 def quote(s):
-    return '"' + s.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n') + '"'
+    """A string constant as Lua text. The game's own text is Shift-JIS and is
+    written as the signs it stands for; bytes that are none are escaped."""
+    raw = s.encode("latin1")
+    try:
+        text = raw.decode("cp932")
+        if text.encode("cp932") != raw:
+            raise ValueError
+    except ValueError:
+        text = "".join(chr(b) if b < 0x80 else f"\\{b:03d}" for b in raw.replace(b"\\", b"\\\\"))
+    else:
+        text = text.replace("\\", "\\\\")
+    return '"' + text.replace('"', '\\"').replace("\n", "\\n") + '"'
+
+
+def luac_text(text):
+    """Text of quote() for luac: Shift-JIS signs as escaped bytes, because the
+    second byte of some is a backslash."""
+    return "".join(c if c < "\x80" else "".join(f"\\{b:03d}" for b in c.encode("cp932")) for c in text)
 
 
 def render(expr):
@@ -249,14 +266,10 @@ class Decompiler:
         self.analyze = analyze
         self.evidence = defaultdict(set)  # slot -> {usage signature}
         self._for_depth = 0
+        self._loops = []  # for each loop around the statement, where it ends
         self.stack = []
         self.stmts = []
         self._pc = 0
-        self._end = len(self.code)
-        self._jump_tgt = {}
-        self._back_targets = set()
-        self._memo = {}
-        self._block_end = len(self.code)
 
     # -- locals --
     # A local is rendered ('local', name, key): `key` identifies the binding
@@ -375,16 +388,13 @@ class Decompiler:
 
     # ----------------------------------------------------------------
     def decompile(self):
-        self._precompute()
-        self._pc = 0
-        self._end = len(self.code)
         # the function's parameters occupy the lowest stack slots, then a
         # vararg function's `arg` table
         for i in range(self.nparams):
             self.push(self.placeholder(('param', i)))
         if self.is_vararg:
             self.push(self.placeholder(('vararg', self.nparams)))
-        self.collect(self._end)
+        self.collect(0, len(self.code) - 1)  # all but the closing OP_END
         self._declare(len(self.stack))
         return self.stmts
 
@@ -406,134 +416,214 @@ class Decompiler:
                                else f"local {name} = {render(entry)}"))
             self.stack[p] = self.placeholder(key)
 
-    def _precompute(self):
-        for pc in range(len(self.code)):
-            op = self.code[pc] & 0x3F
-            if op in JMP_ALL:
-                t = self._jt(pc)
-                self._jump_tgt[pc] = t
-                if t <= pc:
-                    self._back_targets.add(t)
-
     # ----------------------------------------------------------------
-    # collect: decompile statements until `limit` or an unconditional jump.
-    def collect(self, limit):
-        # The block ends at `limit`, or just before it when its last
-        # instruction is the jump over an `else`. Lua threads a jump to the end
-        # of a block straight to wherever that block's own exit goes, so a
-        # jump past the block's end means "to the end of this block".
-        saved = self._block_end
-        end = limit
-        if self._pc <= limit - 1 < len(self.code) and self.code[limit - 1] & 0x3F == OP['OP_JMP'] \
-                and self._jt(limit - 1) >= limit:
-            end = limit - 1
-        self._block_end = min(end, saved)
-        try:
-            while self._pc < limit:
-                pc = self._pc
-                op = self.code[pc] & 0x3F
-                if op == OP['OP_JMP']:
-                    return pc
-                if op in CMP_JUMPS or op in (OP['OP_JMPT'], OP['OP_JMPF']):
-                    self._if_or_while()
-                    continue
-                if op == OP['OP_FORPREP']:
-                    self._num_for()
-                    continue
-                if op == OP['OP_LFORPREP']:
-                    self._lfor()
-                    continue
-                self._pc = self.step(pc)
-            return self._pc
-        finally:
-            self._block_end = saved
+    # Control flow. The compiler (lparser.c, lcode.c) writes an `if` as its
+    # tests, the `then` part, and with an `else` a JMP over it. A jump to a
+    # place where a JMP is about to be written is threaded: it goes straight
+    # to where that JMP goes. So the end of a block has two addresses, its own
+    # and, when a JMP follows it, that JMP's target.
 
-    def _clamp(self, target):
-        return min(target, self._block_end)
+    def _is_jmp(self, pc):
+        return 0 <= pc < len(self.code) and self.code[pc] & 0x3F == OP['OP_JMP']
 
-    # -- and/or short-circuit (38=or, 39=and) handled inside step --
-    def _find_backjump(self, start, end):
-        for pc in range(start, end):
+    def _place(self, target, end):
+        """Where a jump out of a statement lands inside the block that ends
+        at `end`: `target` itself, or `end` for a threaded jump."""
+        if self._is_jmp(end) and target == self._jt(end):
+            return end
+        if self._pc < target <= end:
+            return target
+        if self._is_break(end - 1) and target == self._jt(end - 1):
+            return end - 1
+        raise ValueError(f"jump at {self._pc} to {target} leaves the block that ends at {end}")
+
+    def _exits(self, after):
+        """The places a jump out of the loop that ends before `after` goes to."""
+        return {after, self._jt(after)} if self._is_jmp(after) else {after}
+
+    def _is_break(self, pc):
+        return bool(self._loops) and self._is_jmp(pc) and self._jt(pc) in self._loops[-1]
+
+    def _loop_body(self, start, end, after):
+        self._loops.append(self._exits(after))
+        body = self._block(start, end)
+        self._loops.pop()
+        return body
+
+    def _break(self, pc):
+        """A `break` drops the loop's slots before its jump; behind it the
+        compiler puts as many back, for the statements that never run."""
+        self._declare(len(self.stack))
+        self.emit("break")
+        if self.code[pc] & 0x3F == OP['OP_POP']:
+            if self.code[pc + 2] != (self.code[pc] & ~0x3F) | OP['OP_PUSHNIL']:
+                raise ValueError(f"break at {pc} does not restore the stack")
+            return pc + 3
+        return pc + 1
+
+    def collect(self, start, end):
+        """Decompile the statements of [start, end) onto self.stmts."""
+        self._pc = start
+        statement = start  # where the statement being read begins
+        while self._pc < end:
+            pc = self._pc
             op = self.code[pc] & 0x3F
-            if op == OP['OP_JMP']:
-                t = self._jt(pc)
-                if t <= pc:
-                    return pc
-        return None
+            count = len(self.stmts)
+            if op in COND_JUMPS:
+                self._if_or_while(statement, end)
+            elif op == OP['OP_FORPREP']:
+                self._num_for()
+            elif op == OP['OP_LFORPREP']:
+                self._lfor()
+            elif self._is_break(pc) or op == OP['OP_POP'] and self._is_break(pc + 1):
+                self._pc = self._break(pc)
+            elif op == OP['OP_JMP']:
+                raise ValueError(f"jump at {pc} belongs to no statement")
+            else:
+                self._pc = self.step(pc)
+            if len(self.stmts) != count or op == OP['OP_POP']:
+                statement = self._pc
 
-    def _pop_cond(self, op):
+    def _block(self, start, end):
+        """The statements of the inner block [start, end). It sees a copy of
+        the stack, and what it leaves there is gone after it."""
+        saved = self.stack, self.stmts, self._pc
+        self.stack, self.stmts = list(self.stack), []
+        self.collect(start, end)
+        self._declare(len(self.stack))
+        body = self.stmts
+        self.stack, self.stmts, self._pc = saved
+        return body
+
+    def _pop_test(self, op):
+        """Pops a conditional jump's operands: the expression that holds when
+        it jumps, and the one that holds when it does not."""
         if op in CMP_JUMPS:
             rhs = self.pop()
             lhs = self.pop()
             self._note(lhs, 'cmp', CMP_INV[op], self.sig(rhs))
             self._note(rhs, 'cmp', CMP_INV[op], self.sig(lhs))
-            return ('binop', CMP_INV[op], lhs, rhs)
-        if op == OP['OP_JMPT']:
-            # jump if truthy -> skip when `x` truthy -> condition is `not x`
-            x = self.pop()
-            self._note(x, 'test')
-            return ('unop', 'not', x)
-        if op == OP['OP_JMPF']:
-            # jump if falsy -> skip when `x` falsy -> condition is `x`
-            x = self.pop()
-            self._note(x, 'test')
-            return x
-        return ('const', None)
+            return ('binop', CMP[op], lhs, rhs), ('binop', CMP_INV[op], lhs, rhs)
+        x = self.pop()
+        self._note(x, 'test')
+        plain, negated = x, ('unop', 'not', x)
+        return (plain, negated) if op == OP['OP_JMPT'] else (negated, plain)
 
-    def _if_or_while(self):
-        pc = self._pc
-        op = self.code[pc] & 0x3F
-        raw = self._jt(pc)
-        t = self._clamp(raw)
-        conds = [self._pop_cond(op)]
+    def _if_or_while(self, statement, end):
+        first = self._pc
+        tests = self._tests(first, end)
+        cond = None
+        while cond is None:
+            # The longest run of tests that makes one condition: what is left
+            # of a longer one is the `then` part's own `if`. One test always does.
+            last, false = tests[-1][1], self._jt(tests[-1][1])
+            labels = {start: i for i, (start, _) in enumerate(tests)}
+            true = {last + 1}
+            if self._is_jmp(last + 1):  # an empty `then` part
+                true.add(self._jt(last + 1))
+            cond = self._condition(tests, labels, 0, len(tests) - 1, true, false, True, {})
+            if cond is None:
+                tests.pop()
+        depth = len(self.stack)
+        values = []
+        for start, jump in tests:
+            if start != first:
+                self._run_expr(start, jump)
+            values.append(self._pop_test(self.code[jump] & 0x3F))
+        assert len(self.stack) <= depth
         self._declare(len(self.stack))
+        cond = self._join(cond, values)
 
-        # `and`-chain detection: the game compiles `a and b and c` as nested
-        # ifs whose conditions ALL jump to the same else target. Collect them
-        # into one flat condition (this also prevents exponential re-decoding
-        # of the shared else body).
-        scan = pc + 1
-        while scan < t:
-            cj = self._find_cond_jump_to(scan, t, raw)
-            if cj is None:
-                break
-            self._run_expr(scan, cj)
-            conds.append(self._pop_cond(self.code[cj] & 0x3F))
-            scan = cj + 1
-
-        cond = conds[0]
-        for c in conds[1:]:
-            cond = ('binop', 'and', cond, c)
-
-        back = self._find_backjump(scan, t)
-        if back is not None:
-            body, _ = self._collect_sub(scan, back)
+        self._pc = last
+        els = self._place(false, end)
+        skip = els - 1
+        if skip > last and self._is_jmp(skip) and self._jt(skip) == statement:
+            body = self._loop_body(last + 1, skip, els)
             self.emit(f"while {render(cond)} do")
             self.stmts.extend(self.indent_block(body, 1))
             self.emit("end")
-            self._pc = t
+            self._pc = els
+        elif skip > last and self._is_jmp(skip) and not self._is_break(skip):
+            after = els if self._jt(skip) == els else self._place(self._jt(skip), end)
+            then_body = self._block(last + 1, skip)
+            else_body = self._block(els, after)
+            self.emit(f"if {render(cond)} then")
+            self.stmts.extend(self.indent_block(then_body, 1))
+            if self._is_single_if(else_body):
+                self.stmts.append((0, "else" + else_body[0][1]))
+                self.stmts.extend(else_body[1:])
+            else:
+                self.emit("else")
+                self.stmts.extend(self.indent_block(else_body, 1))
+                self.emit("end")
+            self._pc = after
         else:
-            self._emit_if(scan, t, cond)
+            body = self._block(last + 1, els)
+            self.emit(f"if {render(cond)} then")
+            self.stmts.extend(self.indent_block(body, 1))
+            self.emit("end")
+            self._pc = els
 
-    def _find_cond_jump_to(self, start, end, target):
-        """Return the pc of the first conditional jump (32-39) in [start,end)
-        whose target is `target` and whose operands are all [start, pc)
-        computes: no statement or local declaration in between, so the two
-        conditions can be joined by `and`. None otherwise."""
-        depth = len(self.stack)
-        pc = start
+    def _tests(self, first, end):
+        """[(start, jump)] of the conditional jump at `first` and of those
+        that follow it with nothing but their own operands in between: no
+        statement, no local. The first one's operands are on the stack."""
+        need = 2 if self.code[first] & 0x3F in CMP_JUMPS else 1
+        base = depth = len(self.stack) - need
+        tests = [(first, first)]
+        start = pc = first + 1
         while pc < end:
             op = self.code[pc] & 0x3F
-            if op in CMP_JUMPS or op in (OP['OP_JMPT'], OP['OP_JMPF']):
-                need = 2 if op in CMP_JUMPS else 1
-                if self._jt(pc) == target and depth == len(self.stack) + need:
-                    return pc
-                return None
-            depth = self._expr_depth(pc, depth)
-            if depth is None:
-                return None
+            if op in COND_JUMPS:
+                if depth != base + (2 if op in CMP_JUMPS else 1):
+                    break
+                tests.append((start, pc))
+                start = pc + 1
+                depth = base
+            else:
+                depth = self._expr_depth(pc, depth)
+                if depth is None:
+                    break
             pc += 1
-        return None
+        return tests
+
+    def _condition(self, tests, labels, i, j, true, false, falls, memo):
+        """How tests i..j make one condition: (index, negated) for one test,
+        ('and' | 'or', left, right) for several, None when their jumps fit
+        none. `true` is the set of places that stand for "it holds", `false`
+        the one for "it does not"; `falls` tells which of the two follows the
+        last test. A test before the last may also jump to a later test."""
+        key = (i, j, frozenset(true), false, falls)
+        if key in memo:
+            return memo[key]
+        memo[key] = found = None
+        if i == j:
+            target = self._jt(tests[i][1])
+            if falls and target == false:
+                found = (i, True)
+            elif not falls and target in true:
+                found = (i, False)
+        else:
+            for k in range(j - 1, i - 1, -1):
+                middle = tests[k + 1][0]
+                for word, left in (('and', ({middle}, false, True)), ('or', (true, middle, False))):
+                    a = self._condition(tests, labels, i, k, *left, memo)
+                    b = a and self._condition(tests, labels, k + 1, j, true, false, falls, memo)
+                    if b:
+                        found = (word, a, b)
+                        break
+                if found:
+                    break
+        memo[key] = found
+        return found
+
+    def _join(self, cond, values):
+        """The expression of a _condition over the tests' (jump, no jump)
+        expressions."""
+        if len(cond) == 2:
+            return values[cond[0]][cond[1]]
+        word, left, right = cond
+        return ('binop', word, self._join(left, values), self._join(right, values))
 
     def _expr_depth(self, pc, depth):
         """Stack depth after instruction pc when it is part of an expression;
@@ -575,65 +665,12 @@ class Decompiler:
         self.stmts = saved_stmts
         self._pc = saved_pc
 
-    def _emit_if(self, then_start, else_pc, cond):
-        # then body = [then_start, else_pc). May stop early at a forward JMP.
-        then_body, stop_pc = self._collect_sub(then_start, else_pc)
-        self.emit(f"if {render(cond)} then")
-        self.stmts.extend(self.indent_block(then_body, 1))
-        if stop_pc < else_pc:
-            # stopped at a forward JMP -> there is an else / elseif at else_pc
-            skip_target = self._clamp(self._jump_tgt[stop_pc])
-            else_body, _ = self._collect_sub(else_pc, skip_target)
-            if self._is_single_if(else_body):
-                # flatten 'else: if ...' into 'elseif ...' (levels already correct)
-                self.stmts.append((0, else_body[0][1].replace('if ', 'elseif ', 1)))
-                self.stmts.extend(else_body[1:-1])
-                self.stmts.append((0, 'end'))
-            else:
-                self.emit("else")
-                self.stmts.extend(self.indent_block(else_body, 1))
-                self.emit("end")
-            self._pc = skip_target
-        else:
-            self.emit("end")
-            self._pc = else_pc
-
     @staticmethod
     def _is_single_if(stmts):
-        if len(stmts) < 2:
-            return False
-        head = stmts[0][1]
-        if not (head.startswith('if ') or head.startswith('if not ')):
-            return False
-        return stmts[-1][1] == 'end' and stmts[-1][0] == stmts[0][0]
-
-    def _collect_sub(self, start, end):
-        """Decompile [start, end) into a statement list. The block sees a
-        COPY of the current stack (locals/control vars visible for GETLOCAL
-        and CALL), but its stack changes are discarded. Returns (stmts,
-        stop_pc). stop_pc == end normally, or < end if a forward JMP hit.
-
-        Memoised by (start, end): deeply nested if-chains frequently share
-        one else body, and re-decompiling it per nesting level is what caused
-        the exponential output blow-up."""
-        key = (start, end)
-        if key in self._memo:
-            result, stop = self._memo[key]
-            return list(result), stop
-        saved_stack = self.stack
-        saved_stmts = self.stmts
-        saved_pc = self._pc
-        self.stack = list(saved_stack)
-        self.stmts = []
-        self._pc = start
-        stop = self.collect(end)
-        self._declare(len(self.stack))
-        result = self.stmts
-        self.stmts = saved_stmts
-        self.stack = saved_stack
-        self._pc = saved_pc
-        self._memo[key] = (list(result), stop)
-        return result, stop
+        """Whether the statements are one `if`, so that `else` before it can
+        become `elseif`."""
+        outer = [text for lev, text in stmts if lev == 0]
+        return bool(outer) and outer[0].startswith('if ') and outer.index('end') == len(outer) - 1
 
     # ----------------------------------------------------------------
     def _num_for(self):
@@ -652,25 +689,17 @@ class Decompiler:
         self.push(('local', f"{varname}_limit", ('ctl', var_pos + 1), 'binding'))
         self.push(('local', f"{varname}_step", ('ctl', var_pos + 2), 'binding'))
         body_start = pc + 1
-        after = self._jt(pc)
-        # Empty-loop branches can be threaded past the loop's immediate end.
-        # Pair by the back edge, which also distinguishes nested loops.
+        # The exit jump may be threaded past the loop's end, over an `else` that
+        # follows it. Pair by the back edge, which also tells nested loops apart.
         pc2 = next((p for p in range(body_start, len(self.code))
                     if (self.code[p] & 0x3F) == OP['OP_FORLOOP'] and
                     self._jt(p) == body_start), None)
         if pc2 is None:
             raise ValueError(f"FORPREP at {pc} has no matching FORLOOP")
-        # decompile the body inline (stack carries the control slots)
-        saved_stmts = self.stmts
-        self.stmts = []
-        saved_pc = self._pc
-        self._pc = body_start
+        # the body sees the control slots
         self._for_depth += 1
-        self.collect(pc2)
+        body = self._loop_body(body_start, pc2, pc2 + 1)
         self._for_depth -= 1
-        body = self.stmts
-        self.stmts = saved_stmts
-        self._pc = saved_pc
         # drop the three control slots
         self.pop(); self.pop(); self.pop()
         sstep = render(step)
@@ -680,24 +709,10 @@ class Decompiler:
             self.emit(f"for {varname} = {render(init)}, {render(limit)}, {sstep} do")
         self.stmts.extend(self.indent_block(body, 1))
         self.emit("end")
-        self._pc = after
+        self._pc = pc2 + 1
 
     def _lfor(self):
-        # generic for: absent from the game's scripts; best-effort
-        pc = self._pc
-        iter_expr = self.pop()
-        after = self._jt(pc)
-        body_start = pc + 1
-        for pc2 in range(body_start, self._end):
-            if (self.code[pc2] & 0x3F) == OP['OP_LFORLOOP']:
-                break
-        else:
-            pc2 = self._end - 1
-        body, _ = self._collect_sub(body_start, pc2)
-        self.emit(f"for k, v in {render(iter_expr)} do")
-        self.stmts.extend(self.indent_block(body, 1))
-        self.emit("end")
-        self._pc = after
+        raise ValueError(f"generic for at {self._pc}: the game's scripts have none")
 
     # ----------------------------------------------------------------
     def step(self, pc):
@@ -971,7 +986,7 @@ def main():
                 edir = os.path.join(out_dir, f"entry_{eidx:04d}")
                 os.makedirs(edir, exist_ok=True)
                 fname = os.path.join(edir, f"chunk_{chunk_idx:04d}.lua")
-                with open(fname, "w") as fh:
+                with open(fname, "w", encoding="utf-8") as fh:
                     fh.write(src + "\n")
             else:
                 print(f"=== entry {eidx} chunk {chunk_idx} @0x{j:x} ===")

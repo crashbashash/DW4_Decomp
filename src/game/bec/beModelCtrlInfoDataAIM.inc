@@ -7,7 +7,7 @@ igMetaField *beModelCtrlInfoDataAIM::k_aIMapList;
 
 igMetaObject *beModelCtrlInfoDataAIM::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -15,7 +15,7 @@ igMetaObject *beModelCtrlInfoDataAIM::getClassTypeSafe()
 void *beModelCtrlInfoDataAIM::retrieveVTablePointer()
 {
     beModelCtrlInfoDataAIM temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beModelCtrlInfoDataAIM::arkRegister()

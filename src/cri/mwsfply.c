@@ -1,26 +1,13 @@
-/* MWSFPLY: the MWSFD player's control. The SFD standby and start, the starts from a file, a file
- * range, an AFS entry, memory and an SJ, and the stop and pause. */
+/* MWSFPLY: starting, stopping and pausing a player: from a file, a part of a file, a file in an AFS archive, memory, or a stream joint
+ * the application fills. A start only sets the player up; the servers read and decode (mwsfsvr.c). */
 #include "dw4/cri/cri_mwsfd.h"
 #include "dw4/cri/sj.h"
 #include <stdio.h>
+#include <string.h>
 #include "dw4/cri/sfd.h"
 #include "dw4/cri/cri_adxf.h"
 #include "dw4/cri/lsc.h"
-
-/* an object that opens a stream by name (vtbl +24) */
-typedef struct MwsfdNameObj MwsfdNameObj;
-typedef struct MwsfdNameObjVtbl {
-    char pad0[24];
-    void (*open)(MwsfdNameObj *obj, char *name); /* 24 */
-} MwsfdNameObjVtbl;
-struct MwsfdNameObj {
-    MwsfdNameObjVtbl *vtbl;
-};
-
-void *memset(void *dst, int c, unsigned int n);
-int strlen(const char *s);
-char *strcpy(char *dst, const char *src);
-char *strncpy(char *dst, const char *src, int n);
+#include "dw4/cri/adxstm.h"
 
 void mw_sfd_start_ex(MwsfdPly *ply);
 void mwsfd_InitForStart(MwsfdPly *ply);
@@ -28,16 +15,16 @@ int mwPlySfdStandby(MwsfdPly *ply);
 void mwSfdStartFnameSub(MwsfdPly *ply, char *fname, int ofst, int nsct);
 void mwply_SetFnameAll(MwsfdPly *ply, char *fname);
 void mwply_SetFnameRange(MwsfdPly *ply, char *fname, int ofst, int nsct);
-void mwply_SetAfsRange(MwsfdPly *ply, int dir, int ofst);
+void mwply_SetAfsRange(MwsfdPly *ply, int patid, int fid);
 
 int mwPlySfdStandby(MwsfdPly *ply)
 {
     int err = SFD_Standby(ply->sfd);
 
     if (err != 0) {
-        MWSFLIB_SetErrCode(-311);
+        MWSFLIB_SetErrCode(MWSFD_ERR_SFD_STANDBY);
         MWSFSVM_Error("E20010703F mwPlySfdStandby: ");
-        err = -311;
+        err = MWSFD_ERR_SFD_STANDBY;
     }
     return err;
 }
@@ -47,14 +34,13 @@ int mwPlySfdStart(MwsfdPly *ply)
     int err = SFD_Start(ply->sfd);
 
     if (err != 0) {
-        MWSFLIB_SetErrCode(-307);
+        MWSFLIB_SetErrCode(MWSFD_ERR_SFD_START);
         MWSFSVM_Error("E20010703G mwPlySfdStart: ");
-        err = -307;
+        err = MWSFD_ERR_SFD_START;
     }
     return err;
 }
 
-/* the player's SFD input buffer: the first chunk's address and length and the tail's length */
 void mwPlySfdGetWritePtr(MwsfdPly *ply, char **data, int *len, int *tailLen)
 {
     SfdBufStat stat;
@@ -65,12 +51,12 @@ void mwPlySfdGetWritePtr(MwsfdPly *ply, char **data, int *len, int *tailLen)
     *tailLen = stat.tailLen;
 }
 
-void mwPlySfdAddWritePtr(MwsfdPly *ply, int len1, int len2)
+void mwPlySfdAddWritePtr(MwsfdPly *ply, int len, int tailLen)
 {
     void *sfd = ply->sfd;
 
-    if (len1 >= 0) {
-        SFD_AddWritePtr(sfd, len1, len2);
+    if (len >= 0) {
+        SFD_AddWritePtr(sfd, len, tailLen);
     }
 }
 
@@ -95,9 +81,10 @@ void mwPlyTermSupply(MwsfdPly *ply)
     SFD_TermSupply(ply->sfd);
 }
 
+/* The part all starts have in common, for the stream joint in ply->sj. */
 void mw_sfd_start_ex(MwsfdPly *ply)
 {
-    void *input;
+    MwsfdSst *sst;
 
     MWSFLIB_GetLibWorkPtr();
     if (ply->sfd != 0) {
@@ -105,33 +92,33 @@ void mw_sfd_start_ex(MwsfdPly *ply)
             MWSFSVM_Error("E0203263: mw_sfd_start_ex: RESET failed.");
             return;
         }
-        MWSST_Restart(ply);
+        MWSST_Reset(ply);
         MWSFTAG_ResetAinfSj(ply);
         if (MWSFTAG_SetAinfSj(ply) != 0) {
             MWSFSVM_Error("E201213 mw_sfd_start_ex: can't set AddInfSJ");
             return;
         }
-        mwsfsfx_ResetAddInf(ply);
-        mwply_ResetPicLog(ply);
+        MWSFTAG_InitTagInf(ply);
+        MWSFFRM_InitSfhInfTable(ply);
     }
     mwsfd_InitForStart(ply);
     mwPlySfdStandby(ply);
     mwSfdPause(ply, ply->pause);
-    input = &ply->sst;
-    mwsst_Pause(input, 1);
-    mwsst_Start(input);
+    sst = &ply->sst;
+    MWSST_Pause(sst, 1);
+    MWSST_StartSj(sst);
     ply->numSkipDisp = 0;
     ply->linkPrev = 0;
-    ply->stat = 1;
+    ply->stat = MWSFD_STAT_PREP;
 }
 
 void mwsfd_InitForStart(MwsfdPly *ply)
 {
-    ply->limit = 0;
-    ply->count = 0;
+    ply->frmGot = 0;
+    ply->frmRel = 0;
 }
 
-void mwPlyStartFname(MwsfdPly *ply, char *fname)
+void mwSfdStartFname(MwsfdPly *ply, char *fname)
 {
     if (MWSFD_IsEnableHndl(ply) == 0) {
         MWSFSVM_Error("E1122601: mwPlyStartFname: handle is invalid.");
@@ -144,6 +131,8 @@ void mwPlyStartFname(MwsfdPly *ply, char *fname)
     mwSfdStartFnameSub(ply, fname, 0, -1);
 }
 
+/* Starts a file, or nsct sectors of it from sector ofst on (-1: to its end). The player goes back to its own ring for the input,
+ * stops what it plays, keeps the name, and starts the read. */
 void mwSfdStartFnameSub(MwsfdPly *ply, char *fname, int ofst, int nsct)
 {
     ply->sj = ply->defSj;
@@ -156,14 +145,14 @@ void mwSfdStartFnameSub(MwsfdPly *ply, char *fname, int ofst, int nsct)
 
 void mwSfdStartMem(MwsfdPly *ply, char *buf, int size)
 {
-    SfdSj *sj;
+    SjObj *sj;
 
     if (MWSFD_IsEnableHndl(ply) == 0) {
         MWSFSVM_Error("E1122610 mwSfdStartMem: handle is invalid.");
         return;
     }
     mwSfdStopDec(ply);
-    ply->memSj->vtbl->destroy(ply->memSj);
+    SJ_Destroy(ply->memSj);
     sj = SJMEM_Create(buf, size);
     ply->memSj = sj;
     ply->sj = sj;
@@ -173,7 +162,7 @@ void mwSfdStartMem(MwsfdPly *ply, char *buf, int size)
     MWSFCRE_SetSupplySj(ply);
 }
 
-void mwSfdStartSj(MwsfdPly *ply, SfdSj *sj)
+void mwSfdStartSj(MwsfdPly *ply, SjObj *sj)
 {
     if (MWSFD_IsEnableHndl(ply) == 0) {
         MWSFSVM_Error("E1122609 mwSfdStartSj: handle is invalid.");
@@ -181,7 +170,7 @@ void mwSfdStartSj(MwsfdPly *ply, SfdSj *sj)
     }
     mwSfdStopDec(ply);
     ply->sj = sj;
-    ply->srcType = 2;
+    ply->srcType = SFD_SUPPLY_USR;
     ply->srcBuf = 0;
     ply->srcSize = 0;
     ply->srcXSize = 0;
@@ -197,12 +186,12 @@ void mwSfdStopDec(MwsfdPly *ply)
         return;
     }
     mwlSfdSleepDecSvr(ply);
-    ply->stat = 0;
+    ply->stat = MWSFD_STAT_STOP;
     if (SFD_Stop(sfd) != 0) {
-        MWSFLIB_SetErrCode(-308);
+        MWSFLIB_SetErrCode(MWSFD_ERR_SFD_STOP);
         MWSFSVM_Error("E2003 mwSfdStop:can't stop SFD");
     }
-    mwsst_Stop(&ply->sst);
+    MWSST_Stop(&ply->sst);
     ply->rsv = 0;
     if (ply->stm != 0) {
         MWSTM_ReqStop(ply->stm);
@@ -234,29 +223,29 @@ void mwSfdPause(MwsfdPly *ply, int sw)
     sfd = ply->sfd;
     if (ply->pause == 0 && sw == 0)
         return;
-    if (MWSFD_GetPauseBdr() == 1 && ply->cre.type == 1) {
-        if (SFD_GetCond(sfd, 6, &value) == 0) {
+    if (MWSFD_GetPauseBdr() == 1 && ply->cre.type == MWSFD_FTYPE_SFD) {
+        if (SFD_GetCond(sfd, SFD_COND_AUDIO, &value) == 0) {
             if (value == 1)
                 mwlSfdSleepDecSvr(ply);
         } else
             mwlSfdSleepDecSvr(ply);
     }
     if (SFD_Pause(sfd, sw) != 0) {
-        MWSFLIB_SetErrCode(-310);
+        MWSFLIB_SetErrCode(MWSFD_ERR_SFD_PAUSE);
         MWSFSVM_Error("E2007 mwSfdPause; can't pause (%s)", sw == 1 ? "ON" : "OFF");
     }
-    mwsst_Pause(&ply->sst, sw);
+    MWSST_Pause(&ply->sst, sw);
     ply->pause = sw;
 }
 
-void mwPlyStartAfs(MwsfdPly *ply, int dir, int ofst)
+void mwPlyStartAfs(MwsfdPly *ply, int patid, int fid)
 {
     if (MWSFD_IsEnableHndl(ply) == 0) {
         MWSFSVM_Error("E1122638: mwPlyStartAfs: handle is invalid.");
         return;
     }
     ply->vtbl->setSj(ply, mwPlyGetInputSj(ply));
-    mwply_SetAfsRange(ply, dir, ofst);
+    mwply_SetAfsRange(ply, patid, fid);
 }
 
 /* sets the input buffer's refill threshold to 80% of its size */
@@ -272,14 +261,14 @@ void mwPlyChkSupply(MwsfdPly *ply)
     void *stm = ply->stm;
     void *sfd = ply->sfd;
 
-    if (stm != 0 && MWSTM_GetStat(stm) == 3) {
+    if (stm != 0 && MWSTM_GetStat(stm) == ADXSTM_STAT_READEND) {
         SFD_TermSupply(sfd);
     }
 }
 
 void MWSFPLY_RecordFname(MwsfdPly *ply, const char *fname)
 {
-    if (ply->fnameMax < strlen(fname)) {
+    if (ply->fnameMax < (int)strlen(fname)) {
         MWSFSVM_Error("E211121: filename is longer.");
         strncpy(ply->fname, fname, ply->fnameMax);
         return;
@@ -289,7 +278,7 @@ void MWSFPLY_RecordFname(MwsfdPly *ply, const char *fname)
 
 void mwply_SetFnameAll(MwsfdPly *ply, char *fname)
 {
-    mwply_SetFnameRange(ply, fname, 0, 0xFFFFF);
+    mwply_SetFnameRange(ply, fname, 0, ADXSTM_NO_MAXSCT);
 }
 
 void mwply_SetFnameRange(MwsfdPly *ply, char *fname, int ofst, int nsct)
@@ -301,29 +290,29 @@ void mwply_SetFnameRange(MwsfdPly *ply, char *fname, int ofst, int nsct)
     ply->stmDir = 0;
 }
 
-void mwply_SetAfsRange(MwsfdPly *ply, int dir, int ofst)
+void mwply_SetAfsRange(MwsfdPly *ply, int patid, int fid)
 {
-    void *outDir;
-    int outOfst;
-    int outNsct;
+    void *dir;
+    int ofst;
+    int nsct;
 
-    if (ADXF_GetFnameRangeEx(dir, ofst, ply->fname, &outDir, &outOfst, &outNsct) == 0) {
-        ply->stmDir = outDir;
-        ply->stmOfst = outOfst;
-        ply->stmNsct = outNsct;
+    if (ADXF_GetFnameRangeEx(patid, fid, ply->fname, &dir, &ofst, &nsct) == 0) {
+        ply->stmDir = dir;
+        ply->stmOfst = ofst;
+        ply->stmNsct = nsct;
         ply->stmReq = 1;
     } else {
         MWSFSVM_Error("E211151: ADXF_GetFnameRangeEx() faild.");
     }
 }
 
-/* opens a sector range by its "%08x.%08x" name (first sector, sector count) */
-void mwply_OpenSctRange(MwsfdNameObj *obj, int first, unsigned int size)
+/* Plays sectors of the disc: their first and their number are the file name. */
+void mwPlyStartSct(MwsfdPly *ply, int sct, unsigned int size)
 {
     char name[20];
 
-    sprintf(name, "%08x.%08x", first, (size + 2047) >> 11);
-    obj->vtbl->open(obj, name);
+    sprintf(name, "%08x.%08x", sct, (size + 2047) / 2048);
+    ply->vtbl->startFname(ply, name);
     memset(name, 0, sizeof(name));
 }
 

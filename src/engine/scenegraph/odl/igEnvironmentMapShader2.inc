@@ -26,7 +26,7 @@ igMetaField *igEnvironmentMapShader2::k_glossMapTextureFunc;
 
 igMetaObject *igEnvironmentMapShader2::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }

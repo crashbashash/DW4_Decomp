@@ -1,9 +1,13 @@
-#include "dw4/support/reflected.h"
+#include "dw4/gui/igFieldSynchronizer.h"
+#include "dw4/scenegraph/igBoundingBoxesMaker.h"
+#include "dw4/viewer/igViewManager.h"
+#include "dw4/viewer/igViewerParameters.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/core/igOutput.h"
 #include "dw4/insight/igCommandLine.h"
 #include "dw4/maths/igMatrix44f.h"
+#include "dw4/support/version.h"
 
 namespace Gap {
 namespace Viewer {
@@ -50,7 +54,7 @@ static const int TIME_FACTOR = 1 << 18;
 void igViewManager::transform(long long deltaTime)
 {
     int scaledDelta = (int)(deltaTime / TIME_FACTOR);
-    float delta = ((float)scaledDelta) * 1.e-9f * TIME_FACTOR;
+    float delta = (float)scaledDelta * 1.e-9f * TIME_FACTOR;
     _viewMode->transform(delta);
 }
 
@@ -101,7 +105,11 @@ void igViewManager::resetView(igNode *sceneRoot)
     igVec3f position;
     igVec3f up = _viewModel->_sceneUpVector;
     position.set(up[2], up[0], up[1]);
+#if VERSION >= VERSION_EUR
+    position.scale(length);
+#else
     position *= length;
+#endif
     position.add(center);
 
     _viewModel->_viewMatrix.makeLookAt(position, center, up);
@@ -116,7 +124,7 @@ void igViewManager::resetProjection(igNode *sceneRoot)
     float l;
     getObjectProps(sceneRoot, &center, &l, true, -1);
     Insight::igViewerDefaults *vd = Insight::igViewerDefaults::getInstance();
-    if ((l > 0.0f) && (vd->autoPlanes)) {
+    if (l > 0.0f && vd->autoPlanes) {
         _viewModel->_nearPlane = l / 100.0f;
         _viewModel->_farPlane = l * 3.0f;
     } else {

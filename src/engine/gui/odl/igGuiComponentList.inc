@@ -12,7 +12,7 @@ igMetaObject *igGuiComponentList::getClassTypeLazy()
 
 igMetaObject *igGuiComponentList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igGuiComponentList::getClassTypeSafe()
 void *igGuiComponentList::retrieveVTablePointer()
 {
     igGuiComponentList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igGuiComponentList::arkRegister()

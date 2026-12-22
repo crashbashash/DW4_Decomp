@@ -25,35 +25,48 @@ MWCC   ?= local/mwcps2/3.0-011126/mwccps2.exe
 # assembler (x86) and it fails with "alignment not a power of 2" / silent word
 # truncation on MIPS input. Use a name Make has never heard of.
 CROSS_AS ?= mipsel-linux-gnu-as
-ELF    ?= orig/SLUS-20836/SLUS_208.36
 FLAGS  ?= -O3 -Iinclude
 
-# The tables live in config/<GAMEID>/ and the retail executable in orig/<GAMEID>/.
-GAMEID := SLUS-20836
+# The version to build: SLUS-20836 (USA), SLES-53405 (Europe) or SLPS-25453 (Japan), as `make check GAMEID=SLES-53405`.
+# The programs read it from DW4_VERSION; tools/project.py holds the paths and addresses of each. The USA version's
+# tables are config/SLUS-20836/ and its output lies in asm/, build/ and data/; another version has all of it in
+# build/<GAMEID>/. The retail executable is in orig/<GAMEID>/.
+GAMEID ?= SLUS-20836
+export DW4_VERSION := $(GAMEID)
+ELF    ?= $(shell sed -n 's/^object: *//p' config/$(GAMEID)/config.yml)
 
+SRC_DIR := src
+ifeq ($(GAMEID),SLUS-20836)
 BUILD  := build
 ASM    := asm
-SRC    := src
 CONFIG := config/$(GAMEID)
+PROGRESS := python3 tools/progress.py --write
+else
+BUILD  := build/$(GAMEID)
+ASM    := $(BUILD)/asm
+CONFIG := $(BUILD)/config
+# PROGRESS.md and docs/progress.json describe the USA version
+PROGRESS := @:
+endif
 
 ASM_SRC := $(wildcard $(ASM)/*.s)
 # MWCC picks the language from the extension, so a .cpp file needs no extra flag.
 # A file may live in any module folder under `src/`, so the list is the recursive
 # walk, not `src/*.c`; the object path mirrors the source path, so two modules keep
 # two objects.
-C_SRC   := $(shell find $(SRC) -name '*.c')
-CPP_SRC := $(shell find $(SRC) -name '*.cpp')
+C_SRC   := $(shell find $(SRC_DIR) -name '*.c')
+CPP_SRC := $(shell find $(SRC_DIR) -name '*.cpp')
 ASM_OBJ := $(patsubst $(ASM)/%.s,$(BUILD)/asm/%.o,$(ASM_SRC))
-C_OBJ   := $(patsubst $(SRC)/%.c,$(BUILD)/src/%.o,$(C_SRC)) \
-           $(patsubst $(SRC)/%.cpp,$(BUILD)/src/%.o,$(CPP_SRC))
+C_OBJ   := $(patsubst $(SRC_DIR)/%.c,$(BUILD)/src/%.o,$(C_SRC)) \
+           $(patsubst $(SRC_DIR)/%.cpp,$(BUILD)/src/%.o,$(CPP_SRC))
 
-export MWCIncludes := $(SRC)
+export MWCIncludes := $(SRC_DIR)
 
 # The four gates stamp the tree they pass on (tools/gate_stamp.py), which .githooks/pre-push requires
 # of every pushed commit. The stamp never changes a target's verdict.
 STAMP := python3 tools/gate_stamp.py
 
-.PHONY: iso all symbols asm asm-ensure executable objdiff objs objs-build check report verify link progress clean help rules hygiene check-fresh link-fresh vtable-slots-check struct-report inventory-check lua-roundtrip readable-check readable-baseline
+.PHONY: iso mod mod-check mod-iso all symbols tables asm asm-ensure executable objdiff objs objs-build check report verify link progress clean help rules hygiene check-fresh link-fresh struct-report inventory-check lua-roundtrip readable-check readable-baseline toolchain
 
 # The default target builds AND compares, the way a matching build should: a plain
 # `make` answers "does this tree still reproduce retail?". `make objs` is the
@@ -64,22 +77,24 @@ help:
 	@echo "make          — build and compare against retail (split round-trip + every src/ function)"
 	@echo "make symbols  — (re)generate $(CONFIG)/symbols.txt from data/functions.json"
 	@echo "make asm      — (re)generate the retail split in $(ASM)/  (generated, never committed; check and report do this when it is stale)"
-	@echo "make objs     — assemble $(ASM)/ and compile $(SRC)/ into $(BUILD)/"
+	@echo "make objs     — assemble $(ASM)/ and compile $(SRC_DIR)/ into $(BUILD)/"
 	@echo "make check    — verify the split round-trips AND every C function matches retail"
-	@echo "make verify VA=0x... SRC=src/<module>/<file>  — one source file (VA: its first function), relocation-aware, verbose"
+	@echo "make verify SRC=src/<module>/<file>  — one source file, every function compared with retail"
 	@echo "make objdiff  — objdiff.json and the objects for the objdiff diff tool"
 	@echo "make report   — split round-trip and coverage only, nothing is compiled"
 	@echo "make progress — regenerate PROGRESS.md + docs/progress.json (no game or compiler needed)"
 	@echo "make readable-check — fail if more matched functions fail the readability test than config/readable-baseline.tsv records"
 	@echo "make readable-baseline — record the functions that fail (a rise needs tools/readable.py --baseline --allow-increase)"
-	@echo "make reflected-check — compile include/dw4/support/reflected.h with the host compiler and verify every field offset, field size and class size"
-	@echo "make vtable-slots-check — fail if a local dummy-vtable view names a slot vfunc_NN at a position other than NN"
-	@echo "make struct-report — report (not a gate) local struct views that disagree with each other or with reflected.h"
+	@echo "make reflected-check — compare the class headers with retail: one line for each field or class of another offset or size"
+	@echo "make struct-report — report (not a gate) local struct views that disagree with each other or with the class headers"
 	@echo "make link     — relink the whole section (the compiled source, and retail bytes for data no source defines) and compare"
 	@echo "make iso [DISC=path] — publishing step, not part of the build: the relinked executable in a copy of your disc, in build/$(GAMEID)/"
+	@echo "make mod      — build the changed game into $(BUILD)/mod/ and say what differs from the original (docs/changing-the-game.md)"
+	@echo "make mod-iso [DISC=path] — the changed game in a copy of your disc, in $(BUILD)/mod/"
+	@echo "make mod-check — the same, and fail unless unchanged source gave the original's bytes"
 	@echo "make hygiene — fail on host-identifying details in the tree (docs/host-details-policy.md), function names in method documents, VU assembly outside its one folder, a declaration of a symbol nothing defines or uses, or a stale data/levers.jsonl or config/SLUS-20836/compiler-names.tsv"
 	@echo "make inventory-check — fail if code the symbol map does not own grew past the recorded debt, or data/inventory-scan.tsv is stale"
-	@echo "make lua-roundtrip — recompile every lua/ chunk with stock Lua 4.0.1 luac and fail if fewer match retail than config/lua-roundtrip-baseline.json"
+	@echo "make lua-roundtrip — recompile every lua/ chunk with stock Lua 4.0.1 luac and fail unless each matches retail exactly"
 	@echo "make clean"
 
 # Hard rule: nothing that identifies a developer's machine or account is committed. Also enforced by the
@@ -114,20 +129,32 @@ lua-roundtrip:
 symbols:
 	python3 tools/split.py --symbols --symbols-only
 
+# The tables with addresses: kept by hand for the USA version, written from them for the others.
+ifeq ($(GAMEID),SLUS-20836)
+tables: $(CONFIG)/symbols.txt
+
 $(CONFIG)/symbols.txt:
 	python3 tools/split.py --symbols --symbols-only
+else
+tables: executable
+	python3 tools/versiontables.py
+endif
 
-asm: $(CONFIG)/symbols.txt
+asm: tables
 	python3 tools/split.py
 
 # asm/ is generated and gitignored: written when it is missing, or when the executable, the
 # symbol map or tools/split.py changed since it was generated.
-asm-ensure: executable $(CONFIG)/symbols.txt
+asm-ensure: executable tables
 	python3 tools/split.py --ensure --elf "$(ELF)"
 
 # Checks the executable's hash, or extracts it from a disc image in orig/<GAMEID>/.
 executable:
-	python3 tools/project.py executable --version $(GAMEID) --elf "$(ELF)"
+	@python3 tools/project.py executable --version $(GAMEID) --elf "$(ELF)"
+
+# Says at once what is missing, instead of a build that fails after minutes.
+toolchain:
+	@python3 tools/project.py toolchain
 
 # ASM_SRC is read when the Makefile is parsed, so the objects are built by a second make
 # that sees the generated tree.
@@ -140,11 +167,11 @@ $(BUILD)/asm/%.o: $(ASM)/%.s
 	@mkdir -p $(dir $@)
 	$(CROSS_AS) -o $@ $<
 
-$(BUILD)/src/%.o: $(SRC)/%.c
+$(BUILD)/src/%.o: $(SRC_DIR)/%.c
 	@mkdir -p $(dir $@)
 	$(WIBO) $(MWCC) -c $(FLAGS) $< -o $@
 
-$(BUILD)/src/%.o: $(SRC)/%.cpp
+$(BUILD)/src/%.o: $(SRC_DIR)/%.cpp
 	@mkdir -p $(dir $@)
 	$(WIBO) $(MWCC) -c $(FLAGS) $< -o $@
 
@@ -153,79 +180,82 @@ $(BUILD)/src/%.o: $(SRC)/%.cpp
 # `check` also writes the files the other gates and the commit read from it: the layout `make link` builds
 # from, and the progress pages built from its categories. One pass of the four gates then leaves the tree
 # they all stamped.
-check: asm-ensure
+check: toolchain asm-ensure
 	@$(STAMP) start check
+	@[ -d $(BUILD)/cache ] || echo "First run: compiles every file, one to fifteen minutes with the number of free cores. Later runs take what changed."
 	python3 tools/layout.py >/dev/null
 	python3 tools/check.py --wibo "$(WIBO)" --mwcc "$(MWCC)" --elf "$(ELF)" --flags="$(FLAGS)"
-	python3 tools/progress.py --write
+	$(PROGRESS)
 	@$(STAMP) pass check
 
-check-fresh: asm-ensure
+check-fresh: toolchain asm-ensure
 	@$(STAMP) start check
 	python3 tools/layout.py >/dev/null
 	python3 tools/check.py --no-cache --wibo "$(WIBO)" --mwcc "$(MWCC)" --elf "$(ELF)" --flags="$(FLAGS)"
-	python3 tools/progress.py --write
+	$(PROGRESS)
 	@$(STAMP) pass check
 
-# --- the derived-rule fixtures (no toolchain; the pack paths are pointed at your copies) ----
-# The texture pack's pool order and the model pack's offline geometry chain are re-derived from
-# the pack and diffed against their committed tables under docs/engine/.  See
-# docs/engine/texture-packs.md and docs/engine/model-format.md.
+# --- checks on the game's files and the tables made from them (no toolchain; AFS is your copy of an archive) ----
 AFS ?= ../local/extracted/NDMW.AFS
-TEXTURE_ENTRY ?= 625
-MODEL_ENTRY ?= 621
-CHAR_MODEL_ENTRY ?= 861
 rules:
-	python3 scripts/verify_texpack_layout.py --afs $(AFS) --entry $(TEXTURE_ENTRY)
-	python3 scripts/verify_models_layout.py --afs $(AFS) --entry $(MODEL_ENTRY)
-	python3 scripts/verify_models_layout.py --afs $(AFS) --entry $(CHAR_MODEL_ENTRY) \
-	    --table docs/engine/model-pack-861-attributes.tsv
-	python3 scripts/verify_field_kinds.py --afs $(AFS)
+	python3 scripts/igb.py $(AFS) --check
+	python3 scripts/igb_models.py $(AFS) --check
 	python3 tools/check_regions.py
-	python3 scripts/seed_names_getvtable_slots.py --check --out config/SLUS-20836/names/GetVTableSlots.tsv
+	python3 scripts/dump_getvtable_vtables.py --check
 	python3 scripts/data_owners.py --check
 	python3 scripts/data_layout.py --check
 	python3 scripts/module_map.py --check
 	python3 scripts/vu1_microcode.py --check
-	python3 scripts/gen_platform_seam.py --check
 
 # one source file, with relocation handling and a per-instruction diff
-#   make verify VA=0x39fc30 SRC=src/game/beSwitchCtrl.cpp
-verify:
-	python3 tools/verify.py $(VA) $(SRC) --flags="$(FLAGS)" --verbose
+#   make verify SRC=src/game/beSwitchCtrl.cpp        (VA= the address of its first function, looked up when absent)
+verify: toolchain executable
+	@test -n "$(SRC)" || { echo "usage: make verify SRC=src/game/beSwitchCtrl.cpp"; exit 2; }
+	@python3 tools/compare.py "$(SRC)" $(if $(VA),--address $(VA))
 
 # --- the relink: every layout unit -> objects -> one section -> compare --------
 # Uses GNU ld with a generated script (one address per unit is NOT used: ld treats
 # `.` inside a section as offset from its start). Needs -G0 and _gp, both for the
 # GP-relative relocations in the C objects.
-link:
+link: toolchain executable tables
 	@$(STAMP) start link
 	python3 tools/layout.py >/dev/null
 	python3 tools/linkgen.py --all --no-retail-data
-	mipsel-linux-gnu-ld -T build/link.ld -G0 --no-warn-mismatch -o build/game.elf
-	python3 tools/linkcheck.py build/game.elf
-	python3 tools/project.py image --version $(GAMEID) build/game.elf
+	mipsel-linux-gnu-ld -T $(BUILD)/link.ld -G0 --no-warn-mismatch -o $(BUILD)/game.elf
+	python3 tools/linkcheck.py $(BUILD)/game.elf
+	python3 tools/project.py image --version $(GAMEID) $(BUILD)/game.elf
 	@$(STAMP) pass link
 
 iso: link
 	python3 tools/make_iso.py --version $(GAMEID) $(if $(DISC),--disc "$(DISC)")
 
-link-fresh:
+# A changed game (docs/changing-the-game.md): whole files linked in the original's order, with no address of a function or
+# a variable, so that anything may grow. `mod-check` is the proof that this link is the original's: it needs unchanged source.
+mod: toolchain executable
+	python3 tools/modbuild.py --version $(GAMEID) --elf "$(ELF)"
+
+mod-check: toolchain executable
+	python3 tools/modbuild.py --version $(GAMEID) --elf "$(ELF)" --check
+
+mod-iso: mod
+	python3 tools/mod_iso.py --version $(GAMEID) $(if $(DISC),--disc "$(DISC)")
+
+link-fresh: toolchain executable tables
 	@$(STAMP) start link
 	python3 tools/layout.py >/dev/null
 	python3 tools/linkgen.py --all --no-retail-data --no-cache
-	mipsel-linux-gnu-ld -T build/link.ld -G0 --no-warn-mismatch -o build/game.elf
-	python3 tools/linkcheck.py build/game.elf
-	python3 tools/project.py image --version $(GAMEID) build/game.elf
+	mipsel-linux-gnu-ld -T $(BUILD)/link.ld -G0 --no-warn-mismatch -o $(BUILD)/game.elf
+	python3 tools/linkcheck.py $(BUILD)/game.elf
+	python3 tools/project.py image --version $(GAMEID) $(BUILD)/game.elf
 	@$(STAMP) pass link
 
 # objdiff.json and the base and target objects for the diff tool. The tool runs
 # `make objdiff <object>`, so the pattern rule accepts the object it names.
 objdiff: asm-ensure
 	python3 tools/project.py objdiff --version $(GAMEID)
-	$(MAKE) -f $(BUILD)/$(GAMEID)/objdiff.mk -j$(shell nproc) objects
+	$(MAKE) -f build/$(GAMEID)/objdiff.mk -j$(shell nproc) objects
 
-$(BUILD)/$(GAMEID)/obj/%.o: objdiff
+build/$(GAMEID)/obj/%.o: objdiff
 	@:
 
 report: asm-ensure
@@ -248,17 +278,12 @@ readable-check:
 readable-baseline:
 	python3 tools/readable.py --baseline
 
-# Every class of reflected.h has the offsets and sizes of the reflection metadata on a host compiler too.
+# Every class has the offsets and sizes of the reflection metadata on a host compiler too.
 reflected-check:
+	@command -v clang++ >/dev/null || { echo "make reflected-check needs clang++ (Ubuntu: sudo apt install clang)"; exit 2; }
 	python3 scripts/check_reflected_layout.py
 
-# Local dummy-vtable views name a slot `vfunc_NN` only when it is the NN-th declared virtual
-# (slot 0 is the word at vtable +0x08; docs/engine/rtti-and-vtables.md, "Naming slots in local views").
-vtable-slots-check:
-	python3 -m unittest discover -s testing -p 'test_check_vtable_slots.py'
-	python3 scripts/check_vtable_slots.py
-
-# Report (not a gate): local struct views that disagree with each other or with reflected.h,
+# Report (not a gate): local struct views that disagree with each other or with the class headers,
 # and offset-named members whose number is not their offset (scripts/check_struct_conflicts.py).
 struct-report:
 	python3 -m unittest discover -s testing -p 'test_check_struct_conflicts.py'

@@ -15,10 +15,11 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import project  # noqa: E402
 import regions  # noqa: E402
 
-VADDR_BASE, FILE_BASE = 0x100000, 0x80
-IMAGE_END = 0x554B00
+VADDR_BASE, FILE_BASE = project.IMAGE["start"], project.IMAGE["file_offset"]
+IMAGE_END = VADDR_BASE + project.IMAGE["size"]
 SAVED = set(range(16, 24)) | {30}
 PROLOGUE_BYTES = 128
 SD, SQ, JAL = 0x3F, 0x1F, 0x03
@@ -29,8 +30,8 @@ HAND_WRITTEN = {
     0x12A1E8: "tuned string routine",
     0x1EBA74: "debug-register setup",
 }
-ELF = os.environ.get("DW4_ELF", os.path.join(regions.ROOT, "orig", "SLUS-20836", "SLUS_208.36"))
-SYMBOLS = os.path.join(regions.ROOT, "config", "SLUS-20836", "symbols.txt")
+ELF = os.environ.get("DW4_ELF", os.path.join(regions.ROOT, project.ELF))
+SYMBOLS = os.path.join(regions.ROOT, project.table("symbols.txt"))
 
 
 def load_symbols(path=SYMBOLS):

@@ -1,14 +1,36 @@
-#ifndef DW4_IGTRANSFORMSOURCE_H
-#define DW4_IGTRANSFORMSOURCE_H
+#ifndef DW4_SCENEGRAPH_IGTRANSFORMSOURCE_H
+#define DW4_SCENEGRAPH_IGTRANSFORMSOURCE_H
 
-#ifdef __cplusplus
+#include "dw4/core/igObject.h"
+#include "dw4/core/igObjectMacros.h"
+#include "dw4/maths/igMatrix44f.h"
+
+struct igMatrix44f;
+namespace Gap {
+namespace Sg {
+/* 8 bytes */
+class igTransformSource : public igObject {
+public:
+    IG_ABSTRACT_OBJECT_DEFINE(igTransformSource)
+    virtual bool getMatrix(igMatrix44f &matrix, long long time) = 0;
+    inline virtual bool getMatrix(igMatrix44f &matrix, long long time, int *cachedLastTimeFrame, int flags) { return getMatrix(matrix, time); }
+    virtual bool evaluateRotation(float *quaternion, long long time) = 0; /* our name */
+    virtual bool evaluateRotation(float *quaternion, long long time, int *cachedLastTimeFrame, int flags) = 0; /* our name */
+    virtual bool evaluateRotationAndTranslation(float *quaternion, float *translation, long long time) = 0; /* our name */
+    virtual bool evaluateRotationAndTranslation(float *quaternion, float *translation, long long time, int *cachedLastTimeFrame, int flags); /* our name */
+    inline virtual bool isTransformable() const { return false; }
+    inline virtual void transform(const igMatrix44f &matrix) { }
+    inline virtual long long getFirstFrameTime() { return 0; }
+    inline virtual long long getLastFrameTime() { return 0; }
+    inline virtual void reset() { }
+};
+}
+}
+
 extern "C" {
-#endif
 
 unsigned int getCycleTime(long long time, long long cycleTime, long long *deltaTime);
 
-#ifdef __cplusplus
 }
-#endif
 
 #endif

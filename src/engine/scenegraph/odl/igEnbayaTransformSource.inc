@@ -7,7 +7,7 @@ igMetaField *igEnbayaTransformSource::k_enbayaAnimationSource;
 
 igMetaObject *igEnbayaTransformSource::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -15,7 +15,7 @@ igMetaObject *igEnbayaTransformSource::getClassTypeSafe()
 void *igEnbayaTransformSource::retrieveVTablePointer()
 {
     igEnbayaTransformSource temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igEnbayaTransformSource::arkRegister()

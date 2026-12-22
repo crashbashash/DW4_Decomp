@@ -1,7 +1,10 @@
 #ifndef DW4_SCENE_SEARCH_LIBRARY_H
 #define DW4_SCENE_SEARCH_LIBRARY_H
 
-#include "dw4/support/reflected.h"
+#include "dw4/core/igEnumMetaField.h"
+#include "dw4/core/igMemoryRefMetaField.h"
+#include "dw4/core/igObjectRefMetaField.h"
+#include "dw4/scenesearch/igSearchSceneGraph.h"
 #include "dw4/support/ClassRegistration.h"
 #include "dw4/core/igObject.h"
 #include "dw4/core/igArkCore.h"

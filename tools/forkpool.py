@@ -22,7 +22,8 @@ outlives the worker.
 Each worker grows towards the caller's size as it touches the caller's objects (CPython's reference counts
 copy every page it reads), so the worker count is bounded by memory as well as cores: `default_jobs()`
 takes the smaller of the core count and what the free memory holds at `DW4_JOB_MB` per worker (500 MB),
-after keeping `DW4_RESERVE_MB` (8000 MB) for the rest of the machine. `DW4_JOBS` overrides both. A link
+after keeping `DW4_RESERVE_MB` for the rest of the machine (a quarter of its memory, at most 8000 MB), and
+never fewer than four, since a sweep on one core takes hours. `DW4_JOBS` overrides all of it. A link
 worker measured about 300 MB of its own memory (PSS); unbounded, every core at once once came to about
 60 GB, when each result still carried its whole unit's undefined symbols (tools/linkgen.py).
 """
@@ -31,18 +32,20 @@ import os
 
 import cc
 
+LEAST_JOBS = 4
+RESERVE_MB = 8000
+
 _TASK = None
 
 
-def _available_mb():
+def _memory_mb():
+    """(all of the machine's memory, what of it is available), or None where /proc/meminfo is missing."""
     try:
         with open("/proc/meminfo") as fh:
-            for line in fh:
-                if line.startswith("MemAvailable:"):
-                    return int(line.split()[1]) // 1024
-    except OSError:
-        pass
-    return None
+            sizes = dict(line.split(":", 1) for line in fh)
+        return tuple(int(sizes[name].split()[0]) // 1024 for name in ("MemTotal", "MemAvailable"))
+    except (OSError, KeyError):
+        return None
 
 
 def default_jobs():
@@ -50,12 +53,13 @@ def default_jobs():
     if os.environ.get("DW4_JOBS"):
         return max(1, int(os.environ["DW4_JOBS"]))
     cores = os.cpu_count() or 1
-    available = _available_mb()
-    if available is None:
+    memory = _memory_mb()
+    if memory is None:
         return cores
+    total, available = memory
     per_job = int(os.environ.get("DW4_JOB_MB", "500"))
-    reserve = int(os.environ.get("DW4_RESERVE_MB", "8000"))
-    return max(1, min(cores, (available - reserve) // per_job))
+    reserve = int(os.environ.get("DW4_RESERVE_MB", min(RESERVE_MB, total // 4)))
+    return min(cores, max(LEAST_JOBS, (available - reserve) // per_job))
 
 
 def _start():

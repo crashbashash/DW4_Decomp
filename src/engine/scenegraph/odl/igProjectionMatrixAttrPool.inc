@@ -12,7 +12,7 @@ igMetaObject *igProjectionMatrixAttrPool::getClassTypeLazy()
 
 igMetaObject *igProjectionMatrixAttrPool::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igProjectionMatrixAttrPool::getClassTypeSafe()
 void *igProjectionMatrixAttrPool::retrieveVTablePointer()
 {
     igProjectionMatrixAttrPool temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igProjectionMatrixAttrPool::arkRegister()

@@ -150,23 +150,17 @@ end
 if be:FLGisOn(38) == 1 then
     be:sd("MODELCTRL", "g_lever01z01", 0, "SQ_SILENTON")
 end
-if be:FLGisOn(20) ~= 1 then
-    if be:FLGisOn(37) == 1 then
-    end
+if be:FLGisOn(20) == 1 or be:FLGisOn(37) == 1 then
+    be:sd("MODELCTRL", "g_gobgatez01", 0, "SQ_SILENTON")
+    be:sd("HITLANDMODEL", "hitgobgatez01", 0, "OFFHIT")
 end
-be:sd("MODELCTRL", "g_gobgatez01", 0, "SQ_SILENTON")
-be:sd("HITLANDMODEL", "hitgobgatez01", 0, "OFFHIT")
 be:sd("MODELCTRL", "g_cannon01", 0, "SQ_POWERON")
 be:sd("MODELCTRL", "g_cannon01", 1, "SQ_POWERON")
 be:FLGset(900, 0)
 if be:SYSctlFlagFolder("IS", 0) == 1 and be:SYSctlFlagFolder("IS", 1) == 1 then
     be:FLGset(900, 1)
 end
-if be:FLGisOn(900) == 1 then
-    if be:FLGisOn(20) ~= 0 then
-        if be:FLGisOn(37) == 0 then
-        end
-    end
+if be:FLGisOn(900) == 1 and (be:FLGisOn(20) == 0 or be:FLGisOn(37) == 0) then
     local count = 0
     local local_1
     for playerIndex = 0, 3 do
@@ -202,14 +196,12 @@ if be:FLGisOn(900) == 1 then
         g_sbutton03 = 1
     end
 end
-if be:FLGisOn(20) ~= 1 then
-    if be:FLGisOn(37) == 1 then
-    end
+if be:FLGisOn(20) == 1 or be:FLGisOn(37) == 1 then
+    be:sd("MODELCTRL", "g_sbutton", 0, "SQ_ONLOOP")
+    be:sd("MODELCTRL", "g_sbutton", 1, "SQ_ONLOOP")
+    be:sd("MODELCTRL", "g_sbutton", 2, "SQ_ONLOOP")
+    be:sd("MODELCTRL", "g_sbutton", 3, "SQ_ONLOOP")
 end
-be:sd("MODELCTRL", "g_sbutton", 0, "SQ_ONLOOP")
-be:sd("MODELCTRL", "g_sbutton", 1, "SQ_ONLOOP")
-be:sd("MODELCTRL", "g_sbutton", 2, "SQ_ONLOOP")
-be:sd("MODELCTRL", "g_sbutton", 3, "SQ_ONLOOP")
 be:sd("SOUND", nil, -1, "PLAY", "ST_DEATH")
 be:sd("SOUND", nil, -1, "PLAY", "AM_VALLE")
 be:sd("MODELCTRL", "i_fadewn01", 0, "GENERATE", "SQ_BLOUT00")

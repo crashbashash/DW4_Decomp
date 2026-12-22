@@ -20,14 +20,16 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import project  # noqa: E402
 TABLE_VA = 0x00491910
 UCODE_BYTES = 109184
 
 # The image: p2VuMicrocode, the address p2InitVuPrograms adds the symbol table's offsets to. The 96 bytes ahead of it
 # are zeros that align it to 128 bytes, and it ends where the next library's data starts.
-BLOB_VA = 0x00467180
+BLOB_VA = project.SECTIONS["microcode"]
 BLOB_SIZE = 109184
-ELF_DEFAULT = "orig/SLUS-20836/SLUS_208.36"
+ELF_DEFAULT = project.ELF
 # The first pair: a branch to itself, with the end bit.
 START_MARKER = (0x400007FF, 0x400002FF)
 NOP_LOWER = 0x8000033C
@@ -68,7 +70,7 @@ def extract_blob(elf, out):
 
 def load_table():
     """[(kind, name, offset)] straight from the symbol table string in the image."""
-    path = os.path.join(ROOT, "data", "strings.json")
+    path = os.path.join(ROOT, project.data("strings.json"))
     for s in json.load(open(path))["strings"]:
         if s["value"].startswith("vu1_entry_UCODE_BEGIN"):
             toks = s["value"].split(";")
@@ -90,7 +92,7 @@ def load_program_list():
     `key` is the feature mask, the high half of `flags` the program's slot among those of its key, and `shared` the
     program whose code it uses.  A program can have several lines.
     """
-    path = os.path.join(ROOT, "data", "strings.json")
+    path = os.path.join(ROOT, project.data("strings.json"))
     for s in json.load(open(path))["strings"]:
         if s["value"].startswith("EXECUTE_PATH;1073741824"):
             out = []
@@ -120,110 +122,22 @@ def ranges(entries):
     return out
 
 
-# Name tokens used to read the flag bitmask: each bit is a pipeline capability, so the programs
-# that have it set should be the ones whose names mention it.  The best-matching token is reported
-# per bit, with precision/recall, as a *correlation* -- a perfect one (f1 1.00) is the bit's meaning.
-CAP_TOKENS = ["LOCAL_OBJ", "LOCAL_1", "LOCAL_N", "LOCAL", "NOSPEC", "LINEAR_ATT", "SPOT",
-              "POSITIONAL", "INFINITE_4", "SPRITE_GLOBAL", "SPRITE_XY", "SPRITE", "TEX",
-              "ROTATION", "MVPS", "MVP", "MVN", "MV", "PS", "NORMAL", "MC_AD", "MC_A", "MC_E",
-              "MC_D", "MC_S", "FOG", "LINEAR", "EXP2", "EXP", "ARRAY", "FAN", "STRIP", "TRIANGLE",
-              "CULLFACE", "CULLBACK", "CULLFRONT", "CLIP", "POINT", "LINE", "SPOTLIGHT",
-              "DECOMPRESSION", "COMPRESS", "SETCOLOR", "CONVERT", "NOCONVERT", "COLOR", "SCALE",
-              "KICK", "END", "BLEND", "SETCOLOR", "OUTPUT", "GOTO", "SAVE", "DRAWMULTIPLE",
-              "PARTICLE", "NORMALIZE", "TEXGEN", "EXECUTE", "CALC", "VIEWPORT", "TRANS", "MT"]
-
-
-# The four bits whose set is a combination rather than one name feature.  The *sets* are the
-# evidence (printed above); these lines are the reading of them, kept separate so the distinction
-# between proof and interpretation stays visible.
-UNPROVEN_NOTES = {
-    0x00000080: "the programs that light with **four infinite (directional) lights** -- every "
-                "`INFINITE_4` program, and none of the `LIGHT_LOCAL_N_INFINITE_4_*` ones (which are "
-                "0x4000, positional, instead)",
-    0x00000800: "**the model-view matrix is needed** -- every `TRANS_MV*` transform plus every "
-                "`COMPRESS_*`; it is the weaker of the two MV bits (24 of the 26 also carry 0x40000)",
-    0x00040000: "**the model-view-projection matrix is needed** -- `TRANS_MVP`/`MVPN`/`MVPS`/`MP` "
-                "and the `COMPRESS_*` programs, i.e. one step further through the transform chain "
-                "than 0x800",
-    0x02000000: "**the projected (MVPS) matrix is needed** -- the `TRANS_MVPS*`/`COMPRESS_*` set "
-                "plus all four `VIEWPORT_KICK_END*` programs, which project and then kick",
-    0x00400000: "**primitive-specific clipping** -- the `CLIP_*` programs parameterised by primitive "
-                "kind (`LINE`, `LINESTRIP`, `POINT`, `SPRITE`, `TRIANGLE`, `TRIANGLEFAN`, "
-                "`TRIANGLESTRIP`, and their `_ARRAY`/`_CULLFACE` forms), as against the general "
-                "clippers in 0x800000",
+# What each bit of a program's key stands for.
+FEATURES = {
+    0: "fixed-point arrays: the offsets come off first", 1: "particles", 2: "moving vertices with bones",
+    3: "one colour for all vertices", 4: "colours that are integers", 6: "bringing normals to length 1",
+    7: "up to four directional lights", 8: "point lights, brought to the model's space",
+    9: "texture coordinates from positions, without a normal", 10: "saving a pass's arrays for the next one",
+    11: "the model-view matrix", 12: "texture coordinates made from positions or normals",
+    13: "any number of directional lights", 14: "point lights, lit in eye space, and the general light program",
+    15: "spot lights", 16: "saving a pass's arrays for the next one", 17: "a texture matrix", 18: "the projection",
+    19: "sprites", 20: "a scale for the colours", 21: "saving a pass's arrays without the normals",
+    22: "clipping, by the kind of primitive", 23: "tests ahead of the clipping, and culling without it", 24: "fog",
+    25: "to the screen: projection, division and the packet in one, or the packet for a batch",
+    26: "the packet for sprites", 27: "what the clipper calls: culling, fog and the packet for one polygon",
+    28: "setting up the clipper", 29: "matrices and lights, once a draw", 30: "starting, ending and going on",
+    31: "drawing the later passes",
 }
-
-
-def cap_conditions(meta, depth=4):
-    """{bit: (condition_text, [programs])} -- each bit's meaning, proven by set equality.
-
-    A bit's program set is read as a boolean condition over the *words* in the program names:
-    conjunctive terms (words present, words absent) combined with OR.  A condition that reproduces
-    the set exactly, over all 201 records, is a proof that the bit means that; where no condition
-    matches, the set itself is reported, because the set IS the meaning.
-
-    Terms are **deduplicated by the set they select** before the OR search -- thousands of terms
-    collapse to a few dozen distinct sets, which is what makes an exhaustive search cheap.
-    """
-    import itertools
-    names = list(meta)
-    W = {n: set(n.split("_")) for n in names}
-    allw = sorted({w for n in names for w in W[n]})
-    terms = [((w,), ()) for w in allw]
-    terms += [((w,), (z,)) for w in allw for z in allw if z != w]
-    terms += [((a, b), ()) for a, b in itertools.combinations(allw, 2)
-              if any(a in W[n] and b in W[n] for n in names)]
-    byset = {}
-    for t in terms:
-        p, q = t
-        sel = frozenset(n for n in names if set(p) <= W[n] and not (set(q) & W[n]))
-        if sel and sel not in byset:
-            byset[sel] = t
-    sets = sorted(byset, key=lambda x: (len(x), sorted(x)))
-
-    def show(e):
-        return " OR ".join((" + ".join(byset[x][0]) + (" - " + " - ".join(byset[x][1])
-                                                       if byset[x][1] else "")) for x in e)
-
-    out = {}
-    for b in sorted({x for _n, (f, _c) in meta.items() for x in range(32) if f >> x & 1}):
-        bit = 1 << b
-        S = [n for n, (f, _c) in meta.items() if f & bit]
-        Sset = frozenset(S)
-        sub = [x for x in sets if x <= Sset]
-        found = None
-        for k in range(1, depth + 1):
-            for combo in itertools.combinations(sub, k):
-                if frozenset().union(*combo) == Sset:
-                    found = combo
-                    break
-            if found:
-                break
-        out[bit] = (show(found) if found else None, sorted(S))
-    return out
-
-
-def cap_bits(meta):
-    """[(bit, count, best_token, precision, recall, [names])] -- one row per flag bit used."""
-    use = sorted({b for _n, (f, _c) in meta.items() for b in range(32) if f >> b & 1})
-    out = []
-    for b in use:
-        bit = 1 << b
-        S = {n for n, (f, _c) in meta.items() if f & bit}
-        best = (0.0, 0.0, "")
-        for t in CAP_TOKENS:
-            T = {n for n in meta if t in n}
-            if not T:
-                continue
-            tp = len(S & T)
-            prec = tp / len(S)
-            rec = tp / len(T)
-            f1 = 2 * prec * rec / (prec + rec) if prec + rec else 0.0
-            if (f1, prec, ) > (best[0], best[1]):
-                best = (f1, prec, t)
-        out.append((b, len(S), best[2], best[1], len({n for n in meta if best[2] in n}),
-                    sorted(S)))
-    return out
 
 
 def family(name):
@@ -339,7 +253,7 @@ def main():
 
     out = []
     w = out.append
-    w("# The VU1 renderer's microcode map\n")
+    w("# The VU1 programs of the renderer\n")
     w("_Generated by `scripts/vu1_microcode.py` -- do not hand-edit._\n")
     w("The renderer's VU1 programs are linked into the executable as one image of %s bytes. The VU assembler's symbol "
       "table stands beside it: a `name;offset;...` string at `0x%06x`, from `vu1_entry_UCODE_BEGIN;0` to "
@@ -367,54 +281,15 @@ def main():
         w("| %s | %d | %d | %d |" % (f, n, r, b))
     w("| all | %d | %d | %d |" % tuple(sum(v[i] for v in fam.values()) for i in range(3)))
     w("")
-    caps = cap_bits(meta)
-    w("## The capability bits\n")
-    w("A program's `key` is a **mask with one bit per feature** (%d bits are used); `p2FindVuProgramVariants` finds the "
-      "programs of a feature by it. For each bit, the programs that have it on any of their lines are compared with "
-      "the programs whose *names* contain each word, and the best match is given with its precision and recall. "
-      "Where a match is exact, the bit marks those programs and no others.\n" % len(caps))
-    w("| bit | programs | best-matching token | precision | recall |")
-    w("| --- | --- | --- | --- | --- |")
-    for b, n, tok, prec, tot, _names in caps:
-        # recall = (the bit's set) n (the token's set) / |token set|; with the best token this is
-        # reported as the count of token-matching programs that also have the bit
-        S = {nm for nm, (f, _c) in meta.items() if f & (1 << b)}
-        T = {nm for nm in meta if tok in nm}
-        rec = len(S & T) / len(T) if T else 0.0
-        f1 = 2 * prec * rec / (prec + rec) if prec + rec else 0.0
-        if not tok:
-            w("| `0x%08x` | %d | *(no token matches)* %s | - | - |"
-              % (1 << b, n, ", ".join("`%s`" % x for x in _names[:4])))
-        else:
-            w("| `0x%08x` | %d | %s | %.2f | %.2f |"
-              % (1 << b, n, "`%s`%s" % (tok, " **(exact)**" if f1 >= 0.999 else ""), prec, rec))
-    w("")
-    w("The exact ones name the pipeline's vocabulary directly: `0x1` COMPRESS, `0x100` LOCAL_OBJ, "
-      "`0x8000` SPOT, `0x100000` SCALE. The rest are read off the same table with their match "
-      "quality beside them.\n")
-    conds = cap_conditions(meta)
-    proven = sum(1 for _b, (c, _s) in conds.items() if c)
-    w("## What each bit means\n")
-    w("Each bit's program set is written as a condition on the words of the program names (words present, words "
-      "absent, combined with OR) that selects **exactly that set out of all %d names**. **%d of %d bits** have such a "
-      "condition; for the rest the set itself is given.\n"
-      % (len(meta), proven, len(conds)))
-    w("| bit | programs | meaning (proven by set equality) |")
-    w("| --- | --- | --- |")
-    for bit in sorted(conds, reverse=True):
-        c, S = conds[bit]
-        if c:
-            w("| `0x%08x` | %d | `%s` |" % (bit, len(S), c))
-        else:
-            names_txt = ", ".join("`%s`" % x for x in S)
-            w("| `0x%08x` | %d | *(no condition; the set is)* %s |" % (bit, len(S), names_txt))
-    w("")
-    w("What the sets without a condition have in common:\n")
-    for bit, note in sorted(UNPROVEN_NOTES.items(), reverse=True):
-        c, S = conds.get(bit, (None, []))
-        if c:
-            continue
-        w("* `0x%08x` (%d programs) -- %s" % (bit, len(S), note))
+    w("## The features\n")
+    w("The key of a program has a bit for each feature it does. `p2FindVuProgramVariants` finds the programs of a feature by "
+      "it. A program with several bits does all of them at once.\n")
+    w("| bit | programs | feature |")
+    w("| --- | ---: | --- |")
+    for b in range(32):
+        n = sum(1 for f, _c in meta.values() if f >> b & 1)
+        if n:
+            w("| %d | %d | %s |" % (b, n, FEATURES[b]))
     w("")
     w("## Every program\n")
     named = len(rows) - 1
@@ -433,7 +308,7 @@ def main():
         al = [x for x in shared[s] if x != k]
         w("| %d | %s | %s | `%s` | %s | %s | %s |"
           % (s, e if e is not None else "-", size if size is not None else "-",
-             "vu1_entry_" + k, "<br>".join("0x%x" % ln[1] for ln in of_name),
+             k, "<br>".join("0x%x" % ln[1] for ln in of_name),
              "<br>".join("0x%x" % ln[2] for ln in of_name),
              ", ".join("`%s`" % x for x in al) if al else ""))
     w("")

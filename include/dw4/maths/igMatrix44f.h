@@ -1,5 +1,5 @@
-#ifndef DW4_IGMATRIX44F_H
-#define DW4_IGMATRIX44F_H
+#ifndef DW4_MATHS_IGMATRIX44F_H
+#define DW4_MATHS_IGMATRIX44F_H
 
 #include "dw4/maths/igVec4f.h"
 

@@ -1,17 +1,17 @@
 static inline const char *entryNameOf(const igObjectDirEntry *entry) {
-    return entry->_name != 0 ? (const char *)entry->_name : ((char *)emptyString);
+    return entry->_name != 0 ? (const char *)entry->_name : (char *)emptyString;
 }
 
 static inline igObjectList *asObjectEntryList(igObject *object) {
-    if (object != 0 && object->isOfType(igObjectList::getClassMeta()) != 0) return (igObjectList *)object;
+    if (object != 0 && object->isOfType(igObjectList::getClassMeta()) != 0) {
+        return (igObjectList *)object;
+    }
     return 0;
 }
 
 namespace Gap {
 namespace Core {
 
-/* Drop the entry's object reference: the _ref setter retains the new value and releases the old one,
- * so calling it with 0 releases the held object; the igObject default then runs. */
 void igObjectDirEntry::releaseDefaults() {
     setRef(0);
     igObject::releaseDefaults();
@@ -19,7 +19,9 @@ void igObjectDirEntry::releaseDefaults() {
 
 igDirEntry *igObjectDirEntry::share(igIGBFile *file) {
     igSmartPointer<igObjectList> lists(file->_entryPool);
-    if (lists.p == 0) return this;
+    if (lists.p == 0) {
+        return this;
+    }
     int index = getMeta()->_index;
     if (lists->_count <= index) {
         lists->setCount(index + 1);
@@ -31,12 +33,10 @@ igDirEntry *igObjectDirEntry::share(igIGBFile *file) {
         lists->set(index, entries);
     }
     int i;
-    igObjectList *list;
     igObjectDirEntry *entry;
-    int count;
-    count = entries->_count;
+    int count = entries->_count;
     _index = -1;
-    list = entries.p;
+    igObjectList *list = entries.p;
     for (i = 0; i < count; i++) {
         entry = (igObjectDirEntry *)list->get(i);
         if (entry->_typeMeta == _typeMeta && entryNameOf(entry) == entryNameOf(this) &&
@@ -48,12 +48,10 @@ igDirEntry *igObjectDirEntry::share(igIGBFile *file) {
     return this;
 }
 
-/* Takes one more reference on `ref` (null-safe). */
 void igObjectDirEntry::refEntry(void *ref) {
     igObject::ref((igObject *)ref);
 }
 
-/* Releases one reference to `ref`, destroying it when its count reaches zero. */
 void igObjectDirEntry::releaseEntry(void *ref) {
     igObject::release((igObject *)ref);
 }
@@ -67,12 +65,10 @@ void igObjectDirEntry::setTypeMeta(igMetaObject *meta) {
     }
 }
 
-/* _ref is reflected as a raw ref, but an object entry counts the object it holds: retain the new one,
- * release the old one, then store the new one. */
+/* The entry counts the object it holds, though the field is reflected as a raw reference. */
 void igObjectDirEntry::setRef(void *ref) {
-    igObject *previousObject;
     igObject::ref((igObject *)ref);
-    previousObject = (igObject *)_ref;
+    igObject *previousObject = (igObject *)_ref;
     igObject::release(previousObject);
     _ref = ref;
 }
@@ -83,6 +79,8 @@ void igObjectDirEntry::writeWrite(igIGBFile *igb) {
     igb->setObjectBufferPlace(cursor + ((igObject *)_ref)->writeToMemory(cursor, igb, igb->_metaObjectListInFile, igb->_endianSwap));
 }
 
+/* A class can have its objects written as another class's: _writeProxy, when set, returns that class. The entry then
+ * carries its type instead of the object's. */
 void igObjectDirEntry::writeMakeProxy(igIGBFile *igb) {
     igObject *object = (igObject *)_ref;
     if (object != 0) {
@@ -94,28 +92,21 @@ void igObjectDirEntry::writeMakeProxy(igIGBFile *igb) {
 }
 
 void igObjectDirEntry::writeComputeBufferSize(igIGBFile *file) {
-    int bufferSize;
-    igGetMetaObjectFunction *writeProxy;
-    igObject *object;
-    igMetaObject *meta;
-
-    object = (igObject *)_ref;
+    igObject *object = (igObject *)_ref;
     igMetaObject *objectMeta = object->getMeta();
-    meta = objectMeta;
-    writeProxy = objectMeta->_writeProxy;
+    igMetaObject *meta = objectMeta;
+    igGetMetaObjectFunction *writeProxy = objectMeta->_writeProxy;
     if (writeProxy != 0) {
         meta = writeProxy();
     }
     _typeMetaIndex = igMetaObject::appendUniqueMetaObjectToListWithParents(file->_metaObjectListInFile.p, meta);
-    bufferSize = file->_objectBufferSize;
+    int bufferSize = file->_objectBufferSize;
     file->_objectBufferSize = bufferSize + object->getIoSize();
     file->_objectCount = file->_objectCount + 1;
 }
 
 void igObjectDirEntry::readFinishConstruction(bool doMakeConcrete) {
-    igObject *object;
-
-    object = (igObject *)_ref;
+    igObject *object = (igObject *)_ref;
     if (object != 0) {
         if (doMakeConcrete) {
             igIGBFile::finishConstructDerivedFromFile(object, _typeMeta);
@@ -130,7 +121,7 @@ void igObjectDirEntry::readPostRead(igIGBFile *igb)
     ((igObject *)_ref)->postFileRead();
 }
 
-/* Read the referenced object's fields from the file's object cursor and move past them. */
+/* Reads the object's fields at the file's object cursor and moves past them, for files of version 3. */
 void igObjectDirEntry::readReadVersion3(igIGBFile *igb) {
     igObject *object = (igObject *)_ref;
     int read = object->readFromMemoryVersion3((void *)igb->getObjectBufferPlace(), igb, igb->_metaObjectListInFile, igb->_endianSwap);
@@ -138,7 +129,7 @@ void igObjectDirEntry::readReadVersion3(igIGBFile *igb) {
     igb->setObjectBufferPlace(cursor + read);
 }
 
-/* Resolve the referenced object's references to other entries the same way, from the object cursor. */
+/* The same for the present format. */
 void igObjectDirEntry::readRead(igIGBFile *igb) {
     igObject *object = (igObject *)_ref;
     int read = object->readFromMemory((void *)igb->getObjectBufferPlace(), igb, igb->_metaObjectListInFile, igb->_endianSwap);
@@ -147,45 +138,40 @@ void igObjectDirEntry::readRead(igIGBFile *igb) {
 }
 
 void igObjectDirEntry::readSetup(igIGBFile *igb) {
-    int index;
-    igObject *obj;
     igMemoryPool *pool;
-    int sel;
-    index = _typeMetaIndex;
+    int index = _typeMetaIndex;
     if (index == -1) {
         _typeMeta = igMetaObject::findType(_typeMetaName.p);
     } else {
         _typeMeta = igb->_metaObjectListInFile->get(index);
     }
     if (_typeMeta != 0) {
-        sel = _memoryPoolHandle;
-        if (sel == -1 || sel == 1 || sel == 2) {
+        int poolHandle = _memoryPoolHandle;
+        if (poolHandle == -1 || poolHandle == kIGMemoryPoolHandleDefaultID || poolHandle == kIGMemoryPoolHandleCurrentID) {
             pool = igb->_objectMemoryPool;
         } else {
-            pool = igGetMemoryPool(sel);
+            pool = igGetMemoryPool(poolHandle);
             if (pool == 0) {
                 pool = igb->_objectMemoryPool;
             }
         }
-        obj = _typeMeta->createPersistentInstance(pool);
-        if (obj == 0) {
-            igb->_hasCriticalFailure = 1;
+        igObject *object = _typeMeta->createPersistentInstance(pool);
+        if (object == 0) {
+            igb->_hasCriticalFailure = true;
             igb->setRef(_index, 0);
             return;
         }
-        igb->setRef(_index, obj);
-        obj->release();
+        igb->setRef(_index, object);
+        object->release();
     } else {
         igb->setRef(_index, 0);
     }
 }
 
-/* Takes one more reference on `refParam` (null-safe). */
 void igObjectDirEntry::refRef(void *refParam) {
     igObject::ref((igObject *)refParam);
 }
 
-/* Releases one reference to `refParam`, destroying it when its count reaches zero. */
 void igObjectDirEntry::releaseRef(void *refParam) {
     igObject::release((igObject *)refParam);
 }

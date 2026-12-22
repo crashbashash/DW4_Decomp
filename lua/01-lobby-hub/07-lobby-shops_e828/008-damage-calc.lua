@@ -37,7 +37,7 @@ if be:MDLisCallName("WPos") then
             end
             local hp = be:MDLgetHp()
             be:MDLsetWorldPosTarget(list[hp], list2[hp], list3[hp])
-        else
+            break
         end
     end
 end

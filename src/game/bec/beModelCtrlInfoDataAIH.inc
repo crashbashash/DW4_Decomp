@@ -14,7 +14,7 @@ igMetaField *beModelCtrlInfoDataAIH::k_limitCount;
 
 igMetaObject *beModelCtrlInfoDataAIH::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -22,7 +22,7 @@ igMetaObject *beModelCtrlInfoDataAIH::getClassTypeSafe()
 void *beModelCtrlInfoDataAIH::retrieveVTablePointer()
 {
     beModelCtrlInfoDataAIH temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beModelCtrlInfoDataAIH::arkRegister()

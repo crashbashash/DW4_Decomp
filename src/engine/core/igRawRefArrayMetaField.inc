@@ -11,9 +11,8 @@ int igRawRefArrayMetaField::readRawFieldMemory(void *fieldMem, const void *srcMe
     void **field = (void **)fieldMem;
     const char *src = (const char *)srcMem;
     const char *start = src;
-    int i;
 
-    for (i = 0; i < getNum(); i++) {
+    for (int i = 0; i < getNum(); i++) {
         src += igRawRefMetaField::readRawFieldMemory(field, src, dir, endianSwap);
         field++;
     }
@@ -25,13 +24,12 @@ int igRawRefArrayMetaField::writeRawFieldMemory(const void *fieldMem, void *dstM
     void *const *field = (void *const *)fieldMem;
     char *dst = (char *)dstMem;
     char *start = dst;
-    int i;
 
-    for (i = 0; i < getNum(); i++) {
+    for (int i = 0; i < getNum(); i++) {
         dst += igRawRefMetaField::writeRawFieldMemory(field, dst, dir, endianSwap);
         field++;
     }
-    return ((dst - start) + 3) & ~3;
+    return (dst - start + 3) & ~3;
 }
 
 unsigned short igRawRefArrayMetaField::computeSize()

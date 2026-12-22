@@ -1,3 +1,6 @@
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/beModelCtrlInfoRamData.h"
+#include "dw4/game/ndmw/beNDMWMdlMapCursor.h"
 #include "dw4/game/beBaseInfoDataList.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/maths/igMatrix44f.h"
@@ -13,6 +16,8 @@ bool beNDMWMdlMapCursor::isKind(const char *kind)
     return strcmp(kind, "KIND_MAPCURSOR") == 0;
 }
 
+/* GENERATE makes the model's work. The message may name the model that the hits of this one are credited to, by its name
+ * and number. */
 void beNDMWMdlMapCursor::onGenerate(beBaseInfoRam *ram)
 {
     beModelCtrlInfoRamData *data = (beModelCtrlInfoRamData *)ram->getData("ONE");
@@ -20,14 +25,7 @@ void beNDMWMdlMapCursor::onGenerate(beBaseInfoRam *ram)
         igSmartPointer<beModelCtrlInfoWork> work(beModelCtrlInfoWork::_instantiateRefFromPool(userPool(this)));
         data->_work = work.p;
         if (_messenger->getIntCount() != 0) {
-            /* matching construct: setHitParentName written out; its inline keeps the work and the new string in each
-             * other's registers */
-            const char *name = _messenger->getString(0);
-            char *interned;
-            beModelCtrlInfoWork *made = work.p;
-            interned = (char *)Gap::Core::igInternalStringPool::getDefault()->setString(name);
-            releaseString(made->_hitParentName.p);
-            made->_hitParentName.p = interned;
+            work->setHitParentName(_messenger->getString(0));
             work.p->_hitParentRamNo = _messenger->getInt(0);
         }
     }
@@ -37,13 +35,9 @@ void beNDMWMdlMapCursor::onGenerate(beBaseInfoRam *ram)
 void beNDMWMdlMapCursor::onUpdateRam(beBaseInfoRam *ram)
 {
     static const char *openSequences[] = { "SQ_OPEN00", "SQ_OPEN01", "SQ_OPEN02", "SQ_OPEN03" };
-    igVec3f position;
-    igVec3f mapPosition;
-    bool hasPlayer;
-    bool isShown;
-    hasPlayer = false;
-    position = g_vec3Zero;
-    isShown = false;
+    bool hasPlayer = false;
+    igVec3f position = g_vec3Zero;
+    bool isShown = false;
     _messenger->sendRam("PLAYER", ram->_ramNo, "GETMATRIX");
     if (_messenger->getMatrixCount() != 0) {
         igMatrix44f playerMatrix = _messenger->getMatrix(0);
@@ -60,7 +54,7 @@ void beNDMWMdlMapCursor::onUpdateRam(beBaseInfoRam *ram)
         }
         break;
     case 1:
-        if (!(hasPlayer & 0xFF)) {
+        if (hasPlayer == false) {
             int ramNo = ram->_ramNo;
             _messenger->sendNamed("MODELCTRL", ram->_parentInfo->getName(), ramNo, "SQ_CLOSE");
             setState(ram, 0);
@@ -71,6 +65,7 @@ void beNDMWMdlMapCursor::onUpdateRam(beBaseInfoRam *ram)
     if (isShown) {
         _messenger->sendGroup("MAPBASE", "GETMATRIX");
         if (_messenger->getMatrixCount() != 0) {
+            igVec3f mapPosition;
             igMatrix44f mapMatrix = _messenger->getMatrix(0);
             mapMatrix.getTranslation(mapPosition);
             position += mapPosition;

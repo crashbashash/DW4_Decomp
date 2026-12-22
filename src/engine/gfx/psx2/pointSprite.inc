@@ -8,7 +8,10 @@ void igPsx2PointSpriteExt::setContext(igContext *context)
 }
 
 /* The p2 sprite size mode by the number of size coordinates, the second four for sprites with two texture corners. */
-static const int g_spriteSizeModes[] = {2, 0, 1, 2, 5, 3, 4, 5};
+static const int g_spriteSizeModes[] = {
+    P2_SPRITE_SIZE_GLOBAL, P2_SPRITE_SIZE_ONE, P2_SPRITE_SIZE_XY, P2_SPRITE_SIZE_GLOBAL,
+    P2_SPRITE_SIZE_GLOBAL_TEXTURED, P2_SPRITE_SIZE_ONE_TEXTURED, P2_SPRITE_SIZE_XY_TEXTURED, P2_SPRITE_SIZE_GLOBAL_TEXTURED
+};
 
 void igPsx2PointSpriteExt::draw(int count, int first)
 {

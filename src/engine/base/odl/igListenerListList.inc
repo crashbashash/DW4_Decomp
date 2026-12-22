@@ -12,7 +12,7 @@ igMetaObject *igListenerListList::getClassTypeLazy()
 
 igMetaObject *igListenerListList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igListenerListList::getClassTypeSafe()
 void *igListenerListList::retrieveVTablePointer()
 {
     igListenerListList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igListenerListList::arkRegister()

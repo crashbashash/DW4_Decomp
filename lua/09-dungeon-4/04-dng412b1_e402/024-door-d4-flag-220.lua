@@ -1,5 +1,5 @@
-for ramNo = 7, 9 do
-    be:sd("MODELCTRL", "g_d4door", ramNo, "SQ_SWON", 30)
+for i = 7, 9 do
+    be:sd("MODELCTRL", "g_d4door", i, "SQ_SWON", 30)
 end
 be:sd("HITLANDMODEL", "doorwall08", 0, "OFFHIT", 45)
 be:sd("HITLANDMODEL", "doorwall09", 0, "OFFHIT", 45)

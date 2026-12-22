@@ -1,5 +1,5 @@
-#ifndef DW4_IGVEC4FLIST_H
-#define DW4_IGVEC4FLIST_H
+#ifndef DW4_MATHS_IGVEC4FLIST_H
+#define DW4_MATHS_IGVEC4FLIST_H
 
 #include "dw4/support/gap_classes.h"
 

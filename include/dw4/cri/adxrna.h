@@ -21,7 +21,7 @@ void ADXPS2_EndDolbyDigital(AdxtObj *adxt);
 void ADXRNA_Init(void);
 void ADXRNA_Finish(void);
 void ADXRNA_EntryErrFunc(AdxErrFunc func, void *obj);
-Ps2Rna *ADXRNA_Create(SfdSj **sjo, int maxnch);
+Ps2Rna *ADXRNA_Create(SjObj **sjo, int maxnch);
 void ADXRNA_Destroy(Ps2Rna *rna);
 void ADXRNA_Start(void);
 void ADXRNA_Stop(Ps2Rna *rna);

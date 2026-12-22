@@ -17,7 +17,7 @@ igMetaObject *beWaterMove::getClassTypeLazy()
 
 igMetaObject *beWaterMove::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -25,7 +25,7 @@ igMetaObject *beWaterMove::getClassTypeSafe()
 void *beWaterMove::retrieveVTablePointer()
 {
     beWaterMove temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beWaterMove::arkRegister()

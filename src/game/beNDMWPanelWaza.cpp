@@ -1,4 +1,13 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beDataBase.h"
+#include "dw4/game/beDataObjObjectList.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/bePadManager.h"
+#include "dw4/game/ndmw/beNDMWItemDisk.h"
+#include "dw4/game/ndmw/beNDMWPanelWaza.h"
+#include "dw4/game/ndmw/beNDMWPanelWazaInfo.h"
+#include "dw4/game/ndmw/beNDMWPanelWazaInfoRam.h"
+#include "dw4/insight/igInsightCore.h"
+#include "dw4/game/padBits.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/game/ndmw/windowMessages.h"
 #include "dw4/game/beMemoryPool.h"
@@ -112,7 +121,6 @@ void beNDMWPanelObject::open(bool generate, bool silent)
     } else {
         sendModelCommand("i_wzslbase00", g_panelPageSeqs[_page][lineMode], 0, 0);
     }
-    /* matching construct: `!silent` tests the parameter without masking it (1 word fewer) */
     if (silent == false) playSound(this, "WINDOW_OPEN");
 }
 
@@ -221,6 +229,7 @@ void beNDMWPanelObjectWaza::refresh()
         setCellText(AMOUNT_CELLS, cell, 0, 0);
         if (row == 0) {
             char mpText[8];
+            /* A bug of the original: the list is not tested, and a player without a technique has no entry here. */
             sprintf(mpText, "%d", ((beNDMWItemBase *)_listFolder->get(_cursor + _offset))->getRecordInt(_manager, "MP"));
             setCellText(MP_CELLS, cell / PANEL_ROWS, mpText, 0);
         }
@@ -351,7 +360,7 @@ void beNDMWPanelObjectItem::fire(const char **label, long long *wait)
         beNDMWItemDisk *disk = (beNDMWItemDisk *)_listFolder->get(index);
         int kazu = disk->_kazu;
         if (kazu != 0) {
-            bool used = disk->use((beNDMWGameRam *)_manager, _playerNo);
+            bool used = disk->use(_manager, _playerNo);
             if (!used) {
                 *wait = 1000000000;
             } else {
@@ -394,8 +403,7 @@ void beNDMWPanelObjectStat::refresh()
     _listFolder->removeAll();
     _listColor->removeAll();
     if (_playerWork->_timerList != 0) {
-        _messenger->sendNamed("DATABASE", "wazaPanel", 0, "GETDATABASE");
-        beDataBase *states = (beDataBase *)_messenger->getObject(0);
+        beDataBase *states = openDatabase(this, "wazaPanel");
         for (int i = 0; i < 10; i++) {
             if (_playerWork->_timerList->get(i) != 0) {
                 int color = states->getRecordInt(i, "COLOR");
@@ -453,8 +461,6 @@ void beNDMWPanelWaza::onAddRam(beBaseInfoRam *ram) {
 /* The panel's run: opening, taking input (step 1 waits out the action just fired), closing, closed. */
 enum PanelState { STATE_OPEN, STATE_SELECT, STATE_CLOSE, STATE_CLOSED };
 enum SelectStep { STEP_INPUT, STEP_FIRED };
-enum { PAD_UP = 0x10, PAD_DOWN = 0x40, PAD_R2 = 0x200, PAD_L1 = 0x400, PAD_R1 = 0x800, PAD_CROSS = 0x4000 };
-enum { STICK_UP = 1, STICK_DOWN = 4 };
 /* 16 frames: the pause after a shot that did not go off, and between two sounds of a heal that found nothing. */
 #define RETRY_TIME (16 * 1000000000LL / 60)
 
@@ -794,7 +800,7 @@ bool beNDMWPanelWaza::onMessage(beBaseInfoRam *infoRam, beMessengerWork *message
         return true;
     }
     case REMOVE:
-        if (ram->_isRun == false) {
+        if (!ram->_isRun) {
             return true;
         }
         setState(ram, STATE_CLOSE);

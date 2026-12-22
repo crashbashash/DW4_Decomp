@@ -1,5 +1,9 @@
-#ifndef DW4_IGVIEWERWRAPPER_H
-#define DW4_IGVIEWERWRAPPER_H
+#ifndef DW4_VIEWER_IGVIEWERWRAPPER_H
+#define DW4_VIEWER_IGVIEWERWRAPPER_H
+#include "dw4/insight/igInsightCore.h"
+#include "dw4/viewer/igActorManager.h"
+#include "dw4/viewer/igLogoRenderer.h"
+#include "dw4/viewer/igViewerDataPumpManager.h"
 
 #include "dw4/core/igSmartPointer.h"
 

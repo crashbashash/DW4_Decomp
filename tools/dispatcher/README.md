@@ -1,6 +1,6 @@
 # `tools/dispatcher/`: register-allocation and shape tools
 
-Written while matching the GAMERAM combat dispatcher ([result](../../docs/systems/combat-dispatcher.md)); the tools work on any
+Written while matching the GAMERAM combat dispatcher ([its rules](../../docs/systems/combat-damage.md)); the tools work on any
 function. Background: [register allocation](../../docs/engine/register-allocation.md).
 
 ## Register allocation tools
@@ -19,8 +19,8 @@ experiments.
 
 Run from the repository root.  `FUNCTION_OR_VA` is a symbol of `config/SLUS-20836/symbols.txt`, a VA (`0x1c5870`), or a member
 `config/SLUS-20836/compiler-names.tsv` binds (its compiler name, or `Class::method` read through `tools/demangle.py`).  The tool
-takes the compiler and flags the build uses for that function (its `config/SLUS-20836/units.tsv` profile, or a provisional row
-of `unit-compilers.tsv`/`unit-flags.tsv`, as `tools/verify.py` compiles it), and has `tools/verify.py` compare the function on
+takes the compiler and flags the build uses for that function (its `config/SLUS-20836/units.tsv` profile, as
+`tools/verify.py` compiles it), and has `tools/verify.py` compare the function on
 its own, outside its unit's `unit-objects.json` row: the candidate is the whole file or a test file with just the function,
 which it defines under the name the build binds, or as a member the build does not bind yet, named with `--as` (a compiler
 name, or `Class::method` matched against the compiled candidate's functions).  It prints the verdict and instruction diff
@@ -35,7 +35,7 @@ neighbour of an involved node and the same neighbour move at each of a set of al
 add an interference, one more value live beside a node, a cost change by one reference, un-coalesce; pairs when no single
 edit is enough), replays each and prints the ones that give retail's colours with the guessed source name of every node and
 the nodes the coalescer merged into it, or the best partial edits of each kind when none does
-([graph edits](../../docs/engine/register-allocation.md#b52-coalescing-and-the-graph-edit-search)).  The instruction diff is
+([graph edits](../../docs/engine/register-allocation.md)).  The instruction diff is
 aligned (difflib), so one missing `nop` does not turn the rest into differences; in a whole-file candidate the colouring
 pass that fits the function is chosen.  Exit status 0 = match, 1 = still different, 2 = tool error.
 

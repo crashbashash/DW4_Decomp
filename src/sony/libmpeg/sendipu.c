@@ -1,15 +1,11 @@
+/* sendipu.c - feeding the bit stream to the image processing unit (libmpeg.a sendipu.o). */
+#include "dw4/sony/eeregs.h"
 #include "dw4/sony/libmpeg.h"
 #include "dw4/sony/libkernl.h"
 
 
-#define D4_CHCR (*(volatile unsigned int *)0x1000B400)
-#define D4_QWC (*(volatile unsigned int *)0x1000B420)
-#define D4_TADR (*(volatile unsigned int *)0x1000B430)
-
-#define DMA_TAG_REF 3
-#define DMA_CHCR_CHAIN_START 0x105
-/* The most one tag sends: 0xFFF4 quadwords. */
-#define MAX_TRANSFER_BYTES 0xFFF40
+/* the most one tag sends */
+#define MAX_TRANSFER_BYTES (0xfff4 * 16)
 
 /* Feeds `size` bytes of bitstream (a multiple of 16) to the IPU through channel 4, one chain tag per transfer:
  * REF tags while data remains, REFE on the last. */
@@ -21,13 +17,13 @@ void _sendDataToIPU(_sceMpegDecoder *dec, unsigned char *data, int size)
 
     while (size > 0) {
         int chunk = size < MAX_TRANSFER_BYTES ? size : MAX_TRANSFER_BYTES;
-        unsigned long long addr = (unsigned int)data & 0x0FFFFFFF;
+        unsigned long long addr = DMA_ADDR(data);
         unsigned long long ref = DMA_TAG_REF;
         int qwc = (chunk + 15) / 16;
         unsigned long long id;
 
         size -= chunk;
-        id = size ? ref : 0;
+        id = size ? ref : DMA_TAG_REFE;
         *tag = (addr << 32) | (id << 28) | (unsigned int)qwc;
         __asm__("sync");
         data += chunk;
@@ -35,9 +31,9 @@ void _sendDataToIPU(_sceMpegDecoder *dec, unsigned char *data, int size)
     }
     FlushCache(0);
     intr = DIntr();
-    D4_TADR = (unsigned int)first & 0x0FFFFFFF;
+    D4_TADR = DMA_ADDR(first);
     D4_QWC = 0;
-    D4_CHCR = DMA_CHCR_CHAIN_START;
+    D4_CHCR = D_CHCR_STR | D_CHCR_MOD_CHAIN | D_CHCR_DIR;
     if (intr) {
         EIntr();
     }

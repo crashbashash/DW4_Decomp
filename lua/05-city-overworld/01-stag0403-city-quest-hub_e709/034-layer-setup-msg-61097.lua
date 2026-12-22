@@ -119,12 +119,151 @@ if be:FLGisOn(72) == 1 then
     be:sd("MODELCTRL", "g_upblockz04", 3, "MOVETRANS", "V<-190,20,-40>/V<0,0,0>")
     be:sd("HITLANDMODEL", "hitupblockz043", 0, "ONHIT")
 end
-if be:FLGisOn(376) ~= 1 and be:FLGisOn(377) ~= 1 and be:FLGisOn(378) ~= 1 and be:FLGisOn(379) ~= 1 and be:FLGisOn(380) ~= 1 then
-    if be:FLGisOn(381) == 1 then
-    end
+if be:FLGisOn(376) == 1 or be:FLGisOn(377) == 1 or be:FLGisOn(378) == 1 or be:FLGisOn(379) == 1 or be:FLGisOn(380) == 1 or be:FLGisOn(381) == 1 then
+    be:sd("MODELCTRL", "g_cytelep1", 0, "GENERATE", "V<0,27,100>/V<0,0,0>")
+    be:sd("MODELCTRL", "g_cytelep1", 0, "SQ_POWERON")
+    be:sd("MODELCTRL", "g_popblockz04", 0, "SQ_SILENTON")
+    be:sd("HITLANDMODEL", "hitpopblockz040", 0, "OFFHIT")
+    be:sd("HITLANDMODEL", "hitpopblockz041", 0, "ONHIT")
+else
+    be:sd("HITLANDMODEL", "hitpopblockz040", 0, "ONHIT")
+    be:sd("HITLANDMODEL", "hitpopblockz041", 0, "ONHIT")
 end
-be:sd("MODELCTRL", "g_cytelep1", 0, "GENERATE", "V<0,27,100>/V<0,0,0>")
-be:sd("MODELCTRL", "g_cytelep1", 0, "SQ_POWERON")
-be:sd("MODELCTRL", "g_popblockz04", 0, "SQ_SILENTON")
-be:sd("HITLANDMODEL", "hitpopblockz040", 0, "OFFHIT")
-be:sd("HITLANDMODEL", "hitpopblockz041", 0, "ONHIT")
+if be:FLGisOn(376) == 1 then
+    be:sd("MODELCTRL", "g_dgate01z04", 1, "SQ_SILENTON")
+    be:sd("HITLANDMODEL", "hitdgate01z041", 0, "OFFHIT")
+    be:sd("MODELCTRL", "g_upblockz04", 4, "MOVETRANS", "V<0,20,-80>/V<0,0,0>")
+    be:sd("HITLANDMODEL", "hitupblockz044", 0, "ONHIT")
+    be:sd("MODELCTRL", "g_upblockz04", 0, "MOVETRANS", "V<80,0,-40>/V<0,0,0>")
+    be:sd("HITLANDMODEL", "hitupblockz040", 0, "OFFHIT")
+    be:sd("MODELCTRL", "g_upblockz04", 1, "MOVETRANS", "V<-190,0,240>/V<0,0,0>")
+    be:sd("HITLANDMODEL", "hitupblockz041", 0, "OFFHIT")
+end
+if be:FLGisOn(377) == 1 then
+    be:sd("MODELCTRL", "g_upblockz04", 0, "MOVETRANS", "V<80,0,-40>/V<0,0,0>")
+    be:sd("HITLANDMODEL", "hitupblockz040", 0, "OFFHIT")
+    be:sd("MODELCTRL", "g_upblockz04", 1, "MOVETRANS", "V<-190,0,240>/V<0,0,0>")
+    be:sd("HITLANDMODEL", "hitupblockz041", 0, "OFFHIT")
+    if be:FLGisOn(385) == 0 then
+        be:sd("MODELCTRL", "g_dgate02z04", 3, "SQ_SILENTON")
+        be:sd("HITLANDMODEL", "hitdgate02z043", 0, "OFFHIT")
+        be:sd("MODELCTRL", "g_upblockz04", 4, "MOVETRANS", "V<0,20,-80>/V<0,0,0>")
+        be:sd("HITLANDMODEL", "hitupblockz044", 0, "ONHIT")
+    end
+else
+end
+if be:FLGisOn(378) == 1 then
+    be:sd("MODELCTRL", "g_upblockz04", 0, "MOVETRANS", "V<80,0,-40>/V<0,0,0>")
+    be:sd("HITLANDMODEL", "hitupblockz040", 0, "OFFHIT")
+    be:sd("MODELCTRL", "g_upblockz04", 1, "MOVETRANS", "V<-190,0,240>/V<0,0,0>")
+    be:sd("HITLANDMODEL", "hitupblockz041", 0, "OFFHIT")
+    if be:FLGisOn(386) == 0 then
+        be:sd("MODELCTRL", "g_dgate01z04", 0, "SQ_SILENTON")
+        be:sd("HITLANDMODEL", "hitdgate01z040", 0, "OFFHIT")
+        be:sd("MODELCTRL", "g_upblockz04", 5, "MOVETRANS", "V<-140,20,-80>/V<0,0,0>")
+        be:sd("HITLANDMODEL", "hitupblockz045", 0, "ONHIT")
+    end
+else
+end
+if be:FLGisOn(379) == 1 then
+    be:sd("MODELCTRL", "g_upblockz04", 0, "MOVETRANS", "V<80,0,-40>/V<0,0,0>")
+    be:sd("HITLANDMODEL", "hitupblockz040", 0, "OFFHIT")
+    be:sd("MODELCTRL", "g_upblockz04", 1, "MOVETRANS", "V<-190,0,240>/V<0,0,0>")
+    be:sd("HITLANDMODEL", "hitupblockz041", 0, "OFFHIT")
+    if be:FLGisOn(387) == 0 then
+        be:sd("MODELCTRL", "g_dgate02z04", 2, "SQ_SILENTON")
+        be:sd("HITLANDMODEL", "hitdgate02z042", 0, "OFFHIT")
+        be:sd("MODELCTRL", "g_upblockz04", 5, "MOVETRANS", "V<-140,20,-80>/V<0,0,0>")
+        be:sd("HITLANDMODEL", "hitupblockz045", 0, "ONHIT")
+    end
+else
+end
+if be:FLGisOn(380) == 1 then
+    be:sd("MODELCTRL", "g_dgate02z04", 5, "SQ_SILENTON")
+    be:sd("HITLANDMODEL", "hitdgate02z045", 0, "OFFHIT")
+    be:sd("MODELCTRL", "g_upblockz04", 6, "MOVETRANS", "V<30,20,280>/V<0,0,0>")
+    be:sd("HITLANDMODEL", "hitupblockz046", 0, "ONHIT")
+    be:sd("MODELCTRL", "g_upblockz04", 0, "MOVETRANS", "V<80,0,-40>/V<0,0,0>")
+    be:sd("HITLANDMODEL", "hitupblockz040", 0, "OFFHIT")
+    be:sd("MODELCTRL", "g_upblockz04", 1, "MOVETRANS", "V<-190,0,240>/V<0,0,0>")
+    be:sd("HITLANDMODEL", "hitupblockz041", 0, "OFFHIT")
+end
+if be:FLGisOn(381) == 1 then
+    be:sd("MODELCTRL", "g_upblockz04", 0, "MOVETRANS", "V<80,0,-40>/V<0,0,0>")
+    be:sd("HITLANDMODEL", "hitupblockz040", 0, "OFFHIT")
+    be:sd("MODELCTRL", "g_upblockz04", 1, "MOVETRANS", "V<-190,0,240>/V<0,0,0>")
+    be:sd("HITLANDMODEL", "hitupblockz041", 0, "OFFHIT")
+    if be:FLGisOn(389) == 0 then
+        be:sd("MODELCTRL", "g_dgate01z04", 3, "SQ_SILENTON")
+        be:sd("HITLANDMODEL", "hitdgate01z043", 0, "OFFHIT")
+        be:sd("MODELCTRL", "g_upblockz04", 6, "MOVETRANS", "V<30,20,280>/V<0,0,0>")
+        be:sd("HITLANDMODEL", "hitupblockz046", 0, "ONHIT")
+    end
+else
+end
+if be:SYSgetDifficulty() == 0 then
+    if be:FLGisOn(469) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(378) == 0 and be:FLGisOn(379) == 0 and be:FLGisOn(380) == 0 and be:FLGisOn(381) == 0 then
+        be:sd("MODELCTRL", "g_dgate02z04", 4, "SQ_SILENTON")
+        be:sd("HITLANDMODEL", "hitdgate02z044", 0, "OFFHIT")
+        be:sd("MODELCTRL", "g_upblockz04", 7, "MOVETRANS", "V<-110,20,280>/V<0,0,0>")
+        be:sd("HITLANDMODEL", "hitupblockz047", 0, "ONHIT")
+    else
+    end
+elseif be:SYSgetDifficulty() == 1 then
+    if be:FLGisOn(471) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(378) == 0 and be:FLGisOn(379) == 0 and be:FLGisOn(380) == 0 and be:FLGisOn(381) == 0 then
+        be:sd("MODELCTRL", "g_dgate02z04", 4, "SQ_SILENTON")
+        be:sd("HITLANDMODEL", "hitdgate02z044", 0, "OFFHIT")
+        be:sd("MODELCTRL", "g_upblockz04", 7, "MOVETRANS", "V<-110,20,280>/V<0,0,0>")
+        be:sd("HITLANDMODEL", "hitupblockz047", 0, "ONHIT")
+    else
+    end
+elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(473) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(378) == 0 and be:FLGisOn(379) == 0 and be:FLGisOn(380) == 0 and be:FLGisOn(381) == 0 then
+    be:sd("MODELCTRL", "g_dgate02z04", 4, "SQ_SILENTON")
+    be:sd("HITLANDMODEL", "hitdgate02z044", 0, "OFFHIT")
+    be:sd("MODELCTRL", "g_upblockz04", 7, "MOVETRANS", "V<-110,20,280>/V<0,0,0>")
+    be:sd("HITLANDMODEL", "hitupblockz047", 0, "ONHIT")
+else
+end
+if be:SYSgetDifficulty() == 0 then
+    if be:FLGisOn(470) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(378) == 0 and be:FLGisOn(379) == 0 and be:FLGisOn(380) == 0 and be:FLGisOn(381) == 0 then
+        be:sd("MODELCTRL", "g_dgate01z04", 2, "SQ_SILENTON")
+        be:sd("HITLANDMODEL", "hitdgate01z042", 0, "OFFHIT")
+        be:sd("MODELCTRL", "g_upblockz04", 7, "MOVETRANS", "V<-110,20,280>/V<0,0,0>")
+        be:sd("HITLANDMODEL", "hitupblockz047", 0, "ONHIT")
+    else
+    end
+elseif be:SYSgetDifficulty() == 1 then
+    if be:FLGisOn(472) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(378) == 0 and be:FLGisOn(379) == 0 and be:FLGisOn(380) == 0 and be:FLGisOn(381) == 0 then
+        be:sd("MODELCTRL", "g_dgate01z04", 2, "SQ_SILENTON")
+        be:sd("HITLANDMODEL", "hitdgate01z042", 0, "OFFHIT")
+        be:sd("MODELCTRL", "g_upblockz04", 7, "MOVETRANS", "V<-110,20,280>/V<0,0,0>")
+        be:sd("HITLANDMODEL", "hitupblockz047", 0, "ONHIT")
+    else
+    end
+elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(474) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(378) == 0 and be:FLGisOn(379) == 0 and be:FLGisOn(380) == 0 and be:FLGisOn(381) == 0 then
+    be:sd("MODELCTRL", "g_dgate01z04", 2, "SQ_SILENTON")
+    be:sd("HITLANDMODEL", "hitdgate01z042", 0, "OFFHIT")
+    be:sd("MODELCTRL", "g_upblockz04", 7, "MOVETRANS", "V<-110,20,280>/V<0,0,0>")
+    be:sd("HITLANDMODEL", "hitupblockz047", 0, "ONHIT")
+else
+end
+be:sd("MODELCTRL", "g_cannon01", 0, "SQ_POWERON")
+be:sd("MODELCTRL", "g_cannon01", 1, "SQ_POWERON")
+be:sd("MODELCTRL", "g_cannon01", 2, "SQ_POWERON")
+be:sd("MODELCTRL", "g_cannon01", 3, "SQ_POWERON")
+be:sd("MODELCTRL", "g_cannon01", 4, "SQ_POWERON")
+be:sd("MODELCTRL", "g_cannon01", 5, "SQ_POWERON")
+be:sd("MODELCTRL", "g_cannon01", 6, "SQ_POWERON")
+be:sd("MODELCTRL", "g_cannon01", 7, "SQ_POWERON")
+be:sd("MODELCTRL", "g_cannon01", 8, "SQ_POWERON")
+be:sd("MODELCTRL", "g_cannon01", 9, "SQ_POWERON")
+be:sd("MODELCTRL", "g_cannon01", 10, "SQ_POWERON")
+be:sd("MODELCTRL", "g_cannon01", 11, "SQ_POWERON")
+be:sd("MODELCTRL", "g_cannon02", 0, "SQ_POWERON")
+be:sd("MODELCTRL", "g_cannon02", 1, "SQ_POWERON")
+be:sd("MODELCTRL", "g_cannon02", 2, "SQ_POWERON")
+be:sd("MODELCTRL", "g_cannon02", 3, "SQ_POWERON")
+be:sd("SOUND", nil, -1, "PLAY", "ST_MACHI")
+be:sd("SOUND", nil, -1, "PLAY", "AM_MACHI")
+be:sd("MODELCTRL", "i_fadewn01", 0, "GENERATE", "SQ_BLOUT00")
+funcPlayerStatusGenerate()

@@ -22,7 +22,7 @@ igMetaField *beNDMWLoadIntf2ChrDataSel::k_st3;
 
 igMetaObject *beNDMWLoadIntf2ChrDataSel::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -30,7 +30,7 @@ igMetaObject *beNDMWLoadIntf2ChrDataSel::getClassTypeSafe()
 void *beNDMWLoadIntf2ChrDataSel::retrieveVTablePointer()
 {
     beNDMWLoadIntf2ChrDataSel temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWLoadIntf2ChrDataSel::arkRegister()

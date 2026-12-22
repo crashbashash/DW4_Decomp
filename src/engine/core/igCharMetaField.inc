@@ -3,11 +3,8 @@ namespace Core {
 
 int igCharMetaField::setMemoryByString(void *dstMem, const char *strVal, igDirectory *dir)
 {
-    int consumed;
-    int parsed;
-
-    consumed = 0;
-    parsed = 0;
+    int consumed = 0;
+    int parsed = 0;
     sscanf(strVal, "%d%n", &parsed, &consumed);
     *(char *)dstMem = parsed;
     return consumed;

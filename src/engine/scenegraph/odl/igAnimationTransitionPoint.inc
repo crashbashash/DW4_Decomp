@@ -7,7 +7,7 @@ igMetaField *igAnimationTransitionPoint::k_transitionParams;
 
 igMetaObject *igAnimationTransitionPoint::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -15,7 +15,7 @@ igMetaObject *igAnimationTransitionPoint::getClassTypeSafe()
 void *igAnimationTransitionPoint::retrieveVTablePointer()
 {
     igAnimationTransitionPoint temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igAnimationTransitionPoint::arkRegister()

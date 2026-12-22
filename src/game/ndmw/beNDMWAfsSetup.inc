@@ -22,7 +22,7 @@ igMetaObject *beNDMWAfsSetup::getClassTypeLazy()
 
 igMetaObject *beNDMWAfsSetup::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -30,7 +30,7 @@ igMetaObject *beNDMWAfsSetup::getClassTypeSafe()
 void *beNDMWAfsSetup::retrieveVTablePointer()
 {
     beNDMWAfsSetup temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 }

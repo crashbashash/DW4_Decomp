@@ -1,5 +1,5 @@
-/* MWSFD settings and the scratchpad swap: while Sofdec runs its server, the game's scratchpad is
- * parked in mwsfd_spr_save_buf and Sofdec's own scratchpad image is loaded from mwsfd_spr_work_buf. */
+/* MWSFDRSC: while a server of Sofdec runs, the game's 16 KB of scratchpad are kept in one buffer and Sofdec's come from another.
+ * MWSFSEE, at the end, is the seek module, empty in this build. */
 #include <string.h>
 #include "dw4/cri/cri_mwsfd.h"
 #include "dw4/cri/adx_ps2.h"
@@ -25,6 +25,10 @@ int MWSFD_GetUseSPR(void);
 void mwrsc_WaitSprDmaEnd(void);
 int MWSPR_SaveSprMem(int sprOfs, int size, void *dst);
 int MWSPR_RestoreSprMem(void *src, int size, int sprOfs);
+int MWSPR_SaveSprByCpu(int sprOfs, int size, void *dst);
+int MWSPR_SaveSprByDma(int sprOfs, int size, void *dst);
+int MWSPR_RestoreSprByCpu(void *src, int size, int sprOfs);
+int MWSPR_RestoreSprByDma(void *src, int size, int sprOfs);
 void MWDMA_WaitEnd(int id);
 
 void MWSFD_InitRsc(void) {
@@ -93,9 +97,6 @@ void mwrsc_WaitSprDmaEnd(void) {
     MWDMA_WaitEnd(DMA_CH_TO_SPR);
 }
 
-int MWSPR_SaveSprByCpu(int sprOfs, int size, void *dst);
-int MWSPR_SaveSprByDma(int sprOfs, int size, void *dst);
-
 int MWSPR_SaveSprMem(int sprOfs, int size, void *dst) {
     int result;
 
@@ -118,9 +119,6 @@ int MWSPR_SaveSprByDma(int sprOfs, int size, void *dst) {
     sceDmaRecvN(ch, dst, size / 16);
     return 0;
 }
-
-int MWSPR_RestoreSprByCpu(void *src, int size, int sprOfs);
-int MWSPR_RestoreSprByDma(void *src, int size, int sprOfs);
 
 int MWSPR_RestoreSprMem(void *src, int size, int sprOfs) {
     int result;
@@ -176,8 +174,6 @@ void mwPlyRestoreRsc(void) {
     MWRSC_RestoreRsc();
 }
 
-/* Empty hooks: the player calls the first two when it starts a file range and the third from its
- * server's stop path. */
 void MWSFSEE_StartFnameSub1(void *ply, int ofst, int nsct) {
 }
 

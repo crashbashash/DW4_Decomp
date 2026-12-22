@@ -18,7 +18,7 @@ igMetaObject *beWeaponAttachDataList::getClassTypeLazy()
 
 igMetaObject *beWeaponAttachDataList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -26,7 +26,7 @@ igMetaObject *beWeaponAttachDataList::getClassTypeSafe()
 void *beWeaponAttachDataList::retrieveVTablePointer()
 {
     beWeaponAttachDataList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beWeaponAttachDataList::arkRegister()

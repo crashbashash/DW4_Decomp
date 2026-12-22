@@ -1,12 +1,13 @@
 local local_0
 if be:FLGisOn(121) == 1 then
     if be:MATisPlayer() == 1 then
-        for ramNo = 0, 4 do
-            be:sd("MODELCTRL", "g_ddamagefloor", ramNo, "SETLABEL", "SQ_WAIT/ON2")
+        for i = 0, 4 do
+            be:sd("MODELCTRL", "g_ddamagefloor", i, "SETLABEL", "SQ_WAIT/ON2")
         end
-    end
-    for ramNo = 0, 4 do
-        be:sd("MODELCTRL", "g_ddamagefloor", ramNo, "SETLABEL", "SQ_WAIT/OFF")
+    else
+        for i = 0, 4 do
+            be:sd("MODELCTRL", "g_ddamagefloor", i, "SETLABEL", "SQ_WAIT/OFF")
+        end
     end
 end
 if be:MATisPlayer() == 1 then

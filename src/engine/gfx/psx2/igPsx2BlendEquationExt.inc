@@ -15,12 +15,12 @@ void igPsx2BlendEquationExt::applyEquation()
         IG_GFX_BLENDING_FUNCTION destination = _context->getBlendingDestination();
 
         if (source == IG_GFX_BLENDING_FUNCTION_DESTINATION_ALPHA && destination == IG_GFX_BLENDING_FUNCTION_ONE) {
-            p2SetBlendEquation(2, 0, 1, 1, 0);
+            p2SetBlendEquation(BLEND_ZERO, BLEND_CS, BLEND_AD, BLEND_CD, 0);
         } else {
-            p2SetBlendEquation(1, 0, 2, 2, 128);
+            p2SetBlendEquation(BLEND_CD, BLEND_CS, BLEND_FIX, BLEND_ZERO, 128);
         }
     } else if (_equation == SUBTRACT) {
-        p2SetBlendEquation(0, 1, 2, 2, 128);
+        p2SetBlendEquation(BLEND_CS, BLEND_CD, BLEND_FIX, BLEND_ZERO, 128);
     } else if (_equation == BLEND_CUSTOM_PSX2) {
         p2SetBlendEquation(_blendA, _blendB, _blendC, _blendD, _blendConstant);
     }

@@ -10,8 +10,8 @@
  *
  * What a packet holds is written through a pointer to its next word. The tags and codes are constants with the
  * fields a draw changes set just before; assigning one to the packet copies it member by member. */
-#ifndef DW4_P2DMA_H
-#define DW4_P2DMA_H
+#ifndef DW4_P2_P2DMA_H
+#define DW4_P2_P2DMA_H
 
 enum p2DmaChannel {
     P2_DMA_VIF0,
@@ -147,6 +147,50 @@ enum {
 /* Flags of an UNPACK's address: from the current batch buffer (VIF TOPS), and elements that are not sign-extended. */
 #define P2_VIF_UNPACK_RELATIVE 0x8000
 #define P2_VIF_UNPACK_UNSIGNED 0x4000
+
+/* The places in VU1 data memory the UNPACKs write, in quadwords, as src/engine/gfx/vu1/vumem.inc has them for the vertex
+ * programs. */
+enum p2VuAddress {
+    P2_VU_MODEL_VIEW = 0x00,
+    P2_VU_MODEL_VIEW_PROJECTION = 0x04,
+    P2_VU_NORMAL_MATRIX = 0x06,
+    P2_VU_PROJECTION = 0x0C,
+    P2_VU_TEXTURE_MATRIX = 0x10,
+    P2_VU_TEXGEN_MATRIX = 0x14,
+    P2_VU_GIF_TAG_DRAW = 0x18,          /* the tag of a batch's packet, and that of a clipped polygon */
+    P2_VU_COLOUR = 0x1B,
+    P2_VU_SPRITE_SIZE = 0x1C,           /* and the pass being drawn */
+    P2_VU_COLOUR_SCALE = 0x1D,
+    P2_VU_FIXED_POINT_OFFSETS = 0x1E,
+    P2_VU_FOG = 0x1F,
+    P2_VU_FUNCTION_TABLE_1 = 0x21,
+    P2_VU_LIGHTING_FUNCTIONS = 0x27,
+    P2_VU_PARTICLE_TIME = 0x2B,         /* x a program to run first */
+    P2_VU_VIEWPORT_SCALE = 0x2C,        /* and the offset behind it */
+    P2_VU_GIF_TAG = 0x49,               /* the tag that ends a packet */
+    P2_VU_LAYOUT_ARRAYS = 0x4A,         /* where a batch buffer keeps each array */
+    P2_VU_LAYOUT_OUTPUT = 0x4C,         /* where the packet is built, and the two batch buffers */
+    P2_VU_FUNCTION_TABLE_0 = 0x4E,
+    P2_VU_PASSES = 0x4E                 /* a multipass draw's passes, in the place of the table */
+};
+
+/* The immediate of an MSKPATH3 that keeps PATH3, the textures' way to the GS, closed. */
+#define P2_VIF_MASK_PATH3 0x8000
+
+/* The numbers MARK leaves in VIF1_MARK: which kind of packet VIF1 passed last. */
+enum p2VifMark {
+    P2_MARK_VU_PROGRAM = 1,
+    P2_MARK_GS_REGISTERS = 2,
+    P2_MARK_VERTICES = 5,
+    P2_MARK_MATRIX = 7,
+    P2_MARK_LIGHTS = 9,
+    P2_MARK_QUAD_ARRAY = 0x14,
+    P2_MARK_TRIPLE_ARRAY = 0x15,
+    P2_MARK_PAIR_ARRAY = 0x16,
+    P2_MARK_WORD_ARRAY = 0x17,
+    P2_MARK_BYTE_QUAD_ARRAY = 0x18,
+    P2_MARK_PARTICLES = 0x1B
+};
 
 /* One quadword of a packet. */
 typedef union p2PacketQuad {

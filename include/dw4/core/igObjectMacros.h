@@ -1,5 +1,5 @@
-#ifndef DW4_IGOBJECTMACROS_H
-#define DW4_IGOBJECTMACROS_H
+#ifndef DW4_CORE_IGOBJECTMACROS_H
+#define DW4_CORE_IGOBJECTMACROS_H
 
 #include "dw4/support/gap_classes.h"
 
@@ -17,7 +17,7 @@
  * retrieveVTablePointer reads the vtable of a class that can be instantiated. Their definitions are the
  * library's generated boilerplate. getMeta is the kit's inline accessor: in a class derived from the
  * polymorphic Gap::Core::igObject it overrides that root's virtual slot 20, so the compiler writes it
- * with the class's vtable; in a flat struct it is a plain accessor and adds no vtable. _instantiateRef names the class
+ * with the class's vtable. _instantiateRef names the class
  * for a smart pointer to create a new object of it (`igSmartPointer<igInfoList> list = igInfoList::_instantiateRef()`),
  * _instantiateRefFromPool the pool as well,
  * and dynamicCast is the object when it is of the class, else null. */

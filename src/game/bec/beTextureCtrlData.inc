@@ -6,7 +6,7 @@ igMetaField *beTextureCtrlData::k_tex;
 
 igMetaObject *beTextureCtrlData::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -14,7 +14,7 @@ igMetaObject *beTextureCtrlData::getClassTypeSafe()
 void *beTextureCtrlData::retrieveVTablePointer()
 {
     beTextureCtrlData temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beTextureCtrlData::arkRegister()

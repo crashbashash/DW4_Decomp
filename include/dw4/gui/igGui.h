@@ -1,5 +1,5 @@
-#ifndef DW4_IGGUI_H
-#define DW4_IGGUI_H
+#ifndef DW4_GUI_IGGUI_H
+#define DW4_GUI_IGGUI_H
 
 #ifdef __cplusplus
 namespace Gap {

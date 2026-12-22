@@ -12,7 +12,7 @@ beNDMWShopCtrlXdataChip *beNDMWShopCtrlXdataChip::_instantiateFromPool(igMemoryP
 
 igMetaObject *beNDMWShopCtrlXdataChip::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *beNDMWShopCtrlXdataChip::getClassTypeSafe()
 void *beNDMWShopCtrlXdataChip::retrieveVTablePointer()
 {
     beNDMWShopCtrlXdataChip temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWShopCtrlXdataChip::arkRegister()

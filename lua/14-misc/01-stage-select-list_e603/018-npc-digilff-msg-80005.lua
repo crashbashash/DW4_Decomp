@@ -1,4 +1,4 @@
-funcOpenMessage("talk", "n_digilff", "fWt")
+funcOpenMessage("talk", "n_digilff", "デジルフ")
 mswk80005 = "TALKFONT02/font00/I<48>"
 funcOneMessage(mswk80005)
 mswk80006 = "TALKFONT02/font01/I<49>"
@@ -8,6 +8,6 @@ be:DMswtSD("SELECTCTRL", "i_messcr", g_messPlayerNo, "GETSELECT")
 be:DMcase(0)
 be:DMsetLua("b0001001.lua")
 be:DMcase(1)
-funcCloseMessage("talk", "n_digilff", "fWt")
+funcCloseMessage("talk", "n_digilff", "デジルフ")
 be:DMswtEnd()
 be:DMrun()

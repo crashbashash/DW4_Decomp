@@ -111,7 +111,7 @@ igMetaObject *igAnimationState::getClassTypeLazy()
 
 igMetaObject *igAnimationState::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -119,7 +119,7 @@ igMetaObject *igAnimationState::getClassTypeSafe()
 void *igAnimationState::retrieveVTablePointer()
 {
     igAnimationState temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igAnimationState::arkRegister()
@@ -160,7 +160,7 @@ void igAnimationState::arkRegisterInitialize()
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->_metaObject = igAnimation::getClassTypeLazy();
-        metaField->_resetMethod = 2;
+        metaField->_resetMethod = igMetaField::kResetByReference;
     }
     {
         igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 1);
@@ -180,7 +180,7 @@ void igAnimationState::arkRegisterInitialize()
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 4);
         metaField->_metaObject = getClassTypeLazy();
-        metaField->_resetMethod = 2;
+        metaField->_resetMethod = igMetaField::kResetByReference;
     }
     {
         igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 5);
@@ -201,7 +201,7 @@ void igAnimationState::arkRegisterInitialize()
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 18);
         metaField->_metaObject = getClassTypeLazy();
-        metaField->_resetMethod = 2;
+        metaField->_resetMethod = igMetaField::kResetByReference;
     }
     {
         igLongMetaField *metaField = (igLongMetaField *)metaObject->getIndexedMetaField(start + 25);

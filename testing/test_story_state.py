@@ -13,7 +13,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import diff_story
 import ps2mc_extract
-import save_probe
 
 
 class StoryTests(unittest.TestCase):
@@ -21,7 +20,7 @@ class StoryTests(unittest.TestCase):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
         self.root = Path(self.directory.name)
-        self.payload = bytes(save_probe.BLOCK * save_probe.NBLOCKS)
+        self.payload = bytes(diff_story.BLOCK * diff_story.NBLOCKS)
 
     def write(self, name, payload):
         path = self.root / name
@@ -45,8 +44,8 @@ class StoryTests(unittest.TestCase):
 
     def fake_card(self, payload, has_save=True):
         root = object()
-        directory = SimpleNamespace(name=save_probe.SAVE_NAME, is_dir=lambda: True)
-        entry = SimpleNamespace(name=save_probe.SAVE_NAME, is_file=lambda: True)
+        directory = SimpleNamespace(name=diff_story.SAVE_NAME, is_dir=lambda: True)
+        entry = SimpleNamespace(name=diff_story.SAVE_NAME, is_file=lambda: True)
         return SimpleNamespace(
             file=io.BytesIO(), get_root_entry=lambda: root,
             find_sub_entries=lambda parent: ([directory] if has_save else [])
@@ -58,7 +57,7 @@ class StoryTests(unittest.TestCase):
         before = path.read_bytes()
         card = self.fake_card(self.payload)
         with patch("ps2mc_extract.open_card", return_value=(card, "flat")) as opened:
-            self.assertEqual(save_probe.read_save_payload(path), self.payload)
+            self.assertEqual(diff_story.read_save_payload(path), self.payload)
         opened.assert_called_once_with(path)
         self.assertTrue(card.file.closed)
         self.assertEqual(path.read_bytes(), before)
@@ -70,17 +69,17 @@ class StoryTests(unittest.TestCase):
                 card = self.fake_card(payload, present)
                 with patch("ps2mc_extract.open_card", return_value=(card, "flat")):
                     with self.assertRaises(ValueError):
-                        save_probe.read_save_payload(path)
+                        diff_story.read_save_payload(path)
                 self.assertTrue(card.file.closed)
 
     def test_invalid_payload_and_missing_optional_package_are_clear(self):
         with self.assertRaisesRegex(ValueError, "81920-byte"):
-            save_probe.read_save_payload(self.write("short.savedata", bytes(100)))
+            diff_story.read_save_payload(self.write("short.savedata", bytes(100)))
         card = self.write("sample.ps2", ps2mc_extract.SB_MAGIC + bytes(512))
         error = ModuleNotFoundError("missing ps2mc", name="ps2mc")
         with patch("ps2mc_extract.open_card", side_effect=error):
             with self.assertRaisesRegex(ValueError, "optional ps2mc"):
-                save_probe.read_save_payload(card)
+                diff_story.read_save_payload(card)
 
     def test_cli_reports_changes(self):
         first = self.write("before.savedata", self.payload)

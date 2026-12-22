@@ -16,7 +16,7 @@ igMetaObject *beSvPlatBaseData::getClassTypeLazy()
 
 igMetaObject *beSvPlatBaseData::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -24,7 +24,7 @@ igMetaObject *beSvPlatBaseData::getClassTypeSafe()
 void *beSvPlatBaseData::retrieveVTablePointer()
 {
     beSvPlatBaseData temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beSvPlatBaseData::arkRegister()

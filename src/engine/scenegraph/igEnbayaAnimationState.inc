@@ -58,20 +58,20 @@ namespace Sg {
 /* Starts a decoder on the stream of the first track that has one. */
 void igEnbayaAnimationState::activate()
 {
-    igEnbayaTransformSource *source;
     PgAnimationStream *stream = 0;
     igAnimationTrackList *tracks = _animation->getTrackList();
     int trackCount = tracks->getCount();
     for (int i = 0; i < trackCount; i++) {
+        igEnbayaTransformSource *source;
         igAnimationTrack *track = tracks->get(i);
-        if (track != 0 && (source = (igEnbayaTransformSource *)track->getSource()) != 0 && source->isOfType(igEnbayaTransformSource::getClassMeta()) != 0) {
+        if (track != 0 && (source = (igEnbayaTransformSource *)track->getSource()) != 0 && source->isOfType(igEnbayaTransformSource::getClassMeta())) {
             stream = source->getEnbayaAnimationSource()->_enbayaAnimationStream;
             break;
         }
     }
     if (stream != 0) {
         _context = _contextPool->allocate(_animation->getTrackList()->getCount());
-        if (g_fastCacheDecodingEnabled == 0) {
+        if (!g_fastCacheDecodingEnabled) {
             _fastCacheDecodingState = 0;
         }
         _context->initialize(PgAnimationStreamImp::create(stream), _fastCacheDecodingState);

@@ -1,4 +1,8 @@
-#include "dw4/support/reflected.h"
+#include "dw4/attrs/igTextureBindAttr.h"
+#include "dw4/game/beTextureCtrl.h"
+#include "dw4/game/beTextureCtrlAttr.h"
+#include "dw4/game/beTextureCtrlData.h"
+#include "dw4/game/beTextureCtrlInfo.h"
 #include "dw4/core/igSmartPointer.h"
 
 #include "dw4/core/igDataLists.h"
@@ -26,7 +30,7 @@ void beTextureCtrl::onAddRam(beBaseInfoRam *ram) {
         _work = beTextureCtrlWork::_instantiateRefFromPool(userPool(this));
     }
     beTextureCtrlInfo *info = (beTextureCtrlInfo *)ram->_parentInfo;
-    if (info->_isTexture != 0) {
+    if (info->_isTexture) {
         int count = info->_dataList_->getCount();
         for (int i = 0; i < count; i++) {
             _work->_textureList->append(info->_dataList_->get(i));
@@ -41,8 +45,8 @@ void beTextureCtrl::onAddRam(beBaseInfoRam *ram) {
 
 /* On the first frame, binds to each attribute set the texture whose name its entry gives. */
 void beTextureCtrl::updateRam(beBaseInfoRam *ram) {
-    if (_isFirstTime != 0) {
-        if (((beTextureCtrlInfo *)ram->_parentInfo)->_isTexture == 0) {
+    if (_isFirstTime) {
+        if (!((beTextureCtrlInfo *)ram->_parentInfo)->_isTexture) {
             int attributeCount = _work->_attributeList->getCount();
             for (int attributeIndex = 0; attributeIndex < attributeCount; attributeIndex++) {
                 beTextureCtrlAttr *entry = (beTextureCtrlAttr *)_work->_attributeList->get(attributeIndex);

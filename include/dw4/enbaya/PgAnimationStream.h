@@ -1,5 +1,5 @@
-#ifndef DW4_PGANIMATIONSTREAM_H
-#define DW4_PGANIMATIONSTREAM_H
+#ifndef DW4_ENBAYA_PGANIMATIONSTREAM_H
+#define DW4_ENBAYA_PGANIMATIONSTREAM_H
 
 /* A compressed animation as the engine holds it: every bone's rotation and translation at a fixed key rate. */
 class PgAnimationStream {

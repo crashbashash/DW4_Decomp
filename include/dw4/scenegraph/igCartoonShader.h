@@ -1,7 +1,14 @@
-#ifndef DW4_IGCARTOONSHADER_H
-#define DW4_IGCARTOONSHADER_H
+#ifndef DW4_SCENEGRAPH_IGCARTOONSHADER_H
+#define DW4_SCENEGRAPH_IGCARTOONSHADER_H
 
-#include "dw4/support/reflected.h"
+#include "dw4/attrs/igLightAttr.h"
+#include "dw4/attrs/igModelViewMatrixAttrList.h"
+#include "dw4/attrs/igTextureBindAttr.h"
+#include "dw4/attrs/igTextureCoordSourceAttr.h"
+#include "dw4/core/igMetaObjectList.h"
+#include "dw4/scenegraph/igGeometryList.h"
+#include "dw4/scenegraph/igTransformSource.h"
+#include "dw4/scenegraph/igTraversalFunctionList.h"
 #include "dw4/maths/igVec4f.h"
 
 namespace Gap {

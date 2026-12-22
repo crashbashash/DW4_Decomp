@@ -38,8 +38,8 @@ class OwnedFunctions(unittest.TestCase):
             with open(units, "w") as fh:
                 fh.write("@compiler\tb52\tlocal/b52/mwccps2.exe\t%s\n@compiler\tee-gcc-2.9-as210\t"
                          "local/ee-gcc2.9/bin/ee-gcc\t%s\n" % (digest, digest))
-                fh.write("0x00100000\t0x00100010\tlib\tee-gcc-2.9-as210\t-O2\toff\t-\twhole file\n"
-                         "0x00100010\t0x00100020\tgame\tb52\t-O4\toff\t-\twhole file\n")
+                fh.write("0x00100000\t0x00100010\tlib\tee-gcc-2.9-as210\t-O2\toff\twhole file\n"
+                         "0x00100010\t0x00100020\tgame\tb52\t-O4\toff\twhole file\n")
             with open(layout, "w") as fh:
                 fh.write("00100000 000010 code f\n00100010 000010 code g\n")
             with mock.patch.object(datamap, "UNITS", units), mock.patch.object(datamap, "LAYOUT", layout):

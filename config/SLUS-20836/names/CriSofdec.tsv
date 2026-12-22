@@ -18,21 +18,35 @@
 0x002817c0	SNDF_GetProcTime	cri	medium	behaviour: the status word the IOP server fills with its last pass's duration in microseconds (SysClock2USec of two GetSystemTime readings); alternative SNDF_GetLoad
 0x002817d0	SNDF_GetPortSizes	cri	medium	behaviour: command 0xFE00 returns the 32 table and 32 PCM sizes SNDF_SetPortSizes (command 0x300) registered
 0x00281840	SNDF_GetEffect	cri	medium	behaviour: command 0xFC00 returns the two bytes the IOP side keeps for the current effect (reverb): the bank whose preset is in use and the preset number (127 off); alternative SNDF_GetReverb
-0x00281898	SNDF_GetVoiceCount	cri	medium	behaviour: command 0xFD00 returns the counts of the IOP side's four voice lists (its 48 SPU2 voices); alternative SNDF_GetVoiceListCount
+0x00281898	SNDF_GetVoiceCount	cri	medium	behaviour: command 0xFD00 returns the lengths of SNDFI.IRX's four voice lists: for each SPU2 core the voices that play sequence notes and the others; alternative SNDF_GetVoiceListCount
 0x00281918	SNDF_GetQueueCount	cri	medium	behaviour: the status block's two queue counts: messages from the EE still waiting on the IOP, and the IOP's own queued messages; alternative SNDF_GetMessageCount
 0x00281938	SNDF_ClearQueue	cri	medium	behaviour: command 0xF900; the IOP side empties both message queues (counts, indices and entries); alternative SNDF_ResetQueue
 0x00281960	SNDF_SetCallback	cri	medium	behaviour: stores the function sndf_SvrCallback calls with the reply's event and sends command 0x1700, which turns on the event in the server reply; alternative SNDF_EntryEventFunc
 0x00281990	SNDF_GetOutputMode	cri	medium	behaviour: the status byte the IOP side (SNDFI.IRX 2.09c) sets from the 0xA00009/0xA00008/0xA00029 messages to 0, 1 and 2, the output modes SNDF_SendControl records for the same messages; alternative SNDF_GetSpeakerMode
-0x002819a0	SNDF_GetSoundStatus	cri	medium	behaviour: a sound slot's state (1..24, as SNDF_StartSound hands out): 1 playing, 0 stopped, -1 slot not in use, -2 out of range; alternative SNDF_IsSoundPlaying
+0x002819a0	SNDF_GetSoundStatus	cri	medium	behaviour: a sound slot's state (1..24, as SNDF_PrepareSound hands out): 1 playing, 0 stopped, -1 slot not in use, -2 out of range; alternative SNDF_IsSoundPlaying
 0x00281a00	sndf_CallRpc	cri	medium	behaviour: copies the arguments into the shared buffer and sends one command over sceSifCallRpc under a busy flag, returning the first word back; alternative sndf_SendCommand
 0x00281d80	sndf_SvrCallback	cri	medium	behaviour: the end function of SNDF_ExecServer's SIF call to the server: passes the reply's event to the SNDF_SetCallback function and clears the busy word; alternative sndf_SvrEndFunc
 0x00281df0	sndf_ExecTransfer	cri	medium	behaviour: one step of a port's bank upload: when the SPU voice transfer is idle it moves the next block through the IOP buffer to SPU memory, and once all is sent frees the buffer and opens the port; alternative sndf_TransferBlock
+0x00282490	SNDF_SendChMessage	cri	medium	behaviour: sndf_SendMessage with a channel (below 32) in place of the broadcast 0xFFFF; a status byte (bit 7) is required; alternative SNDF_SendPortMessage
+0x00282538	SNDF_SendVoiceMessage	cri	medium	behaviour: builds a MIDI channel-voice message from kind 8..13 (note off to channel pressure) and two 7-bit data bytes for a channel; alternative SNDF_SendMidiMessage
+0x002827a0	SNDF_SendCtrlChange	cri	medium	behaviour: MIDI control changes (0xB0 messages) on a port's channel, the 14-bit ones sent as an MSB/LSB pair; alternative SNDF_SendPortControl
+0x00282ab8	SNDF_SetCurveSound	cri	medium	behaviour: messages 0xA5 to 0xA7; SNDFI.IRX keeps 16 sounds for them whose volume, pan and pitch follow a value from 0 to 255 by curves in the bank; alternative SNDF_SetChannelParam
+0x00282c20	SNDF_PrepareSound	cri	medium	behaviour: takes a free sound slot (1..24) for a message from 0xAE on and queues command 0xF00, for which SNDFI.IRX sets a voice up without keying it on; alternative SNDF_OpenSound
+0x00282d10	SNDF_PlaySound	cri	medium	behaviour: queues command 0x1000 for a sound slot, for which SNDFI.IRX keys its voice on; alternative SNDF_StartSound
+0x00282d88	SNDF_StopSound	cri	medium	behaviour: queues command 0x1100 for a sound slot, for which SNDFI.IRX keys its voice off; alternative SNDF_ReleaseSound
+0x00282e00	SNDF_SetSoundPosition	cri	medium	behaviour: converts an angle to a place (through sndf_pan_remap in output mode 2), limits a distance to 255 (silent in SNDFI.IRX), and queues command 0x1200 for a sound slot
+0x00282ed0	SNDF_SendSoundControl	cri	medium	behaviour: messages 0xA00005, 0xA00015 and 0xA012 through SNDF_PrepareSound; SNDFI.IRX stops the prepared sounds or sets their volume; alternative SNDF_SendSeControl
+0x00282f70	SNDF_SetSoundPitch	cri	medium	behaviour: queues command 0x1800 for a sound slot with the value split into semitones and cents, as SNDF_SeqCommand's pitch command 8; alternative SNDF_SetSoundTranspose
+0x00283018	CFT_SetFunctionName	cri	medium	behaviour: the setter of cftcom_function_name, whose getter the RE4 CRI library (Raikaru/Persona4-Decompilation src/cri/re4/cft_common.c) calls CFT_GetFunctionName; alternative cft_SetFunctionName [re4 github.com/Raikaru/Persona4-Decompilation]
+0x00283028	CFT_GetFunctionName	cri	medium	RE4 CRI library (Raikaru/Persona4-Decompilation src/cri/re4/cft_common.c): returns cftcom_function_name ("This CFT function doesn't support ...", the same initial string) [re4 github.com/Raikaru/Persona4-Decompilation]
+0x00283038	CFT_SetOptimizeSpeed	cri	medium	RE4 CRI library (Raikaru/Persona4-Decompilation src/cri/re4/cft_common.c): the first of cft_common's two switch setters, a one-word store after cftcom_function_name; alternative CFT_SetOptimizeSize [re4 github.com/Raikaru/Persona4-Decompilation]
+0x00283048	CFT_GetOptimizeSpeed	cri	medium	behaviour: the getter of the word CFT_SetOptimizeSpeed stores
 0x00283058	CFT_Init	cri	medium	recvx-decomp-cri libmwsfde.a cft_lib.o D by order before CFT_Finish; stores the CFT build string [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00283090	CFT_Finish	cri	high	recvx-decomp-cri libmwsfde.a cft_lib.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
-0x00283098	CFT_GetVersionStr	cri	high	recvx-decomp-cri libmwsfde.a cft_lib.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x00283098	cft_GetMaxAlphaPtr	cri	medium	returns the address of cft_max_alpha; the older name CFT_GetVersionStr came from the shape alone
 0x002830a8	CFT_SetMaxAlpha	cri	medium	behaviour: stores the maximum alpha (CFT_Init sets 128, SFX_SetMaxAlpha forwards to it); alternative cft_SetMaxAlpha
 0x002830d0	CFT_GetMaxAlpha	cri	medium	behaviour: returns the word CFT_SetMaxAlpha stores; SFX_GetMaxAlpha forwards to it
-0x002830f0	CFT_Ycc420rgbToArgb8888	cri	high	recvx-decomp-cri libmwsfde.a cft_lib.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002830f0	CFT_Ycc420plnToArgb8888Init	cri	high	RE4 GC map cftyp422_ppc.c; called by sfx_InitLibWork after CFT_Init as there
 0x002830f8	CFT_Ycc420plnToYcc422pix2	cri	high	recvx-decomp-cri libmwsfde.a cft_lib.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00283100	CFT_Ycc420plnToY84C44	cri	high	recvx-decomp-cri libmwsfde.a cft_lib.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00283108	CFT_InitYcc420mbToArgb8888	cri	high	recvx-decomp-cri libmwsfde.a cft_lib.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -46,6 +60,9 @@
 0x00283148	CFT_Argb8888mbToZ32	cri	high	recvx-decomp-cri libmwsfde.a cft_lib.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00284dc0	CFT_MakeYcc422ColAdjTbl	cri	high	recvx-decomp-cri libmwsfde.a cftfx.o A same order and size (8); RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/cftfx.c CFT_MakeYcc422ColAdjTbl) by order; sfxcnv_MakeYuv422ColAdjTbl calls it as in the SDK [re4 github.com/adonis-singh/re4] [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00284dc8	CFT_MakeArgb8888ColAdjTbl	cri	medium	recvx-decomp-cri libmwsfde.a cftfx.o B same order and size (180); RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/cftfx.c CFT_MakeArgb8888ColAdjTbl) by order; sfxcnv_MakeColAdjTbl calls it as in the SDK [re4 github.com/adonis-singh/re4] [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x00284e80	cft_MergeArgb8888mbAlpha	cri	medium	behaviour: per macroblock row, sets the alpha byte of each ARGB8888 pixel of the first half from the red byte of the second half (halved, plus 1: PS2 alpha 0..128); alternative cft_SetAlphaFromSecondHalf
+0x00284f30	cft_CopyMbAlphaToArgb8888	cri	medium	behaviour: copies the alpha plane of each macroblock (the second 384 bytes of a 768-byte block) through a table into byte 3 of a line-ordered ARGB8888 image; alternative cft_Ycc420mbAlpToArgb8888
+0x00285040	cft_CopyMbAlphaToArgb8888mb	cri	medium	behaviour: the same copy into a macroblock-ordered ARGB8888 buffer (1024 bytes a macroblock)
 0x00285118	UTY_CmpTime	cri	medium	recvx-decomp-cri libmwsfde.a cmptime.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00285170	mpvhook_GetVersionStr	cri	medium	behaviour: calls the hook slot mpv_InstallHooks fills with M2V_GetVersionStr; alternative MPVM2V_GetVersionStr
 0x002851a0	mpvhook_IsDecodable	cri	medium	behaviour: calls the hook slot mpv_InstallHooks fills with M2V_IsDecodable (the slot after GetVersionStr, as MPV_IsDecodable follows MPV_GetVersionStr); alternative none
@@ -122,6 +139,23 @@
 0x0028b350	UTY_MemcpyDword	cri	high	recvx-decomp-cri libmwsfde.a memcpyd.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0028b460	UTY_MemsetByte	cri	high	recvx-decomp-cri libmwsfde.a memsetb.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0028b530	UTY_MemsetDword	cri	high	recvx-decomp-cri libmwsfde.a memsetd.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0028b5f8	MPSDEC_Init	cri	high	recvx-decomp-cri libmwsfde.a mps_dec.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0028b600	MPSDEC_Finish	cri	high	recvx-decomp-cri libmwsfde.a mps_dec.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0028b608	MPS_SetPketLenField	cri	high	recvx-decomp-cri libmwsfde.a mps_dec.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0028b660	MPS_SetSystemFn	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mps_dec.c), same place in the file
+0x0028b6b0	MPS_SetPsMapFn	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mps_dec.c), same place in the file
+0x0028b750	MPS_DecHd	cri	high	recvx-decomp-cri libmwsfde.a mps_dec.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0028b7f8	MPSDEC_DecHdMpeg1	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mps_dec.c), same place in the file
+0x0028b918	mpsdec_DecOneHd	cri	high	recvx-decomp-cri libmwsfde.a mps_dec.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0028ba20	mpsdec_DecPackHd	cri	high	recvx-decomp-cri libmwsfde.a mps_dec.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0028be88	mpsdec_DecSysHd	cri	high	recvx-decomp-cri libmwsfde.a mps_dec.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0028c6f8	mpsdec_DecPketHd	cri	high	recvx-decomp-cri libmwsfde.a mps_dec.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0028d360	MPS_CheckDelim	cri	high	recvx-decomp-cri libmwsfde.a mps_del.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0028d498	MPSGET_Init	cri	high	recvx-decomp-cri libmwsfde.a mps_get.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0028d4a0	MPSGET_Finish	cri	high	recvx-decomp-cri libmwsfde.a mps_get.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0028d510	MPS_GetSysHd	cri	high	recvx-decomp-cri libmwsfde.a mps_get.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0028d5c0	MPS_GetLastSysHd	cri	high	recvx-decomp-cri libmwsfde.a mps_get.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0028d658	MPS_GetPketHd	cri	high	recvx-decomp-cri libmwsfde.a mps_get.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0028d760	mpslib_InitLibWork	cri	medium	recvx-decomp-cri libmwsfde.a mps_lib.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0028d868	mpslib_InitErr	cri	high	recvx-decomp-cri libmwsfde.a mps_lib.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0028d880	MPSLIB_InitErrInf	cri	high	recvx-decomp-cri libmwsfde.a mps_lib.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -132,16 +166,26 @@
 0x0028da60	MPSLIB_CheckHn	cri	high	recvx-decomp-cri libmwsfde.a mps_lib.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0028dac0	mpslib_SearchFreeHn	cri	medium	recvx-decomp-cri libmwsfde.a mps_lib.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0028db18	mpslib_InitHn	cri	medium	recvx-decomp-cri libmwsfde.a mps_lib.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0028dbb8	mpslib_InitPack	cri	high	recvx-decomp-cri libmwsfde.a mps_lib.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0028dbd0	mpslib_InitSys	cri	high	recvx-decomp-cri libmwsfde.a mps_lib.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0028dbf8	mpslib_InitPket	cri	high	recvx-decomp-cri libmwsfde.a mps_lib.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0028dc78	MPV_CheckDelim	cri	high	recvx-decomp-cri libmwsfde.a mpv_deli.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0028dd10	MPV_BsearchDelim	cri	high	recvx-decomp-cri libmwsfde.a mpv_deli.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0028df18	MPV_CopyStm	cri	high	recvx-decomp-cri libmwsfde.a mpv_deli.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0028e028	MPV_IsEmptyBpic	cri	high	recvx-decomp-cri libmwsfde.a mpv_emp.o names it; body matches the SDK C shape [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0028e4d0	MPV_IsEmptyPpic	cri	high	recvx-decomp-cri libmwsfde.a mpv_emp.o names it; body matches the SDK C shape [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0028ea10	MPVERR_Init	cri	high	recvx-decomp-cri libmwsfde.a mpv_err.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0028ea30	MPVERR_InitErrInf	cri	high	recvx-decomp-cri libmwsfde.a mpv_err.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0028ea48	MPV_SetErrFunc	cri	high	recvx-decomp-cri libmwsfde.a mpv_err.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0028eb38	MPVERR_SetCode	cri	high	recvx-decomp-cri libmwsfde.a mpv_err.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0028eb88	mpverr_SetCodeSub	cri	high	recvx-decomp-cri libmwsfde.a mpv_err.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0028ebc0	MPV_DecodeFrm	cri	high	recvx-decomp-cri libmwsfde.a mpv_frm.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0028ec70	MPV_SkipFrm	cri	medium	recvx-decomp-cri libmwsfde.a mpv_frm.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0028ed20	MPVFRM_Init	cri	high	recvx-decomp-cri libmwsfde.a mpv_frm.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0028ed28	MPV_DecodeFrmSj	cri	high	recvx-decomp-cri libmwsfde.a mpv_frm.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0028ed30	MPV_SkipFrmSj	cri	medium	recvx-decomp-cri libmwsfde.a mpv_frm.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0028ede8	MPV_GetPicAtr	cri	high	recvx-decomp-cri libmwsfde.a mpv_get.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0028f090	MPVHDEC_Init	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mpv_hdec.c), same place in the file
 0x0028f098	MPV_SetUsrSj	cri	medium	recvx-decomp-cri libmwsfde.a mpv_hdec.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0028f0c0	MPV_SetPicUsrBuf	cri	medium	recvx-decomp-cri libmwsfde.a mpv_hdec.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0028f0d8	MPV_GetPicUsr	cri	medium	recvx-decomp-cri libmwsfde.a mpv_hdec.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -149,10 +193,13 @@
 0x0028f2f0	mpvhdec_GetCurDelim	cri	medium	recvx-decomp-cri libmwsfde.a mpv_hdec.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0028f360	MPV_DecodePicAtr	cri	high	recvx-decomp-cri libmwsfde.a mpv_hdec.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0028f400	mpvhdec_GetCodec	cri	medium	recvx-decomp-cri libmwsfde.a mpv_hdec.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0028f4a8	mpvhdec_DecShcSj	cri	high	recvx-decomp-cri libmwsfde.a mpv_hdec.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0028fb60	mpvhdec_DecGscSj	cri	medium	recvx-decomp-cri libmwsfde.a mpv_hdec.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0028fdd0	mpvhdec_DecPscSj	cri	high	recvx-decomp-cri libmwsfde.a mpv_hdec.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00290370	mpvhdec_DecEscSj	cri	medium	recvx-decomp-cri libmwsfde.a mpv_hdec.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00290430	mpvhdec_DecUdscSj	cri	medium	recvx-decomp-cri libmwsfde.a mpv_hdec.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00290520	mpvhdec_AnalyUd	cri	medium	recvx-decomp-cri libmwsfde.a mpv_hdec.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002906e8	mpvhdec_DecSeqUdsc	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mpv_hdec.c), same place in the file
 0x002907f0	MPVHDEC_GoNextDelim	cri	high	recvx-decomp-cri libmwsfde.a mpv_hdec.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00290898	MPV_GoNextDelimSj	cri	medium	recvx-decomp-cri libmwsfde.a mpv_hdec.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002909f0	mpvhdec_RecoverSj	cri	medium	recvx-decomp-cri libmwsfde.a mpv_hdec.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -164,8 +211,13 @@
 0x00290d20	mpvlib_ChkCacheMode	cri	high	recvx-decomp-cri libmwsfde.a mpv_lib.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00290d28	MPVLIB_ConvIix	cri	high	recvx-decomp-cri libmwsfde.a mpv_lib.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00290d48	MPVLIB_ConvOix	cri	high	recvx-decomp-cri libmwsfde.a mpv_lib.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x00290d68	MPVCMC_Init	cri	high	recvx-decomp-cri libmwsfde.a mpv_cmc.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x00290db8	mpvcmc_InitClip0255	cri	high	recvx-decomp-cri libmwsfde.a mpv_cmc.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00290e40	mpvlib_InitObjTbl	cri	medium	recvx-decomp-cri libmwsfde.a mpv_lib.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x00290e88	mpvlib_InitObj	cri	high	recvx-decomp-cri libmwsfde.a mpv_lib.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x00290ec0	mpvlib_InitUseLib	cri	high	recvx-decomp-cri libmwsfde.a mpv_lib.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00290ec8	mpvlib_InitWork	cri	medium	recvx-decomp-cri libmwsfde.a mpv_lib.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x00290f70	mpvlib_InitPicAtr	cri	high	recvx-decomp-cri libmwsfde.a mpv_lib.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002910a0	mpvlib_SearchFreeHn	cri	medium	recvx-decomp-cri libmwsfde.a mpv_lib.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002910f0	mpvlib_InitHn	cri	medium	recvx-decomp-cri libmwsfde.a mpv_lib.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002911b8	MPV_GetDctCnt	cri	medium	recvx-decomp-cri libmwsfde.a mpv_lib.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -174,22 +226,34 @@
 0x00291248	MPV_MbCbFn	cri	high	recvx-decomp-cri libmwsfde.a mpv_lib.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00291318	mpvlib_SetCondAll	cri	medium	recvx-decomp-cri libmwsfde.a mpv_lib.o C by order after MPV_SetCond; applies a condition to every live handle [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002913f8	MPVLIB_CheckHn	cri	medium	recvx-decomp-cri libmwsfde.a mpv_lib.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
-0x00291480	mpvcmc_OneMakeMbTa	cri	medium	recvx-decomp-cri libmwsfde.a mpv_cmc.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
-0x00291498	mpvcmc_BiMakeMbTa	cri	medium	recvx-decomp-cri libmwsfde.a mpv_cmc.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x00291438	MPVM2V_Init	cri	high	recvx-decomp-cri libmwsfde.a mpv_m2v.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x00291468	MPVM2V_Finish	cri	high	recvx-decomp-cri libmwsfde.a mpv_m2v.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x00291480	MPVM2V_Create	cri	high	recvx-decomp-cri libmwsfde.a mpv_m2v.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x00291498	MPVM2V_Destroy	cri	high	recvx-decomp-cri libmwsfde.a mpv_m2v.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002914b0	MPVM2V_SetCond	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mpv_m2v.c), same place in the file
+0x002914d8	MPVM2V_DecodePicAtr	cri	high	recvx-decomp-cri libmwsfde.a mpv_m2v.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002915a0	mpvm2v_CopyPicAtr	cri	high	recvx-decomp-cri libmwsfde.a mpv_m2v.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002916e0	UTY_MulAbDivC	cri	high	recvx-decomp-cri libmwsfde.a muldiv.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002918c0	mwsfcre_CalcWorkStmBuf	cri	high	recvx-decomp-cri libmwsfde.a mwsfdcre.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002919a8	mwsfcre_CalcFrmRes	cri	high	recvx-decomp-cri libmwsfde.a mwsfdcre.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002919f8	mwsfcre_CalcWorkFrmBuf	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdcre.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00291af8	mwsfcre_ConvBufFmtFromMwsfd	cri	high	recvx-decomp-cri libmwsfde.a mwsfdcre.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x00291b48	mwsfcre_CalcWorkHn	cri	medium	behaviour: the SFD handle's work (0x4000) and a second fixed block
+0x00291b68	mwsfcre_CalcWorkFname	cri	medium	behaviour: the 256 bytes of the player's file name buffer
 0x00291b70	mwPlyCalcWorkSfd	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdcre.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00291c28	mwPlyCalcWorkCompo	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdcre.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x00291ce0	mwPlySetFrmBuf	cri	medium	RE4 CRI library kept in the Persona 4 decompilation (Raikaru/Persona4-Decompilation src/cri/re4/mwsfdcre.c), same body
 0x00291e00	mwsfcre_MallocRfb	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdcre.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00291f10	mwsfcre_MallocTab	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdcre.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x00292790	mwsfcre_IsUseAdxt	cri	medium	RE4 CRI library kept in the Persona 4 decompilation (Raikaru/Persona4-Decompilation src/cri/re4/mwsfdcre.c), same body
+0x002927c8	mwsfcre_SetupPicUsrDat	cri	high	recvx-decomp-cri libmwsfde.a mwsfdcre.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002929a0	MWSFCRE_SetCondSfd	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdcre.o C by order between MWSFCRE_DestroySfd and MWSFCRE_ResetSfdHn [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00292b80	mwsfcre_CreateSj	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdcre.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00292f40	mwsfcre_IsOkUsrMalloc	cri	high	recvx-decomp-cri libmwsfde.a mwsfdcre.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00292f90	mwsfcre_InitMemMng	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdcre.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00293050	mwsfcre_MallocCompoWork	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdcre.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00293118	mwSfdDestroy	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdcre.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x00293220	mwsfd_SetPackSize	cri	medium	behaviour: stores mwsfd_packsize, the RE4 library's name of the word
 0x002933f8	mwsfcre_DecideFtypeByHdrInf	cri	high	recvx-decomp-cri libmwsfde.a mwsfdcre.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00293448	mwsfdcre_IsPlayableByHdrInf	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdcre.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002934c0	mwPlySetMallocFn	cri	high	recvx-decomp-cri libmwsfde.a mwsfdcre.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -202,7 +266,12 @@
 0x00293718	mwsfcre_DecMallocCnt	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdcre.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00293728	mwsfcre_GetMallocCnt	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdcre.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002937d8	MWSFD_GetFrmSync	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdfrm.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x00293958	mwsffrm_CheckConcat	cri	medium	behaviour: reads the additional information again when the frame belongs to a later file
+0x002939a8	mwsffrm_CheckColAdjByFrm	cri	high	recvx-decomp-cri libmwsfde.a mwsfdfrm.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x00293a20	mwl_convFrmInfFromSFD	cri	high	recvx-decomp-cri libmwsfde.a mwsfdfrm.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x00293c70	mwsffrm_CalcFrmCnt	cri	high	recvx-decomp-cri libmwsfde.a mwsfdfrm.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00293ca0	mwl_convBufFmtFromSFD	cri	high	recvx-decomp-cri libmwsfde.a mwsfdfrm.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x00293e38	mwsffrm_SavePicUsrDat	cri	high	recvx-decomp-cri libmwsfde.a mwsfdfrm.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00293f38	MWSFD_GetPicUsrDat	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdfrm.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00293f50	MWSFD_IsEnablePicUsr	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdfrm.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00293f60	mwPlyCalcYccPlane	cri	high	recvx-decomp-cri libmwsfde.a mwsfdfrm.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -210,9 +279,27 @@
 0x00294060	mwl_convBufFmtToSFD	cri	high	recvx-decomp-cri libmwsfde.a mwsfdfrm.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00294108	mwl_convYccPlaneFromSFD	cri	high	recvx-decomp-cri libmwsfde.a mwsfdfrm.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002942e0	MWSFD_GetLastFrmCnt	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdfrm.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x00294348	mwPlyGetTotalFrmNum	cri	high	recvx-decomp-cri libmwsfde.a mwsfdfrm.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00294360	mwsffrm_AnalyTotalFrm	cri	high	recvx-decomp-cri libmwsfde.a mwsfdfrm.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x00294390	MWSFFRM_AnalyTotalFrmNum	cri	high	recvx-decomp-cri libmwsfde.a mwsfdfrm.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002944b0	mwPlyGetFxType	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mwsfdfrm.c), same place in the file
+0x002944f0	mwsffrm_AnalyFxType	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mwsfdfrm.c), same place in the file
+0x00294568	mwsffrm_AnalyNumAud	cri	medium	behaviour: SFH_AnlyNumElemAud or -1
+0x00294598	mwsffrm_AnalyNumVid	cri	medium	behaviour: SFH_AnlyNumElemVid or -1
+0x002945c8	MWSFFRM_InitSfhInfTable	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mwsfdfrm.c), same place in the file
+0x00294648	MWSFFRM_SetShfCbFn	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mwsfdfrm.c), same place in the file
+0x00294698	mwsffrm_AnalySofdecHeader	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mwsfdfrm.c), same place in the file
+0x002947d0	mwsffrm_AnalyCcs	cri	medium	behaviour: the header's colour type is 3, the ccs word of the RE4 library's header record
+0x00294838	mwsffrm_IsCurFrmCcs	cri	medium	behaviour: the ccs word of the header record the current frame belongs to
+0x002948a0	mwsffrm_GetSfhInfCcs	cri	medium	behaviour: the ccs word of a header record
+0x002948b8	mwsffrm_GetCurMaxFrm	cri	medium	behaviour: the frame count of the header record the current frame belongs to
+0x00294920	mwsffrm_GetSfhInfMaxFrm	cri	medium	behaviour: the frame count (SFH_AnlyMaxFrmNum) of a header record
+0x00294938	mwsffrm_GetCurFxType	cri	medium	behaviour: the effect type of the header record the current frame belongs to
+0x002949a0	mwsffrm_GetSfhInfFxType	cri	medium	behaviour: the effect type of a header record
+0x002949b8	mwsffrm_GetCurSfhNo	cri	medium	behaviour: the number of the header the current frame belongs to
 0x00294a30	MWSFLIB_GetLibWorkPtr	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mwsfdlib.c MWSFLIB_GetLibWorkPtr) by order (first of mwsfdlib); the body returns the library work area mwsfd_work, not a string (the 2002 mwsflib_GetVersionStr has the same masked shape); replaces mwsflib_GetVersionStr [re4 github.com/adonis-singh/re4]
 0x00295278	MWSFD_GetErrMwplyHn	cri	high	recvx-decomp-cri libmwsfde.a mwsfdlib.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002955d0	mwSfdStartFname	cri	high	recvx-decomp-cri libmwsfde.a mwsfdply.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00295e58	MWSFD_InitRsc	cri	medium	behaviour: mwPlyInitSfdFx (the MWSFD init) calls it to reset the scratchpad-swap settings (mwrsc_InitVal); Rsc as in the file's MWRSC_SaveRsc/MWRSC_RestoreRsc (recvx-decomp-cri libmwsfde.a mwsfdrsc.o); alternative none [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00295e70	MWSFD_FinishRsc	cri	medium	behaviour: mwPlyFinishSfdFx (the MWSFD finish) calls it to reset the scratchpad-swap settings (mwrsc_InitVal), the twin of MWSFD_InitRsc; alternative none
 0x00295e88	MWRSC_SaveRsc	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdrsc.o C [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -237,6 +324,8 @@
 0x00296310	MWSFSEE_StartFnameSub1	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsee.o by order; RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mwsfdsee.c MWSFSEE_StartFnameSub1), an empty function as here [re4 github.com/adonis-singh/re4] [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00296318	MWSFSEE_StartFnameSub2	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsee.o by order; RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mwsfdsee.c MWSFSEE_StartFnameSub2), an empty function as here [re4 github.com/adonis-singh/re4] [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00296320	MWSFSEE_ChkSupply	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsee.o by order; RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mwsfdsee.c MWSFSEE_ChkSupply), an empty function as here [re4 github.com/adonis-singh/re4] [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x00296500	mwPlySetPpicSkip	cri	medium	behaviour: sets the condition that lets P pictures be decoded (3); the 2002 mwPlySetBpicSkip sets condition 4, as the function after this one does
+0x00296518	mwPlySetBpicSkip	cri	high	recvx-decomp-cri libmwsfde.a mwsfdset.o: sets condition 4, the B pictures, as the 2002 body does [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00296788	MWSFD_GetPlyInf	cri	high	recvx-decomp-cri libmwsfde.a mwsfdset.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002967a0	MWSFD_GetMvInf	cri	high	recvx-decomp-cri libmwsfde.a mwsfdset.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002967e0	MWSFD_GetCond	cri	high	recvx-decomp-cri libmwsfde.a mwsfdset.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -258,6 +347,8 @@
 0x002970b0	mwPlyEntryDecSkipCb	cri	high	recvx-decomp-cri libmwsfde.a mwsfdset.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00297348	mwPlySetReloadTime	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdset.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002973a0	mwPlyGetFsizeByte	cri	high	recvx-decomp-cri libmwsfde.a mwsfdset.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x00297580	mwply_SetHeadBrokenLink	cri	medium	behaviour: with it the first group of pictures counts as having a broken link
+0x002976b8	mwply_SetSeqSizeCbFn	cri	medium	behaviour: the callback given the size in each sequence header
 0x00297780	MWSFSFX_Init	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsfx.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002977a8	mwsfsfx_SfxErrCbFn	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsfx.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002977c0	MWSFSFX_Finish	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsfx.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -302,8 +393,11 @@
 0x00298288	MWSFTAG_CreateAinfSj	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdsfx.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002982e8	MWSFTAG_DestroyAinfSj	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdsfx.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00298318	MWSFTAG_SetAinfSj	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdsfx.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x00298378	MWSFTAG_InitTagInf	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsfx.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00298398	MWSFTAG_ResetAinfSj	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdsfx.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002983c8	MWSFTAG_SetTagInf	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdsfx.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x00298420	MWSFTAG_UpdateTagInf	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mwsfdsfx.c), same place in the file
+0x00298468	mwsftag_GetAinfFromSj	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsfx.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002985b8	mwPlyAttachAddInfBuf	cri	medium	own error string only
 0x00298618	mwsftag_GetSFXinfFromAinf	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdsfx.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002986c0	MWSFTAG_ClearUsrSj	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdsfx.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -323,6 +417,13 @@
 0x00298b00	MWSFSFX_GetSudVersion	cri	medium	behaviour: forwards to SFX_GetSudVersion, inserted before MWSFD_IsFrmDivField; replaces MWSFSFX_IsFrmCcs (that name belongs to the SFX_GetTypeCcs forward); alternative none
 0x00298b18	MWSFD_IsFrmDivField	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdsfx.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00298b30	MWSFD_IsFrmCcs	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsfx.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x00298b48	MWSFD_IsFrmIntl	cri	medium	behaviour: forwards to SFX_GetTypeIntl for the player's SFX handle, as MWSFD_IsFrmDivField and MWSFD_IsFrmCcs forward theirs
+0x00298b60	MWSFD_GetFrmExtScan	cri	medium	behaviour: forwards to SFX_GetExtScan for the player's SFX handle
+0x00298b78	MWSFD_GetFrmExtFlag	cri	medium	behaviour: forwards to SFX_GetExtFlag for the player's SFX handle
+0x00298b90	MWSFD_GetFrmExtVal0	cri	medium	behaviour: forwards to SFX_GetExtVal0 for the player's SFX handle
+0x00298ba8	MWSFD_GetFrmExtVal1	cri	medium	behaviour: forwards to SFX_GetExtVal1 for the player's SFX handle
+0x00298bc0	MWSFD_GetFrmExtVal2	cri	medium	behaviour: forwards to SFX_GetExtVal2 for the player's SFX handle
+0x00298bd8	MWSFD_GetFrmExtVal3	cri	medium	behaviour: forwards to SFX_GetExtVal3 for the player's SFX handle
 0x00298bf0	MWSFD_SetSplitField	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdsfx.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00298c08	MWSFD_GetSplitField	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdsfx.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00298c20	MWSFD_SetProgOut	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdsfx.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -331,8 +432,11 @@
 0x00298c68	MWSFD_GetCcirFx	cri	medium	behaviour: returns SFX_GetCcirFx, the getter twin of MWSFD_SetCcirFx; alternative mwPlyFxGetCcirFx
 0x00298c80	MWSFD_SetMaxAlpha	cri	medium	behaviour: the setter twin of MWSFD_GetMaxAlpha, forwards to SFX_SetMaxAlpha; its error string (E304162) repeats the getter's name; alternative none
 0x00298ce8	MWSFD_GetMaxAlpha	cri	medium	own error string names it (E304161: MWSFD_GetMaxAlpha); forwards to SFX_GetMaxAlpha
+0x00298d48	MWSFD_SetZTblCbFn	cri	medium	behaviour: forwards to SFX_SetZTblCbFn for the player's SFX handle
+0x00298d78	MWSFSFX_DecideCompoMode	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mwsfdsfx.c), same place in the file
 0x00298de0	mwPlySetCnvBottomUp	cri	medium	own error string only
 0x00298e48	mwPlyGetCnvBottomUp	cri	medium	own error string only
+0x00298ea8	MWSFD_SetOptimizeSpeed	cri	medium	behaviour: forwards to SFX_SetOptimizeSpeed, which forwards to CFT_SetOptimizeSpeed
 0x002994e0	MWSFLSC_GetStat	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsl.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002994f8	MWSFLSC_GetStmId	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsl.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00299510	MWSFLSC_GetStmFname	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsl.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -340,6 +444,14 @@
 0x00299540	MWSFLSC_GetStmRdSct	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsl.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x00299558	MWSFLSC_IsFsStatErr	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsl.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002995b0	MWSFLSC_GetFlowLimit	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsl.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x00299a38	MWSST_StartSj	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mwsfdsst.c), same place in the file
+0x00299a90	MWSST_Stop	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mwsfdsst.c), same place in the file
+0x00299ae8	MWSST_GetStat	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mwsfdsst.c), same place in the file
+0x00299b50	MWSST_GetTime	cri	medium	behaviour: the slot between GetStat and Pause, as in the player's own function table
+0x00299bc0	MWSST_Pause	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mwsfdsst.c), same place in the file
+0x00299c20	MWSST_SetOutVol	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mwsfdsst.c), same place in the file
+0x00299c80	MWSST_GetOutVol	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mwsfdsst.c), same place in the file
+0x00299e08	MWSST_Reset	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mwsfdsst.c), same place in the file
 0x00299fc8	MWSFSVM_Init	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsvm.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029a008	MWSFSVM_Finish	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsvm.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029a020	MWSFSVM_EntryVint	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsvm.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -352,14 +464,24 @@
 0x0029a150	MWSFSVM_EntryMainFunc	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdsvm.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029a180	MWSFSVM_DeleteMainFunc	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdsvm.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029a2d0	MWSFSVM_Lock	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsvm.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
-0x0029a308	MWSFSVM_Unlock	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsvm.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0029a2f0	MWSFSVM_Unlock	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsvm.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0029a308	MWSFSVM_TestAndSet	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: mwsfd), same place in the file
 0x0029a320	MWSFSVM_Error	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsvm.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029a3d0	mwPlyEntryErrFn	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsvm.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029a3e8	mwl_callErrCb	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsvm.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029a400	MWSFSVR_IsEndDec	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsvr.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029a428	MWSFSVR_CheckForceSvrBdr	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdsvr.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029a450	mwsfsvr_ExecForceSvrBdr	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdsvr.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0029a4b8	mwlSfdExecDecSvrPrep	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsvr.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0029a718	mwsfd_StartStm	cri	medium	RE4 CRI library kept in the Persona 4 decompilation (Raikaru/Persona4-Decompilation src/cri/re4/mwsfdsvr.c), same body
 0x0029a868	mwSfdExecDecSvrHndl	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdsvr.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0029a8e0	mwsfd_CheckFsErr	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsvr.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0029a948	MWSFSVR_VsyncThrdProc	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mwsfdsvr.c), same place in the file
+0x0029a990	MWSFSVR_MainThrdProc	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mwsfdsvr.c), same place in the file
+0x0029aa10	MWSFSVR_IdleThrdProc	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mwsfdsvr.c), same place in the file
+0x0029aab8	mwSfdVsync	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsvr.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0029ac78	MWSFSVR_DecodeServer	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/mwsfdsvr.c), same place in the file
+0x0029ad40	mwSfdExecSvrHndl	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsvr.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029ade0	mwsfd_ExecSvrHndl	cri	medium	recvx-decomp-cri libmwsfde.a mwsfdsvr.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029aea0	MWSFSVR_Vint	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsvr.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029aed8	MWSFSVR_SetMwsfdSvrFlg	cri	high	recvx-decomp-cri libmwsfde.a mwsfdsvr.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -395,6 +517,7 @@
 0x0029b640	sfadxt_HeadDecCallBack	cri	medium	recvx-decomp-cri libmwsfde.a sfd_adxt.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029b6d0	SFADXT_ExecServer	cri	high	recvx-decomp-cri libmwsfde.a sfd_adxt.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029b6e8	sfadxt_ExecServerSub	cri	medium	recvx-decomp-cri libmwsfde.a sfd_adxt.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0029b788	sfadxt_PrepSupply	cri	medium	behaviour: an empty function sfadxt_ExecServerSub calls before sfadxt_SupplyData (absent from the 2002 SDK sfd_adxt.o); alternative a check compiled out of the release build
 0x0029b790	sfadxt_SupplyData	cri	medium	recvx-decomp-cri libmwsfde.a sfd_adxt.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029b820	sfadxt_GetFreeChunk	cri	high	recvx-decomp-cri libmwsfde.a sfd_adxt.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029b850	sfadxt_PutDataChunk	cri	high	recvx-decomp-cri libmwsfde.a sfd_adxt.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -461,6 +584,7 @@
 0x0029d458	SFAOAP_GetRead	cri	medium	recvx-decomp-cri libmwsfde.a sfd_aoap.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029d478	SFAOAP_AddRead	cri	medium	recvx-decomp-cri libmwsfde.a sfd_aoap.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029d498	SFAOAP_Seek	cri	high	recvx-decomp-cri libmwsfde.a sfd_aoap.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0029d4a0	SFBUF_Init	cri	high	recvx-decomp-cri libmwsfde.a sfd_buf.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029d4b8	SFBUF_Finish	cri	high	recvx-decomp-cri libmwsfde.a sfd_buf.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029d4c0	SFBUF_InitHn	cri	medium	recvx-decomp-cri libmwsfde.a sfd_buf.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029d5f8	sfbuf_MakeBufPtr	cri	high	recvx-decomp-cri libmwsfde.a sfd_buf.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -484,6 +608,7 @@
 0x0029dd58	SFBUF_GetRingSj	cri	medium	recvx-decomp-cri libmwsfde.a sfd_buf.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029dd80	SFBUF_RingGetWrite	cri	high	recvx-decomp-cri libmwsfde.a sfd_buf.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029dd98	SFBUF_RingGetRead	cri	high	recvx-decomp-cri libmwsfde.a sfd_buf.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0029ddb0	sfbuf_RingGetSub	cri	high	recvx-decomp-cri libmwsfde.a sfd_buf.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029de58	SFBUF_RingAddWrite	cri	high	recvx-decomp-cri libmwsfde.a sfd_buf.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029de70	SFBUF_RingAddRead	cri	high	recvx-decomp-cri libmwsfde.a sfd_buf.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029de88	sfbuf_RingAddSub	cri	medium	recvx-decomp-cri libmwsfde.a sfd_buf.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -537,6 +662,7 @@
 0x0029f918	sfcre_AnalyAdxAlign4	cri	high	recvx-decomp-cri libmwsfde.a sfd_cre.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029f9f0	SFCRE_AnalyMpaBitrate	cri	medium	recvx-decomp-cri libmwsfde.a sfd_cre.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029fa68	SFCRE_AnalyAauSiz	cri	medium	recvx-decomp-cri libmwsfde.a sfd_cre.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x0029fb20	sfcre_AnalyMpa	cri	high	recvx-decomp-cri libmwsfde.a sfd_cre.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029fbc8	sfcre_SerachMpaAau	cri	high	recvx-decomp-cri libmwsfde.a sfd_cre.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029fc98	sfcre_ReadAauHdr	cri	high	recvx-decomp-cri libmwsfde.a sfd_cre.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029fd18	sfcre_AnalyMpv	cri	high	recvx-decomp-cri libmwsfde.a sfd_cre.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -548,6 +674,7 @@
 0x0029ff98	sfhds_IsPrvate2PketStart	cri	high	recvx-decomp-cri libmwsfde.a sfd_hds.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029ffc0	sfhds_ReadLong	cri	high	recvx-decomp-cri libmwsfde.a sfd_hds.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x0029fff0	SFHDS_IsSfdHeader	cri	high	recvx-decomp-cri libmwsfde.a sfd_hds.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0048	sfhds_SetHdrRaw	cri	high	recvx-decomp-cri libmwsfde.a sfd_hds.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a0110	sfhds_SetHdrSeek	cri	medium	recvx-decomp-cri libmwsfde.a sfd_hds.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a0150	sfhds_CopyFhd	cri	high	recvx-decomp-cri libmwsfde.a sfd_hds.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a0220	SFHDS_ReprocessHdr	cri	medium	recvx-decomp-cri libmwsfde.a sfd_hds.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -565,26 +692,63 @@
 0x002a0920	SFHDS_GetPketLenField	cri	high	recvx-decomp-cri libmwsfde.a sfd_hds.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a0928	SFHDS_GetMuxVerNum	cri	medium	recvx-decomp-cri libmwsfde.a sfd_hds.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a0960	SFHDS_GetColType	cri	medium	recvx-decomp-cri libmwsfde.a sfd_hds.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
-0x002a0ad0	sfd_InitResetInf	cri	medium	zeroes the library's reset record: whether a handle's reset runs (sfdply.c) and the ADXT handle kept over it (sfadx.c); called once from the library's initialisation, no counter in it
+0x002a0998	SFD_IsVersionCompatible	cri	high	recvx-decomp-cri libmwsfde.a sfd_lib.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0a10	sflib_InitLibWork	cri	high	recvx-decomp-cri libmwsfde.a sfd_lib.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0ad0	sflib_InitResetPara	cri	high	recvx-decomp-cri libmwsfde.a sfd_lib.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0b88	sflib_InitErr	cri	high	recvx-decomp-cri libmwsfde.a sfd_lib.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0ba0	SFLIB_InitErrInf	cri	high	recvx-decomp-cri libmwsfde.a sfd_lib.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0bb8	SFLIB_SetErr	cri	high	recvx-decomp-cri libmwsfde.a sfd_lib.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0c28	sflib_SetErrSub	cri	high	recvx-decomp-cri libmwsfde.a sfd_lib.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0d00	sflib_SetErrFnSub	cri	high	recvx-decomp-cri libmwsfde.a sfd_lib.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0df8	sflib_InitBaseLib	cri	high	recvx-decomp-cri libmwsfde.a sfd_lib.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0e10	sflib_FinishBaseLib	cri	high	recvx-decomp-cri libmwsfde.a sfd_lib.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0e28	sflib_InitSub	cri	high	recvx-decomp-cri libmwsfde.a sfd_lib.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0e48	sflib_FinishSub	cri	high	recvx-decomp-cri libmwsfde.a sfd_lib.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0e60	sflib_InitCs	cri	high	recvx-decomp-cri libmwsfde.a sfd_lib.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0e68	sflib_FinishCs	cri	high	recvx-decomp-cri libmwsfde.a sfd_lib.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0e70	SFLIB_LockCs	cri	high	recvx-decomp-cri libmwsfde.a sfd_lib.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0e88	SFLIB_UnlockCs	cri	high	recvx-decomp-cri libmwsfde.a sfd_lib.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0ea0	SFMEM_Init	cri	high	recvx-decomp-cri libmwsfde.a sfd_mem.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0ea8	SFMEM_Finish	cri	high	recvx-decomp-cri libmwsfde.a sfd_mem.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0eb0	SFMEM_ExecServer	cri	high	recvx-decomp-cri libmwsfde.a sfd_mem.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0ed8	SFMEM_Create	cri	high	recvx-decomp-cri libmwsfde.a sfd_mem.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0ee0	SFMEM_Destroy	cri	high	recvx-decomp-cri libmwsfde.a sfd_mem.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0ee8	SFMEM_Standby	cri	high	recvx-decomp-cri libmwsfde.a sfd_mem.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0ef0	SFMEM_Start	cri	high	recvx-decomp-cri libmwsfde.a sfd_mem.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0ef8	SFMEM_Stop	cri	high	recvx-decomp-cri libmwsfde.a sfd_mem.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0f00	SFMEM_Pause	cri	high	recvx-decomp-cri libmwsfde.a sfd_mem.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0f08	SFMEM_GetWrite	cri	high	recvx-decomp-cri libmwsfde.a sfd_mem.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0f28	SFMEM_AddWrite	cri	high	recvx-decomp-cri libmwsfde.a sfd_mem.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0f50	SFMEM_GetRead	cri	high	recvx-decomp-cri libmwsfde.a sfd_mem.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0f70	SFMEM_AddRead	cri	high	recvx-decomp-cri libmwsfde.a sfd_mem.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0f90	SFMEM_Seek	cri	high	recvx-decomp-cri libmwsfde.a sfd_mem.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0f98	SFD_SetElementOutSj	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/sfd_mps.c), same place in the file
 0x002a1078	SFMPS_Init	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mps.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a10e8	sfmps_ChkFatal	cri	high	recvx-decomp-cri libmwsfde.a sfd_mps.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a10f0	SFMPS_Finish	cri	high	recvx-decomp-cri libmwsfde.a sfd_mps.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a1110	SFMPS_ExecServer	cri	high	recvx-decomp-cri libmwsfde.a sfd_mps.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a1128	sfmps_ExecServerSub	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mps.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a1200	sfmps_DecodeSomeUnit	cri	high	recvx-decomp-cri libmwsfde.a sfd_mps.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a12f8	sfmps_RingGetRead	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mps.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a1360	sfmps_RingAddRead	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mps.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a1380	sfmps_DecodeOneUnit	cri	high	recvx-decomp-cri libmwsfde.a sfd_mps.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a1650	sfmps_SkipNext	cri	high	recvx-decomp-cri libmwsfde.a sfd_mps.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a1770	sfmps_IsEndOfRingBuf	cri	high	recvx-decomp-cri libmwsfde.a sfd_mps.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a17d0	sfmps_GetSupSj	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mps.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a17f8	sfmps_CopyPketData	cri	high	recvx-decomp-cri libmwsfde.a sfd_mps.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a19e0	sfmps_CopyAudio	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mps.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a1b50	sfmps_CopyVideo	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mps.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a1d28	sfmps_AutoVchPlay	cri	high	recvx-decomp-cri libmwsfde.a sfd_mps.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a1db0	sfmps_CopyPrvate	cri	high	recvx-decomp-cri libmwsfde.a sfd_mps.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a1e50	sfmps_CopyUsrSj	cri	high	recvx-decomp-cri libmwsfde.a sfd_mps.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a1f28	sfmps_CopySj	cri	high	recvx-decomp-cri libmwsfde.a sfd_mps.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a1fd0	sfmps_ExecCopySj	cri	high	recvx-decomp-cri libmwsfde.a sfd_mps.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a2040	sfmps_CopyPadding	cri	high	recvx-decomp-cri libmwsfde.a sfd_mps.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a2048	sfmps_CopyDstBuft	cri	high	recvx-decomp-cri libmwsfde.a sfd_mps.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a21d8	sfmps_SetTermDst	cri	high	recvx-decomp-cri libmwsfde.a sfd_mps.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a2248	sfmps_GetTermDst	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mps.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a22b8	sfmps_Concat	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mps.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a22d0	sfmps_ChkSupply	cri	high	recvx-decomp-cri libmwsfde.a sfd_mps.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a2418	sfmps_IsEffectiveEndcode	cri	high	recvx-decomp-cri libmwsfde.a sfd_mps.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a24d0	sfmps_ProcPrep	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mps.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a2528	sfmps_ChkPrepFlg	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mps.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -594,8 +758,10 @@
 0x002a26e0	sfmps_AdjustAvPlay	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mps.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a27d8	sfmps_GetStmNum	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mps.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a2888	sfmps_SetMvInf	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mps.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a2920	sfmps_SetMpsHd	cri	high	recvx-decomp-cri libmwsfde.a sfd_mps.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a29d8	sfmps_SetMpsRaw	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mps.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a2b10	SFMPS_Create	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mps.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a2bd8	sfmps_InitInf	cri	high	recvx-decomp-cri libmwsfde.a sfd_mps.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a2c78	SFMPS_Destroy	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mps.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a2cc8	sfmps_DestroySub	cri	high	recvx-decomp-cri libmwsfde.a sfd_mps.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a2ce0	SFMPS_Standby	cri	high	recvx-decomp-cri libmwsfde.a sfd_mps.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -760,6 +926,7 @@
 0x002a99b8	SFD_GetSceErrMessage	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mpvp.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a99c8	mpegError	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mpvp.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a9a30	sfmpvp_PutVibuf	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mpvp.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a9ad0	mpegNodata	cri	high	recvx-decomp-cri libmwsfde.a sfd_mpvp.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a9b78	mpegStopDMA	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mpvp.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a9ba0	mpegRestartDMA	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mpvp.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a9bc8	SFMPVP_Destroy	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mpvp.o D by order before sfmpvp_SaveMpvp [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -767,6 +934,7 @@
 0x002a9c78	sfmpvp_RestoreMpvp	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mpvp.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a9ca0	SFMPVP_Put	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mpvp.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a9d10	SFMPVP_Unput	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mpvp.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a9d70	SFMPVP_Flush	cri	high	recvx-decomp-cri libmwsfde.a sfd_mpvp.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a9dc8	copy2area	cri	high	recvx-decomp-cri libmwsfde.a sfd_mpvp.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a9ef8	SFMPVP_DecodeFrmSj	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mpvp.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002aa040	SFMPVP_GetFrameCount	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mpvp.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -779,9 +947,12 @@
 0x002aa460	sfpl2_PauseExec	cri	medium	recvx-decomp-cri libmwsfde.a sfd_pl2.o B same order and size; alternative none (static, absent from the stripped RE4 table) [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002aa4c8	sfpl2_TrPause	cri	high	recvx-decomp-cri libmwsfde.a sfd_pl2.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002aa538	SFPL2_Standby	cri	medium	recvx-decomp-cri libmwsfde.a sfd_pl2.o B same order and size; RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/sfd_pl2.c SFPL2_Standby) by order [re4 github.com/adonis-singh/re4] [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002aa698	SFPLY_Init	cri	high	recvx-decomp-cri libmwsfde.a sfd_ply.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002aa6c0	sfply_ChkCondDfl	cri	medium	recvx-decomp-cri libmwsfde.a sfd_ply.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002aa708	SFD_VbIn	cri	high	recvx-decomp-cri libmwsfde.a sfd_ply.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002aa720	SFD_VbOut	cri	high	recvx-decomp-cri libmwsfde.a sfd_ply.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002aa728	SFD_IsHnSvrWait	cri	medium	recvx-decomp-cri libmwsfde.a sfd_ply.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002aa750	SFD_IsSvrWait	cri	high	recvx-decomp-cri libmwsfde.a sfd_ply.o, same place in the object [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002aa810	SFD_ExecServer	cri	medium	recvx-decomp-cri libmwsfde.a sfd_ply.o D by order between SFD_ExecOne and sfply_ExecOne; Persona 4 decompilation proven name (Raikaru/Persona4-Decompilation docs/cri/proven_names.json: SFD_ExecServer, masked-exact in Onimusha) at the aligned slot with near-equal size [p4 github.com/Raikaru/Persona4-Decompilation] [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002aa868	sfply_ExecOne	cri	medium	recvx-decomp-cri libmwsfde.a sfd_ply.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002aa980	sfply_ExecOneSub	cri	high	recvx-decomp-cri libmwsfde.a sfd_ply.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -816,6 +987,7 @@
 0x002ab8b8	sfply_InitHn	cri	high	recvx-decomp-cri libmwsfde.a sfd_ply.o member body and position [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002abae0	sfply_InitMvInf	cri	high	recvx-decomp-cri libmwsfde.a sfd_ply.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002abb48	sfply_InitPlyInf	cri	medium	recvx-decomp-cri libmwsfde.a sfd_ply.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002abbc0	sfply_InitFlowCnt	cri	medium	behaviour: clears one three-count group of the flow information (sfply_InitPlyInf calls it for the system, video and two audio groups; absent from the 2002 SDK sfd_ply.o); alternative sfply_ClearFlowCnt
 0x002abbd0	sfply_InitTmrInf	cri	high	recvx-decomp-cri libmwsfde.a sfd_ply.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002abc30	SFPLY_AddDecPic	cri	medium	recvx-decomp-cri libmwsfde.a sfd_ply.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002abc98	SFPLY_AddSkipPic	cri	medium	recvx-decomp-cri libmwsfde.a sfd_ply.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -1105,7 +1277,7 @@
 0x002b3030	SFXA_Destroy	cri	high	recvx-decomp-cri libmwsfde.a sfx_alp.o C; RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/sfx_alp.c SFXA_Destroy) [re4 github.com/adonis-singh/re4] [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002b3058	SFXA_MakeAlpLumiTbl	cri	high	recvx-decomp-cri libmwsfde.a sfx_alp.o A; RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/sfx_alp.c SFXA_MakeAlpLumiTbl) [re4 github.com/adonis-singh/re4] [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002b3098	SFXA_MakeAlp3110Tbl	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/sfx_alp.c SFXA_MakeAlp3110Tbl) after SFXA_MakeAlpLumiTbl, as here, and the same function in RE4 CRI library kept in the Persona 4 decompilation (Raikaru/Persona4-Decompilation src/cri/re4/sfx_alp.c), which builds the 3110 three-level alpha table from the three alpha values [re4 github.com/adonis-singh/re4] [re4 github.com/Raikaru/Persona4-Decompilation]
-0x002b30c0	SFXA_MakeAlp3Tbl	cri	medium	recvx-decomp-cri libmwsfde.a sfx_alp.o C by order and size [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002b30c0	SFXA_MakeAlp3211Tbl	cri	high	RE4 GC map / sfx_cnv.c
 0x002b30e8	SFXA_IsNeedUpdateLumiTbl	cri	high	recvx-decomp-cri libmwsfde.a sfx_alp.o A; RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/sfx_alp.c SFXA_IsNeedUpdateLumiTbl) [re4 github.com/adonis-singh/re4] [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002b30f0	SFXA_SetLumiPrm	cri	high	recvx-decomp-cri libmwsfde.a sfx_alp.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002b3110	SFXA_GetLumiPrm	cri	high	recvx-decomp-cri libmwsfde.a sfx_alp.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -1124,7 +1296,7 @@
 0x002b3548	SFXCNV_MakeCcirFromY	cri	medium	Persona 4 decompilation proven name (Raikaru/Persona4-Decompilation docs/cri/proven_names.json: SFXCNV_MakeCcirFromY, masked-exact in Devil Kings, Onimusha and the RE4 prototype) at the aligned slot with near-equal size; builds the 16-235 luminance-to-CCIR ramp [p4 github.com/Raikaru/Persona4-Decompilation]
 0x002b3600	sfxcnv_MakeAlpLumiTbl	cri	medium	recvx-decomp-cri libmwsfde.a sfx_cnv.o B by order; forwards to SFXA_MakeAlpLumiTbl as the SDK one does [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002b3620	sfxcnv_MakeAlp3110Tbl	cri	medium	behaviour: the table-maker slot that forwards to SFXA_MakeAlp3110Tbl, beside sfxcnv_MakeAlp3Tbl; alternative none
-0x002b3640	sfxcnv_MakeAlp3Tbl	cri	medium	recvx-decomp-cri libmwsfde.a sfx_cnv.o B by order; forwards to SFXA_MakeAlp3Tbl as the SDK one does [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002b3640	sfxcnv_MakeAlp3211Tbl	cri	high	RE4 GC map / sfx_cnv.c
 0x002b3660	sfxcnv_MakeColAdjTbl	cri	medium	recvx-decomp-cri libmwsfde.a sfx_cnv.o B same order and size (24); forwards to CFT_MakeArgb8888ColAdjTbl as the SDK one does [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002b3678	sfxcnv_MakeYuv422ColAdjTbl	cri	medium	recvx-decomp-cri libmwsfde.a sfx_cnv.o B same order and size (24); forwards to CFT_MakeYcc422ColAdjTbl as the SDK one does [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002b3690	SFX_MakeTblZ16	cri	medium	own error string only
@@ -1145,6 +1317,8 @@
 0x002b3b88	SFX_GetCcirFx	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/sfx_lib.c SFX_GetCcirFx, its only function not otherwise placed) with the same body in the RE4 CRI library kept in the Persona 4 decompilation (src/cri/re4/sfx_lib.c: returns sfx_libwork.ccir_fx at offset 20) [re4 github.com/adonis-singh/re4]
 0x002b3b98	SFX_SetForceSplit	cri	medium	behaviour: stores sfxcnv_forcesplit (the RE4 sfx_lib word SFX_Init clears, as DW4's does); alternative sfxcnv_SetForceSplit
 0x002b3ba8	SFX_GetForceSplit	cri	medium	behaviour: returns sfxcnv_forcesplit, the getter twin of SFX_SetForceSplit; alternative sfxcnv_GetForceSplit
+0x002b3bb8	SFX_SetZTblCbFn	cri	medium	behaviour: stores the Z handle's table callback, which sfxzmv_MakeCnvZTbl calls in place of the built-in Z16/Z32 makers; alternative SFX_SetZCbFn
+0x002b3bc8	SFX_SetZTblCbArg	cri	medium	behaviour: stores the word kept with that callback
 0x002b3bd8	SFX_SetCompoMode	cri	high	recvx-decomp-cri libmwsfde.a sfx_set.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002b3be0	SFX_GetCompoMode	cri	high	recvx-decomp-cri libmwsfde.a sfx_set.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002b3be8	SFX_SetFxType	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/sfx_set.c SFX_SetFxType) by order after SFX_SetCompoMode; MWSFSFX_SetFxType sets it; replaces SFX_SetOutBufSize, which belongs to the 12-byte two-word setter after it [re4 github.com/adonis-singh/re4]
@@ -1180,8 +1354,10 @@
 0x002b3e98	SFX_ShiftYccPtrByLine	cri	high	recvx-decomp-cri libmwsfde.a sfx_set.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002b3ef8	sfxset_ShiftBufInfByLine	cri	high	recvx-decomp-cri libmwsfde.a sfx_set.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002b3f20	SFX_SetMaxRowToYccPln	cri	high	recvx-decomp-cri libmwsfde.a sfx_set.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002b3fd0	sfx_ClipBufInf	cri	medium	behaviour: drops lines from the top of one plane and moves its address by lines and pixels, for sfx_ClipFrame (as sfxset_ShiftBufInfByLine for SFX_ShiftYccPtrByLine); alternative sfxset_ClipBufInf
 0x002b3ff8	SFX_SetMaxAlpha	cri	medium	Persona 4 decompilation proven name (Raikaru/Persona4-Decompilation docs/cri/proven_names.json: SFX_SetMaxAlpha, masked-exact in Devil Kings and Onimusha) at the aligned slot with near-equal size; sets the CFT maximum alpha and the three-value alpha table from it [p4 github.com/Raikaru/Persona4-Decompilation]
 0x002b4050	SFX_GetMaxAlpha	cri	medium	behaviour: returns CFT_GetMaxAlpha, the getter twin of SFX_SetMaxAlpha; MWSFD_GetMaxAlpha (its own error string) calls it
+0x002b4068	SFX_SetOptimizeSpeed	cri	medium	behaviour: forwards its argument to CFT_SetOptimizeSpeed
 0x002b4080	SFXSUD_Init	cri	high	recvx-decomp-cri libmwsfde.a sfx_sud.o A same order and size (20); calls SUD_Init [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002b4098	SFXSUD_Finish	cri	high	recvx-decomp-cri libmwsfde.a sfx_sud.o A same order and size (20); calls SUD_Finish [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002b40b0	SFX_SetPicUsrDat	cri	medium	recvx-decomp-cri libmwsfde.a sfx_sud.o B same order and size (16); RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/sfx_sud.c SFX_SetPicUsrDat) by order [re4 github.com/adonis-singh/re4] [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -1189,6 +1365,13 @@
 0x002b40d0	SFX_GetSudVersion	cri	medium	behaviour: returns SUD_AnalyVersion of the picture user data, inserted before SFX_GetTypeDivField; alternative SFX_GetTypeVersion
 0x002b40f0	SFX_GetTypeDivField	cri	medium	recvx-decomp-cri libmwsfde.a sfx_sud.o B by order; RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/sfx_sud.c SFX_GetTypeDivField) by order; calls SUD_AnalyTypeDivField [re4 github.com/adonis-singh/re4] [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002b4110	SFX_GetTypeCcs	cri	medium	recvx-decomp-cri libmwsfde.a sfx_sud.o B by order; RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/sfx_sud.c SFX_GetTypeCcs) by order; calls SUD_AnalyTypeCcs [re4 github.com/adonis-singh/re4] [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002b4130	SFX_GetTypeIntl	cri	medium	behaviour: SUD_AnalyTypeIntl on the handle's picture user data, after SFX_GetTypeCcs as the SDK sfx_sud.o forwards
+0x002b4150	SFX_GetExtScan	cri	medium	behaviour: SUD_AnalyExtScan on the handle's picture user data
+0x002b4170	SFX_GetExtFlag	cri	medium	behaviour: SUD_AnalyExtFlag on the handle's picture user data
+0x002b4190	SFX_GetExtVal0	cri	medium	behaviour: SUD_AnalyExtVal0 on the handle's picture user data
+0x002b41b0	SFX_GetExtVal1	cri	medium	behaviour: SUD_AnalyExtVal1 on the handle's picture user data
+0x002b41d0	SFX_GetExtVal2	cri	medium	behaviour: SUD_AnalyExtVal2 on the handle's picture user data
+0x002b41f0	SFX_GetExtVal3	cri	medium	behaviour: SUD_AnalyExtVal3 on the handle's picture user data
 0x002b4210	SFXZ_Init	cri	high	recvx-decomp-cri libmwsfde.a sfx_zmv.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002b4228	sfxzmv_InitLibWork	cri	medium	recvx-decomp-cri libmwsfde.a sfx_zmv.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002b4268	SFXZ_Finish	cri	high	recvx-decomp-cri libmwsfde.a sfx_zmv.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
@@ -1230,57 +1413,6 @@
 0x002b52d8	SUD_AnalyVersion	cri	medium	behaviour: reads the two-digit format version SUD_MakePicUsrDat writes (02) at offset 16, in the SUD_AnalyType* vocabulary; alternative SUD_GetVersion
 0x002b5320	SUD_AnalyTypeDivField	cri	high	recvx-decomp-cri libmwsfde.a sud_lib.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002b5360	SUD_AnalyTypeCcs	cri	high	recvx-decomp-cri libmwsfde.a sud_lib.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
-0x002b5770	SUD_SearchSudDat	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/sud_lib.c SUD_SearchSudDat) by order (last of sud_lib); searches a buffer for the <SUDPS_> header; replaces SUD_FindTag [re4 github.com/adonis-singh/re4]
-0x002b5848	UTY_InitTmr	cri	medium	recvx-decomp-cri libmwsfde.a uty_tmr.o D by order (first of uty_tmr); RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/uty_tmr.c UTY_InitTmr) by order; reads TMR_CH/TMR_CLK and programs the EE timer [re4 github.com/adonis-singh/re4] [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
-0x002b59a0	UTY_FinishTmr	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/uty_tmr.c UTY_FinishTmr) by order after UTY_InitTmr; drops the init count and restores the timer mode [re4 github.com/adonis-singh/re4]
-0x002b5a10	UTY_GetTmr	cri	medium	recvx-decomp-cri libmwsfde.a uty_tmr.o D by order; RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/uty_tmr.c UTY_GetTmr) after UTY_FinishTmr [re4 github.com/adonis-singh/re4] [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
-0x002b5b38	UTY_IsTmrVoid	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/uty_tmr.c UTY_IsTmrVoid) by order after UTY_GetTmr; true when the timer unit is 1 (no timer) [re4 github.com/adonis-singh/re4]
-0x002b5b68	UTY_SetTmrUnit	cri	medium	recvx-decomp-cri libmwsfde.a uty_tmr.o D by order before UTY_GetTmrUnit; sets the timer unit [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
-0x002b5b80	UTY_GetTmrUnit	cri	high	recvx-decomp-cri libmwsfde.a uty_tmr.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
-0x002b5b90	UTY_TmrToUsec	cri	high	recvx-decomp-cri libmwsfde.a uty_tmr.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
-0x002b5bd0	UTY_TmrToMsec	cri	high	recvx-decomp-cri libmwsfde.a uty_tmr.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
-0x002b5c08	UTY_TmrToSec	cri	high	recvx-decomp-cri libmwsfde.a uty_tmr.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
-0x002b5cf0	UTY_InitTsum	cri	high	recvx-decomp-cri libmwsfde.a uty_tmr.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
-0x002b5d10	UTY_AddTsum	cri	high	recvx-decomp-cri libmwsfde.a uty_tmr.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
-0x00282490	SNDF_SendChMessage	cri	medium	behaviour: sndf_SendMessage with a channel (below 32) in place of the broadcast 0xFFFF; a status byte (bit 7) is required; alternative SNDF_SendPortMessage
-0x00282538	SNDF_SendVoiceMessage	cri	medium	behaviour: builds a MIDI channel-voice message from kind 8..13 (note off to channel pressure) and two 7-bit data bytes for a channel; alternative SNDF_SendMidiMessage
-0x002827a0	SNDF_SendCtrlChange	cri	medium	behaviour: MIDI control changes (0xB0 messages) on a port's channel, the 14-bit ones sent as an MSB/LSB pair; alternative SNDF_SendPortControl
-0x00282ab8	SNDF_SetChannelParam	cri	medium	behaviour: the per-channel 0xA5-0xA7 parameter messages, as SNDF_SetMasterParam sends 0xA4 for the master; alternative SNDF_SendChannelControl
-0x00282c20	SNDF_StartSound	cri	medium	behaviour: takes a free sound slot (1..24) for a message from 0xAE on and queues command 0xF00 for it, returning the slot; alternative SNDF_PlaySe
-0x00282d10	SNDF_StopSound	cri	medium	behaviour: queues command 0x1000 for a sound slot started by SNDF_StartSound; alternative SNDF_KeyOffSound
-0x00282d88	SNDF_ReleaseSound	cri	medium	behaviour: queues command 0x1100 for a sound slot, the command after SNDF_StopSound's; alternative SNDF_PauseSound
-0x00282e00	SNDF_SetSoundPanVol	cri	medium	behaviour: converts an angle to a pan position (through sndf_pan_remap in output mode 2) and a volume clamped to 255, and queues command 0x1200 for a sound slot
-0x00282ed0	SNDF_StartChannelSound	cri	medium	behaviour: builds a 0xA0 message for a channel and starts it through SNDF_StartSound; alternative SNDF_PlayChannelSe
-0x00282f70	SNDF_SetSoundPitch	cri	medium	behaviour: queues command 0x1800 for a sound slot with the value split into semitones and cents, as SNDF_SeqCommand's pitch command 8; alternative SNDF_SetSoundTranspose
-0x00283018	CFT_SetFunctionName	cri	medium	behaviour: the setter of cftcom_function_name, whose getter the RE4 CRI library (Raikaru/Persona4-Decompilation src/cri/re4/cft_common.c) calls CFT_GetFunctionName; alternative cft_SetFunctionName [re4 github.com/Raikaru/Persona4-Decompilation]
-0x00283028	CFT_GetFunctionName	cri	medium	RE4 CRI library (Raikaru/Persona4-Decompilation src/cri/re4/cft_common.c): returns cftcom_function_name ("This CFT function doesn't support ...", the same initial string) [re4 github.com/Raikaru/Persona4-Decompilation]
-0x00283038	CFT_SetOptimizeSpeed	cri	medium	RE4 CRI library (Raikaru/Persona4-Decompilation src/cri/re4/cft_common.c): the first of cft_common's two switch setters, a one-word store after cftcom_function_name; alternative CFT_SetOptimizeSize [re4 github.com/Raikaru/Persona4-Decompilation]
-0x00283048	CFT_GetOptimizeSpeed	cri	medium	behaviour: the getter of the word CFT_SetOptimizeSpeed stores
-0x00284e80	cft_MergeArgb8888mbAlpha	cri	medium	behaviour: per macroblock row, sets the alpha byte of each ARGB8888 pixel of the first half from the red byte of the second half (halved, plus 1: PS2 alpha 0..128); alternative cft_SetAlphaFromSecondHalf
-0x00284f30	cft_CopyMbAlphaToArgb8888	cri	medium	behaviour: copies the alpha plane of each macroblock (the second 384 bytes of a 768-byte block) through a table into byte 3 of a line-ordered ARGB8888 image; alternative cft_Ycc420mbAlpToArgb8888
-0x00285040	cft_CopyMbAlphaToArgb8888mb	cri	medium	behaviour: the same copy into a macroblock-ordered ARGB8888 buffer (1024 bytes a macroblock)
-0x00298b48	MWSFD_IsFrmIntl	cri	medium	behaviour: forwards to SFX_GetTypeIntl for the player's SFX handle, as MWSFD_IsFrmDivField and MWSFD_IsFrmCcs forward theirs
-0x00298b60	MWSFD_GetFrmExtScan	cri	medium	behaviour: forwards to SFX_GetExtScan for the player's SFX handle
-0x00298b78	MWSFD_GetFrmExtFlag	cri	medium	behaviour: forwards to SFX_GetExtFlag for the player's SFX handle
-0x00298b90	MWSFD_GetFrmExtVal0	cri	medium	behaviour: forwards to SFX_GetExtVal0 for the player's SFX handle
-0x00298ba8	MWSFD_GetFrmExtVal1	cri	medium	behaviour: forwards to SFX_GetExtVal1 for the player's SFX handle
-0x00298bc0	MWSFD_GetFrmExtVal2	cri	medium	behaviour: forwards to SFX_GetExtVal2 for the player's SFX handle
-0x00298bd8	MWSFD_GetFrmExtVal3	cri	medium	behaviour: forwards to SFX_GetExtVal3 for the player's SFX handle
-0x00298d48	MWSFD_SetZTblCbFn	cri	medium	behaviour: forwards to SFX_SetZTblCbFn for the player's SFX handle
-0x00298ea8	MWSFD_SetOptimizeSpeed	cri	medium	behaviour: forwards to SFX_SetOptimizeSpeed, which forwards to CFT_SetOptimizeSpeed
-0x0029b788	sfadxt_PrepSupply	cri	medium	behaviour: an empty function sfadxt_ExecServerSub calls before sfadxt_SupplyData (absent from the 2002 SDK sfd_adxt.o); alternative a check compiled out of the release build
-0x002abbc0	sfply_InitFlowCnt	cri	medium	behaviour: clears one three-count group of the flow information (sfply_InitPlyInf calls it for the system, video and two audio groups; absent from the 2002 SDK sfd_ply.o); alternative sfply_ClearFlowCnt
-0x002b3bb8	SFX_SetZTblCbFn	cri	medium	behaviour: stores the Z handle's table callback, which sfxzmv_MakeCnvZTbl calls in place of the built-in Z16/Z32 makers; alternative SFX_SetZCbFn
-0x002b3bc8	SFX_SetZTblCbArg	cri	medium	behaviour: stores the word kept with that callback
-0x002b3fd0	sfx_ClipBufInf	cri	medium	behaviour: drops lines from the top of one plane and moves its address by lines and pixels, for sfx_ClipFrame (as sfxset_ShiftBufInfByLine for SFX_ShiftYccPtrByLine); alternative sfxset_ClipBufInf
-0x002b4068	SFX_SetOptimizeSpeed	cri	medium	behaviour: forwards its argument to CFT_SetOptimizeSpeed
-0x002b4130	SFX_GetTypeIntl	cri	medium	behaviour: SUD_AnalyTypeIntl on the handle's picture user data, after SFX_GetTypeCcs as the SDK sfx_sud.o forwards
-0x002b4150	SFX_GetExtScan	cri	medium	behaviour: SUD_AnalyExtScan on the handle's picture user data
-0x002b4170	SFX_GetExtFlag	cri	medium	behaviour: SUD_AnalyExtFlag on the handle's picture user data
-0x002b4190	SFX_GetExtVal0	cri	medium	behaviour: SUD_AnalyExtVal0 on the handle's picture user data
-0x002b41b0	SFX_GetExtVal1	cri	medium	behaviour: SUD_AnalyExtVal1 on the handle's picture user data
-0x002b41d0	SFX_GetExtVal2	cri	medium	behaviour: SUD_AnalyExtVal2 on the handle's picture user data
-0x002b41f0	SFX_GetExtVal3	cri	medium	behaviour: SUD_AnalyExtVal3 on the handle's picture user data
 0x002b53a0	SUD_AnalyTypeIntl	cri	medium	behaviour: the scan letter SUD_SetFmtTypeToBuf writes from its P/I table (record byte 20) is 'I'; alternative SUD_AnalyTypeScan
 0x002b5400	SUD_AnalyExtScan	cri	medium	behaviour: a version-2 letter at byte 21, 'P' 1, 'I' 2, otherwise 0; alternative SUD_AnalyTypeSrcScan
 0x002b5490	SUD_AnalyExtFlag	cri	medium	behaviour: a version-2 letter at byte 22 is not 'A'
@@ -1290,8 +1422,24 @@
 0x002b5678	SUD_AnalyExtVal3	cri	medium	behaviour: the fourth three-digit hexadecimal value (byte 32), which ends the 0x23-byte record
 0x002b56f8	sud_AnalyHex3	cri	medium	behaviour: reads the three hexadecimal digits at an offset of the record; alternative sud_GetHexVal
 0x002b5758	sud_StrToUl	cri	medium	behaviour: a one-call wrapper of strtoul
+0x002b5770	SUD_SearchSudDat	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/sud_lib.c SUD_SearchSudDat) by order (last of sud_lib); searches a buffer for the <SUDPS_> header; replaces SUD_FindTag [re4 github.com/adonis-singh/re4]
 0x002b5838	sud_GetSudDatSize	cri	medium	behaviour: the record size, 0x23, of a found record, as the RE4 CRI library's SUD_SearchSudDat stores it (Raikaru/Persona4-Decompilation src/cri/re4/sud_lib.c) [re4 github.com/Raikaru/Persona4-Decompilation]
+0x002b5848	UTY_InitTmr	cri	medium	recvx-decomp-cri libmwsfde.a uty_tmr.o D by order (first of uty_tmr); RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/uty_tmr.c UTY_InitTmr) by order; reads TMR_CH/TMR_CLK and programs the EE timer [re4 github.com/adonis-singh/re4] [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002b59a0	UTY_FinishTmr	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/uty_tmr.c UTY_FinishTmr) by order after UTY_InitTmr; drops the init count and restores the timer mode [re4 github.com/adonis-singh/re4]
+0x002b5a10	UTY_GetTmr	cri	medium	recvx-decomp-cri libmwsfde.a uty_tmr.o D by order; RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/uty_tmr.c UTY_GetTmr) after UTY_FinishTmr [re4 github.com/adonis-singh/re4] [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002b5b38	UTY_IsTmrVoid	cri	medium	RE4 GameCube symbol table (adonis-singh/re4 config/G4BE08/sym_map.tsv: lib/uty_tmr.c UTY_IsTmrVoid) by order after UTY_GetTmr; true when the timer unit is 1 (no timer) [re4 github.com/adonis-singh/re4]
+0x002b5b68	UTY_SetTmrUnit	cri	medium	recvx-decomp-cri libmwsfde.a uty_tmr.o D by order before UTY_GetTmrUnit; sets the timer unit [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002b5b80	UTY_GetTmrUnit	cri	high	recvx-decomp-cri libmwsfde.a uty_tmr.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002b5b90	UTY_TmrToUsec	cri	high	recvx-decomp-cri libmwsfde.a uty_tmr.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002b5bd0	UTY_TmrToMsec	cri	high	recvx-decomp-cri libmwsfde.a uty_tmr.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002b5c08	UTY_TmrToSec	cri	high	recvx-decomp-cri libmwsfde.a uty_tmr.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002b5c30	UTY_TmrToUsecF	cri	medium	behaviour: the float form of UTY_TmrToUsec; alternative UTY_TmrToUsecFloat
 0x002b5c70	UTY_TmrToMsecF	cri	medium	behaviour: the float form of UTY_TmrToMsec
 0x002b5cb0	UTY_TmrToSecF	cri	medium	behaviour: the float form of UTY_TmrToSec
 0x002b5ce0	utytmr_SetUnit	cri	medium	behaviour: stores utytmr_unit for UTY_InitTmr and UTY_SetTmrUnit; alternative that it is the SDK's UTY_SetTmrUnit and the wrapper before UTY_GetTmrUnit has another name
+0x002b5cf0	UTY_InitTsum	cri	high	recvx-decomp-cri libmwsfde.a uty_tmr.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002b5d10	UTY_AddTsum	cri	high	recvx-decomp-cri libmwsfde.a uty_tmr.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002846c0	CFT_MakeArgb8888AlpLumiTbl	cri	high	SDK cftfx.o, called by SFXA_MakeAlpLumiTbl as in sfx_alp.o
+0x00284910	CFT_MakeArgb8888Alp3110Tbl	cri	high	RE4 GC map, called by SFXA_MakeAlp3110Tbl
+0x00284b68	CFT_MakeArgb8888Alp3211Tbl	cri	high	RE4 GC map, called by SFXA_MakeAlp3211Tbl
+0x00295cc8	mwPlyStartSct	cri	medium	mwPlyStartSctLp without the loop: the same name string, given to StartFname

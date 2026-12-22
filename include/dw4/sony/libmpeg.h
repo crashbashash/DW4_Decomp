@@ -129,7 +129,7 @@ typedef void (*_sceMpegMcKernel)(_sceMpegMcFetch *fetch);
 
 /* One of the two scratchpad halves a macroblock is decoded through. */
 typedef struct {
-    unsigned int src;                      /* the prediction area: four reference fetches of 1536 bytes */
+    unsigned int src;                      /* the prediction area: four reference fetches */
     unsigned int dst;                      /* coefficients, cleared before BDEC */
     unsigned char *block[4];               /* 8: each prediction's reference block in the picture */
     unsigned char *block_right[4];         /* 24: and the block of the next macroblock column */
@@ -145,9 +145,25 @@ typedef struct {
     int empty;
 } _sceMpegSprBuffer;
 
+/* picture_structure */
 #define MPEG_TOP_FIELD 1
 #define MPEG_BOTTOM_FIELD 2
 #define MPEG_FRAME_PICTURE 3
+
+/* picture_coding_type: intra, predicted, bidirectionally predicted, DC only */
+enum { I_TYPE = 1, P_TYPE, B_TYPE, D_TYPE };
+
+/* the decoder's slots, by the picture structure they serve */
+enum { SLOT_FRAME, SLOT_TOP, SLOT_BOTTOM };
+
+/* A decoded macroblock, stored by columns: 256 bytes of Y, 64 of Cb and 64 of Cr. */
+#define MB_BYTES 384
+/* where Cb starts in it */
+#define CHROMA_OFFSET 256
+/* what one prediction reads of a reference picture: two macroblocks beside two */
+#define MC_FETCH_BYTES (4 * MB_BYTES)
+/* the coefficients the IPU decodes of a macroblock, 16 bits each */
+#define MB_COEFFICIENT_BYTES (2 * MB_BYTES)
 
 typedef struct _sceMpegDecoder {
     int is_end;                            /* 0 */
@@ -215,10 +231,10 @@ typedef struct _sceMpegDecoder {
     int frame_center_vertical_offset[3];
     int closed_gop;                        /* 444 */
     int broken_link;
-    int temporal_order;
+    int true_framenum;
     int dc_reset;                          /* 456 */
     int quantiser_scale_code;
-    _sceMpegPictureSlot slots[3];          /* 464: frame, top field, bottom field */
+    _sceMpegPictureSlot slots[3];          /* 464: by SLOT_* */
     _sceMpegPicture pictures[9];           /* 512: the slots' pictures */
     _sceMpegSprBuffer spr[2];              /* 1448 */
     int mb_buffer;                         /* 2088 */
@@ -234,9 +250,9 @@ typedef struct _sceMpegDecoder {
     int load_intra_quantiser_matrix;       /* 2136 */
     int load_non_intra_quantiser_matrix;
     int mpeg2;                             /* 2144 */
-    int temporal_base;
-    int temporal_max;
-    int gop_started;
+    int temporal_reference_base;
+    int true_framenum_max;
+    int temporal_reference_gop_reset;
     sceMpeg *mp;                           /* 2160 */
     char pad_2164[12];
     unsigned long long ipu_tags[260];      /* 2176: sceMpegAddBs's channel-4 source chain, two words a tag */

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Report the local struct/class views of src/ that disagree with each other or with reflected.h.
+"""Report the local struct/class views of src/ that disagree with each other or with the class headers.
 
 Matched units declare *local views* of the objects they touch: `struct Pool { int vt; unsigned rc;
 int count; ... }` names only the offsets one function uses.  That is fine for one unit, but the
 same view name is reused across units with different members, and a view of a reflected class can
 drift from the recovered layout.  This script parses every struct/class/union body in
-src/**/*.c, src/**/*.cpp and include/dw4/ (reflected.h excluded, it is the reference), computes
+src/**/*.c, src/**/*.cpp and include/dw4/ (the class declarations excluded, they are the reference), computes
 each member's offset and size, and reports:
 
   (a) the same non-generic name defined in several units with members that clash at the same
@@ -16,8 +16,8 @@ each member's offset and size, and reports:
       first parameter (unless a later parameter is the class itself, as in a traversal's handler for a shader
       passed first), or any view of a `_GetVTable` or `_Construct` unit; other local views describe other objects.
       A member function's receiver is its class (`void igRenderer::setVisualContext(igVisualContext *)` receives
-      an igRenderer, not its first parameter). A reflected class that declares members in reflected.h
-      (config/class-members.tsv, or the Gap:: class written for a converted class) is the class itself: a view
+      an igRenderer, not its first parameter). A reflected class that declares members in its header
+      is the class itself: a view
       of that name anywhere is compared with it here, whatever its file is named, and never in (a);
   (c) an offset-named member (`fNN`, `wNN`, `pNN`, `_NN`, ...) whose NN is not the member's
       decimal offset (hex spellings `f0x1c` / `f_1c` are accepted when they match). A member whose name
@@ -29,7 +29,7 @@ The output is grouped by struct name with file:line pairs.  It is a report, not 
 preprocessor); unknown member types are sized 0 and the view is marked `~` in the report.
 
 Usage: scripts/check_struct_conflicts.py [--src src] [--include include/dw4]
-                                         [--reflected include/dw4/support/reflected.h] [--only a,b,c]
+                                         [--reflected include/dw4] [--only a,b,c]
 """
 import argparse
 import collections
@@ -231,12 +231,12 @@ def parse_view(kind, name, base, body, local, reflected, path, line):
 
 
 def parse_reflected(path):
-    """{class: {"size", "fields": {offset: (name, type, size)}, "members": bool}} from reflected.h. `members` is
+    """{class: {"size", "fields": {offset: (name, type, size)}, "members": bool}} from the class headers. `members` is
     True for a Gap:: class and for one that declares members there: a view of that name is the class itself."""
     out = {}
     for name, cls in reflectedclasses.load(path).items():
         fields = {f.offset: (f.name, f.type, field_size(f)) for f in cls.layout}
-        out[name] = {"size": cls.size, "fields": fields, "members": cls.converted or cls.members}
+        out[name] = {"size": cls.size, "fields": fields, "members": True}
     return out
 
 
@@ -263,7 +263,7 @@ def class_of_unit(path):
 def collect(files, reflected):
     views = []
     for path in files:
-        text = strip_comments(open(path, errors="replace").read())
+        text = strip_comments(reflectedclasses.without_classes(open(path, errors="replace").read()))
         local = {}
         for kind, name, base, body, line in bodies(text):
             v = parse_view(kind, name, base, body, local, reflected, path, line)
@@ -274,7 +274,7 @@ def collect(files, reflected):
 
 def report_a(views, out, reflected=None):
     """Same non-generic name across units with clashing members or sizes. A view named for a reflected class
-    that declares members is that class, which report (b) compares with reflected.h instead."""
+    that declares members is that class, which report (b) compares with its header instead."""
     by_name = collections.defaultdict(list)
     for v in views:
         if v.members and not GENERIC_RE.match(v.name) and v.kind != "union" and not is_class(v.name, reflected):
@@ -337,7 +337,7 @@ def receivers(path):
 
 
 def is_class(name, reflected):
-    """Whether `name` is a reflected class that declares members in reflected.h: such a struct is the class."""
+    """Whether `name` is a reflected class that declares members in its header: such a struct is the class."""
     return bool(reflected) and name in reflected and reflected[name].get("members", False)
 
 
@@ -354,11 +354,11 @@ def report_b(views, reflected, out):
     groups = 0
     by_class = collections.defaultdict(list)
     for v in views:
-        if v.members and v.kind != "union" and "reflected.h" not in v.file and is_class(v.name, reflected):
+        if v.members and v.kind != "union" and is_class(v.name, reflected):
             by_class[v.name].append(v)
             continue
         cls = class_of_unit(v.file)
-        if cls in reflected and v.members and v.kind != "union" and "reflected.h" not in v.file \
+        if cls in reflected and v.members and v.kind != "union" \
                 and (v.name == cls or v.name in receivers(v.file) or _builds_instance(v.file)):
             by_class[cls].append(v)
     for cls in sorted(by_class):
@@ -440,14 +440,14 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", default="src")
     ap.add_argument("--include", default="include/dw4")
-    ap.add_argument("--reflected", default="include/dw4/support/reflected.h")
+    ap.add_argument("--reflected", default=reflectedclasses.INCLUDE)
     ap.add_argument("--only", default="a,b,c", help="which reports to print (default all)")
     a = ap.parse_args(argv)
     reflected = parse_reflected(a.reflected)
     files = sorted(glob.glob(os.path.join(a.src, "**", "*.c"), recursive=True)
                    + glob.glob(os.path.join(a.src, "**", "*.cpp"), recursive=True)
                    + [f for f in glob.glob(os.path.join(a.include, "**", "*"), recursive=True) if os.path.isfile(f)])
-    files = [f for f in files if "/asmbody/" not in f and os.path.abspath(f) != os.path.abspath(a.reflected)]
+    files = [f for f in files if "/asmbody/" not in f]
     views = collect(files, reflected)
     out = []
     counts = {}

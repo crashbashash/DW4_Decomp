@@ -7,9 +7,9 @@
 #define KSEG0_KERNEL ((int *)0x80000000)
 #define KSEG0_KERNEL_END ((int *)0x80080000)
 
-/* where kFindAddress and kCopy sit in the table, once installed as system calls 131 and 90 */
-#define FIND_ADDRESS_SLOT_OFFSET 0x20c
-#define COPY_SLOT_OFFSET 0x168
+/* where kFindAddress and kCopy sit in the table, once installed */
+#define FIND_ADDRESS_SLOT_OFFSET (SYSCALL_FIND_ADDRESS * 4)
+#define COPY_SLOT_OFFSET (SYSCALL_COPY * 4)
 
 #define TIMER_CLOCK_BUSCLK_256 2
 
@@ -20,8 +20,8 @@ static int *kFindAddress(int *p, int *end, int value);
 /* the system call table, and the two system calls that find it */
 static int *_SyscallEntry = 0;
 static SyscallEntry SysEntry[] = {
-    { 0x83, (void *)kFindAddress },
-    { 0x5a, (void *)kCopy },
+    { SYSCALL_FIND_ADDRESS, (void *)kFindAddress },
+    { SYSCALL_COPY, (void *)kCopy },
 };
 int __sce_sema_id = 0;
 int __sce_eh_sema_id = 0;

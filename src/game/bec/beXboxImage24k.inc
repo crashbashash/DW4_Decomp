@@ -14,7 +14,7 @@ igMetaObject *beXboxImage24k::getClassTypeLazy()
 
 igMetaObject *beXboxImage24k::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -22,7 +22,7 @@ igMetaObject *beXboxImage24k::getClassTypeSafe()
 void *beXboxImage24k::retrieveVTablePointer()
 {
     beXboxImage24k temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beXboxImage24k::arkRegister()

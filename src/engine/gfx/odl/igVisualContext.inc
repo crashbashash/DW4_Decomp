@@ -46,7 +46,7 @@ igMetaObject *igVisualContext::getClassTypeLazy()
 
 igMetaObject *igVisualContext::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -93,7 +93,7 @@ void igVisualContext::arkRegisterInitialize()
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->_metaObject = igTimer::getClassTypeLazy();
-        metaField->_resetMethod = 3;
+        metaField->_resetMethod = igMetaField::kResetByNoReset;
     }
     {
         igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 6);
@@ -151,13 +151,13 @@ void igVisualContext::arkRegisterInitialize()
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 17);
         metaField->_metaObject = igCustomStateCollectionList::getClassTypeLazy();
-        metaField->_resetMethod = 3;
+        metaField->_resetMethod = igMetaField::kResetByNoReset;
         metaField->_persistent = 0;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 18);
         metaField->_metaObject = igCustomStateFieldList::getClassTypeLazy();
-        metaField->_resetMethod = 3;
+        metaField->_resetMethod = igMetaField::kResetByNoReset;
         metaField->_persistent = 0;
     }
     {
@@ -167,42 +167,42 @@ void igVisualContext::arkRegisterInitialize()
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 20);
         metaField->_metaObject = igMemoryPool::getClassTypeLazy();
-        metaField->_resetMethod = 3;
+        metaField->_resetMethod = igMetaField::kResetByNoReset;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 21);
         metaField->_metaObject = igMemoryPool::getClassTypeLazy();
-        metaField->_resetMethod = 3;
+        metaField->_resetMethod = igMetaField::kResetByNoReset;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 22);
         metaField->_metaObject = igMemoryPool::getClassTypeLazy();
-        metaField->_resetMethod = 3;
+        metaField->_resetMethod = igMetaField::kResetByNoReset;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 23);
         metaField->_metaObject = igMemoryPool::getClassTypeLazy();
-        metaField->_resetMethod = 3;
+        metaField->_resetMethod = igMetaField::kResetByNoReset;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 24);
         metaField->_metaObject = igMemoryPool::getClassTypeLazy();
-        metaField->_resetMethod = 3;
+        metaField->_resetMethod = igMetaField::kResetByNoReset;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 25);
         metaField->_metaObject = igMemoryPool::getClassTypeLazy();
-        metaField->_resetMethod = 3;
+        metaField->_resetMethod = igMetaField::kResetByNoReset;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 26);
         metaField->_metaObject = igMemoryPool::getClassTypeLazy();
-        metaField->_resetMethod = 3;
+        metaField->_resetMethod = igMetaField::kResetByNoReset;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 27);
         metaField->_metaObject = igMemoryPool::getClassTypeLazy();
-        metaField->_resetMethod = 3;
+        metaField->_resetMethod = igMetaField::kResetByNoReset;
     }
     metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
     _Meta->_abstractProxy = igPsx2VisualContext::getClassMetaSafe;

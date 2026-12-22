@@ -11,7 +11,7 @@ beNDMWItemAbilityChip *beNDMWItemAbilityChip::_instantiateFromPool(igMemoryPool 
 
 igMetaObject *beNDMWItemAbilityChip::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -19,7 +19,7 @@ igMetaObject *beNDMWItemAbilityChip::getClassTypeSafe()
 void *beNDMWItemAbilityChip::retrieveVTablePointer()
 {
     beNDMWItemAbilityChip temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWItemAbilityChip::arkRegister()

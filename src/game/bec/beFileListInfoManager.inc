@@ -30,7 +30,7 @@ igMetaObject *beFileListInfoManager::getClassTypeLazy()
 
 igMetaObject *beFileListInfoManager::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -38,7 +38,7 @@ igMetaObject *beFileListInfoManager::getClassTypeSafe()
 void *beFileListInfoManager::retrieveVTablePointer()
 {
     beFileListInfoManager temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beFileListInfoManager::arkRegister()

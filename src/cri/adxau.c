@@ -1,14 +1,11 @@
 /* CRI ADXB AU reader: plays PCM from a Sun/NeXT audio (".snd") file through an ADXB decoder handle: 16-bit,
  * 8-bit scaled to 16 bits, or 8-bit u-law expanded through a table. */
-#include "dw4/cri/adxb.h"
+#include "dw4/cri/adxbpcm.h"
 #include <string.h>
 
-/* AdxbObj.cdctype for an AU stream */
-enum AdxbAuFmt {
-    ADXB_AU_PCM_16 = 0,
-    ADXB_AU_PCM_8 = 1,
-    ADXB_AU_ULAW = 2
-};
+/* The two spellings of the file id, ".sd" and ".snd", read as little-endian words. */
+#define AU_ID_SD 0x0064732E
+#define AU_ID_SND 0x646E732E
 
 /* AU header encodings */
 enum AuEncoding {
@@ -17,10 +14,7 @@ enum AuEncoding {
     AU_ENC_LINEAR_16 = 3
 };
 
-#define GET32(p) ((p)[0] | ((p)[1] << 8) | ((p)[2] << 16) | ((p)[3] << 24))
-#define SWAP32(x) ((((x) >> 24) & 0xFF) | (((x) >> 8) & 0xFF00) | (((x) << 8) & 0xFF0000) | ((x) << 24))
-
-/* u-law byte -> 16-bit sample */
+/* The sample of each byte of ITU-T G.711 mu-law. */
 static short adxb_ulaw_tbl[256] = {
     -32124, -31100, -30076, -29052, -28028, -27004, -25980, -24956,
     -23932, -22908, -21884, -20860, -19836, -18812, -17788, -16764,
@@ -57,63 +51,60 @@ static short adxb_ulaw_tbl[256] = {
 };
 
 /* Reads the big-endian header words, sets the sample format and returns the start of the sample data. */
-unsigned char *AU_GetInfo(unsigned char *buf, int len, int *sfreq, int *nch, int *bits, int *nsmpl,
-                              int *fmt)
+unsigned char *AU_GetInfo(unsigned char *buf, int len, int *sfreq, int *nch, int *bits, int *nsmpl, int *fmt)
 {
-    unsigned char *p;
-    unsigned int magic;
+    unsigned char *cur = buf;
+    unsigned int id = GET32(cur);
     unsigned int ofst;
     unsigned int size;
     unsigned int enc;
-    int word;
+    int be_nch;
     int ch;
 
-    p = buf;
-    magic = GET32(p);
-    p += 4;
-    if (magic != 0x0064732E && magic != 0x646E732E) {
+    cur += 4;
+    if (id != AU_ID_SD && id != AU_ID_SND) {
         return 0;
     }
-    ofst = GET32(p);
+    ofst = GET32(cur);
     ofst = SWAP32(ofst);
-    p += 4;
+    cur += 4;
     if (len < (int)ofst) {
         return 0;
     }
-    size = GET32(p);
+    size = GET32(cur);
     size = SWAP32(size);
-    p += 4;
-    enc = GET32(p);
+    cur += 4;
+    enc = GET32(cur);
     enc = SWAP32(enc);
-    p += 4;
+    cur += 4;
     switch (enc) {
     case AU_ENC_ULAW_8:
-        *fmt = ADXB_AU_ULAW;
+        *fmt = ADXB_PCM_ULAW;
         *bits = 8;
         break;
     case AU_ENC_LINEAR_8:
-        *fmt = ADXB_AU_PCM_8;
+        *fmt = ADXB_PCM_8;
         *bits = 8;
         break;
     case AU_ENC_LINEAR_16:
-        *fmt = ADXB_AU_PCM_16;
+        *fmt = ADXB_PCM_16;
         *bits = 16;
         break;
     default:
         return 0;
     }
-    *sfreq = GET32(p);
-    p += 4;
+    *sfreq = GET32(cur);
+    cur += 4;
     *sfreq = SWAP32(*sfreq);
-    word = GET32(p);
-    p += 4;
-    ch = SWAP32(word);
+    be_nch = GET32(cur);
+    cur += 4;
+    ch = SWAP32(be_nch);
     *nch = ch;
-    if (*fmt == ADXB_AU_ULAW) {
+    if (*fmt == ADXB_PCM_ULAW) {
         *nsmpl = (int)size / ch;
-    } else if (*fmt == ADXB_AU_PCM_8) {
+    } else if (*fmt == ADXB_PCM_8) {
         *nsmpl = (int)size / ch;
-    } else if (*fmt == ADXB_AU_PCM_16) {
+    } else if (*fmt == ADXB_PCM_16) {
         *nsmpl = (int)size / 2 / ch;
     } else {
         *nsmpl = 0x7FFF0000;
@@ -194,145 +185,124 @@ int ADXB_DecodeHeaderAu(AdxbObj *adxb, unsigned char *hdr, int size)
 
 void ADXB_ExecOneAu16(AdxbObj *adxb)
 {
-    AdxDecPara *buf;
-    unsigned short *src;
-    short *dst;
-    short *dst2;
+    AdxDecPara *dp;
+    unsigned short *in;
+    short *out_l;
+    short *out_r;
     unsigned int sample;
-    int n;
+    int nsmpl;
     int i;
 
-    buf = &adxb->dp;
-    src = (unsigned short *)buf->ibuf;
-    if (adxb->stat == 1) {
-        if (ADXPD_GetStat(adxb->xpd) == 0) {
-            adxb->getwrfunc(adxb->getwrobj, &buf->wpos, &buf->nroom, &buf->lp_nsmpl);
-            n = buf->pcmbsize - buf->wpos;
-            if (buf->nroom < n) {
-                n = buf->nroom;
-            }
-            if (buf->niblk < n) {
-                n = buf->niblk;
-            }
-            dst = buf->pcmbuf + buf->wpos;
+    dp = &adxb->dp;
+    in = (unsigned short *)dp->ibuf;
+    if (adxb->stat == ADXB_STAT_START) {
+        if (ADXPD_GetStat(adxb->xpd) == ADXPD_STAT_STOP) {
+            adxb->getwrfunc(adxb->getwrobj, &dp->wpos, &dp->nroom, &dp->lp_nsmpl);
+            nsmpl = dp->pcmbsize - dp->wpos;
+            nsmpl = MIN(dp->nroom, nsmpl);
+            nsmpl = MIN(dp->niblk, nsmpl);
+            out_l = dp->pcmbuf + dp->wpos;
             if (adxb->nch == 2) {
-                dst2 = buf->pcmbuf + (buf->pcmbdist + buf->wpos);
-                for (i = 0; i < n; i++) {
-                    sample = src[i * 2];
-                    dst[i] = (sample >> 8) | (sample << 8);
-                    sample = src[i * 2 + 1];
-                    dst2[i] = (sample >> 8) | (sample << 8);
+                out_r = dp->pcmbuf + (dp->pcmbdist + dp->wpos);
+                for (i = 0; i < nsmpl; i++) {
+                    sample = in[i * 2];
+                    out_l[i] = (sample >> 8) | (sample << 8);
+                    sample = in[i * 2 + 1];
+                    out_r[i] = (sample >> 8) | (sample << 8);
                 }
             } else {
-                for (i = 0; i < n; i++) {
-                    sample = src[i];
-                    dst[i] = (sample >> 8) | (sample << 8);
+                for (i = 0; i < nsmpl; i++) {
+                    sample = in[i];
+                    out_l[i] = (sample >> 8) | (sample << 8);
                 }
             }
-            adxb->stat = 2;
-            adxb->ndecsmpl = n;
-            adxb->ndeclen = n * adxb->nch * 2;
+            adxb->stat = ADXB_STAT_DECODE;
+            adxb->ndecsmpl = nsmpl;
+            adxb->ndeclen = nsmpl * adxb->nch * 2;
         }
     }
-    if (adxb->stat == 2) {
-        adxb->addwrfunc(adxb->addwrobj, adxb->ndeclen, adxb->ndecsmpl);
-        adxb->stat = 3;
-    }
+    adxb_pcm_end_step(adxb);
 }
 
 void ADXB_ExecOneAu8(AdxbObj *adxb)
 {
-    AdxDecPara *buf;
-    unsigned char *src;
-    short *dst;
-    short *dst2;
-    int n;
+    AdxDecPara *dp;
+    unsigned char *in;
+    short *out_l;
+    short *out_r;
+    int nsmpl;
     int i;
 
-    buf = &adxb->dp;
-    src = (unsigned char *)buf->ibuf;
-    if (adxb->stat == 1) {
-        if (ADXPD_GetStat(adxb->xpd) == 0) {
-            adxb->getwrfunc(adxb->getwrobj, &buf->wpos, &buf->nroom, &buf->lp_nsmpl);
-            n = buf->pcmbsize - buf->wpos;
-            if (buf->nroom < n) {
-                n = buf->nroom;
-            }
-            if (buf->niblk < n) {
-                n = buf->niblk;
-            }
-            dst = buf->pcmbuf + buf->wpos;
+    dp = &adxb->dp;
+    in = (unsigned char *)dp->ibuf;
+    if (adxb->stat == ADXB_STAT_START) {
+        if (ADXPD_GetStat(adxb->xpd) == ADXPD_STAT_STOP) {
+            adxb->getwrfunc(adxb->getwrobj, &dp->wpos, &dp->nroom, &dp->lp_nsmpl);
+            nsmpl = dp->pcmbsize - dp->wpos;
+            nsmpl = MIN(dp->nroom, nsmpl);
+            nsmpl = MIN(dp->niblk, nsmpl);
+            out_l = dp->pcmbuf + dp->wpos;
             if (adxb->nch == 2) {
-                dst2 = buf->pcmbuf + (buf->pcmbdist + buf->wpos);
-                for (i = 0; i < n; i++) {
-                    dst[i] = src[i * 2] << 8;
-                    dst2[i] = src[i * 2 + 1] << 8;
+                out_r = dp->pcmbuf + (dp->pcmbdist + dp->wpos);
+                for (i = 0; i < nsmpl; i++) {
+                    out_l[i] = in[i * 2] << 8;
+                    out_r[i] = in[i * 2 + 1] << 8;
                 }
             } else {
-                for (i = 0; i < n; i++) {
-                    dst[i] = src[i] << 8;
+                for (i = 0; i < nsmpl; i++) {
+                    out_l[i] = in[i] << 8;
                 }
             }
-            adxb->stat = 2;
-            adxb->ndecsmpl = n;
-            adxb->ndeclen = n * adxb->nch;
+            adxb->stat = ADXB_STAT_DECODE;
+            adxb->ndecsmpl = nsmpl;
+            adxb->ndeclen = nsmpl * adxb->nch;
         }
     }
-    if (adxb->stat == 2) {
-        adxb->addwrfunc(adxb->addwrobj, adxb->ndeclen, adxb->ndecsmpl);
-        adxb->stat = 3;
-    }
+    adxb_pcm_end_step(adxb);
 }
 
 void ADXB_ExecOneAuUlaw(AdxbObj *adxb)
 {
-    AdxDecPara *buf;
-    unsigned char *src;
-    short *dst;
-    short *dst2;
-    int n;
+    AdxDecPara *dp;
+    unsigned char *in;
+    short *out_l;
+    short *out_r;
+    int nsmpl;
     int i;
 
-    buf = &adxb->dp;
-    src = (unsigned char *)buf->ibuf;
-    if (adxb->stat == 1) {
-        if (ADXPD_GetStat(adxb->xpd) == 0) {
-            adxb->getwrfunc(adxb->getwrobj, &buf->wpos, &buf->nroom, &buf->lp_nsmpl);
-            n = buf->pcmbsize - buf->wpos;
-            if (buf->nroom < n) {
-                n = buf->nroom;
-            }
-            if (buf->niblk < n) {
-                n = buf->niblk;
-            }
-            dst = buf->pcmbuf + buf->wpos;
+    dp = &adxb->dp;
+    in = (unsigned char *)dp->ibuf;
+    if (adxb->stat == ADXB_STAT_START) {
+        if (ADXPD_GetStat(adxb->xpd) == ADXPD_STAT_STOP) {
+            adxb->getwrfunc(adxb->getwrobj, &dp->wpos, &dp->nroom, &dp->lp_nsmpl);
+            nsmpl = dp->pcmbsize - dp->wpos;
+            nsmpl = MIN(dp->nroom, nsmpl);
+            nsmpl = MIN(dp->niblk, nsmpl);
+            out_l = dp->pcmbuf + dp->wpos;
             if (adxb->nch == 2) {
-                dst2 = buf->pcmbuf + (buf->pcmbdist + buf->wpos);
-                for (i = 0; i < n; i++) {
-                    dst[i] = adxb_ulaw_tbl[src[i * 2]];
-                    dst2[i] = adxb_ulaw_tbl[src[i * 2 + 1]];
+                out_r = dp->pcmbuf + (dp->pcmbdist + dp->wpos);
+                for (i = 0; i < nsmpl; i++) {
+                    out_l[i] = adxb_ulaw_tbl[in[i * 2]];
+                    out_r[i] = adxb_ulaw_tbl[in[i * 2 + 1]];
                 }
             } else {
-                for (i = 0; i < n; i++) {
-                    dst[i] = adxb_ulaw_tbl[src[i]];
+                for (i = 0; i < nsmpl; i++) {
+                    out_l[i] = adxb_ulaw_tbl[in[i]];
                 }
             }
-            adxb->stat = 2;
-            adxb->ndecsmpl = n;
-            adxb->ndeclen = n * adxb->nch;
+            adxb->stat = ADXB_STAT_DECODE;
+            adxb->ndecsmpl = nsmpl;
+            adxb->ndeclen = nsmpl * adxb->nch;
         }
     }
-    if (adxb->stat == 2) {
-        adxb->addwrfunc(adxb->addwrobj, adxb->ndeclen, adxb->ndecsmpl);
-        adxb->stat = 3;
-    }
+    adxb_pcm_end_step(adxb);
 }
 
 void ADXB_ExecOneAu(AdxbObj *adxb)
 {
-    if (adxb->cdctype == ADXB_AU_ULAW) {
+    if (adxb->cdctype == ADXB_PCM_ULAW) {
         ADXB_ExecOneAuUlaw(adxb);
-    } else if (adxb->cdctype == ADXB_AU_PCM_8) {
+    } else if (adxb->cdctype == ADXB_PCM_8) {
         ADXB_ExecOneAu8(adxb);
     } else {
         ADXB_ExecOneAu16(adxb);

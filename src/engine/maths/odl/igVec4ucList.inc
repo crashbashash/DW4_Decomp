@@ -12,7 +12,7 @@ igVec4ucList *igVec4ucList::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igVec4ucList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igVec4ucList::getClassTypeSafe()
 void *igVec4ucList::retrieveVTablePointer()
 {
     igVec4ucList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igVec4ucList::arkRegister()

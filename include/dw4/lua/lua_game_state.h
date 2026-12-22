@@ -3,13 +3,13 @@
  * The game gave every lua_State a memory pool. The stock lstate.h stays untouched in
  * src/third_party/lua/, so the addition is a derived struct: the pool word follows the stock
  * fields at +0x70, making the state 0x74 bytes. */
-#ifndef DW4_LUA_GAME_STATE_H
-#define DW4_LUA_GAME_STATE_H
+#ifndef DW4_LUA_LUA_GAME_STATE_H
+#define DW4_LUA_LUA_GAME_STATE_H
 
 #include "lstate.h"
 /* Lua is built with `long` as `int`; the engine's headers need the real one. */
 #undef long
-#include "dw4/support/reflected.h"
+#include "dw4/core/igMemoryPool.h"
 #define long int
 
 struct GameLuaState : lua_State {

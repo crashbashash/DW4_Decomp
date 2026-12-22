@@ -1,4 +1,12 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beCameraBoxData.h"
+#include "dw4/game/beCameraCtrl.h"
+#include "dw4/game/beCameraCtrlInfo.h"
+#include "dw4/game/beCameraCtrlInfoRamShake.h"
+#include "dw4/game/beCameraDemoData.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/insight/igInsightCore.h"
+#include "dw4/maths/igAABox.h"
+#include "dw4/viewer/igViewerSceneInfoManager.h"
 #include "dw4/game/beTime.h"
 #include "dw4/game/beBaseInfoDataList.h"
 #include "dw4/core/igDataLists.h"
@@ -12,10 +20,13 @@
 #include "dw4/game/stateSteps.h"
 
 extern "C" {
-/* per shake step: the eye and interest offsets along x and y, indexed by the move code digit */
+/* Where a shake moves the camera, by the digit of its move code: 0 the middle, 1 to 8 the directions clockwise from up. */
 float g_cameraShakeOffsetX[12] = {0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, -1.0f, -1.0f, -1.0f, 0.0f, 0.0f, 0.0f};
 float g_cameraShakeOffsetY[12] = {0.0f, 1.0f, 1.0f, 0.0f, -1.0f, -1.0f, -1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f};
 }
+
+/* The frames one box's camera takes to become the next one's. */
+#define BLEND_FRAMES 120.0f
 
 namespace Gap {
 namespace Bec {
@@ -45,15 +56,11 @@ void beCameraCtrl::prepare() {
 }
 
 bool beCameraCtrl::isBoxCamera(beCameraCtrlInfo *info) {
-    igObject *data = info->_data;
-    igMetaObject *boxMeta = beCameraBoxData::getClassMeta();
-    return boxMeta == data->getMeta();
+    return beCameraBoxData::getClassMeta() == info->_data->getMeta();
 }
 
 bool beCameraCtrl::isDemoCamera(beCameraCtrlInfo *info) {
-    igObject *data = info->_data;
-    igMetaObject *demoMeta = beCameraDemoData::getClassMeta();
-    return demoMeta == data->getMeta();
+    return beCameraDemoData::getClassMeta() == info->_data->getMeta();
 }
 
 void beCameraCtrl::enableDebugZoom(beBaseInfoRam *ram, int on)
@@ -68,7 +75,6 @@ void beCameraCtrl::updateBoxCamera(beBaseInfoRam *ram) {
     igVec3f boxMin;
     igVec3f fromPos;
     igVec3f toPos;
-    igVec3f shakePos;
     igQuaternionf fromRot;
     igQuaternionf toRot;
     beCameraBoxData *box = (beCameraBoxData *)((beCameraCtrlInfo *)ram->_parentInfo)->_data.p;
@@ -96,7 +102,6 @@ void beCameraCtrl::updateBoxCamera(beBaseInfoRam *ram) {
     }
     switch (playerCount) {
     case 0:
-        break;
     case 1:
         break;
     case 2:
@@ -115,22 +120,22 @@ void beCameraCtrl::updateBoxCamera(beBaseInfoRam *ram) {
     bool moved = average[0] != x || average[1] != y || average[2] != z;
     if (moved) {
         _avgPos.set(x, y, z);
-        _isPosChange = 1;
+        _isPosChange = true;
     } else {
-        _isPosChange = 0;
+        _isPosChange = false;
     }
     if (ram->_dataList != 0) {
         beCameraCtrlInfoRamShake *shake = (beCameraCtrlInfoRamShake *)ram->getData("SHK");
         if (shake != 0) {
-            if (shake->_isFirst != 0) {
-                shake->_isFirst = 0;
+            if (shake->_isFirst) {
+                shake->_isFirst = false;
             } else {
                 box->_eyePosList->get(0)->_m.setTranslation(shake->_svEyePos);
                 box->_intPosList->get(0)->_m.setTranslation(shake->_svIntPos);
             }
         }
     }
-    if (_isPosChange != 0) {
+    if (_isPosChange) {
         int camera = 0;
         box->_transformList->get(0)->_m.setTranslation(_avgPos);
         _savePos = _avgPos;
@@ -178,18 +183,18 @@ void beCameraCtrl::updateBoxCamera(beBaseInfoRam *ram) {
         }
     }
     if (_cameraNow != _cameraOld) {
-        if (_cameraOld == 0 || !(_cameraNowFrame < 120.0f)) {
+        if (_cameraOld == 0 || !(_cameraNowFrame < BLEND_FRAMES)) {
             _cameraOld = _cameraNow;
             box->_eyePosList->get(0)->_m = box->_eyePosList->get(_cameraNow)->_m;
             box->_intPosList->get(0)->_m = box->_intPosList->get(_cameraNow)->_m;
             ram->removeTimer("CAMHOKAN");
         } else {
-            float blend = _cameraNowFrame / 120.0f;
+            float blend = _cameraNowFrame / BLEND_FRAMES;
             igMatrix44f *from;
             igMatrix44f *to;
             igMatrix44f *out;
-            for (int j = 0; j < 2; j++) {
-                switch (j) {
+            for (int isInterest = 0; isInterest < 2; isInterest++) {
+                switch (isInterest) {
                 case 0:
                     from = &_eyeMatrix;
                     to = &box->_eyePosList->get(_cameraNow)->_m;
@@ -213,7 +218,7 @@ void beCameraCtrl::updateBoxCamera(beBaseInfoRam *ram) {
             if (ram->hasTimer("CAMHOKAN") == 0) {
                 ram->startTimer("CAMHOKAN", 0);
             }
-            if (_isPosChange == 0) {
+            if (!_isPosChange) {
                 float frame = _cameraNowFrame;
                 _cameraNowFrame = frame + 1.5f * ram->getTimerFrameDelta("CAMHOKAN");
             } else {
@@ -226,10 +231,10 @@ void beCameraCtrl::updateBoxCamera(beBaseInfoRam *ram) {
         beCameraCtrlInfoRamShake *shake = (beCameraCtrlInfoRamShake *)ram->getData("SHK");
         if (shake != 0) {
             igMatrix44f *transform;
-            int k;
-            float *offsetX = &g_cameraShakeOffsetX[shake->_moveCode.p[(int)shake->_movePoint] - '0'];
+            igVec3f shakePos;
+            float *offsetX = &g_cameraShakeOffsetX[shake->_moveCode.p[shake->_movePoint] - '0'];
             float *offsetY = &g_cameraShakeOffsetY[shake->_moveCode.p[(int)shake->_movePoint] - '0'];
-            for (k = 0; k < 2; k++) {
+            for (int k = 0; k < 2; k++) {
                 if (k == 0) {
                     transform = &box->_eyePosList->get(0)->_m;
                     transform->getTranslation(shakePos);
@@ -292,12 +297,12 @@ void beCameraCtrl::updateDemoCamera(beBaseInfoRam *ram) {
 }
 
 void beCameraCtrl::updateRam(beBaseInfoRam *ram) {
-    if (_isFirst != 0) {
+    if (_isFirst) {
         _insight->unschedule(this);
         _insight->schedule(this);
         _isFirst = 0;
     }
-    if (ram->_isRun != 0) {
+    if (ram->_isRun) {
         if (isBoxCamera((beCameraCtrlInfo *)ram->_parentInfo)) {
             updateBoxCamera(ram);
         } else {
@@ -311,15 +316,15 @@ bool beCameraCtrl::onMessageText(beBaseInfoRam *ram, const char *message) {
     switch (_messenger->resolveEnumValue(getMsgActionMetaEnum(), message)) {
     case GETDEMONAME:
         if (isDemoCamera(info)) _messenger->appendString(info->getName());
-        return 1;
+        return true;
     case SETBOXCAMERA:
         if (isBoxCamera(info)) {
-            ram->_isRun = 1;
+            ram->_isRun = true;
             setState(ram, 0);
         } else {
-            ram->_isRun = 0;
+            ram->_isRun = false;
         }
-        return 1;
+        return true;
     case SETDEMOCAMERA: {
         const char *wanted = _messenger->getString(0);
         if (isBoxCamera(info)) {
@@ -336,53 +341,53 @@ bool beCameraCtrl::onMessageText(beBaseInfoRam *ram, const char *message) {
                 }
             }
             if (found) {
-                ram->_isRun = 0;
+                ram->_isRun = false;
             } else {
-                ram->_isRun = 1;
+                ram->_isRun = true;
             }
         } else {
             if (strcmp(wanted, info->getName()) == 0) {
-                ram->_isRun = 1;
+                ram->_isRun = true;
                 setState(ram, 0);
             } else {
-                ram->_isRun = 0;
+                ram->_isRun = false;
             }
         }
-        return 1;
+        return true;
     }
     case ISDEMOCAMERA:
         if (_messenger->getBoolCount() <= 0) {
             _messenger->resizeBool(1);
-            _messenger->setBool(0, 0);
+            _messenger->setBool(0, false);
         } else if (_messenger->getBool(0) == 1) {
-            return 1;
+            return true;
         }
         if (ram->_isRun == 1 && isDemoCamera(info)) {
             switch (ram->_st0) {
             case 0:
-                _messenger->setBool(0, 1);
+                _messenger->setBool(0, true);
                 break;
             case 1:
-                if (_cameraMode->_isEnd == 0) _messenger->setBool(0, 1);
+                if (!_cameraMode->_isEnd) _messenger->setBool(0, true);
                 break;
             }
         }
-        return 1;
+        return true;
     case GETPOSITION:
         _messenger->appendVec3(igVec3f(_avgPos));
-        return 1;
+        return true;
     case SHOWPOLYGON:
         if (isBoxCamera(info)) ((beCameraBoxData *)info->_data.p)->_switch->_childMask->setAll();
-        return 1;
+        return true;
     case HIDEPOLYGON:
         if (isBoxCamera(info)) ((beCameraBoxData *)info->_data.p)->_switch->_childMask->clearAll();
-        return 1;
+        return true;
     case ENABLE:
-        if (isBoxCamera(info)) ram->_isRun = 1;
-        return 1;
+        if (isBoxCamera(info)) ram->_isRun = true;
+        return true;
     case DISABLE:
-        if (isBoxCamera(info)) ram->_isRun = 0;
-        return 1;
+        if (isBoxCamera(info)) ram->_isRun = false;
+        return true;
     case SHAKE:
         if (isBoxCamera(info)) {
             if (ram->_dataList == 0) {
@@ -402,15 +407,17 @@ bool beCameraCtrl::onMessageText(beBaseInfoRam *ram, const char *message) {
             shake->_movePoint = 0;
             ram->startTimer("SHAKEALL", FramesToTime(shake->_endTime));
             ram->removeTimer("SHAKEONE");
-            shake->_isFirst = 1;
+            /* A bug of the original: for a shake that takes over from another, the update then does not put the camera back first,
+             * so the offset of that moment stays when the shake is over. */
+            shake->_isFirst = true;
         }
-        return 1;
+        return true;
     case DBGZOOMCLEAR:
         if (isBoxCamera(info)) {
             enableDebugZoom(ram, 1);
             _debugZoom = 1.0f;
         }
-        return 1;
+        return true;
     case DBGZOOMIN:
         if (isBoxCamera(info)) {
             enableDebugZoom(ram, 1);
@@ -418,7 +425,7 @@ bool beCameraCtrl::onMessageText(beBaseInfoRam *ram, const char *message) {
             if (!(zoom <= 0.0f)) _debugZoom = zoom;
             enableDebugZoom(ram, 0);
         }
-        return 1;
+        return true;
     case DBGZOOMOUT:
         if (isBoxCamera(info)) {
             enableDebugZoom(ram, 1);
@@ -429,15 +436,15 @@ bool beCameraCtrl::onMessageText(beBaseInfoRam *ram, const char *message) {
             _debugZoom = 0.2f + getDebugZoom();
             enableDebugZoom(ram, 0);
         }
-        return 1;
+        return true;
     case ONFREEZE:
-        if (ram->_isRun != 0 && isDemoCamera(info)) _cameraMode->_isFreeze = 1;
-        return 1;
+        if (ram->_isRun && isDemoCamera(info)) _cameraMode->_isFreeze = true;
+        return true;
     case OFFREEZE:
-        if (ram->_isRun != 0 && isDemoCamera(info)) _cameraMode->_isFreeze = 0;
-        return 1;
+        if (ram->_isRun && isDemoCamera(info)) _cameraMode->_isFreeze = false;
+        return true;
     default:
-        return 0;
+        return false;
     }
 }
 

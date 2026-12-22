@@ -159,7 +159,7 @@ docs_only() {
 
 # stamp_rule COMMIT... — prints its lines, returns 0/1.
 stamp_rule() {
-    ok=0; hint_docs=0
+    ok=0; hint_docs=0; refused=0
     for c in "$@"; do
         c=$(git rev-parse -q --verify "$c^{commit}" 2>/dev/null || echo "$c")
         lack=$(python3 tools/gate_stamp.py missing "$c" 2>&1) && continue
@@ -173,11 +173,13 @@ stamp_rule() {
         fi
         # shellcheck disable=SC2086
         echo "gate stamp: $short $(git log -1 --format=%s "$c" | cut -c1-60): its tree has no passing stamp for:" $lack "  REFUSED"
-        ok=1
+        ok=1; refused=$((refused + 1))
     done
     if [ "$ok" -ne 0 ]; then
         echo "  run make check, make link, make readable-check and make hygiene on exactly the tree you commit; each"
         echo "  stamps the tree it passes on (\`python3 tools/gate_stamp.py status REV\` lists a commit's stamps)"
+        [ "$refused" -lt 2 ] ||
+            echo "  every pushed commit needs them: \`git rebase -i origin/main\` makes one of several, to check once"
         [ "$hint_docs" -eq 0 ] ||
             echo "  a commit that changes only docs/ and *.md files may be pushed with DW4_PUSH_DOCS_ONLY=1"
     fi

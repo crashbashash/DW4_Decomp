@@ -1,8 +1,9 @@
 struct LocationRecord { Gap::Core::igCodeAddress address; int name; int offset; int file; int line; };
+/* The list of locations is one of integers. */
+enum { kLocationWords = sizeof(LocationRecord) / sizeof(int) };
 
 namespace Gap {
 namespace Core {
-
 void igLocationTable::setCapacity(int capacity)
 {
     _capacity = capacity;
@@ -15,7 +16,7 @@ void igLocationTable::setHashCapacity(int capacity)
 
 void igLocationTable::activate()
 {
-    _locations->setCapacity(_capacity * 5);
+    _locations->setCapacity(_capacity * kLocationWords);
     rehash(_hashCapacity);
     _symbolNames->setCapacity(_capacity * 4);
     _symbolNames->setHashCapacity(_capacity);
@@ -44,12 +45,12 @@ bool igLocationTable::isActive() const
 
 int igLocationTable::getCount() const
 {
-    return _locations->getCount() / 5;
+    return _locations->getCount() / kLocationWords;
 }
 
 igResult igLocationTable::setCount(int count)
 {
-    _locations->setCount(count * 5);
+    _locations->setCount(count * kLocationWords);
     return g_resultSuccess;
 }
 
@@ -57,7 +58,7 @@ igResult igLocationTable::get(int index, igCodeAddress &address, char *symbolNam
                               char *sourceFileName, int sourceFileNameMaxLen, int &sourceLine)
 {
     igResult result = g_resultFailure;
-    if (index >= 0 && index * 5 < _locations->getCount()) {
+    if (index >= 0 && index * kLocationWords < _locations->getCount()) {
         const LocationRecord *location = &((const LocationRecord *)_locations->getArray())[index];
         address = location->address;
         if (symbolName != 0) {
@@ -174,7 +175,7 @@ int igLocationTable::append(igCodeAddress address, const char *symbolName, int s
     }
     int name = -1;
     int file = -1;
-    index = _locations->getCount() / 5;
+    index = _locations->getCount() / kLocationWords;
     if (symbolName != 0 && *symbolName != 0) {
         name = _symbolNames->appendUnique(symbolName);
     }
@@ -187,10 +188,10 @@ int igLocationTable::append(igCodeAddress address, const char *symbolName, int s
     location.file = file;
     location.line = sourceLine;
     location.address = address;
-    if (_locations->getCount() + 5 > _locations->getCapacity()) {
+    if (_locations->getCount() + kLocationWords > _locations->getCapacity()) {
         _locations->setCapacity(_locations->getCapacity() * 2);
     }
-    _locations->append(5, (const unsigned int *)&location);
+    _locations->append(kLocationWords, (const unsigned int *)&location);
     addHashLocation(address, index);
     return index;
 }
@@ -239,7 +240,7 @@ void igLocationTable::rehash(int size)
     _hashIndex->setCount(size);
     _hashIndex->setAll(-1);
     const LocationRecord *start = (const LocationRecord *)_locations->getArray();
-    const LocationRecord *end = start + _locations->getCount() / 5;
+    const LocationRecord *end = start + _locations->getCount() / kLocationWords;
     for (const LocationRecord *location = start; location < end; location++) {
         if (!addHashLocation(location->address, location - start)) {
             break;

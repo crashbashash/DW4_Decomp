@@ -3,7 +3,6 @@ namespace Attrs {
 
 void igGeometryAttr::synchronizeDefault(igVisualContext *vc)
 {
-
 }
 
 bool igGeometryAttr::intersectRay(const igRay *ray, igVec3f &intersectPoint, igVec3f &norm, igRay::ISET_SIDES whichFaces)

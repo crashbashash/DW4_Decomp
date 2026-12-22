@@ -19,7 +19,7 @@ igMetaObject *beNDMWStageCtl::getClassTypeLazy()
 
 igMetaObject *beNDMWStageCtl::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -27,7 +27,7 @@ igMetaObject *beNDMWStageCtl::getClassTypeSafe()
 void *beNDMWStageCtl::retrieveVTablePointer()
 {
     beNDMWStageCtl temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWStageCtl::arkRegister()

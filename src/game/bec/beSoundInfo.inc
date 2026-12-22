@@ -9,7 +9,7 @@ igMetaField *beSoundInfo::k_sndfVolume;
 
 igMetaObject *beSoundInfo::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -17,7 +17,7 @@ igMetaObject *beSoundInfo::getClassTypeSafe()
 void *beSoundInfo::retrieveVTablePointer()
 {
     beSoundInfo temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beSoundInfo::arkRegister()

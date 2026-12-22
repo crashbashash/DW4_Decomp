@@ -1,4 +1,11 @@
-struct SymbolRecord { int name; Gap::Core::igCodeAddress address; int size; int path; };
+/* A symbol as _symbols holds it, a list of words. */
+struct SymbolRecord {
+    int name;   /* its offset in _symbolNames, -1 for none */
+    Gap::Core::igCodeAddress address;
+    int size;
+    int path;   /* its offset in _sourceFileNames */
+};
+enum { kSymbolWords = sizeof(SymbolRecord) / sizeof(int) };
 
 namespace Gap {
 namespace Core {
@@ -22,24 +29,24 @@ void igSymbolTable::setAddressRange(unsigned int lowAddress, unsigned int highAd
 
 void igSymbolTable::activate()
 {
-    _symbols->setCapacity(_capacity * 4);
+    _symbols->setCapacity(_capacity * kSymbolWords);
     rehash(_hashCapacity);
-    _symbolNames->setCapacity(_capacity * 4);
+    _symbolNames->setCapacity(_capacity * kSymbolWords);
     _symbolNames->setHashCapacity(_capacity);
     _symbolNames->activate();
-    _sourceFileNames->setCapacity(0x1000);
-    _sourceFileNames->setHashCapacity(0x100);
+    _sourceFileNames->setCapacity(4096);
+    _sourceFileNames->setHashCapacity(256);
     _sourceFileNames->activate();
 }
 
 int igSymbolTable::getCount() const
 {
-    return _symbols->getCount() / 4;
+    return _symbols->getCount() / kSymbolWords;
 }
 
 igResult igSymbolTable::setCount(int count)
 {
-    _symbols->setCount(count * 4);
+    _symbols->setCount(count * kSymbolWords);
     return g_resultSuccess;
 }
 
@@ -47,7 +54,7 @@ igResult igSymbolTable::get(int index, char *symbolName, int symbolNameMaxLen, i
                             char *sourceFileName, int sourceFileNameMaxLen)
 {
     igResult result = g_resultFailure;
-    if (index >= 0 && index * 4 < _symbols->getCount()) {
+    if (index >= 0 && index * kSymbolWords < _symbols->getCount()) {
         const SymbolRecord *symbol = &((const SymbolRecord *)_symbols->getArray())[index];
         symbolAddress = symbol->address;
         if (symbolName != 0) {
@@ -81,8 +88,9 @@ igResult igSymbolTable::get(int index, char *symbolName, int symbolNameMaxLen, i
     return result;
 }
 
-/* The index of the symbol the address lies in, -1 for none: the buckets from the address's own on, then the
- * filled ones before it.
+/* The index of the symbol the address lies in, -1 for none. The buckets follow the addresses (hash), so a symbol that
+ * begins before `address` is in this bucket or an earlier one, or further on when its own bucket was taken: the filled
+ * buckets from the address's own on are searched first, then the nearest filled ones before it.
  * A symbol of no size holds its own address and the next. */
 int igSymbolTable::find(igCodeAddress address)
 {
@@ -94,13 +102,14 @@ int igSymbolTable::find(igCodeAddress address)
     igCodeAddress end;
     int tries = 0;
     igCodeAddress previousStart;
-    igCodeAddress start;
     for (;;) {
         entry = hashIndex->get(index);
         if (entry == -1) {
             break;
         }
         const SymbolRecord *symbol = &((const SymbolRecord *)_symbols->getArray())[entry];
+        igCodeAddress start;
+        /* matching construct: both cases add the size (natural, one address and one added when the size is 0: 4 bytes less) */
         if (symbol->size != 0) {
             start = symbol->address;
             end = start + symbol->size;
@@ -120,6 +129,7 @@ int igSymbolTable::find(igCodeAddress address)
             return -1;
         }
     }
+    /* back to the nearest filled bucket */
     int previous = first - 1;
     while (previous > 0) {
         if (hashIndex->get(previous) != -1) {
@@ -127,6 +137,7 @@ int igSymbolTable::find(igCodeAddress address)
         }
         previous--;
     }
+    /* and through the filled ones there, as above */
     while (previous > 0) {
         int entry = hashIndex->get(previous);
         if (entry == -1) {
@@ -174,7 +185,7 @@ int igSymbolTable::append(const char *symbolName, igCodeAddress symbolAddress, i
 {
     int name = -1;
     int path = -1;
-    int index = _symbols->getCount() / 4;
+    int index = _symbols->getCount() / kSymbolWords;
     if (symbolName != 0 && *symbolName != 0) {
         name = _symbolNames->appendUnique(symbolName);
     }
@@ -186,10 +197,10 @@ int igSymbolTable::append(const char *symbolName, igCodeAddress symbolAddress, i
     symbol.path = path;
     symbol.address = symbolAddress;
     symbol.size = symbolSize;
-    if (_symbols->getCount() + 4 > _symbols->getCapacity()) {
+    if (_symbols->getCount() + kSymbolWords > _symbols->getCapacity()) {
         _symbols->setCapacity(_symbols->getCapacity() * 2);
     }
-    _symbols->append(4, (const unsigned int *)&symbol);
+    _symbols->append(kSymbolWords, (const unsigned int *)&symbol);
     addHashSymbol(symbolAddress, symbolSize, index);
     return index;
 }
@@ -240,7 +251,7 @@ void igSymbolTable::rehash(int size)
     _hashIndex->setAll(-1);
     computeHashIncrement();
     const SymbolRecord *start = (const SymbolRecord *)_symbols->getArray();
-    const SymbolRecord *end = start + _symbols->getCount() / 4;
+    const SymbolRecord *end = start + _symbols->getCount() / kSymbolWords;
     for (const SymbolRecord *symbol = start; symbol < end; symbol++) {
         if (!addHashSymbol(symbol->address, symbol->size, symbol - start)) {
             break;

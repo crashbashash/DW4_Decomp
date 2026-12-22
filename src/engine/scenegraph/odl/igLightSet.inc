@@ -13,7 +13,7 @@ igMetaObject *igLightSet::getClassTypeLazy()
 
 igMetaObject *igLightSet::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *igLightSet::getClassTypeSafe()
 void *igLightSet::retrieveVTablePointer()
 {
     igLightSet temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igLightSet::arkRegister()
@@ -63,8 +63,8 @@ void igLightSet::arkRegisterInitialize()
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->_metaObject = igLightList::getClassTypeLazy();
         metaField->_construct = 1;
-        metaField->_deepCopyMethod = 0;
-        metaField->_shallowCopyMethod = 2;
+        metaField->_deepCopyMethod = igMetaField::kCopyByValue;
+        metaField->_shallowCopyMethod = igMetaField::kCopyByValueShallow;
     }
     metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }

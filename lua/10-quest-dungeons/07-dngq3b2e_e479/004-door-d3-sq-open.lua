@@ -39,7 +39,7 @@ elseif local_1.category == "abChip" then
 elseif local_1.category == "disk" then
     local_2 = be:SYSctlDiskFolder("CLR", 0, local_1.number)
 else
-    be:MsgBox("LuaàÅÌ¨¦ÌJeSwèÉ~Xª èÜ·B")
+    be:MsgBox("Lua内でのお供えのカテゴリ指定にミスがあります。")
 end
 if local_2 == 0 then
     be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/CLR")
@@ -71,12 +71,10 @@ if local_1.result == 0 then
     be:DMsetSD("SOUND", nil, -1, "VOLUMECTL2", "cmQUAKE/F<0.0>/F<1.0>/F<150>", 91)
     if local_1.category == "weapon" then
         be:DMsetSD("MODELCTRL", "g_qweapon", 0, "SQ_DDMG", 150)
-    else
-        if local_1.category ~= "armor1" then
-            if local_1.category == "armor2" then
-            end
-        end
+    elseif local_1.category == "armor1" or local_1.category == "armor2" then
         be:DMsetSD("MODELCTRL", "g_qarmor", 0, "SQ_DDMG", 150)
+    elseif local_1.category == "abChip" then
+        be:DMsetSD("MODELCTRL", "g_qaccess", 0, "SQ_DDMG", 150)
     end
     be:DMsetSD("SOUND", nil, -1, "VOLUMECTL2", "cmQUAKE/F<1.0>/F<0.0>/F<30>", 180)
     be:DMsetSD("SOUND", nil, -1, "SESTOP", "cmQUAKE", 211)

@@ -21,14 +21,9 @@ igStringPoolContainer::~igStringPoolContainer() {
 /* Room for an item and `nonPaddedSize` bytes of text in the first container of the chain that has it, or in a new one
  * at its end. */
 char *igStringPoolContainer::mallocString(unsigned int nonPaddedSize, igStringPoolContainer **pool, igStringPoolItem **id) {
-    unsigned int bytes;
-    char *block;
-    igStringPoolContainer *container;
-    unsigned int size;
-
-    bytes = ((nonPaddedSize + 3) & ~3) + sizeof(igStringPoolItem);
-    block = 0;
-    container = this;
+    unsigned int bytes = ((nonPaddedSize + 3) & ~3) + sizeof(igStringPoolItem);
+    char *block = 0;
+    igStringPoolContainer *container = this;
     for (;;) {
         int largest = container->_maxAvailableSize;
         if (!(largest >= 0 && bytes > (unsigned int)largest)) {
@@ -36,7 +31,7 @@ char *igStringPoolContainer::mallocString(unsigned int nonPaddedSize, igStringPo
         }
         if (block != 0) break;
         if (container->_next == 0) {
-            size = _poolSize;
+            unsigned int size = _poolSize;
             if (size < bytes) {
                 size = bytes;
             }
@@ -59,21 +54,23 @@ void igStringPoolContainer::internalRelease(const igStringPoolItem *id) {
     }
 }
 
-/* The words before a free block's end. */
+/* The words before a free block's end, in units of four bytes. A block is known by its end. */
 struct FreeBlockFooter {
-    unsigned short next;
+    unsigned short next;    /* from this end to the next free block's, 0 for the last */
     unsigned short size;
 };
+
+static inline FreeBlockFooter *footerOf(char *end) {
+    return (FreeBlockFooter *)end - 1;
+}
 
 void igStringPoolContainer::initPool() {
     _memoryPool = (char *)_items->getStringPool()->getMemoryPool()->malloc(_poolSize);
     _firstFreeBlock = _memoryPool + _poolSize;
     _endOfMemoryPool = _memoryPool + _poolSize;
-    {
-        FreeBlockFooter *end = (FreeBlockFooter *)_firstFreeBlock;
-        end[-1].size = _poolSize >> 2;
-        end[-1].next = 0;
-    }
+    FreeBlockFooter *end = (FreeBlockFooter *)_firstFreeBlock;
+    end[-1].size = _poolSize >> 2;
+    end[-1].next = 0;
 }
 
 void igStringPoolContainer::destroyPool()
@@ -85,28 +82,26 @@ void igStringPoolContainer::destroyPool()
 char *igStringPoolContainer::reserveMemory(unsigned int paddedSize) {
     unsigned short wanted;
     unsigned short largest;
-    unsigned short size;
     char *previous;
-    char *block;
-    unsigned short next;
     FreeBlockFooter *footer;
-    char *memory;
-    block = _firstFreeBlock;
+    char *block = _firstFreeBlock;
     wanted = (paddedSize >> 2) & 0xFFFF;
     largest = 0;
     previous = 0;
     while (block != 0) {
-        footer = (FreeBlockFooter *)(block - 4);
+        footer = footerOf(block);
+        unsigned short size;
         size = footer->size;
+        unsigned short next;
         next = footer->next;
         if (size > largest) {
             largest = size;
         }
         if (!(wanted > size)) {
-            memory = block - size * 4;
+            char *memory = block - size * 4;
             if (wanted == size) {
                 if (previous != 0) {
-                    footer = (FreeBlockFooter *)(previous - 4);
+                    footer = footerOf(previous);
                     if (next == 0) {
                         footer->next = 0;
                     } else {
@@ -137,19 +132,20 @@ char *igStringPoolContainer::reserveMemory(unsigned int paddedSize) {
     return 0;
 }
 
-/* Joins two free blocks that touch and returns the size of the whole; `previous` is the free block before them. */
+/* Joins two free blocks that touch and returns the size of the whole in bytes. Each block is given by its end, where its
+ * length and the distance to the next free block's end stand, both in units of four bytes. The whole ends where `second`
+ * ends, so `second` stays in the chain with both lengths, and `previous`, the free block before `first` or 0, now
+ * leads to it. */
 int igStringPoolContainer::collapseFreeBlocks(char *previous, char *first, char *second) {
     if (first == _firstFreeBlock) {
         _firstFreeBlock = second;
     }
-    {
-        FreeBlockFooter *footer = (FreeBlockFooter *)first - 1;
-        if (previous) {
-            ((FreeBlockFooter *)previous)[-1].next += footer->next;
-        }
-        ((FreeBlockFooter *)second)[-1].size += footer->size;
-        return ((FreeBlockFooter *)second)[-1].size * 4;
+    FreeBlockFooter *footer = footerOf(first);
+    if (previous) {
+        footerOf(previous)->next += footer->next;
     }
+    footerOf(second)->size += footer->size;
+    return footerOf(second)->size * 4;
 }
 
 /* Puts a block into the chain, in address order, and joins it with the free blocks beside it. */
@@ -165,7 +161,7 @@ void igStringPoolContainer::freeMemory(char *memory, unsigned int nonPaddedSize)
     } else {
         unsigned short link;
         for (next = _firstFreeBlock; next < end; next += link * 4) {
-            link = ((FreeBlockFooter *)(next - 4))->next;
+            link = footerOf(next)->next;
             beforePrevious = previous;
             previous = next;
             if (link == 0) {
@@ -174,17 +170,17 @@ void igStringPoolContainer::freeMemory(char *memory, unsigned int nonPaddedSize)
             }
         }
     }
-    FreeBlockFooter *footer = (FreeBlockFooter *)(end - 4);
+    FreeBlockFooter *footer = footerOf(end);
     footer->size = words;
     footer->next = next == 0 ? 0 : (next - end) >> 2;
     if (previous != 0) {
-        ((FreeBlockFooter *)(previous - 4))->next = (end - previous) >> 2;
+        footerOf(previous)->next = (end - previous) >> 2;
         if (end - size == previous) {
             size = collapseFreeBlocks(beforePrevious, previous, end);
             previous = beforePrevious;
         }
     }
-    if (next != 0 && next - ((FreeBlockFooter *)(next - 4))->size * 4 == end) {
+    if (next != 0 && next - footerOf(next)->size * 4 == end) {
         size = collapseFreeBlocks(previous, end, next);
     }
     if (0 <= _maxAvailableSize && _maxAvailableSize < size) {

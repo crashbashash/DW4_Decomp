@@ -12,7 +12,7 @@ beSvStartApi *beSvStartApi::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *beSvStartApi::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *beSvStartApi::getClassTypeSafe()
 void *beSvStartApi::retrieveVTablePointer()
 {
     beSvStartApi temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beSvStartApi::arkRegister()

@@ -9,7 +9,7 @@ beNDMWStatusSubSlot *beNDMWStatusSubSlot::_instantiateFromPool(igMemoryPool *poo
 
 igMetaObject *beNDMWStatusSubSlot::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -17,7 +17,7 @@ igMetaObject *beNDMWStatusSubSlot::getClassTypeSafe()
 void *beNDMWStatusSubSlot::retrieveVTablePointer()
 {
     beNDMWStatusSubSlot temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 igMetaObject *beNDMWStatusSubSlot::_Meta;

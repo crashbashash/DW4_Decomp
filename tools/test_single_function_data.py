@@ -56,7 +56,7 @@ class SingleFunction(Fixture):
         layout.write_text("%08x %06x code fixture_code\n" % (self.CODE, size))
         compilers = [line for line in open(verify.ROOT + "/config/SLUS-20836/units.tsv")
                      if line.startswith("@compiler\tee-gcc-2.9\t")]
-        units.write_text("".join(compilers) + "0x%08x\t0x%08x\tlib_fixture\tee-gcc-2.9\t%s\toff\t-\twhole file\n"
+        units.write_text("".join(compilers) + "0x%08x\t0x%08x\tlib_fixture\tee-gcc-2.9\t%s\toff\twhole file\n"
                          % (self.CODE, self.CODE + size, " ".join(FLAGS)))
         arguments = ["--all", "--no-cache", "--layout", str(layout), "--elf", str(self.image), "--symbols", str(self.symbols),
                      "--unit-objects", str(self.registry), "--units", str(units), "--src", str(self.root / "src"),

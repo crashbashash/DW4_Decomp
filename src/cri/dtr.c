@@ -1,3 +1,5 @@
+/* CRI DTR (data transfer): moves what a joint on the EE holds into a joint whose buffer is IOP memory, one SIF DMA
+ * transfer at a time. PS2RNA runs one per channel. */
 #include <string.h>
 #include "dw4/cri/sj.h"
 #include "dw4/cri/dtr.h"
@@ -6,99 +8,111 @@
 #include "dw4/sony/libkernl.h"
 #include "dw4/sony/sif.h"
 
+#define DTR_MAX_OBJ 32
+#define DTR_UNIT 64  /* a transfer's addresses and length are whole cache lines */
+
 struct DtrObj {
     signed char used;       /* 0x00 */
-    signed char stat;       /* 0x01 */
-    signed char transfer;   /* 0x02 */
+    signed char stat;       /* 0x01: DtrStat */
+    signed char trnflg;     /* 0x02: a DMA transfer runs */
     char rsv;               /* 0x03 */
-    SfdSj *sjs;             /* 0x04 */
-    SfdSj *sjd;             /* 0x08 */
-    SfdSjChunk cks;            /* 0x0c */
-    SfdSjChunk ckd;            /* 0x14 */
+    SjObj *sjsrc;           /* 0x04: the source joint, on the EE */
+    SjObj *sjdst;           /* 0x08: the destination joint, over IOP memory */
+    SjChunk cks;            /* 0x0c: the two chunks of the running transfer */
+    SjChunk ckd;            /* 0x14 */
     sceSifDmaData dma;      /* 0x1c */
-    unsigned int dmaid;     /* 0x2c */
-    int srclin;              /* 0x30 */
-    int dstlin;              /* 0x34 */
-    int unit;               /* 0x38 */
-    int total;              /* 0x3c */
+    unsigned int dma_id;    /* 0x2c */
+    int srclin;             /* 0x30: the lines the data comes from and goes to; set, never read */
+    int dstlin;             /* 0x34 */
+    int blklen;             /* 0x38 */
+    int total_tbyte;        /* 0x3c: bytes moved, meant to be; see dtr_end_transfer */
 };
 
 const char *dtr_build = "\nDTR Ver.1.06 Build:Oct  6 2004 11:47:40\n";
 int dtr_init_cnt = 0;
-DtrObj dtr_obj[32] = {0};
+DtrObj dtr_obj[DTR_MAX_OBJ] = {0};
 
+/* Gives the source space back and hands the data on. */
+static inline void dtr_end_transfer(DtrObj *dtr)
+{
+    SJ_PutChunk(dtr->sjsrc, SJ_LIN_FREE, &dtr->cks);
+    dtr->cks.data = 0;
+    dtr->cks.len = 0;
+    SJ_PutChunk(dtr->sjdst, SJ_LIN_DATA, &dtr->ckd);
+    dtr->ckd.data = 0;
+    dtr->ckd.len = 0;
+    dtr->total_tbyte += dtr->cks.len;  /* A bug of the original: always 0 here */
+    dtr->trnflg = 0;
+}
+
+/* Ends a finished transfer and starts the next one: as many whole units as the source holds and the destination has
+ * room for. Its caller has waited for the DMA. */
 void DTR_ExecHndl(DtrObj *dtr)
 {
-    SfdSjChunk cks;
-    SfdSjChunk cks2;
-    SfdSjChunk ckd;
-    SfdSjChunk ckd2;
-    int n;
-    if (dtr->stat != 1) {
+    SjChunk cks;
+    SjChunk cks_rest;
+    SjChunk ckd;
+    SjChunk ckd_rest;
+    int len;
+
+    if (dtr->stat != DTR_STAT_EXEC) {
         return;
     }
-    if (dtr->transfer == 1) {
-        dtr->sjs->vtbl->putChunk(dtr->sjs, 0, &dtr->cks);
-        dtr->cks.data = 0;
-        dtr->cks.len = 0;
-        dtr->sjd->vtbl->putChunk(dtr->sjd, 1, &dtr->ckd);
-        dtr->ckd.data = 0;
-        dtr->ckd.len = 0;
-        dtr->total += dtr->cks.len;
-        dtr->transfer = 0;
+    if (dtr->trnflg == 1) {
+        dtr_end_transfer(dtr);
         if (dtr->cks.len != 0) {
             ADXMSG_PrintErr("DTR_ExecHndl: Internal Error\n");
             for (;;) {
             }
         }
     }
-    if (dtr->transfer != 0) {
+    if (dtr->trnflg != 0) {
         return;
     }
-    dtr->sjs->vtbl->getChunk(dtr->sjs, 1, 0x7fffffff, &cks);
-    dtr->sjd->vtbl->getChunk(dtr->sjd, 0, 0x7fffffff, &ckd);
-    n = cks.len < ckd.len ? cks.len : ckd.len;
-    n = n / dtr->unit * dtr->unit;
-    SJ_SplitChunk(&cks, n, &cks, &cks2);
-    dtr->sjs->vtbl->ungetChunk(dtr->sjs, 1, &cks2);
-    SJ_SplitChunk(&ckd, n, &ckd, &ckd2);
-    dtr->sjd->vtbl->ungetChunk(dtr->sjd, 0, &ckd2);
-    if (n <= 0) {
+    SJ_GetChunk(dtr->sjsrc, SJ_LIN_DATA, SJCK_LEN_MAX, &cks);
+    SJ_GetChunk(dtr->sjdst, SJ_LIN_FREE, SJCK_LEN_MAX, &ckd);
+    len = cks.len < ckd.len ? cks.len : ckd.len;
+    len = len / dtr->blklen * dtr->blklen;
+    SJ_SplitChunk(&cks, len, &cks, &cks_rest);
+    SJ_UngetChunk(dtr->sjsrc, SJ_LIN_DATA, &cks_rest);
+    SJ_SplitChunk(&ckd, len, &ckd, &ckd_rest);
+    SJ_UngetChunk(dtr->sjdst, SJ_LIN_FREE, &ckd_rest);
+    if (len <= 0) {
         return;
     }
-    if (cks.len & 63) {
+    if (cks.len & (DTR_UNIT - 1)) {
         ADXMSG_PrintErr("DTR_ExecHndl: Internal Error len\n");
         ADXMSG_PrintErr("cks.data=%08x, ckd.data=%08x, cks.len=%d\n", cks.data, ckd.data, cks.len);
         for (;;) {
         }
     }
-    if ((int)cks.data & 63) {
+    if ((int)cks.data & (DTR_UNIT - 1)) {
         ADXMSG_PrintErr("DTR_ExecHndl: Internal Error cks.data\n");
         ADXMSG_PrintErr("cks.data=%08x, ckd.data=%08x, cks.len=%d\n", cks.data, ckd.data, cks.len);
         for (;;) {
         }
     }
-    if ((int)ckd.data & 63) {
+    if ((int)ckd.data & (DTR_UNIT - 1)) {
         ADXMSG_PrintErr("DTR_ExecHndl: Internal Error ckd.data\n");
         ADXMSG_PrintErr("cks.data=%08x, ckd.data=%08x, cks.len=%d\n", cks.data, ckd.data, cks.len);
         for (;;) {
         }
     }
     SyncDCache(cks.data, cks.data + cks.len - 1);
-    dtr->dma.data = (unsigned int)cks.data & 0x0fffffff;
+    dtr->dma.data = DTX_DMA_ADDR(cks.data);
     dtr->dma.addr = (unsigned int)ckd.data;
     dtr->dma.size = cks.len;
     dtr->dma.mode = 0;
-    dtr->dmaid = sceSifSetDma(&dtr->dma, 1);
-    if (dtr->dmaid == 0) {
+    dtr->dma_id = sceSifSetDma(&dtr->dma, 1);
+    if (dtr->dma_id == 0) {
         ADXMSG_PrintErr("E0101701 DTR_ExecHndl: can't use DMA\n");
-        dtr->sjs->vtbl->ungetChunk(dtr->sjs, 1, &cks);
-        dtr->sjd->vtbl->ungetChunk(dtr->sjd, 0, &ckd);
+        SJ_UngetChunk(dtr->sjsrc, SJ_LIN_DATA, &cks);
+        SJ_UngetChunk(dtr->sjdst, SJ_LIN_FREE, &ckd);
         return;
     }
     dtr->cks = cks;
     dtr->ckd = ckd;
-    dtr->transfer = 1;
+    dtr->trnflg = 1;
 }
 
 signed char DTR_GetStat(DtrObj *dtr)
@@ -106,17 +120,19 @@ signed char DTR_GetStat(DtrObj *dtr)
     return dtr->stat;
 }
 
+/* Does nothing while any transfer still runs. */
 void DTR_ExecServer(void)
 {
     int i;
-    for (i = 0; i < 32; i++) {
-        if (dtr_obj[i].stat == 1 && dtr_obj[i].transfer == 1) {
-            if (sceSifDmaStat(dtr_obj[i].dmaid) >= 0) {
+
+    for (i = 0; i < DTR_MAX_OBJ; i++) {
+        if (dtr_obj[i].stat == DTR_STAT_EXEC && dtr_obj[i].trnflg == 1) {
+            if (sceSifDmaStat(dtr_obj[i].dma_id) >= 0) {
                 return;
             }
         }
     }
-    for (i = 0; i < 32; i++) {
+    for (i = 0; i < DTR_MAX_OBJ; i++) {
         if (dtr_obj[i].used == 1) {
             DTR_ExecHndl(&dtr_obj[i]);
         }
@@ -139,30 +155,31 @@ void DTR_Finish(void)
     dtr_init_cnt--;
 }
 
-DtrObj *DTR_Create(SfdSj *sjs, SfdSj *sjd)
+DtrObj *DTR_Create(SjObj *sjs, SjObj *sjd)
 {
     DtrObj *dtr;
     int i;
+
     SJCRS_Lock();
-    for (i = 0; i < 32; i++) {
+    for (i = 0; i < DTR_MAX_OBJ; i++) {
         dtr = &dtr_obj[i];
         if (dtr->used == 0) {
             break;
         }
     }
-    if (i == 32) {
-        ADXMSG_PrintErr("i:%d DTR_MAX_OBJ:%d\n", 32, 32);
+    if (i == DTR_MAX_OBJ) {
+        ADXMSG_PrintErr("i:%d DTR_MAX_OBJ:%d\n", DTR_MAX_OBJ, DTR_MAX_OBJ);
         dtr = 0;
     } else {
         memset(dtr, 0, sizeof(DtrObj));
-        dtr->stat = 0;
-        dtr->unit = 64;
-        dtr->sjs = sjs;
-        dtr->sjd = sjd;
-        dtr->transfer = 0;
-        dtr->srclin = 1;
+        dtr->stat = DTR_STAT_STOP;
+        dtr->blklen = DTR_UNIT;
+        dtr->sjsrc = sjs;
+        dtr->sjdst = sjd;
+        dtr->trnflg = 0;
+        dtr->srclin = SJ_LIN_DATA;
         dtr->used = 1;
-        dtr->dstlin = 0;
+        dtr->dstlin = SJ_LIN_FREE;
     }
     SJCRS_Unlock();
     return dtr;
@@ -177,23 +194,16 @@ void DTR_Destroy(DtrObj *dtr)
 
 void DTR_Start(DtrObj *dtr)
 {
-    dtr->total = 0;
-    dtr->stat = 1;
+    dtr->total_tbyte = 0;
+    dtr->stat = DTR_STAT_EXEC;
 }
 
 void DTR_Stop(DtrObj *dtr)
 {
-    dtr->stat = 0;
-    if (dtr->transfer == 1) {
-        while (sceSifDmaStat(dtr->dmaid) >= 0) {
+    dtr->stat = DTR_STAT_STOP;
+    if (dtr->trnflg == 1) {
+        while (sceSifDmaStat(dtr->dma_id) >= 0) {
         }
-        dtr->sjs->vtbl->putChunk(dtr->sjs, 0, &dtr->cks);
-        dtr->cks.data = 0;
-        dtr->cks.len = 0;
-        dtr->sjd->vtbl->putChunk(dtr->sjd, 1, &dtr->ckd);
-        dtr->ckd.data = 0;
-        dtr->ckd.len = 0;
-        dtr->total += dtr->cks.len;
-        dtr->transfer = 0;
+        dtr_end_transfer(dtr);
     }
 }

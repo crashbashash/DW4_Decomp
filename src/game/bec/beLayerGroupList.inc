@@ -12,7 +12,7 @@ igMetaObject *beLayerGroupList::getClassTypeLazy()
 
 igMetaObject *beLayerGroupList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *beLayerGroupList::getClassTypeSafe()
 void *beLayerGroupList::retrieveVTablePointer()
 {
     beLayerGroupList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beLayerGroupList::arkRegister()

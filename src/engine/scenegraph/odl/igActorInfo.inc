@@ -10,7 +10,7 @@ igMetaField *igActorInfo::k_appearanceList;
 
 igMetaObject *igActorInfo::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -18,7 +18,7 @@ igMetaObject *igActorInfo::getClassTypeSafe()
 void *igActorInfo::retrieveVTablePointer()
 {
     igActorInfo temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igActorInfo::arkRegister()

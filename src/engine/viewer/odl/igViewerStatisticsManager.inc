@@ -3,7 +3,7 @@ namespace Viewer {
 
 igMetaObject *igViewerStatisticsManager::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -11,7 +11,7 @@ igMetaObject *igViewerStatisticsManager::getClassTypeSafe()
 void *igViewerStatisticsManager::retrieveVTablePointer()
 {
     igViewerStatisticsManager temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igViewerStatisticsManager::arkRegister()

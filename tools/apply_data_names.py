@@ -39,6 +39,8 @@ import re
 import subprocess
 import sys
 
+import project
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCOPE = ("engine", "game", "lua", "audio", "menu", "movie", "cri")
 DAT = re.compile(r"\bDAT_([0-9a-f]{8})\b")
@@ -76,7 +78,7 @@ def rewrite(text, rows, cpp=False):
 def cri_unit_starts():
     """Start addresses (`0x%08x`) of the CRI whole-file units in units.tsv."""
     starts = set()
-    for ln in open(os.path.join(ROOT, "config/SLUS-20836/units.tsv")):
+    for ln in open(os.path.join(ROOT, project.table("units.tsv"))):
         cols = ln.split("\t")
         if not ln.startswith("#") and len(cols) > 2 and cols[2].startswith("cri_"):
             starts.add("0x%08x" % int(cols[0], 16))
@@ -133,7 +135,7 @@ def main():
     ap.add_argument("--literals", action="store_true", help="also name class-handle slots read by absolute address")
     ap.add_argument("--apply", action="store_true", help="write the files (default: dry run)")
     ap.add_argument("--check", action="store_true", help="run make check and make link afterwards")
-    ap.add_argument("--table", default=os.path.join(ROOT, "config/SLUS-20836/data-names.tsv"))
+    ap.add_argument("--table", default=os.path.join(ROOT, project.table("data-names.tsv")))
     a = ap.parse_args()
     mods = SCOPE if a.all else (a.module or [])
     if not mods:
@@ -164,7 +166,7 @@ def main():
     keys = 0
     if "cri" in mods:
         # a whole-file unit's `data` rows spell the datum by its name, as its definition does
-        unit_objects = os.path.join(ROOT, "config/SLUS-20836/unit-objects.json")
+        unit_objects = os.path.join(ROOT, project.table("unit-objects.json"))
         document, keys = rename_unit_data(unit_objects, rows)
         if keys and a.apply:
             with open(unit_objects, "w") as fh:

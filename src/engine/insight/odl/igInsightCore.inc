@@ -36,7 +36,7 @@ igMetaObject *igInsightCore::getClassTypeLazy()
 
 igMetaObject *igInsightCore::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -44,7 +44,7 @@ igMetaObject *igInsightCore::getClassTypeSafe()
 void *igInsightCore::retrieveVTablePointer()
 {
     igInsightCore temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igInsightCore::arkRegister()

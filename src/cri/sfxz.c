@@ -1,14 +1,16 @@
+/* CRI SFXZ: the Z part of an SFX handle. The lower half of a Z movie's frames is a depth: a table takes its luminance to a Z value
+ * between the nearest and the farthest of that frame, which the movie's tags give, for a Z buffer cut at the application's clip
+ * range. */
 #include "dw4/cri/sfx.h"
 #include <stdio.h>
 #include <string.h>
 #include "dw4/cri/sj.h"
-#include "dw4/support/softfloat.h"
 
 typedef struct SfxZLib {
     int nhn;
     int zbufType;   /* SFXZ_SetZbufType: 1 builds the tables straight from the 32-bit Z */
     int maxhn;
-    SfxZHn hn[8];
+    SfxZHn hn[SFX_MAX_HN];
 } SfxZLib;
 
 static SfxZLib sfxz_work = {0};
@@ -25,9 +27,9 @@ void sfxzmv_MakeZ32TblFromOrgZ32(SfxZHn *zhn, unsigned int *src, unsigned int *d
 int sfxzmv_IsOkZclip(float zmin, float zmax);
 void SFXZ_SetZbufType(int value);
 int SFXZ_GetZbufType(void);
-void sfxcnv_CnvFrmZcmn(SfxHn *hn, SfxFrame *frm, int zbit, int arg);
-void sfxcnv_CnvFrmYcc420plnToZ(SfxHn *hn, SfxFrame *frm, int zbit, int arg);
-void sfxcnv_CnvFrmArgb8888mbToZ(SfxHn *hn, SfxFrame *frm, int zbit, int arg);
+void sfxcnv_CnvFrmZcmn(SfxHn *hn, SfxFrame *frm, int zbit, int zbuf);
+void sfxcnv_CnvFrmYcc420plnToZ(SfxHn *hn, SfxFrame *frm, int zbit, int zbuf);
+void sfxcnv_CnvFrmArgb8888mbToZ(SfxHn *hn, SfxFrame *frm, int zbit, int zbuf);
 CftZFmt sfxcnv_CnvZbitToCft(int zbit);
 
 void SFXZ_Init(void) {
@@ -35,8 +37,8 @@ void SFXZ_Init(void) {
 }
 
 void sfxzmv_InitLibWork(void) {
-    memset(&sfxz_work, 0, 0x26C);
-    sfxz_work.maxhn = 8;
+    memset(&sfxz_work, 0, sizeof(sfxz_work));
+    sfxz_work.maxhn = SFX_MAX_HN;
     SFXZ_SetZbufType(0);
 }
 
@@ -97,8 +99,8 @@ void sfxzmv_SetTagGrp(SfxZHn *zhn) {
     SfxChunk *hdr = &zhn->hdr;
     SfxChunk *vfrm = &zhn->vfrm;
     SfxChunk *info = &zhn->info;
-    SfdSjChunk in;
-    SfdSjChunk out;
+    SjChunk in;
+    SjChunk out;
     if (info->data == 0) {
         hdr->size = 0;
         hdr->valid = 1;
@@ -122,43 +124,21 @@ void sfxzmv_SetTagGrp(SfxZHn *zhn) {
 
 void SFXZ_GetTagInf(SfxZHn *zhn, char **data, int *size) {
     SfxChunk *info = &zhn->info;
-    char *value4;
-    int value8;
+    char *tag;
+    int len;
     if (info->valid != 1) {
         *data = 0;
         *size = 0;
         return;
     }
-    value4 = info->data;
-    value8 = info->size;
-    *size = value8;
-    *data = value4;
+    tag = info->data;
+    len = info->size;
+    *size = len;
+    *data = tag;
 }
 
-/* sfxzmv_GetZfrmInf: the Z-frame chunk's `tag` .. `endtag` entry, or 0 and 0 when there is no chunk.
- * Its plain C, which the 2002 SDK's sfx_zmv.o is compiled from word for word:
- *
- *     void sfxzmv_GetZfrmInf(SfxZHn *zhn, char *tag, char *endtag, char **data, int *size) {
- *         SfxChunk *vfrm = &zhn->vfrm;
- *         SfdSjChunk in;
- *         SfdSjChunk out;
- *         if (vfrm->valid != 1 || vfrm->data == 0) {
- *             *data = 0;
- *             *size = 0;
- *             return;
- *         }
- *         in.data = vfrm->data;
- *         in.len = vfrm->size;
- *         SJ_SearchTag(&in, tag, endtag, &out);
- *         *data = out.data;
- *         *size = out.len;
- *     }
- *
- * Under this unit's ee-gcc 2.96 it is the SDK object's code: the copy of `size` fills the first
- * test's branch delay slot (`bne; move s1,t0`). This build was made by a later tool chain: the copy
- * stays before `sd ra`, the slot takes the target's first store (`bnel; sw zero,0(s0)`), the branch
- * skips that store, and the label after the failure path's `b` is padded to 8 bytes with a `nop`
- * nothing reaches. No C spelling gives that under 2.96, so the function is written as assembly. */
+/* sfxzmv_GetZfrmInf(zhn, tag, endtag, &data, &size): the part between two tags of the tag ZMVFRM, or 0 and 0 without it.
+ * Assembly: no C compiles to these bytes under ee-gcc 2.96; this build was made by a later tool chain. */
 __asm__(
     "\t.section .text.sfxzmv_GetZfrmInf,\"ax\",@progbits\n"
     "\t.align 3\n"
@@ -207,34 +187,37 @@ __asm__(
     "\t.end sfxzmv_GetZfrmInf\n"
     "\t.previous\n");
 
-void SFXZ_GetZfrmRange(SfxZHn *zhn, int frame, int *first, int *second) {
+/* The nearest and the farthest Z of a frame. ZMFSIZE is the length of a line of ZMFDATA, which has one for each frame.
+ * A bug of the original: *zfar is not set when ZMFDATA is missing. */
+void SFXZ_GetZfrmRange(SfxZHn *zhn, int fno, int *znear, int *zfar) {
     char *p;
     int len;
-    long long n;
-    long long x, y, z;
-    char *str;
+    long long lineSize;
+    long long no, nearest, farthest;
+    char *lines;
     sfxzmv_GetZfrmInf(zhn, "ZMFSIZE", "SFXINFE", &p, &len);
     if (p == 0) {
-        *first = 0;
-        *second = 0x7FFFFFFF;
+        *znear = 0;
+        *zfar = 0x7FFFFFFF;
         return;
     }
-    sscanf(p, "%lx", &n);
+    sscanf(p, "%lx", &lineSize);
     sfxzmv_GetZfrmInf(zhn, "ZMFDATA", "SFXINFE", &p, &len);
-    str = p;
-    if (str == 0) {
-        *first = 0x7FFFFFFF;
+    lines = p;
+    if (lines == 0) {
+        *znear = 0x7FFFFFFF;
         return;
     }
-    sscanf(str + (int)__muldi3(n, frame), "%lx %lx %lx", &x, &y, &z);
-    *first = y;
-    *second = z;
+    sscanf(lines + (int)(lineSize * fno), "%lx %lx %lx", &no, &nearest, &farthest);
+    *znear = nearest;
+    *zfar = farthest;
 }
 
 void sfxzmv_MakeOrgZTbl(SfxZHn *zhn, int lo, int hi, unsigned int *tbl) {
     sfxzmv_MakeOrgZ32Tbl(zhn, lo, hi, tbl);
 }
 
+/* Z by luminance: 0 up to 8, then from lo at 16 to hi at 224, and the farthest from 240 on. */
 void sfxzmv_MakeOrgZ32Tbl(SfxZHn *zhn, int lo, int hi, unsigned int *tbl)
 {
     int i;
@@ -242,7 +225,7 @@ void sfxzmv_MakeOrgZ32Tbl(SfxZHn *zhn, int lo, int hi, unsigned int *tbl)
         hi = 0x7FFFFFFF;
     if (lo == (int)0x80000000)
         lo = 0x7FFFFFFF;
-    for (i = 8; i >= 0; i--)
+    for (i = 0; i < 9; i++)
         tbl[i] = 0;
     for (i = 9; i < 17; i++)
         tbl[i] = lo;
@@ -259,17 +242,20 @@ void sfxzmv_MakeOrgZ32Tbl(SfxZHn *zhn, int lo, int hi, unsigned int *tbl)
         tbl[i] = 0x7FFFFFFF;
 }
 
-void SFXZ_MakeCnvZTbl(SfxZHn *zhn, int frame, unsigned int *buf) {
-    int first;
-    int second;
-    SFXZ_GetZfrmRange(zhn, frame, &first, &second);
-    sfxzmv_MakeCnvZTbl(zhn, first, second, buf);
+void SFXZ_MakeCnvZTbl(SfxZHn *zhn, int fno, unsigned int *buf) {
+    int znear;
+    int zfar;
+    SFXZ_GetZfrmRange(zhn, fno, &znear, &zfar);
+    sfxzmv_MakeCnvZTbl(zhn, znear, zfar, buf);
 }
 
+/* Fills buf with the table that turns a luminance (0 to 255) into a value of the Z buffer, for a frame whose depths reach from
+ * lo to hi: first the 31-bit depths, into the 256 entries behind the table, then from those the buffer's form, 16 or 32 bits.
+ * The application can do the second step itself (cbfn). */
 void sfxzmv_MakeCnvZTbl(SfxZHn *zhn, int lo, int hi, unsigned int *buf) {
-    unsigned int *tbl = buf + 0x100;
+    unsigned int *tbl = buf + 256; /* the depths */
     SfxZCbFn cbfn;
-    memset(buf, 0, 0x400);
+    memset(buf, 0, 256 * sizeof(int));
     sfxzmv_MakeOrgZTbl(zhn, lo, hi, tbl);
     cbfn = zhn->cbfn;
     if (cbfn == 0) {
@@ -294,6 +280,9 @@ void sfxzmv_MakeZ16TblFromOrgZ32(SfxZHn *zhn, unsigned int *src, short *dst) {
     }
 }
 
+/* The table for a 32-bit Z buffer from the 31-bit depths in src. Buffer type 1: the depth itself, with one more bit. Else a
+ * 24-bit reciprocal, which is what a perspective Z buffer holds: 0xFFFFFF for a depth of 1, so that near is large; the depth is
+ * scaled so that the farthest value (0x7FFFFF80, the largest a float has below 2 to the 31) is the clip range's zmax. */
 void sfxzmv_MakeZ32TblFromOrgZ32(SfxZHn *zhn, unsigned int *src, unsigned int *dst)
 {
     float scale = zhn->zmax;
@@ -305,10 +294,10 @@ void sfxzmv_MakeZ32TblFromOrgZ32(SfxZHn *zhn, unsigned int *src, unsigned int *d
         return;
     }
     for (i = 0; i < 256; i++) {
-        if (src[i] == 0)
+        if (src[i] == 0) /* no division by 0 */
             src[i] = 1;
         v = src[i];
-        dst[i] = 16777215.0f / (scale * v / 2147483520.0f);
+        dst[i] = 16777215.0f / (scale * v / 2147483520.0f); /* 0xFFFFFF, 0x7FFFFF80 */
     }
 }
 
@@ -320,6 +309,8 @@ void SFXZ_SetZclip(SfxZHn *zhn, float zmin, float zmax) {
     zhn->zmax = zmax;
 }
 
+/* Whether the clip range is valid: the farthest lies behind the nearest. The second test can never be true after the first; what
+ * its -14 was meant for is not known. */
 int sfxzmv_IsOkZclip(float zmin, float zmax) {
     int ok;
     ok = 1;
@@ -337,14 +328,15 @@ void SFXZ_GetZclip(SfxZHn *zhn, float *zmin, float *zmax) {
     *zmax = zhn->zmax;
 }
 
+/* Whether the application has set a clip range; both ends are 0 before. */
 int SFXZ_IsSetZclip(SfxZHn *zhn) {
-    float a = zhn->zmin;
-    float b = zhn->zmax;
-    int nonzero = 1;
-    if (a == 0.0f && b == 0.0f) {
-        nonzero = 0;
+    float zmin = zhn->zmin;
+    float zmax = zhn->zmax;
+    int set = 1;
+    if (zmin == 0.0f && zmax == 0.0f) {
+        set = 0;
     }
-    return nonzero;
+    return set;
 }
 
 void SFXZ_SetZbufType(int value) {
@@ -355,23 +347,23 @@ int SFXZ_GetZbufType(void) {
     return sfxz_work.zbufType;
 }
 
-void SFX_CnvFrmZ16(SfxHn *hn, SfxFrame *frm, int arg) {
+void SFX_CnvFrmZ16(SfxHn *hn, SfxFrame *frm, int zbuf) {
     SFX_SetZbit(hn, 16);
-    sfxcnv_CnvFrmZcmn(hn, frm, 16, arg);
+    sfxcnv_CnvFrmZcmn(hn, frm, 16, zbuf);
 }
 
-void SFX_CnvFrmZ24(SfxHn *hn, SfxFrame *frm, int arg) {
+void SFX_CnvFrmZ24(SfxHn *hn, SfxFrame *frm, int zbuf) {
     SFX_SetZbit(hn, 24);
-    sfxcnv_CnvFrmZcmn(hn, frm, 24, arg);
+    sfxcnv_CnvFrmZcmn(hn, frm, 24, zbuf);
 }
 
-void SFX_CnvFrmZ32(SfxHn *hn, SfxFrame *frm, int arg) {
+void SFX_CnvFrmZ32(SfxHn *hn, SfxFrame *frm, int zbuf) {
     SFX_SetZbit(hn, 32);
-    sfxcnv_CnvFrmZcmn(hn, frm, 32, arg);
+    sfxcnv_CnvFrmZcmn(hn, frm, 32, zbuf);
 }
 
-void sfxcnv_CnvFrmZcmn(SfxHn *hn, SfxFrame *frm, int zbit, int arg) {
-    if (hn->compo == 0) {
+void sfxcnv_CnvFrmZcmn(SfxHn *hn, SfxFrame *frm, int zbit, int zbuf) {
+    if (hn->compo == SFX_COMPO_AUTO) {
         hn->compo = SFXINF_GetStmInf(frm, "COMPO");
     }
     if (SFXZ_IsSetZclip(hn->zhn) != 1) {
@@ -379,20 +371,20 @@ void sfxcnv_CnvFrmZcmn(SfxHn *hn, SfxFrame *frm, int zbit, int arg) {
         return;
     }
     switch (frm->frmfmt) {
-    case 3:
-        sfxcnv_CnvFrmYcc420plnToZ(hn, frm, zbit, arg);
+    case SFX_FRMFMT_PLN_YCC420:
+        sfxcnv_CnvFrmYcc420plnToZ(hn, frm, zbit, zbuf);
         return;
-    case 2:
-        sfxcnv_CnvFrmArgb8888mbToZ(hn, frm, zbit, arg);
+    case SFX_FRMFMT_MB_ARGB8888:
+        sfxcnv_CnvFrmArgb8888mbToZ(hn, frm, zbit, zbuf);
         return;
-    case 1:
+    case SFX_FRMFMT_MB_YCC420:
     default:
         SFXLIB_Error(hn, frm, "E201191: SFX_CnvFrmZcmn : frmfmt is not support.");
         return;
     }
 }
 
-void sfxcnv_CnvFrmYcc420plnToZ(SfxHn *hn, SfxFrame *frm, int zbit, int arg) {
+void sfxcnv_CnvFrmYcc420plnToZ(SfxHn *hn, SfxFrame *frm, int zbit, int zbuf) {
     SfxPlane *py = &frm->plane[0];
     SfxPlane *pu = &frm->plane[1];
     SfxPlane *pv = &frm->plane[2];
@@ -419,24 +411,27 @@ void sfxcnv_CnvFrmYcc420plnToZ(SfxHn *hn, SfxFrame *frm, int zbit, int arg) {
     else
         height = hn->height;
     dst.zfmt = sfxcnv_CnvZbitToCft(zbit);
-    dst.base = (int *)arg;
+    dst.base = (int *)zbuf;
     dst.stride = pitch;
     dst.lines = height;
-    dst.height = py->pitch;
-    dst.width = py->height / 2;
+    dst.width = py->pitch;
+    dst.height = py->height / 2;
     switch (zbit) {
     case 16:
-        SFX_MakeTable(hn, frm, 11);
-        CFT_Ycc420plnToZ16(&src, &dst, (int *)hn->tbl[0]);
+        SFX_MakeTable(hn, frm, SFX_TBL_Z16);
+        CFT_Ycc420plnToZ16(&src, &dst, hn->tbl[0]);
         break;
     case 32:
-        SFX_MakeTable(hn, frm, 13);
-        CFT_Ycc420plnToZ32(&src, &dst, (int *)hn->tbl[0]);
+        SFX_MakeTable(hn, frm, SFX_TBL_Z32);
+        CFT_Ycc420plnToZ32(&src, &dst, hn->tbl[0]);
         break;
     }
 }
 
-void sfxcnv_CnvFrmArgb8888mbToZ(SfxHn *hn, SfxFrame *frm, int zbit, int arg) {
+/* Writes the lower half of an ARGB8888 frame, whose luminance is a depth, into the Z buffer at zbuf, 16 or 32 bits deep. Without
+ * a size of its own (width and height 0) the output is as large as the picture. A 16-bit buffer is not made from this format:
+ * nothing happens. */
+void sfxcnv_CnvFrmArgb8888mbToZ(SfxHn *hn, SfxFrame *frm, int zbit, int zbuf) {
     SfxPlane *pln = &frm->plane[0];
     int width = hn->width;
     int height = hn->height;
@@ -448,27 +443,27 @@ void sfxcnv_CnvFrmArgb8888mbToZ(SfxHn *hn, SfxFrame *frm, int zbit, int arg) {
     src.addr = pln->addr;
     src.pitch = pln->pitch;
     src.height = pln->height;
-    src.mbPitch = 64;
+    src.mbPitch = 64; /* 16 pixels of 4 bytes */
     if (width == 0)
         pitch = pln->pitch;
     else
         pitch = width;
     if (height == 0)
-        lines = pln->height / 2;
+        lines = pln->height / 2; /* the lower half only */
     else
         lines = height;
     dst.zfmt = sfxcnv_CnvZbitToCft(zbit);
-    dst.base = (int *)arg;
+    dst.base = (int *)zbuf;
     dst.stride = pitch;
     dst.lines = lines;
-    dst.height = pln->pitch;
-    dst.width = pln->height / 2;
+    dst.width = pln->pitch;
+    dst.height = pln->height / 2;
     switch (zbit) {
     case 16:
         break;
     case 32:
-        SFX_MakeTable(hn, frm, 13);
-        CFT_Argb8888mbToZ32((unsigned char **)&src, &dst, (int *)hn->tbl[0]);
+        SFX_MakeTable(hn, frm, SFX_TBL_Z32);
+        CFT_Argb8888mbToZ32(&src, &dst, hn->tbl[0]);
         break;
     }
 }
@@ -488,7 +483,6 @@ CftZFmt sfxcnv_CnvZbitToCft(int zbit) {
     return r;
 }
 
-/* The pointer must live in v0, so it is returned rather than discarded. */
 void *SFX_SetZbit(void *sfx, int zbit) {
     SfxHn *hn = sfx;
     SfxZHn *zhn = hn->zhn;

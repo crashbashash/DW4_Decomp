@@ -8,24 +8,18 @@ bool igShaderProcessor::configure(igSimpleShader *shader, igCapabilityManager *c
 
 void igShaderProcessor::update(igSimpleShader *shader, igCommonTraversal *ct)
 {
-
 }
 
 /* Pushes each pass's attributes as overrides, traverses the pass's children (or the shader's own when the pass
  * has no child list) if the pass is enabled in the pass mask, and pops the attributes in reverse order. */
 IG_TRAVERSAL_RETURN igShaderProcessor::shade(igSimpleShader *shader, igCommonTraversal *ct)
 {
-    /* matching construct: the declaration order (pass and the index the push and pop loops share before stop,
-     * pushCount ahead of passCount and passMask) sets retail's saved registers and spill slots;
-     * with pushCount or pass declared where they are set, two spill slots or the first saved registers change. */
     igAttrStackManager *attrStacks = ct->_attrStack;
     int pass;
     int i;
     bool stop = false;
     igShaderData *shaderData = shader->_shaderData;
-    /* matching construct: read as the field; through getPassCount() passCount and passMask swap their spill slots,
-     * whichever is set first. */
-    int passCount = shaderData->_attrPushLists->getCount();
+    int passCount = shaderData->getPassCount();
     igBitMask *passMask = shader->_passMask;
 
     for (pass = 0; pass < passCount && !stop; pass++) {
@@ -57,6 +51,7 @@ IG_TRAVERSAL_RETURN igShaderProcessor::shade(igSimpleShader *shader, igCommonTra
     }
     return stop ? IG_TRAVERSAL_STOP : IG_TRAVERSAL_CONTINUE;
 }
+
 /* The passes up to one the mask does not reach yet are on. */
 void igSimpleShader::setPassState(int pass, bool enable)
 {

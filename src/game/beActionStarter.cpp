@@ -1,15 +1,11 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beActionStarter.h"
+#include "dw4/game/beActionStarterData2.h"
+#include "dw4/game/beActionStarterInfo.h"
+#include "dw4/game/beMessenger.h"
 #include "dw4/core/igObject.h"
 #include "dw4/core/igTDataList.h"
 #include "dw4/support/emptyString.h"
-
-/* One entry of an info's model list: the model's name and the data list of its commands. */
-struct ActionStarterModel {
-    int _vtable;
-    unsigned int _refCount;
-    int _name;
-    int _dataList;
-};
+#include "dw4/game/receivers.h"
 
 namespace Gap {
 namespace Bec {
@@ -20,7 +16,7 @@ void beActionStarter::prepare()
 
 void beActionStarter::onAddRam(beBaseInfoRam *ram)
 {
-    _messenger->registerReceiver(ram, "ACTION_BROADCAST", 0, -1);
+    _messenger->registerReceiver(ram, "ACTION_BROADCAST", 0, ANY_RAM);
 }
 
 igMetaObject *beActionStarter::getInfoMeta()
@@ -71,7 +67,7 @@ bool beActionStarter::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
     return 1;
 }
 
-/* Slot 33 default: always 0. */
+/* A manager that does not override it answers no message by its text. */
 bool beBaseInfoManager::onMessageText(beBaseInfoRam *ram, const char *message) {
     return 0;
 }

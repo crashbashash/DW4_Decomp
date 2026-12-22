@@ -1,5 +1,5 @@
-#ifndef DW4_IGPSX2STATETABLES_H
-#define DW4_IGPSX2STATETABLES_H
+#ifndef DW4_GFX_IGPSX2STATETABLES_H
+#define DW4_GFX_IGPSX2STATETABLES_H
 
 #include "dw4/gfx/Psx2BlendEquation.h"
 

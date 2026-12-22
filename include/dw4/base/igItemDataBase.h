@@ -1,6 +1,9 @@
-#ifndef DW4_IGITEMDATABASE_H
-#define DW4_IGITEMDATABASE_H
+#ifndef DW4_BASE_IGITEMDATABASE_H
+#define DW4_BASE_IGITEMDATABASE_H
 #include "dw4/core/igSmartPointer.h"
+#include "dw4/core/igMetaObject.h"
+#include "dw4/core/igMetaObjectList.h"
+#include "dw4/core/igStringRefList.h"
 
 namespace Gap {
 namespace Opt {

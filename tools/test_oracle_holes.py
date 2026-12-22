@@ -332,7 +332,7 @@ class Counterexamples(unittest.TestCase):
             return verify.verify_one(LITERAL_VA, str(path), symbols=str(ROOT / "config/SLUS-20836/symbols.txt"),
                                      flags="-O4,s -sdatathreshold 2 -Iinclude -Cpp_exceptions off",
                                      mwcc=str(ROOT / "local/mwcps2/3.0b52-030722/mwccps2.exe"),
-                                     units="/dev/null", unit_flags="/dev/null", unit_compilers="/dev/null",
+                                     units="/dev/null",
                                      unit_objects=str(ungrouped))
 
     def test_honest_literal_matches(self):

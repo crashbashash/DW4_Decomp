@@ -56,16 +56,16 @@ import datamap
 import exceptions as exception_records
 import forkpool
 import linkcheck
-import srctree
 import units as unitfiles
 import unitobjects
 import unitprofiles
 import cc
+import project
 import verify
 
 VADDR_BASE, FILE_BASE = 0x100000, 0x80
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ELF_DEFAULT = os.path.join(ROOT, "orig", "SLUS-20836", "SLUS_208.36")
+ELF_DEFAULT = os.path.join(ROOT, project.ELF)
 # The tree's global compiler flags, used outside every unit of config/SLUS-20836/units.tsv; a unit's
 # own profile (compiler, flags, exception mode) replaces them — the retail
 # ELF was built with per-file flags; docs/engine/build-profiles.md).
@@ -202,11 +202,9 @@ def reason(error):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--layout", default="config/SLUS-20836/layout.txt")
-    ap.add_argument("--symbols", default="config/SLUS-20836/symbols.txt")
+    ap.add_argument("--layout", default=project.table("layout.txt"))
+    ap.add_argument("--symbols", default=project.table("symbols.txt"))
     ap.add_argument("--unit-objects", default=None)
-    ap.add_argument("--unit-flags", default=None)
-    ap.add_argument("--unit-compilers", default=None)
     ap.add_argument("--units", default=None,
                     help="unit profile table (default config/SLUS-20836/units.tsv, or units.tsv beside --symbols)")
     ap.add_argument("--src", default="src", help="source inventory root")
@@ -216,8 +214,8 @@ def main(argv=None):
     ap.add_argument("--section-size", type=lambda s: int(s, 0), default=None,
                     help="require the layout to cover exactly this many bytes")
     ap.add_argument("--elf", default=os.environ.get("DW4_ELF", ELF_DEFAULT))
-    ap.add_argument("--out", default="build/link")
-    ap.add_argument("--ld", dest="ld_out", default="build/link.ld")
+    ap.add_argument("--out", default=project.build("link"))
+    ap.add_argument("--ld", dest="ld_out", default=project.build("link.ld"))
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--verify-only", action="store_true")
     ap.add_argument("--no-c", action="store_true",
@@ -289,7 +287,7 @@ def main(argv=None):
     # (tools/forkpool.py); every scratch path is process- and thread-tagged.
     built = {}
     store = buildcache.Store("linkgen", use_cache)
-    profile_files = verify.profile_input_files(a.unit_flags, a.unit_compilers, a.units)
+    profile_files = verify.profile_input_files(a.units)
     link_fp = buildcache.sha("link", buildcache.build_inputs_sha(
                                 a.elf, a.symbols, a.unit_objects,
                                 extra_files=(a.layout, verify.jumptables_path(a.symbols),
@@ -434,8 +432,7 @@ def main(argv=None):
             return os.path.exists(out)
 
         good, report, records_ = verify.verify_emitted_unit(
-            built_at, group, a.elf, a.symbols, profile, recompile,
-            unit_flags=a.unit_flags, unit_compilers=a.unit_compilers, units=a.units)
+            built_at, group, a.elf, a.symbols, profile, recompile, units=a.units)
         if records_ is None:
             os.remove(built_at)
         return built_at, report, records_
@@ -449,13 +446,9 @@ def main(argv=None):
         return unit_objects_built[key]
 
     def unit_profile(va, csrc_path):
-        """The profile the unit owned at `va` builds `csrc_path` with. The unit profile
-        (config/SLUS-20836/units.tsv), or the function's provisional override when it has one: `make check`
-        proved the override is what reproduces the bytes (or reported the row as stale), so the link builds
-        with it and the function stays foreign-profile debt."""
-        resolution = unitprofiles.resolve(va, a.flags, a.mwcc, units=a.units, unit_flags=a.unit_flags,
-                                          unit_compilers=a.unit_compilers, symbols=a.symbols)
-        return unitprofiles.for_source(resolution.override or resolution.profile, csrc_path, a.flags, a.mwcc)
+        """The profile the unit owned at `va` builds `csrc_path` with (config/SLUS-20836/units.tsv)."""
+        resolution = unitprofiles.resolve(va, a.flags, a.mwcc, units=a.units, symbols=a.symbols)
+        return unitprofiles.for_source(resolution.profile, csrc_path, a.flags, a.mwcc)
 
     def unit_context(va, name, csrc):
         """(source path, temp copy or None, group, profile) of the compiler unit `name` belongs to."""
@@ -522,7 +515,6 @@ def main(argv=None):
                                  buildcache.tools_sha("eegcc_compile.py") if cc.is_eegcc(compiler) else "", body,
                                  repr(owner_tables.get(name, [])), repr(records.get(va)),
                                  buildcache.unit_profile_sha(va, a.flags, a.mwcc, a.unit_objects, units=a.units,
-                                                             unit_flags=a.unit_flags, unit_compilers=a.unit_compilers,
                                                              symbols=a.symbols))
             hit = store.get(key)
             if hit and buildcache.fresh_sha(obj) == hit["digest"]:
@@ -668,8 +660,7 @@ def main(argv=None):
                                  buildcache.tools_sha("eegcc_compile.py") if cc.is_eegcc(compiler) else "",
                                  buildcache.source_sha(csrc_path),
                                  buildcache.unit_profile_sha(group.owner, a.flags, a.mwcc, a.unit_objects,
-                                                             units=a.units, unit_flags=a.unit_flags,
-                                                             unit_compilers=a.unit_compilers, symbols=a.symbols))
+                                                             units=a.units, symbols=a.symbols))
             hit = store.get(key)
             if hit and "data_pins" in hit:
                 return group.owner, {"data_pins": hit["data_pins"], "key": key}
@@ -806,7 +797,7 @@ def main(argv=None):
             return 2
         slots.append((lo, hi - lo, info["obj"], ".text"))
         placed.append((lo, hi, 4))
-    own_tables = os.path.abspath(a.symbols) == os.path.join(ROOT, "config", "SLUS-20836", "symbols.txt")
+    own_tables = os.path.abspath(a.symbols) == os.path.join(ROOT, project.table("symbols.txt"))
     for address, word in datamap.LINKER_WORDS if own_tables else ():
         info = build_raw(address, 4, "data", "linker script", os.path.join(a.out, "script_%08x.o" % address),
                          struct.pack("<I", word))
@@ -879,7 +870,7 @@ def main(argv=None):
     # only a complete run over the repository's own tree may prune: the build-option tests
     # drive this tool on their own tree against the same cache directory
     whole_tree = (os.path.abspath(a.src) == os.path.join(ROOT, "src")
-                  and os.path.abspath(a.symbols) == os.path.join(ROOT, "config", "SLUS-20836", "symbols.txt"))
+                  and os.path.abspath(a.symbols) == os.path.join(ROOT, project.table("symbols.txt")))
     store.save(prune=whole_tree and not a.unit_range)
     print("linkgen: " + store.summary("objects built"))
     failed = [built[u[0]]["fatal"] for u in to_build if built[u[0]].get("fatal")]

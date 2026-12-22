@@ -12,7 +12,7 @@ igMetaObject *igNodeListList::getClassTypeLazy()
 
 igMetaObject *igNodeListList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igNodeListList::getClassTypeSafe()
 void *igNodeListList::retrieveVTablePointer()
 {
     igNodeListList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igNodeListList::arkRegister()

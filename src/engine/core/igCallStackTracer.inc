@@ -75,26 +75,26 @@ igResult igCallStackTracer::FormatLocationString(igCodeAddress address, const ch
     if (maxLength != 0) *output = 0;
     while (*format != '\0') {
         char field = *format;
-        int c;
+        int character;
         spec[0] = 0;
         format++;
         if (field != '"' && *format == '\'') {
-            int n = 0;
+            int length = 0;
             format++;
-            while (*format && *format != '\'' && n < 255) {
+            while (*format && *format != '\'' && length < 255) {
                 if (*format == '\\') {
                     format++;
                     switch (*format) {
-                    case 'n': spec[n++] = '\n'; break;
-                    case 'r': spec[n++] = '\r'; break;
-                    case 't': spec[n++] = '\t'; break;
+                    case 'n': spec[length++] = '\n'; break;
+                    case 'r': spec[length++] = '\r'; break;
+                    case 't': spec[length++] = '\t'; break;
                     }
                 } else {
-                    spec[n++] = *format;
+                    spec[length++] = *format;
                 }
                 format++;
             }
-            spec[n] = 0;
+            spec[length] = 0;
             if (*format == '\'') {
                 format++;
             }
@@ -145,8 +145,8 @@ igResult igCallStackTracer::FormatLocationString(igCodeAddress address, const ch
             }
             break;
         case '"':
-            while (*format && (c = *format) != '"') {
-                if (c == '\\') {
+            while (*format && (character = *format) != '"') {
+                if (character == '\\') {
                     format++;
                     switch (*format) {
                     case 'n': strcat(text, "\n"); break;
@@ -154,7 +154,7 @@ igResult igCallStackTracer::FormatLocationString(igCodeAddress address, const ch
                     case 't': strcat(text, "\t"); break;
                     }
                 } else {
-                    sprintf(text + strlen(text), "%c", c);
+                    sprintf(text + strlen(text), "%c", character);
                 }
                 format++;
             }

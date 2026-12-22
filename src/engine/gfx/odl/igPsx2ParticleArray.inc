@@ -10,7 +10,7 @@ igMetaField *igPsx2ParticleArray::k_lSequence;
 
 igMetaObject *igPsx2ParticleArray::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -18,7 +18,7 @@ igMetaObject *igPsx2ParticleArray::getClassTypeSafe()
 void *igPsx2ParticleArray::retrieveVTablePointer()
 {
     igPsx2ParticleArray temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igPsx2ParticleArray::arkRegister()

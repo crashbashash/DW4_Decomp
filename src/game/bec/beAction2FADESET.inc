@@ -7,7 +7,7 @@ igMetaField *beAction2FADESET::k_fadeValue;
 
 igMetaObject *beAction2FADESET::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -15,7 +15,7 @@ igMetaObject *beAction2FADESET::getClassTypeSafe()
 void *beAction2FADESET::retrieveVTablePointer()
 {
     beAction2FADESET temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beAction2FADESET::arkRegister()

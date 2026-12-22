@@ -1,8 +1,8 @@
 # Function names recovered in the readability pass over src/audio/igAdx.cpp, from what each function
 # does and the slot vocabulary the tree already uses (docs/engine/sound-format.md, docs/engine/script-engine-lua.md).
 # <va>	<name>	<module>
-0x002ff0e0	Gap::Core::igObject::userConstruct	engine
-0x002ff0f0	Gap::Core::igObject::userDestruct	engine
+0x002ff0e0	Gap__Core__igObject__userInstantiate	engine
+0x002ff0f0	Gap__Core__igObject__userRelease	engine
 0x003321f0	igAdxAudio_CreateHandleAndStartFile	audio
 0x003324c0	igAdx_CreateScratchString	audio
 0x00332530	igAdx_Shutdown	audio

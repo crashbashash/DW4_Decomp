@@ -7,5 +7,5 @@ for playerIndex = 0, 3 do
     end
 end
 funcOneMessage(mswk80037)
-funcCloseMessage("talk", "n_digilfm", "fWt")
+funcCloseMessage("talk", "n_digilfm", "デジルフ")
 be:DMrun()

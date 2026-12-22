@@ -14,7 +14,7 @@ igMetaObject *igTransformRecorder::getClassTypeLazy()
 
 igMetaObject *igTransformRecorder::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -22,7 +22,7 @@ igMetaObject *igTransformRecorder::getClassTypeSafe()
 void *igTransformRecorder::retrieveVTablePointer()
 {
     igTransformRecorder temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igTransformRecorder::arkRegister()

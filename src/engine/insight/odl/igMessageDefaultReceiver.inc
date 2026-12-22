@@ -13,7 +13,7 @@ igMessageDefaultReceiver *igMessageDefaultReceiver::_instantiateFromPool(igMemor
 
 igMetaObject *igMessageDefaultReceiver::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *igMessageDefaultReceiver::getClassTypeSafe()
 void *igMessageDefaultReceiver::retrieveVTablePointer()
 {
     igMessageDefaultReceiver temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igMessageDefaultReceiver::arkRegister()

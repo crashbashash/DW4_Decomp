@@ -6,6 +6,7 @@ const char *skg_build = "\nSKG/PS2EE Ver.0.64 Build:Oct  6 2004 11:47:26\n";
 int skg_init_count = 0;
 SkgErrFunc skg_err_func = 0;
 void *skg_err_obj = 0;
+/* The first 1024 primes above 16384. */
 const short skg_tbl[SKG_TBL_NUM] = {
     16411, 16417, 16421, 16427, 16433, 16447, 16451, 16453,
     16477, 16481, 16487, 16493, 16519, 16529, 16547, 16553,
@@ -136,7 +137,7 @@ const short skg_tbl[SKG_TBL_NUM] = {
     26489, 26497, 26501, 26513, 26539, 26557, 26561, 26573,
     26591, 26597, 26627, 26633, 26641, 26647, 26669, 26681,
 };
-/* "CRI-MW", the middleware's default key string */
+/* the middleware's default key string */
 const signed char skg_def_key[] = "CRI-MW";
 
 int SKG_NopFunc(void)
@@ -151,10 +152,10 @@ int SKG_EntryErrFunc(SkgErrFunc func, void *obj)
     return 0;
 }
 
-int SKG_CallErrFunc(int arg)
+int SKG_CallErrFunc(int code)
 {
     if (skg_err_func != 0) {
-        skg_err_func(skg_err_obj, arg);
+        skg_err_func(skg_err_obj, code);
     }
     return 0;
 }
@@ -171,6 +172,7 @@ int SKG_Finish(void)
     return 0;
 }
 
+/* Each key starts at one place of the table, and every character of the string takes it to another. */
 int SKG_GenerateKey(const char *str, int len, unsigned short *k0, unsigned short *k1, unsigned short *k2)
 {
     int i;
@@ -187,17 +189,17 @@ int SKG_GenerateKey(const char *str, int len, unsigned short *k0, unsigned short
     if (str == 0 && len <= 0) {
         return 0;
     }
-    key0 = skg_tbl[256];
+    key0 = skg_tbl[SKG_KEY0_START];
     for (i = 0; i < len; i++) {
-        key0 = skg_tbl[key0 * skg_tbl[128 + str[i]] % SKG_TBL_NUM];
+        key0 = skg_tbl[key0 * skg_tbl[SKG_CHAR + str[i]] % SKG_TBL_NUM];
     }
-    key1 = skg_tbl[512];
+    key1 = skg_tbl[SKG_KEY1_START];
     for (i = 0; i < len; i++) {
-        key1 = skg_tbl[key1 * skg_tbl[128 + str[i]] % SKG_TBL_NUM];
+        key1 = skg_tbl[key1 * skg_tbl[SKG_CHAR + str[i]] % SKG_TBL_NUM];
     }
-    key2 = skg_tbl[768];
+    key2 = skg_tbl[SKG_KEY2_START];
     for (i = 0; i < len; i++) {
-        key2 = skg_tbl[key2 * skg_tbl[128 + str[i]] % SKG_TBL_NUM];
+        key2 = skg_tbl[key2 * skg_tbl[SKG_CHAR + str[i]] % SKG_TBL_NUM];
     }
     *k0 = key0;
     *k1 = key1;
@@ -211,7 +213,7 @@ int SKG_GetDefKey(unsigned short *k0, unsigned short *k1, unsigned short *k2)
     if (skg_init_count == 0) {
         SKG_Init();
     }
-    SKG_GenerateKey(skg_def_key, 6, k0, k1, k2);
+    SKG_GenerateKey(skg_def_key, SKG_DEF_KEY_LEN, k0, k1, k2);
     return 0;
 }
 

@@ -1,5 +1,5 @@
-#ifndef DW4_IGMATHCONSTANTS_H
-#define DW4_IGMATHCONSTANTS_H
+#ifndef DW4_MATHS_IGMATHCONSTANTS_H
+#define DW4_MATHS_IGMATHCONSTANTS_H
 
 /* The maths library's constant vectors and matrices (zero, one, the axes and the identity). */
 #include "dw4/maths/igVec2d.h"

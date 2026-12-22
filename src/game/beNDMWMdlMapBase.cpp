@@ -1,4 +1,6 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/beModelCtrlInfoRamData.h"
+#include "dw4/game/ndmw/beNDMWMdlMapBase.h"
 #include "dw4/game/beBaseInfoDataList.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/maths/igMatrix44f.h"
@@ -18,6 +20,8 @@ void beNDMWMdlMapBase::registerReceiver(beBaseInfoRam *ram)
     _messenger->registerReceiverFromInfo(ram, "MAPBASE");
 }
 
+/* GENERATE makes the model's work. The message may name the model that the hits of this one are credited to, by its name
+ * and number. */
 void beNDMWMdlMapBase::onGenerate(beBaseInfoRam *ram)
 {
     beModelCtrlInfoRamData *data = (beModelCtrlInfoRamData *)ram->getData("ONE");
@@ -25,14 +29,7 @@ void beNDMWMdlMapBase::onGenerate(beBaseInfoRam *ram)
         igSmartPointer<beModelCtrlInfoWork> work(beModelCtrlInfoWork::_instantiateRefFromPool(userPool(this)));
         data->_work = work.p;
         if (_messenger->getIntCount() != 0) {
-            /* matching construct: setHitParentName written out; its inline keeps the work and the new string in each
-             * other's registers */
-            const char *name = _messenger->getString(0);
-            char *interned;
-            beModelCtrlInfoWork *made = work.p;
-            interned = (char *)Gap::Core::igInternalStringPool::getDefault()->setString(name);
-            releaseString(made->_hitParentName.p);
-            made->_hitParentName.p = interned;
+            work->setHitParentName(_messenger->getString(0));
             work.p->_hitParentRamNo = _messenger->getInt(0);
         }
     }
@@ -41,14 +38,12 @@ void beNDMWMdlMapBase::onGenerate(beBaseInfoRam *ram)
 
 void beNDMWMdlMapBase::onUpdateRam(beBaseInfoRam *ram)
 {
-    igVec3f middle;
-    igVec3f position;
-    int count, i;
-    middle = g_vec3Zero;
+    igVec3f middle = g_vec3Zero;
     _messenger->sendGroup("PLAYER", "GETMATRIX");
     if (_messenger->getMatrixCount() != 0) {
-        count = _messenger->getMatrixCount();
-        for (i = 0; i < count; i++) {
+        int count = _messenger->getMatrixCount();
+        for (int i = 0; i < count; i++) {
+            igVec3f position;
             igMatrix44f matrix = _messenger->getMatrix(i);
             matrix.getTranslation(position);
             middle += position;

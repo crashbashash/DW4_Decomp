@@ -5,7 +5,7 @@ igMetaObject *igMessageBase::_Meta;
 
 igMetaObject *igMessageBase::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -13,7 +13,7 @@ igMetaObject *igMessageBase::getClassTypeSafe()
 void *igMessageBase::retrieveVTablePointer()
 {
     igMessageBase temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igMessageBase::arkRegister()

@@ -9,8 +9,13 @@ Run everything from the repository root. The Makefile calls the build tools; the
 | [`download_tools.py`](download_tools.py) | fetch wibo, the pinned MWCC and EE GCC builds into `local/` and verify their SHA-256; build a host `luac` from the verified Lua 4.0.1 tarball for `scripts/lua_roundtrip.py` |
 | [`check.py`](check.py) | coverage and correctness for the matching-decompilation build; `--changed-since REV` checks only the units a change since REV reaches (the edit-verify loop of a slice, not a gate) |
 | [`verify.py`](verify.py) | verify a candidate C function against the retail binary, WITH relocations |
+| [`compare.py`](compare.py) | what `make verify SRC=<file>` runs: verify.py on one file, told for the person changing it: how many functions match, and the differing instructions beside retail's with their source lines |
 | [`linkgen.py`](linkgen.py) | build the relink inputs from config/SLUS-20836/layout.txt |
 | [`linkcheck.py`](linkcheck.py) | compare a relinked section against the retail binary |
+| [`modbuild.py`](modbuild.py) | `make mod`: compile what changed, link the game without addresses and say what differs from the original ([changing the game](../docs/changing-the-game.md)); `--exceptions` measures `config/SLUS-20836/link-exceptions.tsv` again |
+| [`gamelink.py`](gamelink.py) | that link: which copy of a function stays, what is left out, the order, the pool of float constants; GNU ld places the rest by `config/SLUS-20836/game.ld` |
+| [`originalplaces.py`](originalplaces.py) | where the original has each piece of a linked program, for the report and the order's exceptions |
+| [`mod_iso.py`](mod_iso.py) | `make mod-iso`: a copy of your disc with the changed game on it, at the end of the filler file when it is longer than the original |
 | [`gate_stamp.py`](gate_stamp.py) | record the tree id each of `make check`, `make link`, `make readable-check` and `make hygiene` passed on; `.githooks/pre-push` refuses a commit whose tree lacks one (`status [REV]` lists a tree's stamps) |
 | [`make_iso.py`](make_iso.py) | `make iso`: write the built executable into a copy of your disc image, in `build/` |
 | [`layout.py`](layout.py) | turn the symbol map into a DISJOINT, ordered tiling of the section |
@@ -25,11 +30,7 @@ Run everything from the repository root. The Makefile calls the build tools; the
 | [`units.py`](units.py) | resolve a symbol to its definition in a multi-function source file |
 | [`srctext.py`](srctext.py) | read a source as the compiler sees it, with a unity-built unit's `#include "src/..."` fragments expanded |
 | [`asmsources.py`](asmsources.py) | the owner-approved hand-written `.S` sources in `src/` (`config/assembly-sources.tsv`); refuses any other; `--check-vu` keeps VU assembly to the VU1 programs' folder; and an EE GCC unit's assembly functions, file-scope `__asm__` blocks of one function each (approved by `asm-function` rows) |
-| [`srctree.py`](srctree.py) | resolve a filename to its path when `src/` is not flat |
 | [`jumptables.py`](jumptables.py) | find the switches' jump tables and record them in a config file |
-| [`syscalls.py`](syscalls.py) | recover the EE kernel syscall stubs → `config/SLUS-20836/syscalls.txt` |
-| [`unitflags.py`](unitflags.py) | per-unit compiler-flag overrides (config/SLUS-20836/unit-flags.tsv) |
-| [`unitcompilers.py`](unitcompilers.py) | Content-pinned compiler selection for proven matching units |
 | [`cc.py`](cc.py) | the one place a compile command is built: MWCC under wibo, the Sony EE GCC for a unit pinned to it, or `vuasm.py` for the VU1 programs; verify, check and linkgen all go through it |
 | [`project.py`](project.py) | per-version build helpers behind the Makefile: the executable check and disc extraction, the image hash check, and `objdiff.json` with the rules for the objdiff objects |
 | [`inline_asm.py`](inline_asm.py) | counts the `asm` statements inside C for the debt ratchet, leaving out those the owner approved, and `--test` shows which ones a function verifies without |
@@ -43,9 +44,7 @@ Run everything from the repository root. The Makefile calls the build tools; the
 | [`unitobjects.py`](unitobjects.py) | Explicit ownership of additional functions emitted by a compiler unit |
 | [`regions.py`](regions.py) | read config/SLUS-20836/regions.tsv, the record of what each part of the image is |
 | [`check_regions.py`](check_regions.py) | test that table against the retail image |
-| [`unitprofiles.py`](unitprofiles.py) | resolve a function's translation-unit build profile (config/SLUS-20836/units.tsv) and tell a provisional per-function override from it |
-| [`roll_profile.py`](roll_profile.py) | move whole units onto a profile when every member still verifies there |
-| [`gen_unit_profiles.py`](gen_unit_profiles.py) | draft units.tsv from the pins, the sweeps and the retail exception evidence; rewrites the per-function tables so only dissenting members keep a row |
+| [`unitprofiles.py`](unitprofiles.py) | resolve a function's translation-unit build profile (config/SLUS-20836/units.tsv) |
 | [`progress.py`](progress.py) | the repo's progress numbers, computed from committed files only |
 | [`datamap.py`](datamap.py) | how much of the binary's *data* the repo has identified; `--check-tails` finds data the source cuts short |
 | [`readable.py`](readable.py) | The readability gate, `make readable-check`: no more matched functions may fail the readability test than recorded |
@@ -61,7 +60,7 @@ Run everything from the repository root. The Makefile calls the build tools; the
 ## Keeping a function matched while its source changes
 
 For a function that differs after its source was changed, or that another compiler profile no longer reproduces.
-The method is in [understanding a resisting shape](../docs/engine/understanding-shapes.md); the register-allocation
+The method is in [what the compilers react to](../docs/engine/understanding-shapes.md); the register-allocation
 tools are in [`dispatcher/`](dispatcher/README.md).
 
 | Tool | Purpose |
@@ -69,20 +68,15 @@ tools are in [`dispatcher/`](dispatcher/README.md).
 | [`notes_for.py`](notes_for.py) | print everything already written about one function or datum, by symbol or address: its check category, profile row, unit-objects role and other config rows, the comments and pragmas at its definition, and every document line naming it (an understanding-shapes line labelled with its lever); run before attacking a function |
 | [`levers.py`](levers.py) | the "Causes found" of `docs/engine/understanding-shapes.md` as `data/levers.jsonl` (generated: `--write` after editing the document, `--check` in `make hygiene`); `--symptom "<diff in machine terms>"` ranks the entries sharing it, `--section`, `--id`, and `--format prompt` for a block to hand to an agent |
 | [`pack.py`](pack.py) | a function's context pack: the unit as the compiler sees it with every other body elided (`{ /* body elided: N B, STATUS */ }`), plus the header declarations the kept code uses, written to `build/packs/<function>/`; optional `--notes-dir`; pack.md also carries the function's retail assembly (from `asm/`), the callees no visible declaration names, and with a repeatable `--ref-dir DIR` the paths and line numbers of files mentioning the function |
-| [`region_board.py`](region_board.py) | per-0x100-byte scoreboard of one function of a candidate unit against retail; `--record <label>` keeps the best draft per region in `build/regions/<function>/board.json` (`--board-dir`), `--show <function>` prints it |
 | [`frameslots.py`](frameslots.py) | compare one function's stack frame with retail's: frame size, saved registers, every slot's offset, width, address-taken flag and first use, paired through the aligned instructions; candidate slots named from b52's `-g` records |
 | [`residual_census.py`](residual_census.py) | mask a candidate's residual hunks (or a retail window, or the call sequence) into a signature and list the matched functions whose retail code has it, with their `file:line` and, under `--lines`, the source lines behind the window |
 | [`listing.py`](listing.py) | the instruction listings and MWCC `-g` (DWARF 1) records the two tools above share |
-| [`cxx_sweep.py`](cxx_sweep.py) | search honest respellings of one C or C++ function (declaration order, scopes, statement order, loop tests, temporaries, loop forms, inline helpers), scored by the oracle standalone or inside a whole-file unit; refuses dead code, new `&x`, `volatile`, `asm` and byte-forcing casts |
-| [`permuter_one.py`](permuter_one.py) | turn one function and a C source of it into a decomp-permuter project and run it |
-| [`perm_refine.py`](perm_refine.py) | search a permuter project in rounds that build on each other, merge the small changes of near-best outputs, and refuse candidates that lose the target's calls or stores |
 
 ## Targets and platform images
 
 | Tool | Purpose |
 | --- | --- |
-| [`platform_map.py`](platform_map.py) | Map the platform boundary of the image: which functions touch EE hardware |
-| [`retailasm.py`](retailasm.py) | print a retail function as symbolic assembly, with names for its calls and addresses (imported by `target_asm.py`, `jumptables.py` and `permuter_one.py`) |
+| [`retailasm.py`](retailasm.py) | print a retail function as symbolic assembly, with names for its calls and addresses (imported by `target_asm.py` and `jumptables.py`) |
 | [`mips_literals.py`](mips_literals.py) | Resolve the addresses MIPS code forms, from the `lui` that starts them |
 | [`sdk_bindings.py`](sdk_bindings.py) | Decode the SDK's library descriptors in game.elf's rodata |
 
@@ -92,9 +86,8 @@ The `test_*.py` files beside the tools: `python3 -m unittest discover -s tools -
 
 ## Subfolders
 
-- `permuter/`: the decomp-permuter harness and two example projects ([README](permuter/README.md)).
 - `dispatcher/`: tools that trace and replay MWCC's register allocation ([README](dispatcher/README.md)).
 - `mwcc_irdump/`: the b52 compiler's optimizer IR dump (`make_dump_compiler.py` writes a copy with the dump switched
   on, outside the repository; `dump.py` compiles a file with it; `ph.py` reads the log) and gdb scripts that read IR
   node flags and the comparisons common-subexpression elimination rejects
-  ([method](../docs/engine/understanding-shapes.md#mwccs-optimizer-ir-dump)).
+  ([method](../docs/engine/understanding-shapes.md#the-optimisers-report)).

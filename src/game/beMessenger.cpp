@@ -1,8 +1,11 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beBaseInfoManager.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igInternalStringPool.h"
 #include "dw4/core/igStringRef.h"
 #include "dw4/game/listAppend.h"
+#include "dw4/game/receivers.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/game/beMemoryPool.h"
 #include "dw4/core/igNamedObject.h"
@@ -12,7 +15,6 @@
 #include "dw4/maths/igMatrix44f.h"
 
 #include "dw4/support/emptyString.h"
-#include "dw4/game/setString.h"
 #include "dw4/core/igMetaEnum.h"
 
 /* The last lookup of resolveEnumValue. */
@@ -21,7 +23,7 @@ static char g_resolveEnumLastName[64];
 static int g_resolveEnumLastValue;
 
 /* igInsightCore::_worldTime nanoseconds of one 60 Hz frame. */
-#define FRAME_TIME 16666666ULL
+#define FRAME_TIME (1000000000ULL / 60)
 
 namespace Gap {
 namespace Bec {
@@ -57,7 +59,7 @@ void beMessenger::initializeMemory() {
         _pushPopStack->set(i, object);
     }
     _pushPopCount = 0;
-    _isMemoryAssign = 1;
+    _isMemoryAssign = true;
 }
 
 void beMessenger::resetMemory() {
@@ -72,11 +74,11 @@ void beMessenger::resetMemory() {
     _pushPopStack->setCapacity(4);
     _pushPopCount = 0;
     _freezeTime = 0;
-    _isMemoryAssign = 0;
+    _isMemoryAssign = false;
 }
 
 void beMessengerArgData::clear() {
-    _isRunCheck = 0;
+    _isRunCheck = false;
     _debugString = 0;
     _boolList->removeAll();
     shrinkList(_boolList.p);
@@ -97,7 +99,7 @@ void beMessengerArgData::clear() {
 }
 
 void beMessengerDelay::clear() {
-    _isUse = 0;
+    _isUse = false;
     _sendTime = 0;
     _groupName = 0;
     _infoName = 0;
@@ -121,10 +123,10 @@ void beMessenger::end() {
 }
 
 bool beMessenger::appendInfo(igInfo *info) {
-    if (_isMemoryAssign == 0) {
+    if (!_isMemoryAssign) {
         initializeMemory();
     }
-    return 0;
+    return false;
 }
 
 void beMessenger::removeAllInfos() {
@@ -139,7 +141,7 @@ static inline long long sendTimeOf(const beMessengerDelay *delay) { return delay
 /* Sends the queued messages whose time has come, oldest first, and moves each sent row to the back of the
  * queue; while the clock is frozen it moves every queued time forward by the time spent frozen instead. */
 void beMessenger::update() {
-    if (_isMemoryAssign != 0) {
+    if (_isMemoryAssign) {
         int count = _delayStack->getCount();
         if (count != 0) {
             if (_freezeTime == 0) {
@@ -215,18 +217,16 @@ void beMessenger::registerReceiverFromInfo(beBaseInfoRam *ram, const char *group
     registerReceiver(ram, group, name != 0 ? name : emptyString, id);
 }
 
-/* A second reader of the info name; the first load is not reused for the null-handling comparison,
- * and this access path does not either. */
+/* The info name read afresh: read twice in place, the second reuses the first's load. */
 static inline const char *infoNameOf(const beMessengerWork *work) { return work->_infoName; }
 
-/* Moves the receivers a message addresses to the front of the work stack, looking them up when none of the
- * stacked records names them. */
+/* Addresses a message: empties the arguments and moves the record of this group and info name to the front of the work stack. The stack
+ * remembers the last selections with the receivers found; for a new one the oldest record is used, and the receivers are looked up in
+ * their group. A missing info name on either side fits every one. The number is only kept here, dispatchSelected compares it. */
 void beMessenger::selectReceivers(const char *group, const char *name, int id) {
     int k;
     bool found;
     int count;
-    beMessengerWork *work;
-    int i, n;
 
     if (!_isMemoryAssign) {
         initializeMemory();
@@ -234,9 +234,9 @@ void beMessenger::selectReceivers(const char *group, const char *name, int id) {
         _argData->clear();
     }
 
-    found = 0;
-    n = _workStack->getCount();
-    for (i = 0; i < n; i++) {
+    found = false;
+    int workCount = _workStack->getCount();
+    for (int i = 0; i < workCount; i++) {
         igSmartPointer<beMessengerWork> item(_workStack->get(i));
         if (!item->_groupName) continue;
         if (strcmp(item->_groupName, group)) continue;
@@ -248,13 +248,13 @@ void beMessenger::selectReceivers(const char *group, const char *name, int id) {
             _workStack->remove(i);
             _workStack->insert(0, item);
         }
-        found = 1;
+        found = true;
         break;
     }
-    if (found == 0) {
+    if (found == false) {
         igSmartPointer<beMessengerWork> item(_workStack->get(_workStack->getCount() - 1));
-        setString(item, &beMessengerWork::_groupName, group);
-        setString(item, &beMessengerWork::_infoName, name);
+        item->setGroupName(group);
+        item->setInfoName(name);
         item->_ramNo = id;
         item->_findRamNoList->removeAll();
         shrinkList(item->_findRamNoList.p);
@@ -264,7 +264,7 @@ void beMessenger::selectReceivers(const char *group, const char *name, int id) {
         _workStack->insert(0, item);
     }
 
-    work = _workStack->get(0);
+    beMessengerWork *work = _workStack->get(0);
     if (work->_findRamList->getCount() == 0) {
         beMessengerGroup *receivers = _groupList->search((igStringMetaField *)igNamedObject::k_name, work->_groupName);
         if (receivers) {
@@ -291,7 +291,8 @@ void beMessenger::selectReceivers(const char *group, const char *name, int id) {
 }
 
 /* Delivers a message to the selected receivers. "SEARCH" only counts them, and the find-space message answers
- * with the first receiver that is not running. */
+ * with the first receiver that is not running. A bug of the original: `work` is not held, so when the receivers'
+ * answers select 64 others its record is given away while the loop still goes through it. */
 void beMessenger::dispatchSelected(const char *message) {
     int count;
     beMessengerWork *work = _workStack->get(0);
@@ -301,7 +302,7 @@ void beMessenger::dispatchSelected(const char *message) {
         int matches = 0;
         for (int i = 0; i < count; i++) {
             int ramNo = work->_findRamNoList->get(i);
-            if (work->_ramNo == -1 || ramNo == -1 || ramNo == work->_ramNo) matches++;
+            if (work->_ramNo == ANY_RAM || ramNo == ANY_RAM || ramNo == work->_ramNo) matches++;
         }
         if (matches) {
             appendTo(_argData->_boolList.operator->(), true);
@@ -314,7 +315,7 @@ void beMessenger::dispatchSelected(const char *message) {
         igSmartPointer<beBaseInfoRam> space(0);
         for (int i = 0; i < count; i++) {
             beBaseInfoRam *ram = work->_findRamList->get(i);
-            if (ram->_isRun == 0) {
+            if (!ram->_isRun) {
                 space = ram;
                 break;
             }
@@ -324,16 +325,16 @@ void beMessenger::dispatchSelected(const char *message) {
         for (int i = 0; i < count; i++) {
             int wanted = work->_ramNo;
             beBaseInfoRam *ram = work->_findRamList->getArray()[i];
-            if (wanted == -2) {
-                if (ram->_isRun != 0) continue;
+            if (wanted == IDLE_RAM) {
+                if (ram->_isRun) continue;
             } else {
                 int ramNo = work->_findRamNoList->get(i);
-                if (_argData->_isRunCheck == 1 && ram->_isRun == 0) continue;
-                if (!(wanted == -1 || ramNo == -1 || ramNo == wanted)) continue;
+                if (_argData->_isRunCheck == 1 && !ram->_isRun) continue;
+                if (!(wanted == ANY_RAM || ramNo == ANY_RAM || ramNo == wanted)) continue;
             }
             beBaseInfoManager *manager = ram->_parentManager;
             if (manager->onMessage(ram, work) == false) manager->onMessageText(ram, message);
-            if (work->_ramNo == -2) break;
+            if (work->_ramNo == IDLE_RAM) break;
         }
     }
 }
@@ -343,7 +344,7 @@ void beMessenger::selectGroupRam(const char *group, int id) {
 }
 
 void beMessenger::selectGroup(const char *group) {
-    selectReceivers(group, 0, -1);
+    selectReceivers(group, 0, ANY_RAM);
 }
 
 void beMessenger::sendNamed(const char *group, const char *name, int id, const char *message) {
@@ -361,8 +362,10 @@ void beMessenger::sendGroup(const char *group, const char *message) {
     dispatchSelected(message);
 }
 
+/* Addresses a message to be sent later: its receivers go into the last record of the queue, and a new one is added when that is taken.
+ * The sender then appends the arguments and calls enqueueSelected. */
 void beMessenger::prepareDelayedSelection(const char *group, const char *name, int number) {
-    if (_isMemoryAssign == 0) {
+    if (!_isMemoryAssign) {
         initializeMemory();
     } else {
         _argData->clear();
@@ -372,16 +375,17 @@ void beMessenger::prepareDelayedSelection(const char *group, const char *name, i
         row = beMessengerDelay::_instantiateRefFromPool(userPool(this));
         _delayStack->append(row);
     }
-    setString(row, &beMessengerDelay::_groupName, group);
-    setString(row, &beMessengerDelay::_infoName, name);
+    row->setGroupName(group);
+    row->setInfoName(name);
     row->_ramNo = number;
 }
 
-/* Queues the prepared message `delay` frames from now, behind the messages sent before then. */
-void beMessenger::enqueueSelected(const char *text, long long delay) {
+/* Queues the prepared message `frames` frames from now, behind the messages sent before then. The record takes the current arguments,
+ * the messenger the record's old ones, so nothing is copied. The records in use stand first in the queue, by their time. */
+void beMessenger::enqueueSelected(const char *message, long long frames) {
     igSmartPointer<beMessengerDelay> row(_delayStack->get(_delayStack->getCount() - 1));
     unsigned long long now = worldTimeOf(_insight);
-    row->_sendTime = now + delay * FRAME_TIME;
+    row->_sendTime = now + frames * FRAME_TIME;
     {
         igSmartPointer<beMessengerArgData> saved;
         saved = _argData;
@@ -389,10 +393,10 @@ void beMessenger::enqueueSelected(const char *text, long long delay) {
         delayArguments(row, saved);
     }
     {
-        beMessengerDelay *delay = row.p;
-        delay->_message = text;
+        beMessengerDelay *queued = row.p;
+        queued->_message = message;
     }
-    row->_isUse = 1;
+    row->_isUse = true;
     _delayStack->remove(_delayStack->getCount() - 1);
 
     int i;
@@ -411,12 +415,12 @@ void beMessenger::sendDelayedNamed(const char *group, const char *name, int id, 
 }
 
 void beMessenger::sendDelayedGroup(const char *group, const char *message, long long delay) {
-    prepareDelayedSelection(group, 0, -1);
+    prepareDelayedSelection(group, 0, ANY_RAM);
     enqueueSelected(message, delay);
 }
 
 void beMessenger::prepareDelayedGroup(const char *group) {
-    prepareDelayedSelection(group, 0, -1);
+    prepareDelayedSelection(group, 0, ANY_RAM);
 }
 
 void beMessenger::pushArgContext() {
@@ -427,7 +431,7 @@ void beMessenger::pushArgContext() {
         _pushPopStack->remove(_pushPopStack->getCount() - 1);
         _pushPopStack->insert(0, saved);
     }
-    ++_pushPopCount;
+    _pushPopCount++;
 }
 
 void beMessenger::popArgContext() {
@@ -439,7 +443,7 @@ void beMessenger::popArgContext() {
         _pushPopStack->remove(0);
         _pushPopStack->append(saved);
     }
-    --_pushPopCount;
+    _pushPopCount--;
 }
 
 void beMessenger::setRunCheck(bool enabled) {

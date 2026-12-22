@@ -3,6 +3,14 @@ namespace Gui {
 
 void igEventDispatcher::setWindow(Display::igWindow *window)
 {
+#if VERSION == VERSION_JPN
+    igSmartPointer<Display::igPsx2Mouse> mouse = Display::igPsx2Mouse::_instantiateRefFromPool(getMemoryPool());
+    mouse->setAttachedWindow(window);
+    addEventProducer(mouse);
+    igSmartPointer<Display::igPsx2Keyboard> keyboard = Display::igPsx2Keyboard::_instantiateRefFromPool(getMemoryPool());
+    keyboard->setAttachedWindow(window);
+    addEventProducer(keyboard);
+#endif
     _controllerManager->initializeControllers(window);
     addEventProducer(_controllerManager);
     addEventProducer(window);

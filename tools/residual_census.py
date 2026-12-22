@@ -50,9 +50,10 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import listing  # noqa: E402
+import project  # noqa: E402
 
-CATEGORIES = os.path.join(listing.ROOT, "data", "check-categories.tsv")
-UNITS = os.path.join(listing.ROOT, "config", "SLUS-20836", "units.tsv")
+CATEGORIES = os.path.join(listing.ROOT, project.data("check-categories.tsv"))
+UNITS = os.path.join(listing.ROOT, project.table("units.tsv"))
 
 
 # ---- the residual ------------------------------------------------------------------------------
@@ -113,7 +114,7 @@ class Corpus:
                     matched.add(cols[1])
         self.by_name, self.sources, self.functions = by_name, sources, {}
         for name in sorted(matched & set(sources) - set(exclude), key=lambda n: by_name.get(n, (0,))[0]):
-            path = os.path.join(listing.ROOT, "asm", name + ".s")
+            path = os.path.join(listing.ROOT, project.asm_dir(), name + ".s")
             if name in by_name and os.path.exists(path):
                 self.functions[name] = listing.asm_listing(path, by_va)
         self._shapes = {}

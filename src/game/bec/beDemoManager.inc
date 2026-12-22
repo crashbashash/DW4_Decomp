@@ -25,7 +25,7 @@ igMetaObject *beDemoManager::getClassTypeLazy()
 
 igMetaObject *beDemoManager::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -33,7 +33,7 @@ igMetaObject *beDemoManager::getClassTypeSafe()
 void *beDemoManager::retrieveVTablePointer()
 {
     beDemoManager temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 }

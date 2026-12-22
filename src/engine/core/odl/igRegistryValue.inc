@@ -14,7 +14,7 @@ igRegistryValue *igRegistryValue::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igRegistryValue::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -22,7 +22,7 @@ igMetaObject *igRegistryValue::getClassTypeSafe()
 void *igRegistryValue::retrieveVTablePointer()
 {
     igRegistryValue temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igRegistryValue::arkRegister()

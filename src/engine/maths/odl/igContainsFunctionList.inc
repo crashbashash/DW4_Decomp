@@ -11,7 +11,7 @@ igContainsFunctionList *igContainsFunctionList::_instantiateFromPool(igMemoryPoo
 
 igMetaObject *igContainsFunctionList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -19,7 +19,7 @@ igMetaObject *igContainsFunctionList::getClassTypeSafe()
 void *igContainsFunctionList::retrieveVTablePointer()
 {
     igContainsFunctionList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igContainsFunctionList::arkRegister()

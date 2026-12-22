@@ -1,5 +1,5 @@
-#ifndef DW4_EMPTYSTRING_H
-#define DW4_EMPTYSTRING_H
+#ifndef DW4_SUPPORT_EMPTYSTRING_H
+#define DW4_SUPPORT_EMPTYSTRING_H
 
 /* The shared "" (one NUL byte in the gfx library's data) that a missing name reads as. */
 

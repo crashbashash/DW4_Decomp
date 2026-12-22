@@ -11,7 +11,7 @@ beNDMWStatusPowerSocket *beNDMWStatusPowerSocket::_instantiateFromPool(igMemoryP
 
 igMetaObject *beNDMWStatusPowerSocket::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -19,7 +19,7 @@ igMetaObject *beNDMWStatusPowerSocket::getClassTypeSafe()
 void *beNDMWStatusPowerSocket::retrieveVTablePointer()
 {
     beNDMWStatusPowerSocket temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWStatusPowerSocket::arkRegister()

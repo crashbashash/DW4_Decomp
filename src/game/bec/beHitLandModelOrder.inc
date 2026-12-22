@@ -27,7 +27,7 @@ igMetaObject *beHitLandModelOrder::getClassTypeLazy()
 
 igMetaObject *beHitLandModelOrder::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -35,7 +35,7 @@ igMetaObject *beHitLandModelOrder::getClassTypeSafe()
 void *beHitLandModelOrder::retrieveVTablePointer()
 {
     beHitLandModelOrder temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beHitLandModelOrder::arkRegister()

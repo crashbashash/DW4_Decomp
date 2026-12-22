@@ -2,12 +2,10 @@
  * around the kernel call, the i- versions are for handlers, which already run masked. Each ends
  * with a sync so the mask write is done before the caller goes on. */
 
+#include "dw4/sony/eeregs.h"
 #include "dw4/sony/libkernl.h"
 
 typedef unsigned int u_int;
-
-#define STATUS_EIE 0x10000
-#define STATUS_IE 0x1
 
 int _EnableIntc(int cause);
 int _DisableIntc(int cause);
@@ -22,15 +20,15 @@ int QueryIntrContext(void)
 {
     u_int stat;
     __asm__("mfc0 %0, $12" : "=r"(stat));
-    return !(stat & STATUS_IE);
+    return !(stat & SR_IE);
 }
 
 int DisableIntc(int cause)
 {
     u_int stat;
     int ret;
-    __asm__ volatile("mfc0 %0, $12" : "=r"(stat));
-    stat &= STATUS_EIE;
+    GET_SR(stat);
+    stat &= SR_EIE;
     if (stat) DIntr();
     ret = _DisableIntc(cause);
     __asm__("sync");
@@ -42,8 +40,8 @@ int EnableIntc(int cause)
 {
     u_int stat;
     int ret;
-    __asm__ volatile("mfc0 %0, $12" : "=r"(stat));
-    stat &= STATUS_EIE;
+    GET_SR(stat);
+    stat &= SR_EIE;
     if (stat) DIntr();
     ret = _EnableIntc(cause);
     __asm__("sync");
@@ -55,8 +53,8 @@ int DisableDmac(int channel)
 {
     u_int stat;
     int ret;
-    __asm__ volatile("mfc0 %0, $12" : "=r"(stat));
-    stat &= STATUS_EIE;
+    GET_SR(stat);
+    stat &= SR_EIE;
     if (stat) DIntr();
     ret = _DisableDmac(channel);
     __asm__("sync");
@@ -68,8 +66,8 @@ int EnableDmac(int channel)
 {
     u_int stat;
     int ret;
-    __asm__ volatile("mfc0 %0, $12" : "=r"(stat));
-    stat &= STATUS_EIE;
+    GET_SR(stat);
+    stat &= SR_EIE;
     if (stat) DIntr();
     ret = _EnableDmac(channel);
     __asm__("sync");

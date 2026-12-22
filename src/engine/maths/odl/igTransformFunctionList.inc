@@ -11,7 +11,7 @@ igTransformFunctionList *igTransformFunctionList::_instantiateFromPool(igMemoryP
 
 igMetaObject *igTransformFunctionList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -19,7 +19,7 @@ igMetaObject *igTransformFunctionList::getClassTypeSafe()
 void *igTransformFunctionList::retrieveVTablePointer()
 {
     igTransformFunctionList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igTransformFunctionList::arkRegister()

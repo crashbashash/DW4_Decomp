@@ -1,3 +1,8 @@
+/* SFMPVP: the PS2 side of the SFD video module. Pictures are decoded by Sony's libmpeg on the IPU. The video packets are put
+ * into a ring of their own (SFMPVP_Put, called by the demultiplexer) besides the handle's video ring; the DMA to the IPU runs
+ * over it as a chain of 2 KB sectors. The viBuf functions, getFIFOindex, setD3_CHCR, setD4_CHCR, scTag2 and copy2area are
+ * Sony's sample code for that (vibuf.c of ezmpegplay), with CRI's changes. */
+#include "dw4/sony/eeregs.h"
 #include "dw4/cri/sfdply.h"
 #include "dw4/sony/libmpeg.h"
 #include "dw4/support/eekernel.h"
@@ -7,69 +12,66 @@
 #include "dw4/cri/sfd.h"
 #include "dw4/cri/mpv.h"
 
-#define D_ENABLER ((volatile unsigned int *)0x1000F520)
-#define D_ENABLEW ((volatile unsigned int *)0x1000F590)
-#define D3_CHCR ((volatile unsigned int *)0x1000B000)
-#define D4_CHCR ((volatile unsigned int *)0x1000B400)
-#define D4_MADR ((volatile unsigned int *)0x1000B410)
-#define D4_QWC  ((volatile unsigned int *)0x1000B420)
-#define D4_TADR ((volatile unsigned int *)0x1000B430)
-#define REG(a) (*(volatile int *)(a))
-#define UNCACHED(address) (((address) & 0x0FFFFFFF) | 0x20000000)
-#define PHYSICAL(address) ((address) & 0x0FFFFFFF)
+#define D4_CHCR_CHAIN (D_CHCR_DIR | D_CHCR_MOD_CHAIN) /* from memory, following the tags; stopped */
+#define UNCACHED_TAG(address) (((address) & 0x0FFFFFFF) | 0x20000000)
+
+/* the tag that names the next tag's address, besides DMA_TAG_REFE (the last data) and DMA_TAG_REF (data at an address) */
+#define DMA_TAG_NEXT 2
+#define VIBUF_SCT_QWC (VIBUF_SCT_SIZE / 16)
 
 static int sfmpvp_scempeg_useflag = 1;
 static sceMpeg sfmpvp_bkup_buf;
-static int sfmpvp_mpeg_errflg;
-static char sfmpvp_mpeg_errdata[8];
+static int sfmpvp_cb_error;
+static char sfmpvp_dataerror[8];
 
 extern int DeleteSema(int sema);
-void sfmpvp_ConsumePsc(SfdPly *player);
+void sfmpvp_ConsumePsc(SfdPly *hn);
 
-int mpegError(sceMpeg *mp, sceMpegCbDataError *cbdata, SfdPly *player);
-int sfmpvps2_ExecIpu(sceMpeg *mp, sceMpegCbData *cbdata, SfdPly *player);
-int mpegStopDMA(sceMpeg *mp, sceMpegCbData *cbdata, SfdPly *player);
-int mpegRestartDMA(int unused0, int unused1, SfdPly *player);
+int mpegError(sceMpeg *mp, sceMpegCbDataError *cbdata, SfdPly *hn);
+int mpegNodata(sceMpeg *mp, sceMpegCbData *cbdata, SfdPly *hn);
+int mpegStopDMA(sceMpeg *mp, sceMpegCbData *cbdata, SfdPly *hn);
+int mpegRestartDMA(int unused0, int unused1, SfdPly *hn);
 
 /* four MPEG sequence end codes, for the IPU to stop on */
 static const char sfmpv_seqend_codes[16] = {0, 0, 1, 0xB7, 0, 0, 1, 0xB7, 0, 0, 1, 0xB7, 0, 0, 1, 0xB7};
 
-int viBufCreate(SfdIpuStream *stream, void *base, void *address, int sectors, SfdIpuEntry *entries, int entryCount);
-int viBufReset(SfdIpuStream *stream);
+int viBufCreate(SfdViBuf *f, void *data, void *tag, int n, SfdViBufTs *ts, int n_ts);
+int viBufReset(SfdViBuf *f);
 void scTag2(long long *tag, long long addr, long long id, long long qwc);
-void viBufBeginPut(SfdIpuStream *stream, char **first, int *firstSize, char **second, int *secondSize);
-int viBufAddDMA(SfdIpuStream *stream);
-void viBufEndPut(SfdIpuStream *stream, int bytes);
-int viBufUnput(SfdIpuStream *stream, int count);
-int viBufStopDMA(SfdIpuStream *stream);
-int viBufRestartDMA(SfdIpuStream *stream);
-int viBufDelete(SfdIpuStream *stream);
-void viBufFlush(SfdIpuStream *stream);
-int sfmpvp_PutVibuf(SfdIpuStream *stream, const char *src, int pos);
-void sfmpvp_SaveMpvp(SfdPly *player);
-void sfmpvp_RestoreMpvp(SfdPly *player);
-int copy2area(char *buf, int size, char *dst, int cap, const char *src, int pos, const char *data, int len);
+void viBufBeginPut(SfdViBuf *f, char **first, int *firstSize, char **second, int *secondSize);
+int viBufAddDMA(SfdViBuf *f);
+void viBufEndPut(SfdViBuf *f, int bytes);
+int viBufUnput(SfdViBuf *f, int count);
+int viBufStopDMA(SfdViBuf *f);
+int viBufRestartDMA(SfdViBuf *f);
+int viBufDelete(SfdViBuf *f);
+void viBufFlush(SfdViBuf *f);
+int sfmpvp_PutVibuf(SfdViBuf *f, const char *src, int len);
+void sfmpvp_SaveMpvp(SfdPly *hn);
+void sfmpvp_RestoreMpvp(SfdPly *hn);
+int copy2area(char *dst0, int size0, char *dst1, int size1, const char *src0, int len0, const char *src1, int len1);
 
-int getFIFOindex(SfdIpuStream *stream, int position) {
-    if (position == ((stream->sectors * 16 + (unsigned int)stream->uncached + 16) & 0x0FFFFFFF)) {
+/* The sector of the ring that the DMA address `position` lies in. The end tag of the chain stands for sector 0. */
+int getFIFOindex(SfdViBuf *f, int position) {
+    if (position == ((f->n * 16 + (unsigned int)f->tag + 16) & 0x0FFFFFFF)) {
         return 0;
     }
-    return (position - (int)stream->base) / 2048;
+    return (position - (int)f->data) / VIBUF_SCT_SIZE;
 }
 
 void sfmpvps2_setD3_CHCR(unsigned int chcr) {
     DIntr();
-    *D_ENABLEW = *D_ENABLER | 0x10000;
-    *D3_CHCR = chcr;
-    *D_ENABLEW = *D_ENABLER & ~0x10000;
+    D_ENABLEW = D_ENABLER | D_ENABLE_CPND;
+    D3_CHCR = chcr;
+    D_ENABLEW = D_ENABLER & ~D_ENABLE_CPND;
     EIntr();
 }
 
 void setD4_CHCR(unsigned int chcr) {
     DIntr();
-    *D_ENABLEW = *D_ENABLER | 0x10000;
-    *D4_CHCR = chcr;
-    *D_ENABLEW = *D_ENABLER & ~0x10000;
+    D_ENABLEW = D_ENABLER | D_ENABLE_CPND;
+    D4_CHCR = chcr;
+    D_ENABLEW = D_ENABLER & ~D_ENABLE_CPND;
     EIntr();
 }
 
@@ -77,58 +79,59 @@ void scTag2(long long *tag, long long addr, long long id, long long qwc) {
     *tag = (addr << 0x20) | ((unsigned long long) (id << 0x20) >> 4) | ((unsigned long long) (qwc << 0x20) >> 0x20);
 }
 
-void viBufEndPut(SfdIpuStream *stream, int bytes) {
-    WaitSema(stream->sema);
-    stream->restBytes += bytes;
-    stream->totalBytes += bytes;
-    SignalSema(stream->sema);
+void viBufEndPut(SfdViBuf *f, int bytes) {
+    WaitSema(f->sema);
+    f->readBytes += bytes;
+    f->totalBytes += bytes;
+    SignalSema(f->sema);
 }
 
-int viBufUnput(SfdIpuStream *stream, int count) {
-    WaitSema(stream->sema);
-    stream->restBytes -= count;
-    stream->totalBytes -= count;
-    if (stream->restBytes < 0) {
+int viBufUnput(SfdViBuf *f, int count) {
+    WaitSema(f->sema);
+    f->readBytes -= count;
+    f->totalBytes -= count;
+    if (f->readBytes < 0) {
         for (;;) {
         }
     }
-    SignalSema(stream->sema);
+    SignalSema(f->sema);
     return count;
 }
 
-int viBufStopDMA(SfdIpuStream *stream) {
-    WaitSema(stream->sema);
-    stream->active = 0;
-    setD4_CHCR(5);
-    stream->r28 = REG(0x1000B410);
-    stream->r32 = REG(0x1000B430);
-    stream->r36 = REG(0x1000B420);
-    stream->r40 = REG(0x1000B400);
-    while (REG(0x10002010) & 0xF0) {
+int viBufStopDMA(SfdViBuf *f) {
+    WaitSema(f->sema);
+    f->isActive = 0;
+    setD4_CHCR(D4_CHCR_CHAIN);
+    f->env.d4madr = D4_MADR;
+    f->env.d4tadr = D4_TADR;
+    f->env.d4qwc = D4_QWC;
+    f->env.d4chcr = D4_CHCR;
+    while (IPU_CTRL & IPU_CTRL_IFC_FP_MASK) {
     }
     sfmpvps2_setD3_CHCR(0);
-    stream->r44 = REG(0x1000B010);
-    stream->r48 = REG(0x1000B020);
-    stream->r52 = REG(0x1000B000);
-    stream->r56 = REG(0x10002020);
-    stream->r60 = REG(0x10002010);
-    SignalSema(stream->sema);
+    f->env.d3madr = D3_MADR;
+    f->env.d3qwc = D3_QWC;
+    f->env.d3chcr = D3_CHCR;
+    f->env.ipubp = IPU_BP;
+    f->env.ipuctrl = IPU_CTRL;
+    SignalSema(f->sema);
     return 1;
 }
 
-int viBufDelete(SfdIpuStream *stream) {
-    setD4_CHCR(5);
-    *D4_QWC = 0;
-    *D4_MADR = 0;
-    *D4_TADR = 0;
-    DeleteSema(stream->sema);
+/* Stops the DMA to the IPU for good and gives the semaphore back. The memory is the application's. */
+int viBufDelete(SfdViBuf *f) {
+    setD4_CHCR(D4_CHCR_CHAIN);
+    D4_QWC = 0;
+    D4_MADR = 0;
+    D4_TADR = 0;
+    DeleteSema(f->sema);
     return 1;
 }
 
-void viBufFlush(SfdIpuStream *stream) {
-    WaitSema(stream->sema);
-    stream->restBytes = (stream->restBytes + 2051) / 2048 * 2048;
-    SignalSema(stream->sema);
+void viBufFlush(SfdViBuf *f) {
+    WaitSema(f->sema);
+    f->readBytes = (f->readBytes + VIBUF_SCT_SIZE + 3) / VIBUF_SCT_SIZE * VIBUF_SCT_SIZE;
+    SignalSema(f->sema);
 }
 
 void SFD_SetSceMpeg(int enable) {
@@ -136,271 +139,282 @@ void SFD_SetSceMpeg(int enable) {
 }
 
 int SFMPVP_IsSceMpegUsed(void *sfd) {
-    SfdPly *player = sfd;
-    SfdMpv *mpv = player->trn[2].hn.mpv;
+    SfdPly *hn = sfd;
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
     return mpv->ipu.enabled != 0;
 }
 
 void SFMPVP_Init(void) {
     if (sfmpvp_scempeg_useflag != 0) {
         sceMpegInit();
-        UTY_MemsetByte(&sfmpvp_bkup_buf, 0, 0x48);
+        UTY_MemsetByte(&sfmpvp_bkup_buf, 0, sizeof(sceMpeg));
     }
 }
 
-void SFMPVP_GetViBufInf(SfdPly *player, int *bytes, int *position, int *start, int *end) {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    SfdIpuStream *stream = &mpv->ipu.stream;
-    *bytes = stream->bytes;
-    *start = stream->headSct << 11;
-    *position = (((stream->headSct + stream->queuedSct) << 11) + stream->restBytes) % stream->bytes;
-    *end = (stream->queuedSct << 11) + stream->restBytes;
+/* The state of the IPU's ring in bytes: its size, where the next put writes (*position), where the queued data starts, and how
+ * much it holds (*end). */
+void SFMPVP_GetViBufInf(SfdPly *hn, int *bytes, int *position, int *start, int *end) {
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    SfdViBuf *f = &mpv->ipu.vibuf;
+    *bytes = f->buffSize;
+    *start = f->dmaStart * VIBUF_SCT_SIZE;
+    *position = (((f->dmaStart + f->dmaN) * VIBUF_SCT_SIZE) + f->readBytes) % f->buffSize;
+    *end = (f->dmaN * VIBUF_SCT_SIZE) + f->readBytes;
 }
 
+/* Makes the IPU decoder of a handle: Sony's libmpeg with its work area, and the video ring (viBuf) in a second area, which holds
+ * the 2 KB sectors, their DMA tags and the time stamps, each from a multiple of 64 bytes on. SFD_SetMpvParaTbl has given the two
+ * areas; without them both are cut from para.rfb_adr. After a reset libmpeg is not made anew but goes on with its saved state. */
 void SFMPVP_Create(void *sfd) {
-    SfdPly *player = sfd;
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    SfdMpvCond *cond = &mpv->cond;
-    SfdIpuCtl *ctl = &mpv->ipu;
-    sceMpeg *mpeg = &ctl->mpeg;
-    sceMpegCbDataError *error = &ctl->error;
+    SfdPly *hn = sfd;
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    SfdMpvPara *para = &mpv->para;
+    SfdIpuCtl *ipu = &mpv->ipu;
+    sceMpeg *mpeg = &ipu->mpeg;
+    sceMpegCbDataError *error = &ipu->error;
     int size;
     int work;
     int vibuf;
-    int ring;
-    int tags;
+    int tag;
+    int ts;
     int vibufArea;
 
     if (sfmpvp_scempeg_useflag == 0) {
-        ctl->enabled = 0;
+        ipu->enabled = 0;
         return;
     }
-    size = cond->max_width * cond->max_height * 9 / 2 + 10240;
-    if (mpv->work.w[0] == 0) {
-        mpv->work.w[0] = ((int)cond->rfb_adr + 63) & ~63;
-        vibufArea = (mpv->work.w[0] + size + 63) & ~63;
-        mpv->work.w[1] = vibufArea;
+    size = para->max_width * para->max_height * 9 / 2 + 10240; /* SFMPVP_MPEG_WORK without the 64 bytes for its alignment */
+    if (mpv->rfb.adr[0] == 0) {
+        mpv->rfb.adr[0] = ((int)para->rfb_adr + 63) & ~63;
+        vibufArea = (mpv->rfb.adr[0] + size + 63) & ~63;
+        mpv->rfb.adr[1] = vibufArea;
     } else {
-        mpv->work.w[0] = (mpv->work.w[0] + 63) & ~63;
-        vibufArea = (mpv->work.w[1] + 63) & ~63;
-        mpv->work.w[1] = vibufArea;
+        mpv->rfb.adr[0] = (mpv->rfb.adr[0] + 63) & ~63;
+        vibufArea = (mpv->rfb.adr[1] + 63) & ~63;
+        mpv->rfb.adr[1] = vibufArea;
     }
-    vibuf = mpv->work.w[1];
-    work = mpv->work.w[0];
-    ring = (vibuf + 0x80000 + 63) & ~63;
-    tags = (ring + 0x1010 + 63) & ~63;
+    vibuf = mpv->rfb.adr[1];
+    work = mpv->rfb.adr[0];
+    tag = (vibuf + SFMPVP_VIBUF_NSCT * VIBUF_SCT_SIZE + 63) & ~63;
+    ts = (tag + (SFMPVP_VIBUF_NSCT + 1) * sizeof(SfdDmaTag) + 63) & ~63;
     if (SFPLY_GetResetFlg() != 1) {
         sceMpegCreate(mpeg, (unsigned char *)work, size);
-        sceMpegAddCallback(mpeg, sceMpegCbError, (sceMpegCallback)mpegError, player);
-        sceMpegAddCallback(mpeg, sceMpegCbNodata, (sceMpegCallback)sfmpvps2_ExecIpu, player);
-        sceMpegAddCallback(mpeg, sceMpegCbStopDMA, (sceMpegCallback)mpegStopDMA, player);
-        sceMpegAddCallback(mpeg, sceMpegCbRestartDMA, (sceMpegCallback)mpegRestartDMA, player);
+        sceMpegAddCallback(mpeg, sceMpegCbError, (sceMpegCallback)mpegError, hn);
+        sceMpegAddCallback(mpeg, sceMpegCbNodata, (sceMpegCallback)mpegNodata, hn);
+        sceMpegAddCallback(mpeg, sceMpegCbStopDMA, (sceMpegCallback)mpegStopDMA, hn);
+        sceMpegAddCallback(mpeg, sceMpegCbRestartDMA, (sceMpegCallback)mpegRestartDMA, hn);
     } else {
-        sfmpvp_RestoreMpvp(player);
+        sfmpvp_RestoreMpvp(hn);
     }
-    viBufCreate(&ctl->stream, (void *)vibuf, (void *)ring, 256, (SfdIpuEntry *)tags, 512);
-    viBufAddDMA(&ctl->stream);
-    viBufStopDMA(&ctl->stream);
-    ctl->enabled = 1;
-    ctl->tail0 = 0;
-    ctl->tail1 = 0;
-    ctl->tail2 = 0;
+    /* the ring starts empty and with its DMA stopped; SFMPVP_DecodeFrmSj starts it for each picture */
+    viBufCreate(&ipu->vibuf, (void *)vibuf, (void *)tag, SFMPVP_VIBUF_NSCT, (SfdViBufTs *)ts, SFMPVP_VIBUF_NTS);
+    viBufAddDMA(&ipu->vibuf);
+    viBufStopDMA(&ipu->vibuf);
+    ipu->enabled = 1;
+    ipu->tail0 = 0;
+    ipu->tail1 = 0;
+    ipu->tail2 = 0;
     error->type = (sceMpegCbType)-1;
     error->errMessage = 0;
-    ctl->pscNext = 0;
-    ctl->pscFound = 0;
-    ctl->pscCount = 0;
-    ctl->endRequest = 0;
-    ctl->endSent = 0;
-    ctl->stopped = 0;
-    ctl->value = 0;
+    ipu->pscNext = 0;
+    ipu->pscFound = 0;
+    ipu->pscCount = 0;
+    ipu->endRequest = 0;
+    ipu->endSent = 0;
+    ipu->flushed = 0;
+    ipu->endcode = 0;
 }
 
 char *SFD_GetSceErrMessage(void *sfd) {
-    SfdPly *player = sfd;
-    SfdMpv *mpv = player->trn[2].hn.mpv;
+    SfdPly *hn = sfd;
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
     return mpv->ipu.error.errMessage;
 }
 
-int mpegError(sceMpeg *mp, sceMpegCbDataError *cbdata, SfdPly *player) {
+int mpegError(sceMpeg *mp, sceMpegCbDataError *cbdata, SfdPly *hn) {
     SfdMpv *mpv;
-    sfmpvp_mpeg_errflg = 1;
-    __builtin_memcpy(sfmpvp_mpeg_errdata, cbdata, 8);
-    mpv = player->trn[2].hn.mpv;
+    sfmpvp_cb_error = 1;
+    __builtin_memcpy(sfmpvp_dataerror, cbdata, 8);
+    mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
     __builtin_memcpy(&mpv->ipu.error, cbdata, 8);
-    sfd_ReportError(player, 0xFF000F40);
+    SFLIB_SetErr(hn, SFD_ERR_SCEMPEG);
     return 1;
 }
 
-int sfmpvp_PutVibuf(SfdIpuStream *stream, const char *src, int pos) {
+int sfmpvp_PutVibuf(SfdViBuf *f, const char *src, int len) {
     char *first;
     int firstSize;
     char *second;
     int secondSize;
-    int result;
-    viBufBeginPut(stream, &first, &firstSize, &second, &secondSize);
-    result = copy2area((char *)UNCACHED((unsigned int)first), firstSize, (char *)UNCACHED((unsigned int)second), secondSize, src, pos, 0, 0);
-    viBufEndPut(stream, result);
-    return result;
+    int put;
+    viBufBeginPut(f, &first, &firstSize, &second, &secondSize);
+    put = copy2area((char *)UNCACHED_TAG((unsigned int)first), firstSize, (char *)UNCACHED_TAG((unsigned int)second), secondSize, src, len, 0, 0);
+    viBufEndPut(f, put);
+    return put;
 }
 
-int sfmpvps2_ExecIpu(sceMpeg *mp, sceMpegCbData *cbdata, SfdPly *player) {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    SfdIpuCtl *ctl = &mpv->ipu;
-    SfdIpuStream *stream = &mpv->ipu.stream;
-    if (ctl->endSent == 1) {
+int mpegNodata(sceMpeg *mp, sceMpegCbData *cbdata, SfdPly *hn) {
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    SfdIpuCtl *ipu = &mpv->ipu;
+    SfdViBuf *f = &mpv->ipu.vibuf;
+    if (ipu->endSent == 1) {
         sceMpegGetPictureAbort(&mpv->ipu.mpeg);
         return 1;
     }
-    viBufAddDMA(stream);
-    if (ctl->endRequest != 0 && stream->queuedSct == 0) {
-        ctl->endSent = 1;
-        sfmpvp_PutVibuf(stream, sfmpv_seqend_codes, 16);
-        stream->restBytes = stream->bytes;
-        viBufAddDMA(stream);
+    viBufAddDMA(f);
+    if (ipu->endRequest != 0 && f->dmaN == 0) {
+        ipu->endSent = 1;
+        sfmpvp_PutVibuf(f, sfmpv_seqend_codes, sizeof(sfmpv_seqend_codes));
+        f->readBytes = f->buffSize;
+        viBufAddDMA(f);
     }
     return 1;
 }
 
-int mpegStopDMA(sceMpeg *mp, sceMpegCbData *cbdata, SfdPly *player) {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    viBufStopDMA(&mpv->ipu.stream);
+int mpegStopDMA(sceMpeg *mp, sceMpegCbData *cbdata, SfdPly *hn) {
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    viBufStopDMA(&mpv->ipu.vibuf);
     return 1;
 }
 
-int mpegRestartDMA(int unused0, int unused1, SfdPly *player) {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    viBufRestartDMA(&mpv->ipu.stream);
+int mpegRestartDMA(int unused0, int unused1, SfdPly *hn) {
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    viBufRestartDMA(&mpv->ipu.vibuf);
     return 1;
 }
 
 void SFMPVP_Destroy(void *sfd)
 {
-    SfdPly *player = sfd;
+    SfdPly *hn = sfd;
     SfdMpv *mpv;
-    if (SFMPVP_IsSceMpegUsed(player)) {
-        mpv = player->trn[2].hn.mpv;
-        viBufDelete(&mpv->ipu.stream);
+    if (SFMPVP_IsSceMpegUsed(hn)) {
+        mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+        viBufDelete(&mpv->ipu.vibuf);
         if (SFPLY_GetResetFlg() != 1) {
             sceMpegDelete(&mpv->ipu.mpeg);
         } else {
             sceMpegReset(&mpv->ipu.mpeg);
-            sfmpvp_SaveMpvp(player);
+            sfmpvp_SaveMpvp(hn);
         }
     }
 }
 
-void sfmpvp_SaveMpvp(SfdPly *player) {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    UTY_MemcpyByte(&sfmpvp_bkup_buf, &mpv->ipu.mpeg, 0x48);
+void sfmpvp_SaveMpvp(SfdPly *hn) {
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    UTY_MemcpyByte(&sfmpvp_bkup_buf, &mpv->ipu.mpeg, sizeof(sceMpeg));
 }
 
-void sfmpvp_RestoreMpvp(SfdPly *player) {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    UTY_MemcpyByte(&mpv->ipu.mpeg, &sfmpvp_bkup_buf, 0x48);
+void sfmpvp_RestoreMpvp(SfdPly *hn) {
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    UTY_MemcpyByte(&mpv->ipu.mpeg, &sfmpvp_bkup_buf, sizeof(sceMpeg));
 }
 
-int SFMPVP_Put(void *sfd, char *src, int pos) {
-    SfdPly *player = sfd;
+int SFMPVP_Put(void *sfd, char *src, int len) {
+    SfdPly *hn = sfd;
     SfdMpv *mpv;
-    if (SFMPVP_IsSceMpegUsed(player) == 0) {
-        return pos;
+    if (SFMPVP_IsSceMpegUsed(hn) == 0) {
+        return len;
     }
-    mpv = player->trn[2].hn.mpv;
-    return sfmpvp_PutVibuf(&mpv->ipu.stream, src, pos);
+    mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    return sfmpvp_PutVibuf(&mpv->ipu.vibuf, src, len);
 }
 
 int SFMPVP_Unput(void *sfd, int count) {
-    SfdPly *player = sfd;
+    SfdPly *hn = sfd;
     SfdMpv *mpv;
-    if (SFMPVP_IsSceMpegUsed(player) == 0) {
+    if (SFMPVP_IsSceMpegUsed(hn) == 0) {
         return count;
     }
-    mpv = player->trn[2].hn.mpv;
-    return viBufUnput(&mpv->ipu.stream, count);
+    mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    return viBufUnput(&mpv->ipu.vibuf, count);
 }
 
-void sfmpvps2_StopIpu(void *sfd, int value) {
-    SfdPly *player = sfd;
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    SfdIpuCtl *ctl = &mpv->ipu;
-    if (ctl->stopped != 1) {
-        viBufFlush(&mpv->ipu.stream);
-        ctl->stopped = 1;
-        ctl->value = value;
+void SFMPVP_Flush(void *sfd, int endcode) {
+    SfdPly *hn = sfd;
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    SfdIpuCtl *ipu = &mpv->ipu;
+    if (ipu->flushed != 1) {
+        viBufFlush(&mpv->ipu.vibuf);
+        ipu->flushed = 1;
+        ipu->endcode = endcode;
     }
 }
 
-int copy2area(char *buf, int size, char *dst, int cap, const char *src, int pos, const char *data, int len) {
-    int end = pos + len;
-    int r = 0;
-    if (size + cap >= end) {
-        if (pos >= size) {
-            memcpy(buf, src, size);
-            memcpy(dst, src + size, pos - size);
-            memcpy(dst + pos - size, data, len);
+/* Copies the bytes of src0 and src1 behind one another into dst0, and what does not fit there into dst1. Returns the bytes
+ * copied, 0 when both areas together are too small. */
+int copy2area(char *dst0, int size0, char *dst1, int size1, const char *src0, int len0, const char *src1, int len1) {
+    int total = len0 + len1;
+    int copied = 0;
+    if (size0 + size1 >= total) {
+        if (len0 >= size0) {
+            memcpy(dst0, src0, size0);
+            memcpy(dst1, src0 + size0, len0 - size0);
+            memcpy(dst1 + len0 - size0, src1, len1);
         } else {
-            int room = size - pos;
-            if (len >= room) {
-                memcpy(buf, src, pos);
-                memcpy(buf + pos, data, room);
-                memcpy(dst, data + size - pos, len - room);
+            int room = size0 - len0;
+            if (len1 >= room) {
+                memcpy(dst0, src0, len0);
+                memcpy(dst0 + len0, src1, room);
+                memcpy(dst1, src1 + size0 - len0, len1 - room);
             } else {
-                memcpy(buf, src, pos);
-                memcpy(buf + pos, data, len);
+                memcpy(dst0, src0, len0);
+                memcpy(dst0 + len0, src1, len1);
             }
         }
-        r = end;
+        copied = total;
     }
-    return r;
+    return copied;
 }
 
-int SFMPVP_DecodeFrmSj(MpvHn *hn, SfdSj *sj, SfdFrmPara *para, SfdPly *player) {
+/* Decodes the next picture into frm->dst. The stream is there twice: in the handle's ring sj, where MPV reads the headers, and
+ * in the ring of the IPU. libmpeg decodes from the latter, with the DMA running only for that time, and MPV steps over the
+ * picture in sj. If the ring ran dry on the way, mpegNodata has ended the picture with end codes: then it counts as repaired. */
+int SFMPVP_DecodeFrmSj(MpvHn *dec, SjObj *sj, SfdFrmPara *frm, SfdPly *hn) {
     SfdMpv *mpv;
-    SfdIpuStream *stream;
+    SfdViBuf *f;
     SfdIpuCtl *ipu;
-    SfdMpvCond *cond;
+    SfdMpvPara *para;
     int result;
     int mbs;
-    int mode;
+    int bufFmt;
 
-    if (SFMPVP_IsSceMpegUsed(player) == 0) {
-        return MPV_DecPicSj(hn, sj, para);
+    if (SFMPVP_IsSceMpegUsed(hn) == 0) {
+        return MPV_DecodeFrmSj(dec, sj, frm);
     }
-    mpv = player->trn[2].hn.mpv;
-    result = MPV_SkipFrmSj(hn, sj);
-    stream = &mpv->ipu.stream;
+    mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    result = MPV_SkipFrmSj(dec, sj);
+    f = &mpv->ipu.vibuf;
     ipu = &mpv->ipu;
-    cond = &mpv->cond;
-    viBufRestartDMA(stream);
-    viBufAddDMA(stream);
-    mode = player->cre.bufFmt;
+    para = &mpv->para;
+    viBufRestartDMA(f);
+    viBufAddDMA(f);
+    bufFmt = hn->cre.bufFmt;
     ipu->endRequest = 1;
-    mbs = (cond->max_width / 16) * (cond->max_height / 16);
-    if (mode == 2) {
-        sceMpegGetPicture(&mpv->ipu.mpeg, (unsigned int)para->dst, mbs);
+    mbs = (para->max_width / 16) * (para->max_height / 16);
+    if (bufFmt == SFD_BUFFMT_MB_ARGB8888) {
+        sceMpegGetPicture(&mpv->ipu.mpeg, (unsigned int)frm->dst, mbs);
     } else {
-        sceMpegGetPictureRAW8(&mpv->ipu.mpeg, (unsigned int)para->dst, mbs);
+        sceMpegGetPictureRAW8(&mpv->ipu.mpeg, (unsigned int)frm->dst, mbs);
     }
     ipu->endRequest = 0;
-    viBufStopDMA(&ipu->stream);
-    sfmpvp_ConsumePsc(player);
-    return ipu->endSent ? -3 : result;
+    viBufStopDMA(&ipu->vibuf);
+    sfmpvp_ConsumePsc(hn);
+    return ipu->endSent ? MPV_ERR_DATA_RECOVERED : result;
 }
 
 int SFMPVP_GetFrameCount(void *sfd) {
-    SfdPly *player = sfd;
-    SfdMpv *mpv = player->trn[2].hn.mpv;
+    SfdPly *hn = sfd;
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
     return mpv->ipu.mpeg.frameCount;
 }
 
 void SFMPVP_SearchPsc(void *sfd, unsigned char *data, int size) {
-    SfdPly *player = sfd;
-    SfdMpv *mpv = player->trn[2].hn.mpv;
+    SfdPly *hn = sfd;
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
     SfdIpuCtl *ipu = &mpv->ipu;
     unsigned char win[6];
     unsigned char *hit;
-    int found = 0;
+    int endcode = 0;
     int i = 0;
     int skip;
     ipu->pscCount += ipu->pscNext;
@@ -418,8 +432,8 @@ void SFMPVP_SearchPsc(void *sfd, unsigned char *data, int size) {
                 ipu->pscFound++;
                 break;
             }
-            if (win[i + 3] == 0xB7) {
-                found = 1;
+            if (win[i + 3] == 0xB7) { /* sequence end */
+                endcode = 1;
                 break;
             }
         }
@@ -435,121 +449,127 @@ void SFMPVP_SearchPsc(void *sfd, unsigned char *data, int size) {
         ipu->tail2 = data[size - 1];
     }
     while (size >= 4) {
-        hit = MPV_SearchDelim(data, size, 132);
+        hit = MPV_SearchDelim(data, size, MPV_DLM_PIC | MPV_DLM_END);
         if (hit == 0) {
             break;
         }
-        if (MPV_CheckDelim(hit) & 4) {
+        if (MPV_CheckDelim(hit) & MPV_DLM_PIC) {
             ipu->pscFound++;
         } else {
-            found = 1;
+            endcode = 1;
         }
         hit += 4;
         skip = hit - data;
         data = hit;
         size -= skip;
     }
-    if (found == 1 && SFCON_IsEndcodeSkip(player) == 0 && SFCON_IsVideoEndcodeSkip(player) == 0) {
-        sfmpvps2_StopIpu(player, 1);
+    if (endcode == 1 && SFCON_IsEndcodeSkip(hn) == 0 && SFCON_IsVideoEndcodeSkip(hn) == 0) {
+        SFMPVP_Flush(hn, 1);
     }
 }
 
-void sfmpvp_ConsumePsc(SfdPly *player) {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    SfdIpuCtl *ctl = &mpv->ipu;
-    ctl->pscCount--;
+void sfmpvp_ConsumePsc(SfdPly *hn) {
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    SfdIpuCtl *ipu = &mpv->ipu;
+    ipu->pscCount--;
 }
 
+/* Whether the next picture can be decoded: three picture start codes were counted in the ring, so that the picture and the one
+ * after it are complete, or nothing more comes after an end code. (Why one complete picture is not enough is not known.) */
 int SFMPVP_IsPscEnough(void *sfd) {
-    SfdPly *player = sfd;
+    SfdPly *hn = sfd;
     SfdMpv *mpv;
-    SfdIpuCtl *ctl;
-    if (SFMPVP_IsSceMpegUsed(player) == 0) {
+    SfdIpuCtl *ipu;
+    if (SFMPVP_IsSceMpegUsed(hn) == 0) {
         return 1;
     }
-    mpv = player->trn[2].hn.mpv;
-    ctl = &mpv->ipu;
-    if (ctl->value == 1) {
+    mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    ipu = &mpv->ipu;
+    if (ipu->endcode == 1) {
         return 1;
     }
-    if (ctl->pscCount < 3) return 0;
+    if (ipu->pscCount < 3) return 0; /* picture start codes */
     return 1;
 }
 
-sceMpeg *SFMPVP_GetSceMpegHn(SfdPly *player) {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
+sceMpeg *SFMPVP_GetSceMpegHn(SfdPly *hn) {
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
     return &mpv->ipu.mpeg;
 }
 
 int SFMPVP_GetSizeSceMpegHn(void) {
-    return 72;
+    return sizeof(sceMpeg);
 }
-int viBufCreate(SfdIpuStream *stream, void *base, void *address, int sectors, SfdIpuEntry *entries, int entryCount) {
+
+int viBufCreate(SfdViBuf *f, void *data, void *tag, int n, SfdViBufTs *ts, int n_ts) {
     struct SemaParam param;
 
-    stream->base = base;
-    stream->uncached = (SfdDmaTag *)UNCACHED((unsigned int)address);
-    stream->sectors = sectors;
-    stream->bytes = sectors * 2048;
-    stream->entries = entries;
-    stream->entryCount = entryCount;
+    f->data = data;
+    f->tag = (SfdDmaTag *)UNCACHED_TAG((unsigned int)tag);
+    f->n = n;
+    f->buffSize = n * VIBUF_SCT_SIZE;
+    f->ts = ts;
+    f->n_ts = n_ts;
     param.initCount = 1;
     param.maxCount = 1;
-    stream->sema = CreateSema(&param);
-    viBufReset(stream);
-    stream->totalBytes = 0;
+    f->sema = CreateSema(&param);
+    viBufReset(f);
+    f->totalBytes = 0;
     return 1;
 }
-int viBufReset(SfdIpuStream *stream) {
+
+int viBufReset(SfdViBuf *f) {
     int i;
 
-    stream->headSct = 0;
-    stream->queuedSct = 0;
-    stream->restBytes = 0;
-    stream->active = 1;
-    stream->tsCount = 0;
-    stream->tsWrite = 0;
-    for (i = 0; i < stream->entryCount; i++) {
-        stream->entries[i].pts = -1;
-        stream->entries[i].dts = -1;
-        stream->entries[i].pos = 0;
-        stream->entries[i].len = 0;
+    f->dmaStart = 0;
+    f->dmaN = 0;
+    f->readBytes = 0;
+    f->isActive = 1;
+    f->count_ts = 0;
+    f->wt_ts = 0;
+    for (i = 0; i < f->n_ts; i++) {
+        f->ts[i].pts = -1;
+        f->ts[i].dts = -1;
+        f->ts[i].pos = 0;
+        f->ts[i].len = 0;
     }
-    for (i = 0; i < stream->sectors; i++) {
-        scTag2((long long *)(stream->uncached + i), PHYSICAL(i * 2048 + (unsigned int)stream->base), 3, 128);
+    for (i = 0; i < f->n; i++) {
+        scTag2((long long *)(f->tag + i), DMA_ADDR(i * VIBUF_SCT_SIZE + (unsigned int)f->data), DMA_TAG_REF, VIBUF_SCT_QWC);
     }
-    scTag2((long long *)(stream->uncached + i), PHYSICAL((unsigned int)stream->uncached), 2, 0);
-    *D4_QWC = 0;
-    *D4_MADR = PHYSICAL((unsigned int)stream->base);
-    *D4_TADR = PHYSICAL((unsigned int)stream->uncached);
-    setD4_CHCR(5);
+    scTag2((long long *)(f->tag + i), DMA_ADDR(f->tag), DMA_TAG_NEXT, 0);
+    D4_QWC = 0;
+    D4_MADR = DMA_ADDR(f->data);
+    D4_TADR = DMA_ADDR(f->tag);
+    setD4_CHCR(D4_CHCR_CHAIN);
     return 1;
 }
-void viBufBeginPut(SfdIpuStream *stream, char **first, int *firstSize, char **second, int *secondSize) {
-    int es;
-    int en;
-    int fs;
-    int fn;
 
-    WaitSema(stream->sema);
-    fs = (stream->headSct + stream->queuedSct) * 2048;
-    fn = (stream->sectors - 2 - stream->queuedSct) * 2048;
-    es = (fs + stream->restBytes) % stream->bytes;
-    en = fn - stream->restBytes;
-    if (stream->bytes - es >= en) {
-        *first = (char *)stream->base + es;
-        *firstSize = en;
+void viBufBeginPut(SfdViBuf *f, char **first, int *firstSize, char **second, int *secondSize) {
+    int put;
+    int room;
+    int end;
+    int free;
+
+    WaitSema(f->sema);
+    end = (f->dmaStart + f->dmaN) * VIBUF_SCT_SIZE;
+    free = (f->n - 2 - f->dmaN) * VIBUF_SCT_SIZE;
+    put = (end + f->readBytes) % f->buffSize;
+    room = free - f->readBytes;
+    if (f->buffSize - put >= room) {
+        *first = (char *)f->data + put;
+        *firstSize = room;
         *second = 0;
         *secondSize = 0;
     } else {
-        *first = (char *)stream->base + es;
-        *firstSize = stream->bytes - es;
-        *second = (char *)stream->base;
-        *secondSize = en - (stream->bytes - es);
+        *first = (char *)f->data + put;
+        *firstSize = f->buffSize - put;
+        *second = (char *)f->data;
+        *secondSize = room - (f->buffSize - put);
     }
-    SignalSema(stream->sema);
+    SignalSema(f->sema);
 }
-int viBufAddDMA(SfdIpuStream *stream) {
+
+int viBufAddDMA(SfdViBuf *f) {
     int i;
     int index;
     int id;
@@ -560,42 +580,48 @@ int viBufAddDMA(SfdIpuStream *stream) {
     int readStart;
     int readN;
 
-    WaitSema(stream->sema);
-    if (!stream->active) {
-        SignalSema(stream->sema);
+    WaitSema(f->sema);
+    if (!f->isActive) {
+        SignalSema(f->sema);
         return 0;
     }
-    setD4_CHCR(5);
-    d4chcr = *D4_CHCR;
-    index = getFIFOindex(stream, *D4_MADR);
-    consume = (index + stream->sectors - stream->headSct) % stream->sectors;
-    stream->headSct = (stream->headSct + consume) % stream->sectors;
-    stream->queuedSct -= consume;
-    readStart = (stream->headSct + stream->queuedSct) % stream->sectors;
-    readN = stream->restBytes / 2048;
-    stream->restBytes %= 2048;
+    setD4_CHCR(D4_CHCR_CHAIN);
+    d4chcr = D4_CHCR;
+    index = getFIFOindex(f, D4_MADR);
+    consume = (index + f->n - f->dmaStart) % f->n;
+    f->dmaStart = (f->dmaStart + consume) % f->n;
+    f->dmaN -= consume;
+    readStart = (f->dmaStart + f->dmaN) % f->n;
+    readN = f->readBytes / VIBUF_SCT_SIZE;
+    f->readBytes %= VIBUF_SCT_SIZE;
     if (readN > 0) {
-        last = (stream->headSct + stream->queuedSct - 1 + stream->sectors) % stream->sectors;
-        scTag2((long long *)(stream->uncached + last), (int)((char *)stream->base + 2048 * last), 3, 128);
+        last = (f->dmaStart + f->dmaN - 1 + f->n) % f->n;
+        scTag2((long long *)(f->tag + last), (int)((char *)f->data + VIBUF_SCT_SIZE * last), DMA_TAG_REF, VIBUF_SCT_QWC);
         isNewData = 1;
     }
     index = readStart;
     for (i = 0; i < readN; i++) {
-        id = (i == readN - 1) ? 0 : 3;
-        scTag2((long long *)(stream->uncached + index), (int)((char *)stream->base + 2048 * index), id, 128);
-        index = (index + 1) % stream->sectors;
+        id = (i == readN - 1) ? DMA_TAG_REFE : DMA_TAG_REF;
+        scTag2((long long *)(f->tag + index), (int)((char *)f->data + VIBUF_SCT_SIZE * index), id, VIBUF_SCT_QWC);
+        index = (index + 1) % f->n;
     }
-    stream->queuedSct += readN;
-    if (stream->queuedSct) {
+    f->dmaN += readN;
+    if (f->dmaN) {
         if (isNewData) {
-            d4chcr = (d4chcr & 0x0FFFFFFF) | (3 << 28);
+            d4chcr = (d4chcr & 0x0FFFFFFF) | (DMA_TAG_REF << 28);
         }
-        setD4_CHCR(d4chcr | 0x100);
+        setD4_CHCR(d4chcr | D_CHCR_STR);
     }
-    SignalSema(stream->sema);
+    SignalSema(f->sema);
     return 1;
 }
-int viBufRestartDMA(SfdIpuStream *stream) {
+
+/* Starts the DMA again after viBufStopDMA. The IPU had fetched data it did not use yet: fp quadwords inside it and ifc in its
+ * input FIFO, and of the first of them bp bits are used up. What it held is lost, so the DMA goes back by those quadwords and
+ * the IPU is told to skip the bits. That address can lie in the sector before the one the DMA had reached: then the transfer
+ * begins with the rest of that sector, goes on with the tag of the next, and the sector counts as queued again. Sector 0's
+ * predecessor is the last of the ring. */
+int viBufRestartDMA(SfdViBuf *f) {
     int bp;
     int fp;
     int ifc;
@@ -607,56 +633,58 @@ int viBufRestartDMA(SfdIpuStream *stream) {
     int indexNext;
     int id;
 
-    WaitSema(stream->sema);
-    bp = stream->r56 & 0x7F;
-    fp = (stream->r56 >> 16) & 0x3;
-    ifc = (stream->r56 >> 8) & 0xF;
-    madr = stream->r28 - ((fp + ifc) << 4);
-    qwc = stream->r36 + (fp + ifc);
-    tadr = stream->r32;
-    chcr = stream->r40 | 0x100;
-    if (madr < (unsigned int)stream->base) {
-        qwc = ((unsigned int)stream->base - madr) >> 4;
-        madr += (unsigned int)(stream->sectors * 2048);
-        tadr = PHYSICAL((unsigned int)stream->uncached);
-        id = (stream->r28 == (unsigned int)stream->base
-              || stream->r28 == (unsigned int)stream->base + 2048 * stream->sectors) ? 0 : 3;
-        chcr = (stream->r40 & 0x0FFFFFFF) | (id << 28) | 0x100;
-        if (!(0 <= (0 + stream->sectors - stream->headSct) % stream->sectors
-              && (0 + stream->sectors - stream->headSct) % stream->sectors < stream->queuedSct)) {
-            stream->headSct = stream->sectors - 1;
-            stream->queuedSct++;
+    WaitSema(f->sema);
+    bp = f->env.ipubp & 0x7F;
+    fp = (f->env.ipubp >> 16) & 0x3;
+    ifc = (f->env.ipubp >> 8) & 0xF;
+    /* back by what the IPU still held; a quadword is 16 bytes */
+    madr = f->env.d4madr - ((fp + ifc) << 4);
+    qwc = f->env.d4qwc + (fp + ifc);
+    tadr = f->env.d4tadr;
+    chcr = f->env.d4chcr | D_CHCR_STR;
+    if (madr < (unsigned int)f->data) { /* in front of the ring: that is the end of its last sector */
+        qwc = ((unsigned int)f->data - madr) >> 4;
+        madr += (unsigned int)(f->n * VIBUF_SCT_SIZE);
+        tadr = DMA_ADDR(f->tag);
+        id = (f->env.d4madr == (unsigned int)f->data
+              || f->env.d4madr == (unsigned int)f->data + VIBUF_SCT_SIZE * f->n) ? DMA_TAG_REFE : DMA_TAG_REF;
+        chcr = (f->env.d4chcr & 0x0FFFFFFF) | (id << 28) | D_CHCR_STR;
+        if (!(0 <= (0 + f->n - f->dmaStart) % f->n
+              && (0 + f->n - f->dmaStart) % f->n < f->dmaN)) {
+            f->dmaStart = f->n - 1;
+            f->dmaN++;
         }
-    } else if ((index = getFIFOindex(stream, stream->r28)) != (indexNext = getFIFOindex(stream, madr))) {
-        tadr = PHYSICAL(index * 16 + (unsigned int)stream->uncached);
-        qwc = ((unsigned int)stream->base + 2048 * index - madr) >> 4;
-        id = ((unsigned int)stream->base + (stream->r28 - (unsigned int)stream->base) % (2048 * stream->sectors)
-              == (unsigned int)stream->base + 2048 * ((stream->headSct + stream->queuedSct) % stream->sectors)) ? 0 : 3;
-        chcr = (stream->r40 & 0x0FFFFFFF) | (id << 28) | 0x100;
-        if (!(0 <= (indexNext + stream->sectors - stream->headSct) % stream->sectors
-              && (indexNext + stream->sectors - stream->headSct) % stream->sectors < stream->queuedSct)) {
-            stream->headSct = indexNext;
-            stream->queuedSct++;
+    } else if ((index = getFIFOindex(f, f->env.d4madr)) != (indexNext = getFIFOindex(f, madr))) { /* in the sector before */
+        tadr = DMA_ADDR(index * 16 + (unsigned int)f->tag);
+        qwc = ((unsigned int)f->data + VIBUF_SCT_SIZE * index - madr) >> 4;
+        id = ((unsigned int)f->data + (f->env.d4madr - (unsigned int)f->data) % (VIBUF_SCT_SIZE * f->n)
+              == (unsigned int)f->data + VIBUF_SCT_SIZE * ((f->dmaStart + f->dmaN) % f->n)) ? DMA_TAG_REFE : DMA_TAG_REF;
+        chcr = (f->env.d4chcr & 0x0FFFFFFF) | (id << 28) | D_CHCR_STR;
+        if (!(0 <= (indexNext + f->n - f->dmaStart) % f->n
+              && (indexNext + f->n - f->dmaStart) % f->n < f->dmaN)) {
+            f->dmaStart = indexNext;
+            f->dmaN++;
         }
     }
-    if (stream->r44 != 0 && stream->r48 != 0) {
-        REG(0x1000B010) = stream->r44;
-        REG(0x1000B020) = stream->r48;
-        sfmpvps2_setD3_CHCR(stream->r52 | 0x100);
+    /* the pictures' DMA, out of the IPU, goes on where it was */
+    if (f->env.d3madr != 0 && f->env.d3qwc != 0) {
+        D3_MADR = f->env.d3madr;
+        D3_QWC = f->env.d3qwc;
+        sfmpvps2_setD3_CHCR(f->env.d3chcr | D_CHCR_STR);
     }
-    while (REG(0x10002010) < 0) {
+    while ((int)IPU_CTRL < 0) { /* busy */
     }
-    REG(0x10002000) = bp;
-    while (REG(0x10002010) < 0) {
+    IPU_CMD = bp; /* the command BCLR: empty the input FIFO and skip so many bits of what comes */
+    while ((int)IPU_CTRL < 0) { /* busy */
     }
-    *D4_MADR = madr;
-    *D4_TADR = tadr;
-    *D4_QWC = qwc;
-    if (stream->queuedSct != 0) {
+    D4_MADR = madr;
+    D4_TADR = tadr;
+    D4_QWC = qwc;
+    if (f->dmaN != 0) {
         setD4_CHCR(chcr);
     }
-    REG(0x10002010) = stream->r60;
-    stream->active = 1;
-    SignalSema(stream->sema);
+    IPU_CTRL = f->env.ipuctrl;
+    f->isActive = 1;
+    SignalSema(f->sema);
     return 1;
 }

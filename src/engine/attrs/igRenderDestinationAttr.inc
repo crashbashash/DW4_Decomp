@@ -3,10 +3,8 @@ namespace Attrs {
 
 /* apply: create the render destination on first use (copying the current one's format unless
  * `_iCreateMode` is 1, or adopting it when 2), then hold the context. */
-
 void igRenderDestinationAttr::apply(igVisualContext *vc)
 {
-
     if (!_bEnabled) {
         return;
     }
@@ -33,7 +31,7 @@ void igRenderDestinationAttr::apply(igVisualContext *vc)
             desc._iAlphaBitsPerPixel = _iAlphaBitCount;
             desc._iDepthBitsPerPixel = _iDepthBitCount;
             desc._iStencilBitsPerPixel = _iStencilBitCount;
-            desc._iType = (IG_GFX_RENDERDESTINATION_TYPE)_iType;
+            desc._iType = _iType;
             _iRDHandle = APPLY_TO_VC(vc, createRenderDestination(&desc));
         }
     }

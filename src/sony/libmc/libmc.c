@@ -1,3 +1,6 @@
+/* libmc.c - the memory card calls, each an RPC to mcserv.irx on the IOP (libmc.a). A call returns once it is sent;
+ * sceMcSync tells when it is done and gives its result. The game's save code uses it. */
+#include "dw4/sony/eeregs.h"
 #include "dw4/support/eekernel.h"
 #include "dw4/sony/libkernl.h"
 #include "dw4/sony/sif.h"
@@ -29,6 +32,7 @@
 #define sceMcFileInfoCreate 0x01
 #define sceMcFileInfoModify 0x02
 #define sceMcFileInfoAttr 0x04
+#define sceMcFileInfoName 0x10 /* sceMcRename's */
 
 #define sceMcErrUnbind (-100)
 #define sceMcErrSemapho (-200)
@@ -37,7 +41,13 @@
 #define sceMcIniOldMcman (-121)
 
 #define MC_SERVER_ID 0x80000400
-#define UNCACHED_SEGMENT 0x20000000
+/* the oldest modules this library works with: 2.10 and 2.14 */
+#define MCSERV_VERSION 0x20a
+#define MCMAN_VERSION 0x20e
+
+#define MC_PATH_MAX 1024
+/* sceMcOpen's mode for a directory */
+#define MC_OPEN_MKDIR 0x40
 
 /* Parameter block for every RPC that names no path. Which of the words are used depends on the call. */
 typedef struct McCommand {
@@ -59,7 +69,7 @@ typedef struct McPathCommand {
     int flags;
     int maxent;
     void *table;
-    char path[1024];
+    char path[MC_PATH_MAX];
 } McPathCommand;
 
 /* What the IOP writes back for sceMcGetInfo. */
@@ -88,8 +98,8 @@ typedef union McApdx {
 
 static char __ps2_libinfo__[16] = "PsIIlibmc   2810";
 static int mcRunCmdNo = 0;
-static int semaidRegFunc = -1;
-static int semaid_timerfunc = -1;
+static int semaidRegFunc = -1; /* held from a call until sceMcSync has seen its end */
+static int semaid_timerfunc = -1; /* signalled when a call has ended */
 
 static sceSifClientData mcClientID;
 static int *typeAddr;
@@ -130,18 +140,19 @@ int sceMcInit(void)
         retry = 0x100000;
         while (--retry);
     }
-    result = sceSifCallRpc(&mcClientID, sceMcFuncNoInit, 0, &sifParamOrd, 48, retval, 12, 0, 0);
+    result = sceSifCallRpc(&mcClientID, sceMcFuncNoInit, 0, &sifParamOrd, sizeof(sifParamOrd), retval,
+                           3 * sizeof(int), 0, 0);
     SignalSema(semaidRegFunc);
     if (result < 0) {
         mcClientID.serve = 0;
-        return result - 100;
+        return result + sceMcErrUnbind;
     }
-    if (retval[1] < 522) {
+    if (retval[1] < MCSERV_VERSION) {
         scePrintf("libmc: too old release of mcserv.irx\n");
         mcClientID.serve = 0;
         return sceMcIniOldMcserv;
     }
-    if (retval[2] < 526) {
+    if (retval[2] < MCMAN_VERSION) {
         scePrintf("libmc: too old release of mcman.irx\n");
         mcClientID.serve = 0;
         return sceMcIniOldMcman;
@@ -172,21 +183,34 @@ static void mceSifRpcEndFunc(void *param)
     iSignalSema(semaid_timerfunc);
 }
 
-int sceMcChangeThreadPriority(int priority)
+/* Ends a call's sending: notes the call for sceMcSync, or on an error lets the next one through. */
+static __inline__ int callSent(int result, int function)
 {
-    int result;
-
-    if (mcClientID.serve == 0) return sceMcErrUnbind;
-    if (PollSema(semaidRegFunc) < 0) return sceMcErrSemapho;
-    sifParamOrd.count = priority;
-    result = sceSifCallRpc(&mcClientID, sceMcFuncChgPrior, 1, &sifParamOrd, 48, retval, 4,
-                           mceSifRpcEndFunc, 0);
     if (result == 0) {
-        mcRunCmdNo = sceMcFuncChgPrior;
+        mcRunCmdNo = function;
     } else {
         SignalSema(semaidRegFunc);
     }
     return result;
+}
+
+/* The two ways a call goes out: with sifParamOrd, or with sifParamFname when it names a path. `end` runs when the IOP
+ * has answered. */
+#define SEND_COMMAND(function, end, arg) \
+    callSent(sceSifCallRpc(&mcClientID, function, SIF_RPCM_NOWAIT, &sifParamOrd, sizeof(sifParamOrd), retval, 4, end, \
+                           arg), \
+             function)
+#define SEND_PATH_COMMAND(function, end, arg) \
+    callSent(sceSifCallRpc(&mcClientID, function, SIF_RPCM_NOWAIT, &sifParamFname, sizeof(sifParamFname), retval, 4, \
+                           end, arg), \
+             function)
+
+int sceMcChangeThreadPriority(int priority)
+{
+    if (mcClientID.serve == 0) return sceMcErrUnbind;
+    if (PollSema(semaidRegFunc) < 0) return sceMcErrSemapho;
+    sifParamOrd.count = priority;
+    return SEND_COMMAND(sceMcFuncChgPrior, mceSifRpcEndFunc, 0);
 }
 
 int sceMcGetSlotMax(int port)
@@ -196,7 +220,7 @@ int sceMcGetSlotMax(int port)
     if (mcClientID.serve == 0) return sceMcErrUnbind;
     if (PollSema(semaidRegFunc) < 0) return sceMcErrSemapho;
     sifParamOrd.port = port;
-    result = sceSifCallRpc(&mcClientID, sceMcFuncSlotMax, 0, &sifParamOrd, 48, retval, 4, 0, 0);
+    result = sceSifCallRpc(&mcClientID, sceMcFuncSlotMax, 0, &sifParamOrd, sizeof(sifParamOrd), retval, 4, 0, 0);
     if (result != 0) {
         SignalSema(semaidRegFunc);
         return result;
@@ -207,33 +231,25 @@ int sceMcGetSlotMax(int port)
 
 int sceMcOpen(int port, int slot, char *name, int mode)
 {
-    int result;
-
     if (mcClientID.serve == 0) return sceMcErrUnbind;
     if (PollSema(semaidRegFunc) < 0) return sceMcErrSemapho;
     if (name == 0 || *name == 0) {
         SignalSema(semaidRegFunc);
         return sceMcErrNullStr;
     }
-    strncpy(sifParamFname.path, name, 1023);
+    strncpy(sifParamFname.path, name, MC_PATH_MAX - 1);
     sifParamFname.port = port;
     sifParamFname.flags = mode;
     sifParamFname.slot = slot;
-    sifParamFname.path[1023] = 0;
-    result = sceSifCallRpc(&mcClientID, sceMcFuncNoOpen, 1, &sifParamFname, 1044, retval, 4, mceSifRpcEndFunc, 0);
-    if (result == 0) {
-        mcRunCmdNo = sceMcFuncNoOpen;
-    } else {
-        SignalSema(semaidRegFunc);
-    }
-    return result;
+    sifParamFname.path[MC_PATH_MAX - 1] = 0;
+    return SEND_PATH_COMMAND(sceMcFuncNoOpen, mceSifRpcEndFunc, 0);
 }
 
 int sceMcMkdir(int port, int slot, char *name)
 {
     int result;
 
-    result = sceMcOpen(port, slot, name, 0x40);
+    result = sceMcOpen(port, slot, name, MC_OPEN_MKDIR);
     if (result == 0) {
         mcRunCmdNo = sceMcFuncNoMkdir;
     }
@@ -242,36 +258,20 @@ int sceMcMkdir(int port, int slot, char *name)
 
 int sceMcClose(int fd)
 {
-    int result;
-
     if (mcClientID.serve == 0) return sceMcErrUnbind;
     if (PollSema(semaidRegFunc) < 0) return sceMcErrSemapho;
     sifParamOrd.fd = fd;
-    result = sceSifCallRpc(&mcClientID, sceMcFuncNoClose, 1, &sifParamOrd, 48, retval, 4, mceSifRpcEndFunc, 0);
-    if (result == 0) {
-        mcRunCmdNo = sceMcFuncNoClose;
-    } else {
-        SignalSema(semaidRegFunc);
-    }
-    return result;
+    return SEND_COMMAND(sceMcFuncNoClose, mceSifRpcEndFunc, 0);
 }
 
 int sceMcSeek(int fd, int offset, int origin)
 {
-    int result;
-
     if (mcClientID.serve == 0) return sceMcErrUnbind;
     if (PollSema(semaidRegFunc) < 0) return sceMcErrSemapho;
     sifParamOrd.fd = fd;
     sifParamOrd.offset = offset;
     sifParamOrd.count = origin;
-    result = sceSifCallRpc(&mcClientID, sceMcFuncNoSeek, 1, &sifParamOrd, 48, retval, 4, mceSifRpcEndFunc, 0);
-    if (result == 0) {
-        mcRunCmdNo = sceMcFuncNoSeek;
-    } else {
-        SignalSema(semaidRegFunc);
-    }
-    return result;
+    return SEND_COMMAND(sceMcFuncNoSeek, mceSifRpcEndFunc, 0);
 }
 
 static void mceIntrReadFixAlign(void *apdx)
@@ -280,7 +280,7 @@ static void mceIntrReadFixAlign(void *apdx)
     unsigned char *dest;
     int i;
 
-    read = (McReadApdx *)((unsigned int)apdx | UNCACHED_SEGMENT);
+    read = UNCACHED(apdx);
     if (read->head_size != 0) {
         dest = read->head_dest;
         for (i = 0; i < read->head_size; i++) *dest++ = read->head[i];
@@ -294,8 +294,6 @@ static void mceIntrReadFixAlign(void *apdx)
 
 int sceMcRead(int fd, void *buffer, int size)
 {
-    int result;
-
     if (mcClientID.serve == 0) return sceMcErrUnbind;
     if (PollSema(semaidRegFunc) < 0) return sceMcErrSemapho;
     sifParamOrd.fd = fd;
@@ -303,15 +301,8 @@ int sceMcRead(int fd, void *buffer, int size)
     sifParamOrd.size = size;
     sifParamOrd.apdx = &sifParamNext;
     sceSifWriteBackDCache(buffer, size);
-    sceSifWriteBackDCache(&sifParamNext, 192);
-    result = sceSifCallRpc(&mcClientID, sceMcFuncNoRead, 1, &sifParamOrd, 48, retval, 4, mceIntrReadFixAlign,
-                           &sifParamNext);
-    if (result == 0) {
-        mcRunCmdNo = sceMcFuncNoRead;
-    } else {
-        SignalSema(semaidRegFunc);
-    }
-    return result;
+    sceSifWriteBackDCache(&sifParamNext, sizeof(sifParamNext));
+    return SEND_COMMAND(sceMcFuncNoRead, mceIntrReadFixAlign, &sifParamNext);
 }
 
 int sceMcWrite(int fd, void *buffer, int size)
@@ -319,13 +310,12 @@ int sceMcWrite(int fd, void *buffer, int size)
     unsigned char *src;
     unsigned int head;
     unsigned int i;
-    int result;
 
     src = buffer;
     if (mcClientID.serve == 0) return sceMcErrUnbind;
     if (PollSema(semaidRegFunc) < 0) return sceMcErrSemapho;
     sifParamOrd.fd = fd;
-    if (size < 17) {
+    if (size <= 16) {
         sifParamOrd.count = size;
         sifParamOrd.size = 0;
         sifParamOrd.buffer = 0;
@@ -337,13 +327,7 @@ int sceMcWrite(int fd, void *buffer, int size)
     }
     for (i = 0; i < sifParamOrd.count; i++) sifParamOrd.head[i] = src[i];
     FlushCache(0);
-    result = sceSifCallRpc(&mcClientID, sceMcFuncNoWrite, 1, &sifParamOrd, 48, retval, 4, mceSifRpcEndFunc, 0);
-    if (result == 0) {
-        mcRunCmdNo = sceMcFuncNoWrite;
-    } else {
-        SignalSema(semaidRegFunc);
-    }
-    return result;
+    return SEND_COMMAND(sceMcFuncNoWrite, mceSifRpcEndFunc, 0);
 }
 
 int sceMcSync(int mode, int *cmd, int *result)
@@ -371,42 +355,38 @@ static void mceGetInfoApdx(void *apdx)
 {
     McInfoApdx *info;
 
-    info = (McInfoApdx *)((unsigned int)apdx | UNCACHED_SEGMENT);
+    info = UNCACHED(apdx);
     if (typeAddr) *typeAddr = info->type;
     if (freeAddr) *freeAddr = info->free;
     if (formAddr) *formAddr = info->format;
     iSignalSema(semaid_timerfunc);
 }
 
+/* Asks what card is in a slot: its type, the free clusters and whether it is formatted, each only if its pointer is
+ * not 0. The call only starts the question. The I/O processor writes the answer into sifParamNext, and
+ * mceGetInfoApdx puts it where the pointers say when it has come; sceMcSync tells. */
 int sceMcGetInfo(int port, int slot, int *type, int *free, int *format)
 {
-    int result;
-
     if (mcClientID.serve == 0) return sceMcErrUnbind;
     if (PollSema(semaidRegFunc) < 0) return sceMcErrSemapho;
     sifParamOrd.port = port;
     sifParamOrd.slot = slot;
     sifParamOrd.apdx = &sifParamNext;
+    /* the command's fields are used as flags here: which of the three are wanted */
     if (type) sifParamOrd.count = 1; else sifParamOrd.count = 0;
     if (free) sifParamOrd.offset = 1; else sifParamOrd.offset = 0;
     if (format) sifParamOrd.size = 1; else sifParamOrd.size = 0;
     typeAddr = type;
     freeAddr = free;
     formAddr = format;
-    sceSifWriteBackDCache(&sifParamNext, 192);
-    result = sceSifCallRpc(&mcClientID, sceMcFuncNoCardInfo, 1, &sifParamOrd, 48, retval, 4, mceGetInfoApdx,
-                           &sifParamNext);
-    if (result == 0) {
-        mcRunCmdNo = sceMcFuncNoCardInfo;
-    } else {
-        SignalSema(semaidRegFunc);
-    }
-    return result;
+    sceSifWriteBackDCache(&sifParamNext, sizeof(sifParamNext));
+    return SEND_COMMAND(sceMcFuncNoCardInfo, mceGetInfoApdx, &sifParamNext);
 }
 
 int sceMcUdCheckNewCard(void)
 {
-    if (sceSifCallRpc(&mcClientID, sceMcFuncNoUdCheckNewCard, 0, &sifParamOrd, 48, retval, 4, mceSifRpcEndFunc, 0)) {
+    if (sceSifCallRpc(&mcClientID, sceMcFuncNoUdCheckNewCard, 0, &sifParamOrd, sizeof(sifParamOrd), retval, 4,
+                      mceSifRpcEndFunc, 0)) {
         scePrintf("sceMcUdCheckNewCard RPC faild\n");
         return -1;
     }
@@ -415,8 +395,6 @@ int sceMcUdCheckNewCard(void)
 
 int sceMcGetDir(int port, int slot, char *name, int mode, int maxent, sceMcTblGetDir *table)
 {
-    int result;
-
     if (mcClientID.serve == 0) return sceMcErrUnbind;
     if (PollSema(semaidRegFunc) < 0) return sceMcErrSemapho;
     if (name == 0 || *name == 0) {
@@ -428,16 +406,10 @@ int sceMcGetDir(int port, int slot, char *name, int mode, int maxent, sceMcTblGe
     sifParamFname.flags = mode;
     sifParamFname.maxent = maxent;
     sifParamFname.table = table;
-    strncpy(sifParamFname.path, name, 1023);
-    sifParamFname.path[1023] = 0;
-    if (maxent >= 0) sceSifWriteBackDCache(table, maxent << 6);
-    result = sceSifCallRpc(&mcClientID, sceMcFuncNoGetDir, 1, &sifParamFname, 1044, retval, 4, mceSifRpcEndFunc, 0);
-    if (result == 0) {
-        mcRunCmdNo = sceMcFuncNoGetDir;
-    } else {
-        SignalSema(semaidRegFunc);
-    }
-    return result;
+    strncpy(sifParamFname.path, name, MC_PATH_MAX - 1);
+    sifParamFname.path[MC_PATH_MAX - 1] = 0;
+    if (maxent >= 0) sceSifWriteBackDCache(table, maxent * sizeof(sceMcTblGetDir));
+    return SEND_PATH_COMMAND(sceMcFuncNoGetDir, mceSifRpcEndFunc, 0);
 }
 
 static void mceStorePwd(void *arg)
@@ -446,12 +418,12 @@ static void mceStorePwd(void *arg)
     unsigned int length;
 
     if (dir) {
-        if (strlen((char *)((unsigned int)currentDir | UNCACHED_SEGMENT)) < 1024) {
-            length = strlen((char *)((unsigned int)currentDir | UNCACHED_SEGMENT));
+        if (strlen((char *)UNCACHED(currentDir)) < MC_PATH_MAX) {
+            length = strlen((char *)UNCACHED(currentDir));
         } else {
-            length = 1023;
+            length = MC_PATH_MAX - 1;
         }
-        memcpy(dir, (char *)((unsigned int)currentDir | UNCACHED_SEGMENT), length);
+        memcpy(dir, (char *)UNCACHED(currentDir), length);
         dir[length] = 0;
     }
     iSignalSema(semaid_timerfunc);
@@ -459,8 +431,6 @@ static void mceStorePwd(void *arg)
 
 int sceMcChdir(int port, int slot, char *name, char *dir)
 {
-    int result;
-
     if (mcClientID.serve == 0) return sceMcErrUnbind;
     if (PollSema(semaidRegFunc) < 0) return sceMcErrSemapho;
     if (name == 0 || *name == 0) {
@@ -470,79 +440,47 @@ int sceMcChdir(int port, int slot, char *name, char *dir)
     sifParamFname.port = port;
     sifParamFname.slot = slot;
     sifParamFname.table = currentDir;
-    strncpy(sifParamFname.path, name, 1023);
-    sifParamFname.path[1023] = 0;
-    sceSifWriteBackDCache(currentDir, 1024);
-    result = sceSifCallRpc(&mcClientID, sceMcFuncNoChDir, 1, &sifParamFname, 1044, retval, 4, mceStorePwd, dir);
-    if (result == 0) {
-        mcRunCmdNo = sceMcFuncNoChDir;
-    } else {
-        SignalSema(semaidRegFunc);
-    }
-    return result;
+    strncpy(sifParamFname.path, name, MC_PATH_MAX - 1);
+    sifParamFname.path[MC_PATH_MAX - 1] = 0;
+    sceSifWriteBackDCache(currentDir, MC_PATH_MAX);
+    return SEND_PATH_COMMAND(sceMcFuncNoChDir, mceStorePwd, dir);
 }
 
 int sceMcFormat(int port, int slot)
 {
-    int result;
-
     if (mcClientID.serve == 0) return sceMcErrUnbind;
     if (PollSema(semaidRegFunc) < 0) return sceMcErrSemapho;
     sifParamOrd.port = port;
     sifParamOrd.slot = slot;
-    result = sceSifCallRpc(&mcClientID, sceMcFuncNoFormat, 1, &sifParamOrd, 48, retval, 4, mceSifRpcEndFunc, 0);
-    if (result == 0) {
-        mcRunCmdNo = sceMcFuncNoFormat;
-    } else {
-        SignalSema(semaidRegFunc);
-    }
-    return result;
+    return SEND_COMMAND(sceMcFuncNoFormat, mceSifRpcEndFunc, 0);
 }
 
 int sceMcDelete(int port, int slot, char *name)
 {
-    int result;
-
     if (mcClientID.serve == 0) return sceMcErrUnbind;
     if (PollSema(semaidRegFunc) < 0) return sceMcErrSemapho;
     if (name == 0 || *name == 0) {
         SignalSema(semaidRegFunc);
         return sceMcErrNullStr;
     }
-    strncpy(sifParamFname.path, name, 1023);
+    strncpy(sifParamFname.path, name, MC_PATH_MAX - 1);
     sifParamFname.port = port;
     sifParamFname.slot = slot;
-    sifParamFname.path[1023] = 0;
+    sifParamFname.path[MC_PATH_MAX - 1] = 0;
     sifParamFname.flags = 0;
-    result = sceSifCallRpc(&mcClientID, sceMcFuncNoDelete, 1, &sifParamFname, 1044, retval, 4, mceSifRpcEndFunc, 0);
-    if (result == 0) {
-        mcRunCmdNo = sceMcFuncNoDelete;
-    } else {
-        SignalSema(semaidRegFunc);
-    }
-    return result;
+    return SEND_PATH_COMMAND(sceMcFuncNoDelete, mceSifRpcEndFunc, 0);
 }
 
 int sceMcFlush(int fd)
 {
-    int result;
-
     if (mcClientID.serve == 0) return sceMcErrUnbind;
     if (PollSema(semaidRegFunc) < 0) return sceMcErrSemapho;
     sifParamOrd.fd = fd;
-    result = sceSifCallRpc(&mcClientID, sceMcFuncNoFlush, 1, &sifParamOrd, 48, retval, 4, mceSifRpcEndFunc, 0);
-    if (result == 0) {
-        mcRunCmdNo = sceMcFuncNoFlush;
-    } else {
-        SignalSema(semaidRegFunc);
-    }
-    return result;
+    return SEND_COMMAND(sceMcFuncNoFlush, mceSifRpcEndFunc, 0);
 }
 
 int sceMcSetFileInfo(int port, int slot, char *name, sceMcTblGetDir *info, unsigned int flags)
 {
-    int result;
-
     if (mcClientID.serve == 0) return sceMcErrUnbind;
     if (PollSema(semaidRegFunc) < 0) return sceMcErrSemapho;
     if (name == 0 || *name == 0) {
@@ -555,17 +493,10 @@ int sceMcSetFileInfo(int port, int slot, char *name, sceMcTblGetDir *info, unsig
     sifParamFname.flags = flags;
     buffFileInfo = *info;
     sifParamFname.table = &buffFileInfo;
-    strncpy(sifParamFname.path, name, 1023);
-    sifParamFname.path[1023] = 0;
+    strncpy(sifParamFname.path, name, MC_PATH_MAX - 1);
+    sifParamFname.path[MC_PATH_MAX - 1] = 0;
     FlushCache(0);
-    result = sceSifCallRpc(&mcClientID, sceMcFuncNoFileInfo, 1, &sifParamFname, 1044, retval, 4,
-                           mceSifRpcEndFunc, 0);
-    if (result == 0) {
-        mcRunCmdNo = sceMcFuncNoFileInfo;
-    } else {
-        SignalSema(semaidRegFunc);
-    }
-    return result;
+    return SEND_PATH_COMMAND(sceMcFuncNoFileInfo, mceSifRpcEndFunc, 0);
 }
 
 int sceMcRename(int port, int slot, char *name, char *newname)
@@ -580,44 +511,29 @@ int sceMcRename(int port, int slot, char *name, char *newname)
     }
     sifParamFname.port = port;
     sifParamFname.slot = slot;
-    sifParamFname.flags = 16;
-    strncpy(sifParamFname.path, name, 1023);
-    sifParamFname.path[1023] = 0;
-    strncpy((char *)buffFileInfo.EntryName, newname, 32);
-    buffFileInfo.EntryName[31] = 0;
+    sifParamFname.flags = sceMcFileInfoName;
+    strncpy(sifParamFname.path, name, MC_PATH_MAX - 1);
+    sifParamFname.path[MC_PATH_MAX - 1] = 0;
+    strncpy((char *)buffFileInfo.EntryName, newname, sizeof(buffFileInfo.EntryName));
+    buffFileInfo.EntryName[sizeof(buffFileInfo.EntryName) - 1] = 0;
     sifParamFname.table = &buffFileInfo;
     FlushCache(0);
-    result = sceSifCallRpc(&mcClientID, sceMcFuncNoFileInfo, 1, &sifParamFname, 1044, retval, 4,
-                           mceSifRpcEndFunc, 0);
-    if (result == 0) {
-        mcRunCmdNo = sceMcFuncNoRename;
-    } else {
-        SignalSema(semaidRegFunc);
-    }
-    return result;
+    result = sceSifCallRpc(&mcClientID, sceMcFuncNoFileInfo, SIF_RPCM_NOWAIT, &sifParamFname, sizeof(sifParamFname),
+                           retval, 4, mceSifRpcEndFunc, 0);
+    return callSent(result, sceMcFuncNoRename);
 }
 
 int sceMcUnformat(int port, int slot)
 {
-    int result;
-
     if (mcClientID.serve == 0) return sceMcErrUnbind;
     if (PollSema(semaidRegFunc) < 0) return sceMcErrSemapho;
     sifParamOrd.port = port;
     sifParamOrd.slot = slot;
-    result = sceSifCallRpc(&mcClientID, sceMcFuncNoUnformat, 1, &sifParamOrd, 48, retval, 4, mceSifRpcEndFunc, 0);
-    if (result == 0) {
-        mcRunCmdNo = sceMcFuncNoUnformat;
-    } else {
-        SignalSema(semaidRegFunc);
-    }
-    return result;
+    return SEND_COMMAND(sceMcFuncNoUnformat, mceSifRpcEndFunc, 0);
 }
 
 int sceMcGetEntSpace(int port, int slot, char *name)
 {
-    int result;
-
     if (mcClientID.serve == 0) return sceMcErrUnbind;
     if (PollSema(semaidRegFunc) < 0) return sceMcErrSemapho;
     if (name == 0 || *name == 0) {
@@ -626,14 +542,7 @@ int sceMcGetEntSpace(int port, int slot, char *name)
     }
     sifParamFname.port = port;
     sifParamFname.slot = slot;
-    strncpy(sifParamFname.path, name, 1023);
-    sifParamFname.path[1023] = 0;
-    result = sceSifCallRpc(&mcClientID, sceMcFuncNoEntSpace, 1, &sifParamFname, 1044, retval, 4,
-                           mceSifRpcEndFunc, 0);
-    if (result == 0) {
-        mcRunCmdNo = sceMcFuncNoEntSpace;
-    } else {
-        SignalSema(semaidRegFunc);
-    }
-    return result;
+    strncpy(sifParamFname.path, name, MC_PATH_MAX - 1);
+    sifParamFname.path[MC_PATH_MAX - 1] = 0;
+    return SEND_PATH_COMMAND(sceMcFuncNoEntSpace, mceSifRpcEndFunc, 0);
 }

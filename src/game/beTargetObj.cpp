@@ -1,9 +1,12 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/beTargetObj.h"
+#include "dw4/insight/igInsightCore.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/game/listAppend.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/maths/igMathConstants.h"
+#include "dw4/maths/igMath.h"
 #include <math.h>
 #include <string.h>
 
@@ -23,7 +26,7 @@ int g_targetRamNo;
 }
 
 #define TARGET_HEADING_UNSET -100.0f
-#define TWO_PI 6.2831855f
+#define TWO_PI (2.0f * IGPIf)
 
 
 namespace Gap {
@@ -101,7 +104,8 @@ void beTargetObj::findNearest(igVec3fList *positions, igIntList *ramNos, igVec3f
     *outRamNo = ramNo;
 }
 
-/* The candidate whose bearing from `from` lies closest to the origin's heading. */
+/* The candidate whose bearing from `from` lies closest to the origin's heading. A bug of the original: the turn is not taken the
+ * shorter way round, so a candidate straight ahead can count as nearly a full circle away. */
 void beTargetObj::findFacing(igVec3fList *positions, igIntList *ramNos, igVec3f from, igVec3f *outPosition, float *outDistanceSq, int *outRamNo)
 {
     igVec3f bestPosition;
@@ -117,7 +121,7 @@ void beTargetObj::findFacing(igVec3fList *positions, igIntList *ramNos, igVec3f 
         if (i == 0 || !(best <= turn)) {
             best = turn;
             bestPosition = position;
-            ramNo = ramNos->get(i);  /* the original has no null test: enemies come without a list */
+            ramNo = ramNos->get(i);  /* A bug of the original: enemies come without a list, and it is not tested. */
         }
     }
     *outPosition = bestPosition;

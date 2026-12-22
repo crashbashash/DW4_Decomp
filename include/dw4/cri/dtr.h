@@ -10,11 +10,16 @@ extern "C" {
 
 typedef struct DtrObj DtrObj;
 
+enum DtrStat {
+    DTR_STAT_STOP = 0,
+    DTR_STAT_EXEC = 1
+};
+
 signed char DTR_GetStat(DtrObj *dtr);
 void DTR_ExecServer(void);
 void DTR_Init(void);
 void DTR_Finish(void);
-DtrObj *DTR_Create(SfdSj *sjs, SfdSj *sjd);
+DtrObj *DTR_Create(SjObj *sjs, SjObj *sjd);
 void DTR_Destroy(DtrObj *dtr);
 void DTR_Start(DtrObj *dtr);
 void DTR_Stop(DtrObj *dtr);

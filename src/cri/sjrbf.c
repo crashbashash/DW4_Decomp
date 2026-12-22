@@ -5,32 +5,11 @@
 #include <string.h>
 
 #define SJRBF_MAX_OBJ 256
-#define SJ_ERR_PRM (-3)
 
-enum SjFlow {
-    SJ_FLOW_GET = 0,
-    SJ_FLOW_PUT = 1
-};
-
-typedef struct SjRbfObj SjRbfObj;
-
-typedef struct SjRbfVtbl {
-    void *reserved[3];
-    void (*destroy)(SjRbfObj *sj);
-    const char *(*getUuid)(SjRbfObj *sj);
-    void (*reset)(SjRbfObj *sj);
-    void (*getChunk)(SjRbfObj *sj, int line, int nbyte, SfdSjChunk *ck);
-    void (*ungetChunk)(SjRbfObj *sj, int line, SfdSjChunk *ck);
-    void (*putChunk)(SjRbfObj *sj, int line, SfdSjChunk *ck);
-    int (*getNumData)(SjRbfObj *sj, int line);
-    int (*isGetChunk)(SjRbfObj *sj, int line, int nbyte, int *rbyte);
-    void (*entryErrFunc)(SjRbfObj *sj, SjErrFunc func, void *obj);
-} SjRbfVtbl;
-
-struct SjRbfObj {
-    const SjRbfVtbl *vtbl;
+typedef struct SjRbfObj {
+    const SjVtbl *vtbl;
     int used;
-    const char *uuid;
+    const SjUuid *uuid;
     int ndata;
     int nfree;
     int wpos;   /* the free line's position */
@@ -39,40 +18,30 @@ struct SjRbfObj {
     int bsize;
     int xsize;
     int flowcnt[2][2];  /* per line, bytes got and put */
-    SjErrFunc err;
+    SjErrFunc errfunc;
     void *errobj;
-};
+} SjRbfObj;
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
-void SJRBF_Destroy(SjRbfObj *sj);
-const char *SJRBF_GetUuid(SjRbfObj *sj);
-void SJRBF_EntryErrFunc(SjRbfObj *sj, SjErrFunc func, void *obj);
-void SJRBF_Reset(SjRbfObj *sj);
-int SJRBF_GetNumData(SjRbfObj *sj, int line);
-void SJRBF_GetChunk(SjRbfObj *sj, int line, int nbyte, SfdSjChunk *ck);
-void SJRBF_PutChunk(SjRbfObj *sj, int line, SfdSjChunk *ck);
-void SJRBF_UngetChunk(SjRbfObj *sj, int line, SfdSjChunk *ck);
-int SJRBF_IsGetChunk(SjRbfObj *sj, int line, int nbyte, int *rbyte);
-
 static char sj_build[] = "\nSJ/PS2EE Ver.6.28 Build:Oct  6 2004 11:47:20\n";
-static SjRbfVtbl sjrbf_vtbl = {
-    {0, 0, 0},
+static SjVtbl sjrbf_vtbl = {
+    0, 0, 0,
     SJRBF_Destroy, SJRBF_GetUuid, SJRBF_Reset, SJRBF_GetChunk, SJRBF_UngetChunk,
     SJRBF_PutChunk, SJRBF_GetNumData, SJRBF_IsGetChunk, SJRBF_EntryErrFunc
 };
 static int sjrbf_init_cnt = 0;
 static SjRbfObj sjrbf_obj[SJRBF_MAX_OBJ] = {0};
-static const char sjrbf_uuid[16] = "\x81\x9e\x9a\x3b\xbb\x0d\xd2\x11\xa6\xbf" "DEST";
+static const SjUuid sjrbf_uuid = {0x3b9a9e81, 0x0dbb, 0x11d2, {0xa6, 0xbf, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00}};
 
 void sjrbf_Init(void);
 void sjrbf_Finish(void);
 SjRbfObj *sjrbf_Create(char *buf, int bsize, int xsize);
 void sjrbf_Destroy(SjRbfObj *sj);
 void sjrbf_Reset(SjRbfObj *sj);
-void sjrbf_GetChunk(SjRbfObj *sj, int line, int nbyte, SfdSjChunk *ck);
-void sjrbf_PutChunk(SjRbfObj *sj, int line, SfdSjChunk *ck);
-void sjrbf_UngetChunk(SjRbfObj *sj, int line, SfdSjChunk *ck);
+void sjrbf_GetChunk(SjRbfObj *sj, int line, int nbyte, SjChunk *ck);
+void sjrbf_PutChunk(SjRbfObj *sj, int line, SjChunk *ck);
+void sjrbf_UngetChunk(SjRbfObj *sj, int line, SjChunk *ck);
 int sjrbf_IsGetChunk(SjRbfObj *sj, int line, int nbyte, int *rbyte);
 
 void SJRBF_Error(void *obj, int code)
@@ -109,14 +78,14 @@ void sjrbf_Finish(void)
     }
 }
 
-SfdSj *SJRBF_Create(char *buf, int bsize, int xsize)
+SjObj *SJRBF_Create(char *buf, int bsize, int xsize)
 {
     SjRbfObj *sj;
 
     SJCRS_Lock();
     sj = sjrbf_Create(buf, bsize, xsize);
     SJCRS_Unlock();
-    return (SfdSj *)sj;
+    return (SjObj *)sj;
 }
 
 SjRbfObj *sjrbf_Create(char *buf, int bsize, int xsize)
@@ -137,18 +106,18 @@ SjRbfObj *sjrbf_Create(char *buf, int bsize, int xsize)
         sj->buf = buf;
         sj->bsize = bsize;
         sj->xsize = xsize;
-        sj->uuid = sjrbf_uuid;
-        sj->err = SJRBF_Error;
+        sj->uuid = &sjrbf_uuid;
+        sj->errfunc = SJRBF_Error;
         sj->errobj = sj;
         sjrbf_Reset(sj);
     }
     return sj;
 }
 
-void SJRBF_Destroy(SjRbfObj *sj)
+void SJRBF_Destroy(SjObj *sj)
 {
     SJCRS_Lock();
-    sjrbf_Destroy(sj);
+    sjrbf_Destroy((SjRbfObj *)sj);
     SJCRS_Unlock();
 }
 
@@ -166,21 +135,21 @@ void sjrbf_Destroy(SjRbfObj *sj)
     sj->used = 0;
 }
 
-const char *SJRBF_GetUuid(SjRbfObj *sj)
+const SjUuid *SJRBF_GetUuid(SjObj *sj)
 {
-    return sj->uuid;
+    return ((SjRbfObj *)sj)->uuid;
 }
 
-void SJRBF_EntryErrFunc(SjRbfObj *sj, SjErrFunc func, void *obj)
+void SJRBF_EntryErrFunc(SjObj *sj, SjErrFunc func, void *obj)
 {
-    sj->err = func;
-    sj->errobj = obj;
+    ((SjRbfObj *)sj)->errfunc = func;
+    ((SjRbfObj *)sj)->errobj = obj;
 }
 
-void SJRBF_Reset(SjRbfObj *sj)
+void SJRBF_Reset(SjObj *sj)
 {
     SJCRS_Lock();
-    sjrbf_Reset(sj);
+    sjrbf_Reset((SjRbfObj *)sj);
     SJCRS_Unlock();
 }
 
@@ -204,29 +173,31 @@ void sjrbf_Reset(SjRbfObj *sj)
     sj->flowcnt[SJ_LIN_DATA][SJ_FLOW_PUT] = 0;
 }
 
-int SJRBF_GetNumData(SjRbfObj *sj, int line)
+int SJRBF_GetNumData(SjObj *sj, int line)
 {
+    SjRbfObj *sjrbf = (SjRbfObj *)sj;
+
     if (line == SJ_LIN_DATA) {
-        return sj->ndata;
+        return sjrbf->ndata;
     }
     if (line == SJ_LIN_FREE) {
-        return sj->nfree;
+        return sjrbf->nfree;
     }
-    if (sj->err != 0) {
-        sj->err(sj->errobj, SJ_ERR_PRM);
+    if (sjrbf->errfunc != 0) {
+        sjrbf->errfunc(sjrbf->errobj, SJ_ERR_PRM);
     }
     return 0;
 }
 
-void SJRBF_GetChunk(SjRbfObj *sj, int line, int nbyte, SfdSjChunk *ck)
+void SJRBF_GetChunk(SjObj *sj, int line, int nbyte, SjChunk *ck)
 {
     SJCRS_Lock();
-    sjrbf_GetChunk(sj, line, nbyte, ck);
+    sjrbf_GetChunk((SjRbfObj *)sj, line, nbyte, ck);
     SJCRS_Unlock();
 }
 
 /* Takes up to nbyte from a line; a chunk may run into the extra area past the buffer's end. */
-void sjrbf_GetChunk(SjRbfObj *sj, int line, int nbyte, SfdSjChunk *ck)
+void sjrbf_GetChunk(SjRbfObj *sj, int line, int nbyte, SjChunk *ck)
 {
     if (sj == 0) {
         SJERR_CallErr("E2004090211 : NULL pointer is specified.");
@@ -255,25 +226,25 @@ void sjrbf_GetChunk(SjRbfObj *sj, int line, int nbyte, SfdSjChunk *ck)
     } else {
         ck->len = 0;
         ck->data = 0;
-        if (sj->err != 0) {
-            sj->err(sj->errobj, SJ_ERR_PRM);
+        if (sj->errfunc != 0) {
+            sj->errfunc(sj->errobj, SJ_ERR_PRM);
         }
     }
 }
 
-void SJRBF_PutChunk(SjRbfObj *sj, int line, SfdSjChunk *ck)
+void SJRBF_PutChunk(SjObj *sj, int line, SjChunk *ck)
 {
     SJCRS_Lock();
-    sjrbf_PutChunk(sj, line, ck);
+    sjrbf_PutChunk((SjRbfObj *)sj, line, ck);
     SJCRS_Unlock();
 }
 
 /* Data put back is copied into the extra area, and data past the end to the start, so the mirror stays
  * whole. */
-void sjrbf_PutChunk(SjRbfObj *sj, int line, SfdSjChunk *ck)
+void sjrbf_PutChunk(SjRbfObj *sj, int line, SjChunk *ck)
 {
-    int ofs;
-    int n;
+    int ofst;   /* first of the chunk's start, then of its end */
+    int nover;  /* bytes past the buffer's end */
 
     if (sj == 0) {
         SJERR_CallErr("E2004090213 : NULL pointer is specified.");
@@ -287,15 +258,15 @@ void sjrbf_PutChunk(SjRbfObj *sj, int line, SfdSjChunk *ck)
         return;
     }
     if (line == SJ_LIN_DATA) {
-        ofs = ck->data - sj->buf;
-        if (ofs < sj->xsize) {
-            memcpy(sj->buf + (sj->bsize + ofs), ck->data, MIN(ck->len, sj->xsize - ofs));
+        ofst = ck->data - sj->buf;
+        if (ofst < sj->xsize) {
+            memcpy(sj->buf + (sj->bsize + ofst), ck->data, MIN(ck->len, sj->xsize - ofst));
         }
-        ofs = ck->data - sj->buf;
-        ofs += ck->len;
-        if (sj->bsize < ofs) {
-            n = MIN(ck->len, ofs - sj->bsize);
-            memcpy(sj->buf, sj->buf + (ofs - n), n);
+        ofst = ck->data - sj->buf;
+        ofst += ck->len;
+        if (sj->bsize < ofst) {
+            nover = MIN(ck->len, ofst - sj->bsize);
+            memcpy(sj->buf, sj->buf + (ofst - nover), nover);
         }
         sj->ndata += ck->len;
         sj->flowcnt[SJ_LIN_DATA][SJ_FLOW_PUT] += ck->len;
@@ -305,21 +276,21 @@ void sjrbf_PutChunk(SjRbfObj *sj, int line, SfdSjChunk *ck)
     } else {
         ck->len = 0;
         ck->data = 0;
-        if (sj->err != 0) {
-            sj->err(sj->errobj, SJ_ERR_PRM);
+        if (sj->errfunc != 0) {
+            sj->errfunc(sj->errobj, SJ_ERR_PRM);
         }
     }
 }
 
-void SJRBF_UngetChunk(SjRbfObj *sj, int line, SfdSjChunk *ck)
+void SJRBF_UngetChunk(SjObj *sj, int line, SjChunk *ck)
 {
     SJCRS_Lock();
-    sjrbf_UngetChunk(sj, line, ck);
+    sjrbf_UngetChunk((SjRbfObj *)sj, line, ck);
     SJCRS_Unlock();
 }
 
 /* Gives back the tail of the last chunk got from a line; it must end at the line's position. */
-void sjrbf_UngetChunk(SjRbfObj *sj, int line, SfdSjChunk *ck)
+void sjrbf_UngetChunk(SjRbfObj *sj, int line, SjChunk *ck)
 {
     int pos;
 
@@ -343,8 +314,8 @@ void sjrbf_UngetChunk(SjRbfObj *sj, int line, SfdSjChunk *ck)
         if (pos == (ck->data - sj->buf) % sj->bsize) {
             sj->wpos = pos;
             sj->nfree += ck->len;
-        } else if (sj->err != 0) {
-            sj->err(sj->errobj, SJ_ERR_PRM);
+        } else if (sj->errfunc != 0) {
+            sj->errfunc(sj->errobj, SJ_ERR_PRM);
         }
         sj->flowcnt[SJ_LIN_FREE][SJ_FLOW_GET] -= ck->len;
     } else if (line == SJ_LIN_DATA) {
@@ -352,33 +323,34 @@ void sjrbf_UngetChunk(SjRbfObj *sj, int line, SfdSjChunk *ck)
         if (pos == (ck->data - sj->buf) % sj->bsize) {
             sj->rpos = pos;
             sj->ndata += ck->len;
-        } else if (sj->err != 0) {
-            sj->err(sj->errobj, SJ_ERR_PRM);
+        } else if (sj->errfunc != 0) {
+            sj->errfunc(sj->errobj, SJ_ERR_PRM);
         }
         sj->flowcnt[SJ_LIN_DATA][SJ_FLOW_GET] -= ck->len;
     } else {
         ck->len = 0;
         ck->data = 0;
-        if (sj->err != 0) {
-            sj->err(sj->errobj, SJ_ERR_PRM);
+        if (sj->errfunc != 0) {
+            sj->errfunc(sj->errobj, SJ_ERR_PRM);
         }
     }
 }
 
-int SJRBF_IsGetChunk(SjRbfObj *sj, int line, int nbyte, int *rbyte)
+/* Whether SJ_GetChunk would give nbyte bytes of the line in one piece; *rbyte is how many it would give. */
+int SJRBF_IsGetChunk(SjObj *sj, int line, int nbyte, int *rbyte)
 {
-    int ret;
+    int ok;
 
     SJCRS_Lock();
-    ret = sjrbf_IsGetChunk(sj, line, nbyte, rbyte);
+    ok = sjrbf_IsGetChunk((SjRbfObj *)sj, line, nbyte, rbyte);
     SJCRS_Unlock();
-    return ret;
+    return ok;
 }
 
 /* Reports in *rbyte how much a GetChunk of nbyte would give, and whether that is all of it. */
 int sjrbf_IsGetChunk(SjRbfObj *sj, int line, int nbyte, int *rbyte)
 {
-    int n;
+    int avail;
 
     if (sj == 0) {
         SJERR_CallErr("E2004090217 : NULL pointer is specified.");
@@ -389,44 +361,44 @@ int sjrbf_IsGetChunk(SjRbfObj *sj, int line, int nbyte, int *rbyte)
         return 0;
     }
     if (line == SJ_LIN_FREE) {
-        n = sj->bsize - sj->wpos + sj->xsize;
-        n = MIN(sj->nfree, n);
-        n = MIN(n, nbyte);
+        avail = sj->bsize - sj->wpos + sj->xsize;
+        avail = MIN(sj->nfree, avail);
+        avail = MIN(avail, nbyte);
     } else if (line == SJ_LIN_DATA) {
-        n = sj->bsize - sj->rpos + sj->xsize;
-        n = MIN(sj->ndata, n);
-        n = MIN(n, nbyte);
+        avail = sj->bsize - sj->rpos + sj->xsize;
+        avail = MIN(sj->ndata, avail);
+        avail = MIN(avail, nbyte);
     } else {
-        n = 0;
-        if (sj->err != 0) {
-            sj->err(sj->errobj, SJ_ERR_PRM);
+        avail = 0;
+        if (sj->errfunc != 0) {
+            sj->errfunc(sj->errobj, SJ_ERR_PRM);
         }
     }
-    *rbyte = n;
-    return n == nbyte;
+    *rbyte = avail;
+    return avail == nbyte;
 }
 
-char *SJRBF_GetBufPtr(SfdSj *sj)
+char *SJRBF_GetBufPtr(SjObj *sj)
 {
     return ((SjRbfObj *)sj)->buf;
 }
 
-int SJRBF_GetBufSize(SfdSj *sj)
+int SJRBF_GetBufSize(SjObj *sj)
 {
     return ((SjRbfObj *)sj)->bsize;
 }
 
-int SJRBF_GetXtrSize(SfdSj *sj)
+int SJRBF_GetXtrSize(SjObj *sj)
 {
     return ((SjRbfObj *)sj)->xsize;
 }
 
-void SJRBF_SetFlowCnt(SfdSj *sj, int line, int flow, int cnt)
+void SJRBF_SetFlowCnt(SjObj *sj, int line, int flow, int cnt)
 {
     ((SjRbfObj *)sj)->flowcnt[line][flow] = cnt;
 }
 
-int SJRBF_GetFlowCnt(SfdSj *sj, int line, int flow)
+int SJRBF_GetFlowCnt(SjObj *sj, int line, int flow)
 {
     return ((SjRbfObj *)sj)->flowcnt[line][flow];
 }

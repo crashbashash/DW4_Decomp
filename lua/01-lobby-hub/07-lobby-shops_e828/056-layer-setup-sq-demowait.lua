@@ -161,6 +161,7 @@ elseif be:COUNTERget(1) >= 6000 then
     be:FLGset(913, 1)
 elseif be:COUNTERget(1) >= 1000 then
     be:FLGset(912, 1)
+else
 end
 if be:FLGisOn(1) == 1 then
     be:sd("MODELCTRL", "n_digilfm", 0, "GENERATE", "V<-40,40,260>/V<0,-90,0>")

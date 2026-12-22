@@ -1,20 +1,21 @@
-/* SFX alpha: the alpha handles an SFX handle keeps (SfxHn.ahn): the parameters of the CFT colour
- * conversion table and the three alpha levels of the alpha tables, and the frame helpers after them. */
+/* CRI SFXA: the alpha part of an SFX handle: the limits of the luminance key and the levels of the three-level alpha, and the tables
+ * CFT makes from them. */
 #include "dw4/cri/sfx.h"
 #include <string.h>
 
 typedef struct SfxaLib {
     int nhn;
     int maxhn;
-    SfxaHn hn[8];
+    SfxaHn hn[SFX_MAX_HN];
 } SfxaLib;
 
-typedef struct SfxaLineWalk {
+/* an output picture */
+typedef struct SfxaOutBuf {
     int addr;
-    int pad4;
+    int width;
     int lines;
     int pitch;
-} SfxaLineWalk;
+} SfxaOutBuf;
 
 static SfxaLib sfxa_lib = {0};
 
@@ -28,7 +29,7 @@ void SFXA_Init(void) {
 
 void sfxalp_InitLibWork(void) {
     memset(&sfxa_lib, 0, sizeof(SfxaLib));
-    sfxa_lib.maxhn = 8;
+    sfxa_lib.maxhn = SFX_MAX_HN;
 }
 
 void SFXA_Finish(void) {
@@ -61,11 +62,13 @@ SfxaHn *sfxalp_SearchFreeHn(void) {
     return 0;
 }
 
+/* The defaults: black is transparent up to a luminance of 31 and opaque from 100 on. The three layers of the three-level alpha
+ * are transparent, half and fully opaque: 128 is full on the PS2. */
 void sfxalp_InitHn(SfxaHn *hn) {
     unsigned char *alpha = hn->alpha;
     SfxaPrm *prm = &hn->prm;
 
-    prm->mode = 0;
+    prm->mode = 0; /* MWSFD_LUMIKEY_BLACK */
     prm->lo = 31;
     prm->hi = 100;
     hn->changed = 1;
@@ -81,19 +84,19 @@ void SFXA_Destroy(SfxaHn *hn) {
     }
 }
 
-void SFXA_MakeAlpLumiTbl(SfxaHn *hn, int unused, CftEntry *table) {
+void SFXA_MakeAlpLumiTbl(SfxaHn *hn, int fno, CftColTbl *table) {
     SfxaPrm *prm = &hn->prm;
 
-    cft_MakeYccTbl(prm->mode, prm->lo, prm->hi, table);
+    CFT_MakeArgb8888AlpLumiTbl(prm->mode, prm->lo, prm->hi, table);
     hn->changed = 0;
 }
 
-void SFXA_MakeAlp3110Tbl(SfxaHn *hn, int unused, CftEntry *table) {
-    cft_MakeAlpha3Tbl(table, hn->alpha[0], hn->alpha[1], hn->alpha[2]);
+void SFXA_MakeAlp3110Tbl(SfxaHn *hn, int fno, CftColTbl *table) {
+    CFT_MakeArgb8888Alp3110Tbl(table, hn->alpha[0], hn->alpha[1], hn->alpha[2]);
 }
 
-void SFXA_MakeAlp3Tbl(SfxaHn *hn, int unused, CftEntry *table) {
-    cft_MakeAlpha3TblBlack(table, hn->alpha[0], hn->alpha[1], hn->alpha[2]);
+void SFXA_MakeAlp3211Tbl(SfxaHn *hn, int fno, CftColTbl *table) {
+    CFT_MakeArgb8888Alp3211Tbl(table, hn->alpha[0], hn->alpha[1], hn->alpha[2]);
 }
 
 int SFXA_IsNeedUpdateLumiTbl(SfxaHn *hn) {
@@ -139,17 +142,17 @@ void SFX_SetClipping(SfxFrame *frm, int left, int top, int right, int bottom) {
     sfx_ClipFrame(frm, left, top);
 }
 
-/* Turns a line walk upside down: start at the last line and step backwards. */
-void SFX_SetBottomUpBuf(SfxaLineWalk *walk) {
-    int pitch = walk->pitch;
+/* For a picture upside down: begins at the last line and goes back. */
+void SFX_SetBottomUpBuf(SfxaOutBuf *buf) {
+    int pitch = buf->pitch;
 
-    walk->pitch = -pitch;
-    walk->addr += pitch * (walk->lines - 1);
+    buf->pitch = -pitch;
+    buf->addr += pitch * (buf->lines - 1);
 }
 
-void SFX_SetBottomUpPlnBuf(SfxaLineWalk *walk) {
-    int pitch = walk->pitch;
+void SFX_SetBottomUpPlnBuf(SfxaOutBuf *buf) {
+    int pitch = buf->pitch;
 
-    walk->pitch = -pitch;
-    walk->addr += pitch * (walk->lines - 1);
+    buf->pitch = -pitch;
+    buf->addr += pitch * (buf->lines - 1);
 }

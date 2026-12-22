@@ -12,7 +12,7 @@ igMetaObject *igAABoxList::getClassTypeLazy()
 
 igMetaObject *igAABoxList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igAABoxList::getClassTypeSafe()
 void *igAABoxList::retrieveVTablePointer()
 {
     igAABoxList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igAABoxList::arkRegister()

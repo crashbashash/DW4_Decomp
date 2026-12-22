@@ -1,5 +1,5 @@
-#ifndef DW4_IGVIEWERFUNCTION_H
-#define DW4_IGVIEWERFUNCTION_H
+#ifndef DW4_VIEWER_IGVIEWERFUNCTION_H
+#define DW4_VIEWER_IGVIEWERFUNCTION_H
 
 /* What an igViewerAction calls on its igViewerSceneInfoManager. */
 namespace Gap {

@@ -29,9 +29,10 @@ bool igMorphInstance::updateCoef(int coefCount) {
 
 /* Writes into the instance's vertex array every vertex that a target with a current or previous weight moves: the base
  * vertex plus the weighted displacements. The moved normals are renormalized. An index list ends with one extra entry;
- * an empty one gets it here. */
+ * an empty one gets it here.
+ * A bug of the original: the vertices are counted with the positions, so normals that move alone are not renormalized. */
 void igMorphInstance::rebuildVA() {
-    enum { MORPH_POSITIONS = 2, MORPH_NORMALS = 4 };
+    enum { MORPH_POSITIONS = 2, MORPH_NORMALS = 4, LAST_INDEX = 0x40000000 };
     unsigned int targetCount = _base->_coefCount;
     if (!updateCoef(targetCount)) {
         return;
@@ -122,7 +123,7 @@ void igMorphInstance::rebuildVA() {
                 igIntList *indices = _base->_posIndexList->get(i);
                 if (indices != 0) {
                     if (indices->_count <= 0) {
-                        indices->append(0x40000000);
+                        indices->append(LAST_INDEX);
                     } else {
                         unsigned int lastIndex = _base->_posIndexList->get(i)->getCount() - 1;
                         for (unsigned int k = 0; k < lastIndex; k++) {
@@ -146,7 +147,7 @@ void igMorphInstance::rebuildVA() {
                 igIntList *indices = _base->_normIndexList->get(i);
                 if (indices != 0) {
                     if (indices->_count <= 0) {
-                        indices->append(0x40000000);
+                        indices->append(LAST_INDEX);
                     } else {
                         unsigned int lastIndex = _base->_normIndexList->get(i)->getCount() - 1;
                         for (unsigned int k = 0; k < lastIndex; k++) {

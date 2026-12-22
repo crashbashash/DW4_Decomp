@@ -1,5 +1,5 @@
-#ifndef DW4_IGCORE_H
-#define DW4_IGCORE_H
+#ifndef DW4_CORE_IGCORE_H
+#define DW4_CORE_IGCORE_H
 
 /* The core library's shared types (alchemy-kit_202309 include/igCore/igCore.h). */
 #ifdef __cplusplus
@@ -18,8 +18,17 @@ public:
     inline igDependency() : _before(0), _after(0) {}
     inline igDependency(const void *before, const void *after) : _before(before), _after(after) {}
     inline bool operator==(const igDependency &other) const {
-        return (_before == other._before && _after == other._after);
+        return _before == other._before && _after == other._after;
     }
+};
+/* Why a pool cannot serve a request (alchemy-kit_202309 igCore/igMemoryPool.h). */
+enum igAllocationFailureReason {
+    kAllocationFailureUnknown,
+    kAllocationFailureMaxSizeExceeded,
+    kAllocationFailurePoolExhausted,
+    kAllocationFailureSystemMemoryExhausted,
+    kAllocationFailureMemoryOperationInhibited,
+    kAllocationFailurePreSizeReached
 };
 /* Asked when a pool cannot serve a request: nonzero when there is room now and the pool shall try again. */
 typedef int (*igAllocationFailureCallback)();

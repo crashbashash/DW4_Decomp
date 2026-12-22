@@ -19,7 +19,7 @@ igAnimationCombinerBoneInfo *igAnimationCombinerBoneInfo::_instantiateFromPool(i
 
 igMetaObject *igAnimationCombinerBoneInfo::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -27,7 +27,7 @@ igMetaObject *igAnimationCombinerBoneInfo::getClassTypeSafe()
 void *igAnimationCombinerBoneInfo::retrieveVTablePointer()
 {
     igAnimationCombinerBoneInfo temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igAnimationCombinerBoneInfo::arkRegister()
@@ -68,12 +68,12 @@ void igAnimationCombinerBoneInfo::arkRegisterInitialize()
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->_metaObject = igAnimationState::getClassTypeLazy();
-        metaField->_resetMethod = 2;
+        metaField->_resetMethod = igMetaField::kResetByReference;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->_metaObject = igTransformSource::getClassTypeLazy();
-        metaField->_resetMethod = 2;
+        metaField->_resetMethod = igMetaField::kResetByReference;
     }
     {
         igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 6);

@@ -5,7 +5,7 @@ igMetaObject *beSvSlotGC::_Meta;
 
 igMetaObject *beSvSlotGC::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -13,7 +13,7 @@ igMetaObject *beSvSlotGC::getClassTypeSafe()
 void *beSvSlotGC::retrieveVTablePointer()
 {
     beSvSlotGC temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beSvSlotGC::arkRegister()

@@ -18,8 +18,7 @@ unsigned int igGeometryAttr1_5::configureVertexArray(const igVertexFormat &verte
 void igGeometryAttr1_5::makeConcrete(igMetaObject *meta)
 {
     if (igGeometryAttr::getClassMeta() == meta && _primLengths != 0) {
-        /* matching construct: retail releases the old array here without clearing the field (a store of 0 adds a
-         * `sw zero,48(s1)`); the assignment below releases the same pointer once more */
+        /* A bug of the original: the field is not cleared, so the assignment releases the same array once more */
         _stripLengths.release();
         _stripLengths = igSmartPointer<igPrimLengthArray>(igPrimLengthArray::_instantiateRefFromPool(getMemoryPool()));
         _stripLengths->configure(_primLengths->getCount(), 32, 0);
@@ -31,12 +30,12 @@ void igGeometryAttr1_5::makeConcrete(igMetaObject *meta)
 
 void igGeometryAttr1_5::apply(igVisualContext *vc)
 {
-    /* matching construct: the order of the declarations and of the loads; the locals declared where they are loaded, in
-     * three orders, save the registers in another order, and the fields used directly give 24 bytes less */
-    int primType;
+    /* matching construct: the order of the declarations and of the loads; declared where they are
+     * loaded the locals take other registers, and the fields used directly are 24 bytes shorter */
+    IG_GFX_DRAW primType;
     unsigned int numPrims;
     unsigned int offset;
-    int drawMultiple;
+    IG_GFX_DRAW_MULTIPLE drawMultiple;
 
     APPLY_TO_VC(vc, setVertexArray(_vertexArray));
     offset = _offset;
@@ -66,17 +65,17 @@ void igGeometryAttr1_5::apply(igVisualContext *vc)
         case 0:
             break;
         case 1:
-            APPLY_TO_VC(vc, draw((IG_GFX_DRAW)primType, lengths->getPrimLength(0) - overlap, offset));
+            APPLY_TO_VC(vc, draw(primType, lengths->getPrimLength(0) - overlap, offset));
             break;
         default:
             APPLY_TO_VC(vc, setPrimLengthArray(lengths));
-            APPLY_TO_VC(vc, drawMultiple((IG_GFX_DRAW_MULTIPLE)drawMultiple, numPrims, offset, 0));
+            APPLY_TO_VC(vc, drawMultiple(drawMultiple, numPrims, offset, 0));
         }
         if (lengths != 0) {
             APPLY_TO_VC(vc, setPrimLengthArray(0));
         }
     } else {
-        APPLY_TO_VC(vc, draw((IG_GFX_DRAW)primType, numPrims, offset));
+        APPLY_TO_VC(vc, draw(primType, numPrims, offset));
     }
     if (indexArray != 0) {
         APPLY_TO_VC(vc, setIndexArray(0));
@@ -289,7 +288,7 @@ unsigned int igGeometryAttr1_5::getNumVerts() const
 {
     unsigned int i;
     igPrimLengthArray *lengths;
-    int type;
+    IG_GFX_DRAW type;
 
     /* matching construct: the order of the declarations; the locals declared where they are loaded swap registers from the
      * second load on, and the fields used directly give 20 bytes less */
@@ -427,4 +426,3 @@ igResult igGeometryAttr1_5::setBinormals(igVec3fList *bn)
 }
 }
 }
-

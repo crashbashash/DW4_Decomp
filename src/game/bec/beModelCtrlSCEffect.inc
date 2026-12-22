@@ -18,7 +18,7 @@ beModelCtrlSCEffect *beModelCtrlSCEffect::_instantiateFromPool(igMemoryPool *poo
 
 igMetaObject *beModelCtrlSCEffect::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -26,7 +26,7 @@ igMetaObject *beModelCtrlSCEffect::getClassTypeSafe()
 void *beModelCtrlSCEffect::retrieveVTablePointer()
 {
     beModelCtrlSCEffect temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beModelCtrlSCEffect::arkRegister()

@@ -1,49 +1,28 @@
 /* timer.c - the EE timer library on hardware timer 2: a 64-bit system time made of the 16-bit
  * counter and an overflow count, and 128 software counters, each of which may carry a handler
  * that cbTimerHandler calls when the counter reaches its schedule. */
+#include "dw4/sony/asm_line.h"
 #include "dw4/support/eekernel.h"
+#include "dw4/sony/eeregs.h"
 #include "dw4/sony/libkernl.h"
 #include <string.h>
 
 typedef unsigned long u_long;
 
-#define T2_COUNT (*(volatile unsigned int *)0x10001000)
-#define T2_MODE (*(volatile unsigned int *)0x10001010)
 /* the uncached addresses SetT2 writes, from kernel mode */
 #define T2_COUNT_KSEG1 0xb0001000
 #define T2_MODE_KSEG1 0xb0001010
 #define T2_COMP_KSEG1 0xb0001020
 
-/* COP0 Status bits SetT2 sets to reach kernel mode: EIE, EXL, ERL */
-#define SR_EIE 0x10000
-#define SR_EXL 0x2
-#define SR_ERL 0x4
-
-/* Tn_MODE bits */
-#define T_MODE_CLKS 0x3U
-#define T_MODE_CUE 0x80U
-#define T_MODE_CMPE 0x100U
-#define T_MODE_OVFE 0x200U
-#define T_MODE_EQUF 0x400U
-#define T_MODE_OVFF 0x800U
-
-#define INTC_TIM2 11
-
 #define TIMER_COUNTERS 128
 #define TIMER_ID_KEY_MASK 0x3ff
 
-#define BUS_CLOCK 147456000
+#define BUS_CLOCK 147456000 /* Hz */
 #define BUS_CLOCKS_100_USEC (BUS_CLOCK * 100UL / 1000000)
 #define BUS_CLOCKS_200_USEC (BUS_CLOCK * 200UL / 1000000)
 #define PRESCALE_L(clocks, mode) ((clocks) << (((mode) & T_MODE_CLKS) << 2))
 #define PRESCALED(clocks, mode) ((clocks) >> (((mode) & T_MODE_CLKS) << 2))
 
-#define KE_OK 0
-#define KE_BUSY 0x80000010
-#define KE_ERROR 0x80008001
-#define KE_ILLEGAL_ID 0x80008002
-#define KE_NO_COUNTER 0x80008005
-#define KE_NO_HANDLER 0x80009021
 
 /* COUNTER_RUNNING: counting; COUNTER_HANDLER: a handler is set, and the counter is on the alarm
  * list while it also runs */
@@ -59,9 +38,9 @@ typedef struct Counter {
     struct Counter *prev;
     volatile int key;
     unsigned int flags;
-    u_long base;
-    u_long count;
-    u_long schedule;
+    u_long base; /* the system time it was started at */
+    u_long count; /* what it had counted by then */
+    u_long schedule; /* the count its handler is due at */
     TimerHandler handler;
     void *gp;
     void *arg;
@@ -374,33 +353,44 @@ int cbTimerHandler(int cause, void *arg, void *addr)
     return 0;
 }
 
-/* The system time: the overflow count above the 16-bit counter, in bus clocks (the counter's
- * prescale shifted back out). A pending overflow the interrupt has not counted yet is counted here,
- * with the counter read again after it. */
+/* The system time in bus clocks: ((overflows << 16) | counter) << shift, where the shift undoes the counter's prescale,
+ * 0, 4 or 8. A pending overflow the interrupt has not counted yet is counted here, with the counter read again after it.
+ * %0 is the counter and then the result, %1 timer 2's registers, %2 the overflow count. */
 static inline u_long readSystemTime(void)
 {
     u_long now;
+#define mode     $8
+#define prescale $8  /* 0: none, 1: 16 clocks, 2: 256 */
+#define pending  $9  /* MODE's overflow flag */
+#define shift    $9  /* 2 << prescale, or 0 without one */
+#define high     $10 /* the overflows */
     __asm__(
-        ".set push\n.set noreorder\n"
-        "lwu %0,0(%1)\n"
-        "lw $8,0x10(%1)\n"
-        "ld $10,%2\n"
-        "andi $9,$8,0x800\n"
-        "beq $9,$0,1f\n"
-        "addiu $9,$0,2\n"
-        "lwu %0,0(%1)\n"
-        "daddiu $10,$10,1\n"
-        "1:\n"
-        "andi $8,$8,3\n"
-        "dsll $10,$10,16\n"
-        "movz $9,$0,$8\n"
-        "or %0,%0,$10\n"
-        "dsllv $9,$9,$8\n"
-        "dsllv %0,%0,$9\n"
-        ".set pop"
+        LINE(.set push)
+        LINE(.set noreorder)
+        LINE(lwu %0, 0(%1))
+        LINE(lw mode, 0x10(%1))
+        LINE(ld high, %2)
+        LINE(andi pending, mode, 0x800)
+        LINE(beq pending, $0, 1f)
+        LINE(  addiu shift, $0, 2)
+        LINE(lwu %0, 0(%1))
+        LINE(daddiu high, high, 1)
+        LINE(1:)
+        LINE(andi prescale, mode, 3)
+        LINE(dsll high, high, 16)
+        LINE(movz shift, $0, prescale)
+        LINE(or %0, %0, high)
+        LINE(dsllv shift, shift, prescale)
+        LINE(dsllv %0, %0, shift)
+        LINE(.set pop)
         : "=&r"(now)
         : "r"(0x10001000), "m"(g_Timer.overflows)
         : "$8", "$9", "$10", "memory");
+#undef mode
+#undef prescale
+#undef pending
+#undef shift
+#undef high
     return now;
 }
 
@@ -422,7 +412,7 @@ int iAllocTimerCounter(void)
 {
     Counter *c = g_Timer.freeList;
     if (c == 0) {
-        return KE_NO_COUNTER;
+        return KE_NONE_FREE;
     }
     g_Timer.usedCounters++;
     g_Timer.freeList = c->next;
@@ -667,10 +657,10 @@ u_long sceTimerUSec2BusClock(unsigned int sec, unsigned int usec)
 
 float sceTimerBusClock2Freq(u_long clocks)
 {
-    return 147456000.0f / clocks;
+    return (float)BUS_CLOCK / clocks;
 }
 
 u_long sceTimerFreq2BusClock(float freq)
 {
-    return 147456000.0f / freq;
+    return (float)BUS_CLOCK / freq;
 }

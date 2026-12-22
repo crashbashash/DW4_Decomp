@@ -12,7 +12,7 @@ igMetaObject *beNDMWLoadSlotPlayerList::getClassTypeLazy()
 
 igMetaObject *beNDMWLoadSlotPlayerList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *beNDMWLoadSlotPlayerList::getClassTypeSafe()
 void *beNDMWLoadSlotPlayerList::retrieveVTablePointer()
 {
     beNDMWLoadSlotPlayerList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWLoadSlotPlayerList::arkRegister()

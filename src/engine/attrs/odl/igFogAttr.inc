@@ -10,7 +10,7 @@ igMetaField *igFogAttr::k_color;
 
 igMetaObject *igFogAttr::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -18,7 +18,7 @@ igMetaObject *igFogAttr::getClassTypeSafe()
 void *igFogAttr::retrieveVTablePointer()
 {
     igFogAttr temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igFogAttr::arkRegister()

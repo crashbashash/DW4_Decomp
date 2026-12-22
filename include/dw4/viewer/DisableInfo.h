@@ -1,5 +1,5 @@
-#ifndef DW4_DISABLEINFO_H
-#define DW4_DISABLEINFO_H
+#ifndef DW4_VIEWER_DISABLEINFO_H
+#define DW4_VIEWER_DISABLEINFO_H
 
 namespace Gap {
 namespace Viewer {

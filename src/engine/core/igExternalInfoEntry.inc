@@ -3,9 +3,7 @@ namespace Core {
 
 void igExternalInfoEntry::readSetup(igIGBFile *igb)
 {
-    igInfo *info;
-
-    info = igb->_externalDirectoryList->get(_directoryIndex)->getInfo(_infoName.p);
+    igInfo *info = igb->_externalDirectoryList->get(_directoryIndex)->getInfo(_infoName.p);
     if (info != 0) {
         igb->setRef(_index, info->resolve(_key.p));
         return;

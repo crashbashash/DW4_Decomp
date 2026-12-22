@@ -1,41 +1,10 @@
-/* MWPLY settings and getters: the mwPly/mwSfd calls that check the player handle and forward to
- * the SFD decoder (ply->sfd), the ADXT audio handle or the file stream (ply->stm). */
+/* MWPLY: the settings of a player and what it tells about itself. The functions of CRI's public header check the handle, then pass
+ * the call to SFD, ADXT or the file stream. */
 #include "dw4/cri/mwply.h"
 #include "dw4/cri/lsc.h"
 #include "dw4/cri/cri_mwsfd.h"
 #include "dw4/cri/sfd.h"
-
-/* SFD decoder parameters set and read through SFD_SetCond / SFD_GetCond */
-#define SFD_COND_VIDEO_SW 5
-#define SFD_COND_AUDIO_SW 6
-#define SFD_COND_EMPTY_BPIC_SKIP 7
-#define SFD_COND_SYNC_MODE 15
-#define SFD_COND_LIMIT_TIME 54
-#define SFD_COND_TIMER_CH 61
-#define SFD_COND_SYNC_EXT 71
-
-#define MWSFD_SYNC_NONE 0
-#define MWSFD_SYNC_VSYNC 1
-#define MWSFD_SYNC_AUDIO 2
-#define MWSFD_SYNC_EXT 3
-
-/* mwPlyGetPlyInf */
-typedef struct MwsfdPlyInf {
-    int drop_frm_cnt;
-    int skip_dec_cnt;
-    int skip_disp_cnt;
-    int skip_emptyb_cnt;
-    int no_supply_cnt;
-} MwsfdPlyInf;
-
-/* mwPlyGetFlowInf */
-typedef struct MwsfdFlowInf {
-    long long flow[12];
-} MwsfdFlowInf;
-
-void mwsst_SetOutVol(MwsfdSst *sst, int vol);
-int mwsst_GetOutVol(MwsfdSst *sst);
-int SFD_SetStmObject(void *sfd, int id, void *object, int (*cb)(void *obj, int arg), void *cbObj);
+#include "dw4/cri/mpv.h"
 
 void *MWSFD_GetAdxtHn(MwsfdPly *ply);
 int mwPlyGetNumSkipDec(MwsfdPly *ply);
@@ -49,11 +18,11 @@ void mwPlySetAudioSw(MwsfdPly *ply, int sw) {
         MWSFSVM_Error("E1122617 mwPlySetAudioSw: handle is invalid.");
         return;
     }
-    SFD_SetCond(ply->sfd, SFD_COND_AUDIO_SW, sw);
+    SFD_SetCond(ply->sfd, SFD_COND_AUDIO, sw);
 }
 
 void mwPlySetVideoSw(MwsfdPly *ply, int sw) {
-    SFD_SetCond(ply->sfd, SFD_COND_VIDEO_SW, sw);
+    SFD_SetCond(ply->sfd, SFD_COND_VIDEO, sw);
 }
 
 void *mwPlyGetSfdHn(MwsfdPly *ply) {
@@ -94,12 +63,13 @@ int mwPlyGetNumSkipDec(MwsfdPly *ply) {
     return inf.numSkip - inf.numSkipEmptyB;
 }
 
-void mwPlySetBpicSkip(MwsfdPly *ply, int mode) {
-    mwply_SetPicSkip(ply, mode, 3);
+/* mode 1: such pictures are not decoded. */
+void mwPlySetPpicSkip(MwsfdPly *ply, int mode) {
+    mwply_SetPicSkip(ply, mode, SFD_COND_DEC_PPIC);
 }
 
-void mwPlySetPpicSkip(MwsfdPly *ply, int mode) {
-    mwply_SetPicSkip(ply, mode, 4);
+void mwPlySetBpicSkip(MwsfdPly *ply, int mode) {
+    mwply_SetPicSkip(ply, mode, SFD_COND_DEC_BPIC);
 }
 
 void mwply_SetPicSkip(MwsfdPly *ply, int mode, int param) {
@@ -215,7 +185,7 @@ int MWSFD_SetTrSct(MwsfdPly *ply) {
 }
 
 void MWSFD_AdjustGetFrmTiming(MwsfdPly *ply, int value) {
-    SFD_SetCond(ply->sfd, 44, value);
+    SFD_SetCond(ply->sfd, SFD_COND_GETFRM_LEAD, value);
 }
 
 int MWSFD_IsEnableHndl(MwsfdPly *ply) {
@@ -248,24 +218,23 @@ void mwPlySetLimitTime(MwsfdPly *ply, int sec) {
     MWSFD_SetCond(ply, SFD_COND_LIMIT_TIME, sec * 1000);
 }
 
-/* While playing, the SFD handle's state refines the player's: 4 and 6 read as playback end (2), a
- * negative state as an error (4). */
+/* The state while playing is taken from the SFD handle, which still plays or has finished: MWSFD_STAT_PLAYING both times. */
 int mwSfdGetStat(MwsfdPly *ply) {
     int stat;
     int sfdStat;
 
     if (MWSFD_IsEnableHndl(ply) == 0) {
-        MWSFLIB_SetErrCode(-12);
+        MWSFLIB_SetErrCode(MWSFD_ERR_HN);
         MWSFSVM_Error("W2004 mwSfdGetStat: handle is invalid");
         return 0;
     }
     stat = ply->stat;
-    if (stat == 2) {
+    if (stat == MWSFD_STAT_PLAYING) {
         sfdStat = SFD_GetHnStat(ply->sfd);
-        if (sfdStat == 4 || sfdStat == 6) {
-            return 2;
+        if (sfdStat == SFD_STAT_PLAY || sfdStat == SFD_STAT_FIN) {
+            return MWSFD_STAT_PLAYING;
         }
-        return (sfdStat < 0) ? 4 : 1;
+        return (sfdStat < 0) ? MWSFD_STAT_ERROR : MWSFD_STAT_PREP;
     }
     return stat;
 }
@@ -274,14 +243,14 @@ void mwPlySetAsync(MwsfdPly *ply, int on) {
     void *sfd = ply->sfd;
 
     if (on == 0) {
-        SFD_SetCond(sfd, SFD_COND_SYNC_MODE, 0);
+        SFD_SetCond(sfd, SFD_COND_SYNCMODE, SFD_SYNCMODE_NONE);
         return;
     }
-    if (ply->cre.type == 1) {
-        SFD_SetCond(sfd, SFD_COND_SYNC_MODE, 2);
+    if (ply->cre.type == MWSFD_FTYPE_SFD) {
+        SFD_SetCond(sfd, SFD_COND_SYNCMODE, SFD_SYNCMODE_AUDIO);
         return;
     }
-    SFD_SetCond(sfd, SFD_COND_SYNC_MODE, 1);
+    SFD_SetCond(sfd, SFD_COND_SYNCMODE, SFD_SYNCMODE_VSYNC);
 }
 
 void mwPlySetSyncMode(MwsfdPly *ply, int mode) {
@@ -292,26 +261,26 @@ void mwPlySetSyncMode(MwsfdPly *ply, int mode) {
         return;
     }
     sfd = ply->sfd;
-    if (mode == MWSFD_SYNC_NONE) {
-        SFD_SetCond(sfd, SFD_COND_SYNC_MODE, 0);
+    if (mode == MWSFD_SYNCMODE_NONE) {
+        SFD_SetCond(sfd, SFD_COND_SYNCMODE, SFD_SYNCMODE_NONE);
         return;
     }
-    if (mode == MWSFD_SYNC_VSYNC) {
-        SFD_SetCond(sfd, SFD_COND_SYNC_MODE, 1);
+    if (mode == MWSFD_SYNCMODE_VSYNC) {
+        SFD_SetCond(sfd, SFD_COND_SYNCMODE, SFD_SYNCMODE_VSYNC);
         return;
     }
-    if (mode == MWSFD_SYNC_AUDIO) {
-        if (ply->cre.type == 1) {
-            SFD_SetCond(sfd, SFD_COND_SYNC_MODE, 2);
+    if (mode == MWSFD_SYNCMODE_AUDIO) {
+        if (ply->cre.type == MWSFD_FTYPE_SFD) {
+            SFD_SetCond(sfd, SFD_COND_SYNCMODE, SFD_SYNCMODE_AUDIO);
             return;
         }
-        SFD_SetCond(sfd, SFD_COND_SYNC_MODE, 1);
+        SFD_SetCond(sfd, SFD_COND_SYNCMODE, SFD_SYNCMODE_VSYNC);
         return;
     }
-    if (mode != MWSFD_SYNC_EXT)
+    if (mode != MWSFD_SYNCMODE_EXT_CLOCK)
         return;
-    SFD_SetCond(sfd, SFD_COND_SYNC_MODE, 5);
-    SFD_SetCond(sfd, SFD_COND_SYNC_EXT, 1);
+    SFD_SetCond(sfd, SFD_COND_SYNCMODE, SFD_SYNCMODE_EXT_CLOCK);
+    SFD_SetCond(sfd, SFD_COND_TIME_BY_VBIN, 1);
 }
 
 int mwPlyGetSyncMode(MwsfdPly *ply) {
@@ -322,16 +291,16 @@ int mwPlyGetSyncMode(MwsfdPly *ply) {
         MWSFSVM_Error("E2010802: mwPlyGetSyncMode: handle is invalid.");
         return -1;
     }
-    SFD_GetCond(ply->sfd, SFD_COND_SYNC_MODE, &value);
+    SFD_GetCond(ply->sfd, SFD_COND_SYNCMODE, &value);
     switch (value) {
-    case 0:
-        mode = MWSFD_SYNC_NONE;
+    case SFD_SYNCMODE_NONE:
+        mode = MWSFD_SYNCMODE_NONE;
         break;
-    case 1:
-        mode = MWSFD_SYNC_VSYNC;
+    case SFD_SYNCMODE_VSYNC:
+        mode = MWSFD_SYNCMODE_VSYNC;
         break;
-    case 2:
-        mode = MWSFD_SYNC_AUDIO;
+    case SFD_SYNCMODE_AUDIO:
+        mode = MWSFD_SYNCMODE_AUDIO;
         break;
     default:
         MWSFSVM_Error("E2010803: mwPlyGetSyncMode: mode is invalid.");
@@ -381,7 +350,7 @@ void mwSfdGetTime(MwsfdPly *ply, int *count, int *unit) {
         return;
     }
     if (SFD_GetTime(ply->sfd, count, unit) != 0) {
-        MWSFLIB_SetErrCode(-309);
+        MWSFLIB_SetErrCode(MWSFD_ERR_SFD_GETTIME);
         MWSFSVM_Error("E2006 mwSfdGetTime; can't get time");
         *count = 0;
         *unit = 1;
@@ -398,7 +367,7 @@ void mwPlySetFastHalfpel(MwsfdPly *ply, int value) {
     if (ply != 0) {
         sfd = ply->sfd;
     }
-    SFD_SetMpvCond(sfd, 3, value);
+    SFD_SetMpvCond(sfd, MPV_COND_FAST_HALFPEL, value);
 }
 
 void mwPlySetAdjustY16(MwsfdPly *ply, int value) {
@@ -407,7 +376,7 @@ void mwPlySetAdjustY16(MwsfdPly *ply, int value) {
     if (ply != 0) {
         sfd = ply->sfd;
     }
-    SFD_SetMpvCond(sfd, 5, value);
+    SFD_SetMpvCond(sfd, MPV_COND_ADJUST_Y16, value);
 }
 
 void mwSfdSetOutVol(MwsfdPly *ply, int vol) {
@@ -416,7 +385,7 @@ void mwSfdSetOutVol(MwsfdPly *ply, int vol) {
         return;
     }
     MWSFRNA_SetOutVol(ply, vol);
-    mwsst_SetOutVol(&ply->sst, vol);
+    MWSST_SetOutVol(&ply->sst, vol);
 }
 
 /* The ADXT volume wins unless it is 0, then the SST's. */
@@ -428,7 +397,7 @@ int mwSfdGetOutVol(MwsfdPly *ply) {
         return 0;
     }
     adxtVol = MWSFRNA_GetOutVol(ply);
-    inputVol = mwsst_GetOutVol(&ply->sst);
+    inputVol = MWSST_GetOutVol(&ply->sst);
     if (adxtVol == inputVol) {
         vol = adxtVol;
     } else if (adxtVol != 0) {
@@ -462,28 +431,28 @@ void mwPlySetIpicOnly(MwsfdPly *ply, int on) {
         sfd = ply->sfd;
     }
     if (on == 1) {
-        SFD_SetMpvCond(sfd, 4, 1);
+        SFD_SetMpvCond(sfd, MPV_COND_IPIC_ONLY, 1);
         return;
     }
-    SFD_SetMpvCond(sfd, 4, 0);
+    SFD_SetMpvCond(sfd, MPV_COND_IPIC_ONLY, 0);
 }
 
 void mwPlySetNeverSkip(MwsfdPly *ply, int on) {
     void *sfd = ply->sfd;
 
     if (on == 1) {
-        SFD_SetCond(sfd, 39, 1);
+        SFD_SetCond(sfd, SFD_COND_NEVER_SKIP, 1);
         return;
     }
-    SFD_SetCond(sfd, 39, 0);
+    SFD_SetCond(sfd, SFD_COND_NEVER_SKIP, 0);
 }
 
-/* ply->sfd is read before the NULL test */
+/* A bug of the original: these two test the handle after they have used it */
 void mwPlyEntryDecExecCb(MwsfdPly *ply, int value) {
     void *sfd = ply->sfd;
 
     if (ply != 0) {
-        SFD_SetCond(sfd, 36, value);
+        SFD_SetCond(sfd, SFD_COND_DEC_FN, value);
     }
 }
 
@@ -491,7 +460,7 @@ void mwPlyEntryDecSkipCb(MwsfdPly *ply, int value) {
     void *sfd = ply->sfd;
 
     if (ply != 0) {
-        SFD_SetCond(sfd, 37, value);
+        SFD_SetCond(sfd, SFD_COND_SKIP_FN, value);
     }
 }
 
@@ -511,10 +480,10 @@ void mwPlySetEmptyBpicSkip(MwsfdPly *ply, int mode) {
         MWSFSVM_Error("E1122627: mwPlySetEmptyBpicSkip: handle is invalid.");
         return;
     }
-    SFD_SetCond(mwPlyGetSfdHn(ply), SFD_COND_EMPTY_BPIC_SKIP, mode != 1);
+    SFD_SetCond(mwPlyGetSfdHn(ply), SFD_COND_DEC_EMPTY_PIC, mode != 1);
 }
 
-SfdSj *mwPlyGetInputSj(MwsfdPly *ply) {
+SjObj *mwPlyGetInputSj(MwsfdPly *ply) {
     if (MWSFD_IsEnableHndl(ply) == 0) {
         MWSFSVM_Error("E1122624: mwPlyGetInputSj: handle is invalid.");
         return 0;
@@ -563,7 +532,7 @@ void mwPlyGetFlowInf(MwsfdPly *ply, MwsfdFlowInf *out) {
  * at the input buffer size. */
 void mwPlySetReloadTime(MwsfdPly *ply, float ratio) {
     int cap = ply->inputBufSize;
-    int limit = (float)((ply->cre.maxBps / 16384) << 11) * ratio;
+    int limit = (float)((ply->cre.maxBps / 16384) * 2048) * ratio;
 
     if (cap < limit) {
         limit = cap;
@@ -597,7 +566,7 @@ int mwply_GetStmStatRead(MwsfdPly *ply) {
         if (lsc == 0) {
             return 0;
         }
-        return lsc->stm ? MWSTM_GetStatRead(lsc->stm) : 0;
+        return lsc->fp ? MWSTM_GetStatRead(lsc->fp) : 0;
     }
     return MWSTM_GetStatRead(stm);
 }
@@ -627,47 +596,48 @@ void mwPlySetFloatSpeed(MwsfdPly *ply, float speed) {
 }
 
 void mwply_SetVideoAutoOff(MwsfdPly *ply, int value) {
-    SFD_SetCond(ply->sfd, 79, value);
+    SFD_SetCond(ply->sfd, SFD_COND_VIDEO_AUTO_OFF, value);
 }
 
 void mwply_SetAudioAutoOff(MwsfdPly *ply, int value) {
-    SFD_SetCond(ply->sfd, 80, value);
+    SFD_SetCond(ply->sfd, SFD_COND_AUDIO_AUTO_OFF, value);
 }
 
-void mwply_SetCond73(MwsfdPly *ply, int value) {
-    SFD_SetCond(ply->sfd, 73, value);
+void mwply_SetHeadBrokenLink(MwsfdPly *ply, int value) {
+    SFD_SetCond(ply->sfd, SFD_COND_HEAD_BROKEN_LINK, value);
 }
 
 void mwply_SetSystemEndcodeSkip(MwsfdPly *ply, int value) {
-    SFD_SetCond(ply->sfd, 56, value);
+    SFD_SetCond(ply->sfd, SFD_COND_SYSTEM_ENDCODE_SKIP, value);
 }
 
 void mwply_SetVideoEndcodeSkip(MwsfdPly *ply, int value) {
-    SFD_SetCond(ply->sfd, 57, value);
+    SFD_SetCond(ply->sfd, SFD_COND_VIDEO_ENDCODE_SKIP, value);
 }
 
-void mwply_SetSeqHdrData(MwsfdPly *ply, int a, int b) {
-    SFD_SetCond(ply->sfd, 93, a);
-    SFD_SetCond(ply->sfd, 94, b);
+void mwply_SetSeqHdrData(MwsfdPly *ply, int data, int size) {
+    SFD_SetCond(ply->sfd, SFD_COND_SHC_DATA, data);
+    SFD_SetCond(ply->sfd, SFD_COND_SHC_SIZE, size);
 }
 
-void mwply_SetSeqHdrCbFn(MwsfdPly *ply, int a, int b) {
-    SFD_SetCond(ply->sfd, 78, b);
-    SFD_SetCond(ply->sfd, 77, a);
+void mwply_SetSeqHdrCbFn(MwsfdPly *ply, int fn, int obj) {
+    SFD_SetCond(ply->sfd, SFD_COND_SHC_OBJ, obj);
+    SFD_SetCond(ply->sfd, SFD_COND_SHC_FN, fn);
 }
 
-void mwply_SetPesCbFn(MwsfdPly *ply, int a, int b) {
-    SFD_SetCond(ply->sfd, 92, b);
-    SFD_SetCond(ply->sfd, 91, a);
+void mwply_SetPesCbFn(MwsfdPly *ply, int fn, int obj) {
+    SFD_SetCond(ply->sfd, SFD_COND_PES_OBJ, obj);
+    SFD_SetCond(ply->sfd, SFD_COND_PES_FN, fn);
 }
 
-void mwply_SetCond95(MwsfdPly *ply, int a, int b) {
-    SFD_SetCond(ply->sfd, 95, b);
-    SFD_SetCond(ply->sfd, 95, a);
+void mwply_SetSeqSizeCbFn(MwsfdPly *ply, int fn, int obj) {
+    /* A bug of the original: the object goes into the function's condition too and is overwritten (sfmpv_DecodePicAtr) */
+    SFD_SetCond(ply->sfd, SFD_COND_SEQSIZE_FN, obj);
+    SFD_SetCond(ply->sfd, SFD_COND_SEQSIZE_FN, fn);
 }
 
-int mwply_SetStmObject(MwsfdPly *ply, int id, void *object, int (*cb)(void *obj, int arg), void *cbObj) {
-    return SFD_SetStmObject(ply->sfd, id, object, cb, cbObj);
+int mwply_SetStmObject(MwsfdPly *ply, int id, SjObj *sj, int (*cb)(void *obj, int id), void *cbObj) {
+    return SFD_SetElementOutSj(ply->sfd, id, sj, cb, cbObj);
 }
 
 void mwPlySetTimerCh(int ch) {

@@ -44,14 +44,12 @@ if be:SYSgetDifficulty() == 0 then
     else
         be:sd("MODELCTRL", "g_dbutton1", 1, "SQ_POWERON")
     end
-    if be:FLGisOn(131) ~= 1 then
-        if be:FLGisOn(132) == 1 then
-        end
+    if be:FLGisOn(131) == 1 or be:FLGisOn(132) == 1 then
+        be:sd("MODELCTRL", "g_dwbutton2", 0, "SQ_ONLOOP")
+        be:sd("MODELCTRL", "g_dwbutton2", 1, "SQ_ONLOOP")
+        be:FLGset(131, 1)
+        be:FLGset(132, 1)
     end
-    be:sd("MODELCTRL", "g_dwbutton2", 0, "SQ_ONLOOP")
-    be:sd("MODELCTRL", "g_dwbutton2", 1, "SQ_ONLOOP")
-    be:FLGset(131, 1)
-    be:FLGset(132, 1)
     if be:FLGisOn(133) == 1 then
         be:sd("MODELCTRL", "g_d1door", 2, "SQ_SILENTON", 1)
         be:sd("HITLANDMODEL", "doorwall03", 0, "OFFHIT")
@@ -132,14 +130,12 @@ elseif be:SYSgetDifficulty() == 1 then
             be:sd("MODELCTRL", "g_dbutton1", ramNo, "SQ_POWERON")
         end
     end
-    if be:FLGisOn(131) ~= 1 then
-        if be:FLGisOn(132) == 1 then
-        end
+    if be:FLGisOn(131) == 1 or be:FLGisOn(132) == 1 then
+        be:sd("MODELCTRL", "g_dwbutton2", 0, "SQ_ONLOOP")
+        be:sd("MODELCTRL", "g_dwbutton2", 1, "SQ_ONLOOP")
+        be:FLGset(131, 1)
+        be:FLGset(132, 1)
     end
-    be:sd("MODELCTRL", "g_dwbutton2", 0, "SQ_ONLOOP")
-    be:sd("MODELCTRL", "g_dwbutton2", 1, "SQ_ONLOOP")
-    be:FLGset(131, 1)
-    be:FLGset(132, 1)
     if be:FLGisOn(133) == 1 then
         be:sd("MODELCTRL", "g_d1door", 2, "SQ_SILENTON", 1)
         be:sd("HITLANDMODEL", "doorwall03", 0, "OFFHIT")
@@ -228,14 +224,12 @@ elseif be:SYSgetDifficulty() == 2 then
             be:sd("MODELCTRL", "g_dbutton1", ramNo, "SQ_POWERON")
         end
     end
-    if be:FLGisOn(131) ~= 1 then
-        if be:FLGisOn(132) == 1 then
-        end
+    if be:FLGisOn(131) == 1 or be:FLGisOn(132) == 1 then
+        be:sd("MODELCTRL", "g_dwbutton2", 0, "SQ_ONLOOP")
+        be:sd("MODELCTRL", "g_dwbutton2", 1, "SQ_ONLOOP")
+        be:FLGset(131, 1)
+        be:FLGset(132, 1)
     end
-    be:sd("MODELCTRL", "g_dwbutton2", 0, "SQ_ONLOOP")
-    be:sd("MODELCTRL", "g_dwbutton2", 1, "SQ_ONLOOP")
-    be:FLGset(131, 1)
-    be:FLGset(132, 1)
     if be:FLGisOn(133) == 1 then
         be:sd("MODELCTRL", "g_d1door", 2, "SQ_SILENTON", 1)
         be:sd("HITLANDMODEL", "doorwall03", 0, "OFFHIT")
@@ -282,7 +276,7 @@ elseif be:SYSgetDifficulty() == 2 then
     be:sd("HITLANDMODEL", "doorwall09", 0, "OFFHIT")
     be:sd("MODELCTRL", "g_dreturngate", 0, "SQ_POWERON")
 else
-    be:MsgBox("G[FïÕxªzèOÅ·B")
+    be:MsgBox("エラー：難易度が想定外です。")
 end
 be:sd("MODELCTRL", "i_fadewn01", 0, "GENERATE", "SQ_BLOUT00")
 funcPlayerStatusGenerate()

@@ -1,4 +1,7 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/beStaticInfo.h"
+#include "dw4/game/beStaticInfoCtl.h"
+#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/core/igObject.h"
 #include "dw4/support/emptyString.h"

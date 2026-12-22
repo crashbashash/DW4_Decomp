@@ -17,18 +17,16 @@ igStringPoolAlgorithm::~igStringPoolAlgorithm() {
 igSemaphore *igStringPoolAlgorithm::_objectLock;
 
 void igStringPoolAlgorithm::enableLock(bool enable) {
-    igSemaphore *semaphore;
-    igSemaphore *held;
     if (enable) {
         if (_objectLock == 0) {
             igMemoryPool *pool = Memory_GetCurrentAllocator();
-            pool = g_useOwnerAllocator != 0 ? pool : igGetMemoryPool(kIGMemoryPoolHandleSystem);
-            semaphore = igSemaphore::_instantiateFromPool(pool);
+            pool = g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleSystem);
+            igSemaphore *semaphore = igSemaphore::_instantiateFromPool(pool);
             semaphore->activate();
             _objectLock = semaphore;
         }
     } else {
-        held = _objectLock;
+        igSemaphore *held = _objectLock;
         if (held != 0) {
             _objectLock = 0;
             held->release();
@@ -36,17 +34,28 @@ void igStringPoolAlgorithm::enableLock(bool enable) {
     }
 }
 
+/* Every access holds the lock, once enableLock has made it. */
+static inline void lock(igSemaphore *const &objectLock)
+{
+    if (objectLock != 0) {
+        igResult waitResult = objectLock->obtainResource(true);
+    }
+}
+
+static inline void unlock(igSemaphore *const &objectLock)
+{
+    if (objectLock != 0) {
+        igResult signalResult = objectLock->releaseResource();
+    }
+}
+
 /* The interned `string`, with a reference added, or null. */
 const char *igStringPoolAlgorithm::containsString(const char *string) {
     unsigned int position = 0;
     const char *location = 0;
-    if (_objectLock != 0) {
-        igResult waitResult = _objectLock->obtainResource(true);
-    }
+    lock(_objectLock);
     searchForString(string, &location, &position);
-    if (_objectLock != 0) {
-        igResult signalResult = _objectLock->releaseResource();
-    }
+    unlock(_objectLock);
     return location;
 }
 
@@ -54,40 +63,30 @@ const char *igStringPoolAlgorithm::containsString(const char *string) {
 igStringPoolItem *igStringPoolAlgorithm::setString(igStringPoolItem *id, igStringPoolContainer *storage, const char *mem) {
     unsigned int position;
     const char *location;
-    if (_objectLock != 0) {
-        igResult waitResult = _objectLock->obtainResource(true);
-    }
+    lock(_objectLock);
     id->set(storage);
     position = 0;
     location = 0;
     searchForString(mem, &location, &position);
     insert(id, position);
-    if (_objectLock != 0) {
-        igResult signalResult = _objectLock->releaseResource();
-    }
+    unlock(_objectLock);
     return id;
 }
 
 void igStringPoolAlgorithm::destruct(igStringPoolItemId id) {
     unsigned int position;
     const char *location;
-    if (_objectLock != 0) {
-        igResult waitResult = _objectLock->obtainResource(true);
-    }
+    lock(_objectLock);
     position = 0;
     location = 0;
     searchForString(id->getString(), &location, &position);
     remove(position);
-    if (_objectLock != 0) {
-        igResult signalResult = _objectLock->releaseResource();
-    }
+    unlock(_objectLock);
 }
 
 /* Keeps the first empty container and deletes the ones after it. */
 void igStringPoolAlgorithm::reportEmptyContainer(igStringPoolContainer *page) {
-    if (_objectLock != 0) {
-        igResult waitResult = _objectLock->obtainResource(true);
-    }
+    lock(_objectLock);
     if (_emptyPages > 0) {
         if (page == _pool->getContainer()) {
             _pool->setContainer(_pool->getContainer()->getNext());
@@ -98,26 +97,18 @@ void igStringPoolAlgorithm::reportEmptyContainer(igStringPoolContainer *page) {
     } else {
         _emptyPages++;
     }
-    if (_objectLock != 0) {
-        igResult signalResult = _objectLock->releaseResource();
-    }
+    unlock(_objectLock);
 }
 
 /* Binary search by falling powers of two. A match gets a reference; otherwise `position` is where the string goes. */
 bool igStringPoolAlgorithm::searchForString(const char *string, const char **location, unsigned int *position) {
-    unsigned int low;
-    unsigned int step;
-    unsigned int middle;
-    igStringPoolItem *item;
-    const char *text;
-    int order;
-    low = 0;
-    for (step = _powerOfTwo; step != 0; step >>= 1) {
-        middle = low + step;
+    unsigned int low = 0;
+    for (unsigned int step = _powerOfTwo; step != 0; step >>= 1) {
+        unsigned int middle = low + step;
         if (_count >= middle) {
-            item = _items[middle - 1];
-            text = item->getString();
-            order = strcmp(string, text);
+            igStringPoolItem *item = _items[middle - 1];
+            const char *text = item->getString();
+            int order = strcmp(string, text);
             if (order == 0) {
                 item->ref();
                 *location = text;
@@ -141,26 +132,22 @@ void igStringPoolAlgorithm::remove(unsigned int position) {
 }
 
 void igStringPoolAlgorithm::insert(igStringPoolItem *item, unsigned int position) {
-    unsigned int capacity;
-    igStringPoolItem **slot;
-    unsigned int grown;
     unsigned int step;
-    unsigned int doubled;
 
-    capacity = _capacity;
+    unsigned int capacity = _capacity;
     if (_count == capacity) {
-        grown = capacity * 2;
+        unsigned int grown = capacity * 2;
         _items = (igStringPoolItem **)igMemory::igRealloc((Gap::igMemoryRef)_items, grown * sizeof(igStringPoolItem *));
         _capacity = grown;
     }
-    slot = _items + position;
+    igStringPoolItem **slot = _items + position;
     memmove(slot + 1, slot, (_count - position) * sizeof(igStringPoolItem *));
     _items[position] = item;
     _count = _count + 1;
     step = _powerOfTwo;
-    doubled = step * 2;
+    unsigned int doubled = step * 2;
     if (doubled <= _count) {
-        doubled = (step != 0) ? doubled : 1;
+        doubled = step != 0 ? doubled : 1;
         _powerOfTwo = doubled;
     }
 }

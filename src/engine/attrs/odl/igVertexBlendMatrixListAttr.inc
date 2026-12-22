@@ -18,7 +18,7 @@ igVertexBlendMatrixListAttr *igVertexBlendMatrixListAttr::_instantiateFromPool(i
 
 igMetaObject *igVertexBlendMatrixListAttr::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -26,7 +26,7 @@ igMetaObject *igVertexBlendMatrixListAttr::getClassTypeSafe()
 void *igVertexBlendMatrixListAttr::retrieveVTablePointer()
 {
     igVertexBlendMatrixListAttr temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igVertexBlendMatrixListAttr::arkRegister()

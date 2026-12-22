@@ -5,7 +5,7 @@ igMetaObject *igPsx2Image::_Meta;
 
 igMetaObject *igPsx2Image::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -13,7 +13,7 @@ igMetaObject *igPsx2Image::getClassTypeSafe()
 void *igPsx2Image::retrieveVTablePointer()
 {
     igPsx2Image temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igPsx2Image::arkRegister()

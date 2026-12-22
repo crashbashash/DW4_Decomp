@@ -1,9 +1,15 @@
 namespace Gap {
 namespace Gfx {
 
+/* The constants a shader can name: these, 40 vectors and 7 matrices (g_gfxShaderConstantNames), then the custom states'
+ * fields. */
+enum {
+    SHADER_CONSTANT_COUNT = 47
+};
+
 igMetaObject *igVisualContext::getShaderConstantMeta(unsigned int constant)
 {
-    if (constant < 47) {
+    if (constant < SHADER_CONSTANT_COUNT) {
         switch (constant) {
         case 0: case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9:
         case 10: case 11: case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19:
@@ -17,8 +23,8 @@ igMetaObject *igVisualContext::getShaderConstantMeta(unsigned int constant)
         }
     }
     igCustomStateFieldList *list = _customFields;
-    if ((int)constant < list->getCount() + 47) {
-        int index = constant - 47;
+    if ((int)constant < list->getCount() + SHADER_CONSTANT_COUNT) {
+        int index = constant - SHADER_CONSTANT_COUNT;
         igSmartPointer<igCustomStateField> field(list->get(index));
         if (field == 0) {
             return 0;
@@ -81,8 +87,8 @@ int igVisualContext::createCustomStateCollection(igCustomState **states, unsigne
     } else {
         _customStates->set(handle, collection.p);
     }
-    for (i = 0; (int)i < (states[0]->getMeta())->getMetaFieldCount(); i++) {
-        igMetaField *field = (states[0]->getMeta())->getIndexedMetaField(i);
+    for (i = 0; (int)i < states[0]->getMeta()->getMetaFieldCount(); i++) {
+        igMetaField *field = states[0]->getMeta()->getIndexedMetaField(i);
         if (igVec4fMetaField::getClassMeta() == field->getMeta() ||
             igMatrix44fMetaField::getClassMeta() == field->getMeta()) {
             igSmartPointer<igCustomStateField> stateField = igCustomStateField::_instantiateRefFromPool(getMemoryPool());
@@ -164,7 +170,7 @@ static inline const char *nameOf(const igCustomStateField *field) {
     return field->_name.p ? field->_name.p : emptyString;
 }
 
-static NamedValue g_gfxShaderConstantNames[47] = {
+static NamedValue g_gfxShaderConstantNames[] = {
     { "constant.zero", 0 },
     { "constant.blendhelper", 1 },
     { "material.ambient", 2 },
@@ -225,11 +231,11 @@ int igVisualContext::getShaderConstantIndex(const char *name)
         for (i = 0; i < _customFields->getCount(); i++) {
             igSmartPointer<igCustomStateField> field(_customFields->get(i));
             if (field.p && nameOf(field.p) == interned.p) {
-                return i + 47;
+                return i + SHADER_CONSTANT_COUNT;
             }
         }
     }
-    for (i = 0; i < 47; i++) {
+    for (i = 0; i < SHADER_CONSTANT_COUNT; i++) {
         if (strcmp(g_gfxShaderConstantNames[i].name, interned.p) == 0) {
             return g_gfxShaderConstantNames[i].value;
         }
@@ -249,8 +255,8 @@ int igVisualContext::createPixelShader(const void *function, unsigned int length
 
 int igVisualContext::getShaderConstantCollection(int constant)
 {
-    if (constant >= 47) {
-        return ((igCustomStateField **)_customFields->_data)[constant - 47]->_stateCollectionHandle;
+    if (constant >= SHADER_CONSTANT_COUNT) {
+        return ((igCustomStateField **)_customFields->_data)[constant - SHADER_CONSTANT_COUNT]->_stateCollectionHandle;
     }
     return -1;
 }

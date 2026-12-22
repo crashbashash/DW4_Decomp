@@ -1,3 +1,5 @@
+#include "src/engine/core/igMemoryMapItem.h"
+
 namespace Gap {
 namespace Core {
 
@@ -211,20 +213,18 @@ void igSystemMemory::getSystemMemoryStatistics(igSystemMemoryStatistics &statist
         top = _highestAddress;
     }
     memset(counts, 0, sizeof(counts));
-    i = 0;
-    do {
+    for (i = 0; i < kIGSystemMemoryArenaCount; i++) {
         igSystemMemoryArenaState *arena = _arenaManagers[i];
         if (arena != 0) {
             arena->getStateCounts(counts);
         }
-        i += 1;
-    } while (i < kIGSystemMemoryArenaCount);
+    }
     memset(&statistics, 0xFF, sizeof(statistics));
     statistics.totalSystemMemorySize = -1;
     statistics.allocationSpan = (char *)top - (char *)_lowestAddress;
     statistics.maximumSpan = (char *)_highestAddress - (char *)_lowestAddress;
-    statistics.allocatedAndInUse = counts[3] << 12;
-    statistics.allocatedAndAvailable = counts[1] << 12;
+    statistics.allocatedAndInUse = counts[kIGSystemMemoryArenaStateBlockAccessible | kIGSystemMemoryArenaStateBlockInUse] * kIGSystemMemoryPageSize;
+    statistics.allocatedAndAvailable = counts[kIGSystemMemoryArenaStateBlockAccessible] * kIGSystemMemoryPageSize;
     statistics.freeFromTop = -1;
 }
 
@@ -248,8 +248,8 @@ igResult igSystemMemory::setSystemMemoryInfo(unsigned int state, void *address, 
             memset(arena, 0, sizeof(igSystemMemoryArenaState));
             *slot = arena;
         }
-        if (firstArena < i) from = 0; else from = firstPage;
-        if (i < lastArena) to = kIGSystemMemoryArenaPageCount; else to = lastPage;
+        from = firstArena < i ? 0 : firstPage;
+        to = i < lastArena ? kIGSystemMemoryArenaPageCount : lastPage;
         arena->setBlockRangeState(from, to - from, state);
     }
     if (start < (unsigned int)_lowestAddress) _lowestAddress = address;
@@ -259,8 +259,6 @@ igResult igSystemMemory::setSystemMemoryInfo(unsigned int state, void *address, 
 
 bool igSystemMemory::checkFree(void *address, unsigned int size) {
     unsigned int end, firstArena, lastArena, i, from, to, run, firstPage, lastPage;
-    igSystemMemoryArenaState *arena;
-    unsigned int state;
     end = (unsigned int)address + size;
     firstArena = (unsigned int)address / kIGSystemMemoryArenaByteCount;
     lastArena = end / kIGSystemMemoryArenaByteCount;
@@ -268,40 +266,33 @@ bool igSystemMemory::checkFree(void *address, unsigned int size) {
     lastPage = end % kIGSystemMemoryArenaByteCount / kIGSystemMemoryPageSize;
     i = firstArena;
     if (size == 0) return false;
-    {
-        while (i <= lastArena) {
-            arena = _arenaManagers[i];
-            if (arena != 0) {
-                from = firstPage;
-                if (i > firstArena) from = 0;
-                to = lastPage;
-                if (i < lastArena) to = kIGSystemMemoryArenaPageCount;
-                state = arena->getBlockState(from);
-                if (state != kIGSystemMemoryArenaStateBlockAccessible) break;
-                run = arena->getBlockRunSize(from, size, to - from, state);
-                if (run >= size) return true;
-                size -= run;
-            }
-            i++;
+    while (i <= lastArena) {
+        igSystemMemoryArenaState *arena = _arenaManagers[i];
+        if (arena != 0) {
+            from = firstPage;
+            if (i > firstArena) from = 0;
+            to = lastPage;
+            if (i < lastArena) to = kIGSystemMemoryArenaPageCount;
+            unsigned int state = arena->getBlockState(from);
+            if (state != kIGSystemMemoryArenaStateBlockAccessible) break;
+            run = arena->getBlockRunSize(from, size, to - from, state);
+            if (run >= size) return true;
+            size -= run;
         }
+        i++;
     }
     return false;
 }
 
 /* The first run of free pages that holds `size` bytes, across arenas. */
 void *igSystemMemory::findFit(unsigned int size) {
-    unsigned int base;
     unsigned int fit;
     unsigned int pages;
     unsigned int i;
     unsigned int page;
     unsigned int found;
-    igSystemMemoryArenaState *arena;
-    unsigned int run;
     unsigned int firstArena;
     unsigned int lastArena;
-    unsigned int state;
-    unsigned int end;
     pages = (size + kIGSystemMemoryPageSize - 1) / kIGSystemMemoryPageSize;
     found = 0;
     fit = (unsigned int)_lowestAddress;
@@ -313,16 +304,18 @@ void *igSystemMemory::findFit(unsigned int size) {
         if (i == firstArena) {
             page = (unsigned int)_lowestAddress % kIGSystemMemoryArenaByteCount / kIGSystemMemoryPageSize;
         }
-        base = i * kIGSystemMemoryArenaByteCount;
+        unsigned int base = i * kIGSystemMemoryArenaByteCount;
+        unsigned int end;
         if (i == lastArena) {
             end = (unsigned int)_highestAddress % kIGSystemMemoryArenaByteCount / kIGSystemMemoryPageSize;
         } else {
             end = kIGSystemMemoryArenaPageCount;
         }
-        arena = _arenaManagers[i];
+        igSystemMemoryArenaState *arena = _arenaManagers[i];
         if (arena != 0) {
             while (page < end) {
-                state = arena->getBlockState(page);
+                unsigned int state = arena->getBlockState(page);
+                unsigned int run;
                 if (state == kIGSystemMemoryArenaStateBlockAccessible) {
                     run = arena->getBlockRunSize(page, pages, state, kIGSystemMemoryArenaStateBitMask);
                     if (found == 0) {
@@ -364,44 +357,44 @@ int igSystemMemory::getCPUInfo(int whole, unsigned int *kernel, unsigned int *us
     return 1;
 }
 
-/* Prints a digit for the state of every page, 64 to a line. */
+/* The pages dump and dumpBlock print on a line, and the address before them. */
+enum { kDumpColumns = 64, kDumpAddressLength = 11 };
+
+/* Prints a digit for the state of every page. */
 void igSystemMemory::dump() {
     char line[256];
     unsigned int i;
     unsigned int page;
     int pos;
     igSystemMemoryArenaState *arena;
-    int column;
 
-    i = 0;
-    do {
+    for (i = 0; i < kIGSystemMemoryArenaCount; i++) {
         arena = _arenaManagers[i];
         if (arena != 0) {
             pos = 0;
-            page = 0;
-            do {
-                column = page & 0x3F;
+            for (page = 0; page < kIGSystemMemoryArenaPageCount; page++) {
+                int column = page % kDumpColumns;
                 if (column == 0) {
                     sprintf(line, "%08x:  ", i * kIGSystemMemoryArenaByteCount + page * kIGSystemMemoryPageSize);
-                    pos = 11;
+                    pos = kDumpAddressLength;
                 }
                 line[pos] = (char)(arena->getBlockState(page) + '0');
                 pos += 1;
-                if (column == 0x3F) {
+                if (column == kDumpColumns - 1) {
                     strcpy(line + pos, "\n");
                     IG_PRINTF((line));
                     pos = 0;
                 }
-                page += 1;
-            } while (page < kIGSystemMemoryArenaPageCount);
+            }
         } else {
             IG_PRINTF(("%08x:  (null)\n", i * kIGSystemMemoryArenaByteCount));
         }
-        i += 1;
-    } while (i < kIGSystemMemoryArenaCount);
+    }
     dumpStatistics();
 }
 
+/* The same for the pages of a block. A bug of the original: the digits are the states of the arena's first pages, not the
+ * block's. Another: a last line that is not full is not printed. */
 void igSystemMemory::dumpBlock(void *address, unsigned int size) {
     char line[256];
     unsigned int firstPage, lastPage;
@@ -420,17 +413,17 @@ void igSystemMemory::dumpBlock(void *address, unsigned int size) {
         igSystemMemoryArenaState *arena = _arenaManagers[i];
         if (arena != 0) {
             unsigned int from, to;
-            if (firstArena < i) from = 0; else from = firstPage;
-            if (i < lastArena) to = kIGSystemMemoryArenaPageCount; else to = lastPage;
+            from = firstArena < i ? 0 : firstPage;
+            to = i < lastArena ? kIGSystemMemoryArenaPageCount : lastPage;
             for (page = from; page < to; ) {
                 arena->getBlockState(page);
-                if ((count & 0x3F) == 0) {
+                if (count % kDumpColumns == 0) {
                     sprintf(line, "%08x:  ", current);
-                    pos = 11;
+                    pos = kDumpAddressLength;
                 }
                 line[pos] = arena->getBlockState(count) + '0';
                 pos++;
-                if ((count & 0x3F) == 0x3F) {
+                if (count % kDumpColumns == kDumpColumns - 1) {
                     strcpy(line + pos, "\n");
                     IG_PRINTF((line));
                     pos = 0;
@@ -442,7 +435,7 @@ void igSystemMemory::dumpBlock(void *address, unsigned int size) {
         }
         i++;
     }
-    if (!(count & 0x3F)) {
+    if (count % kDumpColumns == 0) {
         strcpy(line + pos, "\n");
         IG_PRINTF((line));
     }
@@ -508,7 +501,6 @@ void igSystemMemory::dumpMemoryMap(const char *label, const char *eventTrackerFi
                                    bool systemMap, bool poolMap) {
     igSystemMemoryStatistics stats;
     int i;
-    int count;
     IG_PRINTF(("%s:\n\n", label == 0 ? "Memory Map" : label));
     getSystemMemoryStatistics(stats);
     igSmartPointer<igPointerList> memoryMap = igPointerList::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleNonTracked));
@@ -525,7 +517,7 @@ void igSystemMemory::dumpMemoryMap(const char *label, const char *eventTrackerFi
     if (poolMap) {
         loadPoolMemoryMap(memoryMap);
     }
-    count = memoryMap->_count;
+    int count = memoryMap->_count;
     if (eventTrackerFileName != 0 && count != 0) {
         igSmartPointer<igEventTracker> tracker = igEventTracker::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleNonTracked));
         tracker->setCapacity(memoryMap->_count);
@@ -555,17 +547,14 @@ void igSystemMemory::loadPlatformMemoryMap(igPointerList *memoryMap) {}
 void igSystemMemory::loadSectionMemoryMap(igPointerList *memoryMap) {
     igMemoryMapItem *item;
     igSystemMemoryStatistics stats;
-    unsigned int *start;
     getSystemMemoryStatistics(stats);
-    start = &stats.codeStart;
+    unsigned int *start = &stats.codeStart;
     if (*start != -1) {
         igMemoryMapItem *created = new igMemoryMapItem;
         item = created;
         created->_start = *start;
         item->_size = stats.codeSize;
-        item->setAnnotation("Section Code");
-        item->setPoolName("Program");
-        memoryMap->sortedAdd(item, igMemoryMapItemCompareFunction);
+        addItem(memoryMap, item, "Section Code", "Program");
     }
     start = &stats.dataStart;
     if (*start != -1) {
@@ -573,9 +562,7 @@ void igSystemMemory::loadSectionMemoryMap(igPointerList *memoryMap) {
         item = created;
         created->_start = *start;
         item->_size = stats.dataSize;
-        item->setAnnotation("Section Data");
-        item->setPoolName("Program");
-        memoryMap->sortedAdd(item, igMemoryMapItemCompareFunction);
+        addItem(memoryMap, item, "Section Data", "Program");
     }
     start = &stats.initializedStart;
     if (*start != -1) {
@@ -583,9 +570,7 @@ void igSystemMemory::loadSectionMemoryMap(igPointerList *memoryMap) {
         item = created;
         created->_start = *start;
         item->_size = stats.initializedSize;
-        item->setAnnotation("Section Initialized Data");
-        item->setPoolName("Program");
-        memoryMap->sortedAdd(item, igMemoryMapItemCompareFunction);
+        addItem(memoryMap, item, "Section Initialized Data", "Program");
     }
     start = &stats.uninitializedStart;
     if (*start != -1) {
@@ -593,9 +578,7 @@ void igSystemMemory::loadSectionMemoryMap(igPointerList *memoryMap) {
         item = created;
         created->_start = *start;
         item->_size = stats.uninitializedSize;
-        item->setAnnotation("Section Uninitialized Data");
-        item->setPoolName("Program");
-        memoryMap->sortedAdd(item, igMemoryMapItemCompareFunction);
+        addItem(memoryMap, item, "Section Uninitialized Data", "Program");
     }
     start = &stats.stackStart;
     if (*start != -1) {
@@ -603,9 +586,7 @@ void igSystemMemory::loadSectionMemoryMap(igPointerList *memoryMap) {
         item = created;
         created->_start = *start;
         item->_size = stats.stackSize;
-        item->setAnnotation("Section Stack Data");
-        item->setPoolName("Program");
-        memoryMap->sortedAdd(item, igMemoryMapItemCompareFunction);
+        addItem(memoryMap, item, "Section Stack Data", "Program");
     }
 }
 
@@ -616,10 +597,9 @@ void igSystemMemory::loadSystemMemoryMap(igPointerList *memoryMap) {
     unsigned int page;
     int state;
     int run;
-    igSystemMemoryArenaState *arena;
     getSystemMemoryStatistics(stats);
     for (i = 0; i < kIGSystemMemoryArenaCount; i++) {
-        arena = _arenaManagers[i];
+        igSystemMemoryArenaState *arena = _arenaManagers[i];
         if (arena != 0) for (page = 0; page < kIGSystemMemoryArenaPageCount; page += run) {
             state = arena->getBlockState(page);
             run = arena->getBlockRunSize(page, kIGSystemMemoryArenaPageCount - page, state, kIGSystemMemoryArenaStateBitMask);
@@ -628,10 +608,22 @@ void igSystemMemory::loadSystemMemoryMap(igPointerList *memoryMap) {
             created->_start = i * kIGSystemMemoryArenaByteCount + page * kIGSystemMemoryPageSize;
             item->_size = run * kIGSystemMemoryPageSize;
             switch (state) {
-            case 0: item->setAnnotation("Heap Unknown"); item->setPoolName("SystemHeap"); break;
-            case 1: item->setAnnotation("Heap Free"); item->setPoolName("SystemHeap"); break;
-            case 2: item->setAnnotation("Heap Blocked"); item->setPoolName("SystemHeap"); break;
-            case 3: item->setAnnotation("Heap Allocated"); item->setPoolName("SystemHeap"); break;
+            case 0:
+                item->setAnnotation("Heap Unknown");
+                item->setPoolName("SystemHeap");
+                break;
+            case kIGSystemMemoryArenaStateBlockAccessible:
+                item->setAnnotation("Heap Free");
+                item->setPoolName("SystemHeap");
+                break;
+            case kIGSystemMemoryArenaStateBlockInUse:
+                item->setAnnotation("Heap Blocked");
+                item->setPoolName("SystemHeap");
+                break;
+            case kIGSystemMemoryArenaStateBlockAccessible | kIGSystemMemoryArenaStateBlockInUse:
+                item->setAnnotation("Heap Allocated");
+                item->setPoolName("SystemHeap");
+                break;
             }
             memoryMap->sortedAdd(item, igMemoryMapItemCompareFunction);
         }
@@ -641,9 +633,7 @@ void igSystemMemory::loadSystemMemoryMap(igPointerList *memoryMap) {
         item = created;
         created->_start = stats.heapTop;
         item->_size = stats.freeFromTop;
-        item->setAnnotation("Heap Free from top");
-        item->setPoolName("SystemHeap");
-        memoryMap->sortedAdd(item, igMemoryMapItemCompareFunction);
+        addItem(memoryMap, item, "Heap Free from top", "SystemHeap");
     }
 }
 
@@ -702,12 +692,9 @@ unsigned int igSystemMemoryArenaState::getBlockRunSize(unsigned int offset, unsi
 }
 
 void igSystemMemoryArenaState::getStateCounts(unsigned int counts[1 << kIGSystemMemoryArenaStateBitCount]) {
-    int offset = 0;
-    do {
-        unsigned int state = getBlockState(offset);
-        offset += 1;
-        counts[state] += 1;
-    } while (offset < kIGSystemMemoryArenaPageCount);
+    for (int offset = 0; offset < kIGSystemMemoryArenaPageCount; offset++) {
+        counts[getBlockState(offset)]++;
+    }
 }
 
 void igSystemMemoryStartup() {

@@ -1,4 +1,3 @@
-#include "dw4/support/reflected.h"
 #include "dw4/core/igStringRef.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/insight/igCommandLine.h"
@@ -6,6 +5,9 @@
 
 namespace Gap {
 namespace Viewer {
+
+/* How long the logo is shown, in nanoseconds. */
+static const long long LOGO_TIME = 4000000000LL;
 
 igViewerWrapper::igViewerWrapper(Display::igWindow *win)
     : _insight(Insight::igInsightCore::_instantiateRef()),
@@ -69,7 +71,7 @@ bool igViewerWrapper::handleEvents()
     _insight->handleEvents();
     if (_logo) {
         long long time = _insight->_currentTime;
-        if (time > 4000000000LL) {
+        if (time > LOGO_TIME) {
             _insight->removeRenderer(_logoRenderer);
             _logo = false;
         } else {

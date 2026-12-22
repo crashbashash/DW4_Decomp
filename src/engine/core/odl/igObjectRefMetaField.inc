@@ -12,7 +12,7 @@ igObjectRefMetaField *igObjectRefMetaField::_instantiateFromPool(igMemoryPool *p
 {
     igObjectRefMetaField *field;
 
-    if (ArkCore->_isBootstrapped != 0) {
+    if (ArkCore->_isBootstrapped) {
         arkRegister();
         field = (igObjectRefMetaField *)_Meta->createInstance(pool);
     } else {
@@ -25,7 +25,7 @@ igObjectRefMetaField *igObjectRefMetaField::_instantiateFromPool(igMemoryPool *p
 
 igObject *igObjectRefMetaField::createCopy(CopyMethod copyMethod) const
 {
-    if (ArkCore->_isBootstrapped != 0) {
+    if (ArkCore->_isBootstrapped) {
         arkRegister();
         return igObject::createCopy(copyMethod);
     }
@@ -34,7 +34,7 @@ igObject *igObjectRefMetaField::createCopy(CopyMethod copyMethod) const
 
 igMetaObject *igObjectRefMetaField::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -42,7 +42,7 @@ igMetaObject *igObjectRefMetaField::getClassTypeSafe()
 void *igObjectRefMetaField::retrieveVTablePointer()
 {
     igObjectRefMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igObjectRefMetaField::arkRegister()
@@ -83,8 +83,8 @@ void igObjectRefMetaField::arkRegisterInitialize()
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->_metaObject = igMetaObject::getClassTypeLazy();
         metaField->_refCounted = 0;
-        metaField->_deepCopyMethod = 1;
-        metaField->_shallowCopyMethod = 1;
+        metaField->_deepCopyMethod = igMetaField::kCopyByReference;
+        metaField->_shallowCopyMethod = igMetaField::kCopyByReference;
     }
     {
         igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 1);

@@ -124,19 +124,18 @@ class Tests(unittest.TestCase):
 
 
 MEMBER_TREE = {
-    "include/dw4/support/reflected.h": (
+    "include/dw4/game/Widget.h": (
         "typedef struct igObject {\n    int _vtable;\n} igObject;\n"
-        "#ifdef __cplusplus\ntypedef struct Widget : public igObject {\n#else\n"
-        "typedef struct Widget {\n    int _vtable;\n#endif\n    int _count;\n} Widget;\n"),
+        "/* 12 bytes */\nclass Widget : public igObject {\npublic:\n"
+        "    int _count;      /* +8 getCount's own words */\n    int getCount();  /* a comment stays */\n    int twice();\n};\n"),
     "include/dw4/game/Other.h": "struct Other {\n    int getCount();\n};\n",
     "src/game/Game.cpp": (
-        "#include \"dw4/support/reflected.h\"\n#include \"dw4/game/Other.h\"\n"
+        "#include \"dw4/game/Widget.h\"\n#include \"dw4/game/Other.h\"\n"
         "/* Widget::getCount counts; Other::getCount is another class's */\n"
         "int Widget::getCount() {\n    return _count;\n}\n"
         "int Widget::twice() {\n    return getCount() * 2;\n}\n"
         "int Game_Sum(Widget *w, igObject *o, Other *x) {\n"
         "    return w->getCount() + ((Widget *)o)->getCount() + x->getCount() + Widget::twice();\n}\n"),
-    "config/class-members.tsv": "# class\tdeclaration\nWidget\tint getCount();\nWidget\tint twice();\n",
     "config/SLUS-20836/symbols.txt": "00100000 000010 Widget_GetCount\n00100010 000010 Widget_Twice\n",
 }
 MEMBER_ROWS = {"0x00100000": {"whole_file": True, "symbol": "getCount__6WidgetFv",
@@ -178,7 +177,9 @@ class MemberRename(unittest.TestCase):
         self.assertIn("return count() * 2;", source)
         self.assertIn("return w->count() + ((Widget *)o)->count() + x->getCount() + Widget::twice();", source)
         self.assertEqual(self.read("include/dw4/game/Other.h"), MEMBER_TREE["include/dw4/game/Other.h"])
-        self.assertIn("Widget\tint count();\n", self.read("config/class-members.tsv"))
+        header = self.read("include/dw4/game/Widget.h")
+        self.assertIn("    int count();  /* a comment stays */\n", header)
+        self.assertIn("    int _count;      /* +8 getCount's own words */\n", header)
         rows = json.loads(self.read("config/SLUS-20836/unit-objects.json"))
         self.assertEqual(rows["0x00100000"]["symbol"], "count__6WidgetFv")
         self.assertEqual(rows["0x00200000"]["externals"], {"count__6WidgetFv": "0x00100000"})

@@ -1,6 +1,6 @@
 # igCriMovieCodec (CRI Sofdec codec wrapper) and the callees its bodies name.
 # CRI ADXT names come from each function's own parameter-error message; the GS/DMA packet helpers,
-# MWSFD hooks and pool helpers from what each function does (docs/engine/cri-movie-codec.md).
+# MWSFD hooks and pool helpers from what each function does (docs/engine/cri-movie.md).
 # <va>	<name>	<module>
 0x00337410	Dma_SetTag	movie
 0x00337480	Gif_SetTag	movie

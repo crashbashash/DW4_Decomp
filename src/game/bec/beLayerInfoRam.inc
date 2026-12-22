@@ -5,7 +5,7 @@ igMetaObject *beLayerInfoRam::_Meta;
 
 igMetaObject *beLayerInfoRam::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -13,7 +13,7 @@ igMetaObject *beLayerInfoRam::getClassTypeSafe()
 void *beLayerInfoRam::retrieveVTablePointer()
 {
     beLayerInfoRam temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beLayerInfoRam::arkRegister()

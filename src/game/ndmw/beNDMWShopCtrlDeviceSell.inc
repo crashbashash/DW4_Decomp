@@ -12,7 +12,7 @@ beNDMWShopCtrlDeviceSell *beNDMWShopCtrlDeviceSell::_instantiateFromPool(igMemor
 
 igMetaObject *beNDMWShopCtrlDeviceSell::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *beNDMWShopCtrlDeviceSell::getClassTypeSafe()
 void *beNDMWShopCtrlDeviceSell::retrieveVTablePointer()
 {
     beNDMWShopCtrlDeviceSell temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWShopCtrlDeviceSell::arkRegister()

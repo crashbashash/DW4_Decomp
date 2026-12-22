@@ -9,7 +9,7 @@ igMetaField *beParticleCtrl2Info::k_endTimeLong;
 
 igMetaObject *beParticleCtrl2Info::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -17,7 +17,7 @@ igMetaObject *beParticleCtrl2Info::getClassTypeSafe()
 void *beParticleCtrl2Info::retrieveVTablePointer()
 {
     beParticleCtrl2Info temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beParticleCtrl2Info::arkRegister()

@@ -6,7 +6,6 @@
 
 namespace Gap {
 namespace Core {
-
 igMemoryRef igMemory::_instantiate(unsigned int nBytes, igMemoryPool *memPool)
 {
     return (igMemoryRef)operator new(sizeof(igMemory), nBytes, memPool);
@@ -158,29 +157,28 @@ void igMemory::dump(unsigned int bytesPerGrouping, unsigned int groupingsPerLine
     bool showAddr = digitsOfAddr;
     bool more = 1;
     igFile *file = 0;
-    unsigned long long end;
     if (!bytesPerGrouping) bytesPerGrouping = 1;
     else if (bytesPerGrouping > 8) bytesPerGrouping = 8;
-    if (0 != filename) {
+    if (filename != 0) {
         igMemoryPool *pool;
         if (g_useOwnerAllocator) pool = igGetMemoryPool(kIGMemoryPoolHandleCurrent);
         else pool = igGetMemoryPool(kIGMemoryPoolHandleTemporary);
         file = igFile::_instantiateFromPool(pool);
-        if (0 == file->fopen(filename, "w")) return;
+        if (file->fopen(filename, "w") == 0) return;
     }
     {
         unsigned int mask;
-        end = (unsigned long long)addr + dumpSize;
+        unsigned long long end = (unsigned long long)addr + dumpSize;
         unsigned int i;
         switch (bytesPerGrouping) {
-        case 1: DUMP_CASE(1,"%02x ", *(unsigned char *)addr)
-        case 2: DUMP_CASE(2,"%04x ", *(unsigned short *)addr)
-        case 3: DUMP_CASE(3,"%06x ", *(unsigned int *)addr & 0xFFFFFF)
-        case 4: DUMP_CASE(4,"%08x ", *(unsigned int *)addr)
-        case 5: DUMP_CASE(5,"%010lx", *(unsigned long long *)addr & 0xFFFFFFFFFFULL)
-        case 6: DUMP_CASE(6,"%012lx", *(unsigned long long *)addr & 0xFFFFFFFFFFFFULL)
-        case 7: DUMP_CASE(7,"%014lx", *(unsigned long long *)addr & 0xFFFFFFFFFFFFFFULL)
-        default: DUMP_CASE(8,"%016lx", *(unsigned long long *)addr)
+        case 1: DUMP_CASE(1, "%02x ", *(unsigned char *)addr)
+        case 2: DUMP_CASE(2, "%04x ", *(unsigned short *)addr)
+        case 3: DUMP_CASE(3, "%06x ", *(unsigned int *)addr & 0xFFFFFF)
+        case 4: DUMP_CASE(4, "%08x ", *(unsigned int *)addr)
+        case 5: DUMP_CASE(5, "%010lx", *(unsigned long long *)addr & 0xFFFFFFFFFFULL)
+        case 6: DUMP_CASE(6, "%012lx", *(unsigned long long *)addr & 0xFFFFFFFFFFFFULL)
+        case 7: DUMP_CASE(7, "%014lx", *(unsigned long long *)addr & 0xFFFFFFFFFFFFFFULL)
+        default: DUMP_CASE(8, "%016lx", *(unsigned long long *)addr)
         }
     }
     if (file) {

@@ -1,4 +1,9 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beLua.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/bePadManager.h"
+#include "dw4/game/ndmw/beNDMWWindow.h"
+#include "dw4/insight/igInsightCore.h"
+#include "dw4/game/ndmw/windowMessages.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/game/be.h"
 #include "dw4/core/igDataLists.h"
@@ -11,23 +16,10 @@ namespace Gap {
 namespace Bec {
 
 void beNDMWWindow::queueText(const char *textType, const char *textName, const char *text, const char *align) {
-    _messenger->selectReceivers("TEXTCTL", 0, -1);
-    _messenger->appendString(textType);
-    _messenger->appendString(textName);
-    _messenger->appendString(align);
-    _messenger->dispatchSelected("ALIGN");
-    _messenger->selectReceivers("TEXTCTL", 0, -1);
-    _messenger->appendString(textType);
-    _messenger->appendString(textName);
-    _messenger->appendString(text);
-    _messenger->dispatchSelected("TEXTSET");
-    _messenger->selectReceivers("TEXTCTL", 0, -1);
-    _messenger->appendString(textType);
-    _messenger->appendString(textName);
-    _messenger->appendString("SET");
-    _messenger->dispatchSelected("SWITCH");
-    _textCloseTypeList->append(textType);
-    _textCloseNameList->append(textName);
+    sendCell(this, textType, textName, align, "ALIGN");
+    sendCell(this, textType, textName, text, "TEXTSET");
+    sendCell(this, textType, textName, "SET", "SWITCH");
+    CLOSE_TEXT_LATER(this, textType, textName);
 }
 
 void beNDMWWindow::queueNumberText(const char *textType, const char *textName, int number, const char *align) {
@@ -37,23 +29,14 @@ void beNDMWWindow::queueNumberText(const char *textType, const char *textName, i
 }
 
 void beNDMWWindow::queueObjectText(const char *textType, const char *textName, igSmartPointer<igObject> textObject, const char *align) {
-    _messenger->selectReceivers("TEXTCTL", 0, -1);
-    _messenger->appendString(textType);
-    _messenger->appendString(textName);
-    _messenger->appendString(align);
-    _messenger->dispatchSelected("ALIGN");
+    sendCell(this, textType, textName, align, "ALIGN");
     _messenger->selectReceivers("TEXTCTL", 0, -1);
     _messenger->appendString(textType);
     _messenger->appendString(textName);
     _messenger->appendObject(textObject.p);
     _messenger->dispatchSelected("TEXTSET");
-    _messenger->selectReceivers("TEXTCTL", 0, -1);
-    _messenger->appendString(textType);
-    _messenger->appendString(textName);
-    _messenger->appendString("SET");
-    _messenger->dispatchSelected("SWITCH");
-    _textCloseTypeList->append(textType);
-    _textCloseNameList->append(textName);
+    sendCell(this, textType, textName, "SET", "SWITCH");
+    CLOSE_TEXT_LATER(this, textType, textName);
 }
 
 static inline beLua *castToLuaManager(igObject *object) {
@@ -70,11 +53,7 @@ void beNDMWWindow::runMessageScript(const char *chunk, int callNo) {
 }
 
 void beNDMWWindow::clearTextElement(const char *textType, const char *textName) {
-    _messenger->selectReceivers("TEXTCTL", 0, -1);
-    _messenger->appendString(textType);
-    _messenger->appendString(textName);
-    _messenger->appendString("CLR");
-    _messenger->dispatchSelected("SWITCH");
+    sendCell(this, textType, textName, "CLR", "SWITCH");
 }
 
 void beNDMWWindow::clearQueuedText() {
@@ -138,9 +117,7 @@ bool beNDMWWindow::pollCloseComplete() {
         if (_messenger->getBoolCount() > 0 && _messenger->getBool(0)) return false;
     }
     if (_subWindow->getCount()) return false;
-    _modelCloseInfoNameList->removeAll();
-    _modelCloseRamNoList->removeAll();
-    _modelCloseSeqNameList->removeAll();
+    DROP_MODEL_CLOSES(this)
     return true;
 }
 
@@ -149,8 +126,8 @@ static inline void closeChildren(beNDMWWindow *mother) {
     int count = mother->_subWindow->getCount();
     for (int i = 0; i < count; i++) {
         beNDMWWindow *window = mother->_subWindow->get(i);
-        if (window->_st0 < 2) {
-            setState(window, 2);
+        if (window->_st0 < WINDOW_CLOSE) {
+            setState(window, WINDOW_CLOSE);
         }
     }
 }
@@ -173,7 +150,7 @@ void beNDMWWindow::updateTree() {
     if (_isRun) {
         update();
     }
-    if (!_isRun || _st0 >= 2) {
+    if (!_isRun || _st0 >= WINDOW_CLOSE) {
         closeChildren(this);
     }
     int count = _subWindow->getCount();

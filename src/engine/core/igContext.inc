@@ -46,9 +46,8 @@ const igMetaObject *igContext::getExtMeta(char *pExtName)
 {
     int i;
     bool found;
-    igContextExtInfo *info;
 
-    info = 0;
+    igContextExtInfo *info = 0;
     if (_pExtList == 0) {
         generateExtList();
     }
@@ -73,14 +72,11 @@ const igMetaObject *igContext::getExtMeta(char *pExtName)
 
 igContextExt *igContext::getExt(char *pExtName)
 {
-    const igMetaObject *meta;
-    igContextExt *extension;
-
-    meta = getExtMeta(pExtName);
+    const igMetaObject *meta = getExtMeta(pExtName);
     if (meta == 0) {
         return 0;
     }
-    extension = findExtInstance(meta);
+    igContextExt *extension = findExtInstance(meta);
     if (extension == 0) {
         extension = (igContextExt *)meta->createInstance(getMemoryPool());
         if (extension != 0) {
@@ -99,8 +95,7 @@ igContextExt *igContext::getExt(char *pExtName)
 
 igContextExt *igContext::findExtInstance(const igMetaObject *extMeta)
 {
-    int i;
-    for (i = 0; i < _pExtInstances->_count; i++) {
+    for (int i = 0; i < _pExtInstances->_count; i++) {
         if (_pExtInstances->get(i)->isOfType(extMeta) != 0) {
             return _pExtInstances->get(i);
         }

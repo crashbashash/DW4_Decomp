@@ -1,3 +1,22 @@
+/* A TGA file's header. The 16-bit fields are little-endian. */
+enum {
+    TGA_ID_LENGTH = 0,              /* bytes of text behind the header */
+    TGA_COLOR_MAP_TYPE = 1,         /* 0: no palette */
+    TGA_IMAGE_TYPE = 2,
+    TGA_COLOR_MAP_START = 3,        /* 16 bits, as is the next */
+    TGA_COLOR_MAP_LENGTH = 5,
+    TGA_COLOR_MAP_DEPTH = 7,        /* bits of a palette entry */
+    TGA_WIDTH = 12,                 /* 16 bits, as is the next */
+    TGA_HEIGHT = 14,
+    TGA_PIXEL_DEPTH = 16,
+    TGA_DESCRIPTOR = 17,
+    TGA_HEADER_BYTES = 18
+};
+#define TGA_TOP_DOWN 0x20           /* TGA_DESCRIPTOR: the first row is the top one */
+#define TGA_RUN 0x80                /* a run-length packet: one pixel repeated, else that many different ones */
+#define TGA_RUN_LENGTH 0x7F         /* one less than the pixels of a packet */
+#define TGA_RLE_BUFFER_BYTES 1024   /* a run-length file is read in pieces of this size */
+
 namespace Gap {
 namespace Gfx {
 
@@ -25,7 +44,7 @@ bool igTgaLoader::cleanup(bool retVal)
 
 bool igTgaLoader::fillBuffer()
 {
-    int count = _file->fread(_tempRow, 1, 1024);
+    int count = _file->fread(_tempRow, 1, TGA_RLE_BUFFER_BYTES);
 
     if (count == 0) {
         return false;
@@ -48,86 +67,88 @@ unsigned char igTgaLoader::getNextChar()
     return _tempRow[_nextChar++];
 }
 
+/* The next pixel of a run-length file into `dp`. Inside a run `dp` still has it, and nothing is read. */
 void igTgaLoader::cGetPixel(unsigned char *dp)
 {
-    int i;
 
     int remaining = _bCount - 1;
     _bCount = remaining;
     if (remaining <= 0) {
         _bCount = (signed char)getNextChar();
         int count = _bCount;
-        if (count & 0x80) {
-            _bCount = (count & 0x7F) + 1;
+        if (count & TGA_RUN) {
+            _bCount = (count & TGA_RUN_LENGTH) + 1;
             _bType = 1;
-            for (i = 0; i < _psize; i++) { dp[i] = getNextChar(); }
+            for (int i = 0; i < _psize; i++) { dp[i] = getNextChar(); }
         } else {
             _bCount = count + 1;
             _bType = 0;
         }
     }
     if (_bType == 0) {
-        for (i = 0; i < _psize; i++) { dp[i] = getNextChar(); }
+        for (int i = 0; i < _psize; i++) { dp[i] = getNextChar(); }
     }
 }
 
+/* The image format for a kind of TGA image (TGA_*), and how many bytes are read at once: a row of the file, or a
+ * piece of a run-length one. */
 IG_GFX_TEXTURE_FORMAT igTgaLoader::estimateImageFormat(int ftype, int w, IG_GFX_TEXTURE_FORMAT &igFmt, int &srcBpr, IG_GFX_IMAGE_ORDER &order, bool &isCompressed)
 {
     srcBpr = w;
     isCompressed = false;
     order = IG_GFX_IMAGE_ORDER_DEFAULT;
     switch (ftype) {
-    case 1:
+    case TGA_MAPPED_8:
         igFmt = IG_GFX_TEXTURE_FORMAT_X_8;
         break;
-    case 6:
+    case TGA_GREY_8:
         igFmt = IG_GFX_TEXTURE_FORMAT_L_8;
         break;
-    case 2:
+    case TGA_MAPPED_16:
         igFmt = IG_GFX_TEXTURE_FORMAT_X_8;
         srcBpr *= 2;
         break;
-    case 3:
+    case TGA_COLOUR_16:
         igFmt = IG_GFX_TEXTURE_FORMAT_RGBA_5551_16;
         srcBpr *= 2;
         break;
-    case 4:
+    case TGA_COLOUR_24:
         igFmt = IG_GFX_TEXTURE_FORMAT_RGB_888_24;
         srcBpr *= 3;
         break;
-    case 5:
+    case TGA_COLOUR_32:
         igFmt = IG_GFX_TEXTURE_FORMAT_RGBA_8888_32;
         srcBpr *= 4;
         break;
-    case 7:
+    case TGA_RLE_MAPPED_8:
         igFmt = IG_GFX_TEXTURE_FORMAT_X_8;
         isCompressed = true;
-        srcBpr = 0x400;
+        srcBpr = TGA_RLE_BUFFER_BYTES;
         break;
-    case 8:
+    case TGA_RLE_MAPPED_16:
         igFmt = IG_GFX_TEXTURE_FORMAT_X_8;
         isCompressed = true;
-        srcBpr = 0x400;
+        srcBpr = TGA_RLE_BUFFER_BYTES;
         break;
-    case 12:
+    case TGA_RLE_GREY_8:
         igFmt = IG_GFX_TEXTURE_FORMAT_L_8;
         isCompressed = true;
-        srcBpr = 0x400;
+        srcBpr = TGA_RLE_BUFFER_BYTES;
         break;
-    case 9:
+    case TGA_RLE_COLOUR_16:
         igFmt = IG_GFX_TEXTURE_FORMAT_RGBA_5551_16;
         isCompressed = true;
-        srcBpr = 0x400;
+        srcBpr = TGA_RLE_BUFFER_BYTES;
         break;
-    case 10:
+    case TGA_RLE_COLOUR_24:
         igFmt = IG_GFX_TEXTURE_FORMAT_RGB_888_24;
         isCompressed = true;
-        srcBpr = 0x400;
+        srcBpr = TGA_RLE_BUFFER_BYTES;
         break;
-    case 11:
+    case TGA_RLE_COLOUR_32:
         igFmt = IG_GFX_TEXTURE_FORMAT_RGBA_8888_32;
         isCompressed = true;
-        srcBpr = 0x400;
+        srcBpr = TGA_RLE_BUFFER_BYTES;
         break;
     default:
         igFmt = IG_GFX_TEXTURE_FORMAT_INVALID;
@@ -138,10 +159,8 @@ IG_GFX_TEXTURE_FORMAT igTgaLoader::estimateImageFormat(int ftype, int w, IG_GFX_
     return igFmt;
 }
 
-/* Reads a TGA file into `image`: colour-mapped, true-colour and grey, raw or run-length encoded. `kind` classifies
- * the header's image type and bit depth: 1 and 2 colour-mapped (8- and 16-bit indices), 3 to 5 true colour
- * (16, 24 and 32 bits), 6 grey, 7 to 12 the run-length encoded forms of the same. Palettes become an igClut and
- * pixels are swapped to RGBA order; rows are flipped unless the file is stored top-down. */
+/* Reads a TGA file into `image`: colour-mapped, true-colour and grey, raw or run-length encoded. Palettes become an
+ * igClut and pixels are swapped to RGBA order; the rows of a file stored top-down are flipped. */
 bool igTgaLoader::load(igStringObj *fileName, igImage *image)
 {
     bool isCompressed;
@@ -155,7 +174,7 @@ bool igTgaLoader::load(igStringObj *fileName, igImage *image)
     IG_GFX_TEXTURE_FORMAT format;
     IG_GFX_IMAGE_ORDER order;
     int bufferSize;
-    unsigned char header[18];
+    unsigned char header[TGA_HEADER_BYTES];
     bool bottomUp;
     int kind;
     int kindFlags;
@@ -166,51 +185,51 @@ bool igTgaLoader::load(igStringObj *fileName, igImage *image)
     /* The field holds its own reference; drop the one the pool handed out. */
     _file->release();
     igClut *clut = 0;
-    bool opaque = true;
+    bool opaque = true;     /* nothing reads it */
     if (!_file->fopen(fileName->getBuffer(), "rb")) {
         return cleanup(false);
     }
-    _file->fread(header, 1, 18);
-    /* The header's 16-bit fields are little-endian. */
-    ((unsigned char *)&width)[0] = header[12];
-    ((unsigned char *)&width)[1] = header[13];
-    ((unsigned char *)&height)[0] = header[14];
-    ((unsigned char *)&height)[1] = header[15];
-    bottomUp = (header[17] & 0x20) == 0;
-    int idLength = header[0];
-    int colorMapType = header[1];
-    ((unsigned char *)&value)[0] = header[3];
-    ((unsigned char *)&value)[1] = header[4];
+    _file->fread(header, 1, TGA_HEADER_BYTES);
+    ((unsigned char *)&width)[0] = header[TGA_WIDTH];
+    ((unsigned char *)&width)[1] = header[TGA_WIDTH + 1];
+    ((unsigned char *)&height)[0] = header[TGA_HEIGHT];
+    ((unsigned char *)&height)[1] = header[TGA_HEIGHT + 1];
+    bottomUp = (header[TGA_DESCRIPTOR] & TGA_TOP_DOWN) == 0;
+    int idLength = header[TGA_ID_LENGTH];
+    int colorMapType = header[TGA_COLOR_MAP_TYPE];
+    ((unsigned char *)&value)[0] = header[TGA_COLOR_MAP_START];
+    ((unsigned char *)&value)[1] = header[TGA_COLOR_MAP_START + 1];
     int paletteStart = value;
-    ((unsigned char *)&value)[0] = header[5];
-    ((unsigned char *)&value)[1] = header[6];
+    ((unsigned char *)&value)[0] = header[TGA_COLOR_MAP_LENGTH];
+    ((unsigned char *)&value)[1] = header[TGA_COLOR_MAP_LENGTH + 1];
     int paletteLength = value;
-    int paletteBytes = header[7] >> 3;
-    if (header[16] == 15) {
-        header[16]++;
+    int paletteBytes = header[TGA_COLOR_MAP_DEPTH] >> 3;
+    if (header[TGA_PIXEL_DEPTH] == 15) {    /* 15 bits take two bytes as well */
+        header[TGA_PIXEL_DEPTH]++;
     }
-    _psize = header[16] >> 3;
-    kind = g_tgaImageKinds[header[2]][_psize - 1];
-    if (kind == 0) {
+    _psize = header[TGA_PIXEL_DEPTH] >> 3;
+    kind = g_tgaImageKinds[header[TGA_IMAGE_TYPE]][_psize - 1];
+    if (kind == TGA_NONE) {
         return cleanup(false);
     }
     kindFlags = g_tgaKindFlags[kind];
-    if (kind > 6) {
+    if (kind > TGA_GREY_8) {
         _bCount = 0;
         _bType = 0;
     }
-    _file->fseek(idLength + 18, 0);
+    _file->fseek(idLength + TGA_HEADER_BYTES, 0);
+    /* the palette, whose entries are blue first, as the pixels are */
     if (colorMapType != 0 && paletteLength > 0) {
-        _palette = (unsigned char *)mallocAligned(paletteLength * 4, 0x80);
+        _palette = (unsigned char *)mallocAligned(paletteLength * 4, IG_IMAGE_ALIGNMENT);
         int rawSize = paletteLength * paletteBytes;
-        _tempMap = (unsigned char *)mallocAligned(rawSize, 0x80);
+        _tempMap = (unsigned char *)mallocAligned(rawSize, IG_IMAGE_ALIGNMENT);
         if (paletteStart > 0) {
             _file->fseek(paletteStart, 1);
         }
         _file->fread(_tempMap, 1, rawSize);
         unsigned char *raw = _tempMap;
         unsigned char *entry = _palette;
-        if (kindFlags & 1) {
+        if (kindFlags & TGA_HAS_PALETTE) {
             switch (paletteBytes) {
             case 2:
                 for (int i = 0; i < paletteLength; i++) {
@@ -258,20 +277,21 @@ bool igTgaLoader::load(igStringObj *fileName, igImage *image)
     if (imageFormat < 0) {
         return cleanup(false);
     }
-    _tempRow = (unsigned char *)mallocAligned(_sbpr, 0x80);
+    _tempRow = (unsigned char *)mallocAligned(_sbpr, IG_IMAGE_ALIGNMENT);
     estimateImageSize(image, imageFormat, width, height, imageSize, components, bytesPerRow);
-    unsigned char *pixels = (unsigned char *)mallocAligned(imageSize, 0x80);
+    unsigned char *pixels = (unsigned char *)mallocAligned(imageSize, IG_IMAGE_ALIGNMENT);
     row = pixels;
+    /* The rows, each brought to red first. Of 16 bits, the topmost, the alpha, is also inverted. */
     memset(pixel, 0, 4);
     for (y = 0; y < height; y++, row += bytesPerRow) {
         int x;
         unsigned short *pixel16;
         switch (kind) {
-        case 1:
-        case 6:
+        case TGA_MAPPED_8:
+        case TGA_GREY_8:
             _file->fread(row, 1, width);
             break;
-        case 2: {
+        case TGA_MAPPED_16: {
             _file->fread(_tempRow, 1, _sbpr);
             unsigned char *dst = row;
             unsigned char *src = _tempRow;
@@ -282,13 +302,15 @@ bool igTgaLoader::load(igStringObj *fileName, igImage *image)
             }
             break;
         }
-        case 3:
+        case TGA_COLOUR_16:
             _file->fread(row, 1, _sbpr);
             pixel16 = (unsigned short *)row;
             for (x = 0; x < width; x++) {
                 unsigned int texel = *pixel16;
                 if (texel & 0x8000) {
-                    if (opaque) opaque = false;
+                    if (opaque) {
+                        opaque = false;
+                    }
                     texel &= 0x7FFF;
                 } else {
                     texel |= 0x8000;
@@ -296,7 +318,7 @@ bool igTgaLoader::load(igStringObj *fileName, igImage *image)
                 *pixel16++ = (texel & 0x8000) | ((texel & 0x1F) << 10) | ((texel & 0x7C00) >> 10) | (texel & 0x3E0);
             }
             break;
-        case 4: {
+        case TGA_COLOUR_24: {
             _file->fread(row, 1, _sbpr);
             unsigned char *dst = row;
             for (x = 0; x < width; x++) {
@@ -307,7 +329,7 @@ bool igTgaLoader::load(igStringObj *fileName, igImage *image)
             }
             break;
         }
-        case 5: {
+        case TGA_COLOUR_32: {
             _file->fread(row, 1, _sbpr);
             unsigned int *dst = (unsigned int *)row;
             for (x = 0; x < width; x++) {
@@ -316,9 +338,9 @@ bool igTgaLoader::load(igStringObj *fileName, igImage *image)
             }
             break;
         }
-        case 7:
-        case 8:
-        case 12: {
+        case TGA_RLE_MAPPED_8:
+        case TGA_RLE_MAPPED_16:
+        case TGA_RLE_GREY_8: {
             unsigned char *dst = row;
             for (x = 0; x < width; x++) {
                 cGetPixel(pixel);
@@ -326,13 +348,15 @@ bool igTgaLoader::load(igStringObj *fileName, igImage *image)
             }
             break;
         }
-        case 9:
+        case TGA_RLE_COLOUR_16:
             pixel16 = (unsigned short *)row;
             for (x = 0; x < width; x++) {
                 cGetPixel(pixel);
                 unsigned short texel = *(unsigned short *)pixel;
                 if (texel & 0x8000) {
-                    if (opaque) opaque = false;
+                    if (opaque) {
+                        opaque = false;
+                    }
                     texel &= 0x7FFF;
                 } else {
                     texel |= 0x8000;
@@ -340,7 +364,7 @@ bool igTgaLoader::load(igStringObj *fileName, igImage *image)
                 *pixel16++ = (texel & 0x8000) | ((texel & 0x1F) << 10) | ((texel & 0x7C00) >> 10) | (texel & 0x3E0);
             }
             break;
-        case 10: {
+        case TGA_RLE_COLOUR_24: {
             unsigned char *dst = row;
             for (x = 0; x < width; x++) {
                 cGetPixel(pixel);
@@ -351,7 +375,7 @@ bool igTgaLoader::load(igStringObj *fileName, igImage *image)
             }
             break;
         }
-        case 11: {
+        case TGA_RLE_COLOUR_32: {
             unsigned char *dst = row;
             for (x = 0; x < width; x++) {
                 cGetPixel(pixel);

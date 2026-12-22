@@ -1,5 +1,5 @@
-#ifndef DW4_IGPARTICLEUPDATEFUNCTION_H
-#define DW4_IGPARTICLEUPDATEFUNCTION_H
+#ifndef DW4_GFX_IGPARTICLEUPDATEFUNCTION_H
+#define DW4_GFX_IGPARTICLEUPDATEFUNCTION_H
 
 /* What igParticleArray stores in _updateFunction and its update() calls: the time, how many particles to write and the
  * first one, the particle array and its record size, the internal vertex array and the point-sprite interface. */

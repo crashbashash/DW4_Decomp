@@ -8,8 +8,6 @@
 #define SCE_SIF_SYSTEM_NOTIFY 0x80000000
 #define SYSTEM_NOTIFY_SLOTS 32
 #define SCE_EINVAL 105
-/* the kernel's error form, which Add returns; Remove returns -SCE_EINVAL */
-#define KE_EINVAL (0x80000000 | SCE_EINVAL)
 
 typedef void (*NotifyHandler)(void *arg, void *data);
 
@@ -41,7 +39,7 @@ NotifyEntry *sceSifSetRebootNotifyBuffer(NotifyEntry *table, int count)
     old = g_pUserRebootBuf;
     g_pUserRebootBuf = table;
     g_iUserRebootSize = count;
-    memset(table, 0, count << 4);
+    memset(table, 0, count * sizeof(NotifyEntry));
     if (intr) EIntr();
     return old;
 }
@@ -51,7 +49,7 @@ int sceSifAddRebootNotifyHandler(unsigned int index, NotifyHandler func, void *d
     NotifyEntry *table;
     unsigned int count;
     int intr;
-    if ((int)index < 0) {
+    if (index & SCE_SIF_SYSTEM_NOTIFY) {
         index &= ~SCE_SIF_SYSTEM_NOTIFY;
         table = g_SysRebootBuf;
         count = SYSTEM_NOTIFY_SLOTS;
@@ -59,7 +57,7 @@ int sceSifAddRebootNotifyHandler(unsigned int index, NotifyHandler func, void *d
         table = g_pUserRebootBuf;
         count = g_iUserRebootSize;
     }
-    if (index >= count) return KE_EINVAL;
+    if (index >= count) return KE_ERRNO(SCE_EINVAL);
     intr = DIntr();
     table[index].func = func;
     table[index].data = data;
@@ -72,7 +70,7 @@ int sceSifRemoveRebootNotifyHandler(unsigned int index)
 {
     NotifyEntry *table;
     unsigned int count;
-    if ((int)index < 0) {
+    if (index & SCE_SIF_SYSTEM_NOTIFY) {
         index &= ~SCE_SIF_SYSTEM_NOTIFY;
         table = g_SysRebootBuf;
         count = SYSTEM_NOTIFY_SLOTS;
@@ -80,7 +78,7 @@ int sceSifRemoveRebootNotifyHandler(unsigned int index)
         table = g_pUserRebootBuf;
         count = g_iUserRebootSize;
     }
-    if (index >= count) return -SCE_EINVAL;
+    if (index >= count) return -SCE_EINVAL; /* not the form sceSifAddRebootNotifyHandler returns */
     table[index].func = 0;
     return 0;
 }

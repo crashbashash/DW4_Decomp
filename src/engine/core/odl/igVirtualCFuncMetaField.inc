@@ -6,7 +6,7 @@ igVirtualCFuncMetaField *igVirtualCFuncMetaField::_MetaField;
 
 igMetaObject *igVirtualCFuncMetaField::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ namespace Core {
 void *igVirtualCFuncMetaField::retrieveVTablePointer()
 {
     igVirtualCFuncMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igVirtualCFuncMetaField::arkRegister()

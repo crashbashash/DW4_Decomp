@@ -27,7 +27,7 @@ igMetaField *igPsx2ControllerManager::k_loadIRXs;
 
 igMetaObject *igPsx2ControllerManager::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -35,7 +35,7 @@ igMetaObject *igPsx2ControllerManager::getClassTypeSafe()
 void *igPsx2ControllerManager::retrieveVTablePointer()
 {
     igPsx2ControllerManager temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igPsx2ControllerManager::arkRegister()

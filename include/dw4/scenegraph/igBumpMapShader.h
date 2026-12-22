@@ -1,7 +1,15 @@
-#ifndef DW4_IGBUMPMAPSHADER_H
-#define DW4_IGBUMPMAPSHADER_H
+#ifndef DW4_SCENEGRAPH_IGBUMPMAPSHADER_H
+#define DW4_SCENEGRAPH_IGBUMPMAPSHADER_H
 
-#include "dw4/support/reflected.h"
+#include "dw4/attrs/igLightList.h"
+#include "dw4/attrs/igModelViewMatrixAttrList.h"
+#include "dw4/attrs/igTextureBindAttr.h"
+#include "dw4/attrs/igTextureCoordSourceAttr.h"
+#include "dw4/core/igBitMask.h"
+#include "dw4/core/igFloatList.h"
+#include "dw4/maths/igVec3fList.h"
+#include "dw4/scenegraph/igGeometryList.h"
+#include "dw4/scenegraph/igTransformSource.h"
 #include "dw4/maths/igVec3f.h"
 
 namespace Gap {

@@ -8,18 +8,18 @@ if be:SYSgetPlayerNinzu() == 1 then
 end
 if be:FLGisOn(392) == 0 and 1 == 1 then
     if be:FLGisOn(935) == 1 and be:FLGisOn(405) == 0 and be:FLGisOn(3) == 0 then
-        funcOpenMessage("talk", "n_prmame", "vX}")
+        funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk10856 = "TALKFONT02/font00/I<505>"
         funcOneMessage(mswk10856)
         mswk10857 = "TALKFONT02/font00/I<506>"
         funcOneMessage(mswk10857)
         mswk10858 = "TALKFONT02/font00/I<507>"
         funcOneMessage(mswk10858)
-        funcCloseMessage("talk", "n_prmame", "vX}")
+        funcCloseMessage("talk", "n_prmame", "プリンスマメモン")
         be:DMrun()
         be:FLGset(405, 1)
     elseif be:FLGisOn(935) == 1 and be:FLGisOn(405) == 1 and be:FLGisOn(921) == 0 and be:FLGisOn(3) == 0 then
-        funcOpenMessage("talk", "n_prmame", "vX}")
+        funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk10859 = "TALKFONT02/font00/I<508>"
         funcOneMessage(mswk10859)
         mswk10860 = "TALKFONT02/font00/I<509>"
@@ -28,10 +28,10 @@ if be:FLGisOn(392) == 0 and 1 == 1 then
         funcOneMessage(mswk10861)
         mswk10862 = "TALKFONT02/font00/I<511>"
         funcOneMessage(mswk10862)
-        funcCloseMessage("talk", "n_prmame", "vX}")
+        funcCloseMessage("talk", "n_prmame", "プリンスマメモン")
         be:DMrun()
     elseif be:FLGisOn(935) == 1 and be:FLGisOn(405) == 1 and be:FLGisOn(921) == 1 and be:FLGisOn(3) == 0 then
-        funcOpenMessage("talk", "n_prmame", "vX}")
+        funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk10863 = "TALKFONT02/font00/I<512>"
         funcOneMessage(mswk10863)
         mswk10864 = "TALKFONT02/font00/I<513>"
@@ -45,27 +45,27 @@ if be:FLGisOn(392) == 0 and 1 == 1 then
         be:DMsetLua("bML01055.lua")
         be:DMrun()
     elseif be:FLGisOn(935) == 0 and be:FLGisOn(3) == 0 then
-        funcOpenMessage("talk", "n_prmame", "vX}")
+        funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk10868 = "TALKFONT02/font00/I<517>"
         funcOneMessage(mswk10868)
         mswk10869 = "TALKFONT02/font00/I<518>"
         funcOneMessage(mswk10869)
         mswk10870 = "TALKFONT02/font00/I<519>"
         funcOneMessage(mswk10870)
-        funcCloseMessage("talk", "n_prmame", "vX}")
+        funcCloseMessage("talk", "n_prmame", "プリンスマメモン")
         be:DMrun()
     elseif be:FLGisOn(3) == 1 then
-        funcOpenMessage("talk", "n_prmame", "vX}")
+        funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk10871 = "TALKFONT02/font00/I<520>"
         funcOneMessage(mswk10871)
-        funcCloseMessage("talk", "n_prmame", "vX}")
+        funcCloseMessage("talk", "n_prmame", "プリンスマメモン")
         be:DMrun()
     else
-        be:MsgBox("fobOFïbÌ§äÉ²¯ª èÜ·")
+        be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
 elseif be:FLGisOn(392) == 1 and be:FLGisOn(393) == 0 and 1 == 1 then
     if be:FLGisOn(935) == 1 and be:FLGisOn(921) == 0 and be:FLGisOn(3) == 0 then
-        funcOpenMessage("talk", "n_prmame", "vX}")
+        funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk10872 = "TALKFONT02/font00/I<508>"
         funcOneMessage(mswk10872)
         mswk10873 = "TALKFONT02/font00/I<509>"
@@ -74,10 +74,10 @@ elseif be:FLGisOn(392) == 1 and be:FLGisOn(393) == 0 and 1 == 1 then
         funcOneMessage(mswk10874)
         mswk10875 = "TALKFONT02/font00/I<511>"
         funcOneMessage(mswk10875)
-        funcCloseMessage("talk", "n_prmame", "vX}")
+        funcCloseMessage("talk", "n_prmame", "プリンスマメモン")
         be:DMrun()
     elseif be:FLGisOn(935) == 1 and be:FLGisOn(921) == 1 and be:FLGisOn(3) == 0 then
-        funcOpenMessage("talk", "n_prmame", "vX}")
+        funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk10876 = "TALKFONT02/font00/I<512>"
         funcOneMessage(mswk10876)
         mswk10877 = "TALKFONT02/font00/I<513>"
@@ -91,27 +91,27 @@ elseif be:FLGisOn(392) == 1 and be:FLGisOn(393) == 0 and 1 == 1 then
         be:DMsetLua("bML01055.lua")
         be:DMrun()
     elseif be:FLGisOn(935) == 0 and be:FLGisOn(3) == 0 then
-        funcOpenMessage("talk", "n_prmame", "vX}")
+        funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk10881 = "TALKFONT02/font00/I<517>"
         funcOneMessage(mswk10881)
         mswk10882 = "TALKFONT02/font00/I<518>"
         funcOneMessage(mswk10882)
         mswk10883 = "TALKFONT02/font00/I<519>"
         funcOneMessage(mswk10883)
-        funcCloseMessage("talk", "n_prmame", "vX}")
+        funcCloseMessage("talk", "n_prmame", "プリンスマメモン")
         be:DMrun()
     elseif be:FLGisOn(3) == 1 then
-        funcOpenMessage("talk", "n_prmame", "vX}")
+        funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk10884 = "TALKFONT02/font00/I<520>"
         funcOneMessage(mswk10884)
-        funcCloseMessage("talk", "n_prmame", "vX}")
+        funcCloseMessage("talk", "n_prmame", "プリンスマメモン")
         be:DMrun()
     else
-        be:MsgBox("fobOFïbÌ§äÉ²¯ª èÜ·")
+        be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
 elseif be:FLGisOn(393) == 1 and be:FLGisOn(394) == 0 and 1 == 1 then
     if be:FLGisOn(935) == 1 and be:FLGisOn(921) == 0 and be:FLGisOn(3) == 0 then
-        funcOpenMessage("talk", "n_prmame", "vX}")
+        funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk10885 = "TALKFONT02/font00/I<508>"
         funcOneMessage(mswk10885)
         mswk10886 = "TALKFONT02/font00/I<509>"
@@ -120,10 +120,10 @@ elseif be:FLGisOn(393) == 1 and be:FLGisOn(394) == 0 and 1 == 1 then
         funcOneMessage(mswk10887)
         mswk10888 = "TALKFONT02/font00/I<511>"
         funcOneMessage(mswk10888)
-        funcCloseMessage("talk", "n_prmame", "vX}")
+        funcCloseMessage("talk", "n_prmame", "プリンスマメモン")
         be:DMrun()
     elseif be:FLGisOn(935) == 1 and be:FLGisOn(921) == 1 and be:FLGisOn(3) == 0 then
-        funcOpenMessage("talk", "n_prmame", "vX}")
+        funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk10889 = "TALKFONT02/font00/I<512>"
         funcOneMessage(mswk10889)
         mswk10890 = "TALKFONT02/font00/I<513>"
@@ -137,27 +137,27 @@ elseif be:FLGisOn(393) == 1 and be:FLGisOn(394) == 0 and 1 == 1 then
         be:DMsetLua("bML01055.lua")
         be:DMrun()
     elseif be:FLGisOn(935) == 0 and be:FLGisOn(3) == 0 then
-        funcOpenMessage("talk", "n_prmame", "vX}")
+        funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk10894 = "TALKFONT02/font00/I<517>"
         funcOneMessage(mswk10894)
         mswk10895 = "TALKFONT02/font00/I<518>"
         funcOneMessage(mswk10895)
         mswk10896 = "TALKFONT02/font00/I<519>"
         funcOneMessage(mswk10896)
-        funcCloseMessage("talk", "n_prmame", "vX}")
+        funcCloseMessage("talk", "n_prmame", "プリンスマメモン")
         be:DMrun()
     elseif be:FLGisOn(3) == 1 then
-        funcOpenMessage("talk", "n_prmame", "vX}")
+        funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk10897 = "TALKFONT02/font00/I<520>"
         funcOneMessage(mswk10897)
-        funcCloseMessage("talk", "n_prmame", "vX}")
+        funcCloseMessage("talk", "n_prmame", "プリンスマメモン")
         be:DMrun()
     else
-        be:MsgBox("fobOFïbÌ§äÉ²¯ª èÜ·")
+        be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
 elseif be:FLGisOn(394) == 1 and be:FLGisOn(395) == 0 and 1 == 1 then
     if be:FLGisOn(935) == 1 and be:FLGisOn(921) == 0 and be:FLGisOn(3) == 0 then
-        funcOpenMessage("talk", "n_prmame", "vX}")
+        funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk10898 = "TALKFONT02/font00/I<508>"
         funcOneMessage(mswk10898)
         mswk10899 = "TALKFONT02/font00/I<509>"
@@ -166,10 +166,10 @@ elseif be:FLGisOn(394) == 1 and be:FLGisOn(395) == 0 and 1 == 1 then
         funcOneMessage(mswk10900)
         mswk10901 = "TALKFONT02/font00/I<511>"
         funcOneMessage(mswk10901)
-        funcCloseMessage("talk", "n_prmame", "vX}")
+        funcCloseMessage("talk", "n_prmame", "プリンスマメモン")
         be:DMrun()
     elseif be:FLGisOn(935) == 1 and be:FLGisOn(921) == 1 and be:FLGisOn(3) == 0 then
-        funcOpenMessage("talk", "n_prmame", "vX}")
+        funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk10902 = "TALKFONT02/font00/I<512>"
         funcOneMessage(mswk10902)
         mswk10903 = "TALKFONT02/font00/I<513>"
@@ -183,27 +183,27 @@ elseif be:FLGisOn(394) == 1 and be:FLGisOn(395) == 0 and 1 == 1 then
         be:DMsetLua("bML01055.lua")
         be:DMrun()
     elseif be:FLGisOn(935) == 0 and be:FLGisOn(3) == 0 then
-        funcOpenMessage("talk", "n_prmame", "vX}")
+        funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk10907 = "TALKFONT02/font00/I<517>"
         funcOneMessage(mswk10907)
         mswk10908 = "TALKFONT02/font00/I<518>"
         funcOneMessage(mswk10908)
         mswk10909 = "TALKFONT02/font00/I<519>"
         funcOneMessage(mswk10909)
-        funcCloseMessage("talk", "n_prmame", "vX}")
+        funcCloseMessage("talk", "n_prmame", "プリンスマメモン")
         be:DMrun()
     elseif be:FLGisOn(3) == 1 then
-        funcOpenMessage("talk", "n_prmame", "vX}")
+        funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk10910 = "TALKFONT02/font00/I<520>"
         funcOneMessage(mswk10910)
-        funcCloseMessage("talk", "n_prmame", "vX}")
+        funcCloseMessage("talk", "n_prmame", "プリンスマメモン")
         be:DMrun()
     else
-        be:MsgBox("fobOFïbÌ§äÉ²¯ª èÜ·")
+        be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
 elseif be:FLGisOn(395) == 1 and be:FLGisOn(396) == 0 and 1 == 1 then
     if be:FLGisOn(935) == 1 and be:FLGisOn(921) == 0 and be:FLGisOn(3) == 0 then
-        funcOpenMessage("talk", "n_prmame", "vX}")
+        funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk10911 = "TALKFONT02/font00/I<508>"
         funcOneMessage(mswk10911)
         mswk10912 = "TALKFONT02/font00/I<509>"
@@ -212,10 +212,10 @@ elseif be:FLGisOn(395) == 1 and be:FLGisOn(396) == 0 and 1 == 1 then
         funcOneMessage(mswk10913)
         mswk10914 = "TALKFONT02/font00/I<511>"
         funcOneMessage(mswk10914)
-        funcCloseMessage("talk", "n_prmame", "vX}")
+        funcCloseMessage("talk", "n_prmame", "プリンスマメモン")
         be:DMrun()
     elseif be:FLGisOn(935) == 1 and be:FLGisOn(921) == 1 and be:FLGisOn(3) == 0 then
-        funcOpenMessage("talk", "n_prmame", "vX}")
+        funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk10915 = "TALKFONT02/font00/I<512>"
         funcOneMessage(mswk10915)
         mswk10916 = "TALKFONT02/font00/I<513>"
@@ -229,27 +229,27 @@ elseif be:FLGisOn(395) == 1 and be:FLGisOn(396) == 0 and 1 == 1 then
         be:DMsetLua("bML01055.lua")
         be:DMrun()
     elseif be:FLGisOn(935) == 0 and be:FLGisOn(3) == 0 then
-        funcOpenMessage("talk", "n_prmame", "vX}")
+        funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk10920 = "TALKFONT02/font00/I<517>"
         funcOneMessage(mswk10920)
         mswk10921 = "TALKFONT02/font00/I<518>"
         funcOneMessage(mswk10921)
         mswk10922 = "TALKFONT02/font00/I<519>"
         funcOneMessage(mswk10922)
-        funcCloseMessage("talk", "n_prmame", "vX}")
+        funcCloseMessage("talk", "n_prmame", "プリンスマメモン")
         be:DMrun()
     elseif be:FLGisOn(3) == 1 then
-        funcOpenMessage("talk", "n_prmame", "vX}")
+        funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk10923 = "TALKFONT02/font00/I<520>"
         funcOneMessage(mswk10923)
-        funcCloseMessage("talk", "n_prmame", "vX}")
+        funcCloseMessage("talk", "n_prmame", "プリンスマメモン")
         be:DMrun()
     else
-        be:MsgBox("fobOFïbÌ§äÉ²¯ª èÜ·")
+        be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
 elseif g_lFLG16 == 1 and 1 == 1 then
     if be:FLGisOn(3) == 0 then
-        funcOpenMessage("talk", "n_prmame", "vX}")
+        funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk10924 = "TALKFONT02/font00/I<508>"
         funcOneMessage(mswk10924)
         mswk10925 = "TALKFONT02/font00/I<509>"
@@ -258,15 +258,15 @@ elseif g_lFLG16 == 1 and 1 == 1 then
         funcOneMessage(mswk10926)
         mswk10927 = "TALKFONT02/font00/I<511>"
         funcOneMessage(mswk10927)
-        funcCloseMessage("talk", "n_prmame", "vX}")
+        funcCloseMessage("talk", "n_prmame", "プリンスマメモン")
         be:DMrun()
     elseif be:FLGisOn(3) == 1 then
-        funcOpenMessage("talk", "n_prmame", "vX}")
+        funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk10928 = "TALKFONT02/font00/I<520>"
         funcOneMessage(mswk10928)
-        funcCloseMessage("talk", "n_prmame", "vX}")
+        funcCloseMessage("talk", "n_prmame", "プリンスマメモン")
         be:DMrun()
     else
-        be:MsgBox("fobOFïbÌ§äÉ²¯ª èÜ·")
+        be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
 end

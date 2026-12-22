@@ -1,9 +1,10 @@
-#ifndef DW4_IGTIMESWITCH_H
-#define DW4_IGTIMESWITCH_H
+#ifndef DW4_SCENEGRAPH_IGTIMESWITCH_H
+#define DW4_SCENEGRAPH_IGTIMESWITCH_H
 
-#include "dw4/support/reflected.h"
+#include "dw4/core/igDoubleList.h"
+#include "dw4/scenegraph/igGroup.h"
 
-#include "dw4/core/igUtils.h"
+#include "dw4/datapump/igUtils.h"
 
 namespace Gap {
 namespace Sg {

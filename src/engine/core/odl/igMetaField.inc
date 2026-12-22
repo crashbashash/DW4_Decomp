@@ -44,7 +44,7 @@ igMetaObject *igMetaField::getClassTypeLazy()
 
 igMetaObject *igMetaField::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -106,13 +106,13 @@ void igMetaField::arkRegisterInitialize()
         metaField->_metaObject = igMetaObject::getClassTypeLazy();
         metaField->_refCounted = 0;
         metaField->_persistent = 0;
-        metaField->_deepCopyMethod = 1;
-        metaField->_shallowCopyMethod = 1;
+        metaField->_deepCopyMethod = igMetaField::kCopyByReference;
+        metaField->_shallowCopyMethod = igMetaField::kCopyByReference;
     }
     {
         igRawRefMetaField *metaField = (igRawRefMetaField *)metaObject->getIndexedMetaField(start + 6);
         metaField->_persistent = 0;
-        metaField->_deepCopyMethod = 1;
+        metaField->_deepCopyMethod = igMetaField::kCopyByReference;
     }
     {
         igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getIndexedMetaField(start + 7);

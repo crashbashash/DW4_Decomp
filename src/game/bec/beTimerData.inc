@@ -9,7 +9,7 @@ igMetaField *beTimerData::k_downTimer;
 
 igMetaObject *beTimerData::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -17,7 +17,7 @@ igMetaObject *beTimerData::getClassTypeSafe()
 void *beTimerData::retrieveVTablePointer()
 {
     beTimerData temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beTimerData::arkRegister()

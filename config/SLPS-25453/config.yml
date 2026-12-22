@@ -1,0 +1,32 @@
+# Digimon World 4 (Japan) — build configuration, read by tools/project.py; see docs/build-system.md. Its tables with
+# addresses are written by tools/versiontables.py from the USA version's (config/SLUS-20836/) into build/SLPS-25453/config/.
+name: Digimon World 4 (Japan)
+boot_file: SLPS_254.53
+# The retail executable (private, gitignored); hash is its SHA-1.
+object: orig/SLPS-25453/SLPS_254.53
+hash: 45eef37b23eb0fd23063a1ad31fc6c0f797560c4
+# The merged load image the relink reproduces; build.sha1 pins its bytes.
+image:
+  start: 0x100000
+  file_offset: 0x80
+  size: 0x456600
+# Where each part of the retail link starts.
+sections:
+  code_end: 0x468870  # the compiled code ends; padding up to the microcode
+  microcode: 0x468880  # the VU1 programs
+  data: 0x483300
+  rodata: 0x4d3400
+  init: 0x521600  # the static initializers' code
+  ctor: 0x523d40  # the table __init_cpp walks
+  vtables: 0x523d80
+  exception: 0x544560
+  exceptix: 0x548a30
+  exceptix_end: 0x5562e0  # the word the linker script writes behind the index
+  literal: 0x556300  # the float and double pool
+  literal_end: 0x5563f4
+  sdata: 0x556400
+  sbss: 0x556600  # the end of the file image
+  bss: 0x556a00
+  end: 0x58ee00  # the end of memory, behind the common symbols
+source: src
+build: build

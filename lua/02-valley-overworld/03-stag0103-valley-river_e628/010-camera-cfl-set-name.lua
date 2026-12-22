@@ -13,12 +13,13 @@ local setFileNames = function()
                     be:CFLsetName("_common/" .. be:SYSgetPlayerName(playerIndex) .. ".igb")
                 end
             end
-        end
-        for playerIndex = 0, 3 do
-            if be:SYSisJoinPlayer(playerIndex) == 1 then
-                local playerName = be:SYSgetPlayerName(playerIndex)
-                local local_6 = gsub(playerName, "p_", "q_")
-                be:CFLsetName("_common/" .. local_6 .. ".igb")
+        else
+            for playerIndex = 0, 3 do
+                if be:SYSisJoinPlayer(playerIndex) == 1 then
+                    local playerName = be:SYSgetPlayerName(playerIndex)
+                    local local_6 = gsub(playerName, "p_", "q_")
+                    be:CFLsetName("_common/" .. local_6 .. ".igb")
+                end
             end
         end
     else

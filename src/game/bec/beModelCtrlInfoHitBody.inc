@@ -25,7 +25,7 @@ igMetaObject *beModelCtrlInfoHitBody::getClassTypeLazy()
 
 igMetaObject *beModelCtrlInfoHitBody::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -33,7 +33,7 @@ igMetaObject *beModelCtrlInfoHitBody::getClassTypeSafe()
 void *beModelCtrlInfoHitBody::retrieveVTablePointer()
 {
     beModelCtrlInfoHitBody temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beModelCtrlInfoHitBody::arkRegister()

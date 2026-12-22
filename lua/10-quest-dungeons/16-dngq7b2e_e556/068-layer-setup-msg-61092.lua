@@ -108,18 +108,14 @@ if be:SYSgetDifficulty() == 0 then
         be:sd("MODELCTRL", "g_d3door", 12, "SQ_SILENTON", 1)
         be:sd("HITLANDMODEL", "doorwall13", 0, "OFFHIT")
     end
-    if be:FLGisOn(250) ~= 1 then
-        if be:FLGisOn(251) == 1 then
-        end
+    if be:FLGisOn(250) == 1 or be:FLGisOn(251) == 1 then
+        be:sd("MODELCTRL", "g_d3door", 13, "SQ_SILENTON", 1)
+        be:sd("HITLANDMODEL", "doorwall14", 0, "OFFHIT")
     end
-    be:sd("MODELCTRL", "g_d3door", 13, "SQ_SILENTON", 1)
-    be:sd("HITLANDMODEL", "doorwall14", 0, "OFFHIT")
-    if be:FLGisOn(249) ~= 1 then
-        if be:FLGisOn(252) == 1 then
-        end
+    if be:FLGisOn(249) == 1 or be:FLGisOn(252) == 1 then
+        be:sd("MODELCTRL", "g_d3door", 14, "SQ_SILENTON", 1)
+        be:sd("HITLANDMODEL", "doorwall15", 0, "OFFHIT")
     end
-    be:sd("MODELCTRL", "g_d3door", 14, "SQ_SILENTON", 1)
-    be:sd("HITLANDMODEL", "doorwall15", 0, "OFFHIT")
     if be:FLGisOn(250) == 1 then
         be:sd("MODELCTRL", "g_d3door", 15, "SQ_SILENTON", 1)
         be:sd("HITLANDMODEL", "doorwall16", 0, "OFFHIT")
@@ -242,18 +238,14 @@ elseif be:SYSgetDifficulty() == 1 then
         be:sd("MODELCTRL", "g_d3door", 12, "SQ_SILENTON", 1)
         be:sd("HITLANDMODEL", "doorwall13", 0, "OFFHIT")
     end
-    if be:FLGisOn(250) ~= 1 then
-        if be:FLGisOn(251) == 1 then
-        end
+    if be:FLGisOn(250) == 1 or be:FLGisOn(251) == 1 then
+        be:sd("MODELCTRL", "g_d3door", 13, "SQ_SILENTON", 1)
+        be:sd("HITLANDMODEL", "doorwall14", 0, "OFFHIT")
     end
-    be:sd("MODELCTRL", "g_d3door", 13, "SQ_SILENTON", 1)
-    be:sd("HITLANDMODEL", "doorwall14", 0, "OFFHIT")
-    if be:FLGisOn(249) ~= 1 then
-        if be:FLGisOn(252) == 1 then
-        end
+    if be:FLGisOn(249) == 1 or be:FLGisOn(252) == 1 then
+        be:sd("MODELCTRL", "g_d3door", 14, "SQ_SILENTON", 1)
+        be:sd("HITLANDMODEL", "doorwall15", 0, "OFFHIT")
     end
-    be:sd("MODELCTRL", "g_d3door", 14, "SQ_SILENTON", 1)
-    be:sd("HITLANDMODEL", "doorwall15", 0, "OFFHIT")
     if be:FLGisOn(250) == 1 then
         be:sd("MODELCTRL", "g_d3door", 15, "SQ_SILENTON", 1)
         be:sd("HITLANDMODEL", "doorwall16", 0, "OFFHIT")
@@ -376,18 +368,14 @@ elseif be:SYSgetDifficulty() == 2 then
         be:sd("MODELCTRL", "g_d3door", 12, "SQ_SILENTON", 1)
         be:sd("HITLANDMODEL", "doorwall13", 0, "OFFHIT")
     end
-    if be:FLGisOn(250) ~= 1 then
-        if be:FLGisOn(251) == 1 then
-        end
+    if be:FLGisOn(250) == 1 or be:FLGisOn(251) == 1 then
+        be:sd("MODELCTRL", "g_d3door", 13, "SQ_SILENTON", 1)
+        be:sd("HITLANDMODEL", "doorwall14", 0, "OFFHIT")
     end
-    be:sd("MODELCTRL", "g_d3door", 13, "SQ_SILENTON", 1)
-    be:sd("HITLANDMODEL", "doorwall14", 0, "OFFHIT")
-    if be:FLGisOn(249) ~= 1 then
-        if be:FLGisOn(252) == 1 then
-        end
+    if be:FLGisOn(249) == 1 or be:FLGisOn(252) == 1 then
+        be:sd("MODELCTRL", "g_d3door", 14, "SQ_SILENTON", 1)
+        be:sd("HITLANDMODEL", "doorwall15", 0, "OFFHIT")
     end
-    be:sd("MODELCTRL", "g_d3door", 14, "SQ_SILENTON", 1)
-    be:sd("HITLANDMODEL", "doorwall15", 0, "OFFHIT")
     if be:FLGisOn(250) == 1 then
         be:sd("MODELCTRL", "g_d3door", 15, "SQ_SILENTON", 1)
         be:sd("HITLANDMODEL", "doorwall16", 0, "OFFHIT")
@@ -405,7 +393,7 @@ elseif be:SYSgetDifficulty() == 2 then
     be:sd("HITLANDMODEL", "doorwall19", 0, "OFFHIT")
     be:sd("MODELCTRL", "g_dreturngate", 0, "SQ_POWERON")
 else
-    be:MsgBox("G[FïÕxªzèOÅ·B")
+    be:MsgBox("エラー：難易度が想定外です。")
 end
 be:sd("MODELCTRL", "i_fadewn01", 0, "GENERATE", "SQ_BLOUT00")
 funcPlayerStatusGenerate()

@@ -7,16 +7,21 @@
 extern "C" {
 #endif
 
-/* The SKG table: entries 256, 512 and 768 start the three keys, entries 128 + c weigh character c. */
 #define SKG_TBL_NUM 1024
+/* Where in the table each key starts, and the entry that weighs character 0. */
+#define SKG_KEY0_START 256
+#define SKG_KEY1_START 512
+#define SKG_KEY2_START 768
+#define SKG_CHAR 128
+#define SKG_DEF_KEY_LEN 6
 
-typedef void (*SkgErrFunc)(void *obj, int arg);
+typedef void (*SkgErrFunc)(void *obj, int code);
 
 extern const short skg_tbl[SKG_TBL_NUM];
 
 int SKG_NopFunc(void);
 int SKG_EntryErrFunc(SkgErrFunc func, void *obj);
-int SKG_CallErrFunc(int arg);
+int SKG_CallErrFunc(int code);
 int SKG_Init(void);
 int SKG_Finish(void);
 int SKG_GenerateKey(const char *str, int len, unsigned short *k0, unsigned short *k1, unsigned short *k2);

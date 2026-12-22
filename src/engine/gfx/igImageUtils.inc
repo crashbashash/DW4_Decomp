@@ -49,6 +49,8 @@ void igImageConvert::pal_4_To_pal_8(unsigned char *dest, const unsigned char *so
     }
 }
 
+/* The format with a byte for each component that a packed format unpacks to; one that is not packed stays, and an
+ * unknown packed one gives -1. */
 IG_GFX_TEXTURE_FORMAT igImage::estimateUnpackedFmt2(IG_GFX_TEXTURE_FORMAT packed)
 {
     int x = packed;

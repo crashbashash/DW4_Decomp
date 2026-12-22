@@ -1,29 +1,34 @@
+/* CRI M2V: the headers of an MPEG-2 video stream (ISO/IEC 13818-2, 6.2.2 and 6.2.3): one parse function for each start code, and
+ * parseEsc for the extensions. They fill Mpeg2Ext, whose fields have the standard's names, and count what the standard
+ * forbids; a header with such an error is not used. */
 #include "dw4/cri/m2v.h"
 #include "dw4/cri/mpv.h"
 #include <string.h>
 #include "dw4/cri/cri_adxt.h"
 
-/* Header-parser constant tables, in retail's order. */
-/* Blocks per macroblock, indexed by chroma_format (0 is the reserved value). */
+/* Blocks per macroblock, by chroma_format (0 is reserved). */
 static const int tbl_blocks_per_macroblock[4] = {0, 6, 8, 12};
-/* PicAtr field_count, indexed by (progressive_sequence * 2 + repeat_first_field) * 2 + top_field_first. */
+/* M2vPicAtr.field_count, by (progressive_sequence * 2 + repeat_first_field) * 2 + top_field_first: the fields shown beyond two. */
 static const unsigned char tbl_field_count[8] = {0, 0, 1, 1, 0, 0, 2, 4};
-/* The user_data_start_code and the tag the second field's user data is preceded by. */
+/* A user_data_start_code and a tag, put in front of the user data of a frame's second field. */
 static const unsigned char m2vhdec_usrdat_2nd_mark[8] = {0x00, 0x00, 0x01, 0xB2, '2', 'n', 'd', 0x00};
+/* By intra_dc_precision (7.2.1 and 7.4.1). */
 static const int tbl_dc_dct_pred_reset[4] = {128, 256, 512, 1024};
 static const int tbl_intra_dc_mult[4] = {8, 4, 2, 1};
 
-/* MPEG-2 extension_data() parser of the CRI movie decoder: reads one
- * extension_start_code_identifier and its payload from the video elementary stream (ISO/IEC
- * 13818-2 section 6.2.2.x) into the decoder's header state, using an inlined MSB-first bit reader.
- * The identifiers are 1 sequence_extension, 2 sequence_display_extension, 3
- * quant_matrix_extension, 4 copyright_extension, 5 sequence_scalable_extension, 7
- * picture_display_extension, 8 picture_coding_extension, 9 picture_spatial_scalable_extension, 10
- * picture_temporal_scalable_extension (6 is not defined by the standard and counts as an error).
- * Bit reader state: p is the next byte to fetch (word aligned after the first fetch), acc a 32-bit
- * window with the next unread bit at bit 31, nxt the following 32 bits already fetched, cnt the
- * number of bits of the window consumed since the last refill. The macros are plain brace blocks
- * on purpose: a do { } while (0) wrapper changes the instruction scheduling. */
+void m2vhdec_SetPicAtr(M2vObj *hn);
+int m2vhdec_ParseSj(M2vObj *hn, SjObj *sj);
+void m2vhdec_PutUsrDat(M2vObj *hn, char *src, int n);
+void m2vhdec_AppendPicUsr(M2vObj *hn, const void *src, int len);
+char *parseShc(M2vObj *hn, char *buf);
+char *parseSec(M2vObj *hn, char *buf);
+char *parseUdsc(M2vObj *hn, char *buf);
+char *parseEsc(M2vObj *hn, char *buf);
+char *parseGsc(M2vObj *hn, char *buf);
+char *parsePsc(M2vObj *hn, char *buf);
+
+/* The bit reader of the parse functions, in their locals: acc holds the next 32 bits, first bit on top, of which cnt are already
+ * used up and replaced by zeros; nxt the 32 bits after them; p the byte after those. */
 #define READ_WORD(w) \
     { \
         (w) = *p++; \
@@ -53,6 +58,25 @@ static const int tbl_intra_dc_mult[4] = {8, 4, 2, 1};
         } \
     }
 
+/* Opens the reader at p, cnt bits in, and reads the 32 bits of the start code there. */
+#define OPEN_BITS(start_code) \
+    { \
+        READ_WORD(acc); \
+        READ_WORD(nxt); \
+        acc <<= cnt; \
+        if (cnt != 0) { \
+            (start_code) = acc | (nxt >> (32 - cnt)); \
+            acc = nxt << cnt; \
+        } else { \
+            (start_code) = acc; \
+            acc = nxt; \
+        } \
+        READ_WORD(nxt); \
+    }
+
+/* The first whole byte after the bits read; p is 8 bytes ahead of acc. */
+#define NEXT_BYTE(buf) ((buf) + ((cnt + (p - (buf)) * 8 - 64 + 7) / 8))
+
 /* Skip one 64 x 8 bit quantiser matrix. */
 #define SKIP_MATRIX() \
     { \
@@ -73,16 +97,16 @@ void M2VHDEC_Init(void)
 {
     int i;
 
-    for (i = 0; i < 64; i++) {
+    for (i = 0; i < 64; i++) { /* the default quantiser matrices would be set here */
     }
 }
 
-/* Clears the header state (1304 bytes at +352) and sets its non-zero defaults. */
+/* Clears the header state and sets its defaults. */
 void M2VHDEC_InitHn(M2vObj *hn)
 {
     Mpeg2Ext *h = &hn->ext;
 
-    memset(h, 0, 1304);
+    memset(h, 0, sizeof(Mpeg2Ext));
     h->chroma_format = 1;
     h->colour_description = 0;
     h->colour_primaries = 0xFF;
@@ -101,7 +125,7 @@ void M2VHDEC_InitHn(M2vObj *hn)
     h->rsv3 = 0;
 }
 
-void M2V_SetUsrSj(M2vObj *hn, int no, SfdSj *sj, M2vUsrDatFn fn, void *obj)
+void M2V_SetUsrSj(M2vObj *hn, int no, SjObj *sj, M2vUsrDatFn fn, void *obj)
 {
     M2vUsrSj *usr = &hn->usrsj[no];
 
@@ -130,15 +154,13 @@ void M2V_GetPicUsr(M2vObj *hn, char **buf, int *size)
     }
 }
 
-int m2vhdec_ParseSj(M2vObj *hn, SfdSj *sj);
-void m2vhdec_SetPicAtr(M2vObj *hn);
-
-int M2V_DecodePicAtr(M2vObj *hn, SfdSj *sj)
+/* Reads the headers in front of a picture, up to its first slice. MPV_ERR_DATA when one is damaged. */
+int M2V_DecodePicAtr(M2vObj *hn, SjObj *sj)
 {
     int err;
 
     if (M2VLIB_CheckHn(hn) != 0) {
-        return M2VERR_SetCode(0, 0xFF03020C);
+        return M2VERR_SetCode(0, MPV_ERR_HN(0x0C));
     }
     err = m2vhdec_ParseSj(hn, sj);
     if (err == 0) {
@@ -194,63 +216,56 @@ void m2vhdec_SetPicAtr(M2vObj *hn)
     a->matrix_coefficients = h->matrix_coefficients;
 }
 
-char *parseShc(M2vObj *ctx, char *buf);
-char *parseSec(M2vObj *ctx, char *buf);
-char *parseUdsc(M2vObj *ctx, char *buf);
-char *parseEsc(M2vObj *ctx, char *buf);
-char *parseGsc(M2vObj *ctx, char *buf);
-char *parsePsc(M2vObj *ctx, char *buf);
-
-int m2vhdec_ParseSj(M2vObj *ctx, SfdSj *sj)
+int m2vhdec_ParseSj(M2vObj *hn, SjObj *sj)
 {
-    Mpeg2Ext *h = &ctx->ext;
-    SfdSjChunk ck;
-    SfdSjChunk rest;
-    int code;
-    int saved;
+    Mpeg2Ext *h = &hn->ext;
+    SjChunk ck;
+    SjChunk rest;
+    int kind;
+    int errors;
     int ret = 0;
     char *end;
 
-    h->ext_state = 0;
-    saved = h->error_count;
-    h->expected_ext_id = 0;
+    h->next_code = 0;
+    errors = h->error_count;
+    h->next_ext_id = 0;
     h->error_count = 0;
-    while ((code = MPV_GoNextDelimSj(sj)) != 0) {
-        sj->vtbl->getChunk(sj, 1, 0x7FFFFFFF, &ck);
+    while ((kind = MPV_GoNextDelimSj(sj)) != 0) {
+        SJ_GetChunk(sj, SJ_LIN_DATA, SJCK_LEN_MAX, &ck);
         end = 0;
-        switch (code) {
-        case 64:
-            end = parseShc(ctx, ck.data);
+        switch (kind) {
+        case MPV_DLM_SEQ:
+            end = parseShc(hn, ck.data);
             break;
-        case 128:
-            end = parseSec(ctx, ck.data);
+        case MPV_DLM_END:
+            end = parseSec(hn, ck.data);
             break;
-        case 32:
-            end = parseUdsc(ctx, ck.data);
+        case MPV_DLM_USR:
+            end = parseUdsc(hn, ck.data);
             break;
-        case 16:
-            end = parseEsc(ctx, ck.data);
+        case MPV_DLM_EXT:
+            end = parseEsc(hn, ck.data);
             break;
-        case 8:
-            end = parseGsc(ctx, ck.data);
+        case MPV_DLM_GOP:
+            end = parseGsc(hn, ck.data);
             break;
-        case 4:
-            end = parsePsc(ctx, ck.data);
+        case MPV_DLM_PIC:
+            end = parsePsc(hn, ck.data);
             break;
         }
         if (end == 0) {
-            sj->vtbl->ungetChunk(sj, 1, &ck);
+            SJ_UngetChunk(sj, SJ_LIN_DATA, &ck);
             break;
         }
         SJ_SplitChunk(&ck, end - ck.data, &ck, &rest);
-        sj->vtbl->putChunk(sj, 0, &ck);
-        sj->vtbl->ungetChunk(sj, 1, &rest);
+        SJ_PutChunk(sj, SJ_LIN_FREE, &ck);
+        SJ_UngetChunk(sj, SJ_LIN_DATA, &rest);
         if (h->error_count != 0) {
-            ret = -2;
+            ret = MPV_ERR_DATA;
             break;
         }
     }
-    h->error_count += saved;
+    h->error_count += errors;
     return ret;
 }
 
@@ -258,6 +273,7 @@ void resetQuantiserMatrix(Mpeg2Ext *h)
 {
 }
 
+/* The picture size (6.3.3): macroblock rows come in pairs unless the whole sequence is progressive. */
 void calcHvSize(Mpeg2Ext *h)
 {
     int width = (h->horizontal_size_extension << 12) | h->horizontal_size_value;
@@ -268,7 +284,7 @@ void calcHvSize(Mpeg2Ext *h)
     h->vertical_size = height;
     if (h->progressive_sequence == 1) {
         h->mb_height = (unsigned int)(height + 15) >> 4;
-    } else if (h->picture_structure == 3) {
+    } else if (h->picture_structure == M2V_PICSTRUCT_FRAME) {
         h->mb_height = ((unsigned int)(height + 31) >> 5) * 2;
     } else {
         h->mb_height = (unsigned int)(height + 31) >> 5;
@@ -279,9 +295,11 @@ void calcHvSize(Mpeg2Ext *h)
     h->half_height = h->padded_height >> 1;
 }
 
+/* number_of_frame_centre_offsets (6.3.12). */
 void calcNumberOfFrameCentreOffsets(Mpeg2Ext *h)
 {
-    if (h->progressive_sequence == 1 || h->picture_structure == 1 || h->picture_structure == 2) {
+    if (h->progressive_sequence == 1 || h->picture_structure == M2V_PICSTRUCT_TOP_FIELD
+        || h->picture_structure == M2V_PICSTRUCT_BOTTOM_FIELD) {
         h->number_of_frame_centre_offsets = 1;
     } else if (h->repeat_first_field == 1) {
         h->number_of_frame_centre_offsets = 3;
@@ -292,7 +310,7 @@ void calcNumberOfFrameCentreOffsets(Mpeg2Ext *h)
 
 void calcPictureCodingExt(Mpeg2Ext *h)
 {
-    if (h->picture_structure == 3) {
+    if (h->picture_structure == M2V_PICSTRUCT_FRAME) {
         h->field_parity = 0;
         h->second_field = 0;
     } else {
@@ -307,32 +325,24 @@ void calcDarSar(Mpeg2Ext *h)
 {
 }
 
-char *parseShc(M2vObj *ctx, char *buf)
+/* sequence_header(), the fields in the standard's order; the quantiser matrices are skipped. What the standard forbids is
+ * counted as an error. In MPEG-2 a sequence extension must follow. acc, nxt, cnt and p are the bit reader (READ_WORD). */
+char *parseShc(M2vObj *hn, char *buf)
 {
-    Mpeg2Ext *h = &ctx->ext;
+    Mpeg2Ext *h = &hn->ext;
     char *p;
     int cnt;
     unsigned int acc, nxt;
 
-    h->header_level = 1;
+    h->header_level = MPV_UDLVL_SEQ;
     h->shc_count++;
-    if ((h->ext_state != 0 && h->ext_state != 64) || h->expected_ext_id != 0) {
+    if ((h->next_code != 0 && h->next_code != MPV_DLM_SEQ) || h->next_ext_id != 0) {
         h->error_count++;
     }
     resetQuantiserMatrix(h);
     p = (char *)((unsigned int)buf & ~3);
     cnt = (buf - p) << 3;
-    READ_WORD(acc);
-    READ_WORD(nxt);
-    acc <<= cnt;
-    if (cnt != 0) {
-        h->sequence_header_code = acc | (nxt >> (32 - cnt));
-        acc = nxt << cnt;
-    } else {
-        h->sequence_header_code = acc;
-        acc = nxt;
-    }
-    READ_WORD(nxt);
+    OPEN_BITS(h->sequence_header_code);
     GET_BITS(h->horizontal_size_value, 12);
     GET_BITS(h->vertical_size_value, 12);
     GET_BITS(h->aspect_ratio_information, 4);
@@ -373,72 +383,55 @@ char *parseShc(M2vObj *ctx, char *buf)
     if (h->constrained_parameters_flag != 0) {
         h->error_count++;
     }
-    h->ext_state = 16;
-    h->expected_ext_id = 1;
-    return buf + ((cnt + (p - buf) * 8 - 57) / 8);
+    h->next_code = MPV_DLM_EXT;
+    h->next_ext_id = M2V_EXTID_SEQUENCE;
+    return NEXT_BYTE(buf);
 }
 
-char *parseSec(M2vObj *ctx, char *buf)
+/* sequence_end_code: a start code with nothing behind it. It is an error where the standard wants a certain header next
+ * (next_code, next_ext_id); afterwards any may follow. Returns the byte behind it. */
+char *parseSec(M2vObj *hn, char *buf)
 {
-    Mpeg2Ext *h = &ctx->ext;
+    Mpeg2Ext *h = &hn->ext;
     char *p;
     int cnt;
     unsigned int acc, nxt;
 
-    h->header_level = 1;
+    h->header_level = MPV_UDLVL_SEQ;
     h->sec_count++;
-    if ((h->ext_state != 0 && h->ext_state != 128) || h->expected_ext_id != 0) {
+    if ((h->next_code != 0 && h->next_code != MPV_DLM_END) || h->next_ext_id != 0) {
         h->error_count++;
     }
     p = (char *)((unsigned int)buf & ~3);
     cnt = (buf - p) << 3;
-    READ_WORD(acc);
-    READ_WORD(nxt);
-    acc <<= cnt;
-    if (cnt != 0) {
-        h->sec_start_code = acc | (nxt >> (32 - cnt));
-        acc = nxt << cnt;
-    } else {
-        h->sec_start_code = acc;
-        acc = nxt;
-    }
-    READ_WORD(nxt);
-    h->ext_state = 0;
-    h->expected_ext_id = 0;
-    return buf + ((cnt + (p - buf) * 8 - 57) / 8);
+    OPEN_BITS(h->sec_start_code);
+    h->next_code = 0;
+    h->next_ext_id = 0;
+    return NEXT_BYTE(buf);
 }
 
-void m2vhdec_PutUsrDat(M2vObj *ctx, char *src, int n);
-
-char *parseUdsc(M2vObj *ctx, char *buf)
+/* user_data(): hands the user data to M2V, start code included. It has no length; it ends at the next 00 00 01. That is looked
+ * for byte by byte with the bit reader (v is the next 24 bits), for 1 MB at the most. User data where the standard wants an
+ * extension counts as an error. */
+char *parseUdsc(M2vObj *hn, char *buf)
 {
-    Mpeg2Ext *h = &ctx->ext;
+    Mpeg2Ext *h = &hn->ext;
     char *p;
     int cnt;
     unsigned int acc, nxt, v;
     int n;
 
     h->udsc_count++;
-    if ((h->ext_state != 0 && h->ext_state != 32) || h->expected_ext_id != 0) {
+    if ((h->next_code != 0 && h->next_code != MPV_DLM_USR) || h->next_ext_id != 0) {
         h->error_count++;
     }
     p = (char *)((unsigned int)buf & ~3);
     cnt = (buf - p) << 3;
-    READ_WORD(acc);
-    READ_WORD(nxt);
-    acc <<= cnt;
-    if (cnt != 0) {
-        h->udsc_start_code = acc | (nxt >> (32 - cnt));
-        acc = nxt << cnt;
-    } else {
-        h->udsc_start_code = acc;
-        acc = nxt;
-    }
-    READ_WORD(nxt);
+    OPEN_BITS(h->udsc_start_code);
     for (n = 0; n <= 0xFFFFF; n++) {
         v = acc >> 8;
         acc <<= 8;
-        if (cnt > 8) {
+        if (cnt > 8) { /* the rest of the 24 bits */
             v |= nxt >> (40 - cnt);
         }
         if (v == 1) break;
@@ -449,101 +442,91 @@ char *parseUdsc(M2vObj *ctx, char *buf)
             READ_WORD(nxt);
         }
     }
-    m2vhdec_PutUsrDat(ctx, buf, n + 4);
-    return buf + ((cnt + (p - buf) * 8 - 57) / 8);
+    m2vhdec_PutUsrDat(hn, buf, n + 4); /* the start code and n bytes */
+    return NEXT_BYTE(buf);
 }
 
-void m2vhdec_AppendPicUsr(M2vObj *ctx, const void *src, int len);
-
-/* Hands n bytes of header data to the user stream the current header level selects, in up to two
- * chunks, and runs its callback; with level 3 and a picture user buffer set, the bytes (behind an 8 byte
- * marker when one was recorded) are copied there as well. */
-void m2vhdec_PutUsrDat(M2vObj *ctx, char *src, int n)
+/* Puts user data into the stream joint registered for the header it follows and tells that one's callback; a picture's is kept for
+ * M2V_GetPicUsr too. */
+void m2vhdec_PutUsrDat(M2vObj *hn, char *src, int n)
 {
-    int idx = ctx->ext.header_level;
-    SfdSj *sj = ctx->usrsj[idx].sj;
-    SfdSjChunk ck;
-    SfdSjChunk ck2;
+    int level = hn->ext.header_level;
+    SjObj *sj = hn->usrsj[level].sj;
+    SjChunk ck;
+    SjChunk ck2;
 
     if (sj != 0) {
-        sj->vtbl->getChunk(sj, 0, n, &ck);
+        SJ_GetChunk(sj, SJ_LIN_FREE, n, &ck);
         memcpy(ck.data, src, ck.len);
-        sj->vtbl->putChunk(sj, 1, &ck);
+        SJ_PutChunk(sj, SJ_LIN_DATA, &ck);
         if (ck.len < n) {
-            sj->vtbl->getChunk(sj, 0, n - ck.len, &ck2);
+            SJ_GetChunk(sj, SJ_LIN_FREE, n - ck.len, &ck2);
             memcpy(ck2.data, src + ck.len, ck2.len);
-            sj->vtbl->putChunk(sj, 1, &ck2);
+            SJ_PutChunk(sj, SJ_LIN_DATA, &ck2);
         }
-        if (ctx->usrsj[idx].fn != 0) {
-            ctx->usrsj[idx].fn(ctx->usrsj[idx].obj, idx);
+        if (hn->usrsj[level].fn != 0) {
+            hn->usrsj[level].fn(hn->usrsj[level].obj, level);
         }
     }
-    if (idx == 3 && ctx->picusr.buf != 0) {
-        if (ctx->ext.second_field != 0) {
-            m2vhdec_AppendPicUsr(ctx, m2vhdec_usrdat_2nd_mark, 8);
+    if (level == MPV_UDLVL_PIC && hn->picusr.buf != 0) {
+        if (hn->ext.second_field != 0) {
+            m2vhdec_AppendPicUsr(hn, m2vhdec_usrdat_2nd_mark, sizeof(m2vhdec_usrdat_2nd_mark));
         }
-        m2vhdec_AppendPicUsr(ctx, src, n);
+        m2vhdec_AppendPicUsr(hn, src, n);
     }
 }
 
 /* Appends len bytes to the picture user buffer, as many as still fit. */
-void m2vhdec_AppendPicUsr(M2vObj *ctx, const void *src, int len)
+void m2vhdec_AppendPicUsr(M2vObj *hn, const void *src, int len)
 {
-    M2vPicUsr *b = &ctx->picusr;
-    int n = b->size - b->len;
-    char *dst = b->buf + b->len;
+    M2vPicUsr *usr = &hn->picusr;
+    int n = usr->size - usr->len;
+    char *dst = usr->buf + usr->len;
 
     if (len < n) {
         n = len;
     }
-    b->len += n;
+    usr->len += n;
     memcpy(dst, src, n);
 }
 
-char *parseEsc(M2vObj *ctx, char *buf)
+/* extension_data(): sequence extensions follow a sequence header, the others a picture header. */
+char *parseEsc(M2vObj *hn, char *buf)
 {
-    Mpeg2Ext *h = &ctx->ext;
+    Mpeg2Ext *h = &hn->ext;
     char *p = (char *)((unsigned int)buf & ~3);
     int cnt = (buf - p) << 3;
     unsigned int acc, nxt;
     int i;
 
     h->call_count++;
-    READ_WORD(acc);
-    READ_WORD(nxt);
-    acc <<= cnt;
-    if (cnt != 0) {
-        h->start_code = acc | (nxt >> (32 - cnt));
-        acc = nxt << cnt;
-    } else {
-        h->start_code = acc;
-        acc = nxt;
-    }
-    READ_WORD(nxt);
+    OPEN_BITS(h->start_code);
     GET_BITS(h->extension_id, 4);
 
-    if ((h->ext_state != 0 && h->ext_state != 16) || (h->expected_ext_id != 0 && h->expected_ext_id != h->extension_id)) {
+    if ((h->next_code != 0 && h->next_code != MPV_DLM_EXT) ||
+        (h->next_ext_id != 0 && h->next_ext_id != h->extension_id)) {
         h->error_count++;
     }
-    if (h->header_level != 1 && (h->extension_id == 1 || h->extension_id == 2 || h->extension_id == 5)) {
+    if (h->header_level != MPV_UDLVL_SEQ && (h->extension_id == M2V_EXTID_SEQUENCE || h->extension_id == M2V_EXTID_SEQUENCE_DISPLAY
+                                              || h->extension_id == M2V_EXTID_SEQUENCE_SCALABLE)) {
         h->error_count++;
-    } else if (h->header_level != 3) {
-        if (h->extension_id == 3)
+    } else if (h->header_level != MPV_UDLVL_PIC) {
+        if (h->extension_id == M2V_EXTID_QUANT_MATRIX)
             h->error_count++;
-        else if (h->extension_id == 4)
+        else if (h->extension_id == M2V_EXTID_COPYRIGHT)
             h->error_count++;
-        else if (h->extension_id == 7)
+        else if (h->extension_id == M2V_EXTID_PICTURE_DISPLAY)
             h->error_count++;
-        else if (h->extension_id == 8)
+        else if (h->extension_id == M2V_EXTID_PICTURE_CODING)
             h->error_count++;
-        else if (h->extension_id == 9)
+        else if (h->extension_id == M2V_EXTID_PICTURE_SPATIAL_SCALABLE)
             h->error_count++;
-        else if (h->extension_id == 10)
+        else if (h->extension_id == M2V_EXTID_PICTURE_TEMPORAL_SCALABLE)
             h->error_count++;
     }
 
     switch (h->extension_id) {
-    case 1:
+    case M2V_EXTID_SEQUENCE:
         GET_BITS(h->profile_and_level_indication, 8);
         GET_BITS(h->progressive_sequence, 1);
         GET_BITS(h->chroma_format, 2);
@@ -555,16 +538,16 @@ char *parseEsc(M2vObj *ctx, char *buf)
         GET_BITS(h->low_delay, 1);
         GET_BITS(h->frame_rate_extension_n, 2);
         GET_BITS(h->frame_rate_extension_d, 5);
-        if (h->chroma_format != 1) {
+        if (h->chroma_format != M2V_CHROMA_420) {
             h->error_count++;
-            h->chroma_format = 1;
+            h->chroma_format = M2V_CHROMA_420;
         }
         h->blocks_per_macroblock = tbl_blocks_per_macroblock[h->chroma_format];
         calcHvSize(h);
         h->bit_rate = (h->bit_rate_extension << 18) | h->bit_rate_value;
         h->vbv_buffer_size = (h->vbv_buffer_size_extension << 10) | h->vbv_buffer_size_value;
         break;
-    case 2:
+    case M2V_EXTID_SEQUENCE_DISPLAY:
         GET_BITS(h->video_format, 3);
         GET_BITS(h->colour_description, 1);
         if (h->colour_description) {
@@ -576,7 +559,7 @@ char *parseEsc(M2vObj *ctx, char *buf)
         GET_BITS(h->marker_bit, 1);
         GET_BITS(h->display_vertical_size, 14);
         break;
-    case 3:
+    case M2V_EXTID_QUANT_MATRIX:
         GET_BITS(h->load_intra_quantiser_matrix, 1);
         if (h->load_intra_quantiser_matrix)
             SKIP_MATRIX();
@@ -591,7 +574,7 @@ char *parseEsc(M2vObj *ctx, char *buf)
             SKIP_MATRIX();
         calcDarSar(h);
         break;
-    case 4:
+    case M2V_EXTID_COPYRIGHT:
         GET_BITS(h->copyright_flag, 1);
         GET_BITS(h->copyright_identifier, 8);
         GET_BITS(h->original_or_copy, 1);
@@ -603,11 +586,11 @@ char *parseEsc(M2vObj *ctx, char *buf)
         GET_BITS(h->marker_bit, 1);
         GET_BITS(h->copyright_number_3, 22);
         break;
-    case 5:
+    case M2V_EXTID_SEQUENCE_SCALABLE:
         h->scalable_seen = 1;
         GET_BITS(h->scalable_mode, 2);
         GET_BITS(h->layer_id, 4);
-        if (h->scalable_mode == 1) {
+        if (h->scalable_mode == M2V_SCALABLE_SPATIAL) {
             GET_BITS(h->lower_layer_prediction_horizontal_size, 14);
             GET_BITS(h->marker_bit, 1);
             GET_BITS(h->lower_layer_prediction_vertical_size, 14);
@@ -615,7 +598,7 @@ char *parseEsc(M2vObj *ctx, char *buf)
             GET_BITS(h->horizontal_subsampling_factor_n, 5);
             GET_BITS(h->vertical_subsampling_factor_m, 5);
             GET_BITS(h->vertical_subsampling_factor_n, 5);
-        } else if (h->scalable_mode == 3) {
+        } else if (h->scalable_mode == M2V_SCALABLE_TEMPORAL) {
             GET_BITS(h->picture_mux_enable, 1);
             if (h->picture_mux_enable)
                 GET_BITS(h->mux_to_progressive_sequence, 1);
@@ -623,7 +606,7 @@ char *parseEsc(M2vObj *ctx, char *buf)
             GET_BITS(h->picture_mux_factor, 3);
         }
         break;
-    case 7:
+    case M2V_EXTID_PICTURE_DISPLAY:
         calcNumberOfFrameCentreOffsets(h);
         for (i = 0; i < h->number_of_frame_centre_offsets; i++) {
             GET_BITS(h->frame_centre_horizontal_offset[i], 16);
@@ -632,7 +615,7 @@ char *parseEsc(M2vObj *ctx, char *buf)
             GET_BITS(h->marker_bit, 1);
         }
         break;
-    case 8:
+    case M2V_EXTID_PICTURE_CODING:
         GET_BITS(h->f_code00, 4);
         GET_BITS(h->f_code01, 4);
         GET_BITS(h->f_code10, 4);
@@ -659,9 +642,9 @@ char *parseEsc(M2vObj *ctx, char *buf)
         calcHvSize(h);
         calcPictureCodingExt(h);
         if (h->second_field == 0)
-            ctx->picusr.len = 0;
+            hn->picusr.len = 0;
         break;
-    case 9:
+    case M2V_EXTID_PICTURE_SPATIAL_SCALABLE:
         h->spatial_scalable_seen = 1;
         GET_BITS(h->lower_layer_temporal_reference, 10);
         GET_BITS(h->marker_bit, 1);
@@ -672,7 +655,7 @@ char *parseEsc(M2vObj *ctx, char *buf)
         GET_BITS(h->lower_layer_progressive_frame, 1);
         GET_BITS(h->lower_layer_deinterlaced_field_select, 1);
         break;
-    case 10:
+    case M2V_EXTID_PICTURE_TEMPORAL_SCALABLE:
         GET_BITS(h->reference_select_code, 2);
         GET_BITS(h->forward_temporal_reference, 10);
         GET_BITS(h->marker_bit, 1);
@@ -682,36 +665,27 @@ char *parseEsc(M2vObj *ctx, char *buf)
         h->error_count++;
         break;
     }
-    h->ext_state = 0;
-    h->expected_ext_id = 0;
-    return buf + ((cnt + (p - buf) * 8 - 57) / 8);
+    h->next_code = 0;
+    h->next_ext_id = 0;
+    return NEXT_BYTE(buf);
 }
 
-char *parseGsc(M2vObj *ctx, char *buf)
+/* group_of_pictures_header(), the fields in the standard's order. acc, nxt, cnt and p are the bit reader (READ_WORD). */
+char *parseGsc(M2vObj *hn, char *buf)
 {
-    Mpeg2Ext *h = &ctx->ext;
+    Mpeg2Ext *h = &hn->ext;
     char *p;
     int cnt;
     unsigned int acc, nxt;
 
-    h->header_level = 2;
+    h->header_level = MPV_UDLVL_GOP;
     h->gsc_count++;
-    if ((h->ext_state != 0 && h->ext_state != 8) || h->expected_ext_id != 0) {
+    if ((h->next_code != 0 && h->next_code != MPV_DLM_GOP) || h->next_ext_id != 0) {
         h->error_count++;
     }
     p = (char *)((unsigned int)buf & ~3);
     cnt = (buf - p) << 3;
-    READ_WORD(acc);
-    READ_WORD(nxt);
-    acc <<= cnt;
-    if (cnt != 0) {
-        h->group_start_code = acc | (nxt >> (32 - cnt));
-        acc = nxt << cnt;
-    } else {
-        h->group_start_code = acc;
-        acc = nxt;
-    }
-    READ_WORD(nxt);
+    OPEN_BITS(h->group_start_code);
     GET_BITS(h->drop_frame_flag, 1);
     GET_BITS(h->time_code_hours, 5);
     GET_BITS(h->time_code_minutes, 6);
@@ -720,51 +694,43 @@ char *parseGsc(M2vObj *ctx, char *buf)
     GET_BITS(h->time_code_pictures, 6);
     GET_BITS(h->closed_gop, 1);
     GET_BITS(h->broken_link, 1);
-    return buf + ((cnt + (p - buf) * 8 - 57) / 8);
+    return NEXT_BYTE(buf);
 }
 
-char *parsePsc(M2vObj *ctx, char *buf)
+/* picture_header(), the fields in the standard's order. In MPEG-2 the vector ranges in it have fixed values and a picture coding
+ * extension must follow. acc, nxt, cnt and p are the bit reader (READ_WORD). */
+char *parsePsc(M2vObj *hn, char *buf)
 {
-    Mpeg2Ext *h = &ctx->ext;
+    Mpeg2Ext *h = &hn->ext;
     char *p;
     int cnt;
     unsigned int acc, nxt;
 
-    h->header_level = 3;
+    h->header_level = MPV_UDLVL_PIC;
     h->psc_count++;
-    if ((h->ext_state != 0 && h->ext_state != 4) || h->expected_ext_id != 0) {
+    if ((h->next_code != 0 && h->next_code != MPV_DLM_PIC) || h->next_ext_id != 0) {
         h->error_count++;
     }
     p = (char *)((unsigned int)buf & ~3);
     cnt = (buf - p) << 3;
-    READ_WORD(acc);
-    READ_WORD(nxt);
-    acc <<= cnt;
-    if (cnt != 0) {
-        h->picture_start_code = acc | (nxt >> (32 - cnt));
-        acc = nxt << cnt;
-    } else {
-        h->picture_start_code = acc;
-        acc = nxt;
-    }
-    READ_WORD(nxt);
+    OPEN_BITS(h->picture_start_code);
     GET_BITS(h->temporal_reference, 10);
     GET_BITS(h->picture_coding_type, 3);
     GET_BITS(h->vbv_delay, 16);
-    if (h->picture_coding_type < 1 || h->picture_coding_type > 3) {
+    if (h->picture_coding_type < M2V_PICTYPE_I || h->picture_coding_type > M2V_PICTYPE_B) {
         h->error_count++;
     }
-    if (h->picture_coding_type == 2 || h->picture_coding_type == 3) {
+    if (h->picture_coding_type == M2V_PICTYPE_P || h->picture_coding_type == M2V_PICTYPE_B) {
         GET_BITS(h->full_pel_forward_vector, 1);
         GET_BITS(h->forward_f_code, 3);
         if (h->full_pel_forward_vector != 0) {
             h->error_count++;
         }
-        if (h->forward_f_code != 7) {
+        if (h->forward_f_code != 7) { /* MPEG-2 has it in the extension */
             h->error_count++;
         }
     }
-    if (h->picture_coding_type == 3) {
+    if (h->picture_coding_type == M2V_PICTYPE_B) {
         GET_BITS(h->full_pel_backward_vector, 1);
         GET_BITS(h->backward_f_code, 3);
         if (h->full_pel_backward_vector != 0) {
@@ -782,7 +748,7 @@ char *parsePsc(M2vObj *ctx, char *buf)
         GET_BITS(h->extra_information_picture, 8);
     }
     h->picture_count[h->picture_coding_type]++;
-    h->ext_state = 16;
-    h->expected_ext_id = 8;
-    return buf + ((cnt + (p - buf) * 8 - 57) / 8);
+    h->next_code = MPV_DLM_EXT;
+    h->next_ext_id = M2V_EXTID_PICTURE_CODING;
+    return NEXT_BYTE(buf);
 }

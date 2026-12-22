@@ -61,7 +61,7 @@ void igEnvironmentMapShader2::initAttrs(igCapabilityManager *capabilityManager)
 {
     igRegistry *registry = ArkCore->getRegistry();
     bool discard = true;
-    igGetRegistryValue(registry, 7, "envMapDiscardUnusedImages", discard, true, true);
+    igGetRegistryValue(registry, igRegistry::SECTION_SG, "envMapDiscardUnusedImages", discard, true, true);
     _discardUnusedImages = discard;
     _envMapTextureBind = igSmartPointer<igTextureBindAttr>(igTextureBindAttr::_instantiateRefFromPool(getMemoryPool()));
     _envMapTextureBind->setTexture(_envMapTexture);
@@ -171,10 +171,6 @@ void igEnvironmentMapShader2::setDiffuseTexture(igTextureBindAttr *tex) {
     _configured = false;
 }
 
-/* Setter for `_diffuseTextureCoordIndex` (diffuse texture-coordinate set index). It also clears
- * `_configured`, so the shader's render state is rebuilt on its next use (`_configured` is the
- * shader's built-once flag). */
-
 void igEnvironmentMapShader2::setDiffuseTextureCoordIndex(int coordIndex) {
     _diffuseTextureCoordIndex = coordIndex;
     _configured = false;
@@ -185,25 +181,15 @@ void igEnvironmentMapShader2::setGlossMapTexture(igTextureAttr *glossMapTexture)
     _configured = false;
 }
 
-/* Setter for `_glossTextureCoordIndex` (gloss-map texture-coordinate set index). It also clears
- * `_configured`, so the shader's render state is rebuilt on its next use (`_configured` is the
- * shader's built-once flag). */
-
 void igEnvironmentMapShader2::setGlossTextureCoordIndex(int coordIndex) {
     _glossTextureCoordIndex = coordIndex;
     _configured = false;
 }
 
-/* IgPsx2EnvironmentMapShader slot 42: store the reflection amount and clear _configured so the
- * shader is set up again before its next use. */
-
 void igEnvironmentMapShader2::setReflectionAmount(float reflectionAmount) {
     _reflectionAmount = reflectionAmount;
     _configured = false;
 }
-
-/* Setter for `_isTransparent` (transparency flag). It also clears `_configured`, so the shader's
- * render state is rebuilt on its next use (`_configured` is the shader's built-once flag). */
 
 void igEnvironmentMapShader2::setTransparencyState(bool isTransparent) {
     _isTransparent = isTransparent;
@@ -244,7 +230,7 @@ void igEnvironmentMapShader2::setRenderPackageState(bool enable)
 /* The pool for scratch buffers: the current pool when objects allocate from their owner's pool, else the
  * temporary pool. */
 static inline igMemoryPool *temporaryPool(void) {
-    if (g_useOwnerAllocator != 0) {
+    if (g_useOwnerAllocator) {
         return igGetMemoryPool(kIGMemoryPoolHandleCurrent);
     }
     return igGetMemoryPool(kIGMemoryPoolHandleTemporary);
@@ -293,11 +279,13 @@ void igCreateSphereMap(igTextureCubeAttr *texture) {
     image->load(pixels, (IG_GFX_TEXTURE_FORMAT)faces[0].p->_pfmt, width, height);
     temporaryPool()->free(pixels);
     texture->setImage(image, 0);
-    texture->setSource((IG_GFX_TEXTURE_SOURCE)0);
+    texture->setSource(IG_GFX_TEXTURE_SOURCE_IMAGE);
 }
 
 /* Draws the sphere map of a cube: each pixel in the disc takes the texel its reflected direction meets, and a pixel
- * whose direction meets no face takes the average of its neighbours. */
+ * whose direction meets no face takes the average of its neighbours.
+ * A bug of the original: a neighbour's place in the mask is its byte offset modulo {numComponents}, not divided by it. That
+ * is always 0, so only the first pixel's mask is ever looked at. */
 void igEnvironmentMapShader2::GenerateSphereMapData(int sphereWidth, int sphereHeight, int numComponents, igImage *imagePosX, igImage *imageNegX, igImage *imagePosY, igImage *imageNegY, igImage *imagePosZ, igImage *imageNegZ, unsigned char *outputData)
 {
     unsigned char *mask;
@@ -309,24 +297,24 @@ void igEnvironmentMapShader2::GenerateSphereMapData(int sphereWidth, int sphereH
     mask = (unsigned char *)temporaryPool()->malloc(sphereWidth * sphereHeight);
     memset(mask, 0, sphereWidth * sphereHeight);
     for (y = 0; y < sphereHeight; y++) {
-        float fy = 2.0f * ((float)y / (float)(sphereHeight - 1) - 0.5f);
-        float fy2 = fy * fy;
+        float discY = 2.0f * ((float)y / (float)(sphereHeight - 1) - 0.5f);
+        float discYSquared = discY * discY;
         int row = y * sphereWidth;
         for (x = 0; x < sphereWidth; x++) {
-            float fx = 2.0f * ((float)x / (float)(sphereWidth - 1) - 0.5f);
-            float fx2 = fx * fx;
-            if (fx2 + fy2 <= 1.0f) {
-                igVec3f n;
-                n[0] = fx;
-                n[1] = fy;
-                n[2] = sqrtf(1.0f - fx2 - fy2);
-                igVec3f dir;
+            float discX = 2.0f * ((float)x / (float)(sphereWidth - 1) - 0.5f);
+            float discXSquared = discX * discX;
+            if (discXSquared + discYSquared <= 1.0f) {
+                igVec3f normal;
+                normal[0] = discX;
+                normal[1] = discY;
+                normal[2] = sqrtf(1.0f - discXSquared - discYSquared);
+                igVec3f reflected;
                 for (int i = 0; i < 3; i++) {
-                    dir[i] = 2.0f * (n[2] * n[i]);
+                    reflected[i] = 2.0f * (normal[2] * normal[i]);
                 }
-                dir[2] -= 1.0f;
+                reflected[2] -= 1.0f;
                 unsigned char *dst = outputData + numComponents * (x + row);
-                int face = GetFaceID(dir);
+                int face = GetFaceID(reflected);
                 igImage *color = 0;
                 if (face == igTextureCubeAttr::FACE_POS_X) {
                     color = imagePosX;
@@ -344,23 +332,23 @@ void igEnvironmentMapShader2::GenerateSphereMapData(int sphereWidth, int sphereH
                 if (color == 0) {
                     mask[x + row] = 1;
                 } else {
-                    GetSpherePixel(dir, color, face, dst);
+                    GetSpherePixel(reflected, color, face, dst);
                 }
             }
         }
     }
     for (y = 0; y < sphereHeight; y++) {
         for (x = 0; x < sphereWidth; x++) {
-            int at = x + y * sphereWidth;
-            int dstOffset = numComponents * at;
+            int pixel = x + y * sphereWidth;
+            int dstOffset = numComponents * pixel;
             if (mask[y * sphereWidth + x] == 1) {
                 int count;
                 int i;
                 neighbour[0] = numComponents * (x + (y - 1) * sphereWidth);
                 neighbour[1] = numComponents * (x + (y + 1) * sphereWidth);
-                neighbour[2] = numComponents * (at - 1);
-                neighbour[3] = numComponents * (at + 1);
-                memset(sum, 0, 16);
+                neighbour[2] = numComponents * (pixel - 1);
+                neighbour[3] = numComponents * (pixel + 1);
+                memset(sum, 0, sizeof(sum));
                 count = 0;
                 for (i = 0; i < 4; i++) {
                     if (neighbour[i] >= 0 && neighbour[i] <= total - numComponents && mask[neighbour[i] % numComponents] == 0) {
@@ -390,25 +378,25 @@ void igEnvironmentMapShader2::GenerateSphereMapData(int sphereWidth, int sphereH
 int igEnvironmentMapShader2::GetFaceID(igVec3f &ray)
 {
     int face = -1;
-    igVec3f a = ray;
+    igVec3f magnitude = ray;
     for (int i = 0; i < 3; i++) {
-        if (a[i] < 0.0f) {
-            a[i] *= -1.0f;
+        if (magnitude[i] < 0.0f) {
+            magnitude[i] *= -1.0f;
         }
     }
-    if (a[0] > a[1] && a[0] > a[2]) {
+    if (magnitude[0] > magnitude[1] && magnitude[0] > magnitude[2]) {
         if (ray[0] < 0.0f) {
             face = igTextureCubeAttr::FACE_NEG_X;
         } else if (ray[0] > 0.0f) {
             face = igTextureCubeAttr::FACE_POS_X;
         }
-    } else if (a[1] > a[0] && a[1] > a[2]) {
+    } else if (magnitude[1] > magnitude[0] && magnitude[1] > magnitude[2]) {
         if (ray[1] < 0.0f) {
             face = igTextureCubeAttr::FACE_NEG_Y;
         } else if (ray[1] > 0.0f) {
             face = igTextureCubeAttr::FACE_POS_Y;
         }
-    } else if (a[2] > a[0] && a[2] > a[1]) {
+    } else if (magnitude[2] > magnitude[0] && magnitude[2] > magnitude[1]) {
         if (ray[2] < 0.0f) {
             face = igTextureCubeAttr::FACE_NEG_Z;
         } else if (ray[2] > 0.0f) {

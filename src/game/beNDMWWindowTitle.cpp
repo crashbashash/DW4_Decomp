@@ -1,9 +1,18 @@
 /* The title windows of the status screens: the shared beNDMWWindowTitle update, and the model and
  * text setup of beNDMWStatusTitle00..04 (background, Digimon face, account and title plates). */
-#include "dw4/support/reflected.h"
+#include "dw4/game/beDataObjInt.h"
+#include "dw4/game/beDataObjList.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/ndmw/beNDMWStatusTitle00.h"
+#include "dw4/game/ndmw/beNDMWStatusTitle01.h"
+#include "dw4/game/ndmw/beNDMWStatusTitle02.h"
+#include "dw4/game/ndmw/beNDMWStatusTitle03.h"
+#include "dw4/game/ndmw/beNDMWStatusTitle04.h"
+#include "dw4/game/ndmw/windowMessages.h"
 #include "dw4/core/igInternalStringPool.h"
 #include "dw4/game/ndmw/beNDMWWindow.h"
 #include "dw4/game/stateSteps.h"
+#include "dw4/game/ndmw/statusMessages.h"
 
 namespace Gap {
 namespace Bec {
@@ -11,27 +20,32 @@ namespace Bec {
 /* A null-terminated list of the STWINFONT06 text elements a layout switches (font030..font071). */
 typedef struct FontNameList { const char *name[29]; } FontNameList;
 extern "C" {
-FontNameList g_statusLayoutFontNames = { { "font030", "font031", "font032", "font033", "font034", "font035", "font036", "font037", "font038", "font039", "font060", "font061", "font000", "font001", "font010", "font011", "font040", "font041", "font042", "font043", "font044", "font045", "font046", "font047", "font048", "font049", "font070", "font071", 0 } };
-FontNameList g_shopLayoutFontNames = { { "font030", "font031", "font032", "font033", "font034", "font035", "font036", "font037", "font038", "font039", "font060", "font061", "font000", "font001", "font010", "font011", "font040", "font041", "font042", "font043", "font044", "font045", "font046", "font047", "font048", "font049", "font070", "font071", 0 } };
+FontNameList g_statusLayoutFontNames = { {
+    "font030", "font031", "font032", "font033", "font034", "font035", "font036", "font037", "font038", "font039",
+    "font060", "font061", "font000", "font001", "font010", "font011", "font040", "font041", "font042", "font043",
+    "font044", "font045", "font046", "font047", "font048", "font049", "font070", "font071", 0
+} };
+FontNameList g_shopLayoutFontNames = { {
+    "font030", "font031", "font032", "font033", "font034", "font035", "font036", "font037", "font038", "font039",
+    "font060", "font061", "font000", "font001", "font010", "font011", "font040", "font041", "font042", "font043",
+    "font044", "font045", "font046", "font047", "font048", "font049", "font070", "font071", 0
+} };
 }
 
 /* Shared title update: st0 0 runs the title's Setup, 2 plays the queued closes and asks the children
  * to close, 3 waits for the close to finish and ends the run. */
 void beNDMWWindowTitle::update() {
     switch (_st0) {
-    case 0:
+    case WINDOW_OPEN:
         setup();
         nextState(this);
         break;
-    case 1:
+    case WINDOW_RUN:
         break;
-    case 2:
-        playQueuedModelClose();
-        clearQueuedText();
-        requestChildrenClose();
-        nextState(this);
+    case WINDOW_CLOSE:
+        beginClose(this);
         break;
-    case 3:
+    case WINDOW_WAIT_CLOSED:
         if (pollCloseComplete()) {
             _isRun = 0;
         }
@@ -49,30 +63,18 @@ void beNDMWStatusTitle00::setup() {
  * font061) for closing, fills the STWINFONT02/04/06 header and value texts with a blank, runs
  * txt_status.lua call 3, then shows the status layout (entry code 0) or the shop layout. */
 void beNDMWStatusTitle01::setup() {
-    _textCloseTypeList->append("STWINFONT06");
-    _textCloseNameList->append("font030");
-    _textCloseTypeList->append("STWINFONT06");
-    _textCloseNameList->append("font031");
-    _textCloseTypeList->append("STWINFONT06");
-    _textCloseNameList->append("font032");
-    _textCloseTypeList->append("STWINFONT06");
-    _textCloseNameList->append("font033");
-    _textCloseTypeList->append("STWINFONT06");
-    _textCloseNameList->append("font034");
-    _textCloseTypeList->append("STWINFONT06");
-    _textCloseNameList->append("font035");
-    _textCloseTypeList->append("STWINFONT06");
-    _textCloseNameList->append("font036");
-    _textCloseTypeList->append("STWINFONT06");
-    _textCloseNameList->append("font037");
-    _textCloseTypeList->append("STWINFONT06");
-    _textCloseNameList->append("font038");
-    _textCloseTypeList->append("STWINFONT06");
-    _textCloseNameList->append("font039");
-    _textCloseTypeList->append("STWINFONT06");
-    _textCloseNameList->append("font060");
-    _textCloseTypeList->append("STWINFONT06");
-    _textCloseNameList->append("font061");
+    CLOSE_TEXT_LATER(this, "STWINFONT06", "font030");
+    CLOSE_TEXT_LATER(this, "STWINFONT06", "font031");
+    CLOSE_TEXT_LATER(this, "STWINFONT06", "font032");
+    CLOSE_TEXT_LATER(this, "STWINFONT06", "font033");
+    CLOSE_TEXT_LATER(this, "STWINFONT06", "font034");
+    CLOSE_TEXT_LATER(this, "STWINFONT06", "font035");
+    CLOSE_TEXT_LATER(this, "STWINFONT06", "font036");
+    CLOSE_TEXT_LATER(this, "STWINFONT06", "font037");
+    CLOSE_TEXT_LATER(this, "STWINFONT06", "font038");
+    CLOSE_TEXT_LATER(this, "STWINFONT06", "font039");
+    CLOSE_TEXT_LATER(this, "STWINFONT06", "font060");
+    CLOSE_TEXT_LATER(this, "STWINFONT06", "font061");
     queueText("STWINFONT02", "font000", " ", "LEFT");
     queueText("STWINFONT04", "font000", " ", "CENTER");
     queueText("STWINFONT04", "font001", " ", "LEFT");
@@ -92,7 +94,7 @@ void beNDMWStatusTitle01::setup() {
     queueText("STWINFONT06", "font049", " ", "RIGHT");
     queueText("STWINFONT06", "font070", " ", "RIGHT");
     queueText("STWINFONT06", "font071", " ", "RIGHT");
-    runMessageScript("txt_status.lua", 3);
+    runMessageScript("txt_status.lua", STATUS_MSG_STAT_NAMES);
     if (_entCode == 0) {
         showStatusLayout();
     } else {
@@ -109,13 +111,8 @@ void beNDMWStatusTitle01::showDigimonFace() {
     _modelCloseInfoNameList->removeAll();
     _modelCloseRamNoList->_count = 0;
     _modelCloseSeqNameList->removeAll();
-    _messenger->selectGroup("SUBWND");
-    _messenger->appendInt(_playerNo);
-    _messenger->dispatchSelected("UPDATE");
-    _messenger->selectGroup("GAMERAM");
-    _messenger->appendInt(_playerNo);
-    _messenger->dispatchSelected("GETPLAYER");
-    beDataObjList *player = (beDataObjList *)_messenger->getObject(0);
+    sendSubWindow(this, "UPDATE");
+    beDataObjList *player = getPlayer(this);
     {
         igStringRef sequence;
         unsigned int digimonNo = player->searchInt("DIGIMONNO")->_data;
@@ -150,19 +147,11 @@ void beNDMWStatusTitle01::showStatusLayout() {
     const char **font = fonts.name;
     if (*font != 0) {
         do {
-            _messenger->selectGroup("TEXTCTL");
-            _messenger->appendString("STWINFONT06");
-            _messenger->appendString(*font);
-            _messenger->appendString("DISPON");
-            _messenger->dispatchSelected("SWITCH");
+            switchCell(this, "STWINFONT06", *font, "DISPON");
             font++;
         } while (*font != 0);
     }
-    _messenger->selectGroup("TEXTCTL");
-    _messenger->appendString("STWINFONT04");
-    _messenger->appendString("font001");
-    _messenger->appendString("DISPON");
-    _messenger->dispatchSelected("SWITCH");
+    switchCell(this, "STWINFONT04", "font001", "DISPON");
 }
 
 /* Shop layout: the Digimon face on the shop base plate, with every layout font and the STWINFONT04
@@ -174,19 +163,11 @@ void beNDMWStatusTitle01::showShopLayout() {
     const char **font = fonts.name;
     if (fonts.name[0] != 0) {
         do {
-            _messenger->selectGroup("TEXTCTL");
-            _messenger->appendString("STWINFONT06");
-            _messenger->appendString(*font);
-            _messenger->appendString("DISPOFF");
-            _messenger->dispatchSelected("SWITCH");
+            switchCell(this, "STWINFONT06", *font, "DISPOFF");
             font += 1;
         } while (*font != 0);
     }
-    _messenger->selectGroup("TEXTCTL");
-    _messenger->appendString("STWINFONT04");
-    _messenger->appendString("font001");
-    _messenger->appendString("DISPOFF");
-    _messenger->dispatchSelected("SWITCH");
+    switchCell(this, "STWINFONT04", "font001", "DISPOFF");
 }
 
 /* Message window plate. */
@@ -198,13 +179,10 @@ void beNDMWStatusTitle02::setup() {
  * Cancel) for closing and runs txt_status.lua call 0, which fills them. */
 void beNDMWStatusTitle03::setup() {
     presentModelAtOrigin("i_staccount", 0, "SQ_OPEN", "SQ_CLOSE");
-    _textCloseTypeList->append("STWINFONT34");
-    _textCloseNameList->append("font000");
-    _textCloseTypeList->append("STWINFONT34");
-    _textCloseNameList->append("font001");
-    _textCloseTypeList->append("STWINFONT34");
-    _textCloseNameList->append("font002");
-    runMessageScript("txt_status.lua", 0);
+    CLOSE_TEXT_LATER(this, "STWINFONT34", "font000");
+    CLOSE_TEXT_LATER(this, "STWINFONT34", "font001");
+    CLOSE_TEXT_LATER(this, "STWINFONT34", "font002");
+    runMessageScript("txt_status.lua", STATUS_MSG_KEY_HELP);
 }
 
 /* Colours the plate's Cancel prompt (font002): DEFAULTCOLOR when enabled, CANCELCOLOR otherwise. */
@@ -223,8 +201,7 @@ void beNDMWStatusTitle03::setCancelPromptEnabled(int enabled) {
  * window's entry code as the call number. */
 void beNDMWStatusTitle04::setup() {
     presentModelAtOrigin("i_sttitle", 0, "SQ_OPEN", "SQ_CLOSE");
-    _textCloseTypeList->append("STWINFONT12");
-    _textCloseNameList->append("font000");
+    CLOSE_TEXT_LATER(this, "STWINFONT12", "font000");
     runMessageScript("txt_status.lua", _entCode);
 }
 }

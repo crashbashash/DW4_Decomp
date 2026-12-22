@@ -29,7 +29,7 @@ static int kCopy(unsigned char *dst, unsigned char *src, unsigned int size)
 
 /* the system call that copies the arguments */
 static SyscallEntry SysEntry[] = {
-    { 0x5a, (void *)kCopy },
+    { SYSCALL_COPY, (void *)kCopy },
 };
 
 /* SetSyscall */

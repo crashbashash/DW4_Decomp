@@ -1,8 +1,6 @@
 namespace Gap {
 namespace Core {
-
-/* Read the verbose flag from the configuration registry and give each of the 13 properties an
- * empty value string. */
+/* Reads the verbose flag from the registry and gives each property an empty value. */
 void igDriverDatabase::initDefaults()
 {
     bool verbose;
@@ -42,7 +40,6 @@ typedef igSmartPointer<igObjectList> igObjectListRef;
 
 namespace Gap {
 namespace Core {
-
 /* The lists of a property's sub-types and their values are made with its first one. */
 void igDriverDatabase::setSubProperty(DRIVER_PROPERTY_TYPE propertyType, const char *subType, const char *value)
 {
@@ -251,13 +248,13 @@ bool igDriverDatabase::detectCpuType(igStringObj *cpuType)
 /* Reads a line, cut to the buffer's length; false at the end of the file. */
 bool igDriverDatabase::readLine(igFile *file, char *buffer, int bufferLength)
 {
-    int c = file->fgetc();
+    int character = file->fgetc();
     int length = 0;
-    while (c != -1 && c != '\n' && c != '\r' && c != 0) {
+    while (character != -1 && character != '\n' && character != '\r' && character != 0) {
         if (length < bufferLength - 2) {
-            buffer[length] = c;
+            buffer[length] = character;
         }
-        c = file->fgetc();
+        character = file->fgetc();
         length++;
     }
     if (length > bufferLength - 2) {
@@ -265,27 +262,27 @@ bool igDriverDatabase::readLine(igFile *file, char *buffer, int bufferLength)
     }
     buffer[length] = '\n';
     buffer[length + 1] = 0;
-    return length > 0 || c != -1;
+    return length > 0 || character != -1;
 }
 
 /* The same from text in memory, moving `*dbBuffer` past the line. */
 bool igDriverDatabase::readLine(const char **dbBuffer, char *buffer, int bufferLength)
 {
     int length = 0;
-    int c = *(*dbBuffer)++;
-    while (c != '\n' && c != '\r' && c != 0) {
+    int character = *(*dbBuffer)++;
+    while (character != '\n' && character != '\r' && character != 0) {
         if (length < bufferLength - 2) {
-            buffer[length] = c;
+            buffer[length] = character;
         }
         length++;
-        c = *(*dbBuffer)++;
+        character = *(*dbBuffer)++;
     }
     if (length > bufferLength - 2) {
         length = bufferLength - 2;
     }
     buffer[length] = '\n';
     buffer[length + 1] = 0;
-    return length > 0 || c != 0;
+    return length > 0 || character != 0;
 }
 
 const char *const igDriverDatabase::_propertyTypeNames[13] = {
@@ -414,9 +411,9 @@ int igDriverDatabase::getSectionMapping(igStringObj *sectionName, igRegistry *de
 
 void igDriverDatabase::skipSpace()
 {
-    char c;
-    while (isspace(c = *_dbIndex)) {
-        if (c == '\n') {
+    char character;
+    while (isspace(character = *_dbIndex)) {
+        if (character == '\n') {
             _currentLine++;
         }
         _dbIndex++;
@@ -487,7 +484,7 @@ bool igDriverDatabase::readSettingsBlock(SettingsToken *settings)
     igStringObj *id = 0;
     igStringObj *value = 0;
     igStringObj *sectionName = 0;
-    OPERATOR op = OP_EQUAL;
+    OPERATOR operation = OP_EQUAL;
     skipSpace();
     if (readSubType(sectionName)) {
         settings->_sectionName->set(*sectionName);
@@ -504,7 +501,7 @@ bool igDriverDatabase::readSettingsBlock(SettingsToken *settings)
         if (!readIdentifier(id)) {
             return false;
         }
-        if (!readOperator(&op)) {
+        if (!readOperator(&operation)) {
             id->release();
             id = 0;
             return false;
@@ -534,13 +531,13 @@ bool igDriverDatabase::readSettingsBlock(SettingsToken *settings)
 /* An optional sub-type in parentheses, the test's operator and value, then the tokens between braces. */
 bool igDriverDatabase::readPropertyBlock(PropertyToken *properties)
 {
-    OPERATOR op = OP_EQUAL;
+    OPERATOR operation = OP_EQUAL;
     igStringObj *value = 0;
     readSubType(properties->_subType);
-    if (!readOperator(&op)) {
+    if (!readOperator(&operation)) {
         return false;
     }
-    properties->_operator = op;
+    properties->_operator = operation;
     if (!readValue(value)) {
         return false;
     }
@@ -568,7 +565,7 @@ bool igDriverDatabase::readPropertyBlock(PropertyToken *properties)
     return true;
 }
 
-/* Parse a parenthesised word: `(` then the word, skipping the closing character. */
+/* A word in parentheses; the character after it is skipped unread. */
 bool igDriverDatabase::readSubType(igStringObj *&subType)
 {
     skipSpace();
@@ -698,7 +695,7 @@ bool igDriverDatabase::testExpression(bool leftOperand, OPERATOR op, bool rightO
 /* The pool a token's list comes from. */
 static inline igMemoryPool *tokenListPool()
 {
-    if (g_useOwnerAllocator != 0) {
+    if (g_useOwnerAllocator) {
         return igGetMemoryPool(kIGMemoryPoolHandleCurrent);
     }
     return igGetMemoryPool(kIGMemoryPoolHandleList);

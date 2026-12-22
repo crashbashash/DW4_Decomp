@@ -21,7 +21,7 @@ igMetaObject *beNDMWLoadIntf2TextOrder::getClassTypeLazy()
 
 igMetaObject *beNDMWLoadIntf2TextOrder::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -29,7 +29,7 @@ igMetaObject *beNDMWLoadIntf2TextOrder::getClassTypeSafe()
 void *beNDMWLoadIntf2TextOrder::retrieveVTablePointer()
 {
     beNDMWLoadIntf2TextOrder temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWLoadIntf2TextOrder::arkRegister()

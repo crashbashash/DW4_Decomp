@@ -3,9 +3,7 @@ namespace Core {
 
 int igLongMetaField::setMemoryByString(void *dstMem, const char *strVal, igDirectory *dir)
 {
-    int consumed;
-
-    consumed = 0;
+    int consumed = 0;
     sscanf(strVal, "%ld%n", (long long *)dstMem, &consumed);
     return consumed;
 }

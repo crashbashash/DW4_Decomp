@@ -1,14 +1,22 @@
+/* sequence.c - the sequence header and its extensions, and what follows from them: the picture buffers and the
+ * quantiser matrices (libmpeg.a sequence.o). The headers and _initSeq's sizes come from mpeg2decode 1.2, as in ext.c. */
+#include "dw4/sony/eeregs.h"
 #include "dw4/sony/libmpeg.h"
 #include "dw4/sony/libkernl.h"
 
 void _initSeq(sceMpeg *mp);
-void _setFieldPointers(_sceMpegPicture *p0, _sceMpegPicture *p1, _sceMpegPicture *p2, _sceMpegPicture *p3,
-                       _sceMpegPicture *p4, _sceMpegPicture *p5, _sceMpegPicture *p6, _sceMpegPicture *p7,
-                       _sceMpegPicture *p8, char *buffer0, char *buffer1, char *buffer2, int width, int height);
+void _setFieldPointers(_sceMpegPicture *frame0, _sceMpegPicture *frame1, _sceMpegPicture *frame2,
+                       _sceMpegPicture *top0, _sceMpegPicture *top1, _sceMpegPicture *top2, _sceMpegPicture *bottom0,
+                       _sceMpegPicture *bottom1, _sceMpegPicture *bottom2, char *buffer0, char *buffer1, char *buffer2,
+                       int width, int height);
 void _loadQuantMatrix(_sceMpegDecoder *dec, unsigned int command, unsigned char *matrix);
 
-#define IPU_SETIQ_INTRA 0x50000000
-#define IPU_SETIQ_NON_INTRA 0x58000000
+/* profile_and_level_indication */
+#define MAIN_PROFILE_HIGH_LEVEL 0x44
+#define MAIN_PROFILE_MAIN_LEVEL 0x48
+#define SIMPLE_PROFILE_MAIN_LEVEL 0x58
+/* chroma_format 1: 4:2:0 */
+#define CHROMA_420 1
 
 /* The MPEG-2 default quantiser matrices, in zigzag order. */
 static unsigned char _defIQM[64] = {
@@ -72,7 +80,7 @@ void _initSeq(sceMpeg *mp)
 
     if (!dec->mpeg2) {
         dec->progressive_sequence = 1;
-        dec->chroma_format = 1;
+        dec->chroma_format = CHROMA_420;
         dec->progressive_frame = 1;
         dec->picture_structure = MPEG_FRAME_PICTURE;
         dec->frame_pred_frame_dct = 1;
@@ -87,7 +95,7 @@ void _initSeq(sceMpeg *mp)
     }
     mp->width = width;
     mp->height = height;
-    bytes = (unsigned int)(width * 384 * height) >> 8;
+    bytes = (unsigned int)(width * MB_BYTES * height) >> 8;
     _sceMpegAlalcFree(&dec->alalc);
     dec->frame_buffers[0] = _sceMpegAlalcAlloc(dec, &dec->alalc, bytes, 64);
     dec->frame_buffers[1] = _sceMpegAlalcAlloc(dec, &dec->alalc, bytes, 64);
@@ -106,25 +114,27 @@ void _initSeq(sceMpeg *mp)
     _setPictureSize(&dec->pictures[8], width, height / 2);
 }
 
-/* the uncached alias of an address */
 static __inline__ char *_uncached(char *p)
 {
-    return (char *)(((unsigned int)p & 0x0FFFFFFF) | 0x20000000);
+    return UNCACHED(DMA_ADDR(p));
 }
 
-void _setFieldPointers(_sceMpegPicture *p0, _sceMpegPicture *p1, _sceMpegPicture *p2, _sceMpegPicture *p3,
-                       _sceMpegPicture *p4, _sceMpegPicture *p5, _sceMpegPicture *p6, _sceMpegPicture *p7,
-                       _sceMpegPicture *p8, char *buffer0, char *buffer1, char *buffer2, int width, int height)
+/* Points the nine pictures at their pixels: three frames, their top fields in the first half of each buffer, and
+ * their bottom fields in the second. */
+void _setFieldPointers(_sceMpegPicture *frame0, _sceMpegPicture *frame1, _sceMpegPicture *frame2,
+                       _sceMpegPicture *top0, _sceMpegPicture *top1, _sceMpegPicture *top2, _sceMpegPicture *bottom0,
+                       _sceMpegPicture *bottom1, _sceMpegPicture *bottom2, char *buffer0, char *buffer1, char *buffer2,
+                       int width, int height)
 {
-    p0->base = _uncached(buffer0);
-    p1->base = _uncached(buffer1);
-    p2->base = _uncached(buffer2);
-    p3->base = _uncached(buffer0);
-    p4->base = _uncached(buffer1);
-    p5->base = _uncached(buffer2);
-    p6->base = _uncached(buffer0 + width * height / 512 * 384);
-    p7->base = _uncached(buffer1 + width * height / 512 * 384);
-    p8->base = _uncached(buffer2 + width * height / 512 * 384);
+    frame0->base = _uncached(buffer0);
+    frame1->base = _uncached(buffer1);
+    frame2->base = _uncached(buffer2);
+    top0->base = _uncached(buffer0);
+    top1->base = _uncached(buffer1);
+    top2->base = _uncached(buffer2);
+    bottom0->base = _uncached(buffer0 + width * height / 512 * MB_BYTES);
+    bottom1->base = _uncached(buffer1 + width * height / 512 * MB_BYTES);
+    bottom2->base = _uncached(buffer2 + width * height / 512 * MB_BYTES);
 }
 
 /* Sends a 64-byte matrix to the IPU and loads it with `command`, with the stream's DMA stopped
@@ -136,12 +146,12 @@ void _loadQuantMatrix(_sceMpegDecoder *dec, unsigned int command, unsigned char 
     cbdata.type = sceMpegCbStopDMA;
     _sceMpegDispatchMpegCallback(dec->mp, &cbdata);
     _sceMpegWaitIpuIdle(dec);
-    *(volatile unsigned int *)0x10002000 = 0;
+    IPU_CMD = IPU_BCLR;
     _sceMpegWaitIpuIdle(dec);
     intr = DIntr();
-    *(volatile unsigned int *)0x1000B410 = (unsigned int)matrix & 0x0FFFFFFF;
-    *(volatile unsigned int *)0x1000B420 = 4;
-    *(volatile unsigned int *)0x1000B400 = 0x101;
+    D4_MADR = DMA_ADDR(matrix);
+    D4_QWC = 64 / 16;
+    D4_CHCR = D_CHCR_STR | D_CHCR_DIR;
     if (intr) {
         EIntr();
     }
@@ -164,11 +174,12 @@ void _sequenceExtension(_sceMpegDecoder *dec) {
     dec->chroma_format = (bits >> 17) & 3;
     vSizeExt = (bits >> 13) & 3;
     hSizeExt = (bits >> 15) & 3;
-    if (dec->chroma_format != 1) _sceMpegError(dec, "_chroma_format needs to be 1: 420");
+    if (dec->chroma_format != CHROMA_420) _sceMpegError(dec, "_chroma_format needs to be 1: 420");
     dec->progressive_sequence = (bits >> 19) & 1;
     profileLevel = bits >> 20;
     vbvExt = _ipuGetBits(dec, 16) >> 8;
-    if (profileLevel != 0x48 && profileLevel != 0x58 && profileLevel != 0x44) {
+    if (profileLevel != MAIN_PROFILE_MAIN_LEVEL && profileLevel != SIMPLE_PROFILE_MAIN_LEVEL
+        && profileLevel != MAIN_PROFILE_HIGH_LEVEL) {
         _sceMpegError(dec, "Unsupported profile/level");
     }
     dec->h_size = (hSizeExt << 12) | (dec->h_size & 0xfff);

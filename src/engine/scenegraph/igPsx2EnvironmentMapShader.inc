@@ -135,7 +135,7 @@ void igPsx2EnvironmentMapShader::configure(igCapabilityManager *capabilityManage
         initStaticAttrs(capabilityManager);
         initAttrs(capabilityManager);
         _useRenderPackage = true;
-        int stages = capabilityManager->getCapability((IG_GFX_CAPABILITY)22);
+        int stages = capabilityManager->getCapability(IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES_PSX2);
         if (!_isTransparent && stages > 2 && _glossMapTexture != 0) {
             configureGlossMultiStage(capabilityManager);
             return;
@@ -152,6 +152,22 @@ void igPsx2EnvironmentMapShader::configure(igCapabilityManager *capabilityManage
     }
 }
 
+/* An amount outside 0 to 1 counts as 1. */
+static inline void clampReflectionAmount(float &amount)
+{
+    if (amount > 1.0f || amount < 0.0f) {
+        amount = 1.0f;
+    }
+}
+
+/* An attribute that is pushed before a pass and popped after the same pass. */
+template <class T>
+static inline void appendToBoth(const igSmartPointer<igAttrList> &pushList, const igSmartPointer<igAttrList> &popList, const T &attr)
+{
+    pushList->append(attr);
+    popList->append(attr);
+}
+
 /* Draws the diffuse and the environment map in one pass of two texture stages. */
 void igPsx2EnvironmentMapShader::configureMultiStage(igCapabilityManager *capabilityManager)
 {
@@ -160,57 +176,38 @@ void igPsx2EnvironmentMapShader::configureMultiStage(igCapabilityManager *capabi
     _attrPushLists->append(pushList);
     _attrPopLists->append(popList);
     _multiPassEnable->setNumPasses(2);
-    pushList->append(_multiPassEnable);
-    popList->append(_multiPassEnable);
-    pushList->append(g_envMapPixelPipelineModeAttr);
-    popList->append(g_envMapPixelPipelineModeAttr);
-    pushList->append(_envMapTexGenMatrix);
-    popList->append(_envMapTexGenMatrix);
-    pushList->append(_blendingEnable);
-    popList->append(_blendingEnable);
-    pushList->append(_envMapCoordSource);
-    popList->append(_envMapCoordSource);
-    pushList->append(g_envMapTextureMatrixStateAttr);
-    popList->append(g_envMapTextureMatrixStateAttr);
-    pushList->append(_envMapTextureBind);
-    popList->append(_envMapTextureBind);
+    appendToBoth(pushList, popList, _multiPassEnable);
+    appendToBoth(pushList, popList, g_envMapPixelPipelineModeAttr);
+    appendToBoth(pushList, popList, _envMapTexGenMatrix);
+    appendToBoth(pushList, popList, _blendingEnable);
+    appendToBoth(pushList, popList, _envMapCoordSource);
+    appendToBoth(pushList, popList, g_envMapTextureMatrixStateAttr);
+    appendToBoth(pushList, popList, _envMapTextureBind);
     _envMapTextureFunc->setMode(igPsx2MultiTextureExt::IG_MULTITEXTURE_FUNCTION_REPLACE);
-    pushList->append(_envMapTextureFunc);
-    popList->append(_envMapTextureFunc);
-    float amount = _reflectionAmount;
-    if (amount != 1.0f) {
-        if (!(amount <= 1.0f) || amount < 0.0f) {
-            _reflectionAmount = 1.0f;
-        }
-        _envMapBlendFunc->setSource((IG_GFX_BLENDING_FUNCTION)11);
+    appendToBoth(pushList, popList, _envMapTextureFunc);
+    if (_reflectionAmount != 1.0f) {
+        clampReflectionAmount(_reflectionAmount);
+        _envMapBlendFunc->setSource(IG_GFX_BLENDING_FUNCTION_CONSTANT_PSX2);
         _envMapBlendFunc->_blendConstant = (unsigned char)(unsigned int)(128.0f * _reflectionAmount);
     } else {
         _envMapBlendFunc->setSource(IG_GFX_BLENDING_FUNCTION_ONE);
     }
     _envMapBlendFunc->setDestination(IG_GFX_BLENDING_FUNCTION_ZERO);
-    pushList->append(_envMapBlendFunc);
-    popList->append(_envMapBlendFunc);
-    pushList->append(g_envMapBlendOneOneUnit1);
-    popList->append(g_envMapBlendOneOneUnit1);
-    pushList->append(_texEnableStage0);
-    popList->append(_texEnableStage0);
+    appendToBoth(pushList, popList, _envMapBlendFunc);
+    appendToBoth(pushList, popList, g_envMapBlendOneOneUnit1);
+    appendToBoth(pushList, popList, _texEnableStage0);
     if (_diffuseTextureBind != 0) {
-        pushList->append(g_envMapTextureUnit1On);
-        popList->append(g_envMapTextureUnit1On);
+        appendToBoth(pushList, popList, g_envMapTextureUnit1On);
         igSmartPointer<igTextureBindAttr> textureBind = igTextureBindAttr::_instantiateRefFromPool(getMemoryPool());
         textureBind->setUnitID(1);
         textureBind->setTexture(_diffuseTextureBind->getTexture());
-        pushList->append(textureBind);
-        popList->append(textureBind);
+        appendToBoth(pushList, popList, textureBind);
         _diffuseTextureFunc->setUnitID(1);
         _diffuseCoordSource->setUnitID(1);
-        pushList->append(_diffuseTextureFunc);
-        popList->append(_diffuseTextureFunc);
-        pushList->append(_diffuseCoordSource);
-        popList->append(_diffuseCoordSource);
+        appendToBoth(pushList, popList, _diffuseTextureFunc);
+        appendToBoth(pushList, popList, _diffuseCoordSource);
     } else {
-        pushList->append(g_envMapTextureUnit1Off);
-        popList->append(g_envMapTextureUnit1Off);
+        appendToBoth(pushList, popList, g_envMapTextureUnit1Off);
     }
 }
 
@@ -230,41 +227,26 @@ void igPsx2EnvironmentMapShader::configureMultiPass(igCapabilityManager *capabil
     if (_diffuseTextureBind != 0) {
         pushList->append(_texEnableStage0);
         popEnvMap->append(_texEnableStage0);
-        pushList->append(_diffuseTextureBind);
-        popList->append(_diffuseTextureBind);
-        pushList->append(_diffuseTextureFunc);
-        popList->append(_diffuseTextureFunc);
-        pushList->append(_diffuseBlendState);
-        popList->append(_diffuseBlendState);
-        pushList->append(_diffuseCoordSource);
-        popList->append(_diffuseCoordSource);
+        appendToBoth(pushList, popList, _diffuseTextureBind);
+        appendToBoth(pushList, popList, _diffuseTextureFunc);
+        appendToBoth(pushList, popList, _diffuseBlendState);
+        appendToBoth(pushList, popList, _diffuseCoordSource);
     } else {
-        pushEnvMap->append(_texEnableStage0);
-        popEnvMap->append(_texEnableStage0);
+        appendToBoth(pushEnvMap, popEnvMap, _texEnableStage0);
     }
-    pushEnvMap->append(_envMapTexGenMatrix);
-    popEnvMap->append(_envMapTexGenMatrix);
-    pushEnvMap->append(_blendingEnable);
-    popEnvMap->append(_blendingEnable);
-    float amount = _reflectionAmount;
-    if (amount != 1.0f) {
-        if (!(amount <= 1.0f) || amount < 0.0f) {
-            _reflectionAmount = 1.0f;
-        }
-        _envMapBlendFunc->setSource((IG_GFX_BLENDING_FUNCTION)11);
+    appendToBoth(pushEnvMap, popEnvMap, _envMapTexGenMatrix);
+    appendToBoth(pushEnvMap, popEnvMap, _blendingEnable);
+    if (_reflectionAmount != 1.0f) {
+        clampReflectionAmount(_reflectionAmount);
+        _envMapBlendFunc->setSource(IG_GFX_BLENDING_FUNCTION_CONSTANT_PSX2);
         _envMapBlendFunc->_blendConstant = (unsigned char)(unsigned int)(128.0f * _reflectionAmount);
     }
-    pushEnvMap->append(_envMapBlendFunc);
-    popEnvMap->append(_envMapBlendFunc);
-    pushEnvMap->append(_envMapCoordSource);
-    popEnvMap->append(_envMapCoordSource);
-    pushEnvMap->append(g_envMapTextureMatrixStateAttr);
-    popEnvMap->append(g_envMapTextureMatrixStateAttr);
-    pushEnvMap->append(_envMapTextureBind);
-    popEnvMap->append(_envMapTextureBind);
+    appendToBoth(pushEnvMap, popEnvMap, _envMapBlendFunc);
+    appendToBoth(pushEnvMap, popEnvMap, _envMapCoordSource);
+    appendToBoth(pushEnvMap, popEnvMap, g_envMapTextureMatrixStateAttr);
+    appendToBoth(pushEnvMap, popEnvMap, _envMapTextureBind);
     _envMapTextureFunc->setMode(igPsx2MultiTextureExt::IG_MULTITEXTURE_FUNCTION_REPLACE);
-    pushEnvMap->append(_envMapTextureFunc);
-    popEnvMap->append(_envMapTextureFunc);
+    appendToBoth(pushEnvMap, popEnvMap, _envMapTextureFunc);
 }
 
 /* Draws the diffuse map, the gloss map into the frame buffer's alpha and the environment map scaled by it, in
@@ -288,14 +270,10 @@ void igPsx2EnvironmentMapShader::configureGlossMultiPass(igCapabilityManager *ca
     if (_diffuseTextureBind != 0) {
         pushDiffuse->append(_texEnableStage0);
         popEnvMap->append(_texEnableStage0);
-        pushDiffuse->append(_diffuseTextureBind);
-        popDiffuse->append(_diffuseTextureBind);
-        pushDiffuse->append(_diffuseTextureFunc);
-        popDiffuse->append(_diffuseTextureFunc);
-        pushDiffuse->append(_diffuseBlendState);
-        popDiffuse->append(_diffuseBlendState);
-        pushDiffuse->append(_diffuseCoordSource);
-        popDiffuse->append(_diffuseCoordSource);
+        appendToBoth(pushDiffuse, popDiffuse, _diffuseTextureBind);
+        appendToBoth(pushDiffuse, popDiffuse, _diffuseTextureFunc);
+        appendToBoth(pushDiffuse, popDiffuse, _diffuseBlendState);
+        appendToBoth(pushDiffuse, popDiffuse, _diffuseCoordSource);
     } else {
         pushGloss->append(_texEnableStage0);
         popEnvMap->append(_texEnableStage0);
@@ -303,29 +281,18 @@ void igPsx2EnvironmentMapShader::configureGlossMultiPass(igCapabilityManager *ca
     _envMapTextureFunc->setMode(igPsx2MultiTextureExt::IG_MULTITEXTURE_FUNCTION_REPLACE);
     pushGloss->append(_envMapTextureFunc);
     popEnvMap->append(_envMapTextureFunc);
-    pushGloss->append(_blendingDisable);
-    popGloss->append(_blendingDisable);
-    pushGloss->append(_glossMapCoordSource);
-    popGloss->append(_glossMapCoordSource);
-    pushGloss->append(_glossMapTextureBind);
-    popGloss->append(_glossMapTextureBind);
-    pushGloss->append(g_envMapColorMaskAttr);
-    popGloss->append(g_envMapColorMaskAttr);
-    pushGloss->append(_alphaTestDisable);
-    popGloss->append(_alphaTestDisable);
-    pushEnvMap->append(_envMapTexGenMatrix);
-    popEnvMap->append(_envMapTexGenMatrix);
-    pushEnvMap->append(_blendingEnable);
-    popEnvMap->append(_blendingEnable);
+    appendToBoth(pushGloss, popGloss, _blendingDisable);
+    appendToBoth(pushGloss, popGloss, _glossMapCoordSource);
+    appendToBoth(pushGloss, popGloss, _glossMapTextureBind);
+    appendToBoth(pushGloss, popGloss, g_envMapColorMaskAttr);
+    appendToBoth(pushGloss, popGloss, _alphaTestDisable);
+    appendToBoth(pushEnvMap, popEnvMap, _envMapTexGenMatrix);
+    appendToBoth(pushEnvMap, popEnvMap, _blendingEnable);
     _envMapBlendFunc->setSource(IG_GFX_BLENDING_FUNCTION_DESTINATION_ALPHA);
-    pushEnvMap->append(_envMapBlendFunc);
-    popEnvMap->append(_envMapBlendFunc);
-    pushEnvMap->append(_envMapCoordSource);
-    popEnvMap->append(_envMapCoordSource);
-    pushEnvMap->append(g_envMapTextureMatrixStateAttr);
-    popEnvMap->append(g_envMapTextureMatrixStateAttr);
-    pushEnvMap->append(_envMapTextureBind);
-    popEnvMap->append(_envMapTextureBind);
+    appendToBoth(pushEnvMap, popEnvMap, _envMapBlendFunc);
+    appendToBoth(pushEnvMap, popEnvMap, _envMapCoordSource);
+    appendToBoth(pushEnvMap, popEnvMap, g_envMapTextureMatrixStateAttr);
+    appendToBoth(pushEnvMap, popEnvMap, _envMapTextureBind);
 }
 
 /* Draws the environment map, the gloss map and the diffuse map in one pass of three texture stages. */
@@ -341,64 +308,42 @@ void igPsx2EnvironmentMapShader::configureGlossMultiStage(igCapabilityManager *c
     _attrPushLists->append(pushList);
     _attrPopLists->append(popList);
     _multiPassEnable->setNumPasses(3);
-    pushList->append(_multiPassEnable);
-    popList->append(_multiPassEnable);
-    pushList->append(g_envMapPixelPipelineModeAttr);
-    popList->append(g_envMapPixelPipelineModeAttr);
-    pushList->append(_blendingEnable);
-    popList->append(_blendingEnable);
-    pushList->append(_envMapTexGenMatrix);
-    popList->append(_envMapTexGenMatrix);
-    pushList->append(_texEnableStage0);
-    popList->append(_texEnableStage0);
-    pushList->append(_envMapCoordSource);
-    popList->append(_envMapCoordSource);
-    pushList->append(g_envMapTextureMatrixStateAttr);
-    popList->append(g_envMapTextureMatrixStateAttr);
-    pushList->append(_envMapTextureBind);
-    popList->append(_envMapTextureBind);
+    appendToBoth(pushList, popList, _multiPassEnable);
+    appendToBoth(pushList, popList, g_envMapPixelPipelineModeAttr);
+    appendToBoth(pushList, popList, _blendingEnable);
+    appendToBoth(pushList, popList, _envMapTexGenMatrix);
+    appendToBoth(pushList, popList, _texEnableStage0);
+    appendToBoth(pushList, popList, _envMapCoordSource);
+    appendToBoth(pushList, popList, g_envMapTextureMatrixStateAttr);
+    appendToBoth(pushList, popList, _envMapTextureBind);
     _envMapTextureFunc->setMode(igPsx2MultiTextureExt::IG_MULTITEXTURE_FUNCTION_REPLACE);
-    pushList->append(_envMapTextureFunc);
-    popList->append(_envMapTextureFunc);
+    appendToBoth(pushList, popList, _envMapTextureFunc);
     _envMapBlendFunc->setSource(IG_GFX_BLENDING_FUNCTION_ONE);
     _envMapBlendFunc->setDestination(IG_GFX_BLENDING_FUNCTION_ZERO);
-    pushList->append(_envMapBlendFunc);
-    popList->append(_envMapBlendFunc);
-    pushList->append(_alphaTestDisable);
-    popList->append(_alphaTestDisable);
+    appendToBoth(pushList, popList, _envMapBlendFunc);
+    appendToBoth(pushList, popList, _alphaTestDisable);
     _glossMapCoordSource->setUnitID(1);
-    pushList->append(_glossMapCoordSource);
-    popList->append(_glossMapCoordSource);
+    appendToBoth(pushList, popList, _glossMapCoordSource);
     _glossMapTextureBind->setUnitID(1);
-    pushList->append(_glossMapTextureBind);
-    popList->append(_glossMapTextureBind);
-    pushList->append(g_envMapTextureUnit1On);
-    popList->append(g_envMapTextureUnit1On);
+    appendToBoth(pushList, popList, _glossMapTextureBind);
+    appendToBoth(pushList, popList, g_envMapTextureUnit1On);
     _glossMapTextureFunc->setUnitID(1);
     _glossMapTextureFunc->setMode(igPsx2MultiTextureExt::IG_MULTITEXTURE_FUNCTION_REPLACE);
-    pushList->append(_glossMapTextureFunc);
-    popList->append(_glossMapTextureFunc);
-    pushList->append(g_envMapBlendZeroSrcAlphaUnit1);
-    popList->append(g_envMapBlendZeroSrcAlphaUnit1);
-    pushList->append(g_envMapBlendOneOneUnit2);
-    popList->append(g_envMapBlendOneOneUnit2);
+    appendToBoth(pushList, popList, _glossMapTextureFunc);
+    appendToBoth(pushList, popList, g_envMapBlendZeroSrcAlphaUnit1);
+    appendToBoth(pushList, popList, g_envMapBlendOneOneUnit2);
     if (_diffuseTextureBind != 0) {
-        pushList->append(g_envMapTextureUnit2On);
-        popList->append(g_envMapTextureUnit2On);
+        appendToBoth(pushList, popList, g_envMapTextureUnit2On);
         igSmartPointer<igTextureBindAttr> textureBind = igTextureBindAttr::_instantiateRefFromPool(getMemoryPool());
         textureBind->setUnitID(2);
         textureBind->setTexture(_diffuseTextureBind->getTexture());
-        pushList->append(textureBind);
-        popList->append(textureBind);
+        appendToBoth(pushList, popList, textureBind);
         _diffuseTextureFunc->setUnitID(2);
         _diffuseCoordSource->setUnitID(2);
-        pushList->append(_diffuseTextureFunc);
-        popList->append(_diffuseTextureFunc);
-        pushList->append(_diffuseCoordSource);
-        popList->append(_diffuseCoordSource);
+        appendToBoth(pushList, popList, _diffuseTextureFunc);
+        appendToBoth(pushList, popList, _diffuseCoordSource);
     } else {
-        pushList->append(g_envMapTextureUnit2Off);
-        popList->append(g_envMapTextureUnit2Off);
+        appendToBoth(pushList, popList, g_envMapTextureUnit2Off);
     }
 }
 

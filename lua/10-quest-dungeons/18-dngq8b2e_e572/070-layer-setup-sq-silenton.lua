@@ -134,22 +134,21 @@ if be:SYSgetDifficulty() == 0 then
             be:sd("GENERATER", nil, -1, "START", format("GBOX-E%02d", i))
         end
     end
-end
-if be:SYSgetDifficulty() == 1 then
+elseif be:SYSgetDifficulty() == 1 then
     for i = 1, 12 do
         if be:FLGisOn(i + 163) ~= 1 then
             be:sd("GENERATER", nil, -1, "START", format("GBOX-H%02d", i))
         end
     end
-end
-if be:SYSgetDifficulty() == 2 then
+elseif be:SYSgetDifficulty() == 2 then
     for i = 1, 12 do
         if be:FLGisOn(i + 163) ~= 1 then
             be:sd("GENERATER", nil, -1, "START", format("GBOX-V%02d", i))
         end
     end
+else
+    be:MsgBox("エラー：難易度が想定外です。")
 end
-be:MsgBox("G[FïÕxªzèOÅ·B")
 if be:FLGisOn(147) == 1 then
     be:sd("MODELCTRL", "g_d4door", 2, "SQ_SILENTON", 1)
     be:sd("HITLANDMODEL", "doorwall03", 0, "OFFHIT")

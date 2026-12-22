@@ -24,6 +24,9 @@ weakening that rule (see docs/engine/emitted-functions.md):
   keyed by the retail address of its first datum (one of its own ``data`` rows), names the
   dropped functions in ``stripped`` (an empty list when the original file has none) and its ``source``, the file's path under `src/`, since no function
   definition can locate the file.
+* a whole-file row names its ``source`` too when the file writes its functions' names through macros (newlib's
+  `_DEFUN (puts, ...)`, a `mALLOc` that is `_malloc_r`) or is compiled once per routine with another macro defined
+  (`-DDEFINE_FREE`): the text then does not say which functions it defines.
 """
 from dataclasses import dataclass
 from functools import lru_cache
@@ -31,8 +34,10 @@ import json
 from pathlib import Path
 import re
 
+import project
+
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_PATH = "config/SLUS-20836/unit-objects.json"
+DEFAULT_PATH = project.table("unit-objects.json")
 # MWCC's numbered labels: an anonymous datum (`@183`, a string, a switch table, a type name) or a
 # function-local static and its guard (`watchNames$14`, `@GUARD@translation$16608`). The number
 # counts everything the translation unit declared before it, headers included.
@@ -65,7 +70,8 @@ class Group:
     # are mangled, while the symbol map keeps the plain name that its source and callers use.
     symbol: str = ""
     anon: tuple = ()
-    # A data-only unit's file, its path under `src/`: no function definition locates it.
+    # The unit's file, its path under `src/`, where no function definition locates it: a data-only unit, or a
+    # stock file that writes its functions' names through macros.
     source: str = ""
 
     @property
@@ -171,20 +177,22 @@ def load(path=None):
             raise ValueError("a stripped symbol must be a compiler destructor name (__dt__...)")
         group = Group(owner, emitted, externals, duplicates, exceptions, stripped, whole_file, data,
                       row.get("symbol", ""), anon, row.get("source", ""))
+        source = row.get("source")
+        if source is not None and (not row.get("whole_file") or not isinstance(source, str)
+                                   or Path(source).is_absolute() or ".." in Path(source).parts
+                                   or Path(source).suffix not in (".c", ".cpp", ".S", ".tsv")):
+            raise ValueError(f"row {key}: source is a whole file's path under src/, a .c, .cpp or .S file or the .tsv "
+                             "list of its VU programs")
         if group.data_only:
-            source = row.get("source")
             if set(row) - {"whole_file", "data", "anon", "stripped", "externals", "source"}:
                 raise ValueError(f"data-only row {key} places no function: it takes no emitted, duplicates, "
                                  "exceptions or symbol")
             if "stripped" not in row:
                 raise ValueError(f"data-only row {key} names the functions the retail linker dropped in stripped, "
                                  "an empty list when the original file has none")
-            if (not isinstance(source, str) or Path(source).is_absolute() or ".." in Path(source).parts
-                    or Path(source).suffix not in (".c", ".cpp", ".S", ".tsv")):
+            if source is None:
                 raise ValueError(f"data-only row {key} needs its .c, .cpp or .S source, or the .tsv list of "
                                  "its VU programs, a path under src/")
-        elif "source" in row:
-            raise ValueError(f"row {key}: only a data-only row names its source; a function locates any other")
         # each body, labelled by its row and field: a function placed twice, or given two bodies by one row,
         # names every body that claims it (a C definition left beside the member it became is the usual one)
         # (a data-only row's key is its first datum, and it takes no emitted or duplicate body)
@@ -227,7 +235,7 @@ _ADDRESS_INDEX = {}
 
 
 @lru_cache(maxsize=8)
-def names(symbols="config/SLUS-20836/symbols.txt"):
+def names(symbols=project.table("symbols.txt")):
     by_name, by_va = {}, {}
     for line in resolve_path(symbols).read_text().splitlines():
         if not line.strip() or line.startswith("#"):
@@ -239,7 +247,7 @@ def names(symbols="config/SLUS-20836/symbols.txt"):
     return by_name, by_va
 
 
-def source_owner(name, symbols="config/SLUS-20836/symbols.txt", path=None):
+def source_owner(name, symbols=project.table("symbols.txt"), path=None):
     by_name, by_va = names(str(symbols))
     if name not in by_name:
         return name
@@ -247,7 +255,7 @@ def source_owner(name, symbols="config/SLUS-20836/symbols.txt", path=None):
     return by_va[group.owner][0] if group else name
 
 
-def source_name(name, symbols="config/SLUS-20836/symbols.txt", path=None):
+def source_name(name, symbols=project.table("symbols.txt"), path=None):
     """The name a whole-file source defines function `name` under: the row's `symbol` for its owner, the
     `emitted` key holding its address for a member (a static the symbol map names apart, `Copy` for
     `Copy_tlbfunc`), else `name`."""
@@ -263,13 +271,13 @@ def source_name(name, symbols="config/SLUS-20836/symbols.txt", path=None):
     return next((symbol for symbol, address in group.emitted if address == va), name)
 
 
-def is_whole_file(name, symbols="config/SLUS-20836/symbols.txt", path=None):
+def is_whole_file(name, symbols=project.table("symbols.txt"), path=None):
     by_name, _ = names(str(symbols))
     group = group_for(by_name[name][0], path) if name in by_name else None
     return bool(group and group.whole_file)
 
 
-def defined_name(name, symbols="config/SLUS-20836/symbols.txt", path=None):
+def defined_name(name, symbols=project.table("symbols.txt"), path=None):
     """The unqualified name a source defines `name` by: the member's when its row's `symbol` is a mangled one."""
     by_name, _ = names(str(symbols))
     group = group_for(by_name[name][0], path) if name in by_name else None
@@ -277,7 +285,7 @@ def defined_name(name, symbols="config/SLUS-20836/symbols.txt", path=None):
     return member.group(1) if member else name
 
 
-def is_shared_static(name, symbols="config/SLUS-20836/symbols.txt", path=None):
+def is_shared_static(name, symbols=project.table("symbols.txt"), path=None):
     """True when several sources may define `name`: retail has no such symbol, or a whole-file
     row owns it and places it in one of them."""
     by_name, _ = names(str(symbols))
@@ -341,7 +349,7 @@ def data_only_units(path=None):
     return tuple(group for group in load(path) if group.data_only)
 
 
-def augment_sources(index, symbols="config/SLUS-20836/symbols.txt", path=None, overridable=frozenset()):
+def augment_sources(index, symbols=project.table("symbols.txt"), path=None, overridable=frozenset()):
     """Add the functions unit rows emit to `index`. A name in `overridable` (only `static` overloads define it,
     such as a C++ forwarder kept beside a member that took the retail name) goes to the emitting unit."""
     _, by_va = names(str(symbols))

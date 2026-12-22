@@ -1,3 +1,45 @@
+/* Binds a component held as fixed-point numbers: one of the four lists of bytes and shorts. */
+static inline void bindFixedPointList(int p2Component, igVertexData *component, igObject *list, void **data, bool &fixedPoint) {
+    if (isListOf(list, igCharList::getClassMeta())) {
+        p2SetComponentLayout(p2Component, 1, 7 - component->_componentFraction, component->_componentFraction);
+        fixedPoint = true;
+        *data = listData(list);
+    } else if (isListOf(list, igUnsignedCharList::getClassMeta())) {
+        p2SetComponentLayout(p2Component, 0, 8 - component->_componentFraction, component->_componentFraction);
+        fixedPoint = true;
+        *data = listData(list);
+    } else if (isListOf(list, igShortList::getClassMeta())) {
+        p2SetComponentLayout(p2Component, 1, 15 - component->_componentFraction, component->_componentFraction);
+        fixedPoint = true;
+        *data = listData(list);
+    } else if (isListOf(list, igUnsignedShortList::getClassMeta())) {
+        p2SetComponentLayout(p2Component, 0, 16 - component->_componentFraction, component->_componentFraction);
+        fixedPoint = true;
+        *data = listData(list);
+    }
+}
+
+/* The same where nobody asks whether the component is fixed-point. */
+static inline void bindFixedPointList(int p2Component, igVertexData *component, igObject *list, void **data) {
+    if (isListOf(list, igCharList::getClassMeta())) {
+        int fraction = component->_componentFraction;
+        p2SetComponentLayout(p2Component, 1, 7 - fraction, fraction);
+        *data = listData(list);
+    } else if (isListOf(list, igUnsignedCharList::getClassMeta())) {
+        int fraction = component->_componentFraction;
+        p2SetComponentLayout(p2Component, 0, 8 - fraction, fraction);
+        *data = listData(list);
+    } else if (isListOf(list, igShortList::getClassMeta())) {
+        int fraction = component->_componentFraction;
+        p2SetComponentLayout(p2Component, 1, 15 - fraction, fraction);
+        *data = listData(list);
+    } else if (isListOf(list, igUnsignedShortList::getClassMeta())) {
+        int fraction = component->_componentFraction;
+        p2SetComponentLayout(p2Component, 0, 16 - fraction, fraction);
+        *data = listData(list);
+    }
+}
+
 namespace Gap {
 namespace Gfx {
 
@@ -13,67 +55,32 @@ void igPsx2VisualContext::setVertexArray(igVertexArray2 *va, unsigned int stream
  * Float streams (igVec3fList / igVec2fList) bind as they are; char/short streams set a fixed-point
  * component layout from the entry's shift, which the return value reports. Without an index
  * array the streams are advanced to `firstVertex`. */
-
-
 bool igPsx2VisualContext::bindVertexData(igVertexDataList *vertexData, int firstVertex, void **positions, void **normals, void **colors, void **texCoords) {
     bool integerFormat = false;
-    igObject *floatList;
 
-    igVertexData *entry = vertexData->findVertexData(IG_VERTEX_COMPONENT_POSITION);
+    igVertexData *entry = vertexData->findVertexData(igVertexData::IG_VERTEX_COMPONENT_POSITION);
     igObject *source = igVec3fList::dynamicCast(componentList(entry));
     if (source != 0) {
         *positions = listData(source);
-        p2SetComponentLayout(0, 0, 0, 0);
+        p2SetComponentLayout(P2_COMPONENT_POSITION, 0, 0, 0);
     } else {
         source = componentList(entry);
-        if (isListOf(source, igCharList::getClassMeta())) {
-            p2SetComponentLayout(0, 1, 7 - entry->_componentFraction, entry->_componentFraction);
-            integerFormat = true;
-            *positions = listData(source);
-        } else if (isListOf(source, igUnsignedCharList::getClassMeta())) {
-            p2SetComponentLayout(0, 0, 8 - entry->_componentFraction, entry->_componentFraction);
-            integerFormat = true;
-            *positions = listData(source);
-        } else if (isListOf(source, igShortList::getClassMeta())) {
-            p2SetComponentLayout(0, 1, 15 - entry->_componentFraction, entry->_componentFraction);
-            integerFormat = true;
-            *positions = listData(source);
-        } else if (isListOf(source, igUnsignedShortList::getClassMeta())) {
-            p2SetComponentLayout(0, 0, 16 - entry->_componentFraction, entry->_componentFraction);
-            integerFormat = true;
-            *positions = listData(source);
-        }
+        bindFixedPointList(P2_COMPONENT_POSITION, entry, source, positions, integerFormat);
     }
-    entry = vertexData->findVertexData(IG_VERTEX_COMPONENT_NORMAL);
+    entry = vertexData->findVertexData(igVertexData::IG_VERTEX_COMPONENT_NORMAL);
     if (entry != 0) {
-        floatList = igVec3fList::dynamicCast(componentList(entry));
+        igObject *floatList = igVec3fList::dynamicCast(componentList(entry));
         if (floatList != 0) {
             *normals = listData(floatList);
-            p2SetComponentLayout(1, 0, 0, 0);
+            p2SetComponentLayout(P2_COMPONENT_NORMAL, 0, 0, 0);
         } else {
             igObject *other = componentList(entry);
-            if (isListOf(other, igCharList::getClassMeta())) {
-                p2SetComponentLayout(1, 1, 7 - entry->_componentFraction, entry->_componentFraction);
-                integerFormat = true;
-                *normals = listData(other);
-            } else if (isListOf(other, igUnsignedCharList::getClassMeta())) {
-                p2SetComponentLayout(1, 0, 8 - entry->_componentFraction, entry->_componentFraction);
-                integerFormat = true;
-                *normals = listData(other);
-            } else if (isListOf(other, igShortList::getClassMeta())) {
-                p2SetComponentLayout(1, 1, 15 - entry->_componentFraction, entry->_componentFraction);
-                integerFormat = true;
-                *normals = listData(other);
-            } else if (isListOf(other, igUnsignedShortList::getClassMeta())) {
-                p2SetComponentLayout(1, 0, 16 - entry->_componentFraction, entry->_componentFraction);
-                integerFormat = true;
-                *normals = listData(other);
-            }
+            bindFixedPointList(P2_COMPONENT_NORMAL, entry, other, normals, integerFormat);
         }
     } else {
         *normals = 0;
     }
-    entry = vertexData->findVertexData(IG_VERTEX_COMPONENT_COLOR);
+    entry = vertexData->findVertexData(igVertexData::IG_VERTEX_COMPONENT_COLOR);
     if (entry != 0) {
         if (isListOf(componentList(entry), igUnsignedIntList::getClassMeta())) {
             *colors = listData(componentList(entry));
@@ -83,31 +90,15 @@ bool igPsx2VisualContext::bindVertexData(igVertexDataList *vertexData, int first
     } else {
         *colors = 0;
     }
-    entry = vertexData->findVertexData(IG_VERTEX_COMPONENT_TEXCOORD, _texCoordIndex[0]);
+    entry = vertexData->findVertexData(igVertexData::IG_VERTEX_COMPONENT_TEXCOORD, _texCoordIndex[0]);
     if (entry != 0) {
-        floatList = igVec2fList::dynamicCast(componentList(entry));
+        igObject *floatList = igVec2fList::dynamicCast(componentList(entry));
         if (floatList != 0) {
             *texCoords = listData(floatList);
-            p2SetComponentLayout(2, 0, 0, 0);
+            p2SetComponentLayout(P2_COMPONENT_TEXCOORD, 0, 0, 0);
         } else {
             source = componentList(entry);
-            if (isListOf(source, igCharList::getClassMeta())) {
-                p2SetComponentLayout(2, 1, 7 - entry->_componentFraction, entry->_componentFraction);
-                integerFormat = true;
-                *texCoords = listData(source);
-            } else if (isListOf(source, igUnsignedCharList::getClassMeta())) {
-                p2SetComponentLayout(2, 0, 8 - entry->_componentFraction, entry->_componentFraction);
-                integerFormat = true;
-                *texCoords = listData(source);
-            } else if (isListOf(source, igShortList::getClassMeta())) {
-                p2SetComponentLayout(2, 1, 15 - entry->_componentFraction, entry->_componentFraction);
-                integerFormat = true;
-                *texCoords = listData(source);
-            } else if (isListOf(source, igUnsignedShortList::getClassMeta())) {
-                p2SetComponentLayout(2, 0, 16 - entry->_componentFraction, entry->_componentFraction);
-                integerFormat = true;
-                *texCoords = listData(source);
-            }
+            bindFixedPointList(P2_COMPONENT_TEXCOORD, entry, source, texCoords, integerFormat);
         }
     } else {
         *texCoords = 0;
@@ -121,65 +112,51 @@ bool igPsx2VisualContext::bindVertexData(igVertexDataList *vertexData, int first
     return integerFormat;
 }
 
-/* The same for sprites: the sizes, and the second texture-coordinate set. */
+/* The same for sprites: the sizes, and the second texture-coordinate set.
+ * A bug of the original: of the fixed-point sizes only the signed bytes are reported as such, and like bindVertexData it advances
+ * every stream by the size of floats. */
 bool igPsx2VisualContext::bindSpriteData(igVertexDataList *vertexData, int firstVertex, void **spriteSizes, void **texCoords) {
     bool integerFormat = false;
-    igVertexData *sizes = vertexData->findVertexData(IG_VERTEX_COMPONENT_SIZE);
+    igVertexData *sizes = vertexData->findVertexData(igVertexData::IG_VERTEX_COMPONENT_SIZE);
     if (sizes != 0) {
         if (igFloatList::getClassMeta() == componentList(sizes)->getMeta()) {
             *spriteSizes = listData(componentList(sizes));
-            p2SetComponentLayout(4, 0, 0, 0);
+            p2SetComponentLayout(P2_COMPONENT_SPRITE_SIZE, 0, 0, 0);
         } else if (igVec2fList::getClassMeta() == componentList(sizes)->getMeta()) {
             *spriteSizes = listData(componentList(sizes));
-            p2SetComponentLayout(4, 0, 0, 0);
+            p2SetComponentLayout(P2_COMPONENT_SPRITE_SIZE, 0, 0, 0);
         } else {
             igObject *source = componentList(sizes);
             if (igCharList::getClassMeta() == source->getMeta()) {
                 int fraction = sizes->_componentFraction;
-                p2SetComponentLayout(4, 1, 7 - fraction, fraction);
+                p2SetComponentLayout(P2_COMPONENT_SPRITE_SIZE, 1, 7 - fraction, fraction);
                 integerFormat = true;
                 *spriteSizes = listData(source);
             } else if (igUnsignedCharList::getClassMeta() == source->getMeta()) {
                 int fraction = sizes->_componentFraction;
-                p2SetComponentLayout(4, 0, 8 - fraction, fraction);
+                p2SetComponentLayout(P2_COMPONENT_SPRITE_SIZE, 0, 8 - fraction, fraction);
                 *spriteSizes = listData(source);
             } else if (igShortList::getClassMeta() == source->getMeta()) {
                 int fraction = sizes->_componentFraction;
-                p2SetComponentLayout(4, 1, 15 - fraction, fraction);
+                p2SetComponentLayout(P2_COMPONENT_SPRITE_SIZE, 1, 15 - fraction, fraction);
                 *spriteSizes = listData(source);
             } else if (igUnsignedShortList::getClassMeta() == source->getMeta()) {
                 int fraction = sizes->_componentFraction;
-                p2SetComponentLayout(4, 0, 16 - fraction, fraction);
+                p2SetComponentLayout(P2_COMPONENT_SPRITE_SIZE, 0, 16 - fraction, fraction);
                 *spriteSizes = listData(source);
             }
         }
     } else {
         *spriteSizes = 0;
     }
-    igVertexData *coords = vertexData->findVertexData(IG_VERTEX_COMPONENT_TEXCOORD, 1);
+    igVertexData *coords = vertexData->findVertexData(igVertexData::IG_VERTEX_COMPONENT_TEXCOORD, 1);
     if (coords != 0) {
         igObject *floatList = igVec2fList::dynamicCast(componentList(coords));
         if (floatList != 0) {
             *texCoords = listData(floatList);
         } else {
             igObject *other = componentList(coords);
-            if (igCharList::getClassMeta() == other->getMeta()) {
-                int fraction = coords->_componentFraction;
-                p2SetComponentLayout(2, 1, 7 - fraction, fraction);
-                *texCoords = listData(other);
-            } else if (igUnsignedCharList::getClassMeta() == other->getMeta()) {
-                int fraction = coords->_componentFraction;
-                p2SetComponentLayout(2, 0, 8 - fraction, fraction);
-                *texCoords = listData(other);
-            } else if (igShortList::getClassMeta() == other->getMeta()) {
-                int fraction = coords->_componentFraction;
-                p2SetComponentLayout(2, 1, 15 - fraction, fraction);
-                *texCoords = listData(other);
-            } else if (igUnsignedShortList::getClassMeta() == other->getMeta()) {
-                int fraction = coords->_componentFraction;
-                p2SetComponentLayout(2, 0, 16 - fraction, fraction);
-                *texCoords = listData(other);
-            }
+            bindFixedPointList(P2_COMPONENT_TEXCOORD, coords, other, texCoords);
         }
     } else {
         *texCoords = 0;
@@ -195,7 +172,7 @@ bool igPsx2VisualContext::bindSpriteData(igVertexDataList *vertexData, int first
 void igPsx2VisualContext::bindMultiPassTexCoords(igVertexDataList *vertexData, int firstVertex) {
     if (_bMultiPassNum > 1 && _pixelPipelineMode == IG_GFX_PIXEL_PIPELINE_MODE_PSX2_MULTISTAGE) {
         for (int pass = 1; pass < _bMultiPassNum; pass++) {
-            igVertexData *component = vertexData->findVertexData(IG_VERTEX_COMPONENT_TEXCOORD, _texCoordIndex[pass]);
+            igVertexData *component = vertexData->findVertexData(igVertexData::IG_VERTEX_COMPONENT_TEXCOORD, _texCoordIndex[pass]);
             void *texCoords = 0;
             if (component != 0) {
                 igObject *floatList = igVec2fList::dynamicCast(componentList(component));
@@ -203,19 +180,7 @@ void igPsx2VisualContext::bindMultiPassTexCoords(igVertexDataList *vertexData, i
                     texCoords = listData(floatList);
                 } else {
                     igObject *list = componentList(component);
-                    if (igCharList::getClassMeta() == list->getMeta()) {
-                        p2SetComponentLayout(2, 1, 7 - component->_componentFraction, component->_componentFraction);
-                        texCoords = listData(list);
-                    } else if (igUnsignedCharList::getClassMeta() == list->getMeta()) {
-                        p2SetComponentLayout(2, 0, 8 - component->_componentFraction, component->_componentFraction);
-                        texCoords = listData(list);
-                    } else if (igShortList::getClassMeta() == list->getMeta()) {
-                        p2SetComponentLayout(2, 1, 15 - component->_componentFraction, component->_componentFraction);
-                        texCoords = listData(list);
-                    } else if (igUnsignedShortList::getClassMeta() == list->getMeta()) {
-                        p2SetComponentLayout(2, 0, 16 - component->_componentFraction, component->_componentFraction);
-                        texCoords = listData(list);
-                    }
+                    bindFixedPointList(P2_COMPONENT_TEXCOORD, component, list, &texCoords);
                 }
                 if (_pIndexArray == 0) {
                     texCoords = (char *)texCoords + firstVertex * 8;
@@ -235,7 +200,6 @@ void igPsx2VisualContext::drawVertexData(igVertexDataList *vertexData, int primi
     void *texCoords;
     void *spriteTexCoords;
     void *colors;
-    void *spriteSizes;
     int *stripLengths;
     int strip;
     int strip2;
@@ -249,7 +213,7 @@ void igPsx2VisualContext::drawVertexData(igVertexDataList *vertexData, int primi
     }
     int integerFormat = bindVertexData(vertexData, firstVertex, &positions, &normals, &colors, &texCoords) & 0xFF;
     bindMultiPassTexCoords(vertexData, firstVertex);
-    if ((integerFormat != 0) || fixedPointWeights) {
+    if (integerFormat != 0 || fixedPointWeights) {
         p2EnableCapability(P2_CAP_FIXED_POINT);
     } else if (p2IsCapabilityEnabled(P2_CAP_FIXED_POINT) != 0) {
         p2DisableCapability(P2_CAP_FIXED_POINT);
@@ -292,7 +256,8 @@ void igPsx2VisualContext::drawVertexData(igVertexDataList *vertexData, int primi
         }
         break;
     case DRAW_SPRITES:
-        if (bindSpriteData(vertexData, firstVertex, &spriteSizes, &spriteTexCoords) && (integerFormat == 0)) {
+        void *spriteSizes;
+        if (bindSpriteData(vertexData, firstVertex, &spriteSizes, &spriteTexCoords) && integerFormat == 0) {
             p2EnableCapability(P2_CAP_FIXED_POINT);
         }
         p2SetTexCoordArray(1, (float *)spriteTexCoords);

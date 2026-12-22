@@ -3,9 +3,7 @@ namespace Core {
 
 int igShortMetaField::setMemoryByString(void *dstMem, const char *strVal, igDirectory *dir)
 {
-    int consumed;
-
-    consumed = 0;
+    int consumed = 0;
     sscanf(strVal, "%hd%n", (short *)dstMem, &consumed);
     return consumed;
 }
@@ -37,7 +35,7 @@ void igShortMetaField::__bootstrapDestruct()
 }
 
 unsigned short igShortMetaField::computeSize() {
-    return 2;
+    return sizeof(short);
 }
 
 void igShortMetaField::setDefault(short def)
@@ -46,7 +44,7 @@ void igShortMetaField::setDefault(short def)
 }
 
 int igShortMetaField::computeRequiredAlignment() {
-    return 2;
+    return sizeof(short);
 }
 }
 }

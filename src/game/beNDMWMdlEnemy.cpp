@@ -1,4 +1,8 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beDataBase.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/beModelCtrlInfoRamData.h"
+#include "dw4/game/ndmw/beNDMWMdlEnemy.h"
+#include "dw4/game/ndmw/beNDMWMdlEnemyInfoWork.h"
 #include "dw4/game/beBaseInfoDataList.h"
 #include <string.h>
 
@@ -25,10 +29,8 @@ void beNDMWMdlEnemy::registerReceiver(beBaseInfoRam *ram)
 
 void beNDMWMdlEnemy::onGenerate(beBaseInfoRam *ram)
 {
-    beBaseInfo *info;
-    beModelCtrlInfoRamData *data;
-    info = ram->_parentInfo;
-    data = (beModelCtrlInfoRamData *)ram->getData("ONE");
+    beBaseInfo *info = ram->_parentInfo;
+    beModelCtrlInfoRamData *data = (beModelCtrlInfoRamData *)ram->getData("ONE");
     {
         igSmartPointer<beNDMWMdlEnemyInfoWork> work = beNDMWMdlEnemyInfoWork::_instantiateRefFromPool(userPool(this));
         data->_work = work.p;
@@ -38,7 +40,7 @@ void beNDMWMdlEnemy::onGenerate(beBaseInfoRam *ram)
             work.p->_hp.p->_data = _messenger->getInt(1);
             _messenger->pushArgContext();
             _messenger->sendNamed("DATABASE", "enemy", 0, "GETDATABASE");
-            int rarity = ((beDataBase *)(_messenger->getObject(0)))->getRecordInt(work->_recNo, "RARITY");
+            int rarity = ((beDataBase *)_messenger->getObject(0))->getRecordInt(work->_recNo, "RARITY");
             if (rarity != 0) {
                 int ramNo = ram->_ramNo;
                 _messenger->prepareDelayedSelection("ENEMY", info->getName(), ramNo);

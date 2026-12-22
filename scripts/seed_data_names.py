@@ -46,9 +46,10 @@ from collections import Counter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from progress import carries_address  # noqa: E402
+import project  # noqa: E402
 import regions  # noqa: E402
 
-ELF = os.path.join(ROOT, "orig/SLUS-20836/SLUS_208.36")
+ELF = os.path.join(ROOT, project.ELF)
 SCOPE = ("engine", "game", "lua", "audio", "menu", "movie")
 DAT = re.compile(r"\bDAT_([0-9a-f]{8})\b")
 MIN_SLUG = 3     # alphanumerics a string needs before its text is a useful name
@@ -77,7 +78,7 @@ def class_prefixes(classes):
 
 def symbols():
     out = {}
-    for ln in open(os.path.join(ROOT, "config/SLUS-20836/symbols.txt")):
+    for ln in open(os.path.join(ROOT, project.table("symbols.txt"))):
         if ln.startswith("#") or not ln.strip():
             continue
         p = ln.split()
@@ -241,7 +242,7 @@ def main():
                 table.setdefault(int(c[key], 16) if isinstance(c[key], str) else c[key], c["class"])
     image = segments()
     rows = {}
-    table = os.path.join(ROOT, "config/SLUS-20836/data-names.tsv")
+    table = os.path.join(ROOT, project.table("data-names.tsv"))
     if os.path.exists(table):
         for ln in open(table):
             if not ln.startswith("#") and ln.strip():
@@ -250,7 +251,7 @@ def main():
     # a datum a whole-file unit already names in its `data` rows takes no row here (verify requires that
     # the unit's definition is the one name); an address-spelled key (`DAT_x`) names nothing
     unit_named = set()
-    for unit in json.load(open(os.path.join(ROOT, "config/SLUS-20836/unit-objects.json"))).values():
+    for unit in json.load(open(os.path.join(ROOT, project.table("unit-objects.json")))).values():
         unit_named.update(int(a, 16) for n, a in (unit.get("data") or {}).items()
                           if isinstance(a, str) and not carries_address(n))
     prefix = class_prefixes(by_handle)

@@ -12,7 +12,7 @@ igMetaObject *igRenderPackageList::getClassTypeLazy()
 
 igMetaObject *igRenderPackageList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igRenderPackageList::getClassTypeSafe()
 void *igRenderPackageList::retrieveVTablePointer()
 {
     igRenderPackageList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igRenderPackageList::arkRegister()

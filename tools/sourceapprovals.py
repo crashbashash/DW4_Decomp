@@ -373,13 +373,19 @@ _MACRO = re.compile(r"\s*#\s*define\s+(\w+)(\([^)]*\))?")
 def _unnest(text, pair):
     """The text with every bracketed span of `pair`, and what it holds, spaced out."""
     opening, closing = pair
-    out, depth = [], 0
-    for c in text:
-        if c == opening:
+    out, depth, at = [], 0, 0
+    for bracket in re.finditer("[%s]" % re.escape(pair), text):
+        if bracket.group() == opening:
+            if depth == 0:
+                out.append(text[at:bracket.start()])
+                at = bracket.start()
             depth += 1
-        out.append(" " if depth else c)
-        if c == closing and depth:
+        elif depth:
             depth -= 1
+            if depth == 0:
+                out.append(" " * (bracket.end() - at))
+                at = bracket.end()
+    out.append(" " * (len(text) - at) if depth else text[at:])
     return "".join(out)
 
 
@@ -388,6 +394,8 @@ def _spaced(text):
     return _STRING.sub(lambda m: '"' + " " * (len(m.group(0)) - 2) + '"', inline_asm.blank_comments(text))
 
 
+_IN_STATEMENT = re.compile(r"[{}();]")
+_NOT_SPACE = re.compile(r"\S")
 _SCOPE_BLOCK = re.compile(r'(?:extern\s*"\s*"|\bnamespace(?:\s+[A-Za-z_]\w*)?)\s*\{')
 
 
@@ -445,7 +453,10 @@ def _file_scope_statements(text, kept):
         elif c == ";" and depth == 0 and start is not None:
             out.append((start, i + 1))
             start = None
-        i += 1
+        # inside a statement only a bracket, a `;` or the next definition changes anything; before one, only
+        # what is no space
+        stop = (_IN_STATEMENT if start is not None else _NOT_SPACE).search(clean, i + 1)
+        i = min(stop.start() if stop else n, inside[at][0] if at < len(inside) else n)
     if start is not None:
         out.append((start, n))
     return out

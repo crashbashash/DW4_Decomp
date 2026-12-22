@@ -6,7 +6,7 @@ igMetaField *beLightCtrlInfo::k_lightSetList;
 
 igMetaObject *beLightCtrlInfo::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -14,7 +14,7 @@ igMetaObject *beLightCtrlInfo::getClassTypeSafe()
 void *beLightCtrlInfo::retrieveVTablePointer()
 {
     beLightCtrlInfo temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 }

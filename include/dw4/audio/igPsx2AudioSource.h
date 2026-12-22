@@ -1,5 +1,5 @@
-#ifndef DW4_IGPSX2AUDIOSOURCE_H
-#define DW4_IGPSX2AUDIOSOURCE_H
+#ifndef DW4_AUDIO_IGPSX2AUDIOSOURCE_H
+#define DW4_AUDIO_IGPSX2AUDIOSOURCE_H
 
 /* One of the context's sources: the element of igPsx2AudioSourceList. The flag
  * bits without a use are named by their position. */
@@ -54,6 +54,13 @@ struct igWaveFormat : public igObject {
     int _dataType; /* DataType */
 };
 
+/* The IOP sound module: its RPC server, and the SIF commands it sends back. */
+enum { kSoundServerId = 0x12111 };
+enum SoundSifCommand { kSoundSifStreamRequest = 0, kSoundSifSourceEnd = 3 };
+
+/* The volume of the SPU2, its highest, for one channel. */
+enum { kSoundFullVolume = 0x3FFF };
+
 /* The IOP sound module's commands; those for one source carry its index in the low 16 bits. */
 enum SoundCommand {
     kSoundCommandGetModuleInfo = 0x10000,
@@ -87,6 +94,20 @@ enum SoundLoadFlags {
     kSoundLoadAuto = 8,       /* the module finds out and says which in its reply */
     kSoundLoadHeader = 16     /* the sound starts with its file header */
 };
+/* What kSoundCommandInit carries. */
+struct SoundInitMessage {
+    int sdInitValue;
+    int maxWavCount;
+    int maxVagCount;
+    int unused;
+};
+/* What kSoundCommandLoadData carries. */
+struct LoadDataMessage {
+    unsigned int flagsAndBufferSize; /* SoundLoadFlags in the low byte */
+    int size;
+    int parameter;
+    unsigned int address;
+};
 /* What kSoundCommandLoadFile carries; the path runs on to the end of the message. */
 struct LoadFileMessage {
     unsigned char flags;         /* SoundLoadFlags */
@@ -95,5 +116,15 @@ struct LoadFileMessage {
 };
 /* What a load command answers. */
 enum SoundLoadReply { kSoundReplyFailed = -1, kSoundReplyWav = 1, kSoundReplyVag = 2 };
+/* What kSoundCommandGetLoadStatus answers once the data is there. */
+enum { kSoundLoaded = 2 };
+
+/* One of the commands flush() sends together: what it would be on its own, then what it would carry. */
+struct SoundBatchCommand {
+    int command;
+    int data[3];
+};
+/* The two batches flush() fills in turn, while the IOP may still read the other. */
+enum { kSoundBatchSize = 256, kSoundBatchCount = 2 };
 
 #endif

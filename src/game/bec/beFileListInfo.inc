@@ -7,7 +7,7 @@ igMetaField *beFileListInfo::k_fnames;
 
 igMetaObject *beFileListInfo::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -15,7 +15,7 @@ igMetaObject *beFileListInfo::getClassTypeSafe()
 void *beFileListInfo::retrieveVTablePointer()
 {
     beFileListInfo temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beFileListInfo::arkRegister()

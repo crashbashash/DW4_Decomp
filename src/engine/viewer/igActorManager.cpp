@@ -1,4 +1,6 @@
-#include "dw4/support/reflected.h"
+#include "dw4/insight/igInsightCore.h"
+#include "dw4/scenegraph/igActorInfo.h"
+#include "dw4/viewer/igActorManager.h"
 
 namespace Gap {
 namespace Viewer {

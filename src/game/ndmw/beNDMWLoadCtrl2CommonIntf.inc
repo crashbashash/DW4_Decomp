@@ -33,7 +33,7 @@ igMetaObject *beNDMWLoadCtrl2CommonIntf::getClassTypeLazy()
 
 igMetaObject *beNDMWLoadCtrl2CommonIntf::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -41,7 +41,7 @@ igMetaObject *beNDMWLoadCtrl2CommonIntf::getClassTypeSafe()
 void *beNDMWLoadCtrl2CommonIntf::retrieveVTablePointer()
 {
     beNDMWLoadCtrl2CommonIntf temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 }

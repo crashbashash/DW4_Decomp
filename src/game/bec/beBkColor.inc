@@ -19,7 +19,7 @@ igMetaObject *beBkColor::getClassTypeLazy()
 
 igMetaObject *beBkColor::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -27,7 +27,7 @@ igMetaObject *beBkColor::getClassTypeSafe()
 void *beBkColor::retrieveVTablePointer()
 {
     beBkColor temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beBkColor::arkRegister()

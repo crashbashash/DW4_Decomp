@@ -15,7 +15,7 @@ igMetaObject *igGuiComponentAspect::getClassTypeLazy()
 
 igMetaObject *igGuiComponentAspect::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -66,7 +66,7 @@ void igGuiComponentAspect::arkRegisterInitialize()
     }
     {
         igVec3fMetaField *metaField = (igVec3fMetaField *)metaObject->getIndexedMetaField(start + 2);
-        metaField->setDefault(igVec3f(3.4028234663852886e+38f, 3.4028234663852886e+38f, 1.0f));
+        metaField->setDefault(igVec3f(IGMAXFLOAT, IGMAXFLOAT, 1.0f));
     }
     metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }

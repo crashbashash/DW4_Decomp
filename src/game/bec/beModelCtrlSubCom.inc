@@ -13,7 +13,7 @@ igMetaObject *beModelCtrlSubCom::getClassTypeLazy()
 
 igMetaObject *beModelCtrlSubCom::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *beModelCtrlSubCom::getClassTypeSafe()
 void *beModelCtrlSubCom::retrieveVTablePointer()
 {
     beModelCtrlSubCom temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beModelCtrlSubCom::arkRegister()

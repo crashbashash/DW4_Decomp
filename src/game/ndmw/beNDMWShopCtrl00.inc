@@ -15,7 +15,7 @@ beNDMWShopCtrl00 *beNDMWShopCtrl00::_instantiateFromPool(igMemoryPool *pool)
  * handle is re-read afterwards because the callback may publish a different object. */
 igMetaObject *beNDMWShopCtrl00::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -23,7 +23,7 @@ igMetaObject *beNDMWShopCtrl00::getClassTypeSafe()
 void *beNDMWShopCtrl00::retrieveVTablePointer()
 {
     beNDMWShopCtrl00 temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWShopCtrl00::arkRegister()

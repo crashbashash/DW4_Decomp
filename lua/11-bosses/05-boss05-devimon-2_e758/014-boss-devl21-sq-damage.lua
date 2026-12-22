@@ -364,13 +364,11 @@ else
                 end
             end
         end
-        if rank ~= 1 then
-            if rank == 2 then
+        if rank == 1 or rank == 2 then
+            local stunTime = be:BLTgetStunTime(damage, isCritical)
+            if stunTime > 0 then
+                be:MDLsetSD("SETSTUN", "I<" .. stunTime .. ">")
             end
-        end
-        local stunTime = be:BLTgetStunTime(damage, isCritical)
-        if stunTime > 0 then
-            be:MDLsetSD("SETSTUN", "I<" .. stunTime .. ">")
         end
         if rank ~= 3 then
             local poisonTime = be:BLTgetPoisonTime("TIME")

@@ -1,5 +1,5 @@
-#ifndef DW4_IGINTERSECT_H
-#define DW4_IGINTERSECT_H
+#ifndef DW4_MATHS_IGINTERSECT_H
+#define DW4_MATHS_IGINTERSECT_H
 
 #include "dw4/maths/igVec3f.h"
 

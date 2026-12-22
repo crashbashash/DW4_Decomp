@@ -1,7 +1,8 @@
-#ifndef DW4_IGPSX2STATISTICS_H
-#define DW4_IGPSX2STATISTICS_H
+#ifndef DW4_GFX_IGPSX2STATISTICS_H
+#define DW4_GFX_IGPSX2STATISTICS_H
 
-#include "dw4/gfx/GfxMetaEnums.h"
+#include "dw4/support/gap_classes.h"
+#include "dw4/gfx/igGfx.h"
 #include "dw4/p2/p2gs.h"
 
 

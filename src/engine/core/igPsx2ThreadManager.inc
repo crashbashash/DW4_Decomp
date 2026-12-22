@@ -31,22 +31,20 @@ void igPsx2ThreadManager::finishThread(igPsx2Thread *thread)
 void igPsx2ThreadManager::addThread(igThread *thread)
 {
     int priority;
-    igNonRefCountedThreadList *list;
     thread->ref();
     const int id = GetThreadId();
     priority = ChangeThreadPriority(id, 1);
-    list = _threadList;
+    igNonRefCountedThreadList *list = _threadList;
     list->append(thread);
     ChangeThreadPriority(id, priority);
 }
 
 void igPsx2ThreadManager::removeThread(igThread *thread)
 {
-    int index;
     int priority;
     int id = GetThreadId();
     priority = ChangeThreadPriority(id, 1);
-    index = _threadList->find(thread);
+    int index = _threadList->find(thread);
     if (index >= 0) {
         _threadList->remove(index);
     }

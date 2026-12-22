@@ -68,7 +68,6 @@ static void swapSymbols(Elf32_Sym *symbols, int count)
 
 namespace Gap {
 namespace Core {
-
 void igElfFile::reset()
 {
     igProgramFile::reset();
@@ -96,7 +95,6 @@ static inline int hostDataEncoding()
 
 namespace Gap {
 namespace Core {
-
 igResult igElfFile::open(const char *fileName)
 {
     if (igProgramFile::open(fileName) == g_resultFailure) {
@@ -157,6 +155,7 @@ igResult igElfFile::close()
     return igProgramFile::close();
 }
 
+/* A bug of the original: the index one past the last passes the test, here and in getSymbol. */
 Elf32_Shdr *igElfFile::getSectionHeader(int index)
 {
     if (_sectionHeaders != 0 && index >= 0 && index <= _sectionHeaderCount) {
@@ -297,6 +296,7 @@ igResult igElfFile::loadSymbolTable(igSymbolTable *symbolTable, bool globalFunct
 }
 }
 
+/* Writes the type names of a mangled name's end, each with its pointers as stars; template arguments in turn. */
 static void demangleName(const char *in, char *out, int size)
 {
     const char *cursor = in;
@@ -304,13 +304,9 @@ static void demangleName(const char *in, char *out, int size)
     int pointers = 0;
     int copy;
     int parts;
-    int length;
-    int advance;
-    int limit;
-    int c;
-    char *open;
-    while ((c = *cursor) != 0) {
-        char kind = c;
+    int character;
+    while ((character = *cursor) != 0) {
+        char kind = character;
         if (kind == 'P') {
             cursor++;
             pointers++;
@@ -320,23 +316,23 @@ static void demangleName(const char *in, char *out, int size)
             if (parts > 0 && parts < 10) {
                 cursor++;
                 while (parts-- != 0) {
-                    length = 0;
-                    while ((c = *cursor) >= '0' && c <= '9') {
-                        length = c - '0' + length * 10;
+                    int length = 0;
+                    while ((character = *cursor) >= '0' && character <= '9') {
+                        length = character - '0' + length * 10;
                         cursor++;
                     }
-                    limit = size - 1;
+                    int limit = size - 1;
                     copy = length;
                     if (copy > limit) {
                         copy = limit;
                     }
                     strncpy(out, cursor, copy);
                     out[copy] = 0;
-                    open = strchr(out, '<');
+                    char *open = strchr(out, '<');
                     if (open != 0) {
                         length = open - out;
                         memcpy(inner, open + 1, copy + 1 - length);
-                        advance = length + 1;
+                        int advance = length + 1;
                         if (advance > 254) {
                             advance = 254;
                         }
@@ -406,25 +402,14 @@ ElfOperatorName g_elfSpecialNames[] = {
 
 namespace Gap {
 namespace Core {
-
 igResult igElfFile::demangle(const char *input, char *output, int outputMax, int options)
 {
     char inner[256];
-    char *start;
-    char *sep;
-    char *bracket;
-    int parts;
-    int c;
-    int length;
-    int copy;
-    int limit;
-    int advance;
+    int character;
     int nameLength;
     char *scan;
-    int i;
-    char *tail;
-    sep = strstr(*input != 0 ? input + 1 : input,"__");
-    start = output;
+    char *sep = strstr(*input != 0 ? input + 1 : input, "__");
+    char *start = output;
     if (sep != 0) {
         nameLength = sep - input;
     } else {
@@ -439,27 +424,27 @@ igResult igElfFile::demangle(const char *input, char *output, int outputMax, int
     if (sep[2] == 'Q') {
         sep += 2;
         sep++;
-        parts = *sep - '0';
+        int parts = *sep - '0';
         if (parts > 0 && parts < 10) {
             sep++;
             while (parts-- != 0) {
-                length = 0;
-                while ((c = *sep) >= '0' && c <= '9') {
-                    length = c - '0' + length * 10;
+                int length = 0;
+                while ((character = *sep) >= '0' && character <= '9') {
+                    length = character - '0' + length * 10;
                     sep++;
                 }
-                limit = outputMax - 1;
-                copy = length;
+                int limit = outputMax - 1;
+                int copy = length;
                 if (copy > limit) {
                     copy = limit;
                 }
                 strncpy(output, sep, copy);
                 output[copy] = 0;
-                bracket = strchr(output, '<');
+                char *bracket = strchr(output, '<');
                 if (bracket != 0) {
                     length = bracket - output;
                     memcpy(inner, bracket + 1, copy + 1 - length);
-                    advance = length + 1;
+                    int advance = length + 1;
                     if (advance > 254) {
                         advance = 254;
                     }
@@ -498,8 +483,8 @@ igResult igElfFile::demangle(const char *input, char *output, int outputMax, int
         }
     }
     *output = 0;
-    tail = output - 1;
-    if (strncmp(input,"__", 2) == 0) {
+    char *tail = output - 1;
+    if (strncmp(input, "__", 2) == 0) {
         while (start < tail && *tail == ':') {
             tail--;
         }
@@ -513,7 +498,7 @@ igResult igElfFile::demangle(const char *input, char *output, int outputMax, int
         if (*scan == ':') {
             scan++;
         }
-        if (strncmp(input,"__ct", nameLength) == 0) {
+        if (strncmp(input, "__ct", nameLength) == 0) {
             nameLength = tail - scan;
             if (nameLength > outputMax - 1) {
                 nameLength = outputMax - 1;
@@ -522,7 +507,7 @@ igResult igElfFile::demangle(const char *input, char *output, int outputMax, int
             output[nameLength] = 0;
             return g_resultSuccess;
         }
-        if (strncmp(input,"__dt", nameLength) == 0) {
+        if (strncmp(input, "__dt", nameLength) == 0) {
             nameLength = tail - scan;
             if (outputMax > 0) {
                 *output = '~';
@@ -536,7 +521,7 @@ igResult igElfFile::demangle(const char *input, char *output, int outputMax, int
             output[nameLength] = 0;
             return g_resultSuccess;
         }
-        for (i = 0; g_elfSpecialNames[i].mangled != 0; i++) {
+        for (int i = 0; g_elfSpecialNames[i].mangled != 0; i++) {
             if (strncmp(g_elfSpecialNames[i].mangled, input, nameLength) == 0 && g_elfSpecialNames[i].name != 0) {
                 nameLength = strlen(g_elfSpecialNames[i].name);
                 if (nameLength > outputMax - 1) {
@@ -578,7 +563,7 @@ static char *formatFlags(int flags, const ElfValueName *names, char *out)
         if (flag != 0) {
             const char *name = lookupValueName(flag, names);
             if (*name != 0) {
-                const char *separator = *out != 0 ? "" : ", ";
+                const char *separator = *out != 0 ? "" : ", ";    /* A bug of the original: the wrong way round */
                 sprintf(&out[strlen(out)], "%s%s", separator, name);
             }
         }
@@ -609,7 +594,7 @@ ElfValueName g_elfTypeNames[] = {
     { 0, 0 },
 };
 ElfValueName g_elfMachineNames[] = {
-    { ET_NONE, "ET_NONE" },
+    { ET_NONE, "ET_NONE" },     /* A bug of the original: the machine 0 is EM_NONE */
     { EM_M32, "EM_M32" },
     { EM_SPARC, "EM_SPARC" },
     { EM_386, "EM_386" },
@@ -623,7 +608,6 @@ ElfValueName g_elfMachineNames[] = {
 
 namespace Gap {
 namespace Core {
-
 void igElfFile::dumpHeader()
 {
     IG_PRINTF(("    ELF header:\n"));
@@ -691,12 +675,11 @@ ElfValueName g_elfSectionFlagNames[] = {
 
 namespace Gap {
 namespace Core {
-
 void igElfFile::dumpSectionHeader(int index, Elf32_Shdr *sectionHeader)
 {
     char flagText[128];
 
-    IG_PRINTF(("    Section header [%d]:\n"));
+    IG_PRINTF(("    Section header [%d]:\n"));    /* A bug of the original: the index is not passed */
     IG_PRINTF(("        sh_name:\t     0x%x \"%s\"\n", sectionHeader->sh_name, _sectionHeaderStringTable + sectionHeader->sh_name));
     IG_PRINTF(("        sh_type:\t     %s\n", lookupValueName(sectionHeader->sh_type, g_elfSectionTypeNames)));
     IG_PRINTF(("        sh_flags:        0x%08x (%s)\n", sectionHeader->sh_flags, formatFlags(sectionHeader->sh_flags, g_elfSectionFlagNames, flagText)));
@@ -741,7 +724,6 @@ ElfValueName g_elfSymbolTypeNames[] = {
 
 namespace Gap {
 namespace Core {
-
 void igElfFile::dumpSymbol(int index, Elf32_Sym *symbol)
 {
     Elf32_Shdr *section = getSectionHeader(symbol->st_shndx);

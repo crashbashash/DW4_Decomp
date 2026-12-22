@@ -9,7 +9,7 @@ igEnumMetaField *igEnumMetaField::_instantiateFromPool(igMemoryPool *pool)
 {
     igEnumMetaField *field;
 
-    if (ArkCore->_isBootstrapped != 0) {
+    if (ArkCore->_isBootstrapped) {
         arkRegister();
         field = (igEnumMetaField *)_Meta->createInstance(pool);
     } else {
@@ -22,7 +22,7 @@ igEnumMetaField *igEnumMetaField::_instantiateFromPool(igMemoryPool *pool)
 
 igObject *igEnumMetaField::createCopy(CopyMethod copyMethod) const
 {
-    if (ArkCore->_isBootstrapped != 0) {
+    if (ArkCore->_isBootstrapped) {
         arkRegister();
         return igObject::createCopy(copyMethod);
     }
@@ -31,7 +31,7 @@ igObject *igEnumMetaField::createCopy(CopyMethod copyMethod) const
 
 igMetaObject *igEnumMetaField::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -39,7 +39,7 @@ igMetaObject *igEnumMetaField::getClassTypeSafe()
 void *igEnumMetaField::retrieveVTablePointer()
 {
     igEnumMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igEnumMetaField::arkRegister()

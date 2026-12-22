@@ -4,6 +4,6 @@
 0x00142a70	igObjectList_GetMetaObject_Virtual	engine
 0x00142b40	igDataList_GetMetaObject_Virtual	engine
 0x00331660	igIntList_GetMetaObject_Virtual	engine
-0x00331d60	igIntList_TrimCapacity	engine
+0x00331d60	igIntList_Clean	engine
 0x0036efa0	beBaseInfoRamList_GetMetaObject_Virtual	engine
 0x0036f600	beMessengerWork_GetMetaObject_Virtual	engine

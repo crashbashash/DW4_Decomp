@@ -12,6 +12,9 @@ char g_frameRateText[100];
 namespace Gap {
 namespace Gfx {
 
+/* Chooses the memory pool for each kind of data the context allocates: the default set for it, else the pool
+ * registered for that kind, unless that is only the common one, else the pool the context itself is in. Internal data
+ * and statistics have no pool of their kind. */
 void igVisualContext::userAllocateFields(bool allocatePersistentFields)
 {
     igObject::userAllocateFields(allocatePersistentFields);
@@ -84,6 +87,8 @@ void igVisualContext::userAllocateFields(bool allocatePersistentFields)
     _customFields = igCustomStateFieldList::_instantiateRefFromPool(getListMemoryPool());
 }
 
+/* Enters the context in the list of all contexts, which is made with the first, and reads the two frame rate
+ * settings. */
 void igVisualContext::userInstantiate(bool fromPersistentObject)
 {
     igObject::userInstantiate(fromPersistentObject);
@@ -102,8 +107,8 @@ void igVisualContext::userInstantiate(bool fromPersistentObject)
     igRegistry *registry = ArkCore->getRegistry();
     bool showFrameRate = _showFrameRate;
     bool commandLineFrame = _commandLineFrameRate;
-    igGetRegistryValue(registry, 4, "showFrameRate", showFrameRate, showFrameRate, true);
-    igGetRegistryValue(registry, 4, "commandLineFrameRate", commandLineFrame, commandLineFrame, true);
+    igGetRegistryValue(registry, igRegistry::SECTION_GFX, "showFrameRate", showFrameRate, showFrameRate, true);
+    igGetRegistryValue(registry, igRegistry::SECTION_GFX, "commandLineFrameRate", commandLineFrame, commandLineFrame, true);
     _showFrameRate = showFrameRate;
     _commandLineFrameRate = commandLineFrame;
 }
@@ -172,7 +177,7 @@ void igVisualContext::setBlendingMatrices(const unsigned int matrixCount, const 
             getDriverDataMemoryPool()->free(_inverseTranspose);
             _inverseTranspose = 0;
         }
-        _inverseTranspose = (igMatrix44f *)getDriverDataMemoryPool()->mallocAligned(matrixCount << 6, 0x10);
+        _inverseTranspose = (igMatrix44f *)getDriverDataMemoryPool()->mallocAligned(matrixCount * sizeof(igMatrix44f), 0x10);
         _inverseTransposeCount = matrixCount;
     }
     igMatrix44f *inverse = _inverseTranspose;
@@ -219,7 +224,7 @@ igVertexArray *igVisualContext::softwareBlendVertex(const igVertexArray *vertexA
             blended = *position;
             for (j = 0; j < weightCount; j++) {
                 float weight = vertexArray->getWeight(j, i);
-                if (!(weight <= 0.0f)) {
+                if (weight > 0.0f) {
                     offset.transformPoint(*position, _blendMatrices[vertexArray->getBlendMatrixIndex(j, i)]);
                     offset -= *position;
                     offset *= weight;
@@ -229,7 +234,7 @@ igVertexArray *igVisualContext::softwareBlendVertex(const igVertexArray *vertexA
             blendedArray->setPosition(i, blended);
         }
         if (format.hasNormals()) {
-            igMatrix44f *normalMatrices = (igMatrix44f *)poolOf(this, kIGMemoryPoolHandleTemporary)->malloc(_blendMatricesCount << 6);
+            igMatrix44f *normalMatrices = (igMatrix44f *)poolOf(this, kIGMemoryPoolHandleTemporary)->malloc(_blendMatricesCount * sizeof(igMatrix44f));
             for (i = 0; i < _blendMatricesCount; i++) {
                 igMatrix44f *matrix = normalMatrices + i;
                 matrix->invert(_blendMatrices[i]);
@@ -240,7 +245,7 @@ igVertexArray *igVisualContext::softwareBlendVertex(const igVertexArray *vertexA
                 blendedNormal = *normal;
                 for (int m = 0; m < weightCount; m++) {
                     float weight = vertexArray->getWeight(m, k);
-                    if (!(weight <= 0.0f)) {
+                    if (weight > 0.0f) {
                         normalOffset.transformVector(*normal, normalMatrices[vertexArray->getBlendMatrixIndex(m, k)]);
                         normalOffset -= *normal;
                         normalOffset *= weight;
@@ -257,7 +262,7 @@ igVertexArray *igVisualContext::softwareBlendVertex(const igVertexArray *vertexA
     return 0;
 }
 
-void igVisualContext::resetToDefault(int which)
+void igVisualContext::resetToDefault(IG_GFX_DEFAULT_STATE which)
 {
     igRegistry *registry = ArkCore->getRegistry();
     int shadingMode;
@@ -265,13 +270,13 @@ void igVisualContext::resetToDefault(int which)
     int i, n;
     igVec4f clear, white, diffuse, emissive, ambient, specular, fogColor, clearColor;
 
-    if (which & 1) {
+    if (which & IG_GFX_DEFAULT_STATE_LIGHTING) {
         setLightingState(false);
         setNormalizeNormalsState(false);
         clear.set(0.0f, 0.0f, 0.0f, 0.0f);
         setSceneAmbient(clear);
     }
-    if (which & 2) {
+    if (which & IG_GFX_DEFAULT_STATE_MATERIAL) {
         white.set(1.0f, 1.0f, 1.0f, 1.0f);
         setColor(white);
         setMaterialShininess(0.0f);
@@ -284,27 +289,29 @@ void igVisualContext::resetToDefault(int which)
         specular.set(0.0f, 0.0f, 0.0f, 1.0f);
         setMaterialSpecular(specular);
         setMaterialSpecularState(true);
-        setMaterialColorMode(0);
+        setMaterialColorMode(IG_GFX_MATERIAL_COMPONENT_NONE);
     }
-    if (which & 4) {
+    if (which & IG_GFX_DEFAULT_STATE_TEXTURE) {
         n = getCapability(IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES);
-        if (n > 512) n = 1;
-        if (n > 16) n = 16;
-        n = (n <= 0) ? 1 : n;
-        i = 0;
-        while (i < n) {
+        if (n > 512) {
+            n = 1;
+        }
+        if (n > 16) {
+            n = 16;
+        }
+        n = n <= 0 ? 1 : n;
+        for (i = 0; i < n; i++) {
             setTextureStageState(i, false);
-            setTextureStageFunc(i, 1);
+            setTextureStageFunc(i, IG_GFX_TEXTURE_FUNCTION_MODULATE);
             setTextureStageCoordSource(i, IG_GFX_TEXTURE_COORD_SOURCE_VERTEX, 0);
             setTextureMatrixState(i, false);
-            i++;
         }
     }
-    if (which & 8) {
+    if (which & IG_GFX_DEFAULT_STATE_BLEND_MODE) {
         setBlendingState(false);
         setBlendingSourceDestination(IG_GFX_BLENDING_FUNCTION_SOURCE_ALPHA, IG_GFX_BLENDING_FUNCTION_ONE_MINUS_SOURCE_ALPHA);
     }
-    if (which & 0x80) {
+    if (which & IG_GFX_DEFAULT_STATE_STENCIL) {
         setStencilState(false);
         setStencilRefVal(0);
         setStencilFunc(IG_GFX_STENCIL_FUNCTION_ALWAYS);
@@ -312,7 +319,7 @@ void igVisualContext::resetToDefault(int which)
         setStencilWriteMask(-1);
         setStencilOps(IG_GFX_STENCIL_OPERATION_KEEP, IG_GFX_STENCIL_OPERATION_KEEP, IG_GFX_STENCIL_OPERATION_KEEP);
     }
-    if (which & 0x10) {
+    if (which & IG_GFX_DEFAULT_STATE_FOG) {
         setFogState(false);
         setFogDensity(0.0f);
         setFogMode(IG_GFX_FOG_MODE_EXP2);
@@ -321,8 +328,8 @@ void igVisualContext::resetToDefault(int which)
         setFogNear(1.0f);
         setFogFar(1000.0f);
     }
-    if (which & 0x20) {
-        igGetRegistryValue(registry, 4, "shadingMode", shadingMode, 1, true);
+    if (which & IG_GFX_DEFAULT_STATE_RENDER_MODE) {
+        igGetRegistryValue(registry, igRegistry::SECTION_GFX, "shadingMode", shadingMode, 1, true);
         setVertexMask(igVertexComponentFilter());
         clearColor.set(0.0f, 0.0f, 0.0f, 1.0f);
         setClearColor(clearColor);
@@ -333,19 +340,19 @@ void igVisualContext::resetToDefault(int which)
         setColorMask(true, true, true, true);
         setShadingMode((IG_GFX_SHADING_MODE)shadingMode);
     }
-    if (which & 0x40) {
+    if (which & IG_GFX_DEFAULT_STATE_MODES) {
         bool cullEnable;
         int fillMode;
-        igGetRegistryValue(registry, 4, "cullEnable", cullEnable, false, true);
-        igGetRegistryValue(registry, 4, "cullMode", cullMode, 0, true);
-        igGetRegistryValue(registry, 4, "fillMode", fillMode, 0, true);
+        igGetRegistryValue(registry, igRegistry::SECTION_GFX, "cullEnable", cullEnable, false, true);
+        igGetRegistryValue(registry, igRegistry::SECTION_GFX, "cullMode", cullMode, 0, true);
+        igGetRegistryValue(registry, igRegistry::SECTION_GFX, "fillMode", fillMode, 0, true);
         setAlphaTestState(false);
         setAlphaFunc(IG_GFX_ALPHA_FUNCTION_GEQUAL);
         setAlphaRefValue(0.0f);
         setCullFaceState(cullEnable);
         setCullFaceMode((IG_GFX_CULL_FACE_MODE)cullMode);
         setDepthTestState(true);
-        setDepthTestFunction(3);
+        setDepthTestFunction(IG_GFX_DEPTH_TEST_FUNCTION_LEQUAL);
         setDepthWriteState(true);
         setRenderMode((IG_GFX_RENDER_MODE)fillMode);
         setDitherState(false);
@@ -369,13 +376,13 @@ void igVisualContext::updateFrameRateDisplay(float frameTime, float drawTime)
     if (frameTime < g_minFrameTime) {
         g_minFrameTime = frameTime;
     }
-    if (!(frameTime <= g_maxFrameTime)) {
+    if (frameTime > g_maxFrameTime) {
         g_maxFrameTime = frameTime;
     }
-    if (!(g_frameRateTime < 1.5f)) {
+    if (g_frameRateTime >= 1.5f) {
         float frameCount = (float) g_frameRateFrameCount;
         g_framesPerSecond = frameCount / g_frameRateTime;
-        g_averageDrawMilliseconds = (1000.0f * g_frameRateDrawTime) / frameCount;
+        g_averageDrawMilliseconds = 1000.0f * g_frameRateDrawTime / frameCount;
         double lowestRate = fptodp(1.0f / g_maxFrameTime);
         double highestRate = fptodp(1.0f / g_minFrameTime);
         sprintf(g_frameRateText, "[%2.0f:%2.0f] %3.0f fps/f", lowestRate, highestRate, fptodp(g_framesPerSecond));
@@ -439,29 +446,22 @@ void igVisualContext::loadDefaultDriverDatabase()
 
     registry->getValue(igRegistry::SECTION_GFX, "ignoreDriverDatabase", found, false, true);
     if (found) return;
-    igContextList *contexts = list;
-    int count = contexts->_count;
-    if (count < contexts->_capacity) {
-        contexts->_count = contexts->getCount() + 1;
-    } else {
-        contexts->resizeAndSetCount(count + 1, sizeof(igContext *));
-    }
-    ((igContext **)contexts->_data)[count] = this;
+    list->append(this);
     driverDatabase->detectAllProperties(list);
     if (Gap::igAutoLoadRegistry()) {
-        if (driverDatabase->load()) driverDatabase->applySettings(registry, 4, false);
+        if (driverDatabase->load()) driverDatabase->applySettings(registry, igRegistry::SECTION_GFX, false);
     }
-    driverDatabase->applyInternalSettings(registry, 4, false);
+    driverDatabase->applyInternalSettings(registry, igRegistry::SECTION_GFX, false);
 }
 
-void igVisualContext::setVertexPipelineMode(int mode)
+void igVisualContext::setVertexPipelineMode(IG_GFX_VERTEX_PIPELINE_MODE mode)
 {
 
 }
 
-int igVisualContext::getVertexPipelineMode() const
+IG_GFX_VERTEX_PIPELINE_MODE igVisualContext::getVertexPipelineMode() const
 {
-    return 0;
+    return IG_GFX_VERTEX_PIPELINE_MODE_DEFAULT;
 }
 
 void igVisualContext::setPixelPipelineMode(IG_GFX_PIXEL_PIPELINE_MODE mode)
@@ -474,9 +474,9 @@ IG_GFX_PIXEL_PIPELINE_MODE igVisualContext::getPixelPipelineMode() const
     return IG_GFX_PIXEL_PIPELINE_MODE_DEFAULT;
 }
 
-int igVisualContext::getLastError()
+IG_GFX_CONTEXT_ERROR igVisualContext::getLastError()
 {
-    return 0;
+    return IG_GFX_CONTEXT_ERROR_NONE;
 }
 
 /* Makes `va` the vertex array of `stream` and binds the version 1.1 array inside it, which is made first where it

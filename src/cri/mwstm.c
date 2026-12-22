@@ -1,8 +1,6 @@
-/* MWSTM: the player's file stream, a thin layer over ADXSTM that reads a file or a sector range
- * of one into the player's SJ. */
+/* MWSTM: the file stream of a player, a thin layer over ADXSTM, which reads a file, or some sectors of one, into the input ring. */
 #include "dw4/cri/adxstm.h"
 #include "dw4/cri/cri_mwsfd.h"
-
 
 int MWSTM_Init(void)
 {
@@ -94,7 +92,7 @@ int MWSTM_GetStatRead(AdxStmObj *stm)
     return ADXSTM_GetReadFlg(stm);
 }
 
-AdxStmObj *MWSTM_Create(SfdSj *sj)
+AdxStmObj *MWSTM_Create(SjObj *sj)
 {
     return ADXSTM_Create(sj, 0);
 }

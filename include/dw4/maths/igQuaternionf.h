@@ -1,5 +1,5 @@
-#ifndef DW4_IGQUATERNIONF_H
-#define DW4_IGQUATERNIONF_H
+#ifndef DW4_MATHS_IGQUATERNIONF_H
+#define DW4_MATHS_IGQUATERNIONF_H
 
 #include "dw4/maths/igVec4f.h"
 

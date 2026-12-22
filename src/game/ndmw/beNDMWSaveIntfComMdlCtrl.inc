@@ -10,7 +10,7 @@ igMetaField *beNDMWSaveIntfComMdlCtrl::k_pos;
 
 igMetaObject *beNDMWSaveIntfComMdlCtrl::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -18,7 +18,7 @@ igMetaObject *beNDMWSaveIntfComMdlCtrl::getClassTypeSafe()
 void *beNDMWSaveIntfComMdlCtrl::retrieveVTablePointer()
 {
     beNDMWSaveIntfComMdlCtrl temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 }

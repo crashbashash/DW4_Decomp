@@ -16,7 +16,7 @@ igMetaObject *beCriAudio::getClassTypeLazy()
 
 igMetaObject *beCriAudio::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -24,7 +24,7 @@ igMetaObject *beCriAudio::getClassTypeSafe()
 void *beCriAudio::retrieveVTablePointer()
 {
     beCriAudio temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beCriAudio::arkRegister()

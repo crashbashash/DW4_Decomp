@@ -1,6 +1,7 @@
+/* CRI M2V: the error record of the library and of each handle. */
 #include "dw4/cri/m2v.h"
+#include "dw4/cri/mpv.h"
 
-/* CRI M2V error information: the library-wide record and each handle's own, and the error-code report. */
 void M2VERR_InitErrInf(M2vErrInf *inf);
 int m2verr_SetCodeSub(M2vErrInf *inf, int code);
 
@@ -25,7 +26,7 @@ void M2V_SetErrFunc(M2vObj *hn, int (*func)(void *obj), void *obj)
     M2vErrInf *inf;
 
     if (M2VLIB_CheckHn(hn) != 0) {
-        M2VERR_SetCode(0, 0xFF030203);
+        M2VERR_SetCode(0, MPV_ERR_HN(0x03));
         return;
     }
     inf = &hn->err;
@@ -36,7 +37,7 @@ void M2V_SetErrFunc(M2vObj *hn, int (*func)(void *obj), void *obj)
 void M2V_GetErrInf(M2vObj *hn, M2vErrInf *inf)
 {
     if (M2VLIB_CheckHn(hn) != 0) {
-        M2VERR_SetCode(0, 0xFF030204);
+        M2VERR_SetCode(0, MPV_ERR_HN(0x04));
         return;
     }
     *inf = hn->err;

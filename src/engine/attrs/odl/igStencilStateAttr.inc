@@ -13,7 +13,7 @@ igMetaObject *igStencilStateAttr::getClassTypeLazy()
 
 igMetaObject *igStencilStateAttr::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *igStencilStateAttr::getClassTypeSafe()
 void *igStencilStateAttr::retrieveVTablePointer()
 {
     igStencilStateAttr temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igStencilStateAttr::arkRegister()

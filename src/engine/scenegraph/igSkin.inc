@@ -21,4 +21,3 @@ igSmartPointer<igObject> *igSmartPointer_igModelViewMatrixBoneSelect_Destruct(ig
     }
     return self;
 }
-

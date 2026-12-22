@@ -1,4 +1,4 @@
-funcOpenMessage("talk", "n_digilff", "fWt")
+funcOpenMessage("talk", "n_digilff", "デジルフ")
 mswk80028 = "TALKFONT02/font00/I<51>"
 funcOneMessage(mswk80028)
 mswk80029 = "TALKFONT02/font01/I<0>"

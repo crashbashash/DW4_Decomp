@@ -112,7 +112,7 @@ hoisted above the register saves or moved into a delay slot; that is approved on
 hardware evidence for the statement itself, as for Sony's `mfc0 %0, $12` Status reads. Try first the operand form
 the upstream text uses: a store written with its word as an output (`"=m"`) can be moved and needs the keyword, while
 Sony's `: : "m"(word)` input form is fixed already. An inline helper the upstream header supplies is used from a
-project header holding its exact text, and its `volatile` counts there.
+project header with the same statements, and its `volatile` counts there.
 
 The `lui`, `addiu`, `lw 0` address form is not evidence for a `volatile` global by itself under GCC: functions that
 match without one have it too, nearly always because the address register has a second use. Under ee-gcc 2.96 a
@@ -157,19 +157,6 @@ the statement back in the counter. `python3 tools/inline_asm.py` prints the appr
 `sync` and `ei` need no row and are not debt: C cannot spell them, and the owner has approved them all.
 
 ## Approved
-
-### umul_ppmm
-
-`__divdi3`, `__moddi3`, `__udivdi3`, `__umoddi3` and `__muldi3` reach one `multu` through `umul_ppmm` in
-`include/dw4/support/libgcc_longlong.h`. `__muldi3` is the low-by-low product of gcc's `libgcc2.c` (`umul_ppmm` into a
-double word plus the two cross products added to the high word); its retail code sits at `0x22e440`, the first
-member of the libgcc region.
-
-* Upstream GCC writes this statement for MIPS: the `longlong.h` of 2.95.3 and 3.0 both have
-  `__asm__ ("multu %2,%3" : "=l" ... : "d" ... )`. The exact 2.96-ee source is not available to confirm it.
-* C does not reproduce it. A `long long` multiply changes the size of all four routines. Splitting the
-  low and high halves keeps the size but leaves 3 to 6 words different, because the compiler adds a
-  three-operand multiply beside the `multu`.
 
 ### stream-slot-state
 
@@ -278,7 +265,7 @@ state alone.
 
 `mwPlyCreateSofdec` (`0x292ba8`) is the application side of the same word, approved by the owner on the evidence
 below. Its search for a free entry reads each player's in-use word, and its last statement
-sets the word, which is what hands the player to the server: `mwsfsvr_ExecServer`, the SVM server callback, calls
+sets the word, which is what hands the player to the server: `MWSFSVR_DecodeServer`, the SVM server callback, calls
 `mwPlyExecSvrHndl` for all eight entries on every pass, and that function and `mwsfd_ExecSvrHndl` act on the word.
 The writers are this function and `mwSfdDestroy`. Here the keyword changes more than a slot, and one keyword gives
 all of it:
@@ -323,7 +310,7 @@ owner approved the stores in the CFG init and in the functions at `0x283058` (CF
   `%lo`. The SDK is one build that matches the retail form; it does not decide every file, since its `CFT_Init`
   is also matched by a plain pointer local, and ee-gcc 2.96 drops the qualifier from its stabs.
 * The declaration is `char *volatile` on the word, as for [build-string-reads](#build-string-reads).
-* `mwPlyInitSfdFx` has two keywords: the version word `mwsfd_version_ptr` and `mwsfsvr_vsync_cnt2`, the V-sync
+* `mwPlyInitSfdFx` has two keywords: the version word `mwsfd_version_ptr` and `mwg_vcnt`, the V-sync
   count already approved under [mwsfsvr-vsync-count](#mwsfsvr-vsync-count); stripped, the function differs by 15
   and 10 words. The table holds one row per kind and function, so its row cites this anchor and counts both.
 
@@ -348,7 +335,7 @@ the adjustment by nine. `SfdTim` declares the six members `volatile`, and every 
 bytes. The row rests on the owner's standing rule for words a vsync callback and another thread share.
 
 The decoded position, last reading and rate belong to the same rule through the external-clock getter. The V-sync
-path is `mwsfsvr_VsyncProc`, `SFD_VsyncSvr`, the step at `0x2ae398`, `sftim_HnVbIn` and `sftim_UpdateTime`, which calls
+path is `mwSfdVsync`, `SFD_VbIn`, `SFTIM_VbIn`, `sftim_HnVbIn` and `sftim_UpdateTime`, which calls
 `sftim_ResetVtimeTmr` (reads the decoded position) and `SFTIM_GetNowTime`; that one calls the getter in slot 5 of the
 timer's table, `sftim_GetTimeExtClock`, which writes all three words. The game thread reaches the same getter from
 `mwSfdGetTime`, `SFD_GetTime` and `SFTIM_GetTimeSub`, and from `SFD_UpdateTime`; the ADXM server thread reaches it
@@ -505,7 +492,8 @@ Sony libkernl functions written in C with instructions C has no spelling for: re
   retail's 164 only because its size stops before the final `jr`'s delay slot.
 * Sony's source text exists for part of it. `delaythread.c` (SDK 3.0.3 source text `r03287`) is `DelayThread`
   statement for statement, including `__asm__ volatile("mfc0 %0, $12" : "=r"(status))`. `eekernel.h` (`r03616`)
-  holds the `DI()` and `EI()` macros `sbrk` uses; `include/dw4/support/eekernel_intr.h` carries that text exactly.
+  holds the `DI()` and `EI()` macros `sbrk` uses; `include/dw4/support/eekernel_intr.h` has functions with the same
+  statements.
 * The system calls in these files are functions of C members, not part of the assembled stub file. The
   `.mdebug` procedure records of SDK `alarm.o`, `tlbfunc.o` and `initsys.o` give `setup`, `Copy`, `GetEntryAddress`,
   `FindAddress` and `_SetTLBEntry`, and `tlbfunc.o` also the eight global TLB calls listed below, frame register 29
@@ -515,9 +503,8 @@ Sony libkernl functions written in C with instructions C has no spelling for: re
 * `di` appears in `sbrk`, through `DI()`, and in `DIntr`, whose loop holds `DI()`'s three instructions as one
   statement; the cache and interrupt functions disable interrupts by calling `DIntr`.
 * A `volatile` in a function's own text stays only where stripping it changes the bytes: on the nine
-  `mfc0 %0, $12` Status reads, which it keeps below the register saves and out of a delay slot. `sbrk` also counts
-  the five of `DI()` and `EI()`, which `eekernel_intr.h` carries as Sony's header text (only the loop's `mfc0` one
-  changes the bytes). The others (the syscall locals, the `mtc0` and `cache` statements, `sync`, `ei` and the
+  `mfc0 %0, $12` Status reads (`GET_SR` in `include/dw4/sony/eeregs.h`), which it keeps below the register saves and
+  out of a delay slot. The others (the syscall locals, the `mtc0` and `cache` statements, `sync`, `ei` and the
   write-back block) were inert and are left out.
 * `SetT2` writes a timer-2 register, which user mode cannot reach: it reads Status, turns interrupts off in a `di`
   loop written as one statement (as in `DIntr`), sets EXL and ERL and keeps the old EIE, writes Status back, stores
@@ -551,8 +538,8 @@ thread calls and `GetTimerSystemTime`.
   the function at `0x10ef70`, whose member (`filestub.o` `scePowerOffHandler`) is a version four bytes shorter, with the same `$gp`
   store.
 * Sony's source text exists. `eekernel.h` (SDK 3.0.3 source text `r03616`) writes `GetGp()` and `SetGp()` as
-  `__asm__ volatile` with a `"memory"` clobber; `include/dw4/support/eekernel_gp.h` carries that text exactly and the six
-  functions reading or swapping `$gp` use it. `libtimer.c` (`r03285`) writes the `$gp` store as
+  `__asm__ volatile` with a `"memory"` clobber; `include/dw4/support/eekernel_gp.h` has functions with the same
+  statements, and the six functions reading or swapping `$gp` use them. `libtimer.c` (`r03285`) writes the `$gp` store as
   `__asm__ volatile("sw $28, %0\n" : : "m"(pCounter->gp_value) : "memory")`, and its `ReferHardCounter` block is
   `GetTimerSystemTime`'s statement: two timer-register reads, the overflow count and the prescale shift.
 * C reaches neither `$gp`, a system call nor that timer sequence. A handler registered for another context records the
@@ -599,9 +586,9 @@ thread calls and `GetTimerSystemTime`.
 Sony library state shared between interrupt-time code and thread code. These rows also count register and
 `__asm__ volatile` keywords, which rest on #sony-hardware-registers.
 
-* `VSync2` passes its flag and time block to the EE kernel through `SetVSyncFlag` (syscall 115), as one `volatile`
+* `VSync2` passes its flag and `GS_CSR` block to the EE kernel through `SetVSyncFlag` (syscall 115), as one `volatile`
   struct. The kernel's vertical-blank interrupt writes the block; no handler in the executable does. Retail reloads
-  `flag` in a call-free poll loop, and the keyword gives that reload. `time` is read once: its keyword only keeps that
+  `flag` in a call-free poll loop, and the keyword gives that reload. `csr` is read once: its keyword only keeps that
   load out of a branch delay slot, and no plain spelling of it alone matches; one qualified block gives both.
 * `_ch3dmaCSC` is itself the channel-3 DMA handler. The waiter is the function at `0x1087a8`, which keeps the state on its stack,
   registers `_ch3dmaCSC` for channel 3 and polls `count` in a call-free loop. Retail loads `count` four times in the
@@ -788,7 +775,7 @@ also uses.
   as `__asm__`: it orders the VIF1 reset with `sync.l`, then sets a bit of VU control register `$vi28` with `cfc2`,
   `ori`, `ctc2` and `sync.p`. Its `libsdr` source (`sdr_main.c`, `r03289`) holds no `__asm__`: `sceSdRemote` calls
   `GetGp()` to record `$gp` beside a registered handler and `SetGp()` to swap it around an RPC call that has an end
-  function, and those statements are `eekernel.h`'s (`r03616`), carried exactly by `include/dw4/support/eekernel_gp.h`.
+  function, and those statements are `eekernel.h`'s (`r03616`), as `include/dw4/support/eekernel_gp.h` has them.
 * Compiled from Sony's text, with the header's `GetGp`/`SetGp` and only retail symbols and constants mapped, both
   functions are byte-identical to retail. `sceGsResetPath` needs the assembler of its [compiler note](sd-prologue.md).
 * C reaches neither a VU control register nor a move of `$gp`.
@@ -1023,7 +1010,7 @@ named and the keyword kept. Each function has an `asm` row and a `volatile` row.
   `asm { }` block (`mfc0 a1, $12; srl a2, a1, 16; and a1, a1, a2; move status, a1`) with each function inside
   `#pragma push` / `#pragma peephole off` / `#pragma pop`. It gives the same bytes for both functions and would
   cost two optimiser pragmas in the [debt ratchet](debt-ratchet.md) in place of the keyword's rows.
-  [Understanding shapes](understanding-shapes.md#types-and-values) has the compiler's side.
+  [What the compilers react to](understanding-shapes.md#masks-extensions-and-constants-b52) has the compiler's side.
 
 ### enbaya-vu0-macro
 
@@ -1098,7 +1085,7 @@ test in front of them is C. Three `asm` and three `volatile` in each of the thre
   functions match with either, the products then only when the helpers take `float *` and the call casts to it; with
   `volatile` they take `const float *` and no cast.
 
-`igMatrix44f_Copy` is not covered by this anchor: its `lq`/`sq`/`lwc1`/`swc1` all have C spellings. Its block is approved
+`igMatrix44f_CopyMatrix` is not covered by this anchor: its `lq`/`sq`/`lwc1`/`swc1` all have C spellings. Its block is approved
 under [quadword-copy-registers](#quadword-copy-registers).
 
 The frustum test of a box (0x1c47f0, SceneGraph whole file, `src/engine/scenegraph/igFrustCullTraversal.inc`) is
@@ -1165,7 +1152,7 @@ alignment test) and the store `qmfc2; sw; prot3w; sw; prot3w; sw`. The second al
 
 * With plain `asm { }` blocks MWCC computes `i * 12` once for the source and the destination (five words differ in each);
   no spelling of the index splits it. A `volatile` block turns the optimizer off for the function
-  ([understanding a resisting shape](understanding-shapes.md#asm-and-volatile)), the two products stay apart, and with every
+  ([what the compilers react to](understanding-shapes.md#asm-and-volatile-b52)), the two products stay apart, and with every
   block `asm volatile` both match. `#pragma opt_common_subs off`, which the owner refused in 2026, is not needed.
 
 The quaternion slerp (0x192ab0) is C around three blocks: `qmtc2` of the cosine and the factor, the two weights as
@@ -1219,25 +1206,25 @@ product and the store. The virtual calls, the loops and every operand are C. Thr
 ### quadword-copy-registers
 
 Two 64-byte matrix copies each hold one `asm` statement of `lq`/`sq`, under the owner's standing rule for quadword copies
-C cannot allocate (2026-11-19): `igMatrix44f_Copy` (0x1908f0, Maths whole file, `src/engine/maths/igMatrix44f.inc`) and
+C cannot allocate (2026-11-19): `igMatrix44f_CopyMatrix` (0x1908f0, Maths whole file, `src/engine/maths/igMatrix44f.inc`) and
 `p2SetMatrix` (0x1fbce0, `src/engine/psx2Lighting.cpp`), which reaches its statement through the inline copy helper
 `p2CopyMatrix`, inlined three times (the packet, `p2LightMatrix`, `DAT_00491090`).
 
 * Everything but the quadword moves is C: the alignment test `((dst | src) & 0xF) == 0`, the branch and the word-by-word
-  copy. `igMatrix44f_Copy` writes the sixteen element assignments out, retail's sixteen `lwc1`/`swc1 $f0` pairs (MWCC
+  copy. `igMatrix44f_CopyMatrix` writes the sixteen element assignments out, retail's sixteen `lwc1`/`swc1 $f0` pairs (MWCC
   does not unroll a `for` loop into them); `p2CopyMatrix` keeps the 16-trip loop retail has there. The statement holds
   only the loads and stores, with the C pointers as operands: `lq a2, a3, t0, t1` then `sq a2, a3, t0, t1` in
-  `igMatrix44f_Copy`, two `lq, lq, sq, sq` groups through `a2`/`a3` in `p2CopyMatrix`. The assembler works in reorder
+  `igMatrix44f_CopyMatrix`, two `lq, lq, sq, sq` groups through `a2`/`a3` in `p2CopyMatrix`. The assembler works in reorder
   mode and moves the last `sq` into the delay slot of the branch over the word copy, as retail has it.
 * Why C cannot give the registers. MWCC b52 gives each value the lowest free register of `v0, v1, a0, a1, a2, ...` not
   held by a neighbour in the interference graph. On these aligned paths `v1` (the `or`/`andi` value dies at the `bnez`)
   and `v0` hold nothing live, and `a0`/`a1` are the pointers or dead, so a quadword temporary in any C shape takes `v1`,
   `v0` or `a0` first. Retail uses `a2, a3, t0, t1` in source order with the lower registers free, which no colouring
-  gives: the registers were picked by hand. The register-allocator trace on `igMatrix44f_Copy` shows the temporaries'
+  gives: the registers were picked by hand. The register-allocator trace on `igMatrix44f_CopyMatrix` shows the temporaries'
   only neighbours are `v0` (a void function's return register interferes with everything), `a0`, `a1` and each other.
   `p2UploadBlendMatrices` is no counter-example: its temporaries reach `a2` and up only because `v1`, `a0` and `a1` are
   live across its loop, and they come out in scrambled order.
-* `igMatrix44f_Copy`: about 25 C shapes are in its attempt file (the `p2UploadBlendMatrices` spelling, `__int128`
+* `igMatrix44f_CopyMatrix`: about 25 C shapes are in its attempt file (the `p2UploadBlendMatrices` spelling, `__int128`
   temporaries at block and function scope in either declaration order, struct and array copies, return types, an
   inline store helper, `*s++` temporaries). The closest colours rows 1 to 3 `a2, a3, t0` and row 0 `v1`, loaded last.
   Removing the statement (four `__int128` assignments) gives the right size with 8 of 47 words different: one register,
@@ -1249,7 +1236,7 @@ C cannot allocate (2026-11-19): `igMatrix44f_Copy` (0x1908f0, Maths whole file, 
 * Spelling. `p2CopyMatrix` uses a GCC-style `__asm__` statement with `"r"` operands and `$6`/`$7` named as clobbers, as
   the Enbaya statements do in this compiler (see [enbaya-vu0-macro](#enbaya-vu0-macro)). The native `asm { }` block
   naming `a2`/`a3` (or `$6`/`$7`) keeps the inline's source pointer copy out of `a2`, where retail's word loop has it,
-  and moves the packet cursor to `t1`: 39 words differ. `igMatrix44f_Copy` uses the `asm { }` block like the matrix
+  and moves the packet cursor to `t1`: 39 words differ. `igMatrix44f_CopyMatrix` uses the `asm { }` block like the matrix
   product (0x190470) beside it, which matches.
 * The register signature is common in retail Alchemy code: 26 retail functions load a quadword into `a2` from a
   non-stack address. Besides these two, they are the Maths VU0 functions (`igMatrix44f_Multiply`,
@@ -1326,7 +1313,7 @@ where retail has `bnez; nop`, and the frees move the `lui` into the `beqz` slot)
   ([SkeletonPicture/recvx-decomp-cri](https://github.com/SkeletonPicture/recvx-decomp-cri)). Plain C compiles to the
   2002 objects (`sfx_lib.o`, `sfx_alp.o`, `sfx_zmv.o`) exactly, filled slots included, while DW4 leaves the slots
   empty, the shape only a `volatile` access gives under ee-gcc 2.96
-  ([understanding shapes](understanding-shapes.md#delay-slots-b52)).
+  ([what the compilers react to](understanding-shapes.md#delay-slots-b52)).
 * The Persona 4 decompilation ([Raikaru/Persona4-Decompilation](https://github.com/Raikaru/Persona4-Decompilation)),
   built with the same ee-gcc 2.96 at `-O2 -G0` from SFX 2.08-generation sources, needs a non-C construct for the
   same empty slot in its alpha free (`src/cri/re4/sfx_alp.c`, lines 57-68: an empty `asm` memory barrier).
@@ -1374,25 +1361,16 @@ object). It returns the Z-frame chunk's entry between two tags, or 0 and 0 when 
 ### local-decl-vsync-counts
 
 ADXT's tick count `adxt_vsync_cnt` (3 copies: `adxps2.c`, `adxt.c`, `adxtsvr.c`) and MWSFD's second V-sync count
-`mwsfsvr_vsync_cnt2` (2 copies: `mwsfd.c`, `mwsfsvr.c`). Each is defined once and declared with different
+`mwg_vcnt` (2 copies: `mwsfd.c`, `mwsfsvr.c`). Each is defined once and declared with different
 qualifiers in different files, which one header declaration cannot give.
 
 * `adxt_vsync_cnt` is defined in `adxtinit.c`. `adxps2.c` and `adxtsvr.c` declare it `volatile` where they read it
   (the V-sync interrupt path and the server), and `adxt.c` declares it plain. Each keyword decides the address
   form of the files' statements and nothing else ([adxt-ready-count](#adxt-ready-count)), so a header
   declaration, volatile or plain, gives one of the forms to all of them.
-* `mwsfsvr_vsync_cnt2` is `volatile` in `mwsfsvr.c`, which defines it, and `mwsfd.c`, the files with the approved rows
+* `mwg_vcnt` is `volatile` in `mwsfsvr.c`, which defines it, and `mwsfd.c`, the files with the approved rows
   ([mwsfsvr-vsync-count](#mwsfsvr-vsync-count)). Declared in a header, the keyword would apply to every unit that
   includes it.
-
-### local-decl-libc-types
-
-Two symbols whose libc header form differs from what the code was compiled against.
-
-* `_ctype_` (2 copies: `strtol.c`, `strtoul.c`): `const unsigned char _ctype_[]`, not the libc header's `char`; the
-  character-class lookups stay unsigned (bytes).
-* `fprintf` (`p2timer.cpp`): the unit uses newlib's `struct __sFILE` and `_reent` through `_impure_ptr`, and libc's
-  `stdio.h` redefines `FILE` and `_reent`, so the unit declares the one prototype itself.
 
 ## Open questions
 

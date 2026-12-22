@@ -5,7 +5,7 @@ igMetaObject *beSelectCtrlInfo::_Meta;
 
 igMetaObject *beSelectCtrlInfo::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -13,7 +13,7 @@ igMetaObject *beSelectCtrlInfo::getClassTypeSafe()
 void *beSelectCtrlInfo::retrieveVTablePointer()
 {
     beSelectCtrlInfo temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beSelectCtrlInfo::arkRegister()

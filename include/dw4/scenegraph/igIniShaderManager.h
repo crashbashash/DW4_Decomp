@@ -1,5 +1,6 @@
-#ifndef DW4_IGINISHADERMANAGER_H
-#define DW4_IGINISHADERMANAGER_H
+#ifndef DW4_SCENEGRAPH_IGINISHADERMANAGER_H
+#define DW4_SCENEGRAPH_IGINISHADERMANAGER_H
+#include "dw4/core/igFolder.h"
 
 #include "dw4/core/igSmartPointer.h"
 

@@ -6,7 +6,8 @@
 /* The kit's name of the type (igCore/igTypes.h). */
 typedef unsigned int igUnsignedInt;
 
-/* The blocks of igArenaMemoryPool and igMallocMemoryPool. The arena is Doug Lea's malloc, version 2.7: igArenaState is
+/* The blocks of igArenaMemoryPool and igMallocMemoryPool. The arena is Doug Lea's malloc 2.7.2 of 17 August 2002, which is in
+ * the public domain (gee.cs.oswego.edu/pub/misc/malloc-2.7.2.c), adapted by the engine's authors: igArenaState is
  * its malloc_state, igArenaChunk stands for its malloc_chunk, and what works on them keeps the names of its macros.
  * Unlike there, a chunk's header is one word, or three (`extended`) when the payload has 512 KB or more, the pool's
  * index does not fit five bits, or the chunk did not come from the arena. The memory follows the header at once, so
@@ -46,11 +47,19 @@ struct igArenaChunk {
 };
 /* dlmalloc's sizes: the bins, those that hold one size each (below MIN_LARGE_SIZE), and the fast bins, which hold
  * small free chunks without joining them until one of FASTBIN_CONSOLIDATION_THRESHOLD bytes comes about. */
+#define SIZE_SZ 4
 #define NBINS 96
 #define NFASTBINS 10
 #define SMALLBIN_WIDTH 8
 #define MIN_LARGE_SIZE 256
-#define FASTBIN_CONSOLIDATION_THRESHOLD 0x20000
+#define FASTBIN_CONSOLIDATION_THRESHOLD (DEFAULT_TRIM_THRESHOLD >> 1)
+/* The largest payload a fast bin may take, and the largest it takes unless told otherwise. */
+#define MAX_FAST_SIZE 80
+#define DEFAULT_MXFAST 64
+#define DEFAULT_TRIM_THRESHOLD (256 * 1024)
+#define DEFAULT_MMAP_THRESHOLD (256 * 1024)
+#define DEFAULT_TOP_PAD 0
+#define DEFAULT_MMAP_MAX 0
 #define MALLOC_ALIGN_MASK 7
 #define fastbin_index(sz) (((sz) >> 3) - 2)
 #define in_smallbin_range(sz) ((sz) < MIN_LARGE_SIZE)
@@ -80,7 +89,7 @@ struct igArenaState {
     igArenaChunk *top;
     igArenaChunk *last_remainder;
     ArenaBin bins[NBINS];
-    unsigned int binmap[4];
+    unsigned int binmap[BINMAPSIZE + 1]; /* the word past the bins is always 0 */
     unsigned int trim_threshold;
     int top_pad;
     unsigned int mmap_threshold;
@@ -208,6 +217,18 @@ static inline unsigned int *tailSentinel(igArenaChunk *h) {
 #define have_fastchunks(state) ((state)->max_fast & FASTCHUNKS_BIT)
 #define set_fastchunks(state) ((state)->max_fast |= ANYCHUNKS_BIT | FASTCHUNKS_BIT)
 #define clear_fastchunks(state) ((state)->max_fast &= ~FASTCHUNKS_BIT)
+/* A payload's chunk, with the one-word header: headerBytesFor's callers do the same for either header. */
+#define request2size(req) \
+    ((req) + SIZE_SZ + MALLOC_ALIGN_MASK < _smallestChunkSize \
+         ? _smallestChunkSize \
+         : ((req) + SIZE_SZ + MALLOC_ALIGN_MASK) & ~MALLOC_ALIGN_MASK)
+#define set_max_fast(state, s) \
+    ((state)->max_fast = request2size(s) | ((state)->max_fast & (FASTCHUNKS_BIT | ANYCHUNKS_BIT)))
+#define get_max_fast(state) ((state)->max_fast & ~(FASTCHUNKS_BIT | ANYCHUNKS_BIT))
+/* Whether each piece of system memory follows the last. */
+#define MORECORE_CONTIGUOUS_BIT 1U
+#define contiguous(state) ((state)->morecore_properties & MORECORE_CONTIGUOUS_BIT)
+#define set_contiguous(state) ((state)->morecore_properties |= MORECORE_CONTIGUOUS_BIT)
 /* The chunk whose memory `mem` is (dlmalloc's mem2chunk). */
 static inline char *blockHeader(char *mem) {
     char *h = mem - sizeof(int);
@@ -226,6 +247,8 @@ static inline void set_foot(igArenaChunk *h, unsigned int size) {
 /* Bin `i`, and bin 1, which holds the chunks not sorted into bins yet (dlmalloc's bin_at and unsorted_chunks). */
 #define bin_at(state, i) (&(state)->bins[i].header)
 #define unsorted_chunks(state) bin_at(state, 1)
+/* The top before there is any memory: a chunk of size 0. */
+#define initial_top(state) unsorted_chunks(state)
 /* dlmalloc's bin_index. */
 #define bin_index(sz) (in_smallbin_range(sz) ? smallbin_index(sz) : largebin_index(sz))
 /* The bin after `bin` (dlmalloc's next_bin). */
@@ -377,7 +400,6 @@ public:
 struct GangRecord {
     unsigned short offset;
     unsigned short count;
-    int reserved;
 };
 /* The gang record of a member, which is before its header, or before the two bytes of its offset when it is aligned. */
 static inline GangRecord *gangRecord(igArenaChunk *h) {

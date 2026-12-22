@@ -16,7 +16,7 @@ beSvReadMediaApi *beSvReadMediaApi::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *beSvReadMediaApi::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -24,7 +24,7 @@ igMetaObject *beSvReadMediaApi::getClassTypeSafe()
 void *beSvReadMediaApi::retrieveVTablePointer()
 {
     beSvReadMediaApi temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 }

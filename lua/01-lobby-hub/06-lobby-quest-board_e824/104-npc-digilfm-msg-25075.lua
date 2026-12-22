@@ -21,8 +21,8 @@ be:FLGset(385, 0)
 be:FLGset(386, 0)
 be:FLGset(387, 0)
 be:FLGset(389, 0)
-funcCloseMessage("talk", "n_digilfm", "fWt", 7, "noturn")
-funcOpenMessage("talk", "n_digilfm", "fWt", 7)
+funcCloseMessage("talk", "n_digilfm", "デジルフ", 7, "noturn")
+funcOpenMessage("talk", "n_digilfm", "デジルフ", 7)
 mswk25075 = "TALKFONT02/font00/I<564>"
 funcOneMessage(mswk25075)
 mswk25076 = "TALKFONT02/font00/I<565>"
@@ -31,12 +31,12 @@ mswk25077 = "TALKFONT02/font00/I<566>"
 funcOneMessage(mswk25077)
 mswk25078 = "TALKFONT02/font00/I<567>"
 funcOneMessage(mswk25078)
-funcCloseMessage("talk", "n_digilfm", "fWt", 7, "noturn")
+funcCloseMessage("talk", "n_digilfm", "デジルフ", 7, "noturn")
 funcOpenMessage("mess")
 be:DMsetSD("SOUND", nil, -1, "PLAY", "ITEM_GET", 30)
 mswk25090 = "TALKFONT01/font00/I<568>"
 funcOneMessage(mswk25090)
-funcCloseMessage("mess", "n_digilfm", "fWt", 7)
+funcCloseMessage("mess", "n_digilfm", "デジルフ", 7)
 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
 be:DMrun()

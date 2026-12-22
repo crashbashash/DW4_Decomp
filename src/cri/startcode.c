@@ -1,8 +1,18 @@
+/* CRI MPV: start codes (ISO/IEC 11172-2, 2.4.1.2) and the test for pictures without a change. sfmpv.c steps through the stream
+ * with them. */
 #include "dw4/cri/mpv.h"
 #include "dw4/cri/mpvbits.h"
 
-/* macroblock_address_increment codes: (length | code << 8) per increment */
-static short mpvsc_mbaddr_incr_vlc[36] = {
+/* How a picture header is searched for: the bytes met so far of 00 00 01 and a code. */
+enum {
+    ZERO_NONE = 0,
+    ZERO_ONE = 1,
+    ZERO_TWO = 2,        /* or more */
+    PREFIX = 3           /* the next byte is the code */
+};
+
+/* macroblock_address_increment (table B.1), by increment: the code's length, and the code shifted by 8 */
+static short mpvemp_mbai[36] = {
     0x0000, 0x0101, 0x0303, 0x0203, 0x0304, 0x0204, 0x0305, 0x0205,
     0x0707, 0x0607, 0x0b08, 0x0a08, 0x0908, 0x0808, 0x0708, 0x0608,
     0x170a, 0x160a, 0x150a, 0x140a, 0x130a, 0x120a, 0x230b, 0x220b,
@@ -10,9 +20,10 @@ static short mpvsc_mbaddr_incr_vlc[36] = {
     0x190b, 0x180b, 0x0f0b, 0x080b
 };
 
+/* The kind of the start code at p (MpvDelim), 0 for none or one of no interest. */
 int MPV_CheckDelim(const unsigned char *p) {
     unsigned int code = p[0];
-    int type;
+    int kind;
     code <<= 8;
     code |= p[1];
     code <<= 8;
@@ -20,27 +31,29 @@ int MPV_CheckDelim(const unsigned char *p) {
     code <<= 8;
     code |= p[3];
     if (code == 0x100) {
-        type = 4;
+        kind = MPV_DLM_PIC;
     } else if (code == 0x101) {
-        type = 3;
+        kind = MPV_DLM_SLICE | MPV_DLM_FIRST_SLICE;
     } else if (code - 0x102 < 0xAE) {
-        type = 1;
+        kind = MPV_DLM_SLICE;
     } else if (code == 0x1B2) {
-        type = 32;
+        kind = MPV_DLM_USR;
     } else if (code == 0x1B3) {
-        type = 64;
+        kind = MPV_DLM_SEQ;
     } else if (code == 0x1B5) {
-        type = 16;
+        kind = MPV_DLM_EXT;
     } else if (code == 0x1B7) {
-        type = 128;
+        kind = MPV_DLM_END;
     } else if (code == 0x1B8) {
-        type = 8;
+        kind = MPV_DLM_GOP;
     } else {
-        type = 0;
+        kind = 0;
     }
-    return type;
+    return kind;
 }
 
+/* The last start code of the kinds in mask in the len bytes before end. Goes backwards: state 0 passes over the code byte,
+ * 1 looks for the 01 before it, 2 for a zero, 3 for the other. */
 char *MPV_BsearchDelim(char *end, int len, int mask)
 {
     char c;
@@ -77,75 +90,86 @@ char *MPV_BsearchDelim(char *end, int len, int mask)
     return 0;
 }
 
+/* The first start code of the kinds in mask, or 0. */
 char *MPV_SearchDelim(char *buf, int len, int mask)
 {
     char *p = buf;
     char *end = buf + len;
-    unsigned int state = 0;
+    unsigned int state = ZERO_NONE;
     char c;
     char *hit;
     while (p < end) {
         c = *p++;
         switch (state) {
-        case 0:
+        case ZERO_NONE:
             if (c == 0)
-                state = 1;
+                state = ZERO_ONE;
             break;
-        case 1:
-            state = c != 0 ? 0 : 2;
+        case ZERO_ONE:
+            state = c != 0 ? ZERO_NONE : ZERO_TWO;
             break;
-        case 2:
+        case ZERO_TWO:
             if (c == 1)
-                state = 3;
+                state = PREFIX;
             else if (c != 0)
-                state = 0;
+                state = ZERO_NONE;
             break;
-        case 3:
+        case PREFIX:
             hit = p - 4;
             if (mask & MPV_CheckDelim((const unsigned char *)hit))
                 return hit;
-            state = 0;
+            state = ZERO_NONE;
             break;
         }
     }
     return 0;
 }
 
+/* The same, copying all bytes up to it and with it; returns the end of what was read. */
 char *MPV_CopyStm(char *dst, char *src, int len, int mask)
 {
     char *p = src;
     char *end = src + len;
-    unsigned int state = 0;
+    unsigned int state = ZERO_NONE;
     char c;
     while (p < end) {
         c = *p++;
         *dst++ = c;
         switch (state) {
-        case 0:
+        case ZERO_NONE:
             if (c == 0)
-                state = 1;
+                state = ZERO_ONE;
             break;
-        case 1:
-            state = c != 0 ? 0 : 2;
+        case ZERO_ONE:
+            state = c != 0 ? ZERO_NONE : ZERO_TWO;
             break;
-        case 2:
+        case ZERO_TWO:
             if (c == 1)
-                state = 3;
+                state = PREFIX;
             else if (c != 0)
-                state = 0;
+                state = ZERO_NONE;
             break;
-        case 3:
+        case PREFIX:
             if (mask & MPV_CheckDelim((const unsigned char *)(p - 4)))
                 return p;
-            state = 0;
+            state = ZERO_NONE;
             break;
         }
     }
     return p;
 }
 
-/* Whether the B picture whose first slice is at buf (nbyte bytes, nmb macroblocks) codes nothing: one slice
- * whose first and last macroblocks are skipped-style interpolated blocks with no coded data. */
+/* The codes (ISO/IEC 11172-2, annex B) of an empty picture: a macroblock copied from one reference picture, without coefficients,
+ * with motion vectors of zero (11); and the escape for a long run of skipped macroblocks. */
+#define FIRST_SLICE_CODE 0x101      /* slice_start_code of the slice at the top */
+#define MB_BACKWARD_ZERO 0x0B       /* 010 11, five bits */
+#define MB_FORWARD_ZERO_B 0x0B      /* 0010 11, six bits */
+#define MB_FORWARD_ZERO_P 0x07      /* 001 11, five bits (table B.2b) */
+#define MB_ESCAPE 0x08              /* macroblock_escape, eleven bits: 33 more macroblocks */
+#define MB_ESCAPE_INC 33
+/* Whether the B picture whose first slice is at buf (nbyte bytes, nmb macroblocks) shows nothing new: one slice with only the
+ * first and the last macroblock, both copied from one reference picture. All between them are skipped: the code of the last must
+ * be the distance nmb - 1. */
 int MPV_IsEmptyBpic(unsigned char *buf, int nbyte, int nmb) {
     int bit;
     char *rp;
@@ -159,46 +183,47 @@ int MPV_IsEmptyBpic(unsigned char *buf, int nbyte, int nmb) {
 
     BITS_INIT(buf, cur, nxt, bit, rp);
     BITS_GET32(val, cur, nxt, bit, rp);
-    if (val != 0x101) {
+    if (val != FIRST_SLICE_CODE) {
         return 0;
     }
-    BITS_GET(val, 5, cur, nxt, bit, rp);
-    BITS_GET1(val, cur, nxt, bit, rp);
+    BITS_GET(val, 5, cur, nxt, bit, rp);  /* quantizer_scale */
+    BITS_GET1(val, cur, nxt, bit, rp);    /* extra_bit_slice */
     if (val != 0) {
         return 0;
     }
-    BITS_GET1(val, cur, nxt, bit, rp);
+    BITS_GET1(val, cur, nxt, bit, rp);    /* macroblock_address_increment: 1 is the code of one */
     if (val == 0) {
         return 0;
     }
     BITS_PEEK(val, 6, cur, nxt, bit);
     switch (val) {
-    case 0x16:
-    case 0x17:
+    case MB_BACKWARD_ZERO << 1:
+    case (MB_BACKWARD_ZERO << 1) | 1:
         BITS_SKIP(5, cur, nxt, bit, rp);
         break;
-    case 0x0B:
+    case MB_FORWARD_ZERO_B:
         BITS_SKIP(6, cur, nxt, bit, rp);
         break;
     default:
         return 0;
     }
+    /* the last macroblock's address: 33 for each escape, then one code for the rest (mpvemp_mbai) */
     cnt = nmb - 1;
     for (;;) {
         BITS_PEEK(val, 11, cur, nxt, bit);
-        if (val != 8) {
+        if (val != MB_ESCAPE) {
             break;
         }
         BITS_SKIP(11, cur, nxt, bit, rp);
-        cnt -= 33;
-        if (cnt <= 33) {
+        cnt -= MB_ESCAPE_INC;
+        if (cnt <= MB_ESCAPE_INC) {
             break;
         }
     }
-    if (cnt <= 0 || cnt > 33) {
+    if (cnt <= 0 || cnt > MB_ESCAPE_INC) {
         return 0;
     }
-    code = mpvsc_mbaddr_incr_vlc[cnt];
+    code = mpvemp_mbai[cnt];
     len = code & 0xFF;
     BITS_GET(val, len, cur, nxt, bit, rp);
     if (val != code >> 8) {
@@ -206,11 +231,11 @@ int MPV_IsEmptyBpic(unsigned char *buf, int nbyte, int nmb) {
     }
     BITS_PEEK(val, 6, cur, nxt, bit);
     switch (val) {
-    case 0x16:
-    case 0x17:
+    case MB_BACKWARD_ZERO << 1:
+    case (MB_BACKWARD_ZERO << 1) | 1:
         BITS_SKIP(5, cur, nxt, bit, rp);
         break;
-    case 0x0B:
+    case MB_FORWARD_ZERO_B:
         BITS_SKIP(6, cur, nxt, bit, rp);
         break;
     default:
@@ -226,10 +251,8 @@ int MPV_IsEmptyBpic(unsigned char *buf, int nbyte, int nmb) {
     return 1;
 }
 
-
-/* Whether the P picture whose first slice is at buf (nbyte bytes, nmb macroblocks) codes nothing: one slice
- * whose first and last macroblocks are forward-predicted with no coded data and zero vectors, followed within
- * the buffer by a B picture, a sequence end or a closed group. */
+/* The same for a P picture. B pictures behind it would still be decoded from it, so it must be followed by a sequence end or a
+ * closed group. */
 int MPV_IsEmptyPpic(unsigned char *buf, int nbyte, int nmb) {
     int bit;
     char *rp;
@@ -241,50 +264,51 @@ int MPV_IsEmptyPpic(unsigned char *buf, int nbyte, int nmb) {
     int pos;
     char *q;
     char *p;
-    int flg;
+    int kind;
 
     BITS_INIT(buf, cur, nxt, bit, rp);
     BITS_GET32(val, cur, nxt, bit, rp);
-    if (val != 0x101) {
+    if (val != FIRST_SLICE_CODE) {
         return 0;
     }
-    BITS_GET(val, 5, cur, nxt, bit, rp);
-    BITS_GET1(val, cur, nxt, bit, rp);
+    BITS_GET(val, 5, cur, nxt, bit, rp);  /* quantizer_scale */
+    BITS_GET1(val, cur, nxt, bit, rp);    /* extra_bit_slice */
     if (val != 0) {
         return 0;
     }
-    BITS_GET1(val, cur, nxt, bit, rp);
+    BITS_GET1(val, cur, nxt, bit, rp);    /* macroblock_address_increment: 1 is the code of one */
     if (val == 0) {
         return 0;
     }
     BITS_PEEK(val, 5, cur, nxt, bit);
-    if (val != 7) {
+    if (val != MB_FORWARD_ZERO_P) {
         return 0;
     }
     BITS_SKIP(5, cur, nxt, bit, rp);
+    /* the last macroblock's address: 33 for each escape, then one code for the rest (mpvemp_mbai) */
     cnt = nmb - 1;
     for (;;) {
         BITS_PEEK(val, 11, cur, nxt, bit);
-        if (val != 8) {
+        if (val != MB_ESCAPE) {
             break;
         }
         BITS_SKIP(11, cur, nxt, bit, rp);
-        cnt -= 33;
-        if (cnt <= 33) {
+        cnt -= MB_ESCAPE_INC;
+        if (cnt <= MB_ESCAPE_INC) {
             break;
         }
     }
-    if (cnt <= 0 || cnt > 33) {
+    if (cnt <= 0 || cnt > MB_ESCAPE_INC) {
         return 0;
     }
-    code = mpvsc_mbaddr_incr_vlc[cnt];
+    code = mpvemp_mbai[cnt];
     len = code & 0xFF;
     BITS_GET(val, len, cur, nxt, bit, rp);
     if (val != code >> 8) {
         return 0;
     }
     BITS_PEEK(val, 5, cur, nxt, bit);
-    if (val != 7) {
+    if (val != MB_FORWARD_ZERO_P) {
         return 0;
     }
     BITS_SKIP(5, cur, nxt, bit, rp);
@@ -294,33 +318,34 @@ int MPV_IsEmptyPpic(unsigned char *buf, int nbyte, int nmb) {
         return 0;
     }
     for (;;) {
-        p = MPV_SearchDelim(q, nbyte - pos, 0xCC);
+        p = MPV_SearchDelim(q, nbyte - pos, MPV_DLM_M_PIC);
         if (p == 0) {
             return 0;
         }
-        flg = MPV_CheckDelim((unsigned char *)p);
-        if (flg & 0x04) {
-            if ((((p[5] & 3) << 1) | ((unsigned int)p[6] >> 31)) != 3) {
+        kind = MPV_CheckDelim((unsigned char *)p);
+        if (kind & MPV_DLM_PIC) {
+            /* A bug of the original: meant to accept a B picture, but these are not the bits of picture_coding_type, and never 3 */
+            if ((((p[5] & 3) << 1) | ((unsigned int)p[6] >> 31)) != M2V_PICTYPE_B) {
                 return 0;
             }
             q = p + 1;
             pos = p + 1 - (char *)buf;
             continue;
         }
-        if (flg & 0x40) {
+        if (kind & MPV_DLM_SEQ) {
             q = p + 1;
             pos = p + 1 - (char *)buf;
             continue;
         }
-        if (flg & 0x80) {
+        if (kind & MPV_DLM_END) {
             pos = p + 4 - (char *)buf;
             if (pos > nbyte) {
                 return 0;
             }
             break;
         }
-        if (flg & 0x08) {
-            if (p[7] & 0x40) {
+        if (kind & MPV_DLM_GOP) {
+            if (p[7] & 0x40) { /* closed_gop */
                 pos = p + 7 - (char *)buf;
                 if (pos > nbyte) {
                     return 0;

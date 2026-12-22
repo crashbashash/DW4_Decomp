@@ -19,7 +19,7 @@ igMetaObject *igMultiPassStateAttr::getClassTypeLazy()
 
 igMetaObject *igMultiPassStateAttr::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -27,7 +27,7 @@ igMetaObject *igMultiPassStateAttr::getClassTypeSafe()
 void *igMultiPassStateAttr::retrieveVTablePointer()
 {
     igMultiPassStateAttr temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igMultiPassStateAttr::arkRegister()

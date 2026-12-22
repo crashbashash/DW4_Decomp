@@ -1,11 +1,11 @@
 #ifndef DW4_CRI_M2V_H
 #define DW4_CRI_M2V_H
 
-struct SfdSj;
+struct SjObj;
 
-/* CRI Sofdec's MPEG-2 video decoder (libmwsfde m2v_*.o): the decoder handle with its sequence, GOP and
- * picture header state (M2vObj), the picture attributes handed to callers (M2vPicAtr), the library
- * work (M2vLibWork) and the per-handle error record. */
+/* CRI M2V: the headers of MPEG-2 video (ISO/IEC 13818-2) for MPV, which calls it through mpvhook.c. The decoder handle with the
+ * headers read last (M2vObj, Mpeg2Ext), the picture attributes handed to callers (M2vPicAtr), the library's work and the
+ * errors. The fields have the names of the standard. */
 
 typedef struct M2vErrInf {
     int (*func)(void *obj);
@@ -14,8 +14,7 @@ typedef struct M2vErrInf {
     int reserved[2];
 } M2vErrInf;
 
-
-
+/* The header state: the elements of all headers in the order they are read, then what is worked out from them. */
 typedef struct Mpeg2Ext {
     int sequence_header_code;  /* +0 */
     int horizontal_size_value;  /* +4 */
@@ -131,8 +130,8 @@ typedef struct Mpeg2Ext {
     int bit_rate;  /* +724 */
     int vbv_buffer_size;  /* +728 */
     char pad6[44];  /* +732: not touched by this parser */
-    int ext_state;  /* +776 */
-    int expected_ext_id;  /* +780 */
+    int next_code;  /* +776: the kind of start code that must follow (MPV_DLM_*), 0 for any */
+    int next_ext_id;  /* +780: and the extension that must follow (M2V_EXTID_*) */
     int scalable_seen;  /* +784 */
     int spatial_scalable_seen;  /* +788 */
     int blocks_per_macroblock;  /* +792 */
@@ -149,7 +148,7 @@ typedef struct Mpeg2Ext {
     int field_parity;  /* +968: fields decoded since the last frame picture */
     char pad8[164];  /* +972 */
     int rsv1[5];  /* +1136: cleared by M2VHDEC_InitHn, read nowhere */
-    int header_level;  /* +1156 */
+    int header_level;  /* +1156: the last header, MPV_UDLVL_* */
     int f1160;  /* +1160 */
     int rsv2;  /* +1164: cleared by M2VHDEC_InitHn, read nowhere */
     int shc_count;  /* +1168 */
@@ -166,13 +165,31 @@ typedef struct Mpeg2Ext {
     int rsv3;  /* +1292: cleared by M2VHDEC_InitHn, read nowhere */
     char pad1296[8];  /* +1296 */
 } Mpeg2Ext;
-/* The coded-picture fields of M2vPicAtr are enums in CRI's header, not int: their stores get an
- * alias set of their own, which lets m2vhdec_SetPicAtr's scheduler move the next int load from the
- * header state above them (its paired loads and early chroma_pos_h store depend on it). The
- * enumerator names follow ISO/IEC 13818-2. */
+/* Some fields of M2vPicAtr are enums, the others int. */
 typedef enum M2vFrameRate {
     M2V_FRAME_RATE_FORBIDDEN = 0
 } M2vFrameRate;
+enum {                    /* chroma_format */
+    M2V_CHROMA_420 = 1,
+    M2V_CHROMA_422 = 2,
+    M2V_CHROMA_444 = 3
+};
+/* extension_start_code_identifier; 6 is reserved */
+enum {
+    M2V_EXTID_SEQUENCE = 1,
+    M2V_EXTID_SEQUENCE_DISPLAY = 2,
+    M2V_EXTID_QUANT_MATRIX = 3,
+    M2V_EXTID_COPYRIGHT = 4,
+    M2V_EXTID_SEQUENCE_SCALABLE = 5,
+    M2V_EXTID_PICTURE_DISPLAY = 7,
+    M2V_EXTID_PICTURE_CODING = 8,
+    M2V_EXTID_PICTURE_SPATIAL_SCALABLE = 9,
+    M2V_EXTID_PICTURE_TEMPORAL_SCALABLE = 10
+};
+enum {                    /* scalable_mode */
+    M2V_SCALABLE_SPATIAL = 1,
+    M2V_SCALABLE_TEMPORAL = 3
+};
 typedef enum M2vPicType {
     M2V_PICTYPE_I = 1,
     M2V_PICTYPE_P = 2,
@@ -184,7 +201,7 @@ typedef enum M2vPicStruct {
     M2V_PICSTRUCT_BOTTOM_FIELD = 2,
     M2V_PICSTRUCT_FRAME = 3
 } M2vPicStruct;
-/* The siting of the chroma samples (SfdChromaPos): M2V reports 0 horizontally and 1 vertically. */
+/* The siting of the chroma samples (SfdChromaPos). */
 typedef enum M2vChromaPos {
     M2V_CHROMAPOS_COSITED = 0,
     M2V_CHROMAPOS_CENTRE = 1
@@ -236,7 +253,7 @@ typedef void (*M2vUsrDatFn)(void *obj, int level);
 /* where the user data of one header level goes: the stream joint it is put to, and the callback told
  * when it was */
 typedef struct M2vUsrSj {
-    struct SfdSj *sj;
+    struct SjObj *sj;
     M2vUsrDatFn fn;
     void *obj;
 } M2vUsrSj;
@@ -246,12 +263,13 @@ typedef struct M2vPicUsr {
     int size;
     int len;
 } M2vPicUsr;
+/* a condition: a number, or the function of MPV_COND_MBCB_FN */
 typedef void (*M2vCondFn)();
 
 /* A decoder handle: its state, error record and conditions, the attributes of the last picture, the user
  * data streams and the header state. */
 typedef struct M2vObj {
-    int stat;  /* +0: 1 free, 2 in use */
+    int stat;  /* +0: M2V_HN_* */
     M2vErrInf err;  /* +4 */
     M2vCondFn cond[16];  /* +24 */
     M2vPicAtr picatr;  /* +88 */
@@ -260,17 +278,18 @@ typedef struct M2vObj {
     M2vPicUsr picusr;  /* +328 */
     char pad340[12];  /* +340 */
     Mpeg2Ext ext;  /* +352 */
-    char pad1656[8];  /* +M2V_HN_SIZE */
+    char pad1656[8];  /* +1656 */
 } M2vObj;
 
+#define M2V_HN_FREE 1
+#define M2V_HN_USED 2
 #define M2V_HN_SIZE 1656  /* the part of a pool entry a handle uses */
 
-extern void calcHvSize(Mpeg2Ext *);
-extern void calcNumberOfFrameCentreOffsets(Mpeg2Ext *);
-extern void calcPictureCodingExt(Mpeg2Ext *);
-extern void calcDarSar(Mpeg2Ext *);
-extern void resetQuantiserMatrix(Mpeg2Ext *);
-
+void calcHvSize(Mpeg2Ext *);
+void calcNumberOfFrameCentreOffsets(Mpeg2Ext *);
+void calcPictureCodingExt(Mpeg2Ext *);
+void calcDarSar(Mpeg2Ext *);
+void resetQuantiserMatrix(Mpeg2Ext *);
 
 typedef struct M2vLibWork {
     M2vCondFn cond[16];  /* +0: conditions for new handles */
@@ -289,7 +308,7 @@ void M2V_Destroy(M2vObj *hn);
 void M2V_MbCbFn(void);
 void M2V_SetCond(M2vObj *hn, int no, M2vCondFn fn);
 int M2VLIB_CheckHn(M2vObj *hn);
-void M2V_SetUsrSj(M2vObj *hn, int no, struct SfdSj *sj, M2vUsrDatFn fn, void *obj);
+void M2V_SetUsrSj(M2vObj *hn, int no, struct SjObj *sj, M2vUsrDatFn fn, void *obj);
 void M2V_SetPicUsrBuf(M2vObj *hn, char *buf, int size);
 void M2V_GetPicUsr(M2vObj *hn, char **buf, int *size);
 
@@ -298,7 +317,7 @@ void M2V_SetErrFunc(M2vObj *hn, int (*func)(void *obj), void *obj);
 void M2V_GetErrInf(M2vObj *hn, M2vErrInf *inf);
 int M2VERR_SetCode(M2vObj *hn, int code);
 
-void M2V_SkipFrm(M2vObj *hn, struct SfdSj *sj);
+void M2V_SkipFrm(M2vObj *hn, struct SjObj *sj);
 void M2V_DecodeFrm(void);
 
 void M2V_GetPicAtr(M2vObj *hn, M2vPicAtr *picatr);
@@ -308,6 +327,6 @@ void M2V_GetLinkFlg(M2vObj *hn, int *closed_gop, int *broken_link);
 
 void M2VHDEC_Init(void);
 void M2VHDEC_InitHn(M2vObj *hn);
-int M2V_DecodePicAtr(M2vObj *hn, struct SfdSj *sj);
+int M2V_DecodePicAtr(M2vObj *hn, struct SjObj *sj);
 
 #endif

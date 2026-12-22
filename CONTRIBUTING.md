@@ -6,8 +6,8 @@ contribution.
 
 There are a few ways to help:
 
-1. Tidy up the code: a better name, a real type instead of a cast, a comment where the reason isn't obvious. The tables in
-   [PROGRESS.md](PROGRESS.md) show what is left.
+1. Tidy up the code: a better name, a real type instead of a cast, a comment where the reason isn't obvious. The table "What is left" in
+   [PROGRESS.md](PROGRESS.md) is a start.
 2. Explain something: how a part of the game works, in the document for that topic. What nobody knows yet is in the
    [open questions](docs/systems/open-questions.md).
 3. Open an issue if you've found something wrong.
@@ -18,10 +18,36 @@ Follow the [quick start](README.md#quick-start) to get a build working, then rea
 [documentation](docs/README.md) for your topic, including its notes on what didn't work. If you're
 planning something big, open an issue first so two people don't end up on the same module.
 
+## A first change
+
+A local variable with a better name is a good one: it can't change a byte, and it takes you through every step.
+
+1. `git checkout -b my-change`, then run `scripts/install_git_hooks.sh` once.
+2. Pick a function in a file of `src/game/` you can follow, and rename the variable.
+3. `make verify SRC=src/game/<file>.cpp` checks this one file, in seconds. An `.inc` file works too: the file that includes it is checked.
+4. Break it to see what that looks like: swap `a == b` to `b == a` and verify again. You get the instructions that differ, and your line.
+5. Undo that, then commit your change and [check your work](#checking-your-work).
+
+A member function's name stands in many places, so a tool changes them all:
+`python3 tools/apply_names.py --member beCameraCtrl::isDemoCamera isDemoCamera2` shows what it would do, `--apply` does it, and its last line says
+what to run next. A class is declared in its own header, `include/dw4/<library>/<Class>.h`: a comment or a parameter's name you change there directly, and [the classes](docs/engine/classes.md#adding-or-changing-a-member) says what else a changed type or a new field needs.
+
+### What you see, and what it means
+
+| You see | What to do |
+| --- | --- |
+| `... is missing: put your ... disc image` or `this disc is SLES-53405` | The build needs the USA disc, as an unchanged `.iso` ([quick start](README.md#quick-start), step 3) |
+| `the compilers are not installed` | `python3 tools/download_tools.py` |
+| `... does not compile:` | The compiler's own errors, with file and line. A type or name in a header reaches many files; look there when the line looks right |
+| `only the place of a field differs` | A field you added, removed or gave another size moved the ones behind it. The original's layout is fixed: undo it. `make reflected-check` names the header's line, the class and the field (it needs `clang++`) |
+| `only the order of two operands differs` | `a == b` and `b == a` are different instructions here. Write it as it was |
+| a function has another size, or many instructions differ | The source means the same and compiles differently. Go back to the version that matched and change one thing at a time; the usual causes are in [what the compilers react to](docs/engine/understanding-shapes.md) |
+| `gate stamp: ... has no passing stamp` when you push | The four checks below have not passed on exactly that commit. Every commit you push needs them, so make one commit of small ones first (`git rebase -i main`) |
+
 ## Writing code
 
 The code has to match the original byte for byte, and it has to keep matching when you change it. If a
-change makes a function differ, [understanding a resisting shape](docs/engine/understanding-shapes.md) lists
+change makes a function differ, [what the compilers react to](docs/engine/understanding-shapes.md) lists
 the causes found so far. Please don't get around it by wrapping instructions in `asm`.
 
 The game is compiled the way it was originally built: one whole source file at a time, not one function
@@ -40,13 +66,14 @@ plain C++ first.
 
 ## Checking your work
 
-To check a file, pass the address of its first function and the file:
+To check a file while you work on it:
 
 ```sh
-python3 tools/check.py --function 0xVA --cand src/<module>/<file>.c
+make verify SRC=src/game/beMovie.cpp
 ```
 
-Every function in the file should print `MATCH`. If you add, remove or rename a function, measure the file's
+It compiles the file and says how many of its functions match. For one that doesn't, it shows the instructions that differ and the lines
+of your source they come from. If you add, remove or rename a function, measure the file's
 rows again with `tools/whole_file_rows.py` (its help text gives the command).
 
 While you work, `python3 tools/check.py --changed-since main` checks only the files your change reaches: each
@@ -76,7 +103,7 @@ commit that only changes `docs/` or `*.md` files can be pushed with `DW4_PUSH_DO
 
 ## Making a pull request
 
-1. Fork the repo and run `scripts/install_git_hooks.sh` once in your clone.
+1. Fork the repo, clone your fork, and run `scripts/install_git_hooks.sh` once in the clone.
 2. Make your changes. If you learned something useful, add it to the document for that topic.
 3. Open a pull request with a clear title, like "Name the shop menu's page functions", and include the
    results of the four checks.

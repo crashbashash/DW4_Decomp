@@ -80,6 +80,7 @@ static inline unsigned char CurrentAction(const ActionIterator *iter) {
 static inline void DecodeCatchBlock(unsigned char *ap, ex_catchblock *cb) {
     ap += 1;
     ap = DecodeAddress(ap, (void **)&cb->catch_type);
+    /* matching construct: changes nothing; without it the callers are up to eight words shorter */
     cb->catch_type = cb->catch_type ? cb->catch_type : 0;
     ap = __DecodeUnsignedNumber(ap, &cb->catch_pcoffset);
     __DecodeSignedNumber(ap, &cb->cinfo_ref);
@@ -161,7 +162,7 @@ extern "C" unsigned char *FindExceptionHandler(ThrowContext *context, MWExceptio
             if (!__throw_catch_compare(context->throwtype, catchblock.catch_type, result_offset)) {
                 continue;
             }
-            goto found;
+            goto found; /* matching construct: a return here, or below, makes the function a word longer or shorter */
         }
         case EXACTION_SPECIFICATION: {
             DecodeSpecification(iter.info.action_pointer, &spec);
@@ -501,6 +502,8 @@ static inline void DeletePointerCond(int apply, MWExceptionInfo *info, ThrowCont
     info->action_pointer = ap;
 }
 
+/* A catch block that is not entered: there is nothing to clean up, so its entry in the table is only read past. The
+ * decoders return where the next number starts. */
 static inline void CatchBlock(MWExceptionInfo *info) {
     unsigned char *ap = info->action_pointer;
     char *catch_type;
@@ -535,6 +538,7 @@ static inline void ActiveCatchBlock(int apply, MWExceptionInfo *info, ThrowConte
     info->action_pointer = ap;
 }
 
+/* The list of exceptions a function may throw, `specs` type names of 4 bytes: like CatchBlock, only read past. */
 static inline void Specification(MWExceptionInfo *info) {
     unsigned char *ap = info->action_pointer;
     unsigned int specs, pcoffset;
@@ -623,7 +627,8 @@ extern "C" void UnwindStack(ThrowContext *context, MWExceptionInfo *info, unsign
     }
 }
 
-/* Step past the current action to the next one, popping to the caller's frame at the end of a list; branches are followed. */
+/* Step past the current action to the next one, popping to the caller's frame at the end of a list; branches are
+ * followed. */
 extern "C" unsigned char NextAction(ActionIterator *iter) {
     MWExceptionInfo *info = &iter->info;
     ThrowContext *context = &iter->context;

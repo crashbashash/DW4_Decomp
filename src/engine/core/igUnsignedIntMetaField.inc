@@ -3,9 +3,7 @@ namespace Core {
 
 int igUnsignedIntMetaField::setMemoryByString(void *dstMem, const char *strVal, igDirectory *dir)
 {
-    int consumed;
-
-    consumed = 0;
+    int consumed = 0;
     sscanf(strVal, "%u%n", (unsigned int *)dstMem, &consumed);
     return consumed;
 }
@@ -14,12 +12,13 @@ igStringRef igUnsignedIntMetaField::getStringFromMemory(const void *srcMem, igDi
 {
     char buffer[1024];
 
+    /* A bug of the original: the format is %u, so a d stands after the number */
     sprintf(buffer, "%ud", *(const unsigned int *)srcMem);
     return igStringRef(buffer);
 }
 
 unsigned short igUnsignedIntMetaField::computeSize() {
-    return 4;
+    return sizeof(unsigned int);
 }
 
 igUnsignedIntMetaField::igUnsignedIntMetaField(bool boot) : igMetaField(boot)
@@ -46,7 +45,7 @@ void igUnsignedIntMetaField::setDefault(unsigned int def)
 }
 
 int igUnsignedIntMetaField::computeRequiredAlignment() {
-    return 4;
+    return sizeof(unsigned int);
 }
 }
 }

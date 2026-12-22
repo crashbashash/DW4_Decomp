@@ -1,8 +1,8 @@
-#ifndef DW4_IGEVENTDATA_H
-#define DW4_IGEVENTDATA_H
+#ifndef DW4_CORE_IGEVENTDATA_H
+#define DW4_CORE_IGEVENTDATA_H
 
 #include "dw4/core/igMemory.h"
-#include "dw4/support/reflected.h"
+#include "dw4/core/igEventTracker.h"
 
 namespace Gap {
 namespace Core {

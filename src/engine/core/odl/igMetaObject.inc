@@ -32,7 +32,7 @@ igMetaObject *igMetaObject::_instantiateFromPool(igMemoryPool *pool)
 {
     igMetaObject *metaObject;
 
-    if (ArkCore->_isBootstrapped != 0) {
+    if (ArkCore->_isBootstrapped) {
         arkRegister();
         metaObject = (igMetaObject *)_Meta->createInstance(pool);
     } else {
@@ -45,7 +45,7 @@ igMetaObject *igMetaObject::_instantiateFromPool(igMemoryPool *pool)
 
 igObject *igMetaObject::createCopy(CopyMethod copyMethod) const
 {
-    if (ArkCore->_isBootstrapped != 0) {
+    if (ArkCore->_isBootstrapped) {
         arkRegister();
         return igObject::createCopy(copyMethod);
     }
@@ -61,7 +61,7 @@ igMetaObject *igMetaObject::getClassTypeLazy()
 
 igMetaObject *igMetaObject::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -69,7 +69,7 @@ igMetaObject *igMetaObject::getClassTypeSafe()
 void *igMetaObject::retrieveVTablePointer()
 {
     igMetaObject temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igMetaObject::arkRegister()

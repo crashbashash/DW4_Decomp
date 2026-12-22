@@ -13,5 +13,5 @@ be:FLGset(77, 0)
 be:FLGset(407, 0)
 mswk80101 = "TALKFONT02/font00/I<45>"
 funcOneMessage(mswk80101)
-funcCloseMessage("talk", "n_digilfm", "fWt")
+funcCloseMessage("talk", "n_digilfm", "デジルフ")
 be:DMrun()

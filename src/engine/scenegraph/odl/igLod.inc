@@ -12,7 +12,7 @@ igMetaField *igLod::k_hysteresisList;
 
 igMetaObject *igLod::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igLod::getClassTypeSafe()
 void *igLod::retrieveVTablePointer()
 {
     igLod temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igLod::arkRegister()
@@ -62,8 +62,8 @@ void igLod::arkRegisterInitialize()
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->_metaObject = igFloatList::getClassTypeLazy();
         metaField->_construct = 1;
-        metaField->_deepCopyMethod = 0;
-        metaField->_shallowCopyMethod = 2;
+        metaField->_deepCopyMethod = igMetaField::kCopyByValue;
+        metaField->_shallowCopyMethod = igMetaField::kCopyByValueShallow;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);

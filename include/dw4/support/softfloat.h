@@ -1,5 +1,5 @@
-#ifndef DW4_SOFTFLOAT_H
-#define DW4_SOFTFLOAT_H
+#ifndef DW4_SUPPORT_SOFTFLOAT_H
+#define DW4_SUPPORT_SOFTFLOAT_H
 
 /* libgcc's software floating-point and 64-bit integer routines, for the callers that name them.
  * fptodp is called by name where retail calls it directly (a `(double)` cast compiles to a different
@@ -28,8 +28,6 @@ double __floatdidf(long long u);
 float __floatdisf(long long u);
 long long __fixdfdi(double a);
 long long __fixsfdi(float a);
-unsigned long long __fixunsdfdi(double a);
-unsigned long long __fixunssfdi(float a);
 #endif
 int _dpflt(double a, double b);
 int dptoli(double value);

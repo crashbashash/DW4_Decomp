@@ -1,7 +1,107 @@
-#ifndef DW4_IGDRIVERDATABASE_H
-#define DW4_IGDRIVERDATABASE_H
+#ifndef DW4_CORE_IGDRIVERDATABASE_H
+#define DW4_CORE_IGDRIVERDATABASE_H
 
-#include "dw4/support/reflected.h"
+#include "dw4/core/igObject.h"
+#include "dw4/core/igFile.h"
+#include "dw4/core/igObjectMacros.h"
+#include "dw4/core/igRegistry.h"
+#include "dw4/core/igSmartPointer.h"
+#include "dw4/core/igStringObj.h"
+#include "dw4/core/igStringObjList.h"
+#include "dw4/core/igStringRefListList.h"
+#include "dw4/core/igTDataList.h"
+
+namespace Gap {
+namespace Core {
+/* 56 bytes */
+class igDriverDatabase : public igObject {
+public:
+    enum DRIVER_PROPERTY_TYPE { OS, PLATFORM, PLATFORM_VERSION, VENDOR, CHIPSET, DRIVER, CPU_VENDOR, CPU_TYPE, GFX_CAPABILITY, USER_STRING, USER_INT, USER_FLOAT, USER_BOOL, NUM_PROPERTY_TYPES };
+    enum SECTION_OVERRIDE_MODE { USE_DEFAULT_SECTION, IGNORE_SETTING };
+    enum OPERATOR { OP_EQUAL, OP_GREATER_EQUAL, OP_NOT_EQUAL, OP_NUM_OPERATORS };
+    enum DATA_TYPE { DT_STRING, DT_INT, DT_FLOAT, DT_BOOL };
+    igSmartPointer<igStringObjList> _currentProperties; /* +8 */
+    igSmartPointer<igStringRefListList> _subPropertyNames; /* +12 */
+    igSmartPointer<igStringRefListList> _subPropertyValues; /* +16 */
+    igSmartPointer<igRegistry> _overrideSource;    /* +20 */
+    int _overrideSourceSection;                    /* +24 */
+    SECTION_OVERRIDE_MODE _overrideMode;           /* +28 */
+    igSmartPointer<igFile> _databaseFile;          /* +32 */
+    igSmartPointer<igStringObj> _databaseFileName; /* +36 */
+    igSmartPointer<igStringObj> _rawDatabase;      /* +40 */
+    int _currentLine;                              /* +44 */
+    bool _verbose;                                 /* +48 */
+    char _pad49[3];
+    const char *_dbIndex;                          /* +52 */
+    IG_OBJECT_DEFINE(igDriverDatabase)
+    static igMetaEnum *getSECTION_OVERRIDE_MODEMetaEnum();
+private:
+    static igMetaEnum *SECTION_OVERRIDE_MODE_Meta;
+public:
+    class Token;
+    class Assignment;
+    class SettingsToken;
+    class PropertyToken;
+    typedef igTDataList<Token *> TokenList;
+    typedef igTDataList<Assignment *> AssignmentList;
+protected:
+    static igMetaField *k_currentProperties;
+public:
+    static igMetaField *k_subPropertyNames;
+    static igMetaField *k_subPropertyValues;
+    static igMetaField *k_overrideSource;
+    static igMetaField *k_overrideSourceSection;
+    static igMetaField *k_overrideMode;
+    static igMetaField *k_databaseFile;
+    static igMetaField *k_databaseFileName;
+    static igMetaField *k_rawDatabase;
+    static igMetaField *k_currentLine;
+    static igMetaField *k_verbose;
+    static igMetaField *k_dbIndex;
+    static const char *const _propertyTypeNames[NUM_PROPERTY_TYPES];
+    static const char *const _operatorStrings[OP_NUM_OPERATORS];
+    void readDatabase(igFile *file);
+    void readDatabase(const char *dbBuffer);
+    bool readLine(igFile *file, char *buffer, int bufferLength);
+    bool readLine(const char **dbBuffer, char *buffer, int bufferLength);
+    Token *parseToken();
+    void applyToken(Token *token, igRegistry *destination, int defaultSectionHandle);
+    void applyAssignments(AssignmentList *assignments, igRegistry *destination, int defaultSectionHandle);
+    int getSectionMapping(igStringObj *sectionName, igRegistry *destination, int defaultSectionHandle);
+    void skipSpace();
+    void removeTrailingSpaces(char *str);
+    bool readIdentifier(igStringObj *&identifier);
+    bool readValue(igStringObj *&value);
+    bool readOperator(OPERATOR *op);
+    bool readSettingsBlock(SettingsToken *settings);
+    bool readPropertyBlock(PropertyToken *properties);
+    bool readSubType(igStringObj *&subType);
+    DATA_TYPE getPropertyDataType(DRIVER_PROPERTY_TYPE propertyType);
+    bool testExpression(DATA_TYPE dataType, const char *leftOperandStr, OPERATOR op, const char *rightOperandStr);
+    bool testExpression(const char * leftOperand, OPERATOR op, const char * rightOperand);
+    bool testExpression(int leftOperand, OPERATOR op, int rightOperand);
+    bool testExpression(float leftOperand, OPERATOR op, float rightOperand);
+    bool testExpression(bool leftOperand, OPERATOR op, bool rightOperand);
+    virtual void initDefaults();
+    virtual void releaseDefaults();
+    TokenList *getTokenStream();
+    void deleteTokenStream(TokenList *tokenStream);
+    void setProperty(DRIVER_PROPERTY_TYPE propertyType, const char *value);
+    const char *getProperty(DRIVER_PROPERTY_TYPE propertyType);
+    void setSubProperty(DRIVER_PROPERTY_TYPE propertyType, const char *subType, const char *value);
+    const char *getSubProperty(DRIVER_PROPERTY_TYPE propertyType, const char *subType);
+    void detectAllProperties(igContextList *contexts);
+    bool applyInternalSettings(igRegistry *destination, int defaultSectionHandle, bool replaceDuplicates = true);
+    bool load(const char *databaseFile = "", const char *path = "");
+    bool loadFromMemory(const char *database, const char *description = "");
+    void unload();
+    bool applySettings(igRegistry *destination, int defaultSectionHandle, bool replaceDuplicates = true);
+    static bool detectOperatingSystem(igStringObj *os);
+    static bool detectCpuVendor(igStringObj *vendor);
+    static bool detectCpuType(igStringObj *cpuType);
+};
+}
+}
 
 namespace Gap {
 namespace Core {

@@ -17,7 +17,7 @@ void p2Material::reset() {
     specular[3] = g_vec4Zero[3];
     shininess = 0.0f;
     flags = P2_MATERIAL_CHANGED;
-    colorMode = 0;
+    colorMode = IG_GFX_MATERIAL_COMPONENT_NONE;
     slot = 0;
 }
 
@@ -30,19 +30,13 @@ void igPsx2VisualContext::setMaterialDiffuse(const igVec4f &d) {
         redundantCount(IG_GFX_STATISTIC_REDUNDANT_MATERIAL_DIFFUSE) += 1;
     }
     p2Material *material = _currentMaterial;
-    material->diffuse[0] = d[0];
-    material->diffuse[1] = d[1];
-    material->diffuse[2] = d[2];
-    material->diffuse[3] = d[3];
+    copyColor(material->diffuse, d);
     commitMaterial(_currentMaterial);
 }
 
 void igPsx2VisualContext::getMaterialDiffuse(igVec4f &d) const {
     const p2Material *material = _currentMaterial;
-    d.vec[0] = material->diffuse[0];
-    d.vec[1] = material->diffuse[1];
-    d.vec[2] = material->diffuse[2];
-    d.vec[3] = material->diffuse[3];
+    copyColor(d, material->diffuse);
 }
 
 void igPsx2VisualContext::setMaterialAmbient(const igVec4f &a) {
@@ -50,7 +44,7 @@ void igPsx2VisualContext::setMaterialAmbient(const igVec4f &a) {
     p2Material *material = _currentMaterial;
     if (*(const igVec4f *)material->ambient == a) redundantCount(IG_GFX_STATISTIC_REDUNDANT_MATERIAL_AMBIENT)++;
     material = _currentMaterial;
-    material->ambient[0] = a.vec[0]; material->ambient[1] = a.vec[1]; material->ambient[2] = a.vec[2]; material->ambient[3] = a.vec[3];
+    copyColor(material->ambient, a);
     material = _currentMaterial;
     f = &material->flags;
     old = material->flags;
@@ -64,10 +58,7 @@ void igPsx2VisualContext::setMaterialAmbient(const igVec4f &a) {
 
 void igPsx2VisualContext::getMaterialAmbient(igVec4f &a) const {
     const p2Material *material = _currentMaterial;
-    a.vec[0] = material->ambient[0];
-    a.vec[1] = material->ambient[1];
-    a.vec[2] = material->ambient[2];
-    a.vec[3] = material->ambient[3];
+    copyColor(a, material->ambient);
 }
 
 void igPsx2VisualContext::setMaterialEmissive(const igVec4f &e) {
@@ -75,19 +66,13 @@ void igPsx2VisualContext::setMaterialEmissive(const igVec4f &e) {
         redundantCount(IG_GFX_STATISTIC_REDUNDANT_MATERIAL_EMMISIVE) += 1;
     }
     p2Material *material = _currentMaterial;
-    material->emission[0] = e[0];
-    material->emission[1] = e[1];
-    material->emission[2] = e[2];
-    material->emission[3] = e[3];
+    copyColor(material->emission, e);
     commitMaterial(_currentMaterial);
 }
 
 void igPsx2VisualContext::getMaterialEmissive(igVec4f &d) const {
     const p2Material *material = _currentMaterial;
-    d.vec[0] = material->emission[0];
-    d.vec[1] = material->emission[1];
-    d.vec[2] = material->emission[2];
-    d.vec[3] = material->emission[3];
+    copyColor(d, material->emission);
 }
 
 void igPsx2VisualContext::setMaterialSpecular(const igVec4f &s) {
@@ -98,10 +83,7 @@ void igPsx2VisualContext::setMaterialSpecular(const igVec4f &s) {
         redundantCount(IG_GFX_STATISTIC_REDUNDANT_MATERIAL_SPECULAR) += 1;
     }
     material = _currentMaterial;
-    material->specular[0] = s.vec[0];
-    material->specular[1] = s.vec[1];
-    material->specular[2] = s.vec[2];
-    material->specular[3] = s.vec[3];
+    copyColor(material->specular, s);
     material = _currentMaterial;
     unsigned *flags = &material->flags;
     unsigned old = *flags;
@@ -120,10 +102,7 @@ void igPsx2VisualContext::setMaterialSpecular(const igVec4f &s) {
 
 void igPsx2VisualContext::getMaterialSpecular(igVec4f &s) const {
     const p2Material *material = _currentMaterial;
-    s.vec[0] = material->specular[0];
-    s.vec[1] = material->specular[1];
-    s.vec[2] = material->specular[2];
-    s.vec[3] = material->specular[3];
+    copyColor(s, material->specular);
 }
 
 void igPsx2VisualContext::setMaterialShininess(float sh) {
@@ -185,41 +164,41 @@ void igPsx2VisualContext::setMaterialSpecularState(bool enable)
     p2SetMaterialSpecularState((unsigned char)enable);
 }
 
-void igPsx2VisualContext::setMaterialColorMode(int mode) {
+void igPsx2VisualContext::setMaterialColorMode(IG_GFX_MATERIAL_COMPONENT mode) {
     if (_currentMaterial->colorMode == mode) {
         redundantCount(IG_GFX_STATISTIC_REDUNDANT_MATERIAL_COLOR_MODE) += 1;
     }
     _currentMaterial->colorMode = mode;
     switch (mode) {
-    case 0:
+    case IG_GFX_MATERIAL_COMPONENT_NONE:
         p2DisableCapability(P2_CAP_COLOUR_MATERIAL);
-        p2SetLightingMode(0);
+        p2SetLightingMode(P2_COLOUR_IS_NONE);
         return;
-    case 1:
+    case IG_GFX_MATERIAL_COMPONENT_AMBIENT:
         p2EnableCapability(P2_CAP_COLOUR_MATERIAL);
-        p2SetLightingMode(1);
+        p2SetLightingMode(P2_COLOUR_IS_AMBIENT);
         break;
-    case 2:
+    case IG_GFX_MATERIAL_COMPONENT_DIFFUSE:
         p2EnableCapability(P2_CAP_COLOUR_MATERIAL);
-        p2SetLightingMode(4);
+        p2SetLightingMode(P2_COLOUR_IS_DIFFUSE);
         break;
-    case 3:
+    case IG_GFX_MATERIAL_COMPONENT_AMBIENT_AND_DIFFUSE:
         p2EnableCapability(P2_CAP_COLOUR_MATERIAL);
-        p2SetLightingMode(5);
+        p2SetLightingMode(P2_COLOUR_IS_AMBIENT_AND_DIFFUSE);
         break;
-    case 4:
+    case IG_GFX_MATERIAL_COMPONENT_SPECULAR:
         p2EnableCapability(P2_CAP_COLOUR_MATERIAL);
-        p2SetLightingMode(3);
+        p2SetLightingMode(P2_COLOUR_IS_SPECULAR);
         break;
-    case 5:
+    case IG_GFX_MATERIAL_COMPONENT_EMISSIVE:
         p2EnableCapability(P2_CAP_COLOUR_MATERIAL);
-        p2SetLightingMode(2);
+        p2SetLightingMode(P2_COLOUR_IS_EMISSION);
         break;
     }
 }
 
-int igPsx2VisualContext::getMaterialColorMode() const {
-    return _currentMaterial->colorMode;
+IG_GFX_MATERIAL_COMPONENT igPsx2VisualContext::getMaterialColorMode() const {
+    return (IG_GFX_MATERIAL_COMPONENT)_currentMaterial->colorMode;
 }
 
 void igPsx2VisualContext::setSceneAmbient(const igVec4f &sceneAmbient) {
@@ -227,19 +206,13 @@ void igPsx2VisualContext::setSceneAmbient(const igVec4f &sceneAmbient) {
         redundantCount(IG_GFX_STATISTIC_REDUNDANT_MATERIAL_SCENE_AMBIENT) += 1;
     }
     p2Material *material = _currentMaterial;
-    material->color[0] = sceneAmbient[0];
-    material->color[1] = sceneAmbient[1];
-    material->color[2] = sceneAmbient[2];
-    material->color[3] = sceneAmbient[3];
+    copyColor(material->color, sceneAmbient);
     p2SetLightingColor(sceneAmbient.vec);
 }
 
 void igPsx2VisualContext::getSceneAmbient(igVec4f &sceneAmbient) const {
     const p2Material *material = _currentMaterial;
-    sceneAmbient.vec[0] = material->color[0];
-    sceneAmbient.vec[1] = material->color[1];
-    sceneAmbient.vec[2] = material->color[2];
-    sceneAmbient.vec[3] = material->color[3];
+    copyColor(sceneAmbient, material->color);
 }
 
 void igPsx2VisualContext::commitMaterial(p2Material *material) {

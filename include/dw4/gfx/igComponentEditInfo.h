@@ -1,28 +1,7 @@
-#ifndef DW4_IGCOMPONENTEDITINFO_H
-#define DW4_IGCOMPONENTEDITINFO_H
+#ifndef DW4_GFX_IGCOMPONENTEDITINFO_H
+#define DW4_GFX_IGCOMPONENTEDITINFO_H
 
-/* The vertex components (alchemy-kit_202309 igGfx/igGfx.h). */
-enum IG_GFX_VERTEX_COMPONENT {
-    IG_GFX_POSITION,
-    IG_GFX_NORMAL,
-    IG_GFX_COLOR,
-    IG_GFX_TEXTURE_COORD,
-    IG_GFX_BLEND_WEIGHT,
-    IG_GFX_BLEND_INDEX,
-    IG_GFX_POINT_SPRITE_SIZE,
-    IG_GFX_BINORMAL,
-    IG_GFX_TANGENT,
-    IG_GFX_POINT_SPRITE_RADIAN
-};
-
-/* How a component is opened for editing and how the edits are given back (alchemy-kit_202309 igGfx/igGfx.h). */
-enum IG_GFX_EDIT_FLAGS {
-    IG_GFX_EDIT_DISCARD_CONTENTS = 1
-};
-enum IG_GFX_COMMIT_FLAGS {
-    IG_GFX_COMMIT_UNCHANGED = 1,
-    IG_GFX_COMMIT_NO_OVERWRITE = 2
-};
+#include "dw4/gfx/igGfx.h"
 
 /* A component of a vertex, and which one where a vertex has several (texture coordinates, blend weights). */
 class igVertexComponent {

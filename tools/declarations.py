@@ -56,7 +56,8 @@ named placeholder
 uses (exit 1 when there is one). It is what a rename or a function that became a member leaves behind.
 
 Stock library source (src/third_party/) is its authors' text: its declarations are not counted and do not
-fail a function, but its definitions are the reference for the code that calls into it.
+fail a function, but its definitions are the reference for the code that calls into it. Where one
+chooses its type among several by a condition (libgcc's `DWtype`), a declaration has to agree with one of them.
 
     python3 tools/declarations.py                          # the five counts
     python3 tools/declarations.py --list varargs [PATH]    # local | varargs | conflicts | headers | placeholders | members | unused
@@ -72,6 +73,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import asmsources  # noqa: E402
+import project  # noqa: E402
 import sourceapprovals  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -1066,7 +1068,14 @@ class Index:
         target = self.definition.get(d.name)
         if target is None or target is d or not self._differs(d, target):
             return False
-        return not self._agrees_as_compiled(d, target, lambda decl, defn: not self._differs(decl, defn))
+        same = lambda decl, defn: not self._differs(decl, defn)
+        if self._agrees_as_compiled(d, target, same):
+            return False
+        # stock text that chooses its type among several by a condition (libgcc's `DWtype`, by the word size) states
+        # one of them: the declaration has to agree with one
+        arms = max((len(self._scope(u)["arms"].get(name, ())) for u in self._seen_by(target.path)
+                    for name in _WORD.findall(target.text or "")), default=0) if self.stock(target.path) else 0
+        return arms < 2 or not any(self._agrees_as_compiled(d, target, same, arm) for arm in range(arms))
 
     def _differs(self, d, target):
         """Whether declaration `d` and definition `target`, as parsed, state different types."""
@@ -1103,7 +1112,7 @@ class Index:
         `order`, for each file it reaches, the preprocessing position of each line; `defines`, its
         object-like macros as [(position, name, body)]; `unsure`, the names it cannot expand (function-like,
         `#undef`, or defined under a condition this cannot decide: only include guards, `#if 0`/`#if 1` and
-        `__cplusplus` are decided)."""
+        `__cplusplus` are decided); `arms`, the bodies the last kind has, in order."""
         if u in self._scopes:
             return self._scopes[u]
         info = self.units[u]
@@ -1111,7 +1120,7 @@ class Index:
         for f in info["files"] + info["headers"]:
             for stmt in self.typedefs.get(f, ()):
                 types.add_typedef(stmt)
-        scope = dict(types=types, order={}, defines=[], unsure=set())
+        scope = dict(types=types, order={}, defines=[], unsure=set(), arms={})
         is_cxx, position = info["lang"] == _LANG_CXX, [0]
         decided = {"zero": "dead", "one": "live", "cxx": "live" if is_cxx else "dead",
                    "nocxx": "dead" if is_cxx else "live"}
@@ -1158,6 +1167,8 @@ class Index:
                     if (word == "undef" or m.group(2) or uncertain or "unknown" in stack or "#" in body
                             or name in _WORD.findall(body)):
                         scope["unsure"].add(name)
+                        if word == "define" and not m.group(2):
+                            scope["arms"].setdefault(name, []).append(body)
                     else:
                         scope["defines"].append((order[i], name, body))
                 elif word == "include":
@@ -1171,9 +1182,10 @@ class Index:
         self._scopes[u] = scope
         return scope
 
-    def _as_seen(self, d, u):
+    def _as_seen(self, d, u, arm=None):
         """Declaration or definition `d` as unit `u`'s compiler reads it: the object-like macros defined
-        before it expanded, and the unit's typedefs; None when that cannot be told."""
+        before it expanded, and the unit's typedefs; None when that cannot be told. With `arm`, a macro defined
+        several times under conditions stands for its body number `arm`."""
         scope = self._scope(u)
         order = scope["order"].get(d.path)
         if order is None or d.line > len(order) or d.text is None:
@@ -1184,6 +1196,9 @@ class Index:
             if position < at:
                 bodies[name].add(body)
         macros = {n: b.pop() for n, b in bodies.items() if len(b) == 1 and n not in scope["unsure"]}
+        if arm is not None:
+            macros.update((n, b[arm]) for n, b in scope["arms"].items() if len(b) > max(arm, 1))
+            macros.pop(d.name, None)                   # the name itself may be a macro too (`__NDW(mul,3)`)
         text = expand(d.text, macros)
         if text is None:
             return None
@@ -1194,15 +1209,15 @@ class Index:
                             **dict(f, explicit_c=f["explicit_c"] or d.explicit_c))
         return None
 
-    def _agrees_as_compiled(self, d, target, same):
+    def _agrees_as_compiled(self, d, target, same, arm=None):
         """Whether `same(declaration, definition)` holds with both read as their compilers read them: the
         definition in each unit that compiles it, the declaration in those of them that include it (in
-        each unit that reads it when none does). False when any of them cannot be read."""
+        each unit that reads it when none does). False when any of them cannot be read. `arm`: _as_seen's."""
         def_units = self._seen_by(target.path)
         decl_units = [u for u in def_units if self._reads(u, d.path)] or self._seen_by(d.path)
         if not def_units or not decl_units:
             return False
-        defs = [self._as_seen(target, u) for u in def_units]
+        defs = [self._as_seen(target, u, arm) for u in def_units]
         decls = [self._as_seen(d, u) for u in decl_units]
         if None in defs or None in decls:
             return False
@@ -1277,7 +1292,7 @@ class Index:
         binds such a call by address, so it links either way, and a rename keyed on the old name passes it by."""
         if self._placeholders is None:
             names = {}
-            config = os.path.join(self.root, "config", "SLUS-20836")
+            config = os.path.join(self.root, project.tables_dir())
             for table, col in (("data-names.tsv", 1), ("symbols.txt", 2)):
                 try:
                     with open(os.path.join(config, table)) as fh:

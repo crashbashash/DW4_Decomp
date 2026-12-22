@@ -4,18 +4,17 @@ if be:SYSgetDifficulty() == 0 then
     for index = 0, 11 do
         be:FLGset(518 + index, be:SYSctlFlagFolder("IS", index))
     end
-end
-if be:SYSgetDifficulty() == 1 then
+elseif be:SYSgetDifficulty() == 1 then
     for index = 0, 11 do
         be:FLGset(530 + index, be:SYSctlFlagFolder("IS", index))
     end
-end
-if be:SYSgetDifficulty() == 2 then
+elseif be:SYSgetDifficulty() == 2 then
     for index = 0, 11 do
         be:FLGset(542 + index, be:SYSctlFlagFolder("IS", index))
     end
+else
+    be:MsgBox("難易度の取得に失敗しました/フラグフォルダセット中")
 end
-be:MsgBox("ïÕxÌæ¾É¸sµÜµ½/tOtH_Zbg")
 if be:SYSgetDifficulty() == 0 then
     for index = 0, 5 do
         be:FLGset(700 + index, be:FLGisOn(1 + index))
@@ -95,7 +94,7 @@ elseif be:SYSgetDifficulty() == 2 then
     be:FLGset(809, be:FLGisOn(82))
     be:FLGset(812, be:FLGisOn(334))
 else
-    be:MsgBox("ïÕxÌæ¾É¸sµÜµ½/tOtH_Zbg")
+    be:MsgBox("難易度の取得に失敗しました/フラグフォルダセット中")
 end
 be:sd("SOUND", nil, -1, "PLAY", "RM_NSHOP")
 be:sd("MODELCTRL", "i_fadewn01", 0, "GENERATE", "SQ_BLOUT00")

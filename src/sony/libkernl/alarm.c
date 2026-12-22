@@ -1,4 +1,5 @@
 /* alarm.c - the kernel patch that adds the alarm system calls on kernels without them. */
+#include "dw4/sony/eeregs.h"
 #include "dw4/sony/libkernl.h"
 
 #define ALARM_PATCH_ADDR ((void *)0x80076000)
@@ -6,10 +7,6 @@
 /* the null program the patch leaves at 0x82000 */
 #define EENULL_ADDR ((void *)0x82000)
 #define EENULL_SIZE 0x28
-
-/* a kernel with the alarm calls built in runs them on timer 3, its compare interrupt enabled */
-#define T3_MODE (*(volatile int *)0x10001810)
-#define T_MODE_CMPE 0x100
 
 static int kCopy(int *dst, int *src, unsigned int size);
 
@@ -26,14 +23,14 @@ static unsigned char eenull[EENULL_SIZE] = {
 /* the calls InitAlarm installs: Copy's kernel side, the patch's lookup as call 91, then the patch's own calls,
  * each at the address the patch's lookup gives */
 static SyscallEntry SysEntry[8] = {
-    {0x5a, kCopy},
-    {0x5b, ALARM_PATCH_ADDR},
-    {0xfc, 0},
-    {0xfe, 0},
-    {0xfd, 0},
-    {0xff, 0},
-    {0x12c, 0},
-    {8, 0},
+    {SYSCALL_COPY, kCopy},
+    {SYSCALL_GET_ENTRY_ADDRESS, ALARM_PATCH_ADDR},
+    {SYSCALL_SET_ALARM, 0},
+    {SYSCALL_I_SET_ALARM, 0},
+    {SYSCALL_RELEASE_ALARM, 0},
+    {SYSCALL_I_RELEASE_ALARM, 0},
+    {SYSCALL_T3_INTR, 0},
+    {SYSCALL_RESUME_T3_INTR, 0},
 };
 
 /* SetSyscall */
@@ -66,17 +63,20 @@ static void *GetEntryAddress(int number)
     __asm__("li $3, 91\n\tsyscall");
 }
 
+/* Installs the patch at start-up: the calls Copy needs, the two programs copied into kernel memory, the caches brought
+ * up to date with the new code, then the patch's lookup, which names the handler of every other call. */
 void InitAlarm(void)
 {
     unsigned int i;
+    /* a kernel with the alarm calls built in runs them on timer 3, its compare interrupt enabled */
     if (!(T3_MODE & T_MODE_CMPE)) {
         setup(SysEntry[0].number, SysEntry[0].handler);
         Copy(ALARM_PATCH_ADDR, srcfile, ALARM_PATCH_SIZE);
         Copy(EENULL_ADDR, eenull, EENULL_SIZE);
-        FlushCache(0);
-        FlushCache(2);
+        FlushCache(WRITEBACK_DCACHE);
+        FlushCache(INVALIDATE_ICACHE);
         setup(SysEntry[1].number, SysEntry[1].handler);
-        for (i = 2; i < 8; i++) {
+        for (i = 2; i < sizeof(SysEntry) / sizeof(SysEntry[0]); i++) {
             setup(SysEntry[i].number, GetEntryAddress(SysEntry[i].number));
         }
     }

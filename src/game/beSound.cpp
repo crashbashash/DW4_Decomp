@@ -3,7 +3,12 @@
  * name of the BGM it started, and keeps a bePlaySE row per recently played effect so that the same
  * effect does not start again within 50 ms. The voices themselves belong to beCri. See
  * docs/engine/sound-format.md. */
-#include "dw4/support/reflected.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/beSound.h"
+#include "dw4/game/beSoundData.h"
+#include "dw4/game/beSoundInfo.h"
+#include "dw4/game/beSystem.h"
+#include "dw4/insight/igInsightCore.h"
 #include "dw4/maths/igMath.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igInternalStringPool.h"
@@ -15,28 +20,21 @@
 #include <string.h>
 
 
-/* beSoundData::_type: music and ambience stream; every other type is a resident effect. */
-enum SoundType { SOUND_BGM = 1, SOUND_ENV = 2 };
-
 /* beBaseInfoRam::_st0 of the controller: the first update drops the stage's static infos, later ones
  * drop the expired play rows. */
 enum SoundState { STATE_START = 0, STATE_RUN = 1 };
-
-/* beCri_StopGroup groups. */
-enum CriGroup { CRI_GROUP_BGM = 1, CRI_GROUP_ENV = 2, CRI_GROUP_EFFECTS = 4 };
-
-/* beCri::_dataType: every cue streams from the AFS archives, or the effects sit in sound banks. */
-enum CriDataType { CRI_DATA_ADX = 0, CRI_DATA_SFP = 1 };
 
 /* igInsightCore::_worldTime nanoseconds an effect is held back after it starts. */
 #define EFFECT_REPEAT_HOLD 49999998
 /* Frames of the UP and DOWN fades of VOLUMECTL. */
 #define VOLUMECTL_FADE_FRAMES 10.0f
-/* beMessenger_EnqueueSelected delay of the PLAY retried while a stream fades out. */
+/* enqueueSelected delay of the PLAY retried while a stream fades out. */
 #define PLAY_RETRY_DELAY 0xB
 
 #include "dw4/support/emptyString.h"
 #include "dw4/game/stateSteps.h"
+#include "dw4/game/soundTypes.h"
+#include "dw4/game/receivers.h"
 
 
 
@@ -52,7 +50,7 @@ void beSound::prepare() {
 }
 
 void beSound::onAddRam(beBaseInfoRam *ram) {
-    _messenger->registerReceiver(ram, "SOUND", 0, -1);
+    _messenger->registerReceiver(ram, "SOUND", 0, ANY_RAM);
     beSoundInfo *info = (beSoundInfo *)ram->_parentInfo;
     _cri->_baseVolume = info->_baseVolume;
     _cri->setSndfVolume(info->_sndfVolume);
@@ -209,14 +207,14 @@ bool beSound::onMessage(beBaseInfoRam *ram, beMessengerWork *message) {
         _cri->fadeByName(name, from, to, frames);
         break;
     case BGMSTOP:
-        _cri->stopGroup(CRI_GROUP_BGM);
+        _cri->stopGroup(SOUND_BGM);
         _currentBGM = 0;
         break;
     case ENVSTOP:
-        _cri->stopGroup(CRI_GROUP_ENV);
+        _cri->stopGroup(SOUND_ENV);
         break;
     case SESTOP:
-        _cri->stopGroup(CRI_GROUP_EFFECTS);
+        _cri->stopGroup(SOUND_EFFECT_FREEZES);
         break;
     case FXCTL:
         _cri.p->setFx(_messenger->getString(0));

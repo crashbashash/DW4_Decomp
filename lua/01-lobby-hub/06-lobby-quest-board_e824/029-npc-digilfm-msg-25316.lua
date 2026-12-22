@@ -33,7 +33,7 @@ for species = 0, 3 do
         local_1 = local_6
     end
 end
-funcCloseMessage("talk", "n_digilfm", "fWt", 9, "noturn")
+funcCloseMessage("talk", "n_digilfm", "デジルフ", 9, "noturn")
 if be:SYSgetDifficulty() == 0 then
     be:FLGset(475, 1)
     be:FLGset(432, 1)
@@ -44,7 +44,7 @@ if be:SYSgetDifficulty() == 0 then
                 be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
                 funcOpenMessage("mess")
                 funcOneMessage(mswk25319)
-                funcCloseMessage("mess", "n_digilfm", "fWt", 9)
+                funcCloseMessage("mess", "n_digilfm", "デジルフ", 9)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
                 be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
@@ -55,7 +55,7 @@ if be:SYSgetDifficulty() == 0 then
                 be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
                 funcOpenMessage("mess")
                 funcOneMessage(mswk25323)
-                funcCloseMessage("mess", "n_digilfm", "fWt", 9)
+                funcCloseMessage("mess", "n_digilfm", "デジルフ", 9)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
                 be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
@@ -63,10 +63,10 @@ if be:SYSgetDifficulty() == 0 then
                 be:DMrun()
             end
         elseif be:SYSisGetShinkaDigimon(0, 5) == 1 then
-            funcOpenMessage("talk", "n_digilfm", "fWt", 9)
+            funcOpenMessage("talk", "n_digilfm", "デジルフ", 9)
             funcOneMessage(mswk25339)
             funcOneMessage(mswk25340)
-            funcCloseMessage("talk", "n_digilfm", "fWt", 9)
+            funcCloseMessage("talk", "n_digilfm", "デジルフ", 9)
             be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
             be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
             be:DMrun()
@@ -78,7 +78,7 @@ if be:SYSgetDifficulty() == 0 then
                 be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
                 funcOpenMessage("mess")
                 funcOneMessage(mswk25320)
-                funcCloseMessage("mess", "n_digilfm", "fWt", 9)
+                funcCloseMessage("mess", "n_digilfm", "デジルフ", 9)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
                 be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
@@ -89,7 +89,7 @@ if be:SYSgetDifficulty() == 0 then
                 be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
                 funcOpenMessage("mess")
                 funcOneMessage(mswk25324)
-                funcCloseMessage("mess", "n_digilfm", "fWt", 9)
+                funcCloseMessage("mess", "n_digilfm", "デジルフ", 9)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
                 be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
@@ -97,10 +97,10 @@ if be:SYSgetDifficulty() == 0 then
                 be:DMrun()
             end
         elseif be:SYSisGetShinkaDigimon(0, 4) == 1 then
-            funcOpenMessage("talk", "n_digilfm", "fWt", 9)
+            funcOpenMessage("talk", "n_digilfm", "デジルフ", 9)
             funcOneMessage(mswk25339)
             funcOneMessage(mswk25340)
-            funcCloseMessage("talk", "n_digilfm", "fWt", 9)
+            funcCloseMessage("talk", "n_digilfm", "デジルフ", 9)
             be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
             be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
             be:DMrun()
@@ -112,7 +112,7 @@ if be:SYSgetDifficulty() == 0 then
                 be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
                 funcOpenMessage("mess")
                 funcOneMessage(mswk25321)
-                funcCloseMessage("mess", "n_digilfm", "fWt", 9)
+                funcCloseMessage("mess", "n_digilfm", "デジルフ", 9)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
                 be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
@@ -123,7 +123,7 @@ if be:SYSgetDifficulty() == 0 then
                 be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
                 funcOpenMessage("mess")
                 funcOneMessage(mswk25325)
-                funcCloseMessage("mess", "n_digilfm", "fWt", 9)
+                funcCloseMessage("mess", "n_digilfm", "デジルフ", 9)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
                 be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
@@ -131,10 +131,10 @@ if be:SYSgetDifficulty() == 0 then
                 be:DMrun()
             end
         elseif be:SYSisGetShinkaDigimon(0, 6) == 1 then
-            funcOpenMessage("talk", "n_digilfm", "fWt", 9)
+            funcOpenMessage("talk", "n_digilfm", "デジルフ", 9)
             funcOneMessage(mswk25339)
             funcOneMessage(mswk25340)
-            funcCloseMessage("talk", "n_digilfm", "fWt", 9)
+            funcCloseMessage("talk", "n_digilfm", "デジルフ", 9)
             be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
             be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
             be:DMrun()
@@ -146,7 +146,7 @@ if be:SYSgetDifficulty() == 0 then
                 be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
                 funcOpenMessage("mess")
                 funcOneMessage(mswk25322)
-                funcCloseMessage("mess", "n_digilfm", "fWt", 9)
+                funcCloseMessage("mess", "n_digilfm", "デジルフ", 9)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
                 be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
@@ -157,7 +157,7 @@ if be:SYSgetDifficulty() == 0 then
                 be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
                 funcOpenMessage("mess")
                 funcOneMessage(mswk25326)
-                funcCloseMessage("mess", "n_digilfm", "fWt", 9)
+                funcCloseMessage("mess", "n_digilfm", "デジルフ", 9)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
                 be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
@@ -165,10 +165,10 @@ if be:SYSgetDifficulty() == 0 then
                 be:DMrun()
             end
         elseif be:SYSisGetShinkaDigimon(0, 7) == 1 then
-            funcOpenMessage("talk", "n_digilfm", "fWt", 9)
+            funcOpenMessage("talk", "n_digilfm", "デジルフ", 9)
             funcOneMessage(mswk25339)
             funcOneMessage(mswk25340)
-            funcCloseMessage("talk", "n_digilfm", "fWt", 9)
+            funcCloseMessage("talk", "n_digilfm", "デジルフ", 9)
             be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
             be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
             be:DMrun()
@@ -177,89 +177,199 @@ if be:SYSgetDifficulty() == 0 then
 elseif be:SYSgetDifficulty() == 1 then
     be:FLGset(477, 1)
     be:FLGset(439, 1)
-    if local_0 ~= 0 then
-        if local_0 == 3 then
-        end
-    end
-    if be:SYSisGetShinkaDigimon(0, 8) == 0 then
-        if be:SYSgetPlayerNinzu() == 1 then
-            be:SYSctlShinka("SETSHINKA", 0, 8)
-            be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
-            funcOpenMessage("mess")
-            funcOneMessage(mswk25327)
-            funcCloseMessage("mess", "n_digilfm", "fWt", 9)
+    if local_0 == 0 or local_0 == 3 then
+        if be:SYSisGetShinkaDigimon(0, 8) == 0 then
+            if be:SYSgetPlayerNinzu() == 1 then
+                be:SYSctlShinka("SETSHINKA", 0, 8)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
+                funcOpenMessage("mess")
+                funcOneMessage(mswk25327)
+                funcCloseMessage("mess", "n_digilfm", "デジルフ", 9)
+                be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
+                be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "ST_LOBBY", 180)
+                be:DMrun()
+            elseif be:SYSgetPlayerNinzu() >= 2 then
+                be:SYSctlShinka("SETSHINKA", 0, 8)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
+                funcOpenMessage("mess")
+                funcOneMessage(mswk25330)
+                funcCloseMessage("mess", "n_digilfm", "デジルフ", 9)
+                be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
+                be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "ST_LOBBY", 180)
+                be:DMrun()
+            end
+        elseif be:SYSisGetShinkaDigimon(0, 8) == 1 then
+            funcOpenMessage("talk", "n_digilfm", "デジルフ", 9)
+            funcOneMessage(mswk25339)
+            funcOneMessage(mswk25340)
+            funcCloseMessage("talk", "n_digilfm", "デジルフ", 9)
             be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
             be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
-            be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
-            be:DMsetSD("SOUND", nil, -1, "PLAY", "ST_LOBBY", 180)
-            be:DMrun()
-        elseif be:SYSgetPlayerNinzu() >= 2 then
-            be:SYSctlShinka("SETSHINKA", 0, 8)
-            be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
-            funcOpenMessage("mess")
-            funcOneMessage(mswk25330)
-            funcCloseMessage("mess", "n_digilfm", "fWt", 9)
-            be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
-            be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
-            be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
-            be:DMsetSD("SOUND", nil, -1, "PLAY", "ST_LOBBY", 180)
             be:DMrun()
         end
-    elseif be:SYSisGetShinkaDigimon(0, 8) == 1 then
-        funcOpenMessage("talk", "n_digilfm", "fWt", 9)
-        funcOneMessage(mswk25339)
-        funcOneMessage(mswk25340)
-        funcCloseMessage("talk", "n_digilfm", "fWt", 9)
-        be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
-        be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
-        be:DMrun()
-    else
+    elseif local_0 == 1 then
+        if be:SYSisGetShinkaDigimon(0, 13) == 0 then
+            if be:SYSgetPlayerNinzu() == 1 then
+                be:SYSctlShinka("SETSHINKA", 0, 13)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
+                funcOpenMessage("mess")
+                funcOneMessage(mswk25328)
+                funcCloseMessage("mess", "n_digilfm", "デジルフ", 9)
+                be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
+                be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "ST_LOBBY", 180)
+                be:DMrun()
+            elseif be:SYSgetPlayerNinzu() >= 2 then
+                be:SYSctlShinka("SETSHINKA", 0, 13)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
+                funcOpenMessage("mess")
+                funcOneMessage(mswk25331)
+                funcCloseMessage("mess", "n_digilfm", "デジルフ", 9)
+                be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
+                be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "ST_LOBBY", 180)
+                be:DMrun()
+            end
+        elseif be:SYSisGetShinkaDigimon(0, 13) == 1 then
+            funcOpenMessage("talk", "n_digilfm", "デジルフ", 9)
+            funcOneMessage(mswk25339)
+            funcOneMessage(mswk25340)
+            funcCloseMessage("talk", "n_digilfm", "デジルフ", 9)
+            be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
+            be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
+            be:DMrun()
+        end
+    elseif local_0 == 2 then
+        if be:SYSisGetShinkaDigimon(0, 9) == 0 then
+            if be:SYSgetPlayerNinzu() == 1 then
+                be:SYSctlShinka("SETSHINKA", 0, 9)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
+                funcOpenMessage("mess")
+                funcOneMessage(mswk25329)
+                funcCloseMessage("mess", "n_digilfm", "デジルフ", 9)
+                be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
+                be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "ST_LOBBY", 180)
+                be:DMrun()
+            elseif be:SYSgetPlayerNinzu() >= 2 then
+                be:SYSctlShinka("SETSHINKA", 0, 9)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
+                funcOpenMessage("mess")
+                funcOneMessage(mswk25332)
+                funcCloseMessage("mess", "n_digilfm", "デジルフ", 9)
+                be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
+                be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "ST_LOBBY", 180)
+                be:DMrun()
+            end
+        elseif be:SYSisGetShinkaDigimon(0, 9) == 1 then
+            funcOpenMessage("talk", "n_digilfm", "デジルフ", 9)
+            funcOneMessage(mswk25339)
+            funcOneMessage(mswk25340)
+            funcCloseMessage("talk", "n_digilfm", "デジルフ", 9)
+            be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
+            be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
+            be:DMrun()
+        end
     end
 elseif be:SYSgetDifficulty() == 2 then
     if be:SYSctlDeviceFolder("ISMAX", 0, 0, 0, 0, 0) == 0 then
         be:FLGset(479, 1)
         be:FLGset(446, 1)
-        if be:SYSgetPlayerName(0) ~= "p_agumon" and be:SYSgetPlayerName(0) ~= "p_hekabut" and be:SYSgetPlayerName(0) ~= "p_susanoo" and be:SYSgetPlayerName(0) ~= "p_vmon" and be:SYSgetPlayerName(0) ~= "p_angelr" then
-            if be:SYSgetPlayerName(0) == "p_dukecrim" then
+        if be:SYSgetPlayerName(0) == "p_agumon" or be:SYSgetPlayerName(0) == "p_hekabut" or be:SYSgetPlayerName(0) == "p_susanoo" or be:SYSgetPlayerName(0) == "p_vmon" or be:SYSgetPlayerName(0) == "p_angelr" or be:SYSgetPlayerName(0) == "p_dukecrim" then
+            if be:SYSgetPlayerNinzu() == 1 then
+                be:SYSctlDeviceFolder("SET", 0, "armor1", 25, 150, 5)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
+                funcOpenMessage("mess")
+                funcOneMessage(mswk25333)
+                funcCloseMessage("mess", "n_digilfm", "デジルフ", 9)
+                be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
+                be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "ST_LOBBY", 180)
+                be:DMrun()
+            elseif be:SYSgetPlayerNinzu() >= 2 then
+                be:SYSctlDeviceFolder("SET", 0, "armor1", 25, 150, 5)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
+                funcOpenMessage("mess")
+                funcOneMessage(mswk25336)
+                funcCloseMessage("mess", "n_digilfm", "デジルフ", 9)
+                be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
+                be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "ST_LOBBY", 180)
+                be:DMrun()
             end
-        end
-        if be:SYSgetPlayerNinzu() == 1 then
-            be:SYSctlDeviceFolder("SET", 0, "armor1", 25, 150, 5)
-            be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
-            funcOpenMessage("mess")
-            funcOneMessage(mswk25333)
-            funcCloseMessage("mess", "n_digilfm", "fWt", 9)
-            be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
-            be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
-            be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
-            be:DMsetSD("SOUND", nil, -1, "PLAY", "ST_LOBBY", 180)
-            be:DMrun()
-        elseif be:SYSgetPlayerNinzu() >= 2 then
-            be:SYSctlDeviceFolder("SET", 0, "armor1", 25, 150, 5)
-            be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
-            funcOpenMessage("mess")
-            funcOneMessage(mswk25336)
-            funcCloseMessage("mess", "n_digilfm", "fWt", 9)
-            be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
-            be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
-            be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
-            be:DMsetSD("SOUND", nil, -1, "PLAY", "ST_LOBBY", 180)
-            be:DMrun()
-        else
+        elseif be:SYSgetPlayerName(0) == "p_girumon" or be:SYSgetPlayerName(0) == "p_weregaru" or be:SYSgetPlayerName(0) == "p_dorumon" or be:SYSgetPlayerName(0) == "p_alpha" or be:SYSgetPlayerName(0) == "p_impdrapm" then
+            if be:SYSgetPlayerNinzu() == 1 then
+                be:SYSctlDeviceFolder("SET", 0, "armor1", 7, 150, 5)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
+                funcOpenMessage("mess")
+                funcOneMessage(mswk25334)
+                funcCloseMessage("mess", "n_digilfm", "デジルフ", 9)
+                be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
+                be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "ST_LOBBY", 180)
+                be:DMrun()
+            elseif be:SYSgetPlayerNinzu() >= 2 then
+                be:SYSctlDeviceFolder("SET", 0, "armor1", 7, 150, 5)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
+                funcOpenMessage("mess")
+                funcOneMessage(mswk25337)
+                funcCloseMessage("mess", "n_digilfm", "デジルフ", 9)
+                be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
+                be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "ST_LOBBY", 180)
+                be:DMrun()
+            end
+        elseif be:SYSgetPlayerName(0) == "p_beelzeb" or be:SYSgetPlayerName(0) == "p_impdrafm" or be:SYSgetPlayerName(0) == "p_metalgaru" or be:SYSgetPlayerName(0) == "p_wargrey" or be:SYSgetPlayerName(0) == "p_bwargrey" then
+            if be:SYSgetPlayerNinzu() == 1 then
+                be:SYSctlDeviceFolder("SET", 0, "armor1", 16, 150, 5)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
+                funcOpenMessage("mess")
+                funcOneMessage(mswk25335)
+                funcCloseMessage("mess", "n_digilfm", "デジルフ", 9)
+                be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
+                be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "ST_LOBBY", 180)
+                be:DMrun()
+            elseif be:SYSgetPlayerNinzu() >= 2 then
+                be:SYSctlDeviceFolder("SET", 0, "armor1", 16, 150, 5)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
+                funcOpenMessage("mess")
+                funcOneMessage(mswk25338)
+                funcCloseMessage("mess", "n_digilfm", "デジルフ", 9)
+                be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
+                be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
+                be:DMsetSD("SOUND", nil, -1, "PLAY", "ST_LOBBY", 180)
+                be:DMrun()
+            end
         end
     elseif be:SYSctlDeviceFolder("ISMAX", 0, 0, 0, 0, 0) == 1 then
         if be:SYSgetPlayerNinzu() == 1 then
-            funcOpenMessage("talk", "n_digilfm", "fWt", 9)
+            funcOpenMessage("talk", "n_digilfm", "デジルフ", 9)
             funcOneMessage(mswk25316)
             funcOneMessage(mswk25317)
-            funcCloseMessage("talk", "n_digilfm", "fWt", 9)
+            funcCloseMessage("talk", "n_digilfm", "デジルフ", 9)
             be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
             be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
             be:DMrun()
         elseif be:SYSgetPlayerNinzu() >= 2 then
-            funcOpenMessage("talk", "n_digilfm", "fWt", 9)
+            funcOpenMessage("talk", "n_digilfm", "デジルフ", 9)
             funcOneMessage(mswk25318)
-            funcCloseMessage("talk", "n_digilfm", "fWt", 9)
+            funcCloseMessage("talk", "n_digilfm", "デジルフ", 9)
             be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
             be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
             be:DMrun()

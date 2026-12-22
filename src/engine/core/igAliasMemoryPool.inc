@@ -1,6 +1,5 @@
 namespace Gap {
 namespace Core {
-
 igMemoryPool *igAliasMemoryPool::getAliasedMemoryPool()
 {
     return _aliasedMemoryPool;
@@ -316,7 +315,7 @@ void igAliasMemoryPool::displayPoolStatistics(const char *label)
     __int128 allocatedWithOverheadHigh;
     __int128 maxSize;
     if (label != 0 && *label != 0) {
-        IG_PRINTF(("%s:\n"));
+        IG_PRINTF(("%s:\n"));    /* A bug of the original: the label is not passed */
     }
     freeCount = _nFrees;
     allocCount = _nAllocs;
@@ -347,19 +346,18 @@ void igAliasMemoryPool::setEventTracker(igEventTracker *eventTracker)
 
 void igAliasMemoryPool::dump(unsigned int bytesPerGrouping, unsigned int groupingsPerLine, unsigned int digitsOfAddr, const char *filename)
 {
-    const char *g;
     lock();
-    g = "The method dump() has no meaning for an igAliasMemoryPool\n";
+    const char *message = "The method dump() has no meaning for an igAliasMemoryPool\n";
     if (filename != 0) {
-        igSmartPointer<igFile> r(igFile::_instantiateRefFromPool(getMemoryPool()));
-        if (r.p->fopen(filename, "w") == 0) {
+        igSmartPointer<igFile> file(igFile::_instantiateRefFromPool(getMemoryPool()));
+        if (file->fopen(filename, "w") == 0) {
             unlock();
             return;
         }
-        r.p->fprintf(g);
-        r.p->fclose();
+        file->fprintf(message);
+        file->fclose();
     } else {
-        printf(g);
+        printf(message);
     }
     unlock();
 }
@@ -380,7 +378,6 @@ void *igAliasMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sho
 {
     void *mem = 0;
     long long requested;
-    int netCount;
     lock();
     if (alignment < _alignment) {
         alignment = _alignment;
@@ -394,7 +391,7 @@ void *igAliasMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sho
                 return 0;
             }
             int size = getMemorySize(oldMem);
-            _allocedBytes = _allocedBytes - size;
+            _allocedBytes -= size;
             _nFrees++;
             if (_isReassignable) {
                 igResult result = _aliasedMemoryPool->setContainingMemoryPool(oldMem, _aliasedMemoryPool);
@@ -405,7 +402,7 @@ void *igAliasMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sho
             break;
         }
         if (_allocedBytes + requested > _maxSize) {
-            if (allocationFailure(newSize, 1) == 0) {
+            if (allocationFailure(newSize, kAllocationFailureMaxSizeExceeded) == 0) {
                 mem = 0;
                 break;
             }
@@ -415,7 +412,7 @@ void *igAliasMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sho
             if (_aliasedMemoryPool != 0) {
                 if (oldMem != 0) {
                     int size = getMemorySize(oldMem);
-            _allocedBytes = _allocedBytes - size;
+            _allocedBytes -= size;
                     _nFrees++;
                 }
                 if (_isReassignable) {
@@ -436,7 +433,7 @@ void *igAliasMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sho
                 _allocedBytesHigh = _allocedBytes;
             }
             _nAllocs++;
-            netCount = _nAllocs - _nFrees;
+            int netCount = _nAllocs - _nFrees;
             if (_netAllocsHigh < netCount) {
                 _netAllocsHigh = netCount;
             }
@@ -459,15 +456,6 @@ igAliasMemoryPool::igAliasMemoryPool(bool boot) : igMemoryPool(boot)
 {
     new (this, 0) igAliasMemoryPool;
 }
-}
-}
-
-/* Copy-construct counterpart of igAliasMemoryPool_Initialize: runs the base-pool copy-construct
- * step (igMemoryPool_CopyConstruct: igObject_CopyConstructHeader, then the base vtable), publishes
- * the igAliasMemoryPool vtable and clears the allocation lock, event tracker and aliased-pool
- * references. Returns `self`. */
-namespace Gap {
-namespace Core {
 
 igAliasMemoryPool::igAliasMemoryPool(const igAliasMemoryPool &other) : igMemoryPool(other)
 {

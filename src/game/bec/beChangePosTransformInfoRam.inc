@@ -6,7 +6,7 @@ igMetaField *beChangePosTransformInfoRam::k_transform;
 
 igMetaObject *beChangePosTransformInfoRam::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -14,7 +14,7 @@ igMetaObject *beChangePosTransformInfoRam::getClassTypeSafe()
 void *beChangePosTransformInfoRam::retrieveVTablePointer()
 {
     beChangePosTransformInfoRam temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beChangePosTransformInfoRam::arkRegister()

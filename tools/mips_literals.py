@@ -19,8 +19,9 @@ The two things:
 `writes_rt` is what keeps the search honest: an unrelated `nop`, `sll` or second `lui`
 does not end the value, but any instruction that writes `rt` does.
 """
+import project
 
-VADDR_BASE, FILE_BASE = 0x100000, 0x80
+VADDR_BASE, FILE_BASE = project.IMAGE["start"], project.IMAGE["file_offset"]
 
 # Every memory opcode the EE has: the MMI 128-bit pair, the classic 32-bit set, the
 # unaligned pair, and the 64-bit `ld`/`sd`.

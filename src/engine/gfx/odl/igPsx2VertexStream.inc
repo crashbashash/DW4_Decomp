@@ -15,7 +15,7 @@ igMetaField *igPsx2VertexStream::k_dmaBufferStruct;
 
 igMetaObject *igPsx2VertexStream::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -23,7 +23,7 @@ igMetaObject *igPsx2VertexStream::getClassTypeSafe()
 void *igPsx2VertexStream::retrieveVTablePointer()
 {
     igPsx2VertexStream temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igPsx2VertexStream::arkRegister()

@@ -3,38 +3,29 @@
 namespace Gap {
 namespace Core {
 
-/* Opens the file in `mode` (0-3 text, 4-7 binary: read, write, append, read-write; 8 the mode it
- * was last opened in). A relative name is tried under each entry of the search path list in turn.
- * A text file is read whole into the buffer. */
+/* A relative name is tried under each entry of the search path list in turn; the disc gets ten tries. A text file is read
+ * whole into the buffer. */
 igResult igPsx2File::open(OpenMode mode)
 {
-    const char *searchPaths;
     char path[512];
-    bool absolute;
     int flags;
     bool more;
-    int attempt;
-    int retries;
     char *devicePath;
-    int hasDirectory;
-    int fd;
-    char *p;
-    unsigned int n;
-    int size;
+    int handle;
 
     flags = 0;
     if (mode == kDefaultOpenMode) {
         mode = _openMode;
     }
-    if (_isOpen == 1 && _openMode == mode) {
+    if (_isOpen == true && _openMode == mode) {
         return g_resultSuccess;
     }
     switch (mode) {
     case kRead: case kWrite: case kAppend: case kReadWrite: case kDefaultOpenMode:
-        _isBinary = 0;
+        _isBinary = false;
         break;
     case kReadBinary: case kWriteBinary: case kAppendBinary: case kReadWriteBinary:
-        _isBinary = 1;
+        _isBinary = true;
         break;
     }
     switch (mode) {
@@ -44,44 +35,49 @@ igResult igPsx2File::open(OpenMode mode)
     case kRead: case kReadBinary: case kDefaultOpenMode: flags = SCE_RDONLY; break;
     }
     _bufSize = 0;
-    p = path;
+    /* matching construct: the path is cleared byte by byte */
+    char *cursor = path;
     _bufPos = 0;
-    n = sizeof(path);
-    _isOpen = 0;
-    if (p != 0) {
+    unsigned int remaining = sizeof(path);
+    _isOpen = false;
+    if (cursor != 0) {
         do {
-            *p = 0;
-            n -= 1;
-            p += 1;
-        } while (n != 0);
+            *cursor = 0;
+            remaining -= 1;
+            cursor += 1;
+        } while (remaining != 0);
     }
-    more = 1;
-    absolute = isAbsolutePath(_fileName.p);
-    hasDirectory = containsRelativePath(_fileName.p);
-    searchPaths = getSearchPath();
-    for (attempt = 0; more && attempt < 0x100; attempt++) {
+    more = true;
+    bool absolute = isAbsolutePath(_fileName.p);
+    int hasDirectory = containsRelativePath(_fileName.p);
+    const char *searchPaths = getSearchPath();
+    for (int attempt = 0; more && attempt < 256; attempt++) {
         if (absolute) {
             path[0] = 0;
-            more = 0;
+            more = false;
         } else if (hasDirectory != 0) {
             path[0] = 0;
             hasDirectory = 0;
         } else {
             more = getNextPath(&searchPaths, path, sizeof(path));
-            if (!more) continue;
+            if (!more) {
+                continue;
+            }
         }
         strcat(path, _fileName.p);
         devicePath = (char *)generateFilename(path);
         if (*devicePath == 'c') {
-            retries = 10;
-            while ((fd = sceOpen(devicePath, flags)) < 0 && retries != 0) {
+            int retries = 10;
+            while ((handle = sceOpen(devicePath, flags)) < 0 && retries != 0) {
                 retries -= 1;
             }
         } else {
-            fd = sceOpen(devicePath, flags, 0666);
+            handle = sceOpen(devicePath, flags, 0666);
         }
-        _fileHandle = fd;
-        if (!(0 > fd)) break;
+        _fileHandle = handle;
+        if (!(0 > handle)) {
+            break;
+        }
     }
     if (_fileHandle < 0) {
         return g_resultFailure;
@@ -89,19 +85,24 @@ igResult igPsx2File::open(OpenMode mode)
     if (mode == kAppendBinary) {
         sceLseek(_fileHandle, 0, SCE_SEEK_END);
     }
-    if (_isBinary == 0) {
-        size = sceLseek(_fileHandle, 0, SCE_SEEK_END);
+    if (_isBinary == false) {
+        int size = sceLseek(_fileHandle, 0, SCE_SEEK_END);
         growBuffer(size);
         sceLseek(_fileHandle, 0, SCE_SEEK_SET);
         if (size > 0) {
-            fd = sceRead(_fileHandle, _fBuf, size);
-            if (fd != size) growBuffer(fd);
+            handle = sceRead(_fileHandle, _fBuf, size);
+            if (handle != size) {
+                growBuffer(handle);
+            }
         }
-        if (mode == kAppend) _bufPos = size;
-        else _bufPos = 0;
+        if (mode == kAppend) {
+            _bufPos = size;
+        } else {
+            _bufPos = 0;
+        }
     }
     _openMode = mode;
-    _isOpen = 1;
+    _isOpen = true;
     return g_resultSuccess;
 }
 
@@ -117,7 +118,7 @@ void igPsx2File::close()
         _fBuf = 0;
         _bufSize = 0;
         _bufPos = 0;
-        _isOpen = 0;
+        _isOpen = false;
     }
 }
 
@@ -152,77 +153,71 @@ void igPsx2File::fclose()
     close();
 }
 
+/* From this size on a buffer grows by this much, below it to twice the size. */
+enum { kLargeFile = 0x100000 };
+
 void igPsx2File::growBuffer(int size)
 {
-    int n;
+    int newSize;
 
     if (_bufSize < size) {
-        if (size > 0x100000) {
-            n = size + 0x100000;
+        if (size > kLargeFile) {
+            newSize = size + kLargeFile;
         } else {
-            n = size * 2;
+            newSize = size * 2;
         }
         if (_fBuf != 0) {
-            _fBuf = (unsigned char *)realloc(_fBuf, n);
+            _fBuf = (unsigned char *)realloc(_fBuf, newSize);
         } else {
-            _fBuf = (unsigned char *)malloc(n);
+            _fBuf = (unsigned char *)malloc(newSize);
         }
-        _bufSize = n;
+        _bufSize = newSize;
     }
     _fileSize = size;
 }
 
 int igPsx2File::fread(void *ptr, int size, int nElts)
 {
-    int base;
-    int r;
-    int q;
-    int bytes;
-    int a1;
-    int lim;
-
     if (_fileHandle < 0) {
         return -1;
     }
-    base = ftell();
-    if (_isBinary == 1) {
-        r = sceRead(_fileHandle, ptr, nElts * size);
-        nElts = r / size;
-        q = nElts * size;
-        if (r != q) {
-            sceLseek(_fileHandle, base + q, 0);
+    int start = ftell();
+    if (_isBinary == true) {
+        int bytesRead = sceRead(_fileHandle, ptr, nElts * size);
+        nElts = bytesRead / size;
+        int wholeBytes = nElts * size;
+        if (bytesRead != wholeBytes) {
+            sceLseek(_fileHandle, start + wholeBytes, SCE_SEEK_SET);
         }
         return nElts;
     }
-    a1 = _bufPos;
-    bytes = size * nElts;
-    lim = _fileSize;
-    if (lim < a1 + bytes) {
-        nElts = (lim - a1) / size;
+    int position = _bufPos;
+    int bytes = size * nElts;
+    int fileSize = _fileSize;
+    if (fileSize < position + bytes) {
+        nElts = (fileSize - position) / size;
         bytes = nElts * size;
     }
-    memcpy(ptr, _fBuf + a1, bytes);
+    memcpy(ptr, _fBuf + position, bytes);
     _bufPos = _bufPos + bytes;
     return nElts;
 }
 
 int igPsx2File::fwrite(const void *ptr, int size, int nElts)
 {
-    int bytes;
-
     if (_fileHandle < 0) {
         return -1;
     }
     if (size == 0) {
         return 0;
     }
-    if (_isBinary == 1) {
+    if (_isBinary == true) {
         if (_openMode == kAppendBinary) {
-            sceLseek(_fileHandle, 0, 2);
+            sceLseek(_fileHandle, 0, SCE_SEEK_END);
         }
         return sceWrite(_fileHandle, ptr, nElts * size) / size;
     }
-    bytes = size * nElts;
+    int bytes = size * nElts;
     if (_openMode == kAppend) {
         _bufPos = _fileSize;
     }
@@ -234,35 +229,27 @@ int igPsx2File::fwrite(const void *ptr, int size, int nElts)
 
 int igPsx2File::fflush()
 {
-    if (_isBinary != 0) {
+    if (_isBinary) {
         return 0;
     }
-    sceLseek(_fileHandle, 0, 0);
+    sceLseek(_fileHandle, 0, SCE_SEEK_SET);
     sceWrite(_fileHandle, _fBuf, _fileSize);
     return 0;
 }
 
 int igPsx2File::fscanf(const char *format, ...)
 {
-    char *args;
-    int n;
-    int off;
-    int length;
-    int i;
-    int count;
-
-    if (_isBinary != 0) {
+    if (_isBinary) {
         return -1;
     }
-    n = __builtin_args_info(2);
-    if (n >= 8) off = 0; else off = (8 - n) * 8;
-    args = (char *)__builtin_next_arg(format) - off;
+    va_list args;
+    va_start(args, format);
     if (format == 0) {
         return 0;
     }
-    length = strlen(format);
-    i = 0;
-    count = 0;
+    int length = strlen(format);
+    int i = 0;
+    int count = 0;
     while (i < length) {
         char piece[512];
         int state = 0;
@@ -282,18 +269,18 @@ int igPsx2File::fscanf(const char *format, ...)
                 used += 2;
             } else if (format[i] == '%') {
                 int space;
-                int c;
+                int conversion;
                 piece[used++] = format[i];
                 i++;
-                /* matching construct: variant test — the c-g and n-p ranges as unsigned differences */
-                while (!(space = isSpace(c = format[i])) && c != 'u' && c != 'x' && c != 'i' && c != 's' &&
-                       c != 'S' && (unsigned)(c - 'c') > 4 && c != 'C' && c != ']' && (unsigned)(c - 'n') > 2 &&
+                /* matching construct: the letters c to g and n to p tested as ranges; one test per letter changes most of the function */
+                while (!(space = isSpace(conversion = format[i])) && conversion != 'u' && conversion != 'x' && conversion != 'i' && conversion != 's' &&
+                       conversion != 'S' && (unsigned)(conversion - 'c') > 4 && conversion != 'C' && conversion != ']' && (unsigned)(conversion - 'n') > 2 &&
                        i != length) {
-                    piece[used++] = c;
+                    piece[used++] = conversion;
                     i++;
                 }
                 if (!space) {
-                    piece[used++] = c;
+                    piece[used++] = conversion;
                     i++;
                 }
                 state = 2;
@@ -306,9 +293,7 @@ int igPsx2File::fscanf(const char *format, ...)
             sscanf((const char *)(_fBuf + _bufPos), piece, &consumed);
             _bufPos += consumed;
         } else {
-            void *target;
-            args += 8;
-            target = *(void **)(args - 8);
+            void *target = va_arg(args, void *);
             int consumed = 0;
             int matched = sscanf((const char *)(_fBuf + _bufPos), piece, target, &consumed);
             if (matched == -1) {
@@ -323,54 +308,46 @@ int igPsx2File::fscanf(const char *format, ...)
 
 int igPsx2File::fprintf(const char *format, ...)
 {
-    char buf[16384];
-    int n;
-    int off;
-    int len;
-    int cur;
+    char text[16384];
 
-    if (_isBinary != 0) {
+    if (_isBinary) {
         return -1;
     }
-    n = __builtin_args_info(2);
-    if (n >= 8) off = 0; else off = (8 - n) * 8;
-    len = vsprintf(buf, format, (char *)__builtin_next_arg(format) - off);
-    cur = _bufPos + len;
-    if (cur >= _fileSize) {
-        growBuffer(cur);
+    va_list args;
+    va_start(args, format);
+    int length = vsprintf(text, format, args);
+    int end = _bufPos + length;
+    if (end >= _fileSize) {
+        growBuffer(end);
     }
-    memcpy(_fBuf + _bufPos, buf, len);
-    _bufPos = _bufPos + len;
-    return len;
+    memcpy(_fBuf + _bufPos, text, length);
+    _bufPos = _bufPos + length;
+    return length;
 }
 
 int igPsx2File::fgetc()
 {
-    int c;
-    int i;
-
-    if (_isBinary != 0) {
-        sceRead(_fileHandle, &c, 1);
-        return c;
+    if (_isBinary) {
+        /* A bug of the original: one byte is read into an int, whose other bytes stay what they were */
+        int character;
+        sceRead(_fileHandle, &character, 1);
+        return character;
     }
-    i = _bufPos;
-    if (i >= _fileSize) {
+    int position = _bufPos;
+    if (position >= _fileSize) {
         return -1;
     }
-    _bufPos = i + 1;
+    _bufPos = position + 1;
     return _fBuf[_bufPos - 1];
 }
 
 int igPsx2File::ungetc(int c)
 {
-    int pos;
-    int result;
-
-    result = c;
-    if (_isBinary != 0) {
+    int result = c;
+    if (_isBinary) {
         return -1;
     }
-    pos = _bufPos;
+    int pos = _bufPos;
     if (pos == 0) {
         return -1;
     }
@@ -383,12 +360,10 @@ int igPsx2File::ungetc(int c)
 
 int igPsx2File::fputc(int c)
 {
-    int end;
-
-    if (_isBinary != 0) {
+    if (_isBinary) {
         return -1;
     }
-    end = _bufPos + 1;
+    int end = _bufPos + 1;
     if (end >= _fileSize) {
         growBuffer(end);
     }
@@ -399,29 +374,26 @@ int igPsx2File::fputc(int c)
 
 char *igPsx2File::fgets(char *s, int n)
 {
-    int i;
-    unsigned char c;
-
     if (s == 0) {
         return 0;
     }
-    if (_isBinary != 0) {
+    if (_isBinary) {
         return 0;
     }
     if (_bufPos >= _fileSize) {
         return 0;
     }
-    i = 0;
+    int i = 0;
     n = n - 1;
     if (n + _bufPos >= _fileSize) {
         n = _fileSize - _bufPos;
     }
     while (i < n) {
-        c = _fBuf[_bufPos];
-        s[i] = c;
+        unsigned char character = _fBuf[_bufPos];
+        s[i] = character;
         i++;
         _bufPos = _bufPos + 1;
-        if (c == 10) {
+        if (character == '\n') {
             break;
         }
     }
@@ -431,17 +403,14 @@ char *igPsx2File::fgets(char *s, int n)
 
 int igPsx2File::fputs(const char *s)
 {
-    int end;
-    int length;
-
     if (s == 0) {
         return -1;
     }
-    if (_isBinary != 0) {
+    if (_isBinary) {
         return -1;
     }
-    length = strlen(s);
-    end = _bufPos + length;
+    int length = strlen(s);
+    int end = _bufPos + length;
     if (end >= _fileSize) {
         growBuffer(end);
     }
@@ -452,50 +421,51 @@ int igPsx2File::fputs(const char *s)
 
 int igPsx2File::fseek(int offset, int whence)
 {
-    int s;
-    int v1;
-    int v0;
+    int position;
 
-    if (_isBinary != 0) {
+    if (_isBinary) {
         switch (whence) {
-        case 0:
-            s = sceLseek(_fileHandle, offset, 0);
-            return -(s != offset);
-        case 1:
-            s = ftell();
-            return -(offset != sceLseek(_fileHandle, offset, 1) - s);
-        case 2:
-            sceLseek(_fileHandle, offset, 2);
+        case SCE_SEEK_SET:
+            position = sceLseek(_fileHandle, offset, SCE_SEEK_SET);
+            return -(position != offset);
+        case SCE_SEEK_CUR:
+            position = ftell();
+            return -(offset != sceLseek(_fileHandle, offset, SCE_SEEK_CUR) - position);
+        case SCE_SEEK_END:
+            sceLseek(_fileHandle, offset, SCE_SEEK_END);
             return 0;
         default:
             return -1;
         }
     } else {
         switch (whence) {
-        case 0:
+        case SCE_SEEK_SET:
             _bufPos = offset;
             break;
-        case 1:
+        case SCE_SEEK_CUR:
             _bufPos = _bufPos + offset;
             break;
-        case 2:
+        case SCE_SEEK_END:
             _bufPos = _fileSize + offset;
             break;
         default:
             return -1;
         }
-        v1 = _fileSize;
-        v0 = _bufPos;
-        if (v1 < v0) _bufPos = v1;
-        else if (v0 < 0) _bufPos = 0;
+        int fileSize = _fileSize;
+        int newPosition = _bufPos;
+        if (fileSize < newPosition) {
+            _bufPos = fileSize;
+        } else if (newPosition < 0) {
+            _bufPos = 0;
+        }
         return 0;
     }
 }
 
 int igPsx2File::ftell()
 {
-    if (_isBinary != 0) {
-        return sceLseek(_fileHandle, 0, 1);
+    if (_isBinary) {
+        return sceLseek(_fileHandle, 0, SCE_SEEK_CUR);
     }
     return _bufPos;
 }
@@ -521,7 +491,7 @@ void igPsx2File::userRegister()
 
 char *igPsx2File::makeCompletePath(char *path) {
     igStringRef text = joinPrefix((char *)defaultPrefix, path);
-    return (char *)igMemory::igStrdupFromPool(text.p, igGetMemoryPool(kIGMemoryPoolHandleString));
+    return igMemory::igStrdupFromPool(text.p, igGetMemoryPool(kIGMemoryPoolHandleString));
 }
 
 /* Joins the file's device prefix and `path`, keeps the result as _completeFilename and returns it. */
@@ -537,38 +507,42 @@ const char *igPsx2File::generateFilename(const char *name)
 static inline void appendText(const igSmartPointer<igStringObj> &ref, char *chars) {
     igStringObj *text = ref.p;
     int length = text->_length;
-    text->insertBefore(chars, (unsigned int)length, (strlen(chars)));
+    text->insertBefore(chars, length, strlen(chars));
 }
 
 namespace Gap {
 namespace Core {
 
+/* The length of the disc's device name, "cdrom0:". */
+enum { kDiscDeviceLength = 7 };
+
+/* The whole name of a file: device and path. The disc wants a path from its root with backslashes and capitals and with
+ * the file's version behind it: "cdrom0:" and "data/a.igb" give "cdrom0:\DATA\A.IGB;1". Other devices ("host0:") take
+ * the path as it is, and so does a file without a device. */
 igStringRef igPsx2File::joinPrefix(char *prefix, char *path) {
-    char *chars;
-    int limit, i;
-    char c;
+    int limit;
     igSmartPointer<igStringObj> text = igStringObj::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleString));
     if (prefix == 0) {
-        (text.get())->set(path);
-    } else if (*prefix == 0x63) {
-        (text.get())->set(prefix);
-        c = *path;
-        if (c != 0x5C && c != 0x2F) {
-            appendText(text,"\\");
+        text->set(path);
+    } else if (*prefix == 'c') { /* "cdrom0:" */
+        text->set(prefix);
+        char first = *path;
+        if (first != '\\' && first != '/') {
+            appendText(text, "\\");
         }
         appendText(text, path);
-        appendText(text,";1");
-        limit = strlen(path) + 8;
-        for (i = 7; i < limit; i++) {
-            chars = text.get()->_buffer + i;
-            if (*chars == 0x2F) {
-                *chars = 0x5C;
+        appendText(text, ";1");
+        limit = strlen(path) + (kDiscDeviceLength + 1); /* with the backslash put before the path */
+        for (int i = kDiscDeviceLength; i < limit; i++) {
+            char *chars = text->_buffer + i;
+            if (*chars == '/') {
+                *chars = '\\';
             } else {
                 *chars = _toupper(*chars);
             }
         }
     } else {
-        (text.get())->set(prefix);
+        text->set(prefix);
         appendText(text, path);
     }
     igStringRef result(text->getBuffer());

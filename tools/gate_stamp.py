@@ -16,7 +16,7 @@ ignored, with its content on disk, built in a temporary index (the real index is
 commit has to hold exactly what the gates saw: a new source file is committed with the change, and a stray
 untracked file is removed or ignored before the gates run. Stamps are appended to `dw4-gate-stamps` in the
 git common directory (shared by every worktree of a clone, never committed); DW4_GATE_STAMPS names another
-file.
+file. With DW4_VERSION set to another version the gates are that version's: `check@SLES-53405`.
 
   python3 tools/gate_stamp.py tree               # the working tree's id
   python3 tools/gate_stamp.py status [REV]       # the gates stamped for REV's tree (default: the working tree)
@@ -33,12 +33,21 @@ import sys
 import tempfile
 import time
 
+import project
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GATES = ("check", "link", "readable-check", "hygiene")
+
+
+def label(gate):
+    """How a gate stands in the stamps: by its name for the USA version, with the game id for another."""
+    return gate if project.VERSION == project.DEFAULT_VERSION else "%s@%s" % (gate, project.VERSION)
+
+
 # tracked files the gates write; a run that only rewrote these verified the tree it leaves behind
-OUTPUTS = {"data/check-categories.tsv", "data/check-data.tsv", "config/SLUS-20836/layout.txt",
+OUTPUTS = {"data/check-categories.tsv", "data/check-data.tsv", project.table("layout.txt"),
            "PROGRESS.md", "docs/progress.json", "README.md"}
-CATEGORIES = os.path.join(ROOT, "build", "check-categories.tsv")
+CATEGORIES = os.path.join(ROOT, project.build("check-categories.tsv"))
 
 
 def git(*args, env=None):
@@ -75,7 +84,7 @@ def stamped(tree):
 
 
 def start_file(gate):
-    return os.path.join(ROOT, "build", "gate-stamp", gate + ".start")
+    return os.path.join(ROOT, project.build("gate-stamp"), gate + ".start")
 
 
 def start(gate):
@@ -87,9 +96,12 @@ def start(gate):
 def check_matches(began):
     """None when `make check`'s match count holds against HEAD, else the reason it does not."""
     if not os.path.exists(CATEGORIES) or os.path.getmtime(CATEGORIES) < began:
-        return "build/check-categories.tsv was not written by this run"
+        return "%s was not written by this run" % project.build("check-categories.tsv")
     with open(CATEGORIES) as fh:
-        matched = sum(1 for line in fh if line.split("\t")[2:3] == ["match"])
+        kinds = [line.split("\t")[2] for line in fh if not line.startswith("#")]
+    matched = kinds.count("match")
+    if project.VERSION != project.DEFAULT_VERSION:      # docs/progress.json counts the USA version
+        return None if matched == len(kinds) else "%d of %d do not match" % (len(kinds) - matched, len(kinds))
     try:
         baseline = json.loads(git("show", "HEAD:docs/progress.json"))["functions"]["fully_verified"]
     except (RuntimeError, KeyError, ValueError) as exc:
@@ -106,7 +118,7 @@ def record(gate):
             began_tree, began = fh.read().split()
         os.remove(start_file(gate))
     except (FileNotFoundError, ValueError):
-        return "gate-stamp: %s: no start record (build/gate-stamp/%s.start); not stamped" % (gate, gate)
+        return "gate-stamp: %s: no start record (%s); not stamped" % (gate, os.path.relpath(start_file(gate), ROOT))
     tree = work_tree()
     if tree != began_tree:
         changed = set(git("diff-tree", "-r", "--name-only", began_tree, tree).splitlines())
@@ -119,8 +131,8 @@ def record(gate):
         if why:
             return "gate-stamp: check: %s; not stamped" % why
     with open(stamps_path(), "a") as fh:
-        fh.write("%s %s %s\n" % (tree, gate, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())))
-    return "gate-stamp: %s passed on tree %s" % (gate, tree[:12])
+        fh.write("%s %s %s\n" % (tree, label(gate), time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())))
+    return "gate-stamp: %s passed on tree %s" % (label(gate), tree[:12])
 
 
 def tree_of(rev):
@@ -142,10 +154,10 @@ def main(argv):
         if cmd == "status":
             tree = tree_of(arg)
             have = stamped(tree)
-            print("tree %s: %s" % (tree, "  ".join("%s %s" % (g, "yes" if g in have else "no") for g in GATES)))
+            print("tree %s: %s" % (tree, "  ".join("%s %s" % (g, "yes" if label(g) in have else "no") for g in GATES)))
             return 0
         if cmd == "missing" and arg:
-            lack = [g for g in GATES if g not in stamped(tree_of(arg))]
+            lack = [g for g in GATES if label(g) not in stamped(tree_of(arg))]
             if lack:
                 print("\n".join(lack))
             return 1 if lack else 0

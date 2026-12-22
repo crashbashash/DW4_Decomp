@@ -1,5 +1,5 @@
 g_SItemDB = 0
-funcOpenMessage("talk", "n_prmame", "vX}")
+funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
 if be:SYSctlDeviceFolder("IS", 0, "weapon", 175, 0, 0) == 1 then
     mswk61644 = "TALKFONT02/font00/I<370>"
     funcOneMessage(mswk61644)
@@ -104,7 +104,7 @@ else
     funcOneMessage(mswk61671)
     mswk61672 = "TALKFONT02/font00/I<367>"
     funcOneMessage(mswk61672)
-    funcCloseMessage("talk", "n_prmame", "vX}")
+    funcCloseMessage("talk", "n_prmame", "プリンスマメモン")
 end
 if g_SItemDB ~= 0 then
     mswk61673 = "TALKFONT02/font01/I<71>"
@@ -118,7 +118,7 @@ if g_SItemDB ~= 0 then
     be:DMsetLua("itemchange116.lua")
     be:DMcase(1)
     funcOneMessage(mswk61676)
-    funcCloseMessage("talk", "n_prmame", "vX}")
+    funcCloseMessage("talk", "n_prmame", "プリンスマメモン")
     be:DMswtEnd()
 end
 be:DMrun()

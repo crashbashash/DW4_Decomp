@@ -1,6 +1,7 @@
 namespace Gap {
 namespace Gfx {
 
+/* Turns the image from the PS2's form into the one every platform has, before it is written to a file. */
 void igPsx2Image::makeAbstract(igMetaObject *meta)
 {
     unScaleAlpha();
@@ -9,10 +10,12 @@ void igPsx2Image::makeAbstract(igMetaObject *meta)
     }
 }
 
+/* Turns the image a file brought into the PS2's form: the components in the order the GS reads, alpha for 0x80 as opaque. An
+ * image with another order than the default is taken to be in the GS's order already. */
 void igPsx2Image::makeConcrete(igMetaObject *meta)
 {
     int order = _order;
-    if ((order == IG_GFX_IMAGE_ORDER_DEFAULT) || (order == 0)) {
+    if (order == IG_GFX_IMAGE_ORDER_DEFAULT || order == 0) {
         _order = IG_GFX_IMAGE_ORDER_DEFAULT;
         swapComponentOrder();
     }
@@ -37,6 +40,8 @@ void igPsx2Image::copy(const igImage *src, bool copyImage)
     }
 }
 
+/* The PS2 has no intensity or alpha textures, only palettes: an 8-bit image of either kind becomes an indexed one, or
+ * the other kind, by its name and bit counts alone, the bytes stay as they are. Returns false for all other pairs. */
 bool igPsx2Image::platformConvert(IG_GFX_TEXTURE_FORMAT format, const igImage *source)
 {
     bool supported = false;
@@ -177,7 +182,7 @@ bool igPsx2Image::platformLoad(igFile *file)
     _bitsDepth = 0;
     file->fread(&unused, 4, 1);
     file->fread(&unused, 4, 1);
-    _pImage = (unsigned char *)mallocAligned(_imageSize, 0x80);
+    _pImage = (unsigned char *)mallocAligned(_imageSize, IG_IMAGE_ALIGNMENT);
     _localImage = true;
     file->fread(_pImage, 1, _imageSize);
     file->fclose();
@@ -192,15 +197,15 @@ bool igPsx2Image::platformSave(igFile *file)
     igSmartPointer<igImage> converted = igImage::_instantiateRefFromPool(getMemoryPool());
     converted->copy(this, true);
     converted->unScaleAlpha();
-    int word = 0x312A57F2;
+    int word = IMAGE_FILE_NEW;
     file->fwrite(&word, 4, 1);
     file->fwrite(&_imageSize, 4, 1);
     file->fwrite(&_px, 4, 1);
     file->fwrite(&_py, 4, 1);
     file->fwrite(&_pz, 4, 1);
     file->fwrite(&_ps, 4, 1);
-    int masks = (_bitsRed << 24) | (_bitsGrn << 16) | (_bitsBlu << 8) | _bitsAlpha;
-    file->fwrite(&masks, 4, 1);
+    int bitDepths = (_bitsRed << 24) | (_bitsGrn << 16) | (_bitsBlu << 8) | _bitsAlpha;
+    file->fwrite(&bitDepths, 4, 1);
     word = 0;
     file->fwrite(&word, 4, 1);
     file->fwrite(&word, 4, 1);
@@ -227,13 +232,13 @@ bool igPsx2Image::oldLoad(igFile *file)
     file->fread(&_px, 4, 1);
     file->fread(&_py, 4, 1);
     _ps = 1;
-    _pImage = (unsigned char *)mallocAligned(_imageSize, 0x80);
+    _pImage = (unsigned char *)mallocAligned(_imageSize, IG_IMAGE_ALIGNMENT);
     _localImage = true;
     file->fread(_pImage, 1, _imageSize);
     file->fclose();
     _pfmt = guessPixelFormatFromNumComponents(_pz);
     scaleAlpha();
-    IG_GFX_TEXTURE_FORMAT format = (IG_GFX_TEXTURE_FORMAT)_pfmt;
+    IG_GFX_TEXTURE_FORMAT format = _pfmt;
     estimateImageSize(format, _px, _py, imageSize, components, bytesPerRow);
     _bytesPerRow = bytesPerRow;
     estimateBitDepths(format, bitsInt, bitsIdx, bitsRed, bitsGrn, bitsBlu, bitsAlpha, bitsDepth);

@@ -1,34 +1,34 @@
-/* CRI SFX conversion: checks a conversion format and, per composition kind, builds the lookup table the
- * conversion reads. */
+/* CRI SFX: makes the table a conversion needs (SFX_TBL_*), unless the handle has it already. */
 #include "dw4/cri/sfx.h"
 
-void sfxcnv_MakeTable(SfxHn *hn, SfxFrame *frm, unsigned int compo);
+void sfxcnv_MakeTable(SfxHn *hn, SfxFrame *frm, unsigned int ptn);
 
 void sfxcnv_MakeZTbl(SfxHn *hn, SfxFrame *frm);
 void SFXCNV_MakeCcirFromY(unsigned char *t);
 void sfxcnv_MakeCcirTbl(SfxHn *hn, SfxFrame *frm);
 void sfxcnv_MakeAlpLumiTbl(SfxHn *hn, SfxFrame *frm);
 void sfxcnv_MakeAlp3110Tbl(SfxHn *hn, SfxFrame *frm);
-void sfxcnv_MakeAlp3Tbl(SfxHn *hn, SfxFrame *frm);
+void sfxcnv_MakeAlp3211Tbl(SfxHn *hn, SfxFrame *frm);
 void sfxcnv_MakeColAdjTbl(SfxHn *hn, SfxFrame *frm);
 void sfxcnv_MakeYuv422ColAdjTbl(SfxHn *hn, SfxFrame *frm);
-int sfxcnv_IsNeedUpdateTbl(SfxHn *hn, unsigned int compo);
+int sfxcnv_IsNeedUpdateTbl(SfxHn *hn, unsigned int ptn);
 
+/* Whether only the upper half of the frames is shown. */
 int sfxcnv_IsCnvUpHalf(SfxHn *hn) {
     switch (hn->compo) {
-    case 4097:
+    case SFX_COMPO_1001:
         return 0;
-    case 33:
-    case 257:
+    case SFX_COMPO_ALPHFULL:
+    case SFX_COMPO_Z:
         return 1;
-    case 17:
-    case 49:
-    case 65:
-    case 81:
-    case 97:
-    case 113:
-    case 241:
-    case 273:
+    case SFX_COMPO_OPAQ:
+    case SFX_COMPO_ALPHLUMI:
+    case SFX_COMPO_ALPH3:
+    case SFX_COMPO_ALPH3_110:
+    case SFX_COMPO_ALPH3_211:
+    case SFX_COMPO_71:
+    case SFX_COMPO_F1:
+    case SFX_COMPO_111:
         break;
     default:
         SFXLIB_Error(0, 0, "E201312: sfxcnv_IsCnvUpHalf : compo is invalid.");
@@ -37,86 +37,91 @@ int sfxcnv_IsCnvUpHalf(SfxHn *hn) {
     return 0;
 }
 
-int SFX_DecideTableAlph3(void *hn, int compo) {
-    int frmcompo;
+/* The table for a three-level alpha: as the mode says, or else the movie's header. */
+int SFX_DecideTableAlph3(SfxHn *hn, int compo) {
+    int fxtype;
 
-    if (compo == 81) {
-        return 4;
+    if (compo == SFX_COMPO_ALPH3_110) {
+        return SFX_TBL_ALPH3_110;
     }
-    if (compo == 97) {
-        return 5;
+    if (compo == SFX_COMPO_ALPH3_211) {
+        return SFX_TBL_ALPH3_211;
     }
-    frmcompo = SFX_GetFxType(hn);
-    if (frmcompo == 81) {
-        return 4;
+    fxtype = SFX_GetFxType(hn);
+    if (fxtype == SFX_COMPO_ALPH3_110) {
+        return SFX_TBL_ALPH3_110;
     }
-    if (frmcompo == 97) {
-        return 5;
+    if (fxtype == SFX_COMPO_ALPH3_211) {
+        return SFX_TBL_ALPH3_211;
     }
-    return 5;
+    return SFX_TBL_ALPH3_211;
 }
 
-void SFX_MakeTable(SfxHn *hn, SfxFrame *frm, unsigned int compo) {
-    sfxcnv_MakeTable(hn, frm, compo);
+void SFX_MakeTable(SfxHn *hn, SfxFrame *frm, unsigned int ptn) {
+    sfxcnv_MakeTable(hn, frm, ptn);
 }
 
-void sfxcnv_MakeTable(SfxHn *hn, SfxFrame *frm, unsigned int compo)
+void sfxcnv_MakeTable(SfxHn *hn, SfxFrame *frm, unsigned int ptn)
 {
-    if (sfxcnv_IsNeedUpdateTbl(hn, compo) != 1)
+    if (sfxcnv_IsNeedUpdateTbl(hn, ptn) != 1)
         return;
-    hn->tblPtn = compo;
-    switch (compo) {
-    case 11:
-    case 13:
+    hn->tblPtn = ptn;
+    switch (ptn) {
+    case SFX_TBL_Z16:
+    case SFX_TBL_Z32:
         sfxcnv_MakeZTbl(hn, frm);
         return;
-    case 2:
+    case SFX_TBL_ALPHLUMI:
         sfxcnv_MakeAlpLumiTbl(hn, frm);
         return;
-    case 4:
+    case SFX_TBL_ALPH3_110:
         sfxcnv_MakeAlp3110Tbl(hn, frm);
         return;
-    case 5:
-        sfxcnv_MakeAlp3Tbl(hn, frm);
+    case SFX_TBL_ALPH3_211:
+        sfxcnv_MakeAlp3211Tbl(hn, frm);
         return;
-    case 21:
+    case SFX_TBL_COLADJ_ARGB8888:
         sfxcnv_MakeColAdjTbl(hn, frm);
         return;
-    case 22:
+    case SFX_TBL_COLADJ_YCC422:
         sfxcnv_MakeYuv422ColAdjTbl(hn, frm);
         return;
-    case 1:
+    case SFX_TBL_CCIR:
         sfxcnv_MakeCcirTbl(hn, frm);
         return;
-    case 0:
-    case 100:
+    case SFX_TBL_NONE:
+    case SFX_TBL_USER:
     default:
         SFXLIB_Error(hn, frm, "E201311: sfxcnv_MakeTable : compo is not support.");
         return;
     }
 }
 
-int sfxcnv_IsNeedUpdateTbl(SfxHn *hn, unsigned int compo)
+/* Whether table ptn has to be made before a conversion: not when it is the one the handle holds, except the luminance key's
+ * after a change of its limits, and the depth tables, which are another for each frame. The application's own table is never
+ * made. */
+int sfxcnv_IsNeedUpdateTbl(SfxHn *hn, unsigned int ptn)
 {
     int ret = 1;
-    if (hn->tblPtn == 100)
+    if (hn->tblPtn == SFX_TBL_USER)
         return 0;
-    if (hn->tblPtn == compo) {
-        switch (compo) {
-        case 2:
+    if (hn->tblPtn == ptn) {
+        switch (ptn) {
+        case SFX_TBL_ALPHLUMI:
             if (SFXA_IsNeedUpdateLumiTbl(hn->ahn) == 1)
                 break;
-        case 1:
-        case 4:
-        case 5:
-        case 21:
-        case 22:
+        case SFX_TBL_CCIR:
+        case SFX_TBL_ALPH3_110:
+        case SFX_TBL_ALPH3_211:
+        case SFX_TBL_COLADJ_ARGB8888:
+        case SFX_TBL_COLADJ_YCC422:
             ret = 0;
             break;
-        case 0:
+        case SFX_TBL_NONE:
+        /* matching construct: the numbers without a table, up to SFX_TBL_USER (natural: no jump table, 13 words more) */
         case 3:
         case 6 ... 20:
-        case 23 ... 100:
+        case 23 ... SFX_TBL_USER:
         default:
             break;
         }
@@ -125,13 +130,14 @@ int sfxcnv_IsNeedUpdateTbl(SfxHn *hn, unsigned int compo)
 }
 
 void sfxcnv_MakeZTbl(SfxHn *hn, SfxFrame *frm) {
-    SFXZ_MakeCnvZTbl(hn->zhn, frm->fno, (unsigned int *)hn->tbl[0]);
+    SFXZ_MakeCnvZTbl(hn->zhn, frm->fno, hn->tbl[0]);
 }
 
 void sfxcnv_MakeCcirTbl(SfxHn *hn, SfxFrame *frm) {
-    SFXCNV_MakeCcirFromY((unsigned char *)hn->tbl[0]);
+    SFXCNV_MakeCcirFromY(hn->tbl[0]);
 }
 
+/* The range 16 to 235 of a luminance to 0 to 127. */
 void SFXCNV_MakeCcirFromY(unsigned char *t) {
     int i;
     for (i = 0; i < 16; i++) {
@@ -146,23 +152,23 @@ void SFXCNV_MakeCcirFromY(unsigned char *t) {
 }
 
 void sfxcnv_MakeAlpLumiTbl(SfxHn *hn, SfxFrame *frm) {
-    SFXA_MakeAlpLumiTbl(hn->ahn, frm->fno, (CftEntry *)hn->tbl[0]);
+    SFXA_MakeAlpLumiTbl(hn->ahn, frm->fno, hn->tbl[0]);
 }
 
 void sfxcnv_MakeAlp3110Tbl(SfxHn *hn, SfxFrame *frm) {
-    SFXA_MakeAlp3110Tbl(hn->ahn, frm->fno, (CftEntry *)hn->tbl[0]);
+    SFXA_MakeAlp3110Tbl(hn->ahn, frm->fno, hn->tbl[0]);
 }
 
-void sfxcnv_MakeAlp3Tbl(SfxHn *hn, SfxFrame *frm) {
-    SFXA_MakeAlp3Tbl(hn->ahn, frm->fno, (CftEntry *)hn->tbl[0]);
+void sfxcnv_MakeAlp3211Tbl(SfxHn *hn, SfxFrame *frm) {
+    SFXA_MakeAlp3211Tbl(hn->ahn, frm->fno, hn->tbl[0]);
 }
 
 void sfxcnv_MakeColAdjTbl(SfxHn *hn, SfxFrame *frm) {
-    CFT_MakeArgb8888ColAdjTbl((void *)hn->tbl[0]);
+    CFT_MakeArgb8888ColAdjTbl(hn->tbl[0]);
 }
 
 void sfxcnv_MakeYuv422ColAdjTbl(SfxHn *hn, SfxFrame *frm) {
-    CFT_MakeYcc422ColAdjTbl((void *)hn->tbl[0]);
+    CFT_MakeYcc422ColAdjTbl(hn->tbl[0]);
 }
 
 void SFX_MakeTblZ16(SfxHn *hn, SfxFrame *frm) {
@@ -183,7 +189,8 @@ void SFX_MakeTblZ32(SfxHn *hn, SfxFrame *frm) {
     sfxcnv_MakeZTbl(hn, frm);
 }
 
+/* The composition mode the movie's tags ask for: not read in this build. */
 int SFXINF_GetStmInf(SfxFrame *frm, char *tag)
 {
-    return 17;
+    return SFX_COMPO_OPAQ;
 }

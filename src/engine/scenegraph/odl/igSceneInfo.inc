@@ -25,7 +25,7 @@ igMetaObject *igSceneInfo::getClassTypeLazy()
 
 igMetaObject *igSceneInfo::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -33,7 +33,7 @@ igMetaObject *igSceneInfo::getClassTypeSafe()
 void *igSceneInfo::retrieveVTablePointer()
 {
     igSceneInfo temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igSceneInfo::arkRegister()
@@ -79,15 +79,15 @@ void igSceneInfo::arkRegisterInitialize()
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->_metaObject = igTextureList::getClassTypeLazy();
         metaField->_construct = 1;
-        metaField->_deepCopyMethod = 0;
-        metaField->_shallowCopyMethod = 2;
+        metaField->_deepCopyMethod = igMetaField::kCopyByValue;
+        metaField->_shallowCopyMethod = igMetaField::kCopyByValueShallow;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
         metaField->_metaObject = igGraphPathList::getClassTypeLazy();
         metaField->_construct = 1;
-        metaField->_deepCopyMethod = 0;
-        metaField->_shallowCopyMethod = 2;
+        metaField->_deepCopyMethod = igMetaField::kCopyByValue;
+        metaField->_shallowCopyMethod = igMetaField::kCopyByValueShallow;
     }
     {
         igVec3fMetaField *metaField = (igVec3fMetaField *)metaObject->getIndexedMetaField(start + 5);

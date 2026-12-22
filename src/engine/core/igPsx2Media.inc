@@ -10,6 +10,14 @@ namespace Core {
 
 igPsx2Media *igPsx2Media::_media;
 
+/* The file server on the IOP (igFileIO.irx), and the SIF command it sends back while a read runs. */
+enum { kFileServerId = 0x12114, kFileSifCompletion = 4 };
+
+/* What a command and an answer take, a read's command being longer, and the buffers: for commands and paths, for the two
+ * ends of a read, and for what a write copies at a time. */
+enum { kCommandSize = 16, kReadCommandSize = 32, kReplySize = 16 };
+enum { kCommandBufferSize = 144, kHeadAndTailBufferSize = 128, kWriteBufferSize = 0x8000 };
+
 /* Runs in an interrupt: puts the ends of a read into the caller's buffer, or reports a finished one. */
 void igPsx2Media::rpcCompletionHandler(MediaRpcCompletion *completion)
 {
@@ -23,7 +31,7 @@ void igPsx2Media::rpcCompletionHandler(MediaRpcCompletion *completion)
     void (*callback)(int, int);
     int token;
     switch (kind) {
-    case 1:
+    case kCompletionEnds:
         headSize = completion->data.ends.headSize;
         tailSize = completion->data.ends.tailSize;
         head = completion->data.ends.head;
@@ -34,12 +42,12 @@ void igPsx2Media::rpcCompletionHandler(MediaRpcCompletion *completion)
             memmove(head + headSize, head + headSize + gap, tail - (head + headSize));
         }
         memcpy(tail, _media->_headAndTailBuffer + headSize, tailSize);
-        iSyncDCache(_media->_headAndTailBuffer, _media->_headAndTailBuffer + 0x80);
+        iSyncDCache(_media->_headAndTailBuffer, _media->_headAndTailBuffer + kHeadAndTailBufferSize);
         break;
-    case 2:
+    case kCompletionFinished:
         callback = completion->data.finished.callback;
         /* matching construct: `completion` itself is read from one register throughout; retail copies it here (47 words) */
-        finished = (MediaRpcCompletion *)(void *)completion;
+        finished = (MediaRpcCompletion *)completion;
         token = finished->data.finished.token;
         if (callback == 0) {
             *finished->data.finished.done = finished->data.finished.result;
@@ -54,10 +62,10 @@ void igPsx2Media::rpcCompletionHandler(MediaRpcCompletion *completion)
 void igPsx2Media::userAllocateFields(bool allocatePersistentFields)
 {
     igMedia::userAllocateFields(allocatePersistentFields);
-    _headAndTailBuffer = (char *)mallocAligned(0x80, 0x40);
-    _commandBuffer = (MediaIoRequest *)mallocAligned(0x90, 0x10);
+    _headAndTailBuffer = (char *)mallocAligned(kHeadAndTailBufferSize, 64);
+    _commandBuffer = (MediaIoRequest *)mallocAligned(kCommandBufferSize, 16);
     char *buffer = _headAndTailBuffer;
-    SyncDCache(buffer, buffer + 0x80);
+    SyncDCache(buffer, buffer + kHeadAndTailBufferSize);
     _handlePool = new MediaHandlePool(8);
 }
 
@@ -89,10 +97,10 @@ void igPsx2Media::userResetFields(bool resetPersistent)
         return;
     }
     _initialized = true;
-    _connection->bind(0x12114);
+    _connection->bind(kFileServerId);
     _connection->callWithData(kMediaSetHeadAndTailBuffer, (int)_headAndTailBuffer, 0, false);
     DIntr();
-    sceSifAddCmdHandler(4, (sceSifCmdHandler)rpcCompletionHandler, 0);
+    sceSifAddCmdHandler(kFileSifCompletion, (sceSifCmdHandler)rpcCompletionHandler, 0);
     EIntr();
     _media = this;
     _sema->activate();
@@ -135,11 +143,24 @@ void igPsx2Media::deleteFile(int fileHandle)
 }
 
 /* The prefixes setHandlePath leaves as they are, the disc's first. */
-static const char *deviceNames[] = { "cdrom", "cdrom0", "host", "host0", "atfile" };
+enum { DISC_DEVICE_NAMES = 2, DEVICE_NAMES = 5 };
+static const char *deviceNames[DEVICE_NAMES] = { "cdrom", "cdrom0", "host", "host0", "atfile" };
 
 static inline void appendPath(const char *text, igStringObj *buffer) {
     int length = buffer->_length;
-    buffer->insertBefore((char *)text, (unsigned int)length, (strlen(text)));
+    buffer->insertBefore((char *)text, length, strlen(text));
+}
+
+/* The disc's form of a path from its sixth character on: in capitals, with backslashes. */
+static inline void toDiscPath(igStringObjRef &path, int end) {
+    for (int i = 6; i < end; i++) {
+        char *character = path->_buffer + i;
+        if (*character == '/') {
+            *character = '\\';
+        } else {
+            *character = _toupper(*character);
+        }
+    }
 }
 
 namespace Gap {
@@ -154,17 +175,12 @@ void igPsx2Media::setHandlePath(int fileHandle, igStringRef name)
     char *colon = strchr(name.p, ':');
     const char *text;
     int prefix;
-    int end;
-    int i;
-    int stop;
-    char *p;
-    int j;
     if (colon != 0) {
         prefix = colon - name.p;
-        for (i = 0; i < 5; i++) {
+        for (int i = 0; i < DEVICE_NAMES; i++) {
             const char **device = &deviceNames[i];
             if (prefix == strlen(*device) && strncasecmp(name.p, *device, prefix) == 0) {
-                if (i < 2) {
+                if (i < DISC_DEVICE_NAMES) {
                     isDisc = true;
                 } else {
                     isDisc = false;
@@ -181,15 +197,8 @@ void igPsx2Media::setHandlePath(int fileHandle, igStringRef name)
                 appendPath("\\", _conversionString.p);
             }
             appendPath(name.p, _conversionString.p);
-            end = strlen(name.p) + 6;
-            for (i = 6; i < end; i++) {
-                p = _conversionString->_buffer + i;
-                if (*p == '/') {
-                    *p = '\\';
-                } else {
-                    *p = _toupper(*p);
-                }
-            }
+            int end = strlen(name.p) + 6;
+            toDiscPath(_conversionString, end);
             appendPath(";1", _conversionString.p);
         } else {
             _conversionString->set(_devicePrefix);
@@ -198,15 +207,8 @@ void igPsx2Media::setHandlePath(int fileHandle, igStringRef name)
         text = _conversionString->getBuffer();
     } else if (isDisc && strchr(name.p, ';') == 0) {
         _conversionString->set(name.p);
-        stop = strlen(name.p);
-        for (j = 6; j < stop; j++) {
-            p = _conversionString->_buffer + j;
-            if (*p == '/') {
-                *p = '\\';
-            } else {
-                *p = _toupper(*p);
-            }
-        }
+        int stop = strlen(name.p);
+        toDiscPath(_conversionString, stop);
         appendPath(";1", _conversionString.p);
         text = _conversionString->getBuffer();
     } else {
@@ -216,24 +218,20 @@ void igPsx2Media::setHandlePath(int fileHandle, igStringRef name)
     _conversionString->removeAll();
 }
 
-/* Names the handle, sends the server the open command with the mode's sceOpen flags and keeps the descriptor. */
+/* Names the handle, sends the server the open command with the mode's sceOpen flags and keeps the descriptor. The command
+ * is the flags and the path with its end, rounded up to 16 bytes; the answer goes into the same buffer. */
 igResult igPsx2Media::open(int fileHandle, igStringRef name, igFile::OpenMode openMode)
 {
-    MediaOpenRequest *request;
-    int flags;
-    MediaHandle *handle;
-    int commandSize;
     int descriptor;
-    int length;
     _sema->obtainResource(true);
-    handle = _handlePool->getElement(fileHandle);
+    MediaHandle *handle = _handlePool->getElement(fileHandle);
     setHandlePath(fileHandle, name);
     handle->mode = openMode;
     const char *path = handle->name;
-    length = strlen(path) + 5;
-    commandSize = (length + 15) & -16;
-    request = (MediaOpenRequest *)&_commandBuffer->kind;
-    flags = SCE_RDONLY;
+    int length = strlen(path) + ((int)sizeof(int) + 1); /* the flags and the end */
+    int commandSize = (length + 15) & ~15;
+    MediaOpenRequest *request = (MediaOpenRequest *)&_commandBuffer->kind;
+    int flags = SCE_RDONLY;
     switch (handle->mode) {
     case igFile::kRead:
     case igFile::kReadBinary:
@@ -254,12 +252,10 @@ igResult igPsx2Media::open(int fileHandle, igStringRef name, igFile::OpenMode op
     }
     request->flags = flags;
     strcpy(request->path, path);
-    {
-        int *reply = (int *)_commandBuffer;
-        _connection->call(kMediaOpen, request, commandSize, reply, 16, true);
-        descriptor = *reply;
-        handle->descriptor = descriptor;
-    }
+    int *reply = (int *)_commandBuffer;
+    _connection->call(kMediaOpen, request, commandSize, reply, kReplySize, true);
+    descriptor = *reply;
+    handle->descriptor = descriptor;
     _sema->releaseResource();
     return descriptor < 0 ? g_resultFailure : g_resultSuccess;
 }
@@ -277,23 +273,17 @@ void igPsx2Media::close(int fileHandle)
 int igPsx2Media::write(int fileHandle, const void *mem, int numBytes)
 {
     const char *data = (const char *)mem;
-    int written;
-    MediaIoRequest *request;
-    int *reply;
-    int result;
-    int left;
-    int chunk;
     _sema->obtainResource(true);
-    request = _commandBuffer;
-    reply = &request->kind;
-    if ((int)data & 0x3F) {
+    MediaIoRequest *request = _commandBuffer;
+    int *reply = &request->kind;
+    if ((int)data & 63) {
         if (_writeBuffer == 0) {
-            _writeBuffer = (char *)mallocAligned(0x8000, 0x40);
+            _writeBuffer = (char *)mallocAligned(kWriteBufferSize, 64);
         }
-        left = numBytes;
+        int left = numBytes;
         while (left != 0) {
-            chunk = 0x8000;
-            if (left < 0x8001) {
+            int chunk = kWriteBufferSize;
+            if (left <= kWriteBufferSize) {
                 chunk = left;
             }
             memcpy(_writeBuffer, data, chunk);
@@ -302,8 +292,8 @@ int igPsx2Media::write(int fileHandle, const void *mem, int numBytes)
             request->size = chunk;
             request->reserved = 0;
             SyncDCache(_writeBuffer, _writeBuffer + chunk);
-            _connection->call(kMediaWrite, request, 0x10, reply, 0x10, true);
-            written = *reply;
+            _connection->call(kMediaWrite, request, kCommandSize, reply, kReplySize, true);
+            int written = *reply;
             if (written != chunk) {
                 if (written < 0) {
                     _sema->releaseResource();
@@ -323,8 +313,8 @@ int igPsx2Media::write(int fileHandle, const void *mem, int numBytes)
     request->size = numBytes;
     request->reserved = 0;
     SyncDCache((void *)data, (void *)(data + numBytes));
-    _connection->call(kMediaWrite, request, 0x10, reply, 0x10, true);
-    result = *reply;
+    _connection->call(kMediaWrite, request, kCommandSize, reply, kReplySize, true);
+    int result = *reply;
     _sema->releaseResource();
     return result;
 }
@@ -344,8 +334,8 @@ int igPsx2Media::sendReadRequest(int fileHandle, void *mem, int numBytes, igIOCa
     request->done = (int)done;
     SyncDCache(mem, (char *)mem + numBytes);
     char *ends = _headAndTailBuffer;
-    SyncDCache(ends, ends + 0x80);
-    _connection->call(kMediaRead, request, 0x20, reply, 0x10, true);
+    SyncDCache(ends, ends + kHeadAndTailBufferSize);
+    _connection->call(kMediaRead, request, kReadCommandSize, reply, kReplySize, true);
     return *reply;
 }
 
@@ -354,7 +344,7 @@ int igPsx2Media::read(int fileHandle, void *mem, int numBytes)
 {
     _sema->obtainResource(true);
     int done = 0;
-    sendReadRequest(fileHandle, mem, numBytes, 0, 3, GetThreadId(), &done);
+    sendReadRequest(fileHandle, mem, numBytes, 0, kCompletionEnds | kCompletionFinished, GetThreadId(), &done);
     _sema->releaseResource();
     SleepThread();
     return done;
@@ -363,41 +353,35 @@ int igPsx2Media::read(int fileHandle, void *mem, int numBytes)
 void igPsx2Media::readAsynchronous(int fileHandle, void *mem, int numBytes, igIOCallbackFunction *function, int token)
 {
     _sema->obtainResource(true);
-    sendReadRequest(fileHandle, mem, numBytes, function, 3, token, 0);
+    sendReadRequest(fileHandle, mem, numBytes, function, kCompletionEnds | kCompletionFinished, token, 0);
     _sema->releaseResource();
 }
 
 /* 0, or -1 when the server refuses the position. */
 int igPsx2Media::seek(int fileHandle, int offset, int whence)
 {
-    MediaIoRequest *request;
-    int *reply;
-    int position;
     _sema->obtainResource(true);
-    request = _commandBuffer;
-    reply = &request->kind;
+    MediaIoRequest *request = _commandBuffer;
+    int *reply = &request->kind;
     request->descriptor = _handlePool->getElement(fileHandle)->descriptor;
     request->buffer = offset;
     request->size = whence;
-    _connection->call(kMediaSeek, request, 0x10, reply, 0x10, true);
-    position = *reply;
+    _connection->call(kMediaSeek, request, kCommandSize, reply, kReplySize, true);
+    int position = *reply;
     _sema->releaseResource();
     return -(position < 0);
 }
 
 int igPsx2Media::tell(int fileHandle)
 {
-    MediaIoRequest *request;
-    int *reply;
-    int position;
     _sema->obtainResource(true);
-    request = _commandBuffer;
-    reply = &request->kind;
+    MediaIoRequest *request = _commandBuffer;
+    int *reply = &request->kind;
     request->descriptor = _handlePool->getElement(fileHandle)->descriptor;
     request->buffer = 0;
-    request->size = 1; /* from the current position */
-    _connection->call(kMediaSeek, request, 0x10, reply, 0x10, true);
-    position = *reply;
+    request->size = SCE_SEEK_CUR;
+    _connection->call(kMediaSeek, request, kCommandSize, reply, kReplySize, true);
+    int position = *reply;
     _sema->releaseResource();
     return position;
 }

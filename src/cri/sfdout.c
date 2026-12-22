@@ -1,12 +1,8 @@
-/* The output handler of stream graph slot 6: the application reads the buffer channel the slot is
- * linked to through its GetRead and AddRead entries, gated by the time block; writing is not
- * supported (0xFF000701). */
+/* SFVOM: the video output module of an SFD handle. The application takes the decoded frames itself: SFD_GetFrm gets the next one
+ * once it is due, SFD_RelFrm gives it back. */
 #include "dw4/cri/sfd.h"
 #include "dw4/cri/sfdply.h"
 #include "dw4/cri/sfdmods.h"
-
-
-#define SFOUT_SLOT 6
 
 int sfvom_IsTerm(SfdPly *hn);
 int sfvom_IsPrepEnd(SfdPly *hn);
@@ -25,7 +21,7 @@ int SFVOM_Finish(void) {
 int SFVOM_ExecServer(SfdPly *hn) {
     int result;
 
-    if (SFSET_GetCond(hn, 5) == 0) {
+    if (SFSET_GetCond(hn, SFD_COND_VIDEO) == 0) {
         return 0;
     }
     sfvom_ChkTermFlg(hn);
@@ -35,23 +31,23 @@ int SFVOM_ExecServer(SfdPly *hn) {
 }
 
 void sfvom_ChkTermFlg(SfdPly *hn) {
-    if (SFTRN_GetTermFlg(hn, SFOUT_SLOT) != 1 && SFBUF_GetTermFlg(hn, hn->trn[SFOUT_SLOT].bufIn) == 1
+    if (SFTRN_GetTermFlg(hn, SFD_TR_VIDEO_OUT) != 1 && SFBUF_GetTermFlg(hn, hn->trn[SFD_TR_VIDEO_OUT].bufIn) == 1
         && sfvom_IsTerm(hn) != 0) {
-        SFTRN_SetTermFlg(hn, SFOUT_SLOT, 1);
+        SFTRN_SetTermFlg(hn, SFD_TR_VIDEO_OUT, 1);
     }
 }
 
 int sfvom_IsTerm(SfdPly *hn) {
-    if (SFSET_GetCond(hn, 15) == 0) {
+    if (SFSET_GetCond(hn, SFD_COND_SYNCMODE) == SFD_SYNCMODE_NONE) {
         return 1;
     }
     return SFTIM_IsVideoTerm(hn) != 0;
 }
 
 void sfvom_ChkPrepFlg(SfdPly *hn) {
-    if (SFTRN_GetPrepFlg(hn, SFOUT_SLOT) != 1 && SFBUF_GetPrepFlg(hn, hn->trn[SFOUT_SLOT].bufIn) == 1
+    if (SFTRN_GetPrepFlg(hn, SFD_TR_VIDEO_OUT) != 1 && SFBUF_GetPrepFlg(hn, hn->trn[SFD_TR_VIDEO_OUT].bufIn) == 1
         && sfvom_IsPrepEnd(hn) != 0) {
-        SFTRN_SetPrepFlg(hn, SFOUT_SLOT, 1);
+        SFTRN_SetPrepFlg(hn, SFD_TR_VIDEO_OUT, 1);
     }
 }
 
@@ -88,43 +84,43 @@ int SFVOM_Pause(void) {
 }
 
 void SFVOM_GetWrite(SfdPly *hn) {
-    sfd_ReportError(hn, 0xFF000701);
+    SFLIB_SetErr(hn, SFD_ERR_VIDEO_OUT_NO_WRITE);
 }
 
 void SFVOM_AddWrite(SfdPly *hn) {
-    sfd_ReportError(hn, 0xFF000701);
+    SFLIB_SetErr(hn, SFD_ERR_VIDEO_OUT_NO_WRITE);
 }
 
-/* Only while playing, and only data whose time has come. */
-int SFVOM_GetRead(SfdPly *hn, SfdFrameInfo **data) {
+/* *frm is 0 when no frame is due. */
+int SFVOM_GetRead(SfdPly *hn, SfdFrameInfo **frm) {
     int result;
 
-    if ((unsigned int)(hn->stat - 3) >= 2) {
-        *data = 0;
+    if (hn->stat != SFD_STAT_STBY && hn->stat != SFD_STAT_PLAY) {
+        *frm = 0;
         return 0;
     }
-    result = SFBUF_VfrmGetRead(hn, hn->trn[SFOUT_SLOT].bufIn, data);
+    result = SFBUF_VfrmGetRead(hn, hn->trn[SFD_TR_VIDEO_OUT].bufIn, frm);
     if (result != 0) {
         return result;
     }
-    result = SFTIM_IsGetFrmTime(hn, *data);
+    result = SFTIM_IsGetFrmTime(hn, *frm);
     if (result == 0) {
-        *data = 0;
+        *frm = 0;
         return result;
     }
     return 0;
 }
 
 void SFVOM_AddRead(SfdPly *hn, SfdFrameInfo *frm) {
-    SFBUF_VfrmAddRead(hn, hn->trn[SFOUT_SLOT].bufIn, frm);
+    SFBUF_VfrmAddRead(hn, hn->trn[SFD_TR_VIDEO_OUT].bufIn, frm);
 }
 
 int SFVOM_Seek(void) {
     return 0;
 }
 
-/* the module's entries (sftrn) */
-const SfdTrnFn sfvom_handler[14] = {
+/* the module's entries (SFD_TRF_*) */
+const SfdTrnFn SFD_tr_vo_manu[14] = {
     (SfdTrnFn)SFVOM_Init,
     (SfdTrnFn)SFVOM_Finish,
     (SfdTrnFn)SFVOM_ExecServer,

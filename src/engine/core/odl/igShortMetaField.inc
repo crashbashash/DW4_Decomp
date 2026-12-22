@@ -8,7 +8,7 @@ igShortMetaField *igShortMetaField::_instantiateFromPool(igMemoryPool *pool)
 {
     igShortMetaField *field;
 
-    if (ArkCore->_isBootstrapped != 0) {
+    if (ArkCore->_isBootstrapped) {
         arkRegister();
         field = (igShortMetaField *)_Meta->createInstance(pool);
     } else {
@@ -21,7 +21,7 @@ igShortMetaField *igShortMetaField::_instantiateFromPool(igMemoryPool *pool)
 
 igObject *igShortMetaField::createCopy(CopyMethod copyMethod) const
 {
-    if (ArkCore->_isBootstrapped != 0) {
+    if (ArkCore->_isBootstrapped) {
         arkRegister();
         return igObject::createCopy(copyMethod);
     }
@@ -30,7 +30,7 @@ igObject *igShortMetaField::createCopy(CopyMethod copyMethod) const
 
 igMetaObject *igShortMetaField::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -38,7 +38,7 @@ igMetaObject *igShortMetaField::getClassTypeSafe()
 void *igShortMetaField::retrieveVTablePointer()
 {
     igShortMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igShortMetaField::arkRegister()

@@ -1,12 +1,21 @@
+/* What getEvents makes of a controller: igPsx2Controller::_type. */
+enum { kPadDigital = 1, kPadAnalog = 6, kPadOther = 7 };
+
+/* The buttons that report how hard they are pressed, and the bytes that drive the motors. */
+enum { kPressureButtonCount = 12, kActuatorCount = 6 };
+
+/* scePadSetActAlign: the small motor, the large one, and what stands for none. */
+enum { kSmallMotor = 0, kLargeMotor = 1, kNoMotor = 0xFF };
+
 namespace Gap {
 namespace Display {
 
 void igPsx2Controller::resetController()
 {
     int i;
-    for (i = 0; i < 6; i++)
+    for (i = 0; i < kActuatorCount; i++)
         _actuatorData[i] = 0;
-    for (i = 0; i < 12; i++)
+    for (i = 0; i < kPressureButtonCount; i++)
         _lastPressure[i] = 0;
     for (i = 0; i < 2; i++) {
         _x[i] = 0;
@@ -33,7 +42,7 @@ void igPsx2Controller::releaseDefaults()
 {
     scePadPortClose(_port, _slot);
     if (_dmaBuffer != 0)
-        Gap::Core::igMemory::igFree((Gap::igMemoryRef)_dmaBuffer);
+        Core::igMemory::igFree((igMemoryRef)_dmaBuffer);
     igObject::releaseDefaults();
 }
 
@@ -48,7 +57,7 @@ void igPsx2Controller::getJoystick(unsigned short joystick, float *x, float *y) 
 void igPsx2Controller::getEvents(igInterfaceManager *manager)
 {
     int state = scePadGetState(_port, _slot);
-    if (state == 0 || _userReset) {
+    if (state == scePadStateDiscon || _userReset) {
         if (_connected || _userReset) {
             bool analog = _analogState;
             bool lock = _lockState;
@@ -63,10 +72,10 @@ void igPsx2Controller::getEvents(igInterfaceManager *manager)
     }
     switch (_phase) {
     case SET_TYPE:
-        if (state == 6 || state == 2) {
-            _curr_id = scePadInfoMode(_port, _slot, 1, 0);
+        if (state == scePadStateStable || state == scePadStateFindCTP1) {
+            _curr_id = scePadInfoMode(_port, _slot, InfoModeCurID, 0);
             if (_curr_id) {
-                int id = scePadInfoMode(_port, _slot, 2, 0);
+                int id = scePadInfoMode(_port, _slot, InfoModeCurExID, 0);
                 if (id > 0)
                     _curr_id = id;
                 bool firstConnect = !_connected;
@@ -75,22 +84,22 @@ void igPsx2Controller::getEvents(igInterfaceManager *manager)
                     manager->controllerConnection(_attachedWindow, this);
                     _reseting = true;
                 }
-                if (_curr_id == 4 || _curr_id == 7) {
+                if (_curr_id == PAD_ID_DIGITAL || _curr_id == PAD_ID_ANALOG) {
                     if (_reseting) {
-                        _type = 1;
+                        _type = kPadDigital;
                         _phase = SET_ANALOG_SWITCH;
-                    } else if (_curr_id == 4) {
+                    } else if (_curr_id == PAD_ID_DIGITAL) {
                         _phase = GET_DATA;
                     } else if (_userResetAnalogOnly) {
-                        _type = 6;
+                        _type = kPadAnalog;
                         _phase = GET_DATA;
                     } else {
-                        _type = 6;
+                        _type = kPadAnalog;
                         _phase = SET_ACTUATORS;
                     }
                 } else {
                     _reseting = false;
-                    _type = 7;
+                    _type = kPadOther;
                     _phase = GET_DATA;
                 }
             }
@@ -98,33 +107,33 @@ void igPsx2Controller::getEvents(igInterfaceManager *manager)
         break;
     case SET_ANALOG_SWITCH:
         _reseting = false;
-        if (scePadInfoMode(_port, _slot, 2, 0) == 0) {
+        if (scePadInfoMode(_port, _slot, InfoModeCurExID, 0) == 0) {
             _analogState = false;
         } else {
-            scePadSetMainMode(_port, _slot, 1, _lockState ? 3 : 2);
+            scePadSetMainMode(_port, _slot, 1, _lockState ? PAD_MODE_LOCK : PAD_MODE_UNLOCK);
             _analogState = true;
         }
         _phase = WAIT_SET_ANALOG_SWITCH;
         break;
     case WAIT_SET_ANALOG_SWITCH:
-        if (scePadGetReqState(_port, _slot) == 1)
+        if (scePadGetReqState(_port, _slot) == scePadReqStateFaild)
             _phase = SET_ANALOG_SWITCH;
-        if (scePadGetReqState(_port, _slot) == 0)
+        if (scePadGetReqState(_port, _slot) == scePadReqStateComplete)
             _phase = SET_TYPE;
         break;
     case SET_ACTUATORS:
         if (scePadInfoComb(_port, _slot, -1, 0) == 0) {
             _phase = GET_DATA;
         } else {
-            PadActAlign align = { { 0, 1, 0xff, 0xff, 0xff, 0xff } };
+            PadActAlign align = { { kSmallMotor, kLargeMotor, kNoMotor, kNoMotor, kNoMotor, kNoMotor } };
             scePadSetActAlign(_port, _slot, align.data);
             _phase = WAIT_SET_ACTUATORS;
         }
         break;
     case WAIT_SET_ACTUATORS:
-        if (scePadGetReqState(_port, _slot) == 1)
+        if (scePadGetReqState(_port, _slot) == scePadReqStateFaild)
             _phase = SET_ACTUATORS;
-        if (scePadGetReqState(_port, _slot) == 0)
+        if (scePadGetReqState(_port, _slot) == scePadReqStateComplete)
             _phase = SET_PRESSURE_BUTTONS;
         break;
     case SET_PRESSURE_BUTTONS:
@@ -141,19 +150,19 @@ void igPsx2Controller::getEvents(igInterfaceManager *manager)
         }
         break;
     case WAIT_SET_PRESSURE_BUTTONS:
-        if (scePadGetReqState(_port, _slot) == 1)
+        if (scePadGetReqState(_port, _slot) == scePadReqStateFaild)
             _phase = SET_PRESSURE_BUTTONS;
-        if (scePadGetReqState(_port, _slot) == 0)
+        if (scePadGetReqState(_port, _slot) == scePadReqStateComplete)
             _phase = GET_DATA;
         break;
     default:
-        if (state == 6 || state == 2) {
+        if (state == scePadStateStable || state == scePadStateFindCTP1) {
             readPad(manager);
             if (_term_id != _curr_id) {
-                if (_term_id == 7) {
+                if (_term_id == PAD_ID_ANALOG) {
                     _analogState = true;
                     _phase = SET_TYPE;
-                } else if (_term_id == 4) {
+                } else if (_term_id == PAD_ID_DIGITAL) {
                     _curr_id = _term_id;
                     _analogState = false;
                 }
@@ -166,7 +175,7 @@ void igPsx2Controller::getEvents(igInterfaceManager *manager)
 
 void igPsx2Controller::setMotor(int motor, float speed)
 {
-    if (motor >= 0 && motor < 6) {
+    if (motor >= 0 && motor < kActuatorCount) {
         _actuatorData[motor] = (unsigned char)(255.0f * speed);
         scePadSetActDirect(_port, _slot, _actuatorData);
     }
@@ -221,19 +230,19 @@ igController::BUTTONS igPsx2Controller::getButtonFromPressureIndex(unsigned int 
 int igPsx2Controller::getPressureIndexFromButton(BUTTONS button) const
 {
     int original = _isMapped ? getOriginalButtonFromRemapped(button) : button;
-    switch ((unsigned int)(original - 4)) {
-    case 1: return 0;
-    case 3: return 1;
-    case 0: return 2;
-    case 2: return 3;
-    case 8: return 4;
-    case 9: return 5;
-    case 10: return 6;
-    case 11: return 7;
-    case 6: return 8;
-    case 7: return 9;
-    case 4: return 10;
-    case 5: return 11;
+    switch (original) {
+    case LEFT_PAD_RIGHT_BUTTON: return 0;
+    case LEFT_PAD_LEFT_BUTTON: return 1;
+    case LEFT_PAD_UP_BUTTON: return 2;
+    case LEFT_PAD_DOWN_BUTTON: return 3;
+    case RIGHT_PAD_UP_BUTTON: return 4;
+    case RIGHT_PAD_RIGHT_BUTTON: return 5;
+    case RIGHT_PAD_DOWN_BUTTON: return 6;
+    case RIGHT_PAD_LEFT_BUTTON: return 7;
+    case UPPER_LEFT_TRIGGER: return 8;
+    case UPPER_RIGHT_TRIGGER: return 9;
+    case LOWER_LEFT_TRIGGER: return 10;
+    case LOWER_RIGHT_TRIGGER: return 11;
     default: return -1;
     }
 }
@@ -256,7 +265,7 @@ void igPsx2Controller::readPad(igInterfaceManager *manager)
         switch (_type) {
         case 2:
         case 4:
-        case 6:
+        case kPadAnalog:
             data = (const scePadData *)reply;
             _x[0] = (data->leftX - 128) / 128.0f;
             _y[0] = -((data->leftY - 128) / 128.0f);
@@ -287,7 +296,7 @@ void igPsx2Controller::readPad(igInterfaceManager *manager)
             }
             _buttonState = data->buttons;
             if (_hasPressure && _usePressure) {
-                for (int i = 0; i < 12; i++) {
+                for (int i = 0; i < kPressureButtonCount; i++) {
                     reading = &data->pressure[i];
                     pressure = *reading;
                     unsigned char *last = &_lastPressure[i];
@@ -304,7 +313,7 @@ void igPsx2Controller::readPad(igInterfaceManager *manager)
             break;
         case 3:
             break;
-        case 1:
+        case kPadDigital:
             data = (const scePadData *)reply;
             if (manager != 0) {
                 changed = data->buttons ^ _buttonState;

@@ -30,7 +30,7 @@ igMetaObject *beWaterPlain::getClassTypeLazy()
 
 igMetaObject *beWaterPlain::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -38,7 +38,7 @@ igMetaObject *beWaterPlain::getClassTypeSafe()
 void *beWaterPlain::retrieveVTablePointer()
 {
     beWaterPlain temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beWaterPlain::arkRegister()

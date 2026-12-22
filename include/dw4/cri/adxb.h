@@ -2,6 +2,7 @@
 #ifndef DW4_CRI_ADXB_H
 #define DW4_CRI_ADXB_H
 
+#include "dw4/cri/adxdcd.h"
 #include "dw4/cri/adxpd.h"
 #include "dw4/cri/sj.h"
 
@@ -25,28 +26,60 @@ typedef struct AdxDecPara {
     int ndecsmpl;           /* 0x2c */
 } AdxDecPara;
 
+#define ADXB_MAX_OBJ 16
+/* What a stream without a header is given: no known end, and blocks that are not used. */
+#define ADXB_NSMPL_UNKNOWN 0x7fffffff
+#define ADXB_BLKLEN_NONE 127
+#define ADXB_DEF_SFREQ 48000
+#define ADXB_AHX_FRMSMPL 96     /* the AHX decoder works in units of 96 samples */
+#define ADXB_AC3_FRMSMPL 1536   /* samples of an AC-3 frame */
+
+/* One decode step: started with ADXB_Start, decoding, and its samples handed to the output. */
+enum AdxbStat {
+    ADXB_STAT_STOP = 0,
+    ADXB_STAT_START = 1,
+    ADXB_STAT_DECODE = 2,
+    ADXB_STAT_DECEND = 3
+};
+
 /* AdxbObj.fmttype */
-enum {
+enum AdxbFormat {
     ADXB_FORMAT_ADX = 0,
     ADXB_FORMAT_WAV = 1,
     ADXB_FORMAT_SPSD = 2,
     ADXB_FORMAT_AIFF = 3,
     ADXB_FORMAT_AU = 4,
     ADXB_FORMAT_AHX = 10,
-    ADXB_FORMAT_AC3 = 15
+    ADXB_FORMAT_EXT11 = 11,     /* handled like AHX; what they are is not known, no reader sets them */
+    ADXB_FORMAT_EXT12 = 12,
+    ADXB_FORMAT_AC3 = 15,
+    ADXB_FORMAT_EXT20 = 20
+};
+
+/* AdxbObj.cdctype: the samples of the file. */
+enum AdxbPcmFmt {
+    ADXB_PCM_16 = 0,
+    ADXB_PCM_8 = 1,
+    ADXB_PCM_4 = 2,     /* WAV and SPSD */
+    ADXB_PCM_ULAW = 2   /* AU */
 };
 
 struct Pl2Enc;
 
 typedef struct AdxbObj AdxbObj;
 
-typedef short *(*AdxbGetWrFunc)(void *obj, int *wpos, int *room, int *rest);
+/* Says where the next samples go: the PCM buffer, the position in it, the room there and the samples until the loop
+ * end. */
+typedef short *(*AdxbGetWrFunc)(void *obj, int *wpos, int *nroom, int *lp_nsmpl);
 typedef void (*AdxbAddWrFunc)(void *obj, int nbyte, int nsmpl);
+/* Called after each step with the bytes of input decoded and the bytes of PCM they made. */
+typedef void (*AdxbDecFunc)(void *obj, int nbyte, int npcmbyte);
+
 /* CRI's _adx_intbuf, grown in this build from 176 to 260 bytes (AC-3, AINF and Pro Logic II members). */
 struct AdxbObj {
     short used;             /* 0x00 */
     short hdcdflag;         /* 0x02: a header has been decoded */
-    int stat;               /* 0x04 */
+    int stat;               /* 0x04: AdxbStat */
     AdxPdObj *xpd;          /* 0x08 */
     signed char code;       /* 0x0c */
     signed char bps;        /* 0x0d */
@@ -77,10 +110,10 @@ struct AdxbObj {
     int curwpos;            /* 0x8c */
     int ndecsmpl;           /* 0x90 */
     int ndeclen;            /* 0x94 */
-    short fmttype;          /* 0x98: ADXB_FORMAT_* */
+    short fmttype;          /* 0x98: AdxbFormat */
     unsigned short def_fmttype; /* 0x9a: the format ADXB_SetDefPrm assumes for headerless data */
-    short cdctype;          /* 0x9c: the WAV/AIFF/AU readers' sample format */
-    short f158;
+    short cdctype;          /* 0x9c: AdxbPcmFmt of a plain sound file */
+    short rsv2;
     short k0;               /* 0xa0: decryption keys */
     short km;               /* 0xa2 */
     short ka;               /* 0xa4 */
@@ -91,26 +124,26 @@ struct AdxbObj {
     unsigned short dly2[2]; /* 0xb0 */
     void *ahx;              /* 0xb4: AHX decoder handle */
     int ahx_dec_nsmpl;      /* 0xb8 */
-    int ahx_dec_nfrm;       /* 0xbc: ahx_dec_nsmpl / 96 */
+    int ahx_dec_nfrm;       /* 0xbc: the same in frames */
     void *ac3;              /* 0xc0: AC-3 decoder handle */
     int ac3_dec_nsmpl;      /* 0xc4 */
-    int ac3_dec_nfrm;       /* 0xc8: ac3_dec_nsmpl / 1536 */
+    int ac3_dec_nfrm;       /* 0xc8: the same in frames */
     int ainf_len;           /* 0xcc */
-    char dataid[16];        /* 0xd0 */
+    char dataid[ADX_DATAID_LEN];        /* 0xd0 */
     short def_outvol;       /* 0xe0 */
     short def_pan[2];       /* 0xe2 */
-    char pad230[2];
+    char rsv3[2];
     struct Pl2Enc *pl2;     /* 0xe8: the attached Pro Logic II encoder, which turns mono into surround stereo */
     int pl2_x;              /* 0xec: its position, -127 (left) to 127 (right) */
     int pl2_y;              /* 0xf0: -127 (front) to 127 (back) */
     int cb_ndeclen;         /* 0xf4: ndeclen at the last decfunc call */
     int rsv;                /* 0xf8: cleared with ndecsmpl, ndeclen and cb_ndeclen when data is entered; never read */
-    void (*decfunc)(void *context, int count, int bytes); /* 0xfc */
+    AdxbDecFunc decfunc;    /* 0xfc */
     void *decobj;           /* 0x100 */
 };
 
-extern void (*adxb_pl2_exec_func)(AdxbObj *obj, int v, short *src, short *dst);
-extern void (*adxb_pl2_reset_func)(AdxbObj *obj);
+extern void (*adxb_pl2_exec_func)(AdxbObj *adxb, int sample, short *out_l, short *out_r);
+extern void (*adxb_pl2_reset_func)(AdxbObj *adxb);
 
 /* adxb.c */
 void ADXB_Init(void);
@@ -154,14 +187,14 @@ void ADXB_Stop(AdxbObj *adxb);
 void ADXB_Reset(AdxbObj *adxb);
 int ADXB_GetDecDtLen(AdxbObj *adxb);
 int ADXB_GetDecNumSmpl(AdxbObj *adxb);
-void ADXB_EntryDecFunc(AdxbObj *adxb, void (*func)(void *obj, int nsmpl, int nbyte), void *obj);
+void ADXB_EntryDecFunc(AdxbObj *adxb, AdxbDecFunc func, void *obj);
 AdxPdObj *ADXB_GetAdxpd(AdxbObj *adxb);
 void ADXB_ExecOneAdx(AdxbObj *adxb);
 void ADXB_ExecHndl(AdxbObj *adxb);
 void ADXB_ExecServer(void);
 
 /* adxac3.c */
-void ADXB_SetAc3InSj(AdxbObj *adxb, SfdSj *sji);
+void ADXB_SetAc3InSj(AdxbObj *adxb, SjObj *sji);
 void ADXB_SetAc3DecSmpl(AdxbObj *adxb, int nsmpl);
 void ADXB_Ac3TermSupply(AdxbObj *adxb);
 void ADXB_ExecOneAc3(AdxbObj *adxb);
@@ -169,7 +202,7 @@ int ADXB_DecodeHeaderAc3(AdxbObj *adxb, unsigned char *hdr, int size);
 int ADXB_CheckAc3(unsigned char *hdr);
 
 /* adxahx.c */
-void ADXB_SetAhxInSj(AdxbObj *adxb, SfdSj *sji);
+void ADXB_SetAhxInSj(AdxbObj *adxb, SjObj *sji);
 void ADXB_SetAhxDecSmpl(AdxbObj *adxb, int nsmpl);
 void ADXB_ExecOneAhx(AdxbObj *adxb);
 void ADXB_AhxTermSupply(AdxbObj *adxb);

@@ -2,9 +2,6 @@
    the reference pictures. */
 #include "dw4/sony/libmpeg.h"
 
-#define P_TYPE 2
-#define B_TYPE 3
-
 /* Decodes the picture into its frame or field slot and marks the slot's picture decoded. */
 int _decPicture(_sceMpegDecoder *dec)
 {
@@ -17,16 +14,16 @@ int _decPicture(_sceMpegDecoder *dec)
     }
     switch (dec->picture_structure) {
     case MPEG_FRAME_PICTURE:
-        picture = dec->slots[0].decode;
+        picture = dec->slots[SLOT_FRAME].decode;
         break;
     case MPEG_TOP_FIELD:
-        picture = dec->slots[1].decode;
+        picture = dec->slots[SLOT_TOP].decode;
         break;
     case MPEG_BOTTOM_FIELD:
-        picture = dec->slots[2].decode;
+        picture = dec->slots[SLOT_BOTTOM].decode;
         break;
     default:
-        picture = dec->slots[0].decode;
+        picture = dec->slots[SLOT_FRAME].decode;
         _sceMpegError(dec, "unknown picture sutructure");
         break;
     }
@@ -44,15 +41,16 @@ void _sceMpegOutputFrame(_sceMpegDecoder *dec, int count, int output)
 
     if (output) {
         if (dec->picture_structure == MPEG_FRAME_PICTURE) {
-            _outputFrame(dec, dec->picture_coding_type == B_TYPE ? dec->slots[0].image : dec->slots[0].ref_image,
+            _outputFrame(dec,
+                         dec->picture_coding_type == B_TYPE ? dec->slots[SLOT_FRAME].image : dec->slots[SLOT_FRAME].ref_image,
                          count - 1);
         } else {
             if (dec->picture_coding_type == B_TYPE) {
-                top = dec->slots[1].image;
-                bottom = dec->slots[2].image;
+                top = dec->slots[SLOT_TOP].image;
+                bottom = dec->slots[SLOT_BOTTOM].image;
             } else {
-                top = dec->slots[1].ref_image;
-                bottom = dec->slots[2].ref_image;
+                top = dec->slots[SLOT_TOP].ref_image;
+                bottom = dec->slots[SLOT_BOTTOM].ref_image;
             }
             _outputFieldPair(dec, top, bottom, count - 1);
         }
@@ -72,30 +70,30 @@ int _updateRefImage(_sceMpegDecoder *dec, int second)
     int refs_needed = dec->picture_structure == MPEG_FRAME_PICTURE ? 2 : 4;
 
     if (dec->picture_coding_type == B_TYPE) {
-        dec->slots[0].decode = dec->slots[0].image;
-        dec->slots[1].decode = dec->slots[1].image;
-        dec->slots[2].decode = dec->slots[2].image;
+        dec->slots[SLOT_FRAME].decode = dec->slots[SLOT_FRAME].image;
+        dec->slots[SLOT_TOP].decode = dec->slots[SLOT_TOP].image;
+        dec->slots[SLOT_BOTTOM].decode = dec->slots[SLOT_BOTTOM].image;
         if (dec->count_i + dec->count_p >= refs_needed) {
             dec->set_broken_link = 0;
             dec->broken_link = 0;
             dec->closed_gop = 0;
         }
         if ((dec->set_broken_link || dec->broken_link) && !dec->closed_gop) {
-            dec->slots[0].ref_image->decoded = 0;
-            dec->slots[1].ref_image->decoded = 0;
-            dec->slots[2].ref_image->decoded = 0;
+            dec->slots[SLOT_FRAME].ref_image->decoded = 0;
+            dec->slots[SLOT_TOP].ref_image->decoded = 0;
+            dec->slots[SLOT_BOTTOM].ref_image->decoded = 0;
         }
         dec->set_broken_link = 0;
         dec->broken_link = 0;
         if (dec->picture_structure == MPEG_FRAME_PICTURE) {
-            if (dec->slots[0].ref_image->decoded == 1 || dec->closed_gop) {
-                if (dec->slots[0].prev_image->decoded == 1) {
+            if (dec->slots[SLOT_FRAME].ref_image->decoded == 1 || dec->closed_gop) {
+                if (dec->slots[SLOT_FRAME].prev_image->decoded == 1) {
                     ready = 1;
                 }
             }
-        } else if ((dec->slots[1].ref_image->decoded == 1 && dec->slots[2].ref_image->decoded == 1) || dec->closed_gop) {
-            if (dec->slots[1].prev_image->decoded == 1) {
-                if (dec->slots[2].prev_image->decoded == 1) {
+        } else if ((dec->slots[SLOT_TOP].ref_image->decoded == 1 && dec->slots[SLOT_BOTTOM].ref_image->decoded == 1) || dec->closed_gop) {
+            if (dec->slots[SLOT_TOP].prev_image->decoded == 1) {
+                if (dec->slots[SLOT_BOTTOM].prev_image->decoded == 1) {
                     ready = 1;
                 }
             }
@@ -104,40 +102,41 @@ int _updateRefImage(_sceMpegDecoder *dec, int second)
         if (!second) {
             _sceMpegPicture *tmp;
 
-            tmp = dec->slots[0].ref_image;
-            dec->slots[0].ref_image = dec->slots[0].prev_image;
-            dec->slots[0].prev_image = tmp;
-            tmp = dec->slots[1].ref_image;
-            dec->slots[1].ref_image = dec->slots[1].prev_image;
-            dec->slots[1].prev_image = tmp;
-            tmp = dec->slots[2].ref_image;
-            dec->slots[2].ref_image = dec->slots[2].prev_image;
-            dec->slots[2].prev_image = tmp;
+            tmp = dec->slots[SLOT_FRAME].ref_image;
+            dec->slots[SLOT_FRAME].ref_image = dec->slots[SLOT_FRAME].prev_image;
+            dec->slots[SLOT_FRAME].prev_image = tmp;
+            tmp = dec->slots[SLOT_TOP].ref_image;
+            dec->slots[SLOT_TOP].ref_image = dec->slots[SLOT_TOP].prev_image;
+            dec->slots[SLOT_TOP].prev_image = tmp;
+            tmp = dec->slots[SLOT_BOTTOM].ref_image;
+            dec->slots[SLOT_BOTTOM].ref_image = dec->slots[SLOT_BOTTOM].prev_image;
+            dec->slots[SLOT_BOTTOM].prev_image = tmp;
         }
-        dec->slots[0].decode = dec->slots[0].prev_image;
-        dec->slots[1].decode = dec->slots[1].prev_image;
-        dec->slots[2].decode = dec->slots[2].prev_image;
+        dec->slots[SLOT_FRAME].decode = dec->slots[SLOT_FRAME].prev_image;
+        dec->slots[SLOT_TOP].decode = dec->slots[SLOT_TOP].prev_image;
+        dec->slots[SLOT_BOTTOM].decode = dec->slots[SLOT_BOTTOM].prev_image;
         if (dec->picture_structure == MPEG_FRAME_PICTURE) {
-            if (dec->picture_coding_type != P_TYPE || dec->slots[0].ref_image->decoded == 1) {
+            if (dec->picture_coding_type != P_TYPE || dec->slots[SLOT_FRAME].ref_image->decoded == 1) {
                 ready = 1;
             }
         } else {
-            selected = dec->picture_structure == MPEG_TOP_FIELD ? dec->slots[2].prev_image : dec->slots[1].prev_image;
+            selected = dec->picture_structure == MPEG_TOP_FIELD ? dec->slots[SLOT_BOTTOM].prev_image
+                : dec->slots[SLOT_TOP].prev_image;
             if (dec->picture_coding_type != P_TYPE || (second && selected->decoded == 1) ||
-                (dec->slots[1].ref_image->decoded == 1 && dec->slots[2].ref_image->decoded == 1)) {
+                (dec->slots[SLOT_TOP].ref_image->decoded == 1 && dec->slots[SLOT_BOTTOM].ref_image->decoded == 1)) {
                 ready = 1;
             }
         }
     }
     switch (dec->picture_structure) {
     case MPEG_FRAME_PICTURE:
-        picture = dec->slots[0].decode;
+        picture = dec->slots[SLOT_FRAME].decode;
         break;
     case MPEG_TOP_FIELD:
-        picture = dec->slots[1].decode;
+        picture = dec->slots[SLOT_TOP].decode;
         break;
     case MPEG_BOTTOM_FIELD:
-        picture = dec->slots[2].decode;
+        picture = dec->slots[SLOT_BOTTOM].decode;
         break;
     }
     picture->decoded = 0;

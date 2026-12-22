@@ -5,7 +5,7 @@ igMetaObject *igExternalImageEntry::_Meta;
 
 igMetaObject *igExternalImageEntry::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -13,7 +13,7 @@ igMetaObject *igExternalImageEntry::getClassTypeSafe()
 void *igExternalImageEntry::retrieveVTablePointer()
 {
     igExternalImageEntry temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igExternalImageEntry::arkRegister()

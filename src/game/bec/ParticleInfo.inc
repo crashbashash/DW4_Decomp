@@ -84,7 +84,7 @@ igMetaField *ParticleInfo::k_geometry;
 
 igMetaObject *ParticleInfo::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -92,7 +92,7 @@ igMetaObject *ParticleInfo::getClassTypeSafe()
 void *ParticleInfo::retrieveVTablePointer()
 {
     ParticleInfo temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void ParticleInfo::arkRegister()
@@ -133,12 +133,12 @@ void ParticleInfo::arkRegisterInitialize()
     {
         igFloatArrayMetaField *metaField = (igFloatArrayMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->_num = 192;
-        metaField->_resetMethod = 3;
+        metaField->_resetMethod = igMetaField::kResetByNoReset;
     }
     {
         igIntArrayMetaField *metaField = (igIntArrayMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->_num = 32;
-        metaField->_resetMethod = 3;
+        metaField->_resetMethod = igMetaField::kResetByNoReset;
     }
     {
         igFloatMetaField *metaField = (igFloatMetaField *)metaObject->getIndexedMetaField(start + 2);

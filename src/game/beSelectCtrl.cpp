@@ -1,4 +1,9 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/bePadManager.h"
+#include "dw4/game/beSelectCtrl.h"
+#include "dw4/game/beSelectCtrlInfo.h"
+#include "dw4/game/beSelectCtrlInfoRamData.h"
+#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igInternalStringPool.h"
 #include "dw4/game/beBaseInfoDataList.h"
@@ -12,6 +17,7 @@
 #include <string.h>
 #include "dw4/support/emptyString.h"
 #include "dw4/game/stateSteps.h"
+#include "dw4/game/padBits.h"
 
 /* SELECTCTRL: a cursor over a row of choices drawn by a MODELCTRL model. The update opens the model,
  * moves the cursor with the stick or D-pad, plays the decide or cancel sequence and closes it again;
@@ -26,20 +32,8 @@ enum SelectState {
     STATE_FO2TOP = 10
 };
 
-/* bePadData::_lStk direction bits and bePadData::_button D-pad and face buttons. */
-enum PadBits {
-    STICK_UP = 0x1,
-    STICK_RIGHT = 0x2,
-    STICK_DOWN = 0x4,
-    STICK_LEFT = 0x8,
-    PAD_UP = 0x10,
-    PAD_RIGHT = 0x20,
-    PAD_DOWN = 0x40,
-    PAD_LEFT = 0x80,
-    PAD_DIRECTIONS = 0xF0,
-    PAD_CIRCLE = 0x2000,
-    PAD_CROSS = 0x4000
-};
+/* Frames a refused choice blocks the next one. */
+#define REFUSED_WAIT 16
 
 /* What updateRam asks of the window's model, named after the info.
  * matching construct: macros, for as inline functions with the manager and the info updateRam takes 2888 bytes against 2864 */
@@ -85,7 +79,6 @@ void beSelectCtrl::updateRam(beBaseInfoRam *ram) {
     char slideText[16];
     char upText[16];
     char downText[16];
-    char onText[16];
     int dpad;
     beSelectCtrlInfoRamData *data;
     int stick;
@@ -93,12 +86,12 @@ void beSelectCtrl::updateRam(beBaseInfoRam *ram) {
     beSelectCtrlInfoWork *work;
     bool left;
     bool right;
-    int value;
+    int isVertical;
     int selectNo;
     bool up;
     bool down;
 
-    if (ram->_isRun == 0) return;
+    if (!ram->_isRun) return;
     info = ram->_parentInfo;
     data = (beSelectCtrlInfoRamData *)ram->getData("ONE");
     work = data->_work.p;
@@ -144,15 +137,15 @@ void beSelectCtrl::updateRam(beBaseInfoRam *ram) {
                     if (!(stick & STICK_UP) && !(dpad & PAD_UP)) up = false;
                     down = true;
                     if (!(stick & STICK_DOWN) && !(dpad & PAD_DOWN)) down = false;
-                    value = data->_isTateSelect;
-                    if ((value != 0 && up) || (value == 0 && left)) {
+                    isVertical = data->_isTateSelect;
+                    if ((isVertical && up) || (!isVertical && left)) {
                         if (selectNo != 0) {
                             selectNo--;
                             moved = true;
                             sprintf(upText, "SQ_LINEUP%02d", selectNo);
                             work->_svSeqName = upText;
                         }
-                    } else if (((value != 0 && down) || (value == 0 && right)) && selectNo != work->_selectMax - 1) {
+                    } else if (((isVertical && down) || (!isVertical && right)) && selectNo != work->_selectMax - 1) {
                         selectNo++;
                         moved = true;
                         sprintf(downText, "SQ_LINEDW%02d", selectNo);
@@ -170,7 +163,7 @@ void beSelectCtrl::updateRam(beBaseInfoRam *ram) {
                 }
             }
             if (pressed & PAD_CIRCLE) {
-                if (work->_isCancel != 0) {
+                if (work->_isCancel) {
                     data->_selectNo = -1;
                     nextState(ram);
                     return;
@@ -186,6 +179,7 @@ void beSelectCtrl::updateRam(beBaseInfoRam *ram) {
                     setStep(ram, 2);
                     return;
                 }
+                char onText[16];
                 sprintf(onText, "SQ_LINEON%02d", data->_selectNo);
                 work->_svSeqName = onText;
                 SEND_SAVED_SEQUENCE()
@@ -201,7 +195,7 @@ void beSelectCtrl::updateRam(beBaseInfoRam *ram) {
             }
             break;
         case 2:
-            if (waitOf(ram) < 0x10) {
+            if (waitOf(ram) < REFUSED_WAIT) {
                 nextSubStep(ram);
                 return;
             }
@@ -249,12 +243,11 @@ void beSelectCtrl::updateRam(beBaseInfoRam *ram) {
 }
 
 bool beSelectCtrl::onMessageText(beBaseInfoRam *ram, const char *message) {
-    int count;
     beSelectCtrlInfoWork *created;
     beSelectCtrlInfoRamData *data = (beSelectCtrlInfoRamData *)ram->getData("ONE");
     beSelectCtrlInfoWork *work = data->_work;
     switch (_messenger->resolveEnumValue(getMsgActionMetaEnum(), message)) {
-    case GENERATE:
+    case GENERATE: {
         ram->_isRun = 1;
         setState(ram, STATE_OPEN);
         {
@@ -281,7 +274,7 @@ bool beSelectCtrl::onMessageText(beBaseInfoRam *ram, const char *message) {
                 created->_isCancel = 0;
             }
         }
-        count = _messenger->getBoolCount();
+        int count = _messenger->getBoolCount();
         if (count != 0 && count == created->_selectMax) {
             igSmartPointer<igBoolList> decide(igBoolList::_instantiateRefFromPool(userPool(this)));
             created->_decideList = decide.p;
@@ -289,41 +282,42 @@ bool beSelectCtrl::onMessageText(beBaseInfoRam *ram, const char *message) {
                 appendTo(decide.p, _messenger->getBool(i));
             }
         }
-        return 1;
+        return true;
+    }
     case ISSELECTNOW:
-        if (ram->_isRun != 0) {
+        if (ram->_isRun) {
             if (ram->_st0 == STATE_CLOSE || ram->_st0 == STATE_END) {
-                _messenger->appendBool(0);
+                _messenger->appendBool(false);
             } else {
-                _messenger->appendBool(1);
+                _messenger->appendBool(true);
             }
         } else {
-            _messenger->appendBool(0);
+            _messenger->appendBool(false);
         }
-        return 1;
+        return true;
     case ISEND:
-        if (ram->_isRun != 0) {
-            _messenger->appendBool(0);
+        if (ram->_isRun) {
+            _messenger->appendBool(false);
         } else {
-            _messenger->appendBool(1);
+            _messenger->appendBool(true);
         }
-        return 1;
+        return true;
     case GETSELECT:
         _messenger->appendInt(data->_selectNo);
-        return 1;
+        return true;
     case ISFO2TOP:
         if (ram->_st0 == STATE_SELECT && ram->_st1 == 0) {
-            _messenger->appendBool(0);
+            _messenger->appendBool(false);
         } else {
-            _messenger->appendBool(1);
+            _messenger->appendBool(true);
         }
-        return 1;
+        return true;
     case FO2TOP:
         if (ram->_st0 == STATE_SELECT && ram->_st1 == 0) {
             data->_selectNo = 0;
             if (_messenger->getIntCount() > 0) {
                 work->_selectMax = _messenger->getInt(0);
-                count = _messenger->getBoolCount();
+                int count = _messenger->getBoolCount();
                 if (count != 0 && count == work->_selectMax) {
                     igSmartPointer<igBoolList> decide(igBoolList::_instantiateRefFromPool(userPool(this)));
                     work->_decideList = decide;
@@ -333,16 +327,16 @@ bool beSelectCtrl::onMessageText(beBaseInfoRam *ram, const char *message) {
                 }
             }
             setState(ram, STATE_FO2TOP);
-            _messenger->appendBool(1);
+            _messenger->appendBool(true);
         } else {
-            _messenger->appendBool(0);
+            _messenger->appendBool(false);
         }
-        return 1;
+        return true;
     case REMOVE:
         data->_selectNo = -1;
         setState(ram, STATE_CLOSE);
     default:
-        return 0;
+        return false;
     }
 }
 }

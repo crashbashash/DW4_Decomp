@@ -11,7 +11,7 @@ igMetaObject *igShaderProcessor::_Meta;
 
 igMetaObject *igShaderProcessor::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -19,7 +19,7 @@ igMetaObject *igShaderProcessor::getClassTypeSafe()
 void *igShaderProcessor::retrieveVTablePointer()
 {
     igShaderProcessor temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igShaderProcessor::arkRegister()

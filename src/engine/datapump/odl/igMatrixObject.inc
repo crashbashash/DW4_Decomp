@@ -12,7 +12,7 @@ igMatrixObject *igMatrixObject::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igMatrixObject::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igMatrixObject::getClassTypeSafe()
 void *igMatrixObject::retrieveVTablePointer()
 {
     igMatrixObject temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igMatrixObject::arkRegister()

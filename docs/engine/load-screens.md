@@ -66,7 +66,7 @@ standard player with the name `でばっくん` ("debug-kun").
 
 ## Data
 
-- `DegiSaveRecord` is one character as it is stored. `beNDMWDegiData` turns it into the [game data](game-ram.md) and back. Items are stored as numbers and made anew on loading ([items](item-database.md)).
+- `DegiSaveRecord` is one character as it is stored. `beNDMWDegiData` turns it into the [game data](game-ram.md) and back. Items are stored as numbers and made anew on loading ([items](../systems/items.md)).
 - `playerName[0]` is `0xFFFF` once the name has been turned into Unicode.
 - `g_playerModelRow` has the select-screen model and sequences of the 16 forms.
 - `g_loadMessageTable` has the lines of each message and the number for the script (`txt_mem.lua` or `txt_Tar.lua`) that writes the text.

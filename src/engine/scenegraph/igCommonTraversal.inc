@@ -68,7 +68,8 @@ void igCommonTraversal::_registerClass(igTraversalFunctionList *tpl, igMetaObjec
             { igModelViewMatrixBoneSelect::getClassMeta(), igCommonTraverseModelViewMatrixBoneSelect },
             { igTimeSwitch::getClassMeta(), igCommonTraverseTimeSwitch },
         };
-        for (int i = 0; i < 34; i++) {
+        const int count = sizeof(functions) / sizeof(functions[0]);
+        for (int i = 0; i < count; i++) {
             const TraversalEntry &entry = functions[i];
             if (entry.meta != 0 && meta->isOfType(entry.meta)) {
                 _setFunction(tpl, meta, entry.function);
@@ -124,9 +125,9 @@ void igCommonTraversal::setPerspective(float hfov, float vfov, float aspect, flo
     float horizontal = degToRad(hfov);
     float vertical = degToRad(vfov);
     if (hfov < 0.0f) {
-        horizontal = 2.0f * atanf((aspect * (zNear * tanf(0.5f * vertical))) / zNear);
+        horizontal = 2.0f * atanf(aspect * (zNear * tanf(0.5f * vertical)) / zNear);
     } else {
-        vertical = 2.0f * atanf(((zNear * tanf(0.5f * horizontal)) / aspect) / zNear);
+        vertical = 2.0f * atanf(zNear * tanf(0.5f * horizontal) / aspect / zNear);
     }
     left = zNear * -tanf(0.5f * horizontal);
     float bottom = zNear * -tanf(0.5f * vertical);
@@ -457,10 +458,7 @@ IG_TRAVERSAL_RETURN traverseChildrenAndPopMatrix(igMatrix44f *matrix, igTransfor
         break;
     }
     manager->fastPopAttr(meta, unit);
-    if (result == IG_TRAVERSAL_STOP) {
-        return IG_TRAVERSAL_STOP;
-    }
-    return IG_TRAVERSAL_CONTINUE;
+    return stopOrContinue(result);
 }
 
 IG_TRAVERSAL_RETURN igCommonTraverseActor(igTraversal *trav, igObject *object) {
@@ -506,7 +504,7 @@ IG_TRAVERSAL_RETURN igActor::traverse(igCommonTraversal *trav) {
     if (_update) {
         _mvmWhenTraversed = *currentModelViewMatrix(trav)->getMatrix();
         _inverseViewWhenTraversed = trav->_viewMatInv;
-        if (_modifierList->getCount() == 0 && _forceActorCacheUse == 0) {
+        if (_modifierList->getCount() == 0 && !_forceActorCacheUse) {
             _actorCacheUsed = 0;
         } else {
             _actorCacheUsed = 1;
@@ -516,7 +514,7 @@ IG_TRAVERSAL_RETURN igActor::traverse(igCommonTraversal *trav) {
         getBoneMatrixCacheArray()->multiply(*root, *world);
         igMatrix44f *animation = _animationSystem->update(trav, this);
         do {
-            if (_actorCacheUsed == 0) {
+            if (!_actorCacheUsed) {
                 if (_animationSystem->getHierarchyUpdated()) {
                     break;
                 }
@@ -548,9 +546,9 @@ IG_TRAVERSAL_RETURN igCommonTraverseJoint(igTraversal *trav, igObject *object) {
     return IG_TRAVERSAL_CONTINUE;
 }
 
-IG_TRAVERSAL_RETURN igCommonTraverseInverseKinematicsHandle(igTraversal *base, igObject *object) {
+IG_TRAVERSAL_RETURN igCommonTraverseInverseKinematicsHandle(igTraversal *trav, igObject *object) {
     igInverseKinematicsHandle *handle = (igInverseKinematicsHandle *)object;
-    igCommonTraversal *traversal = (igCommonTraversal *)base;
+    igCommonTraversal *traversal = (igCommonTraversal *)trav;
     igMatrix44f *matrix = pushTransformMatrix(handle, traversal);
     *handle->getDrawnMatrix() = *matrix;
     return traverseChildrenAndPopMatrix(matrix, handle, traversal);
@@ -614,10 +612,7 @@ IG_TRAVERSAL_RETURN igCommonTraverseBillboard(igTraversal *trav, igObject *objec
     traversal->_attrStack->pushAttr(attr);
     const IG_TRAVERSAL_RETURN result = igTraverseGroup(traversal, billboard);
     traversal->_attrStack->popAttr(attr);
-    if (result == IG_TRAVERSAL_STOP) {
-        return IG_TRAVERSAL_STOP;
-    }
-    return IG_TRAVERSAL_CONTINUE;
+    return stopOrContinue(result);
 }
 
 IG_TRAVERSAL_RETURN igCommonTraverseOverrideAttributeSet(igTraversal *trav, igObject *object) {
@@ -641,10 +636,7 @@ IG_TRAVERSAL_RETURN igCommonTraverseOverrideAttributeSet(igTraversal *trav, igOb
             manager->fastPopOverride(*p);
         }
     }
-    if (result == IG_TRAVERSAL_STOP) {
-        return IG_TRAVERSAL_STOP;
-    }
-    return IG_TRAVERSAL_CONTINUE;
+    return stopOrContinue(result);
 }
 
 IG_TRAVERSAL_RETURN igCommonTraverseAttributeSet(igTraversal *trav, igObject *object) {
@@ -668,10 +660,7 @@ IG_TRAVERSAL_RETURN igCommonTraverseAttributeSet(igTraversal *trav, igObject *ob
             manager->fastPopAttr(*p);
         }
     }
-    if (result == IG_TRAVERSAL_STOP) {
-        return IG_TRAVERSAL_STOP;
-    }
-    return IG_TRAVERSAL_CONTINUE;
+    return stopOrContinue(result);
 }
 
 IG_TRAVERSAL_RETURN igCommonTraverseGeometry(igTraversal *trav, igObject *object) {
@@ -842,10 +831,7 @@ IG_TRAVERSAL_RETURN igCommonTraverseCompiledGraph(igTraversal *trav, igObject *o
     if (status == igCompiledGraph::NOTHING_COMPILED || status == igCompiledGraph::NO_CHILDREN) {
         return IG_TRAVERSAL_CONTINUE;
     }
-    if (igTraverseGroup(traversal, graph) == IG_TRAVERSAL_STOP) {
-        return IG_TRAVERSAL_STOP;
-    }
-    return IG_TRAVERSAL_CONTINUE;
+    return stopOrContinue(igTraverseGroup(traversal, graph));
 }
 
 IG_TRAVERSAL_RETURN igCommonTraverseLightStateSet(igTraversal *trav, igObject *object) {
@@ -872,26 +858,23 @@ IG_TRAVERSAL_RETURN igCommonTraverseLod(igTraversal *trav, igObject *object) {
     viewCenter.transformPoint(center, *traversal->getTopMatrix());
     igNode *child = lod->select(viewCenter[0] * viewCenter[0] + viewCenter[1] * viewCenter[1] + viewCenter[2] * viewCenter[2]);
     if (child != 0) {
-        if (traversal->dispatch(child) == IG_TRAVERSAL_STOP) {
-            return IG_TRAVERSAL_STOP;
-        }
-        return IG_TRAVERSAL_CONTINUE;
+        return stopOrContinue(traversal->dispatch(child));
     }
     return IG_TRAVERSAL_CONTINUE;
 }
 
-IG_TRAVERSAL_RETURN igCommonTraverseBumpMapShader(igTraversal *base, igObject *object) {
+IG_TRAVERSAL_RETURN igCommonTraverseBumpMapShader(igTraversal *trav, igObject *object) {
     igBumpMapShader *shader = (igBumpMapShader *)object;
-    igCommonTraversal *traversal = (igCommonTraversal *)base;
+    igCommonTraversal *traversal = (igCommonTraversal *)trav;
     traversal->_attrStack->pushOverride(traversal->_matrixOptimization);
     shader->shade(traversal);
     traversal->_attrStack->popOverride(traversal->_matrixOptimization);
     return IG_TRAVERSAL_CONTINUE;
 }
 
-IG_TRAVERSAL_RETURN igCommonTraverseCartoonShader(igTraversal *base, igObject *object) {
+IG_TRAVERSAL_RETURN igCommonTraverseCartoonShader(igTraversal *trav, igObject *object) {
     igCartoonShader *shader = (igCartoonShader *)object;
-    igCommonTraversal *traversal = (igCommonTraversal *)base;
+    igCommonTraversal *traversal = (igCommonTraversal *)trav;
     traversal->_attrStack->pushAttr(traversal->_matrixOptimization);
     shader->shade(traversal);
     traversal->_attrStack->popAttr(traversal->_matrixOptimization);
@@ -941,9 +924,9 @@ IG_TRAVERSAL_RETURN igCommonTraverseMultiTextureShader(igTraversal *trav, igObje
     return IG_TRAVERSAL_CONTINUE;
 }
 
-IG_TRAVERSAL_RETURN igCommonTraversePlanarShadowShader(igTraversal *base, igObject *object) {
+IG_TRAVERSAL_RETURN igCommonTraversePlanarShadowShader(igTraversal *trav, igObject *object) {
     igPlanarShadowShader *shader = (igPlanarShadowShader *)object;
-    igCommonTraversal *traversal = (igCommonTraversal *)base;
+    igCommonTraversal *traversal = (igCommonTraversal *)trav;
     traversal->_attrStack->pushAttr(traversal->_matrixOptimization);
     shader->shade(traversal);
     traversal->_attrStack->popAttr(traversal->_matrixOptimization);
@@ -981,10 +964,7 @@ IG_TRAVERSAL_RETURN igCommonTraverseTransformRecorder(igTraversal *trav, igObjec
     world.multiply(*traversal->getTopMatrix(), traversal->_viewMatInv);
     recorder->setMatrix(&world);
     recorder->setMvmMatrix(traversal->getTopMatrix());
-    if (igTraverseGroup(traversal, recorder) == IG_TRAVERSAL_STOP) {
-        return IG_TRAVERSAL_STOP;
-    }
-    return IG_TRAVERSAL_CONTINUE;
+    return stopOrContinue(igTraverseGroup(traversal, recorder));
 }
 
 void igTransformRecorder::setMvmMatrix(const igMatrix44f *matrix) {
@@ -1009,15 +989,12 @@ IG_TRAVERSAL_RETURN igCommonTraverseTimeTransform(igTraversal *trav, igObject *o
     IG_TRAVERSAL_RETURN result = igTraverseGroup(traversal, transform);
     manager->popAttr(attr);
     traversal->popTime();
-    if (result == IG_TRAVERSAL_STOP) {
-        return IG_TRAVERSAL_STOP;
-    }
-    return IG_TRAVERSAL_CONTINUE;
+    return stopOrContinue(result);
 }
 
-IG_TRAVERSAL_RETURN igCommonTraverseShader2(igTraversal *base, igObject *object) {
+IG_TRAVERSAL_RETURN igCommonTraverseShader2(igTraversal *trav, igObject *object) {
     igShader2 *shader = (igShader2 *)object;
-    igCommonTraversal *traversal = (igCommonTraversal *)base;
+    igCommonTraversal *traversal = (igCommonTraversal *)trav;
     if (shader->configureRequired() && !shader->configure(traversal->_capabilityManager)) {
         return igTraverseGroup(traversal, shader);
     }
@@ -1041,7 +1018,7 @@ IG_TRAVERSAL_RETURN igCommonTraverseEnvironmentMapShader2(igTraversal *trav, igO
     return IG_TRAVERSAL_CONTINUE;
 }
 
-/* The same with the state on; nothing in the game refers to it. */
+/* The same with the state on, for igSelfShadowShader. */
 IG_TRAVERSAL_RETURN igSelfShadowTraverseEnvironmentMapShader2(igTraversal *trav, igObject *object) {
     igCommonTraversal *traversal = (igCommonTraversal *)trav;
     igEnvironmentMapShader2 *shader = (igEnvironmentMapShader2 *)object;
@@ -1070,10 +1047,7 @@ IG_TRAVERSAL_RETURN igCommonTraverseModelViewMatrixBoneSelect(igTraversal *trav,
     manager->pushAttr(attr);
     const IG_TRAVERSAL_RETURN result = igTraverseGroup(traversal, select);
     manager->popAttr(igModelViewMatrixAttr::getClassMeta());
-    if (result == IG_TRAVERSAL_STOP) {
-        return IG_TRAVERSAL_STOP;
-    }
-    return IG_TRAVERSAL_CONTINUE;
+    return stopOrContinue(result);
 }
 
 /* Gathers the matrices the node's geometry blends by from the pushed palette and draws the node under them. */
@@ -1101,10 +1075,7 @@ IG_TRAVERSAL_RETURN igCommonTraverseBlendMatrixSelect(igTraversal *trav, igObjec
     manager->pushAttr(attr);
     IG_TRAVERSAL_RETURN result = igCommonTraverseAttributeSet(traversal, select);
     manager->popAttr(attr);
-    if (result == IG_TRAVERSAL_STOP) {
-        return IG_TRAVERSAL_STOP;
-    }
-    return IG_TRAVERSAL_CONTINUE;
+    return stopOrContinue(result);
 }
 
 /* Draws what the segment's name is overridden with, the override switched off below it, or else its children. */
@@ -1131,6 +1102,22 @@ IG_TRAVERSAL_RETURN igCommonTraverseTimeSwitch(igTraversal *traversal, igObject 
         return IG_TRAVERSAL_CONTINUE;
     }
     return traversal->dispatch(child);
+}
+
+long long igCommonTraversal::getTimeAsLong()
+{
+    if (_timeStack->isEmpty()) {
+        if (!_timeBuffered) {
+            if (_userTimeState) {
+                _timeLongBuf = _timeLong;
+            } else {
+                _timeLongBuf = g_globalTimer->getTimeAsLong();
+            }
+            _timeBuffered = true;
+        }
+        return _timeLongBuf;
+    }
+    return _timeStack->getTop();
 }
 }
 }

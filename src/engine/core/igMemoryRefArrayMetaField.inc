@@ -1,6 +1,5 @@
 namespace Gap {
 namespace Core {
-
 void igMemoryRefArrayMetaField::endianSwapMemory(void *mem, int num) const
 {
     igMemoryRefMetaField::getMetaField()->endianSwapMemory(mem, getNum() * num);
@@ -8,12 +7,11 @@ void igMemoryRefArrayMetaField::endianSwapMemory(void *mem, int num) const
 
 int igMemoryRefArrayMetaField::readRawFieldMemory(void *fieldMem, const void *srcMem, igDirectory *dir, bool endianSwap) const
 {
-    void * *field = (void * *)fieldMem;
+    void **field = (void **)fieldMem;
     const char *src = (const char *)srcMem;
     const char *start = src;
-    int i;
 
-    for (i = 0; i < getNum(); i++) {
+    for (int i = 0; i < getNum(); i++) {
         src += igMemoryRefMetaField::readRawFieldMemory(field, src, dir, endianSwap);
         field++;
     }
@@ -22,16 +20,15 @@ int igMemoryRefArrayMetaField::readRawFieldMemory(void *fieldMem, const void *sr
 
 int igMemoryRefArrayMetaField::writeRawFieldMemory(const void *fieldMem, void *dstMem, igDirectory *dir, bool endianSwap) const
 {
-    const void * *field = (const void * *)fieldMem;
+    const void **field = (const void **)fieldMem;
     char *dst = (char *)dstMem;
     char *start = dst;
-    int i;
 
-    for (i = 0; i < getNum(); i++) {
+    for (int i = 0; i < getNum(); i++) {
         dst += igMemoryRefMetaField::writeRawFieldMemory(field, dst, dir, endianSwap);
         field++;
     }
-    return ((dst - start) + 3) & ~3;
+    return (dst - start + 3) & ~3;
 }
 
 unsigned short igMemoryRefArrayMetaField::computeSize()
@@ -41,17 +38,14 @@ unsigned short igMemoryRefArrayMetaField::computeSize()
 
 void igMemoryRefArrayMetaField::traverse(igObject *obj, igVisitMetaFieldFuncRef visitFunc, void *traversalData)
 {
-    int i;
-
     if (_memType->isOfType(igObjectRefMetaField::getClassMeta()) != 0) {
-        for (i = 0; i < getNum(); i++) {
+        for (int i = 0; i < getNum(); i++) {
             igObject **elements = ((igObject ***)((char *)obj + _offset))[i];
 
             if (elements != 0) {
-                unsigned int count = ((Gap::igMemoryRef)elements)->getSize() >> 2;
-                int j;
+                unsigned int count = ((Gap::igMemoryRef)elements)->getSize() / sizeof(igObject *);
 
-                for (j = 0; j < (int)count; j++) {
+                for (int j = 0; j < (int)count; j++) {
                     if (elements[j] != 0) {
                         elements[j]->clean();
                         elements[j]->traverseFields(visitFunc, traversalData);

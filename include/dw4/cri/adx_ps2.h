@@ -125,6 +125,20 @@ void ADXPS2_SetRdModeHost(AdxHstFsPrm *prm);
 void ADXPS2_SetupMemFs(void *prm);
 int ADXT_GetStmEos(void);
 void ADXT_SetStmEos(int eos);
+void ADXPS2_SendOutMode(int outmode);
+void ADXPS2_StartAux(void);
+void ADXPS2_StopAux(void);
+void ADXPS2_OpenPort(unsigned int port);
+void ADXPS2_ClosePort(unsigned int port);
+int ADXPS2_IsPortOpen(unsigned int port);
+
+void ADXM_SetCbVsyncFrame(void (*vsync_func)(void *), void *vsync_obj, void (*sleep_func)(void *), void *sleep_obj);
+void ADXM_ExecSvrUsrVsync(void);
+void ADXM_ExecSvrVsync(void);
+void ADXM_ExecSvrFs(void);
+void ADXM_ExecSvrMain(void);
+void ADXM_ExecSvrMwIdle(void);
+void ADXM_ExecSvrUsrIdle(void);
 
 #ifdef __cplusplus
 }

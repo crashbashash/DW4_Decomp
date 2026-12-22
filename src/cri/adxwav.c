@@ -1,12 +1,9 @@
 /* CRI ADXB WAV reader: plays PCM from a RIFF WAVE file through an ADXB decoder handle. */
-#include "dw4/cri/adxb.h"
+#include "dw4/cri/adxbpcm.h"
 #include <string.h>
 
-enum AdxbPcmFmt {
-    ADXB_PCM_16 = 0,
-    ADXB_PCM_8 = 1,
-    ADXB_PCM_4 = 2
-};
+#define RIFF_CHUNK_HDR 8    /* a chunk's name and length, before its body */
+#define WAVE_FORMAT_PCM 1
 
 /* The chunk names the header scan looks for. */
 static char *wav_fmt_chunk = "fmt ";
@@ -43,8 +40,8 @@ int ADX_DecodeInfoWav(unsigned char *buf, int len, short *hdrlen, signed char *h
     if (i & 3) {
         return -1;
     }
-    fmt = (WAVEFORMATEX *)(buf + i + 8);
-    if (fmt->wFormatTag >= 2) {
+    fmt = (WAVEFORMATEX *)(buf + i + RIFF_CHUNK_HDR);
+    if (fmt->wFormatTag > WAVE_FORMAT_PCM) {
         return -1;
     }
     for (i = 0; i < len; i++) {
@@ -55,7 +52,7 @@ int ADX_DecodeInfoWav(unsigned char *buf, int len, short *hdrlen, signed char *h
     if (i == len) {
         return -1;
     }
-    *hdrlen = i + 8;
+    *hdrlen = i + RIFF_CHUNK_HDR;
     size = *(int *)(buf + i + 4);
     *hdrtype = -1;
     *sfreq = fmt->nSamplesPerSec;
@@ -119,137 +116,116 @@ int ADXB_DecodeHeaderWav(AdxbObj *adxb, unsigned char *hdr, int size)
     return hdrlen;
 }
 
-void ADXB_ExecOneWav16(AdxbObj *obj)
+void ADXB_ExecOneWav16(AdxbObj *adxb)
 {
-    AdxDecPara *buf;
-    short *src;
-    short *dst;
-    short *dst2;
-    int n;
+    AdxDecPara *dp;
+    short *in;
+    short *out_l;
+    short *out_r;
+    int nsmpl;
     int i;
 
-    buf = &obj->dp;
-    src = (short *)buf->ibuf;
-    if (obj->stat == 1) {
-        if (ADXPD_GetStat(obj->xpd) == 0) {
-            obj->getwrfunc(obj->getwrobj, &buf->wpos, &buf->nroom, &buf->lp_nsmpl);
-            n = buf->pcmbsize - buf->wpos;
-            if (buf->nroom < n) {
-                n = buf->nroom;
-            }
-            if (buf->niblk < n) {
-                n = buf->niblk;
-            }
-            dst = buf->pcmbuf + buf->wpos;
-            if (obj->nch == 2) {
-                dst2 = buf->pcmbuf + (buf->pcmbdist + buf->wpos);
-                for (i = 0; i < n; i++) {
-                    dst[i] = src[i * 2];
-                    dst2[i] = src[i * 2 + 1];
+    dp = &adxb->dp;
+    in = (short *)dp->ibuf;
+    if (adxb->stat == ADXB_STAT_START) {
+        if (ADXPD_GetStat(adxb->xpd) == ADXPD_STAT_STOP) {
+            adxb->getwrfunc(adxb->getwrobj, &dp->wpos, &dp->nroom, &dp->lp_nsmpl);
+            nsmpl = dp->pcmbsize - dp->wpos;
+            nsmpl = MIN(dp->nroom, nsmpl);
+            nsmpl = MIN(dp->niblk, nsmpl);
+            out_l = dp->pcmbuf + dp->wpos;
+            if (adxb->nch == 2) {
+                out_r = dp->pcmbuf + (dp->pcmbdist + dp->wpos);
+                for (i = 0; i < nsmpl; i++) {
+                    out_l[i] = in[i * 2];
+                    out_r[i] = in[i * 2 + 1];
                 }
             } else {
-                for (i = 0; i < n; i++) {
-                    dst[i] = src[i];
+                for (i = 0; i < nsmpl; i++) {
+                    out_l[i] = in[i];
                 }
             }
-            obj->stat = 2;
-            obj->ndecsmpl = n;
-            obj->ndeclen = n * obj->nch * 2;
+            adxb->stat = ADXB_STAT_DECODE;
+            adxb->ndecsmpl = nsmpl;
+            adxb->ndeclen = nsmpl * adxb->nch * 2;
         }
     }
-    if (obj->stat == 2) {
-        obj->addwrfunc(obj->addwrobj, obj->ndeclen, obj->ndecsmpl);
-        obj->stat = 3;
-    }
+    adxb_pcm_end_step(adxb);
 }
 
-void ADXB_ExecOneWav8(AdxbObj *obj)
+void ADXB_ExecOneWav8(AdxbObj *adxb)
 {
-    AdxDecPara *buf;
-    unsigned char *src;
-    short *dst;
-    short *dst2;
-    int n;
+    AdxDecPara *dp;
+    unsigned char *in;
+    short *out_l;
+    short *out_r;
+    int nsmpl;
     int i;
 
-    buf = &obj->dp;
-    src = (unsigned char *)buf->ibuf;
-    if (obj->stat == 1) {
-        if (ADXPD_GetStat(obj->xpd) == 0) {
-            obj->getwrfunc(obj->getwrobj, &buf->wpos, &buf->nroom, &buf->lp_nsmpl);
-            n = buf->pcmbsize - buf->wpos;
-            if (buf->nroom < n) {
-                n = buf->nroom;
-            }
-            if (buf->niblk < n) {
-                n = buf->niblk;
-            }
-            dst = buf->pcmbuf + buf->wpos;
-            if (obj->nch == 2) {
-                dst2 = buf->pcmbuf + (buf->pcmbdist + buf->wpos);
-                for (i = 0; i < n; i++) {
-                    dst[i] = (src[i * 2] - 128) << 8;
-                    dst2[i] = (src[i * 2 + 1] - 128) << 8;
+    dp = &adxb->dp;
+    in = (unsigned char *)dp->ibuf;
+    if (adxb->stat == ADXB_STAT_START) {
+        if (ADXPD_GetStat(adxb->xpd) == ADXPD_STAT_STOP) {
+            adxb->getwrfunc(adxb->getwrobj, &dp->wpos, &dp->nroom, &dp->lp_nsmpl);
+            nsmpl = dp->pcmbsize - dp->wpos;
+            nsmpl = MIN(dp->nroom, nsmpl);
+            nsmpl = MIN(dp->niblk, nsmpl);
+            out_l = dp->pcmbuf + dp->wpos;
+            if (adxb->nch == 2) {
+                out_r = dp->pcmbuf + (dp->pcmbdist + dp->wpos);
+                for (i = 0; i < nsmpl; i++) {
+                    out_l[i] = (in[i * 2] - 128) << 8;
+                    out_r[i] = (in[i * 2 + 1] - 128) << 8;
                 }
             } else {
-                for (i = 0; i < n; i++) {
-                    dst[i] = (src[i] - 128) << 8;
+                for (i = 0; i < nsmpl; i++) {
+                    out_l[i] = (in[i] - 128) << 8;
                 }
             }
-            obj->stat = 2;
-            obj->ndecsmpl = n;
-            obj->ndeclen = n * obj->nch;
+            adxb->stat = ADXB_STAT_DECODE;
+            adxb->ndecsmpl = nsmpl;
+            adxb->ndeclen = nsmpl * adxb->nch;
         }
     }
-    if (obj->stat == 2) {
-        obj->addwrfunc(obj->addwrobj, obj->ndeclen, obj->ndecsmpl);
-        obj->stat = 3;
-    }
+    adxb_pcm_end_step(adxb);
 }
 
-/* 16-bit samples assembled from little-endian byte pairs. */
-void ADXB_ExecOneWav4(AdxbObj *obj)
+/* 16-bit samples whose two bytes per channel are interleaved: low left, low right, high left, high right. */
+void ADXB_ExecOneWav4(AdxbObj *adxb)
 {
-    AdxDecPara *buf;
-    unsigned char *src;
-    short *dst;
-    short *dst2;
-    int n;
+    AdxDecPara *dp;
+    unsigned char *in;
+    short *out_l;
+    short *out_r;
+    int nsmpl;
     int i;
 
-    buf = &obj->dp;
-    src = (unsigned char *)buf->ibuf;
-    if (obj->stat == 1) {
-        if (ADXPD_GetStat(obj->xpd) == 0) {
-            obj->getwrfunc(obj->getwrobj, &buf->wpos, &buf->nroom, &buf->lp_nsmpl);
-            n = buf->pcmbsize - buf->wpos;
-            if (buf->nroom < n) {
-                n = buf->nroom;
-            }
-            if (buf->niblk < n) {
-                n = buf->niblk;
-            }
-            dst = buf->pcmbuf + buf->wpos;
-            if (obj->nch == 2) {
-                dst2 = buf->pcmbuf + (buf->pcmbdist + buf->wpos);
-                for (i = 0; i < n; i++) {
-                    dst[i] = src[i * 4] | (src[i * 4 + 2] << 8);
-                    dst2[i] = src[i * 4 + 1] | (src[i * 4 + 3] << 8);
+    dp = &adxb->dp;
+    in = (unsigned char *)dp->ibuf;
+    if (adxb->stat == ADXB_STAT_START) {
+        if (ADXPD_GetStat(adxb->xpd) == ADXPD_STAT_STOP) {
+            adxb->getwrfunc(adxb->getwrobj, &dp->wpos, &dp->nroom, &dp->lp_nsmpl);
+            nsmpl = dp->pcmbsize - dp->wpos;
+            nsmpl = MIN(dp->nroom, nsmpl);
+            nsmpl = MIN(dp->niblk, nsmpl);
+            out_l = dp->pcmbuf + dp->wpos;
+            if (adxb->nch == 2) {
+                out_r = dp->pcmbuf + (dp->pcmbdist + dp->wpos);
+                for (i = 0; i < nsmpl; i++) {
+                    out_l[i] = in[i * 4] | (in[i * 4 + 2] << 8);
+                    out_r[i] = in[i * 4 + 1] | (in[i * 4 + 3] << 8);
                 }
             } else {
-                for (i = 0; i < n; i++) {
-                    dst[i] = src[i * 2] | (src[i * 2 + 1] << 8);
+                for (i = 0; i < nsmpl; i++) {
+                    out_l[i] = in[i * 2] | (in[i * 2 + 1] << 8);
                 }
             }
-            obj->stat = 2;
-            obj->ndecsmpl = n;
-            obj->ndeclen = n * obj->nch * 2;
+            adxb->stat = ADXB_STAT_DECODE;
+            adxb->ndecsmpl = nsmpl;
+            adxb->ndeclen = nsmpl * adxb->nch * 2;
         }
     }
-    if (obj->stat == 2) {
-        obj->addwrfunc(obj->addwrobj, obj->ndeclen, obj->ndecsmpl);
-        obj->stat = 3;
-    }
+    adxb_pcm_end_step(adxb);
 }
 
 int ADXB_CheckWav(unsigned char *hdr)

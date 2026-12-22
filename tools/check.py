@@ -20,17 +20,12 @@ Usage:
   check.py --changed-since main   # only the units a change since `main` reaches (tools/changedunits.py)
 
 The single-function mode is `tools/verify.py` with the unit profile table
-(config/SLUS-20836/units.tsv), the per-function override tables and the ownership table
-applied: exact length, relocations resolved, jump tables and exception metadata
+(config/SLUS-20836/units.tsv) and the ownership table applied: exact length, relocations resolved, jump tables and exception metadata
 compared. (It used to compare a raw prefix of the object's words, which called a
 candidate with trailing extra code or unapplied relocations a match.)
 
-Every function is compiled under its translation unit's profile first (compiler,
-flags and exception mode from config/SLUS-20836/units.tsv; docs/engine/build-profiles.md).
-A provisional per-function override (config/SLUS-20836/unit-flags.tsv, unit-compilers.tsv)
-is tried only when that fails, and a function that matches only that way is
-`foreign-profile` debt. An override the unit profile makes unnecessary is
-reported after the categories (`!! stale overrides:`) so its row can be deleted.
+Every function is compiled under its translation unit's profile (compiler, flags and
+exception mode from config/SLUS-20836/units.tsv; docs/engine/build-profiles.md).
 
 Besides the matched count, the coverage report says how much of the retail C++
 exception metadata (config/SLUS-20836/exceptions.txt) the decompiled units reproduce:
@@ -50,9 +45,6 @@ Every verified unit lands in exactly one category (tools/verify.py `category`):
                  inside another function's recorded extent
   unapproved      code bytes identical, but the source uses inline `asm` or `volatile` with no row
                   in config/source-approvals.tsv; counted in no matched figure.
-  foreign-profile code bytes identical only under a provisional per-function
-                 override whose compiler, flags or exception mode differ from
-                 the function's unit profile (config/SLUS-20836/units.tsv)
   asm-body       code bytes identical because the source is the retail
                  instructions in an `asm` function: nothing recovered, so it
                  counts as neither decompiled nor matched
@@ -122,7 +114,7 @@ import buildcache
 import cc
 import changedunits
 import forkpool
-import srctree
+import project
 import unitobjects
 import unitprofiles
 import units
@@ -139,12 +131,12 @@ def TMP_TAG():
     """
     return "%d_%d" % (os.getpid(), threading.get_ident())
 
-VADDR_BASE, FILE_BASE = 0x100000, 0x80
+VADDR_BASE, FILE_BASE = project.IMAGE["start"], project.IMAGE["file_offset"]
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ELF_DEFAULT = os.path.join(ROOT, "orig", "SLUS-20836", "SLUS_208.36")
+ELF_DEFAULT = os.path.join(ROOT, project.ELF)
 MWCC_DEFAULT = os.path.join(ROOT, "local", "mwcps2", "3.0-011126", "mwccps2.exe")
 WIBO_DEFAULT = os.path.join(ROOT, "local", "wibo")
-FLAGS_DEFAULT = "-O3 -Iinclude"     # the Makefile's FLAGS; a unit row in config/SLUS-20836/unit-flags.tsv overrides it
+FLAGS_DEFAULT = "-O3 -Iinclude"     # the Makefile's FLAGS, for an address outside every unit
 # the most members of one source file a worker takes at once when it computes their cache keys and approval
 # problems: one file's reads and plans serve the batch, and a library unit's thousands still spread over the workers
 MEMBER_BATCH = 256
@@ -254,13 +246,11 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--elf", default=os.environ.get("DW4_ELF", ELF_DEFAULT))
-    ap.add_argument("--symbols", default="config/SLUS-20836/symbols.txt")
+    ap.add_argument("--symbols", default=project.table("symbols.txt"))
     ap.add_argument("--unit-objects", default=None)
-    ap.add_argument("--unit-flags", default=None)
-    ap.add_argument("--unit-compilers", default=None)
     ap.add_argument("--units", default=None,
                     help="unit profile table (default config/SLUS-20836/units.tsv, or units.tsv beside --symbols)")
-    ap.add_argument("--asm", default="asm")
+    ap.add_argument("--asm", default=project.asm_dir())
     ap.add_argument("--src", dest="src_dir", default="src")
     ap.add_argument("--mwcc", default=os.environ.get("DW4_MWCC", MWCC_DEFAULT))
     ap.add_argument("--wibo", default=os.environ.get("DW4_WIBO", WIBO_DEFAULT))
@@ -316,8 +306,7 @@ def main(argv=None):
         try:
             with held():
                 ok, report = vfy.verify_one(va, src, flags=a.flags, elf=a.elf, symbols=a.symbols,
-                                            mwcc=a.mwcc, wibo=a.wibo, unit_flags=a.unit_flags,
-                                            unit_compilers=a.unit_compilers, unit_objects=a.unit_objects,
+                                            mwcc=a.mwcc, wibo=a.wibo, unit_objects=a.unit_objects,
                                             units=a.units)
         finally:
             if tmp:
@@ -335,7 +324,7 @@ def main(argv=None):
 
     # a run over the repository's own tree may prune the caches; a partial or synthetic one only merges
     whole_tree_run = (os.path.abspath(a.src_dir) == os.path.join(ROOT, "src")
-                      and os.path.abspath(a.symbols) == os.path.join(ROOT, "config", "SLUS-20836", "symbols.txt"))
+                      and os.path.abspath(a.symbols) == os.path.join(ROOT, project.table("symbols.txt")))
     split_store = buildcache.Store("check-split", use_cache)
     split_fp = buildcache.sha("split", buildcache.file_sha(a.elf), buildcache.tools_sha("check.py"), tool_versions())
 
@@ -400,8 +389,7 @@ def main(argv=None):
     exc_token = re.compile(r"\bexc=(\w+)")
     cat_token = re.compile(r"\bcat=([\w-]+)")
     orphan_token = re.compile(r"\borphan=(\d+)")
-    override_token = re.compile(r"\boverride=(\w+)")
-    CATEGORIES = ("match", "code-only", "name-defect", "inventory-gap", "foreign-profile", "unapproved", "asm-body",
+    CATEGORIES = ("match", "code-only", "name-defect", "inventory-gap", "unapproved", "asm-body",
                   "assembly", "mismatch", "compile")
 
     def data_spans(report, va):
@@ -424,13 +412,10 @@ def main(argv=None):
         return ref
 
     def classify(ok, report):
-        """(category, exc, diagnostic, override) from a verify report; see the docstring.
-
-        `override` is verify's `override=` token: `foreign` (the function matched only
-        under its provisional row), `unused` or `redundant` (the row is not needed)."""
+        """(category, exc, diagnostic) from a verify report; see the docstring."""
         head, _, rest = report.partition("\n")
         if not ok and "compile failed" in head:
-            return "compile", None, head, None
+            return "compile", None, head
         found = cat_token.search(head)
         kind = found.group(1) if found else ("match" if ok else "mismatch")
         exc = exc_token.search(head)
@@ -440,8 +425,7 @@ def main(argv=None):
         orphan = orphan_token.search(head)
         if orphan:
             diagnostic += "; orphan %s bytes" % orphan.group(1)
-        override = override_token.search(head)
-        return kind, exc.group(1) if exc else None, diagnostic, override.group(1) if override else None
+        return kind, exc.group(1) if exc else None, diagnostic
     # `src/` is a module tree of translation units, so a symbol is resolved by
     # reading the definitions, not by its filename (tools/units.py).  Scanning
     # once costs ~0.4 s against 16,857 os.path probes.
@@ -478,8 +462,7 @@ def main(argv=None):
               % (len(changed), a.changed_since, len(reached), len(cands),
                  "; not followed, run the full check for: %s" % ", ".join(unfollowed) if unfollowed else ""))
     cover_store = buildcache.Store("check-cover", use_cache)
-    profile_files = vfy.profile_input_files(a.unit_flags, a.unit_compilers, a.units)
-    stale_overrides = {}   # name -> unused | redundant
+    profile_files = vfy.profile_input_files(a.units)
     cover_fp = buildcache.sha("cover", buildcache.build_inputs_sha(
                                  a.elf, a.symbols, a.unit_objects,
                                  extra_files=profile_files + (vfy.jumptables_path(a.symbols),)),
@@ -525,8 +508,7 @@ def main(argv=None):
                 body = text if len(defined) <= 1 or owner not in defined else units.extract(text, owner)
                 key = buildcache.sha(cover_fp, nm, va, sz, body,
                                      buildcache.unit_profile_sha(va, a.flags, a.mwcc, a.unit_objects, units=a.units,
-                                                                 unit_flags=a.unit_flags,
-                                                                 unit_compilers=a.unit_compilers, symbols=a.symbols))
+                                                                 symbols=a.symbols))
             why = ()
             if nm not in asm_bodies and nm not in assembly:
                 try:
@@ -552,30 +534,28 @@ def main(argv=None):
                 spans = hit["data"] if ref is None else cover_store.get("spans:" + ref)
                 if spans is not None:
                     keep_spans(nm, spans, ref)
-                    return (nm, hit["category"], hit.get("exc"), hit.get("diagnostic", "-"), hit.get("override"))
+                    return (nm, hit["category"], hit.get("exc"), hit.get("diagnostic", "-"))
         src, tmp = units.standalone(path, nm, symbols=a.symbols, unit_objects=a.unit_objects)
         try:
             with held():
                 ok, report = vfy.verify_one(va, src, flags=a.flags, elf=a.elf,
                                             symbols=a.symbols, mwcc=a.mwcc, wibo=a.wibo,
-                                            unit_flags=a.unit_flags, unit_compilers=a.unit_compilers,
                                             unit_objects=a.unit_objects, units=a.units)
         finally:
             if tmp:
                 os.remove(tmp)
-        kind, exc, diagnostic, override = classify(ok, report)
+        kind, exc, diagnostic = classify(ok, report)
         ref = keep_spans(nm, data_spans(report, va))
         if key and kind != "compile":
             # the category is the cached answer, so a hit reproduces the same lines
             cover_store.put("spans:" + ref, [list(span) for span in span_lists[ref]])
-            cover_store.put(key, {"category": kind, "exc": exc, "diagnostic": diagnostic, "override": override,
-                                  "data_ref": ref})
-        return (nm, kind, exc, diagnostic, override)
+            cover_store.put(key, {"category": kind, "exc": exc, "diagnostic": diagnostic, "data_ref": ref})
+        return (nm, kind, exc, diagnostic)
 
     def graded(item):
         """cover_one's answer with the categories read after the cache: asm bodies, approved assembly and
         the source-approval rule (approving a row changes the category, not the compile)."""
-        nm, kind, exc, diagnostic, override = cover_one(item)
+        nm, kind, exc, diagnostic = cover_one(item)
         if nm in asm_bodies and kind not in ("mismatch", "compile"):
             kind = "asm-body"
         elif nm in assembly and kind == "match":
@@ -585,7 +565,7 @@ def main(argv=None):
             why = found[0] if found else approval_problem(nm)
             if why:
                 kind, diagnostic = "unapproved", "unapproved: " + why
-        return nm, kind, exc, diagnostic, override
+        return nm, kind, exc, diagnostic
 
     # Each member's cache key and approval problem first, a batch of one file's members at a time, the
     # largest files first; the sweep's workers are forked after, so they inherit the answers.
@@ -610,10 +590,8 @@ def main(argv=None):
     for part in (order[:len(by_unit)], order[len(by_unit):]):
         for i, result in zip(part, forkpool.imap(graded, [cands[i] for i in part], a.jobs, shared)):
             results[i] = result
-    for nm, kind, exc, diagnostic, override in results:
+    for nm, kind, exc, diagnostic in results:
         categories[nm] = (kind, diagnostic)
-        if override in ("unused", "redundant"):
-            stale_overrides[nm] = override
         if kind == "match":
             matched.append(nm)
         elif kind in ("asm-body", "assembly"):
@@ -640,16 +618,14 @@ def main(argv=None):
         if use_cache:
             key = buildcache.sha(cover_fp, "data-only", group.owner, buildcache.source_sha(path),
                                  buildcache.unit_profile_sha(group.owner, a.flags, a.mwcc, a.unit_objects,
-                                                             units=a.units, unit_flags=a.unit_flags,
-                                                             unit_compilers=a.unit_compilers, symbols=a.symbols))
+                                                             units=a.units, symbols=a.symbols))
             hit = cover_store.get(key)
             if isinstance(hit, dict):
                 return group, label, hit["category"], hit.get("diagnostic", "-"), hit.get("data", [])
         with held():
             ok, report = vfy.verify_one(group.owner, path, flags=a.flags, elf=a.elf, symbols=a.symbols,
-                                        mwcc=a.mwcc, wibo=a.wibo, unit_flags=a.unit_flags,
-                                        unit_compilers=a.unit_compilers, unit_objects=a.unit_objects, units=a.units)
-        kind, _exc, diagnostic, _override = classify(ok, report)
+                                        mwcc=a.mwcc, wibo=a.wibo, unit_objects=a.unit_objects, units=a.units)
+        kind, _exc, diagnostic = classify(ok, report)
         if not ok and vuasm.is_programs(path):
             diagnostic = vuasm.difference(path, a.elf) or diagnostic
         found = data_spans(report, group.owner)
@@ -681,7 +657,6 @@ def main(argv=None):
                "code-only": "code bytes identical, exception metadata unproven (exc=missing/extra/differ)",
                "name-defect": "code bytes identical, a symbol name is wrong for its address",
                "inventory-gap": "code bytes identical, a reference lands outside the symbol map or inside another extent",
-               "foreign-profile": "code bytes identical only under a provisional override of the unit profile (config/SLUS-20836/units.tsv)",
                "unapproved": "code bytes identical, but `asm` or `volatile` without an owner approval (config/source-approvals.tsv)",
                "asm-body": "retail instructions in an `asm` function: links identically, recovers nothing, not counted",
                "assembly": "owner-approved hand-written assembly source, byte-identical; not C, counted apart",
@@ -701,28 +676,24 @@ def main(argv=None):
             kind, diagnostic, label, _found = data_only[owner]
             if kind != "compile":       # a compile failure is listed with the others below
                 print("   !! %s: %s: %s" % (label, kind, diagnostic))
-    if stale_overrides:
-        print("!! stale overrides: %d per-function row(s) the unit profile makes unnecessary (delete them): %s%s"
-              % (len(stale_overrides), ", ".join(sorted(stale_overrides)[:8]),
-                 ", ..." if len(stale_overrides) > 8 else ""))
     by_va_name = {nm: va for va, _, nm in syms}
-    os.makedirs(os.path.join(ROOT, "build"), exist_ok=True)
+    os.makedirs(os.path.join(ROOT, project.build("")), exist_ok=True)
     # Only a run over the repository's own tree describes the repository: a test
     # pointing `--src`/`--symbols` elsewhere must not overwrite the tables.
     whole_tree = (os.path.abspath(a.src_dir) == os.path.join(ROOT, "src")
-                  and os.path.abspath(a.symbols) == os.path.join(ROOT, "config", "SLUS-20836", "symbols.txt"))
+                  and os.path.abspath(a.symbols) == os.path.join(ROOT, project.table("symbols.txt")))
     category_lines =["%08x\t%s\t%s\t%s\n" % (by_va_name[nm], nm, kind, (diagnostic or "-").replace("\t", " "))
                       for nm in sorted(categories, key=lambda n: by_va_name[n])
                       for kind, diagnostic in [categories[nm]]]
     if whole_tree:
-        with open(os.path.join(ROOT, "build", "check-categories.tsv"), "w") as fh:
+        with open(os.path.join(ROOT, project.build("check-categories.tsv")), "w") as fh:
             fh.write("# va\tname\tcategory\tdiagnostic — GENERATED by tools/check.py; do not edit.\n")
             fh.writelines(category_lines)
     # The same table is committed as data/check-categories.tsv so tools/progress.py (which runs
     # without the compiler) can report the verified/debt split. Written only by a complete run:
     # a compile failure means the classification is partial, and the committed copy stays as it was.
     if whole_tree and not failed and not partial:
-        with open(os.path.join(ROOT, "data", "check-categories.tsv"), "w") as fh:
+        with open(os.path.join(ROOT, project.data("check-categories.tsv")), "w") as fh:
             fh.write("# va\tname\tcategory\tdiagnostic — GENERATED by tools/check.py (make check) and committed; "
                      "do not edit. Read by tools/progress.py.\n")
             fh.writelines(category_lines)
@@ -746,7 +717,7 @@ def main(argv=None):
             for section, address, size, align in found:
                 spans[(address, size)] = min(spans.get((address, size), (owner, section, category, align)),
                                              (owner, section, category, align))
-        with open(os.path.join(ROOT, "data", "check-data.tsv"), "w") as fh:
+        with open(os.path.join(ROOT, project.data("check-data.tsv")), "w") as fh:
             fh.write("# va\tsize\tsection\tunit\tcategory\talign — GENERATED by tools/check.py (make check) and committed; "
                      "do not edit. Read by tools/datamap.py and tools/progress.py.\n")
             fh.writelines("%08x\t%d\t%s\t%08x\t%s\t%d\n" % (address, size, section, owner, category, align)
@@ -779,7 +750,7 @@ def section_census_line(a):
     """Print `sections: ...` for the last relink's objects; 1 if a section name is unknown."""
     import glob
     import verify as vfy
-    objects = sorted(glob.glob(os.path.join(ROOT, "build", "link", "u_*.o")))
+    objects = sorted(glob.glob(os.path.join(ROOT, project.build("link/u_*.o"))))
     if not objects:
         print("sections: build/link/ has no objects (run make link for the census)")
         return 0

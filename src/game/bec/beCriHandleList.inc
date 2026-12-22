@@ -12,7 +12,7 @@ igMetaObject *beCriHandleList::getClassTypeLazy()
 
 igMetaObject *beCriHandleList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *beCriHandleList::getClassTypeSafe()
 void *beCriHandleList::retrieveVTablePointer()
 {
     beCriHandleList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beCriHandleList::arkRegister()

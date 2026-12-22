@@ -14,7 +14,7 @@ igEnbayaContextPool *igEnbayaContextPool::_instantiateFromPool(igMemoryPool *poo
 
 igMetaObject *igEnbayaContextPool::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -22,7 +22,7 @@ igMetaObject *igEnbayaContextPool::getClassTypeSafe()
 void *igEnbayaContextPool::retrieveVTablePointer()
 {
     igEnbayaContextPool temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igEnbayaContextPool::arkRegister()

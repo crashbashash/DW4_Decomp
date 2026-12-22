@@ -29,7 +29,6 @@ void igTextureUnloadAttr::setUnitID(short id)
 
 void igTextureUnloadAttr::synchronizeDefault(igVisualContext *vc)
 {
-
 }
 
 int igTextureUnloadAttr::getUnitCount(igCapabilityManager *capabilityManager)

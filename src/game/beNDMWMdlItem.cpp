@@ -1,6 +1,23 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beDataObjBoolList.h"
+#include "dw4/game/beDataObjList.h"
+#include "dw4/game/beDataObjObjectList.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/beModelCtrlInfoRamData.h"
+#include "dw4/game/beTargetObj.h"
+#include "dw4/game/ndmw/beNDMWItemAbilityChip.h"
+#include "dw4/game/ndmw/beNDMWItemBlueArmor.h"
+#include "dw4/game/ndmw/beNDMWItemDisk.h"
+#include "dw4/game/ndmw/beNDMWItemImportant.h"
+#include "dw4/game/ndmw/beNDMWItemInstant.h"
+#include "dw4/game/ndmw/beNDMWItemWeapon.h"
+#include "dw4/game/ndmw/beNDMWItemYellowArmor.h"
+#include "dw4/game/ndmw/beNDMWMdlItem.h"
+#include "dw4/game/ndmw/beNDMWMdlItemInfoWork.h"
+#include "dw4/insight/igInsightCore.h"
+#include "dw4/viewer/igViewerSceneInfoManager.h"
 #include "dw4/game/be.h"
 #include "dw4/game/beBaseInfoDataList.h"
+#include "dw4/game/gameLimits.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/maths/igVec3f.h"
@@ -37,10 +54,12 @@ static ItemPickupSeq g_itemPickupSeqs[25] = {
     {"i_getitempnl01", "SQ_DARKUP2"},
 };
 extern "C" { bool g_flagFolderSetValue = 1; }
-extern "C" { beBaseInfoRam *g_mdlEntity; }
-extern "C" { igMatrix44f *g_mdlMatrix; }
 extern "C" {
-const char *g_itemFolderNames[10] = { "g_000bit", "g_000xdata1", "g_000xdata2", "g_000access", "g_000armor", "g_000boost1", "g_000item", "g_000key", "g_000penx", "g_000weapon" };
+/* the model that lies in the stage for each ItemKind */
+const char *g_itemFolderNames[10] = {
+    "g_000bit", "g_000xdata1", "g_000xdata2", "g_000access", "g_000armor", "g_000boost1", "g_000item", "g_000key",
+    "g_000penx", "g_000weapon"
+};
 /* "font00".."font03": the item-name font of each player */
 const char *g_itemNameFontNames[4] = { "font00", "font01", "font02", "font03" };
 }
@@ -48,9 +67,9 @@ const char *g_itemNameFontNames[4] = { "font00", "font01", "font02", "font03" };
 /* beNDMWMdlItemInfoWork::_dbId: which database the item is from. */
 enum ItemDatabase { DB_DISK, DB_INSTANT, DB_IMPORTANT, DB_WEAPON, DB_BLUE_ARMOR, DB_YELLOW_ARMOR, DB_ABILITY_CHIP };
 /* _kind, the place in g_itemFolderNames: the first three have no name to show. */
-enum ItemKind { KIND_BIT, KIND_XDATA1, KIND_XDATA2, KIND_ACCESS, KIND_ARMOR, KIND_BOOST, KIND_DISK, KIND_KEY, KIND_PENX, KIND_WEAPON, KIND_COUNT };
-/* What a player can hold: items in the device folder, and disks of one sort. */
-enum { DEVICE_FOLDER_SIZE = 36, DISK_LIMIT = 9 };
+enum ItemModel { MODEL_BIT, MODEL_XDATA1, MODEL_XDATA2, MODEL_ACCESS, MODEL_ARMOR, MODEL_BOOST, MODEL_DISK, MODEL_KEY, MODEL_PENX, MODEL_WEAPON, MODEL_COUNT };
+/* How near a player has to come, squared: eight units. */
+#define NEAR_DISTANCE_SQUARED 64.0f
 
 namespace Gap {
 namespace Bec {
@@ -104,39 +123,39 @@ void beNDMWMdlItem::onGenerate(beBaseInfoRam *ram)
             work.p->_recNo = _messenger->getInt(0);
             work.p->_dbId = _messenger->getInt(1);
         }
-        for (int i = 0; i < KIND_COUNT; i++) {
+        for (int i = 0; i < MODEL_COUNT; i++) {
             if (strcmp(info->getName(), g_itemFolderNames[i]) == 0) {
                 work->_kind = i;
                 break;
             }
         }
-        if (work->_kind < KIND_ACCESS) {
+        if (work->_kind < MODEL_ACCESS) {
             work->_isNamed = false;
         } else {
             work->_isNamed = true;
         }
-        switch ((unsigned int)work->_dbId) {
+        switch (work->_dbId) {
         case DB_DISK: {
             igSmartPointer<beNDMWItemDisk> item = beNDMWItemDisk::_instantiateRefFromPool(poolFor(this, kIGMemoryPoolHandleUser0));
-            item.p->set(work->_recNo);
+            item->set(work->_recNo);
             work->setItemObject(item);
             break;
         }
         case DB_INSTANT: {
             igSmartPointer<beNDMWItemInstant> item = beNDMWItemInstant::_instantiateRefFromPool(poolFor(this, kIGMemoryPoolHandleUser0));
-            item.p->set(work->_recNo);
+            item->set(work->_recNo);
             work->setItemObject(item);
             break;
         }
         case DB_IMPORTANT: {
             igSmartPointer<beNDMWItemImportant> item = beNDMWItemImportant::_instantiateRefFromPool(poolFor(this, kIGMemoryPoolHandleUser0));
-            item.p->set(work->_recNo);
+            item->set(work->_recNo);
             work->setItemObject(item);
             break;
         }
         case DB_ABILITY_CHIP: {
             igSmartPointer<beNDMWItemAbilityChip> item = beNDMWItemAbilityChip::_instantiateRefFromPool(poolFor(this, kIGMemoryPoolHandleUser0));
-            item.p->set(work->_recNo);
+            item->set(work->_recNo);
             work->setItemObject(item);
             break;
         }
@@ -146,22 +165,22 @@ void beNDMWMdlItem::onGenerate(beBaseInfoRam *ram)
             _messenger->pushArgContext();
             _messenger->sendGroup("GAMERAM", "GETPLAYER1");
             int level = ((beDataObjList *)_messenger->getObject(0))->searchInt("LEVEL")->_data;
-            switch ((unsigned int)work->_dbId) {
+            switch (work->_dbId) {
             case DB_WEAPON: {
                 igSmartPointer<beNDMWItemWeapon> item = beNDMWItemWeapon::_instantiateRefFromPool(poolFor(this, kIGMemoryPoolHandleUser0));
-                item.p->setRandom(work->_recNo, (beNDMWStatus *)this, level);
+                item->setRandom(work->_recNo, this, level);
                 work->setItemObject(item);
                 break;
             }
             case DB_BLUE_ARMOR: {
                 igSmartPointer<beNDMWItemBlueArmor> item = beNDMWItemBlueArmor::_instantiateRefFromPool(poolFor(this, kIGMemoryPoolHandleUser0));
-                item.p->setRandom(work->_recNo, (beNDMWStatus *)this, level);
+                item->setRandom(work->_recNo, this, level);
                 work->setItemObject(item);
                 break;
             }
             case DB_YELLOW_ARMOR: {
                 igSmartPointer<beNDMWItemYellowArmor> item = beNDMWItemYellowArmor::_instantiateRefFromPool(poolFor(this, kIGMemoryPoolHandleUser0));
-                item.p->setRandom(work->_recNo, (beNDMWStatus *)this, level);
+                item->setRandom(work->_recNo, this, level);
                 work->setItemObject(item);
                 break;
             }
@@ -182,33 +201,31 @@ void beNDMWMdlItem::updateControl(beBaseInfoRam *ram)
 {
     int x;
     int y;
-    int width;
     igVec3f color;
     igVec3f itemPos;
     igVec3f playerPos;
-    igVec3f pos;
     igMatrix44f view(0);
     igMatrix44f projection(0);
     float distSq;
     beModelCtrlInfoRamData *data = (beModelCtrlInfoRamData *)ram->getData("ONE");
     beNDMWMdlItemInfoWork *work = (beNDMWMdlItemInfoWork *)data->_work.p;
     if (_lockRamList->getCount() == 0) {
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < MAX_PLAYERS; i++) {
             _lockRamList->append(0);
         }
     }
     bool isNear = false;
     int ramNo = 0;
     if (beTargetObj::selectTarget(data->_node->_m, "PLAYER", "NEAR")) {
-        float distSq = beTargetObj::getTargetDistanceSq();
+        float targetDistSq = beTargetObj::getTargetDistanceSq();
         ramNo = beTargetObj::getTargetRamNo();
-        isNear = distSq < 64.0f;
+        isNear = targetDistSq < NEAR_DISTANCE_SQUARED;
     }
     if (!work->_isNamed) {
         if (isNear) {
-            work->_itemObject->use((beNDMWGameRam *)this, ramNo);
+            work->_itemObject->use(this, ramNo);
             work->setKeyEventName("SQ_DDMG");
-            switch (work->_itemObject.p->_recNo) {
+            switch (work->_itemObject->_recNo) {
             case 0:
                 g_mdlEntity = ram;
                 g_mdlMatrix = &data->_node->_m;
@@ -217,13 +234,13 @@ void beNDMWMdlItem::updateControl(beBaseInfoRam *ram)
             case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9: case 10:
             case 11: case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19: case 20:
             case 21: case 22: case 23: case 24: case 25:
-                playPickupEffect(work->_itemObject.p->_recNo, ramNo);
+                playPickupEffect(work->_itemObject->_recNo, ramNo);
                 break;
             }
         }
     } else switch (ram->_st0) {
     case 0:
-        if (isNear == 0) break;
+        if (isNear == false) break;
         if (_lockRamList->get(ramNo) == 0) {
             const char *font = g_itemNameFontNames[ramNo];
             _messenger->selectGroup("TEXTCTL");
@@ -231,9 +248,7 @@ void beNDMWMdlItem::updateControl(beBaseInfoRam *ram)
             _messenger->appendString(font);
             _messenger->appendString("CENTER");
             _messenger->dispatchSelected("ALIGN");
-            /* The record getters only read the manager's _messenger: their real parameter is the shared base
-             * beBaseInfoManager. */
-            const char *name = work->_itemObject.p->getRecordString(this, "NAME");
+            const char *name = work->_itemObject->getRecordString(this, "NAME");
             _messenger->selectGroup("TEXTCTL");
             _messenger->appendString("ITNAMEFONT");
             _messenger->appendString(font);
@@ -280,9 +295,11 @@ void beNDMWMdlItem::updateControl(beBaseInfoRam *ram)
         } else {
             distSq = 100.0f;
         }
-        if (distSq < 64.0f) {
-            igVec3f eye;
+        if (distSq < NEAR_DISTANCE_SQUARED) {
+            int width;
             int height;
+            igVec3f pos;
+            igVec3f eye;
             view.makeIdentity();
             projection.makeIdentity();
             view = _viewerSIManager->_parameters->_viewMatrix;
@@ -292,10 +309,10 @@ void beNDMWMdlItem::updateControl(beBaseInfoRam *ram)
             eye.transformPoint(pos, view);
             pos.transformPoint(eye, projection);
             _insight->_visualContext->getViewport(x, y, width, height);
-            float screenX = x + ((1.0f + pos.vec[0]) * width) / 2.0f;
-            float screenY = height - (y + ((1.0f + pos.vec[1]) * height) / 2.0f);
+            float screenX = x + (1.0f + pos.vec[0]) * width / 2.0f;
+            float screenY = height - (y + (1.0f + pos.vec[1]) * height / 2.0f);
             screenX -= width / 2;
-            screenY = (height - screenY) - height / 2;
+            screenY = height - screenY - height / 2;
             screenX /= 100.0f;
             screenY /= 100.0f;
             screenX -= 0.7f;
@@ -348,18 +365,18 @@ void beNDMWMdlItem::onAction1(beBaseInfoRam *ram)
             _messenger->dispatchSelected("GETPLAYER");
             beDataObjList *player = (beDataObjList *)_messenger->getObject(0);
             switch (work->_kind) {
-            case KIND_ACCESS:
-            case KIND_ARMOR:
-            case KIND_WEAPON:
-                if (player->searchObjectList("DEVICEFOLDER")->_data->getCount() >= DEVICE_FOLDER_SIZE) {
+            case MODEL_ACCESS:
+            case MODEL_ARMOR:
+            case MODEL_WEAPON:
+                if (player->searchObjectList("DEVICEFOLDER")->_data->getCount() >= MAX_DEVICES) {
                     canTake = false;
                 }
                 break;
-            case KIND_BOOST:
-            case KIND_DISK:
-            case KIND_PENX: {
+            case MODEL_BOOST:
+            case MODEL_DISK:
+            case MODEL_PENX: {
                 igObjectList *disks = player->searchObjectList("DISKFOLDER")->_data;
-                if (((beNDMWItemDisk *)disks->get(beNDMWItemBase::indexOfRecNo(disks, work->_recNo)))->_kazu >= DISK_LIMIT) {
+                if (((beNDMWItemDisk *)disks->get(beNDMWItemBase::indexOfRecNo(disks, work->_recNo)))->_kazu >= MAX_DISKS) {
                     canTake = false;
                 }
                 break;
@@ -368,27 +385,25 @@ void beNDMWMdlItem::onAction1(beBaseInfoRam *ram)
             if (canTake) {
                 igObjectList *devices = player->searchObjectList("DEVICEFOLDER")->_data;
                 switch (work->_kind) {
-                case KIND_ACCESS:
-                case KIND_ARMOR:
-                case KIND_WEAPON:
-                    devices->append(work->_itemObject.p);
+                case MODEL_ACCESS:
+                case MODEL_ARMOR:
+                case MODEL_WEAPON:
+                    devices->append(work->_itemObject);
                     break;
-                case KIND_BOOST:
-                case KIND_DISK:
-                case KIND_PENX: {
+                case MODEL_BOOST:
+                case MODEL_DISK:
+                case MODEL_PENX: {
                     igObjectList *disks = player->searchObjectList("DISKFOLDER")->_data;
                     beNDMWItemDisk *disk = (beNDMWItemDisk *)disks->get(beNDMWItemBase::indexOfRecNo(disks, work->_recNo));
-                    int count = disk->_kazu;
-                    if (count != DISK_LIMIT) {
-                        disk->_kazu = count + 1;
+                    if (disk->_kazu != MAX_DISKS) {
+                        disk->_kazu++;
                     }
                     break;
                 }
-                case KIND_KEY: {
+                case MODEL_KEY: {
                     _messenger->sendGroup("GAMERAM", "GETCOMMON");
                     beDataObjList *common = (beDataObjList *)_messenger->getObject(0);
-                    int recNo = work->_recNo;
-                    common->searchBoolList("FLAGFOLDER")->_data->set(recNo, g_flagFolderSetValue);
+                    common->searchBoolList("FLAGFOLDER")->_data->set(work->_recNo, g_flagFolderSetValue);
                     break;
                 }
                 }

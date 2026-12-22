@@ -1,19 +1,16 @@
 /* sifrpc.c - libkernl's SIF RPC layer (libkernl.a sifrpc.o): the EE's clients of IOP servers, its own
  * servers the IOP calls, and the packet pools both sides' commands travel in. */
+#include "dw4/sony/eeregs.h"
 #include "dw4/sony/sif.h"
 #include "dw4/support/eekernel.h"
 #include "dw4/support/eekernel_gp.h"
 #include "dw4/sony/libkernl.h"
 
-#define UNCACHED(p) ((void *)((unsigned int)(p) | 0x20000000))
 #define RPC_PACKETS 32
 /* the alarm that retries a reply the IOP could not take yet */
 #define RETRY_CLOCK 0x800
-/* the SIF register and the software register that say the IOP's RPC layer is up */
-#define SIF_SYSREG_RPCINIT 0x80000002
+/* the software register that says the IOP's RPC layer is up */
 #define SIF_SREG_RPCINIT 0
-/* sceSifCallRpc mode: the caller has already written its buffers back from the data cache */
-#define SIF_RPCM_NOWBDC 0x02
 
 /* A packet of the client pool: the RPC header, then the request of whichever command it carries. */
 typedef struct {
@@ -204,7 +201,7 @@ int sceSifGetOtherData(sceSifReceiveData *rd, void *src, void *dest, int size, u
 
     packet = _sceRpcGetPacket(&_data_table);
     if (packet == 0) {
-        return -1;
+        return SIF_RPCE_NO_PACKET;
     }
     rd->rpcd.paddr = packet;
     rd->rpcd.pid = packet->rpch.rpc_id;
@@ -219,12 +216,12 @@ int sceSifGetOtherData(sceSifReceiveData *rd, void *src, void *dest, int size, u
         rd->rpcd.tid = CreateSema(&param);
         if (rd->rpcd.tid < 0) {
             _sceRpcFreePacket(&packet->rpch);
-            return -3;
+            return SIF_RPCE_NO_SEMAPHORE;
         }
         if (!sceSifSendCmd(SIF_CMD_RPC_RDATA, packet, SIF_CMD_PACKET_SIZE, 0, 0, 0)) {
             _sceRpcFreePacket(&packet->rpch);
             DeleteSema(rd->rpcd.tid);
-            return -2;
+            return SIF_RPCE_SEND;
         }
         WaitSema(rd->rpcd.tid);
         DeleteSema(rd->rpcd.tid);
@@ -233,7 +230,7 @@ int sceSifGetOtherData(sceSifReceiveData *rd, void *src, void *dest, int size, u
     rd->rpcd.tid = -1;
     if (!sceSifSendCmd(SIF_CMD_RPC_RDATA, packet, SIF_CMD_PACKET_SIZE, 0, 0, 0)) {
         _sceRpcFreePacket(&packet->rpch);
-        return -2;
+        return SIF_RPCE_SEND;
     }
     return 0;
 }
@@ -291,7 +288,7 @@ int sceSifBindRpc(sceSifClientData *client, unsigned int sid, unsigned int mode)
     client->serve = 0;
     packet = _sceRpcGetPacket(&_data_table);
     if (packet == 0) {
-        return -1;
+        return SIF_RPCE_NO_PACKET;
     }
     client->rpcd.paddr = packet;
     client->rpcd.pid = packet->rpch.rpc_id;
@@ -304,12 +301,12 @@ int sceSifBindRpc(sceSifClientData *client, unsigned int sid, unsigned int mode)
         client->rpcd.tid = CreateSema(&param);
         if (client->rpcd.tid < 0) {
             _sceRpcFreePacket(&packet->rpch);
-            return -3;
+            return SIF_RPCE_NO_SEMAPHORE;
         }
         if (!sceSifSendCmd(SIF_CMD_RPC_BIND, packet, SIF_CMD_PACKET_SIZE, 0, 0, 0)) {
             _sceRpcFreePacket(&packet->rpch);
             DeleteSema(client->rpcd.tid);
-            return -2;
+            return SIF_RPCE_SEND;
         }
         WaitSema(client->rpcd.tid);
         DeleteSema(client->rpcd.tid);
@@ -318,7 +315,7 @@ int sceSifBindRpc(sceSifClientData *client, unsigned int sid, unsigned int mode)
     client->rpcd.tid = -1;
     if (!sceSifSendCmd(SIF_CMD_RPC_BIND, packet, SIF_CMD_PACKET_SIZE, 0, 0, 0)) {
         _sceRpcFreePacket(&packet->rpch);
-        return -2;
+        return SIF_RPCE_SEND;
     }
     return 0;
 }
@@ -356,7 +353,7 @@ int sceSifCallRpc(sceSifClientData *client, unsigned int fno, unsigned int mode,
 
     packet = _sceRpcGetPacket(&_data_table);
     if (packet == 0) {
-        return -1;
+        return SIF_RPCE_NO_PACKET;
     }
     client->rpcd.paddr = packet;
     client->rpcd.pid = packet->rpch.rpc_id;
@@ -393,20 +390,20 @@ int sceSifCallRpc(sceSifClientData *client, unsigned int fno, unsigned int mode,
             return 0;
         }
         _sceRpcFreePacket(&packet->rpch);
-        return -2;
+        return SIF_RPCE_SEND;
     }
     param.initCount = 0;
     param.maxCount = 1;
     client->rpcd.tid = CreateSema(&param);
     if (client->rpcd.tid < 0) {
         _sceRpcFreePacket(&packet->rpch);
-        return -3;
+        return SIF_RPCE_NO_SEMAPHORE;
     }
     packet->req.call.rmode = 1;
     if (!sceSifSendCmd(SIF_CMD_RPC_CALL, packet, SIF_CMD_PACKET_SIZE, send, client->buff, ssize)) {
         DeleteSema(client->rpcd.tid);
         _sceRpcFreePacket(&packet->rpch);
-        return -2;
+        return SIF_RPCE_SEND;
     }
     WaitSema(client->rpcd.tid);
     DeleteSema(client->rpcd.tid);
@@ -536,7 +533,6 @@ void sceSifExecRequest(sceSifServeData *serve)
     void *rec;
     sceSifRpcRendPkt *rend;
     int n;
-    int delay;
     unsigned int id;
 
     rec = serve->func(serve->fno, serve->buff, serve->size);
@@ -581,9 +577,7 @@ void sceSifExecRequest(sceSifServeData *serve)
     do {
         id = sceSifSetDma(dmat, n);
         if (!id) {
-            delay = 0x100000;
-            while (delay--) {
-            }
+            waitBeforeRetry();
         }
     } while (!id);
 }

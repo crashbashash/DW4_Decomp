@@ -1,16 +1,7 @@
-/* libmpeg ext: start codes, the picture-level headers and extensions, and the GOP header. */
+/* ext.c - start codes, the picture-level headers and extensions, and the header of a group of pictures (libmpeg.a ext.o).
+ * Sony adapted it from gethdr.c of mpeg2decode 1.2 (MPEG Software Simulation Group, 1996). */
+#include "dw4/sony/eeregs.h"
 #include "dw4/sony/libmpeg.h"
-
-#define IPU_CTRL (*(volatile unsigned int *)0x10002010)
-#define IPU_BP (*(volatile int *)0x10002020)
-
-#define IPU_CTRL_IDP_SHIFT 16
-#define IPU_CTRL_AS_SHIFT 20
-#define IPU_CTRL_IVF_SHIFT 21
-#define IPU_CTRL_QST_SHIFT 22
-
-#define IPU_SETIQ_INTRA 0x50000000
-#define IPU_SETIQ_NON_INTRA 0x58000000
 
 #define PICTURE_START_CODE 0x100
 #define USER_DATA_START_CODE 0x1b2
@@ -18,8 +9,6 @@
 #define EXTENSION_START_CODE 0x1b5
 #define SEQUENCE_END_CODE 0x1b7
 #define GROUP_START_CODE 0x1b8
-
-#define B_TYPE 3
 
 void _extraBitInformation(_sceMpegDecoder *dec);
 void _pictureHeader(_sceMpegDecoder *dec);
@@ -36,7 +25,7 @@ void _nextStartCode(_sceMpegDecoder *dec)
     int n;
 
     _sceMpegWaitIpuIdle(dec);
-    n = -(IPU_BP & 7) & 7;
+    n = -((int)IPU_BP & 7) & 7;
     if (n != 0) {
         _ipuFlushBits(dec, n);
     }
@@ -99,7 +88,7 @@ void _pictureHeader(_sceMpegDecoder *dec)
     temporal_reference = _ipuGetBits(dec, 10);
     dec->picture_coding_type = _ipuGetBits(dec, 3);
     _ipuGetBits(dec, 16); /* vbv_delay */
-    if ((unsigned int)(dec->picture_coding_type - 2) < 2) {
+    if (dec->picture_coding_type == P_TYPE || dec->picture_coding_type == B_TYPE) {
         dec->full_pel_forward_vector = _ipuGetBits(dec, 1);
         dec->forward_f_code = _ipuGetBits(dec, 3);
     }
@@ -182,38 +171,38 @@ void _extraBitInformation(_sceMpegDecoder *dec)
     }
 }
 
-/* The picture's display order: temporal_reference counts from the GOP's start; after a GOP whose first
-   picture is a B picture with a negative reference, that picture comes 1024 later. */
+/* The picture's place in the sequence: its group's first place and temporal_reference, which counts from the group's
+ * start and wraps at 1024. A mistake of Sony's: `temporal_reference_wrap` and `_old` have to live from one picture to the
+ * next (they are static in mpeg2decode), so a wrap is never seen here. */
 void _temporalOrder(_sceMpegDecoder *dec, int temporal_reference)
 {
-    int fresh = 0;
-    int m = 0;
+    int temporal_reference_wrap = 0;
+    int temporal_reference_old = 0;
 
-    if (dec->picture_coding_type != B_TYPE && temporal_reference != 0) {
-        if (temporal_reference < 0) {
-            fresh = dec->gop_started == 0;
+    if (dec->picture_coding_type != B_TYPE && temporal_reference != temporal_reference_old) {
+        if (temporal_reference_wrap) {
+            dec->temporal_reference_base += 1024;
+            temporal_reference_wrap = 0;
         }
-        dec->gop_started = 0;
-        m = temporal_reference;
+        if (temporal_reference < temporal_reference_old && !dec->temporal_reference_gop_reset) {
+            temporal_reference_wrap = 1;
+        }
+        temporal_reference_old = temporal_reference;
+        dec->temporal_reference_gop_reset = 0;
     }
-    dec->temporal_order = dec->temporal_base + temporal_reference;
-    if (fresh && m >= temporal_reference) {
-        dec->temporal_order = dec->temporal_base + temporal_reference + 1024;
+    dec->true_framenum = dec->temporal_reference_base + temporal_reference;
+    if (temporal_reference_wrap && temporal_reference <= temporal_reference_old) {
+        dec->true_framenum += 1024;
     }
-    {
-        int max = dec->temporal_max;
-
-        if (max < dec->temporal_order)
-            max = dec->temporal_order;
-        dec->temporal_max = max;
-    }
+    dec->true_framenum_max = dec->true_framenum > dec->true_framenum_max ? dec->true_framenum
+                                                                         : dec->true_framenum_max;
 }
 
 void _groupOfPicturesHeader(_sceMpegDecoder *dec)
 {
     dec->set_broken_link = 0;
-    dec->gop_started = 1;
-    dec->temporal_base = dec->temporal_max + 1;
+    dec->temporal_reference_gop_reset = 1;
+    dec->temporal_reference_base = dec->true_framenum_max + 1;
     _ipuGetBits(dec, 1); /* time_code: drop_flag, hours, minutes, marker, seconds, pictures */
     _ipuGetBits(dec, 5);
     _ipuGetBits(dec, 6);

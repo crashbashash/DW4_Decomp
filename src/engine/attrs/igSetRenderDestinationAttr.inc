@@ -13,7 +13,6 @@ void igSetRenderDestinationAttr::apply(igVisualContext *pVC)
         }
     }
     if (_pRDAttr->getType() == IG_GFX_RENDERDESTINATION_TEXTURE) {
-
         if (_pRDAttr->getTexture() == 0) {
             return;
         }

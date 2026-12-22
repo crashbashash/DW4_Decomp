@@ -7,7 +7,7 @@ igMetaField *beModelCtrlMOVE::k_frame;
 
 igMetaObject *beModelCtrlMOVE::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -15,7 +15,7 @@ igMetaObject *beModelCtrlMOVE::getClassTypeSafe()
 void *beModelCtrlMOVE::retrieveVTablePointer()
 {
     beModelCtrlMOVE temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beModelCtrlMOVE::arkRegister()

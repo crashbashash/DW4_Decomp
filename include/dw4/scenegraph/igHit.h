@@ -1,5 +1,5 @@
-#ifndef DW4_IGHIT_H
-#define DW4_IGHIT_H
+#ifndef DW4_SCENEGRAPH_IGHIT_H
+#define DW4_SCENEGRAPH_IGHIT_H
 #include "dw4/maths/igVec3f.h"
 
 struct igMatrix44f;

@@ -6,5 +6,6 @@ else
     if be:FLGisOn(514) == 0 then
         be:sd("MODELCTRL", "g_tcounter00", 0, "GENERATE")
         be:FLGset(514, 1)
+    else
     end
 end

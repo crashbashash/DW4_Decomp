@@ -1,5 +1,5 @@
 # beSwitchCtrl.cpp: the switch controller's virtuals and its MsgAction enum getter.
-# Evidence in docs/engine/switch-control.md.
+# Evidence in docs/engine/layer-control.md.
 # <va>	<name>	<module>
 0x00343430	beSwitchCtrl_GetMessageEnum	game
 0x0039fc40	beSwitchCtrl::GetInfoMeta	game

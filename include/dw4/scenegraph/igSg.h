@@ -1,7 +1,8 @@
-#ifndef DW4_IGSG_H
-#define DW4_IGSG_H
+#ifndef DW4_SCENEGRAPH_IGSG_H
+#define DW4_SCENEGRAPH_IGSG_H
 
-#ifdef __cplusplus
+#include "dw4/support/gap_classes.h"
+
 namespace Gap {
 namespace Attrs {
 class igGeometryAttr2;
@@ -24,6 +25,16 @@ enum IG_TRAVERSAL_SELECT_NODE_RETURN {
 };
 }
 }
-#endif
+
+/* What a traversal calls for an object of one class: an igTraversalFunctionList holds one per class. */
+typedef Gap::Sg::IG_TRAVERSAL_RETURN igTraversalFunction(igTraversal *traversal, igObject *object);
+typedef igTraversalFunction *igTraversalFunctionPtr;
+
+/* What a traversal calls to select a node. */
+typedef Gap::Sg::IG_TRAVERSAL_SELECT_NODE_RETURN igTravNodeSelectFunction(igTraversal *traversal, igNode *node);
+
+struct igHit;
+/* What an intersection traversal calls for each hit; a result other than 0 ends the test. */
+typedef Gap::Sg::IG_TRAVERSAL_RETURN igHitFunction(igTraversal *traversal, igNode *node, igHit *hit);
 
 #endif

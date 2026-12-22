@@ -6,7 +6,7 @@ igMetaField *beWeaponSeqData::k_label;
 
 igMetaObject *beWeaponSeqData::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -14,7 +14,7 @@ igMetaObject *beWeaponSeqData::getClassTypeSafe()
 void *beWeaponSeqData::retrieveVTablePointer()
 {
     beWeaponSeqData temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beWeaponSeqData::arkRegister()

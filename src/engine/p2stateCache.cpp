@@ -11,6 +11,7 @@
 #include "dw4/p2/p2vu0.h"
 #include "dw4/p2/psx2ParticleFormat.h"
 #include "dw4/p2/renderState.h"
+#include "dw4/support/version.h"
 
 p2VifCode p2StateCacheFlushe = { 0, 0, P2_VIF_FLUSHE };
 p2DmaTag p2StateCacheTag = { 0, 0, 0, P2_DMA_TAG_CNT };
@@ -73,7 +74,7 @@ static inline void p2MakeStateKey(long long *key) {
     int textured = (flags >> P2_CAP_TEXTURE) & 1;
     int fog = (flags >> P2_CAP_FOG) & 1;
     int sprite = p2CurrentPrimitive == P2_PRIM_SPRITE;
-    int combine = (flags >> P2_CAP_TEXTURE_COMBINE) & 1;
+    int texgen = (flags >> P2_CAP_TEXGEN) & 1;
     int arrayFormat = (flags >> P2_CAP_ARRAY_FORMAT) & 1;
     int lighting = (flags >> P2_CAP_LIGHTING) & 1;
     int vertexBlend = (flags >> P2_CAP_VERTEX_BLEND) & 1;
@@ -82,8 +83,8 @@ static inline void p2MakeStateKey(long long *key) {
     key[0] |= (long long)(p2ColorScalerState & 3) << 37;
     if (textured) {
         key[0] |= (long long)(p2TextureFunction[0] & 3) << 4;
-        if (combine) {
-            key[0] |= (long long)((p2TextureCombineMode[0] | p2TextureCombineMode[1] << 1) & 3) << 3;
+        if (texgen) {
+            key[0] |= (long long)((p2TexgenMode[0] | p2TexgenMode[1] << 1) & 3) << 3;
         }
     }
     if (fog) {
@@ -92,7 +93,7 @@ static inline void p2MakeStateKey(long long *key) {
     if (sprite) {
         bool counted = p2CurrentParticleFormat != 0 && p2CurrentParticleFormat->lifetimeCount > 0;
 
-        key[0] |= (long long)((p2SpriteSizeMode | (p2SpriteBytes == 0 ? 0 : 8) | (counted ? 0 : 16)) & 0x1F) << 8;
+        key[0] |= (long long)((p2SpriteSizeMode | (p2SpriteRotations == 0 ? 0 : 8) | (counted ? 0 : 16)) & 0x1F) << 8;
     }
     if (arrayFormat) {
         key[0] |= (long long)(p2Vu0Program & 0xF) << 17;
@@ -100,7 +101,7 @@ static inline void p2MakeStateKey(long long *key) {
     if (lighting) {
         long long *lights = &key[1];
 
-        *lights = (long long)(p2NormalArraySource & 0xFFFFF) << 7;
+        *lights = (long long)(p2LightingVariantKey & 0xFFFFF) << 7;
         *lights |= (long long)(p2GetActiveLightCount() & 0xF) << 27;
         *lights |= (long long)(p2GetActivePointLightCount() & 0xF);
         *lights |= (long long)(p2LightingMode & 7) << 4;
@@ -116,22 +117,35 @@ static inline void p2MakeStateKey(long long *key) {
     }
 }
 
+/* Sends the lights and the blend matrices again when function table 0 gets another length that moves them. */
+static inline void p2ResendBehindFunctionTable(const int &size) {
+    if ((p2FunctionTableSizes[0] > P2_VU_FUNCTION_TABLE_ENTRIES || size > P2_VU_FUNCTION_TABLE_ENTRIES) &&
+        p2FunctionTableSizes[0] != size) {
+        p2DirtyFlags |= P2_DIRTY_BLEND_MATRICES | P2_DIRTY_LIGHTS;
+    }
+}
+
+/* Looks for the current drawing state among those drawn before. What a state sends to VU1 (the addresses of its
+ * programs, GIF tags, the layout of the buffers) takes long to work out, so the cache keeps it in packets. On a hit
+ * those are copied into the VIF1 packet, and what else depends on the entry is marked to be sent again; the result says
+ * whether that was all (P2_STATE_CACHE_SENT) or the programs have to be looked up again (P2_STATE_CACHE_STALE). After a
+ * miss everything is dirty, and p2StoreStateCacheEntry makes the entry. Display lists do not use the cache. */
 enum p2StateCacheState p2LookupStateCacheEntry(void) {
-    enum p2StateCacheState found;
+    enum p2StateCacheState result;
     int multipass;
     int bucket;
     p2StateCacheEntry *entry;
     unsigned int flags;
-    long long bit;
-    long long *stale;
+    long long bucketBit;
+    long long *staleBuckets;
     __int128 key;
-    p2StateCacheEntry *other;
-    p2PacketQuad *p;
+    p2StateCacheEntry *staleEntry;
+    p2PacketQuad *packet;
     unsigned int i;
 
     flags = p2GetProgramFlags();
     multipass = (flags >> P2_CAP_MULTIPASS) & 1;
-    found = P2_STATE_CACHE_MISS;
+    result = P2_STATE_CACHE_MISS;
     if (p2DisplayListMode != 0) {
         p2CurrentStateCacheEntry = 0;
         return P2_STATE_CACHE_MISS;
@@ -139,19 +153,21 @@ enum p2StateCacheState p2LookupStateCacheEntry(void) {
     bucket = p2StateCacheBucket(flags);
     p2MakeStateKey((long long *)&key);
     entry = p2StateCache[bucket];
-    stale = &p2StaleStateBuckets[bucket >> 6];
-    bit = (long long)1 << (bucket & 0x3F);
-    if (bit & *stale) {
-        for (other = entry; other != 0; other = other->next) {
-            other->state = P2_STATE_CACHE_STALE;
+    staleBuckets = &p2StaleStateBuckets[bucket >> 6];
+    bucketBit = (long long)1 << (bucket & 0x3F);
+    /* p2InvalidateStateCache only marks the buckets; the entries get it here, when they are needed. */
+    if (bucketBit & *staleBuckets) {
+        for (staleEntry = entry; staleEntry != 0; staleEntry = staleEntry->next) {
+            staleEntry->state = P2_STATE_CACHE_STALE;
         }
-        *stale &= ~bit;
+        *staleBuckets &= ~bucketBit;
     }
     for (; entry != 0; entry = entry->next) {
         if (entry->programFlags == flags && ((long long *)&entry->key)[0] == ((long long *)&key)[0] &&
             ((long long *)&entry->key)[1] == ((long long *)&key)[1]) {
             int same = 1;
 
+            /* the key knows nothing of the other passes of a multipass draw */
             if (((p2GetProgramFlags() >> P2_CAP_MULTIPASS) & 1) &&
                 ((entry->programFlags >> P2_CAP_MULTIPASS) & 1)) {
                 if (entry->extraPassCount != p2ExtraPassCount) {
@@ -167,6 +183,7 @@ enum p2StateCacheState p2LookupStateCacheEntry(void) {
             }
             if (same) {
                 if (entry->state == P2_STATE_CACHE_STALE) {
+                    /* The entry still knows which programs it uses, but not where they are. */
                     int count = entry->functionTableSizes[0] + entry->functionTableSizes[1];
 
                     for (int i = 0; i < count; i++) {
@@ -175,10 +192,7 @@ enum p2StateCacheState p2LookupStateCacheEntry(void) {
                     for (int i = 0; i < entry->functionTableSizes[2]; i++) {
                         p2LightingFunctions[i] = entry->lightingFunctionIds[i];
                     }
-                    if ((p2FunctionTableSizes[0] > 12 || entry->functionTableSizes[0] > 12) &&
-                        p2FunctionTableSizes[0] != entry->functionTableSizes[0]) {
-                        p2DirtyFlags |= P2_DIRTY_BLEND_MATRICES | P2_DIRTY_LIGHTS;
-                    }
+                    p2ResendBehindFunctionTable(entry->functionTableSizes[0]);
                     p2FunctionTableSizes[0] = entry->functionTableSizes[0];
                     p2FunctionTableSizes[1] = entry->functionTableSizes[1];
                     p2FunctionTableSizes[2] = entry->functionTableSizes[2];
@@ -190,7 +204,7 @@ enum p2StateCacheState p2LookupStateCacheEntry(void) {
                     }
                     p2DirtyFlags |= P2_DIRTY_FUNCTION_TABLES | P2_DIRTY_LIGHTING_FUNCTIONS | P2_DIRTY_GIF_TAGS;
                 }
-                found = (enum p2StateCacheState)entry->state;
+                result = (enum p2StateCacheState)entry->state;
                 break;
             }
         }
@@ -198,51 +212,53 @@ enum p2StateCacheState p2LookupStateCacheEntry(void) {
     if (entry != 0) {
         if (p2CurrentStateCacheEntry != entry) {
             p2CurrentStateCacheEntry = entry;
-            if (p2VuBuffers.blendMatrices != entry->vuBuffers[8]) {
+            /* the layout of the buffers in VU1 memory */
+            if (p2VuBuffers.blendMatrices != entry->vuBuffers[P2_VU_BUFFER_BLEND_MATRICES]) {
                 p2DirtyFlags |= P2_DIRTY_BLEND_MATRICES;
             }
-            if (p2VuBuffers.lighting != entry->vuBuffers[7]) {
+            if (p2VuBuffers.lighting != entry->vuBuffers[P2_VU_BUFFER_LIGHTING]) {
                 p2DirtyFlags |= P2_DIRTY_LIGHTS;
             }
             for (i = 0; i < 3; i++) {
                 ((long long *)&p2VuBuffers)[i] = ((long long *)entry->vuBuffers)[i];
             }
-            p = (p2PacketQuad *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
+            packet = (p2PacketQuad *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
             p2StateCacheTag.qwc = 3;
-            (p++)->tag = p2StateCacheTag;
+            (packet++)->tag = p2StateCacheTag;
             for (i = 0; i < 3; i++) {
-                (p++)->quad = entry->vuBufferLayout[i];
+                (packet++)->quad = entry->vuBufferLayout[i];
             }
             /* the same double buffer: no wait for the GIF, and no VIF OFFSET, which would restart it */
-            if (p2VifOffset == entry->vuBuffers[10] && p2VifBase == entry->vuBuffers[9]) {
-                p[-3].code[0] = p2StateCacheFlushe;
-                p[-1].code[3] = p2StateCacheNop;
+            if (p2VifOffset == entry->vuBuffers[P2_VU_BUFFER_OFFSET] && p2VifBase == entry->vuBuffers[P2_VU_BUFFER_BASE]) {
+                packet[-3].code[0] = p2StateCacheFlushe;
+                packet[-1].code[3] = p2StateCacheNop;
             }
-            p2VifBase = entry->vuBuffers[9];
-            p2VifOffset = entry->vuBuffers[10];
-            if (found == P2_STATE_CACHE_SENT) {
+            p2VifBase = entry->vuBuffers[P2_VU_BUFFER_BASE];
+            p2VifOffset = entry->vuBuffers[P2_VU_BUFFER_OFFSET];
+            /* the programs' addresses and the GIF tags, or only the tags, as the addresses are not known */
+            if (result == P2_STATE_CACHE_SENT) {
                 p2StateCacheTag.qwc = entry->functionTablesQwc + 4;
-                (p++)->tag = p2StateCacheTag;
+                (packet++)->tag = p2StateCacheTag;
                 for (i = 0; i < entry->functionTablesQwc + 4; i++) {
-                    (p++)->quad = (&entry->lightingFunctionsCode)[i];
+                    (packet++)->quad = (&entry->lightingFunctionsCode)[i];
                 }
                 if (multipass) {
                     p2StateCacheTag.qwc = entry->extraPassCount + 3;
-                    (p++)->tag = p2StateCacheTag;
+                    (packet++)->tag = p2StateCacheTag;
                     for (unsigned int i = 0; i < entry->extraPassCount + 3; i++) {
-                        (p++)->quad = entry->packet[i];
+                        (packet++)->quad = entry->packet[i];
                     }
                 }
             } else if (entry->spriteBits != p2VuProgramSpriteBits || multipass) {
                 p2DirtyFlags &= ~P2_DIRTY_GIF_TAGS;
                 p2VuProgramSpriteBits = entry->spriteBits;
                 p2StateCacheTag.qwc = 2;
-                (p++)->tag = p2StateCacheTag;
+                (packet++)->tag = p2StateCacheTag;
                 for (i = 0; i < 2; i++) {
-                    (p++)->quad = entry->gifTags[i];
+                    (packet++)->quad = entry->gifTags[i];
                 }
             }
-            p2EndVif1Write(p->word);
+            p2EndVif1Write(packet->word);
         }
         if (entry->lightingBits != p2VuProgramLightingBits) {
             p2VuProgramLightingBits = entry->lightingBits;
@@ -252,17 +268,14 @@ enum p2StateCacheState p2LookupStateCacheEntry(void) {
         p2VertexArrayMask = p2CurrentStateCacheEntry->vertexArrayMask;
         p2VertexFormat = entry->vertexFormat;
         p2StatMask = entry->statMask;
-        if ((p2FunctionTableSizes[0] > 12 || entry->functionTableSizes[0] > 12) &&
-            p2FunctionTableSizes[0] != entry->functionTableSizes[0]) {
-            p2DirtyFlags |= P2_DIRTY_BLEND_MATRICES | P2_DIRTY_LIGHTS;
-        }
+        p2ResendBehindFunctionTable(entry->functionTableSizes[0]);
         p2FunctionTableSizes[0] = entry->functionTableSizes[0];
     } else {
         p2CurrentStateCacheEntry = 0;
         p2DirtyFlags |= P2_DIRTY_FUNCTION_TABLES | P2_DIRTY_LIGHTING_FUNCTIONS | P2_DIRTY_GIF_TAGS |
                         P2_DIRTY_VERTEX_FORMAT | P2_DIRTY_VU_BUFFERS | P2_DIRTY_PASSES;
     }
-    return found;
+    return result;
 }
 
 void p2StoreStateCacheEntry(void) {
@@ -294,15 +307,13 @@ void p2StoreStateCacheEntry(void) {
     }
     if (p2CurrentStateCacheEntry != 0) {
         if (p2CurrentStateCacheEntry->state == P2_STATE_CACHE_MISS) {
-            int count;
-
             p2CurrentStateCacheEntry->programFlags = p2GetProgramFlags();
             p2MakeStateKey((long long *)&p2CurrentStateCacheEntry->key);
             p2CurrentStateCacheEntry->primitive = p2CurrentPrimitive;
             p2CurrentStateCacheEntry->lightingBits = p2VuProgramLightingBits;
             p2CurrentStateCacheEntry->spriteBits = p2VuProgramSpriteBits;
             p2CurrentStateCacheEntry->vertexFormat = p2VertexFormat;
-            count = p2FunctionTableSizes[0] + p2FunctionTableSizes[1];
+            int count = p2FunctionTableSizes[0] + p2FunctionTableSizes[1];
             for (i = 0; i < count; i++) {
                 p2CurrentStateCacheEntry->functionTableIds[i] = p2FunctionTables[i];
             }
@@ -318,26 +329,26 @@ void p2StoreStateCacheEntry(void) {
             unsigned int flags = p2GetProgramFlags();
             int separatePrograms = (flags >> P2_CAP_SEPARATE_PROGRAMS) & 1;
             int lighting = (flags >> P2_CAP_LIGHTING) & 1;
-            int normals = p2VertexArrayMask & 0x180;
-            int vertexBlend = p2VertexArrayMask & 4;
+            int normals = p2VertexArrayMask & (P2_BIT(P2_FEATURE_INFINITE_LIGHTS) | P2_BIT(P2_FEATURE_LOCAL_OBJECT_LIGHTS));
+            int vertexBlend = p2VertexArrayMask & P2_BIT(P2_FEATURE_VERTEX_BLEND);
             p2CurrentStateCacheEntry->statMask = 0;
             if (!((flags >> P2_CAP_VIEWPORT_CLIPPING) & 1) && !separatePrograms) {
-                p2CurrentStateCacheEntry->statMask |= 1;
+                p2CurrentStateCacheEntry->statMask |= P2_STAT_FAST_PATH;
             }
             if (lighting) {
-                p2CurrentStateCacheEntry->statMask |= 2;
+                p2CurrentStateCacheEntry->statMask |= P2_STAT_LIT_PATH;
             }
             if (lighting && normals) {
-                p2CurrentStateCacheEntry->statMask |= 4;
+                p2CurrentStateCacheEntry->statMask |= P2_STAT_FAST_LIT_PATH;
             }
             if (vertexBlend) {
-                p2CurrentStateCacheEntry->statMask |= 8;
+                p2CurrentStateCacheEntry->statMask |= P2_STAT_VU1_BLEND;
             }
             if (multipass) {
-                p2CurrentStateCacheEntry->statMask |= 0x10;
+                p2CurrentStateCacheEntry->statMask |= P2_STAT_VU1_MULTIPASS;
             }
             p2StatMask = p2CurrentStateCacheEntry->statMask;
-            for (i = 0; i < 12; i++) {
+            for (i = 0; i < P2_VU_BUFFER_WORDS; i++) {
                 p2CurrentStateCacheEntry->vuBuffers[i] = ((short *)&p2VuBuffers)[i];
             }
             p2CurrentStateCacheEntry->vuBufferLayout[0] = p2SentVuBufferLayout[0];
@@ -347,14 +358,18 @@ void p2StoreStateCacheEntry(void) {
         p2CurrentStateCacheEntry->lightingFunctionsCode = p2SentLightingFunctionsCode;
         p2CurrentStateCacheEntry->lightingFunctions = p2SentLightingFunctions;
         p2CurrentStateCacheEntry->functionTablesQwc = p2SentFunctionTablesQwc;
+#if VERSION >= VERSION_EUR
+        int qwc = p2SentFunctionTablesQwc;
+        for (i = 0; i < qwc; i++) {
+#else
         for (i = 0; i < p2SentFunctionTablesQwc; i++) {
+#endif
             p2CurrentStateCacheEntry->functionTables[i] = p2SentFunctionTables[i];
         }
         if (multipass) {
             if (p2CurrentStateCacheEntry->packet == 0) {
                 int room = p2MultiPassBlockSize - p2StateCachePacketsUsed;
                 char *ownsPacket = &p2CurrentStateCacheEntry->ownsPacket;
-                __int128 *packet;
 
                 *ownsPacket = 0;
                 if (p2StateCachePacketArena == 0 || room < p2ExtraPassCount + 3) {
@@ -362,7 +377,7 @@ void p2StoreStateCacheEntry(void) {
                     p2StateCachePacketsUsed = 0;
                     *ownsPacket = 1;
                 }
-                packet = p2StateCachePacketArena + p2StateCachePacketsUsed;
+                __int128 *packet = p2StateCachePacketArena + p2StateCachePacketsUsed;
                 p2StateCachePacketsUsed += p2ExtraPassCount + 3;
                 p2CurrentStateCacheEntry->packet = packet;
             }

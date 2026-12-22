@@ -1,6 +1,5 @@
 namespace Gap {
 namespace Core {
-
 void igCallStackTable::setCapacity(int capacity)
 {
     _capacity = capacity;
@@ -21,7 +20,7 @@ void igCallStackTable::deactivate()
 {
     _callStacks->setCount(0);
     _callStacks->setCapacity(0);
-    _hashIndex->setCount(0);
+    _hashIndex->setCount(0);    /* A bug of the original: used before the test for none */
     if (_hashIndex != 0) {
         _hashIndex->setCount(0);
         _hashIndex->setCapacity(0);
@@ -47,7 +46,8 @@ int igCallStackTable::getCount() const
     return count;
 }
 
-/* Keeps the first `count` call stacks. */
+/* Meant to keep the first `count` call stacks. A bug of the original: `address` stays on the first entry, so with a
+ * table that holds any it fails for every count but 0. */
 igResult igCallStackTable::setCount(int count)
 {
     igCallStack address = _callStacks->getArray();
@@ -96,7 +96,6 @@ static inline int getCallStackLength(Gap::Core::igCallStack callStack)
 
 namespace Gap {
 namespace Core {
-
 /* The offset the call stack is stored at. */
 int igCallStackTable::append(igCallStack callStack)
 {
@@ -141,7 +140,6 @@ static inline int compareCallStacks(Gap::Core::igCallStack callStack1, Gap::Core
 
 namespace Gap {
 namespace Core {
-
 /* The offset of the call stack, -1 when the table does not hold it. */
 int igCallStackTable::find(igCallStack callStack) const
 {

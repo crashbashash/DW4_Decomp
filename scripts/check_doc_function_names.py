@@ -17,8 +17,10 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import project  # noqa: E402
 SUBJECTS = os.path.join(ROOT, "config", "doc-subjects.txt")
-SYMBOLS = os.path.join(ROOT, "config", "SLUS-20836", "symbols.txt")
+SYMBOLS = os.path.join(ROOT, project.table("symbols.txt"))
 DOCS = os.path.join(ROOT, "docs")
 FUNCTION_NAME = re.compile(r"\b(?:thunk_)?FUN_[0-9a-f]{6,8}\b|\b\w+__vfunc_\d+(?:__[0-9a-f]{8})?\b")
 

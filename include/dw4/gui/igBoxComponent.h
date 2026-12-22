@@ -1,7 +1,19 @@
-#ifndef DW4_IGBOXCOMPONENT_H
-#define DW4_IGBOXCOMPONENT_H
+#ifndef DW4_GUI_IGBOXCOMPONENT_H
+#define DW4_GUI_IGBOXCOMPONENT_H
 
-#include "dw4/support/reflected.h"
+#include "dw4/gui/igGuiComponent.h"
+#include "dw4/core/igObjectMacros.h"
+
+namespace Gap {
+namespace Gui {
+/* 36 bytes */
+class igBoxComponent : public igGuiComponent {
+public:
+    IG_OBJECT_DEFINE(igBoxComponent)
+    void appendChild(igGuiComponent *child);
+};
+}
+}
 
 namespace Gap {
 namespace Gui {

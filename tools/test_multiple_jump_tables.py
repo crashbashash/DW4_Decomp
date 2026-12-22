@@ -56,8 +56,6 @@ class MultipleTables(unittest.TestCase):
         _, cls.size, cls.text_index = verify.object_sym(str(cls.object), "fixture_dispatch")
         cls.symbols = cls.root / "symbols.txt"
         cls.symbols.write_text(f"{cls.VA:08x} {cls.size:06x} fixture_dispatch\n")
-        cls.flags = cls.root / "unit-flags.tsv"
-        cls.flags.write_text("")
 
         # Independently link the real compiler object. Table section names are
         # changed by index; assertions below prove no payload/index ownership moves.
@@ -108,7 +106,7 @@ class MultipleTables(unittest.TestCase):
 
     def verify(self, *, image=None, tables=None):
         return verify.verify_one(self.VA, str(self.source), elf=str(image or self.image),
-                                 symbols=str(self.symbols), unit_flags=str(self.flags),
+                                 symbols=str(self.symbols),
                                  jumptables={self.VA: self.TABLES if tables is None else tables})
 
     def test_both_tables_and_text_match_independent_linker(self):

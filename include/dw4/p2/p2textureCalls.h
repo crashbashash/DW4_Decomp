@@ -1,7 +1,7 @@
 /* p2textureCalls.h - the texture, render target and statistics calls of the p2 renderer that the
  * PS2 visual context makes. */
-#ifndef DW4_P2TEXTURECALLS_H
-#define DW4_P2TEXTURECALLS_H
+#ifndef DW4_P2_P2TEXTURECALLS_H
+#define DW4_P2_P2TEXTURECALLS_H
 
 #include "dw4/p2/p2texture.h"
 
@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-void p2SetTextureCombineMode(int mode);
+void p2SetTexgenMode(int mode);
 void p2SetTextureFunction(int function);
 void p2SetTextureFunctionAndAlpha(int function, int alpha);
 void p2SetTextureClamp(int wms, int wmt, int minu, int maxu, int minv, int maxv, int alpha);

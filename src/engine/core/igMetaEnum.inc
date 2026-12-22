@@ -1,6 +1,5 @@
 namespace Gap {
 namespace Core {
-
 igResult igMetaEnum::getEnumValue(const char *enumName, igEnum &value) const
 {
     if (_names) {
@@ -17,10 +16,9 @@ igResult igMetaEnum::getEnumValue(const char *enumName, igEnum &value) const
 
 igStringRef igMetaEnum::getEnumName(igEnum enumValue) const
 {
-    int i;
     if (_names != 0) {
         const int count = _values->getCount();
-        for (i = 0; i < count; i++) {
+        for (int i = 0; i < count; i++) {
             if (_values->get(i) == enumValue) {
                 return _names->get(i);
             }
@@ -38,7 +36,7 @@ igStringRef igMetaEnum::getIndexedEnumName(int index) const
 {
     igStringRefList *names = _names;
 
-    if ((names != 0) && (index >= 0) && (index < names->getCount())) {
+    if (names != 0 && index >= 0 && index < names->getCount()) {
         return names->get(index);
     }
     return igStringRef();
@@ -47,11 +45,8 @@ igStringRef igMetaEnum::getIndexedEnumName(int index) const
 igEnum igMetaEnum::getIndexedEnumValue(int index) const
 {
     igIntList *values = _values;
-
-    if (values != 0) {
-        if ((index >= 0) && (index < values->getCount())) {
-            return values->get(index);
-        }
+    if (values != 0 && index >= 0 && index < values->getCount()) {
+        return values->get(index);
     }
     return 0;
 }

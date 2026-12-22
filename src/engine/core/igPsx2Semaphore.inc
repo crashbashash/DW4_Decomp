@@ -52,8 +52,9 @@ igResult igPsx2Semaphore::activate()
         return g_resultFailure;
     }
     SemaParam param;
+    /* matching construct: the block is cleared byte by byte (natural, memset: 24 bytes less) */
     char *cursor = (char *)&param;
-    unsigned int remaining = 0x18;
+    unsigned int remaining = sizeof(param);
     if (cursor != 0) {
         do {
             *cursor = 0;
@@ -104,19 +105,18 @@ namespace Core {
  * count is below the maximum. */
 igResult igPsx2Semaphore::releaseResource()
 {
-    const igPsx2Semaphore *semaphore = this;  /* matching construct: the later reads go through a const view, which keeps its own register */
     int status = _semaID;
     bool interruptsEnabled = interruptEnableStatus() & 1;
-    if (semaphore->_semaID == -1) {
+    if (_semaID == -1) {
         return g_resultFailure;
     }
     if (interruptsEnabled) {
-        status = SignalSema(semaphore->_semaID);
+        status = SignalSema(_semaID);
     } else {
         SemaParam counts;
-        iReferSemaStatus(semaphore->_semaID, &counts);
+        iReferSemaStatus(_semaID, &counts);
         if (counts.currentCount != counts.maxCount) {
-            status = iSignalSema(semaphore->_semaID);
+            status = iSignalSema(_semaID);
         }
     }
     return status >= 0 ? g_resultSuccess : g_resultFailure;
@@ -135,26 +135,25 @@ igResult igPsx2Semaphore::releaseResourceFromInterrupt()
  * polls with the interrupt-safe call, whose result is not kept. */
 igResult igPsx2Semaphore::obtainResource(bool block)
 {
-    const igPsx2Semaphore *semaphore = this;  /* matching construct: the const view, as in releaseResource */
     int status = _semaID;
     bool interruptsEnabled = interruptEnableStatus() & 1;
-    if (semaphore->_semaID == -1) {
+    if (_semaID == -1) {
         return g_resultFailure;
     }
     if (interruptsEnabled) {
         if (block) {
             igPsx2Thread *thread = (igPsx2Thread *)igThreadManager::getThreadManager()->getCallingThread();
             thread->enterStoppingPoint();
-            status = WaitSema(semaphore->_semaID);
+            status = WaitSema(_semaID);
             thread->leaveStoppingPoint();
         } else {
-            status = PollSema(semaphore->_semaID);
+            status = PollSema(_semaID);
         }
     } else {
         SemaParam counts;
-        iReferSemaStatus(semaphore->_semaID, &counts);
+        iReferSemaStatus(_semaID, &counts);
         if (counts.currentCount != counts.maxCount) {
-            iPollSema(semaphore->_semaID);
+            iPollSema(_semaID);
         }
     }
     return status >= 0 ? g_resultSuccess : g_resultFailure;

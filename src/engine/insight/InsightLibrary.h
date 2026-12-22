@@ -1,7 +1,20 @@
 #ifndef DW4_INSIGHT_LIBRARY_H
 #define DW4_INSIGHT_LIBRARY_H
 
-#include "dw4/support/reflected.h"
+#include "dw4/attrs/igAttrPool.h"
+#include "dw4/core/igFolder.h"
+#include "dw4/core/igIntMetaField.h"
+#include "dw4/core/igLongMetaField.h"
+#include "dw4/core/igObjectRefMetaField.h"
+#include "dw4/core/igPluginHelper.h"
+#include "dw4/core/igStructMetaField.h"
+#include "dw4/insight/igFilterMessageDispatcher.h"
+#include "dw4/insight/igFlushRenderer.h"
+#include "dw4/insight/igInsightCore.h"
+#include "dw4/insight/igMessageDefaultReceiver.h"
+#include "dw4/insight/igSerialScheduler.h"
+#include "dw4/insight/igViewportResizedMessage.h"
+#include "dw4/maths/igVec2fMetaField.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/insight/igCommandLine.h"

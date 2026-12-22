@@ -4,8 +4,8 @@
  * what the VU1 programs depend on and, for a multipass draw, every program's texturing and blending. It keeps
  * what p2PrepareRenderState derived from that state and the VIF1 packets p2SendRenderState sent, so that a
  * hit sends them again. */
-#ifndef DW4_P2STATECACHE_H
-#define DW4_P2STATECACHE_H
+#ifndef DW4_P2_P2STATECACHE_H
+#define DW4_P2_P2STATECACHE_H
 
 #include "dw4/p2/p2core.h"
 
@@ -18,10 +18,19 @@ enum p2StateCacheState {
     P2_STATE_CACHE_SENT                 /* recorded; its packets can be sent as they are */
 };
 
+/* The words of a p2VuBufferLayout an entry keeps. */
+enum {
+    P2_VU_BUFFER_LIGHTING = 7,
+    P2_VU_BUFFER_BLEND_MATRICES,
+    P2_VU_BUFFER_BASE,
+    P2_VU_BUFFER_OFFSET,
+    P2_VU_BUFFER_WORDS = 12
+};
+
 typedef struct p2StateCacheEntry {
     void *memory;                       /* the first entry of a pool block keeps the block */
     struct p2StateCacheEntry *next;
-    unsigned short vuBuffers[12];       /* a p2VuBufferLayout */
+    unsigned short vuBuffers[P2_VU_BUFFER_WORDS]; /* a p2VuBufferLayout, by P2_VU_BUFFER_* */
     char ownsPacket;                    /* packet is the start of a p2StateCachePacketArena block */
     p2PassState passState;              /* multipass entries only */
     int programFlags;
@@ -59,6 +68,13 @@ extern p2StateCacheEntry *p2CurrentStateCacheEntry;
 extern int p2VifBase;
 extern int p2VifOffset;
 /* The vertex counters the current state's draws add to. */
+enum {
+    P2_STAT_FAST_PATH = 0x1,            /* neither clipped nor drawn by a program for each feature */
+    P2_STAT_LIT_PATH = 0x2,
+    P2_STAT_FAST_LIT_PATH = 0x4,        /* lit by a program for few lights */
+    P2_STAT_VU1_BLEND = 0x8,
+    P2_STAT_VU1_MULTIPASS = 0x10
+};
 extern int p2StatMask;
 
 void p2InitStateCache(void);

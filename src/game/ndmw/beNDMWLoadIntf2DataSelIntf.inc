@@ -35,7 +35,7 @@ beNDMWLoadIntf2DataSelIntf *beNDMWLoadIntf2DataSelIntf::_instantiateFromPool(igM
 
 igMetaObject *beNDMWLoadIntf2DataSelIntf::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -43,7 +43,7 @@ igMetaObject *beNDMWLoadIntf2DataSelIntf::getClassTypeSafe()
 void *beNDMWLoadIntf2DataSelIntf::retrieveVTablePointer()
 {
     beNDMWLoadIntf2DataSelIntf temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWLoadIntf2DataSelIntf::arkRegister()

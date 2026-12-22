@@ -7,35 +7,32 @@
 #include "dw4/p2/p2draw.h"
 #include "dw4/p2/p2multipass.h"
 #include "dw4/p2/p2packet.h"
+#include "dw4/p2/p2vif.h"
 #include "dw4/p2/psx2ParticleFormat.h"
 #include "dw4/p2/renderState.h"
 
-/* GS TEX0.TFX, p2TextureFunction */
-enum {
-    P2_TFX_MODULATE,
-    P2_TFX_DECAL,
-    P2_TFX_HIGHLIGHT,
-    P2_TFX_HIGHLIGHT2
-};
-
 #define P2_PASS_COUNT_UNSET 0x1234
+
+/* The words behind a row's arrays: an UNPACK and the particle count, an UNPACK and the vectors of each array, the MSCAL. */
+#define P2_PARTICLE_TRAILER_BYTES (5 * sizeof(unsigned int))
 
 #define P2_STAGE_FLAG(stage, cap) ((p2ProgramFlags[stage] >> (cap)) & 1)
 
 /* The packets and VIF codes the file writes, from templates that keep their constant words. */
 p2DmaTag p2PassDmaTag = { 5, 0, 0, P2_DMA_TAG_CNT };
+/* the tag as words: one loop, one register, an address and its data */
 unsigned int p2PassGifTag[4] = { 0x00008001, 0x40000000, 0xEEEEEEEE, 0xEEEEEEEE };
 p2VifCode p2PassUnpack = { 2 | P2_VIF_UNPACK_RELATIVE, 6, P2_VIF_UNPACK_V3 };
 p2VifCode p2PassMscnt = { 0, 0, P2_VIF_MSCNT };
 p2DmaTag p2Tex0UploadTag = { 2, 0, 0, P2_DMA_TAG_CNT };
 p2VifCode p2Tex0UploadFlushe = { 0, 0, P2_VIF_FLUSHE };
 p2VifCode p2Tex0UploadStmask = { 0, 0, P2_VIF_STMASK };
-p2VifCode p2Tex0UploadUnpack = { 0x49, 1, P2_VIF_UNPACK_V4 | P2_VIF_UNPACK_MASKED };
+p2VifCode p2Tex0UploadUnpack = { P2_VU_GIF_TAG, 1, P2_VIF_UNPACK_V4 | P2_VIF_UNPACK_MASKED };
 p2VifCode p2ParticleUnpackV4 = { 0, 0, P2_VIF_UNPACK_V4 };
 p2VifCode p2ParticleUnpackV3 = { 0, 0, P2_VIF_UNPACK_V3 };
 p2VifCode p2ParticleUnpackV2 = { 0, 0, P2_VIF_UNPACK_V2 };
 p2VifCode p2ParticleUnpackS = { 0, 0, P2_VIF_UNPACK_S };
-p2VifCode p2ParticleBlockHeader[3] = { { 0x1B, 0, P2_VIF_MARK }, { 0, 0, P2_VIF_STMASK } };
+p2VifCode p2ParticleBlockHeader[3] = { { P2_MARK_PARTICLES, 0, P2_VIF_MARK }, { 0, 0, P2_VIF_STMASK } };
 /* The row's two unpacks and the MSCAL behind them; the rest of the array is unused. */
 p2VifCode p2ParticleRowCodes[5] = {
     { P2_VIF_UNPACK_RELATIVE | P2_VIF_UNPACK_UNSIGNED, 1, P2_VIF_UNPACK_V4 | P2_VIF_UNPACK_BYTES | P2_VIF_UNPACK_MASKED },
@@ -73,29 +70,26 @@ void p2CopyContext1ToContext2(void) {
     registers->xyoffset[1].field.unused1 = registers->xyoffset[0].field.unused1;
     P2_COPY_TO_CONTEXT_2(scissor);
     P2_COPY_TO_CONTEXT_2(fba);
-    p2DirtyFlags |= P2_DIRTY_GS_REGISTERS;
-    p2GsDirtyRegisters |= P2_GS_BIT(P2_GS_XYOFFSET_2) | ((long long)0xA902 << 32);
+    p2MarkGsRegisters(P2_GS_BIT(P2_GS_XYOFFSET_2) | P2_GS_BIT(P2_GS_SCISSOR_2) | P2_GS_BIT(P2_GS_TEST_2) |
+                      P2_GS_BIT(P2_GS_FBA_2) | P2_GS_BIT(P2_GS_FRAME_2) | P2_GS_BIT(P2_GS_ZBUF_2));
 }
 
-
-/* Whether the drawn stages are textured as asked, `textured` with the combiner off when
- * `uncombined`: with `all` set, whether every stage is, else whether any stage is. */
-int p2StagesTextured(int all, unsigned int textured, int uncombined) {
+/* Whether the drawn stages are textured as asked, `textured` with coordinates of their own when
+ * `ungenerated`: with `all` set, whether every stage is, else whether any stage is. */
+int p2StagesTextured(int all, unsigned int textured, int ungenerated) {
     int stage;
-    int last;
-    unsigned int flags;
 
-    last = 0;
+    int last = 0;
     if (P2_STAGE_FLAG(p2CurrentProgram, P2_CAP_MULTIPASS)) {
         last = p2ExtraPassCount;
     }
     for (stage = 0; stage <= last; stage++) {
-        flags = p2ProgramFlags[stage];
+        unsigned int flags = p2ProgramFlags[stage];
         unsigned int texture = (flags >> P2_CAP_TEXTURE) & 1;
-        if ((textured != texture || (uncombined ? ((flags >> P2_CAP_TEXTURE_COMBINE) & 1) : 0)) && all) {
+        if ((textured != texture || (ungenerated ? (flags >> P2_CAP_TEXGEN) & 1 : 0)) && all) {
             all = 0;
             break;
-        } else if (textured == texture && (uncombined ? !((flags >> P2_CAP_TEXTURE_COMBINE) & 1) : 1) && !all) {
+        } else if (textured == texture && (ungenerated ? !((flags >> P2_CAP_TEXGEN) & 1) : 1) && !all) {
             all = 1;
             break;
         }
@@ -113,7 +107,6 @@ int p2StagesUseVertexColour(int all) {
         last = p2ExtraPassCount;
     }
     for (stage = 0; stage <= last; stage++) {
-
         if ((!P2_STAGE_FLAG(stage, P2_CAP_TEXTURE) || p2TextureFunction[stage] != P2_TFX_DECAL) && all) {
             all = 0;
             break;
@@ -125,8 +118,8 @@ int p2StagesUseVertexColour(int all) {
     return all;
 }
 
-/* Whether a drawn stage from `first` on textures with the combiner on in combine mode 1 or 3. */
-int p2StagesUseOddCombineMode(int first) {
+/* Whether a drawn stage from `first` on makes its texture coordinates from the normals. */
+int p2StagesUseTexgenNormals(int first) {
     int last;
 
     int found = 0;
@@ -138,10 +131,10 @@ int p2StagesUseOddCombineMode(int first) {
     for (int stage = first; last >= stage; stage++) {
         unsigned int flags = p2ProgramFlags[stage];
         unsigned int textured = (flags >> P2_CAP_TEXTURE) & 1;
-        unsigned int combined = (flags >> P2_CAP_TEXTURE_COMBINE) & 1;
+        unsigned int generated = (flags >> P2_CAP_TEXGEN) & 1;
 
-        if (textured && combined) {
-            if (p2TextureCombineMode[stage] == 1 || p2TextureCombineMode[stage] == 3) {
+        if (textured && generated) {
+            if (p2TexgenMode[stage] == P2_TEXGEN_SPHERICAL || p2TexgenMode[stage] == P2_TEXGEN_EYE_NORMAL) {
                 found = 1;
                 break;
             }
@@ -150,12 +143,13 @@ int p2StagesUseOddCombineMode(int first) {
     return found;
 }
 
-/* The highest combine mode among the drawn stages that texture with the combiner on, or -1. */
-int p2GetPassCombineMode(void) {
+/* The mode the drawn stages generate texture coordinates in, or -1: P2_TEXGEN_LINEAR_COMBINED when any stage uses it, else the
+ * last such stage's. */
+int p2GetPassTexgenMode(void) {
     int stage;
-    int last;
 
     int mode = -1;
+    int last;
     if (P2_STAGE_FLAG(p2CurrentProgram, P2_CAP_MULTIPASS)) {
         last = p2ExtraPassCount;
     } else {
@@ -164,22 +158,22 @@ int p2GetPassCombineMode(void) {
     for (stage = 0; last >= stage; stage++) {
         unsigned int flags = p2ProgramFlags[stage];
         unsigned int textured = (flags >> P2_CAP_TEXTURE) & 1;
-        unsigned int combined = (flags >> P2_CAP_TEXTURE_COMBINE) & 1;
+        unsigned int generated = (flags >> P2_CAP_TEXGEN) & 1;
 
-        if (textured && combined) {
-            const int &value = p2TextureCombineMode[stage];
+        if (textured && generated) {
+            const int &value = p2TexgenMode[stage];
 
             switch (value) {
-            case 0:
-            case 1:
-            case 2:
-            case 3:
-                if (mode != 4) {
-                    mode = p2TextureCombineMode[stage];
+            case P2_TEXGEN_LINEAR:
+            case P2_TEXGEN_SPHERICAL:
+            case P2_TEXGEN_EYE_MTC:
+            case P2_TEXGEN_EYE_NORMAL:
+                if (mode != P2_TEXGEN_LINEAR_COMBINED) {
+                    mode = p2TexgenMode[stage];
                 }
                 break;
-            case 4:
-                mode = 4;
+            case P2_TEXGEN_LINEAR_COMBINED:
+                mode = P2_TEXGEN_LINEAR_COMBINED;
                 break;
             }
         }
@@ -197,6 +191,7 @@ void p2WritePassPacket(p2PacketCursor *p, int pass, int tagged) {
     if (tagged != 0) {
         *p->tag++ = p2PassDmaTag;
     }
+    /* a vector with the pass number; of pass 0 the second word is marked as unset */
     *p->code++ = p2PassUnpack;
     *p->word++ = pass;
     if (pass > 0) {
@@ -210,6 +205,7 @@ void p2WritePassPacket(p2PacketCursor *p, int pass, int tagged) {
     } else {
         stage = 0;
     }
+    /* a GIF tag, and the registers as vectors of three words: the two of the value, and the address */
     p2GsRegisterSet *registers = &p2GsRegisterSets[stage];
     *p->word++ = p2PassGifTag[0];
     *p->word++ = p2PassGifTag[1];
@@ -271,7 +267,7 @@ void p2UploadTex0Context2(void) {
     *packet.tag++ = p2Tex0UploadTag;
     *packet.code++ = p2Tex0UploadFlushe;
     *packet.code++ = p2Tex0UploadStmask;
-    *packet.word++ = 0x0F0F0F0F;
+    *packet.word++ = P2_VIF_MASK_KEEP_XY;
     *packet.code++ = p2Tex0UploadUnpack;
     *packet.word++ = 0;
     *packet.word++ = 0;
@@ -280,9 +276,10 @@ void p2UploadTex0Context2(void) {
     p2EndVif1Write(packet.word);
 }
 
-/* Lays out a particle block for `format`: the vertex format and attribute kind its components
- * need, how many particles a row holds (what one VU batch takes, whole primitives), where each
- * component's array sits in a row, and the block's size, which it returns. */
+/* Lays out a particle block for `format`: a header, then rows that each hold what one VU1 batch takes. A row has an
+ * array for each attribute, with the UNPACK that sends it ahead of it, and ends with the codes that start the program.
+ * This works out how many particles a row holds, where its arrays start and where they go in VU1 memory, and returns
+ * the block's size. */
 int p2LayoutParticleFormat(Psx2ParticleFormat *format) {
     enum p2Primitive primitive;
 
@@ -292,6 +289,7 @@ int p2LayoutParticleFormat(Psx2ParticleFormat *format) {
     p2VertexFormat |= format->colourCount ? P2_FORMAT_COLOURS : 0;
     p2VertexFormat |= format->texCoordCount ? P2_FORMAT_TEXCOORDS : 0;
     p2CurrentPrimitive = format->primitive;
+    /* Width, height, rotation and lifetime share an array: how many words a particle has there. */
     format->sizeWords = 0;
     if (format->heightCount || format->widthCount) {
         if (format->heightCount) {
@@ -303,23 +301,26 @@ int p2LayoutParticleFormat(Psx2ParticleFormat *format) {
         }
     }
     if (format->rotationCount) {
-        p2VertexFormat |= P2_FORMAT_SPRITE_BYTES;
+        p2VertexFormat |= P2_FORMAT_SPRITE_ROTATIONS;
         format->sizeWords = 3;
     }
     if (format->lifetimeCount) {
         p2VertexFormat |= P2_FORMAT_SPRITE_WORDS;
         format->sizeWords = 4;
     }
+    /* The VU buffers as for a recorded list with these arrays tell how many vectors a batch holds. */
     p2DisplayListMode = 1;
     p2LayoutVuBuffers();
     p2DisplayListMode = 0;
-    format->verticesPerPrimitive = 2;
+    /* A particle has two vectors in an array, a value and its velocity, or three with an acceleration. */
+    format->vectorsPerParticle = 2;
     if (format->positionCount == 3 || format->colourCount == 3 || format->rotationCount == 3 ||
         format->widthCount == 3 || format->heightCount == 3) {
-        format->verticesPerPrimitive = 3;
+        format->vectorsPerParticle = 3;
     }
     format->vertexFormat = P2_FORMAT_RECORDING;
-    format->keysPerRow = p2VuBuffers.batchVertexLimit / format->verticesPerPrimitive;
+    /* A row holds the particles of one batch, and it ends with a whole line or triangle. */
+    format->keysPerRow = p2VuBuffers.batchVertexLimit / format->vectorsPerParticle;
     if (format->rotationCount) {
         format->keysPerRow = p2VuBuffers.batchVertexLimit;
     }
@@ -341,9 +342,11 @@ int p2LayoutParticleFormat(Psx2ParticleFormat *format) {
     case P2_PRIM_SPRITE:
         break;
     }
-    format->headerBytes = 12;
-    format->tagBytes = 4;
-    format->trailerBytes = 20;
+    /* Where each array of a row starts, behind the VIF code that unpacks it: positions of 3 floats, colours of 4, `sizeWords`
+     * words, texture coordinates of 2 floats; then the codes that start the program. */
+    format->headerBytes = P2_PARTICLE_HEADER_BYTES;
+    format->tagBytes = sizeof(p2VifCode);
+    format->trailerBytes = P2_PARTICLE_TRAILER_BYTES;
     format->rowStride = 0;
     if (format->positionCount) {
         format->rowStride += format->tagBytes;
@@ -357,9 +360,7 @@ int p2LayoutParticleFormat(Psx2ParticleFormat *format) {
         format->vertexFormat |= P2_FORMAT_COLOURS;
     }
     if (format->sizeWords) {
-        int width = format->widthCount > format->heightCount ? format->widthCount : format->heightCount;
-        width = width > format->rotationCount ? width : format->rotationCount;
-        width = width > format->lifetimeCount ? width : format->lifetimeCount;
+        int width = p2ParticleSizeTerms(format);
         format->rowStride += format->tagBytes;
         format->sizeOffset = format->rowStride;
         if (p2VertexFormat & P2_FORMAT_SPRITE_SIZE_MODE0) {
@@ -368,7 +369,7 @@ int p2LayoutParticleFormat(Psx2ParticleFormat *format) {
             format->vertexFormat |= P2_FORMAT_SPRITE_SIZE_MODE1;
         }
         if (format->rotationCount) {
-            format->vertexFormat |= P2_FORMAT_SPRITE_BYTES;
+            format->vertexFormat |= P2_FORMAT_SPRITE_ROTATIONS;
         }
         if (format->lifetimeCount) {
             format->vertexFormat |= P2_FORMAT_SPRITE_WORDS;
@@ -381,8 +382,10 @@ int p2LayoutParticleFormat(Psx2ParticleFormat *format) {
         format->rowStride += (short)(format->keysPerRow * 8);
         format->vertexFormat |= P2_FORMAT_TEXCOORDS;
     }
+    /* the row's end, the number of rows, and where the vertex format keeps each array in a batch buffer */
     format->endOffset = format->rowStride;
     format->rowStride += format->trailerBytes;
+    /* The rows, and where their arrays go in VU1 memory. */
     format->rowCount = (format->count + (format->keysPerRow - 1)) / format->keysPerRow;
     format->positionAddress = p2VuBuffers.positions;
     format->colourAddress = p2VuBuffers.colours;
@@ -396,24 +399,27 @@ int p2LayoutParticleFormat(Psx2ParticleFormat *format) {
     return format->size;
 }
 
+/* Writes the VIF codes of a particle block around the arrays of its rows, which the setters of p2SetParticlePosition and so on
+ * fill. The VIF unpacks a row into a batch buffer and starts the program that draws it; so the block is a packet that can be
+ * sent again and again. */
 void p2WriteParticleBlockCodes(Psx2ParticleFormat *format) {
     unsigned char *rows;
     int remaining;
-    int width;
-    p2VifCode *slot;
 
-    width = format->widthCount > format->heightCount ? format->widthCount : format->heightCount;
+    int width = format->widthCount > format->heightCount ? format->widthCount : format->heightCount;
     width = width > format->rotationCount ? width : format->rotationCount;
     width = width > format->lifetimeCount ? width : format->lifetimeCount;
     unsigned int *word = (unsigned int *)format->data;
     *(p2VifCode *)word++ = p2ParticleBlockHeader[0];
     *(p2VifCode *)word++ = p2ParticleBlockHeader[1];
-    *word++ = 0x0C0C0C0C;
-    remaining = format->count;
+    *word++ = P2_VIF_MASK_KEEP_Y;
+    remaining = format->count; /* particles, of this row and those behind it */
     rows = (unsigned char *)word;
-    p2ParticleRowCodes[2].immediate = p2GetVuProgramAddress(p2VariantsBit30[6]);
-    int widthField = (unsigned char)(width - 2) << 16;
+    p2ParticleRowCodes[2].immediate = p2GetVuProgramAddress(p2ControlPrograms[P2_CONTROL_RENDER_LIST]);
+    int sizeMotion = (unsigned char)(width - 2) << 16;
+    p2VifCode *slot;
     for (int row = 0; row < format->rowCount; ) {
+        /* The codes that unpack the row's arrays, each right ahead of its data. */
         if (format->positionCount) {
             slot = (p2VifCode *)(rows + format->rowStride * row + format->positionOffset);
             p2ParticleUnpackV3.num = format->keysPerRow * format->positionCount;
@@ -452,6 +458,8 @@ void p2WriteParticleBlockCodes(Psx2ParticleFormat *format) {
             p2ParticleUnpackV2.immediate = format->texCoordAddress | P2_VIF_UNPACK_RELATIVE;
             slot[-1] = p2ParticleUnpackV2;
         }
+        /* The row's first unpack: how many particles it has, only whole primitives in the last row. 1 in z for the first row
+         * says that its batch brings the time, in y; the others read it at P2_VU_PARTICLE_TIME. */
         remaining -= format->keysPerRow;
         word = (unsigned int *)(rows + format->rowStride * row + format->endOffset);
         *(p2VifCode *)word = p2ParticleRowCodes[0];
@@ -482,13 +490,16 @@ void p2WriteParticleBlockCodes(Psx2ParticleFormat *format) {
             word += 2;
         }
         row++;
+        /* The second: how the positions, colours and sizes move, a byte each: -1 not at all, 0 steadily, 1 accelerated. The
+         * MSCAL starts the program. */
         *(p2VifCode *)word++ = p2ParticleRowCodes[1];
         *word = (unsigned char)(format->positionCount - 2);
         *word |= (unsigned char)(format->colourCount - 2) << 8;
-        *word |= widthField;
+        *word |= sizeMotion;
         word++;
         *(p2VifCode *)word++ = p2ParticleRowCodes[2];
     }
+    /* NOPs up to the end of the last quadword. */
     for (; (int)word < (int)format->data + format->size; word++) {
         *(p2VifCode *)word = p2ParticleBlockNop;
     }

@@ -19,7 +19,7 @@ beNDMWMdlItemInfoWork *beNDMWMdlItemInfoWork::_instantiateFromPool(igMemoryPool 
 
 igMetaObject *beNDMWMdlItemInfoWork::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -27,7 +27,7 @@ igMetaObject *beNDMWMdlItemInfoWork::getClassTypeSafe()
 void *beNDMWMdlItemInfoWork::retrieveVTablePointer()
 {
     beNDMWMdlItemInfoWork temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 }

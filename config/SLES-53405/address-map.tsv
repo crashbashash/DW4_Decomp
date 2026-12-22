@@ -1,0 +1,35 @@
+# Where the USA version's addresses lie in this version: each row holds up to the next (tools/versiontables.py).
+# <USA address>	<address here>	<what it is>
+0x00100000	0x00100000	code
+0x0016c4a0	0x0016c510	igPsx2VisualContext_Reset
+0x0025a8c0	0x0025a9b0	GameMain_RunBenchmark
+0x00332d20	0x00332e20	igAdx_SetPartitionCount
+0x003378e0	0x00337a00	CriMovie_BuildFrameUpload
+0x00337b80	0x00337cb0	igCriMovieData_ResetFields
+0x003810c0	0x00381350	beFileListInfoManager_LoadNextFile
+0x003f2e00	0x003f3120	beNDMWTitle2_Prepare
+0x003f5210	0x003f56e0	igSmartPointer_beNDMWTitle2Option_Destruct
+0x003f77b0	0x003f7c90	beNDMWGameRam_Start
+0x0040c180	0x0040c7b0	beNDMWSaveIntf_CreateDataListRef
+0x004207a0	0x00420e00	beNDMWStatusSubMenu_Update
+0x004313b0	0x00431a30	beNDMWShopCtrlEvolve_ApplyEvolution
+0x00464540	0x00464bb0	igViewManager_ResetProjection
+0x004665e0	0x00466c40	igPickMode_HitFunction
+0x00467180	0x00467e80	code
+0x004c9220	0x004c9f28	data
+0x004c9230	0x004c9f40	data
+0x004d1c00	0x004d2900	data
+0x004ecf40	0x004edc70	data
+0x0050e6c8	0x0050f480	data
+0x0050e6e0	0x0050f490	data
+0x005184e0	0x005192d0	data
+0x00518520	0x00519338	data
+0x00518580	0x00519370	data
+0x005186a8	0x00519478	data
+0x0051a3c0	0x0051b198	data
+0x0051a430	0x0051b200	data
+0x0051bb20	0x0051c8f8	data
+0x0051bb60	0x0051c930	data
+0x0051fd00	0x00520b00	__sinit_AttrsLibrary.cpp
+0x00554e74	0x00555c78	data
+0x00554f00	0x00555d00	data

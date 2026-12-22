@@ -1,4 +1,8 @@
-#include "dw4/support/reflected.h"
+#include "dw4/attrs/igTextureFunctionAttr.h"
+#include "dw4/game/beShadow01.h"
+#include "dw4/game/beTargetObj.h"
+#include "dw4/gfx/igPsx2MultiTextureExt.h"
+#include "dw4/maths/igVec3fMetaField.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/attrs/igLightAttr.h"
@@ -67,13 +71,13 @@ bool beShadow01::appendInfo(igInfo *info) {
 void beShadow01::updateRam(beBaseInfoRam *ram) {
     beShadow01Info *info = (beShadow01Info *)ram->_parentInfo;
     igVec3f centre;
-    switch (ram->_st0) { /* the step counter: one first-frame step (retail beqz/b pair of a switch) */
+    switch (ram->_st0) {
     case 0: {
         attachPendingInfos(info);
         igProjectiveShadowShader *shader = info->_projShadowShader;
 
         shader->initializeInternalState();
-        shader->getShadowTextureFunctionAttr()->_mode = 0;
+        shader->getShadowTextureFunctionAttr()->_mode = igPsx2MultiTextureExt::IG_MULTITEXTURE_FUNCTION_REPLACE;
         nextState(ram);
         break;
     }
@@ -81,7 +85,7 @@ void beShadow01::updateRam(beBaseInfoRam *ram) {
     if (beTargetObj::getPlayerCentre(centre)) {
         centre[1] += 200.0f;
         if (centre != getSavePos()) {
-            igLightAttr *light = (igLightAttr *)(igAttr *)info->_projShadowShader->_light;
+            igLightAttr *light = info->_projShadowShader->_light;
             const igVec3f &direction = ((igVec3fMetaField *)g_igLightAttr_directionMetaField)->get(light);
             light->setPosition(centre);
             light->_cachedPosition = centre;

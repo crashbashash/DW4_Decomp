@@ -58,16 +58,16 @@ bool igVertexArray2::isVertexDataSupported(const igVertexData *vertexData) const
     igMetaObject **metas = 0;
     igMetaObject *meta;
     switch (vertexData->_componentType) {
-    case IG_VERTEX_COMPONENT_POSITION: metas = getPositionListMetas(); break;
-    case IG_VERTEX_COMPONENT_COLOR: metas = getColorListMetas(); break;
-    case IG_VERTEX_COMPONENT_NORMAL: metas = getNormalListMetas(); break;
-    case IG_VERTEX_COMPONENT_TEXCOORD: metas = getTexCoordListMetas(); break;
-    case IG_VERTEX_COMPONENT_WEIGHT: metas = getWeightListMetas(); break;
-    case IG_VERTEX_COMPONENT_INDEX: metas = getIndexListMetas(); break;
-    case IG_VERTEX_COMPONENT_BINORMAL: metas = getBinormalListMetas(); break;
-    case IG_VERTEX_COMPONENT_TANGENT: metas = getTangentListMetas(); break;
-    case IG_VERTEX_COMPONENT_SIZE: metas = getSizeListMetas(); break;
-    case IG_VERTEX_COMPONENT_CUSTOM: metas = getCustomListMetas(); break;
+    case igVertexData::IG_VERTEX_COMPONENT_POSITION: metas = getPositionListMetas(); break;
+    case igVertexData::IG_VERTEX_COMPONENT_COLOR: metas = getColorListMetas(); break;
+    case igVertexData::IG_VERTEX_COMPONENT_NORMAL: metas = getNormalListMetas(); break;
+    case igVertexData::IG_VERTEX_COMPONENT_TEXCOORD: metas = getTexCoordListMetas(); break;
+    case igVertexData::IG_VERTEX_COMPONENT_WEIGHT: metas = getWeightListMetas(); break;
+    case igVertexData::IG_VERTEX_COMPONENT_INDEX: metas = getIndexListMetas(); break;
+    case igVertexData::IG_VERTEX_COMPONENT_BINORMAL: metas = getBinormalListMetas(); break;
+    case igVertexData::IG_VERTEX_COMPONENT_TANGENT: metas = getTangentListMetas(); break;
+    case igVertexData::IG_VERTEX_COMPONENT_SIZE: metas = getSizeListMetas(); break;
+    case igVertexData::IG_VERTEX_COMPONENT_CUSTOM: metas = getCustomListMetas(); break;
     }
     while ((meta = *metas) != 0) {
         if (meta == vertexData->_data->getMeta()) {

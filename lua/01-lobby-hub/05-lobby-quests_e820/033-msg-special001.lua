@@ -3,7 +3,7 @@ if be:SYSgetPlayerNinzu() == 4 then
     funcOneMessage(mswkSpecial001)
     mswkSpecial002 = "TALKFONT02/font00/I<35>"
     funcOneMessage(mswkSpecial002)
-    funcCloseMessage("talk", "n_digilff", "fWt")
+    funcCloseMessage("talk", "n_digilff", "デジルフ")
     be:DMrun()
 else
     be:DMsetSD("MODELCTRL", "i_talkwn", 0, "SQ_CLOSEL")

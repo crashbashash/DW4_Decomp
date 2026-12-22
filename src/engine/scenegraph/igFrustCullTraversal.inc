@@ -53,11 +53,24 @@ void igFrustCullTraversal::computeCompositeMatrix(const igMatrix44f *mat, const 
     _compMat.multiply(*mat, *proj);
     _curMVMat = mat;
     _curProjectionMat = proj;
-
 }
 
+/* The clip flags of a box's corners as vclip leaves them, six bits a corner for the last four: +x -x +y -y +z -z. */
+enum {
+    CLIP_ONE_CORNER = 0x3f,
+    CLIP_ALL_PLANES = 0xffffff,
+    CLIP_NEAR_AND_FAR = 0xc30c30,
+    CLIP_SIDES = 0x3cf3cf
+};
+
 /* Classifies a box against the view frustum: the box corners are transformed to clip space and their
- * clip flags combined. */
+ * clip flags combined.
+ *
+ * vf1 to vf4 are the matrix's rows, vf5 the box's minimum, vf6 its maximum, vf20 to vf27 the corners in clip space.
+ * vf10 to vf17 are the same with x and y scaled for a window; their z holds nothing of use, so only the side flags of
+ * a test with them count. vi21 is the register I. vclip shifts six new flags into vi18, which keeps those of the last
+ * four corners; they are there four instructions later, so every cfc2 reads the flags of an earlier vclip. The two
+ * calculations and the reads are woven into each other to fill that wait. */
 int igFrustCullTraversal::testBoxAgainstMatrix(const float *matrix, const float *boxMin, const float *boxMax) {
     unsigned int all;
     unsigned int any;
@@ -66,11 +79,12 @@ int igFrustCullTraversal::testBoxAgainstMatrix(const float *matrix, const float 
 
     if (scale == 1.0f) {
         scale = g_fullFrustCullScale;
-        narrow = 0;
+        narrow = false;
     } else {
-        narrow = 1;
+        narrow = true;
     }
     asm volatile {
+            /* the matrix and the box, from any address */
             mtsab matrix, 0
             lq a2,0(matrix)
             lq a3,16(matrix)
@@ -94,22 +108,26 @@ int igFrustCullTraversal::testBoxAgainstMatrix(const float *matrix, const float 
             qmtc2 a2,vf5
             mtsab boxMax, 0
             qfsrv a3,t0,a3
+            /* vf20: min x, min y, min z */
             vmulax.xyzw ACC,vf1,vf5x
             qmtc2 a3,vf6
             vmadday.xyzw ACC,vf2,vf5y
             vmaddaz.xyzw ACC,vf3,vf5z
             vmaddw.xyzw vf20,vf4,vf0w
+            /* vf21: max x, min y, min z */
             vmulax.xyzw ACC,vf1,vf6x
             vmadday.xyzw ACC,vf2,vf5y
             vmaddaz.xyzw ACC,vf3,vf5z
             vclipw.xyz vf20,vf20w
             vmaddw.xyzw vf21,vf4,vf0w
+            /* vf22: min x, max y, min z */
             vmulax.xyzw ACC,vf1,vf5x
             vmadday.xyzw ACC,vf2,vf6y
             vmaddaz.xyzw ACC,vf3,vf5z
             cfc2 all, vi18
             vclipw.xyz vf21,vf21w
             vmaddw.xyzw vf22,vf4,vf0w
+            /* vf23: min x, min y, max z */
             vmulax.xyzw ACC,vf1,vf5x
             vmadday.xyzw ACC,vf2,vf5y
             vmaddaz.xyzw ACC,vf3,vf6z
@@ -117,6 +135,7 @@ int igFrustCullTraversal::testBoxAgainstMatrix(const float *matrix, const float 
             vclipw.xyz vf22,vf22w
             vmaddw.xyzw vf23,vf4,vf0w
             and all, all, a2
+            /* vf24: max x, max y, min z */
             vmulax.xyzw ACC,vf1,vf6x
             vmadday.xyzw ACC,vf2,vf6y
             vmaddaz.xyzw ACC,vf3,vf5z
@@ -124,14 +143,16 @@ int igFrustCullTraversal::testBoxAgainstMatrix(const float *matrix, const float 
             vclipw.xyz vf23,vf23w
             vmaddw.xyzw vf24,vf4,vf0w
             and all, all, a2
+            /* vf25: max x, min y, max z */
             vmulax.xyzw ACC,vf1,vf6x
             vmadday.xyzw ACC,vf2,vf5y
             vmaddaz.xyzw ACC,vf3,vf6z
             cfc2 a2,vi18
-            cfc2 any, vi18
+            cfc2 any, vi18      /* the first four corners */
             vclipw.xyz vf24,vf24w
             vmaddw.xyzw vf25,vf4,vf0w
             and all, all, a2
+            /* vf26: min x, max y, max z */
             vmulax.xyzw ACC,vf1,vf5x
             vmadday.xyzw ACC,vf2,vf6y
             vmaddaz.xyzw ACC,vf3,vf6z
@@ -139,6 +160,7 @@ int igFrustCullTraversal::testBoxAgainstMatrix(const float *matrix, const float 
             vclipw.xyz vf25,vf25w
             vmaddw.xyzw vf26,vf4,vf0w
             and all, all, a2
+            /* vf27: max x, max y, max z */
             vmulax.xyzw ACC,vf1,vf6x
             vmadday.xyzw ACC,vf2,vf6y
             vmaddaz.xyzw ACC,vf3,vf6z
@@ -146,6 +168,7 @@ int igFrustCullTraversal::testBoxAgainstMatrix(const float *matrix, const float 
             vclipw.xyz vf26,vf26w
             vmaddw.xyzw vf27,vf4,vf0w
             and all, all, a2
+            /* the corners scaled for the outer window; the last three follow in the blocks below */
             mfc1 v0, scale
             nop
             ctc2 v0,vi21
@@ -159,21 +182,21 @@ int igFrustCullTraversal::testBoxAgainstMatrix(const float *matrix, const float 
             vnop
             cfc2 a2,vi18
             vmuli.xy vf14,vf24,I
-            or any, any, a2
+            or any, any, a2     /* and the last four */
             and all, all, a2
     }
-    if ((any & 0xffffff) == 0) {
+    if ((any & CLIP_ALL_PLANES) == 0) {
         return FRUST_CULL_INSIDE;
     }
-    if ((all & 0x3f) != 0) {
+    if ((all & CLIP_ONE_CORNER) != 0) {
         return FRUST_CULL_OUTSIDE;
     }
-    if ((any & 0xc30c30) == 0) {
+    if ((any & CLIP_NEAR_AND_FAR) == 0) {
         if (narrow) {
-            /* matching construct: a separate local and a volatile asm statement: the PCode peephole skips a block
-             * that starts at a volatile asm statement, so this lwc1 and the block's mfc1 are not folded into lw.
-             * Every block of this function is written `asm volatile`, the VU0 inline-asm idiom's uniform form. */
+            /* matching construct: a local of its own and volatile asm: else the load into the FPU and the move out of it fold
+             * into one lw */
             float full = g_fullFrustCullScale;
+            /* the sides of the outer window; at the same time vf10 to vf14 are scaled again, for the full window */
             asm volatile {
                     vclipw.xyz vf10,vf20w
                     vclipw.xyz vf11,vf21w
@@ -198,10 +221,11 @@ int igFrustCullTraversal::testBoxAgainstMatrix(const float *matrix, const float 
                     or any, a3, a2
                     vmuli.xy vf14,vf24,I
             }
-            if ((any & 0x3cf3cf) == 0) {
+            if ((any & CLIP_SIDES) == 0) {
                 return FRUST_CULL_INSIDE_WINDOW;
             }
         }
+        /* the sides of the full window */
         asm volatile {
             vclipw.xyz vf10,vf20w
             vclipw.xyz vf11,vf21w
@@ -224,7 +248,7 @@ int igFrustCullTraversal::testBoxAgainstMatrix(const float *matrix, const float 
             or any, a3, a2
             nop
         }
-        if ((any & 0x3cf3cf) == 0) {
+        if ((any & CLIP_SIDES) == 0) {
             return FRUST_CULL_INSIDE_SCISSOR_WINDOW;
         }
     }
@@ -316,7 +340,6 @@ bool igFrustCullTraversal::setOuterFrustCullScale(float scale) {
         return true;
     }
     return false;
-
 }
 
 int igFrustCullTraversal::testBox(const igVec3f &min, const igVec3f &max, const igMatrix44f &modelViewProj) {

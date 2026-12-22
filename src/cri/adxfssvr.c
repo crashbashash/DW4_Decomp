@@ -6,7 +6,6 @@
 #include "dw4/cri/cri_adxf.h"
 #include "dw4/cri/cri_srd.h"
 
-
 /* The step the running pass has reached, 0 when no pass is running. */
 int adxt_fssvr_step = 0;
 
@@ -41,9 +40,7 @@ void ADXT_ExecFsServer(void)
     ADXT_ExecFsSvr();
 }
 
-/* Whether a file-system server pass is running. The step word guards the pass against re-entry from the
- * file-system thread and from the main thread's blocking stream calls, so it is read through a volatile
- * access. */
+/* The pass may be running on the file-system thread. */
 int ADXT_IsActiveFsSvr(void)
 {
     return *(volatile int *)&adxt_fssvr_step != 0;

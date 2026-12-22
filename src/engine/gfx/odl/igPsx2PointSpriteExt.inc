@@ -6,7 +6,7 @@ igMetaField *igPsx2PointSpriteExt::k_context;
 
 igMetaObject *igPsx2PointSpriteExt::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -14,7 +14,7 @@ igMetaObject *igPsx2PointSpriteExt::getClassTypeSafe()
 void *igPsx2PointSpriteExt::retrieveVTablePointer()
 {
     igPsx2PointSpriteExt temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igPsx2PointSpriteExt::arkRegister()

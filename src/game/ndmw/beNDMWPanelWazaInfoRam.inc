@@ -6,7 +6,7 @@ igMetaField *beNDMWPanelWazaInfoRam::k_work;
 
 igMetaObject *beNDMWPanelWazaInfoRam::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -14,7 +14,7 @@ igMetaObject *beNDMWPanelWazaInfoRam::getClassTypeSafe()
 void *beNDMWPanelWazaInfoRam::retrieveVTablePointer()
 {
     beNDMWPanelWazaInfoRam temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 }

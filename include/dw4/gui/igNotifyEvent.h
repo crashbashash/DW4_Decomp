@@ -1,5 +1,5 @@
-#ifndef DW4_IGNOTIFYEVENT_H
-#define DW4_IGNOTIFYEVENT_H
+#ifndef DW4_GUI_IGNOTIFYEVENT_H
+#define DW4_GUI_IGNOTIFYEVENT_H
 
 #ifdef __cplusplus
 namespace Gap {

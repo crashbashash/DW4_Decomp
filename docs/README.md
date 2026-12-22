@@ -9,11 +9,18 @@ without success under "What didn't work".
 
 ## Start here
 
-1. [Architecture](engine/architecture.md): the game as a whole, C++ engine, C++ game and Lua scripts.
-2. [Engine boot](engine/engine-boot.md) and [front-end boot](engine/front-end-boot.md): from power-on to the title menu.
-3. [The classes](engine/classes.md) and [reflection metadata](engine/reflection-metadata.md): how the engine describes its own objects.
-4. [Lua and its API](engine/script-engine-lua.md): the 116 functions through which the scripts run the game.
-5. [Game data and mechanics](systems/README.md): items, combat, enemies, drops, saves.
+| You want to | Begin with | Then |
+|---|---|---|
+| know how the game is put together | [the engine as a whole](engine/architecture.md) | [from power-on to the frame loop](engine/engine-boot.md) |
+| look up a rule: damage, drops, enemies, growth | [the game's rules and data](systems/README.md) | most pages name the source file that holds the rule |
+| change a rule and play the result | [changing the game](changing-the-game.md) | [the game's rules and data](systems/README.md) |
+| change what happens in a stage | [the scripts' functions](engine/script-engine-lua.md) | [how `lua/` is laid out](engine/lua-tree-layout.md) |
+| know how a picture is drawn | [from the scene to the commands](engine/drawing.md) | [the PS2 renderer](engine/p2-renderer.md), [the VU1 programs](engine/vu1-programs.md), [lighting](engine/p2-lighting.md) |
+| read the game's files | [the `.igb` format](engine/igbinary-format.md) | [the two archives](engine/afs-archives.md), [models](engine/model-format.md), [textures](engine/textures.md) |
+| bring the game to another machine | [what touches the hardware](engine/platform-boundary.md) | [how a picture is drawn](engine/drawing.md), [sound](engine/cri-sound.md) |
+| work on this source | [CONTRIBUTING](../CONTRIBUTING.md) | [the classes](engine/classes.md), [what the compilers react to](engine/understanding-shapes.md) |
+
+**A changed rule becomes a game that runs with `make mod`** ([changing the game](changing-the-game.md)). `make` itself only reproduces the original: it compares every function and stops at the first one that differs.
 
 Everything, by subject: [`engine/`](engine/README.md) for the code, [`systems/`](systems/README.md) for the game's data and rules,
 [`reference/`](reference/README.md) for the manual's side. What nobody has worked out yet: [open questions](systems/open-questions.md).
@@ -27,10 +34,9 @@ Everything, by subject: [`engine/`](engine/README.md) for the code, [`systems/`]
 | Toolchain | Metrowerks CodeWarrior for PS2 (MWCCPS2 3.0b52) under wibo for the game, its engine, Lua and the C++ runtime; MWCCPS2 3.0b38 for zlib and libpng; Sony EE GCC 2.96 for CRI's middleware, newlib and libgcc; Sony EE GCC 2.9 for the Sony SDK libraries ([build profiles](engine/build-profiles.md), [the `sd` prologue](engine/sd-prologue.md)) |
 | Scripting | Lua 4.0.1, with 116 C++ functions exposed to scripts; see [`engine/script-engine-lua.md`](engine/script-engine-lua.md) |
 | Data archives | `NDMW.AFS` (972 entries) and `AREA.AFS` (1,382 entries); see [`engine/afs-archives.md`](engine/afs-archives.md) |
-| Save file | 80 KB, two mirrored 40 KB blocks, per-block SUM checksum, level formula `n³ + 137n² − 77n − 61`; see [`systems/save-format.md`](systems/save-format.md) |
-| Enemy stats | 649 rows in `AREA.AFS` (665 byte-identical copies): an i32 HP max, twelve i16 stats, then three u8 (critical, magic-critical, rarity); see [`systems/enemy-data.md`](systems/enemy-data.md) |
-| Classes recovered | 579 RTTI records, 478 vtables, 11,714 vfunc slots → `Class::vfunc_NN` names for the slot functions (47 shared bodies left unnamed). Named functions: see the "Recovered metadata" table in [`../PROGRESS.md`](../PROGRESS.md), which separates *any* recovered name (role names such as `*_Register` and `::vfunc_NN` included) from *semantic* names |
-| Reflection metadata | 1,075 MetaObjects, 659 with fields → 3,680 fields with name, byte offset and type; see [`engine/reflection-metadata.md`](engine/reflection-metadata.md) |
+| Save file | 80 KB, two mirrored 40 KB blocks, per-block SUM checksum, one character; see [`systems/save-format.md`](systems/save-format.md) |
+| Game values | Twelve databases in every language pack: items, 649 lines of enemies, techniques, the 16 playable Digimon; see [`systems/items.md`](systems/items.md#the-databases) |
+| Classes | 1,075, of which 659 describe fields of their own, 3,680 in all, with name, offset and type; see [`engine/reflection-metadata.md`](engine/reflection-metadata.md) |
 
 ## Finding things
 
@@ -39,13 +45,14 @@ Everything, by subject: [`engine/`](engine/README.md) for the code, [`systems/`]
 | Looking for | Read |
 |---|---|
 | The save file: layout, checksum, level formula | [save format](systems/save-format.md) |
-| Items, weapons, cores, mods and their IDs | [items](systems/items.md), [item database](engine/item-database.md) |
+| Items, weapons, cores, mods and their IDs | [items](systems/items.md) |
 | Techniques, skills, X-Data | [techniques](systems/techniques.md) |
 | Damage, critical hits | [combat](systems/combat-damage.md) |
 | Enemies, their stats and where they appear | [enemy data](systems/enemy-data.md), [spawning](systems/enemy-spawn-system.md) |
 | What enemies and boxes drop, and the random numbers behind it | [drops](systems/drop-tables.md), [the RNG](systems/rng.md) |
 | Digivolution and side quests; which flags lead to the ending | [digivolution](systems/digivolution-and-sidequests.md), [critical path](systems/critical-path.md), [flags](systems/flags/README.md) |
-| The lobby: shops, terminal, commander | [the hub](systems/hub-recovery.md) |
+| The lobby: shops, terminal, commander | [the hub](systems/hub.md) |
+| The original's own mistakes | [bugs of the original](systems/original-bugs.md) |
 | How to reach any stage | [stage select](systems/dev-stage-debug-menu.md) |
 
 **Files and formats**
@@ -53,8 +60,8 @@ Everything, by subject: [`engine/`](engine/README.md) for the code, [`systems/`]
 | Looking for | Read |
 |---|---|
 | What is inside `NDMW.AFS` and `AREA.AFS` | [archives](engine/afs-archives.md) |
-| An `.igb` file | [igBinary](engine/igbinary-format.md) |
-| Models, textures, lighting | [models](engine/model-format.md), [texture packs](engine/texture-packs.md), [vertex shading](engine/vertex-shading.md) |
+| An `.igb` file | [the format](engine/igbinary-format.md) |
+| Models, textures, lighting | [models](engine/model-format.md), [textures](engine/textures.md), [lighting](engine/p2-lighting.md) |
 | Skeleton animations | [Enbaya](systems/enbaya.md) |
 | Sound effects | [sound format](engine/sound-format.md) |
 | The scripts | [how they were decompiled](engine/lua-decompilation.md), [how `lua/` is laid out](engine/lua-tree-layout.md) |
@@ -72,7 +79,7 @@ Everything, by subject: [`engine/`](engine/README.md) for the code, [`systems/`]
 | Looking for | Read |
 |---|---|
 | How the build works | [build system](build-system.md), [build profiles](engine/build-profiles.md) |
-| Why a function stopped matching after a change | [understanding a resisting shape](engine/understanding-shapes.md), [the matching build](engine/matching-decomp.md) |
+| Why a function stopped matching after a change | [what the compilers react to](engine/understanding-shapes.md), [the matching build](engine/matching-decomp.md) |
 | Where a name comes from, and how to change one | [naming](engine/naming.md) |
 | A class's functions, base class or vtable | [the classes](engine/classes.md), [RTTI and vtables](engine/rtti-and-vtables.md) |
 | How far the work is, and what the numbers mean | [PROGRESS](../PROGRESS.md), [progress metrics](engine/progress-metrics.md) |
@@ -91,10 +98,10 @@ Committed files, and the gitignored working directories the analysis writes to. 
 | Path | What | Produced by |
 |---|---|---|
 | [`../lua/`](../lua) | Every game Lua chunk decompiled, filed by stage with descriptive names; a stage folder's `_e<N>` is the pack entry and a file's numeric prefix its chunk index (`scripts/lua_tree.py`). Index: [`engine/lua-tree-layout.md`](engine/lua-tree-layout.md) | `scripts/lua_decompile.py` (with `lua_names.py`), `build_lua_tree.py` |
-| [`../data/`](../data) | A snapshot of the Ghidra dumps and derived tables (`functions.json`, `strings.json`, `vtables.json`, `script_api.json`, item and enemy tables) | `scripts/dump_*.py`, refreshed by `scripts/sync_data.sh` |
-| `../config/<GAMEID>/*.txt` | The build's generated tables: `symbols.txt` (the split), `layout.txt`, `jumptables.txt` (the `switch` tables), `syscalls.txt` (the 80 kernel syscall stubs and their numbers) | `tools/{split,layout,jumptables,syscalls}.py` |
-| `../local/` *(local)* | Your copies of what cannot be committed: `wibo`, `mwcps2/`, `decomp-permuter/`, `permuter-venv/`, `lua-4.0.1/` (the host `luac`). The `DW4_*` variables default here | you |
-| `../ghidra-projects/dw4/` *(local)* | The analysed Ghidra project and the live dump outputs | the `dump_*` scripts |
+| [`../data/`](../data) | What was read out of the program, and tables derived from it (`functions.json`, `strings.json`, `vtables.json`, `script_api.json`, item and enemy tables) | Ghidra, once, and `scripts/dump_reflection.py` |
+| `../config/<GAMEID>/*.txt` | The build's generated tables: `symbols.txt` (the split), `layout.txt`, `jumptables.txt` (the `switch` tables), `syscalls.txt` (the 80 kernel syscall stubs and their numbers) | `tools/{split,layout,jumptables}.py`; the system calls are final |
+| `../local/` *(local)* | Your copies of what cannot be committed: `wibo`, `mwcps2/`, `lua-4.0.1/` (the host `luac`). The `DW4_*` variables default here | you |
+| `../ghidra-projects/dw4/` *(local)* | An analysed Ghidra project, if you want one | you |
 | `../orig/<GAMEID>/` *(local)* | Your own copy of the game: the disc image and the extracted executable | `make` |
 | `../../local/extracted/` *(local)* | Extracted archives | the analysis scripts |
 

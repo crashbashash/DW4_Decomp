@@ -19,7 +19,7 @@ igMetaObject *igVec3fList::getClassTypeLazy()
 
 igMetaObject *igVec3fList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -27,7 +27,7 @@ igMetaObject *igVec3fList::getClassTypeSafe()
 void *igVec3fList::retrieveVTablePointer()
 {
     igVec3fList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igVec3fList::arkRegister()

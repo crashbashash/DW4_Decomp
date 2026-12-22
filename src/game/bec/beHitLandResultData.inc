@@ -13,7 +13,7 @@ beHitLandResultData *beHitLandResultData::_instantiateFromPool(igMemoryPool *poo
 
 igMetaObject *beHitLandResultData::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *beHitLandResultData::getClassTypeSafe()
 void *beHitLandResultData::retrieveVTablePointer()
 {
     beHitLandResultData temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beHitLandResultData::arkRegister()

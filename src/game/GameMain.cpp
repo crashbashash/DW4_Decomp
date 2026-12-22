@@ -1,4 +1,88 @@
-#include "dw4/support/reflected.h"
+#include "dw4/attrs/igAlphaFunctionAttr.h"
+#include "dw4/attrs/igAttrPool.h"
+#include "dw4/attrs/igBlendFunctionAttr.h"
+#include "dw4/attrs/igBlendStateAttr.h"
+#include "dw4/attrs/igClearAttr.h"
+#include "dw4/attrs/igColorMaskAttr.h"
+#include "dw4/attrs/igDepthStateAttr.h"
+#include "dw4/attrs/igFogAttr.h"
+#include "dw4/attrs/igFogStateAttr.h"
+#include "dw4/attrs/igGeometryAttr1_5.h"
+#include "dw4/attrs/igGeometrySetAttr.h"
+#include "dw4/attrs/igMaterialAttr.h"
+#include "dw4/attrs/igParticleAttr.h"
+#include "dw4/attrs/igTextureCoordSourceAttr.h"
+#include "dw4/attrs/igTextureFunctionAttr.h"
+#include "dw4/attrs/igTextureMatrixStateAttr.h"
+#include "dw4/attrs/igTextureStateAttr.h"
+#include "dw4/attrs/igVertexBlendStateAttr.h"
+#include "dw4/core/igBoolArrayMetaField.h"
+#include "dw4/core/igBoolList.h"
+#include "dw4/core/igDependencyMetaField.h"
+#include "dw4/core/igDoubleArrayMetaField.h"
+#include "dw4/core/igEnumArrayMetaField.h"
+#include "dw4/core/igFloatArrayMetaField.h"
+#include "dw4/core/igFloatListList.h"
+#include "dw4/core/igFolder.h"
+#include "dw4/core/igLongArrayMetaField.h"
+#include "dw4/core/igMemoryDescriptorMetaField.h"
+#include "dw4/core/igMemoryFileEntryList.h"
+#include "dw4/core/igMemoryRefArrayMetaField.h"
+#include "dw4/core/igNamedObjectInfo.h"
+#include "dw4/core/igNonRefCountedThreadList.h"
+#include "dw4/core/igObjectRefArrayMetaField.h"
+#include "dw4/core/igRawRefArrayMetaField.h"
+#include "dw4/core/igShortArrayMetaField.h"
+#include "dw4/core/igStringArrayMetaField.h"
+#include "dw4/core/igThreadManager.h"
+#include "dw4/core/igUnsignedCharArrayMetaField.h"
+#include "dw4/core/igUnsignedIntArrayMetaField.h"
+#include "dw4/core/igUnsignedLongArrayMetaField.h"
+#include "dw4/core/igUnsignedShortArrayMetaField.h"
+#include "dw4/core/igVirtualCFuncMetaField.h"
+#include "dw4/game/beSystem.h"
+#include "dw4/gfx/igExternalImageEntry.h"
+#include "dw4/gfx/igPrimLengthArray1_1.h"
+#include "dw4/gfx/igTrackedElementMetaField.h"
+#include "dw4/gfx/igVertexArray1_1.h"
+#include "dw4/maths/igContainsFunctionList.h"
+#include "dw4/maths/igContainsRayFunctionList.h"
+#include "dw4/maths/igContainsVecFunctionList.h"
+#include "dw4/maths/igEmptyFunctionList.h"
+#include "dw4/maths/igExtendByFunctionList.h"
+#include "dw4/maths/igExtendByRayFunctionList.h"
+#include "dw4/maths/igExtendByVecFunctionList.h"
+#include "dw4/maths/igGetCenterFunctionList.h"
+#include "dw4/maths/igIntersectionFunctionList.h"
+#include "dw4/maths/igIsEmptyFunctionList.h"
+#include "dw4/maths/igMatrix44fMetaField.h"
+#include "dw4/maths/igRayIntersectionFunctionList.h"
+#include "dw4/maths/igTransformFunctionList.h"
+#include "dw4/maths/igVec2fMetaField.h"
+#include "dw4/maths/igVec3fMetaField.h"
+#include "dw4/maths/igVec4fArrayMetaField.h"
+#include "dw4/maths/igVec4ucMetaField.h"
+#include "dw4/scenegraph/igAnimationCombinerBoneInfoPool.h"
+#include "dw4/scenegraph/igAnimationStatePool.h"
+#include "dw4/scenegraph/igBillboard.h"
+#include "dw4/scenegraph/igBlendMatrixSelect.h"
+#include "dw4/scenegraph/igCamera.h"
+#include "dw4/scenegraph/igCompressedAnimationSequenceQS.h"
+#include "dw4/scenegraph/igEnbayaAnimationState.h"
+#include "dw4/scenegraph/igEnbayaContextPool.h"
+#include "dw4/scenegraph/igEnbayaTransformSource.h"
+#include "dw4/scenegraph/igGeometryList.h"
+#include "dw4/scenegraph/igIniShaderFactory.h"
+#include "dw4/scenegraph/igLightStateSet.h"
+#include "dw4/scenegraph/igLod.h"
+#include "dw4/scenegraph/igProjectiveShadowShader.h"
+#include "dw4/scenegraph/igSceneInfo.h"
+#include "dw4/scenegraph/igShaderInfo.h"
+#include "dw4/scenegraph/igSwitch.h"
+#include "dw4/scenegraph/igTransformList.h"
+#include "dw4/scenegraph/igTransformRecorder.h"
+#include "dw4/scenegraph/igTransformSequence1_5.h"
+#include "dw4/viewer/igViewerLoadingFileMessage.h"
 #include "dw4/insight/igCommandLine.h"
 #include "dw4/core/igTDataList.h"
 #include "dw4/core/igSmartPointer.h"
@@ -18,12 +102,14 @@
 #include "dw4/core/igStringRef.h"
 #include "dw4/support/softfloat.h"
 #include "dw4/sony/sifdev.h"
+#include "dw4/game/country.h"
+#include "dw4/sony/libscf.h"
 #include <string.h>
 
 /* The pool the start code makes its objects in: the current one, or the one `handle` names. */
 static inline igMemoryPool *currentPool(const igMemoryPoolHandle &handle) {
     igMemoryPool *current = Memory_GetCurrentAllocator();
-    return g_useOwnerAllocator != 0 ? current : igGetMemoryPool(handle);
+    return g_useOwnerAllocator ? current : igGetMemoryPool(handle);
 }
 
 /* Holds a reference to the engine for as long as it lives. */
@@ -38,7 +124,7 @@ char *g_atstreamText;
 bool g_atstreamTextReady;
 bool g_atfilePrefixSet;
 bool g_atstreamFullReload = 1;
-bool g_startupFlagB = 1;
+bool g_unreadStartupFlag = 1; /* main clears it, nothing reads it */
 }
 
 namespace Gap {
@@ -257,7 +343,7 @@ extern "C" int main(int argc, char **argv) {
     Gap::Core::igOutput::setUsePrintfForStandardOut(false);
     g_igPsx2_iopImagePath = "cdrom0:\\MODULES\\IOPRP280.IMG;1";
     g_igPsx2_resetIopServices = 1;
-    g_startupFlagB = 0;
+    g_unreadStartupFlag = 0;
     igMemoryPoolContext::setBootstrapPoolPreSize(0x40000);
     igMemoryPoolContext::setSystemPoolPreSize(0x4000);
     igMemoryPoolContext::setMetaPoolPreSize(0xA0000);
@@ -281,8 +367,21 @@ extern "C" int main(int argc, char **argv) {
     return 0;
 }
 
+/* The lines of the start-up registry that differ between the versions: the size of the PAL picture, and the engine's
+ * file driver for the disc, which the Japanese version leaves at its default. */
+#if VERSION >= VERSION_EUR
+#define REGISTRY_DISPLAY "[INSIGHT]\npalVideoMode=true\nwidth = 640\nheight = 512\n"
+#else
+#define REGISTRY_DISPLAY ""
+#endif
+#if VERSION >= VERSION_USA
+#define REGISTRY_FILE_IO "userFileIO = false\n"
+#else
+#define REGISTRY_FILE_IO ""
+#endif
+
 extern "C" const char *GameMain_GetIniText(void) {
-    return "[CORE]\nintrinsicModulePath = MODULES\nsonyModulePath = MODULES\nuserFileIO = false\nscratchPoolSize = 0x4000\nmoveVTablesToScratchPad = 1\n[DISPLAY]\nsupportMultitap = PORT0\n[BECRUNTIME]\nAdxModulePath = /MODULES\n[MEMORYPOOLS]\nDefault     = POOL_DEFAULT\nDriverData  = POOL_DRIVERDATA\nRenderList  = POOL_RENDERLIST\nDMA         = POOL_DMA\nHandles     = POOL_HANDLES\n\nTemporary   = POOL_TEMPORARY\nLevel       = POOL_LEVEL\nAttribute   = POOL_ATTRIBUTE\nTexture     = POOL_TEXTURE\nImage       = POOL_IMAGE\nUser0       = POOL_USER0\nUser1       = POOL_USER1\n\nList        = POOL_LIST\nVertex      = POOL_VERTEX\nApplication = POOL_APPLICATION\nWorld       = POOL_WORLD\nActor       = POOL_ACTOR\nFrame       = POOL_FRAME\nPhysics     = POOL_PHYSICS\nAI          = POOL_AI\nClut        = POOL_CLUT\nAudio       = POOL_AUDIO\nVideo       = POOL_VIDEO\nImageObject = POOL_IMAGEOBJECT\nNode        = POOL_NODE\n\n[POOL_DEFAULT]\nSize = 5951424\n[POOL_DRIVERDATA]\nSize = 32768\n[POOL_RENDERLIST]\nSize = 4718592\n[POOL_DMA]\nSize = 1585152\n[POOL_HANDLES]\nSize = 262144\n[POOL_TEMPORARY]\nAliasedTo = Default\n[POOL_LEVEL]\nAliasedTo = Default\n[POOL_ATTRIBUTE]\nAliasedTo = Default\n[POOL_TEXTURE]\nAliasedTo = User1\n[POOL_IMAGE]\nAliasedTo = User1\n[POOL_USER0]\nAliasedTo = Default\n[POOL_USER1]\nSize = 10485760\n[POOL_LIST]\nAliasedTo = Default\n[POOL_VERTEX]\nAliasedTo = Default\n[POOL_APPLICATION]\nAliasedTo = Default\n[POOL_WORLD]\nAliasedTo = Default\n[POOL_ACTOR]\nAliasedTo = Default\n[POOL_FRAME]\nAliasedTo = Default\n[POOL_PHYSICS]\nAliasedTo = Default\n[POOL_AI]\nAliasedTo = Default\n[POOL_CLUT]\nAliasedTo = Default\n[POOL_AUDIO]\nAliasedTo = Default\n[POOL_VIDEO]\nAliasedTo = Default\n[POOL_IMAGEOBJECT]\nAliasedTo = Default\n[POOL_NODE]\nAliasedTo = Default\n";
+    return REGISTRY_DISPLAY "[CORE]\nintrinsicModulePath = MODULES\nsonyModulePath = MODULES\n" REGISTRY_FILE_IO "scratchPoolSize = 0x4000\nmoveVTablesToScratchPad = 1\n[DISPLAY]\nsupportMultitap = PORT0\n[BECRUNTIME]\nAdxModulePath = /MODULES\n[MEMORYPOOLS]\nDefault     = POOL_DEFAULT\nDriverData  = POOL_DRIVERDATA\nRenderList  = POOL_RENDERLIST\nDMA         = POOL_DMA\nHandles     = POOL_HANDLES\n\nTemporary   = POOL_TEMPORARY\nLevel       = POOL_LEVEL\nAttribute   = POOL_ATTRIBUTE\nTexture     = POOL_TEXTURE\nImage       = POOL_IMAGE\nUser0       = POOL_USER0\nUser1       = POOL_USER1\n\nList        = POOL_LIST\nVertex      = POOL_VERTEX\nApplication = POOL_APPLICATION\nWorld       = POOL_WORLD\nActor       = POOL_ACTOR\nFrame       = POOL_FRAME\nPhysics     = POOL_PHYSICS\nAI          = POOL_AI\nClut        = POOL_CLUT\nAudio       = POOL_AUDIO\nVideo       = POOL_VIDEO\nImageObject = POOL_IMAGEOBJECT\nNode        = POOL_NODE\n\n[POOL_DEFAULT]\nSize = 5951424\n[POOL_DRIVERDATA]\nSize = 32768\n[POOL_RENDERLIST]\nSize = 4718592\n[POOL_DMA]\nSize = 1585152\n[POOL_HANDLES]\nSize = 262144\n[POOL_TEMPORARY]\nAliasedTo = Default\n[POOL_LEVEL]\nAliasedTo = Default\n[POOL_ATTRIBUTE]\nAliasedTo = Default\n[POOL_TEXTURE]\nAliasedTo = User1\n[POOL_IMAGE]\nAliasedTo = User1\n[POOL_USER0]\nAliasedTo = Default\n[POOL_USER1]\nSize = 10485760\n[POOL_LIST]\nAliasedTo = Default\n[POOL_VERTEX]\nAliasedTo = Default\n[POOL_APPLICATION]\nAliasedTo = Default\n[POOL_WORLD]\nAliasedTo = Default\n[POOL_ACTOR]\nAliasedTo = Default\n[POOL_FRAME]\nAliasedTo = Default\n[POOL_PHYSICS]\nAliasedTo = Default\n[POOL_AI]\nAliasedTo = Default\n[POOL_CLUT]\nAliasedTo = Default\n[POOL_AUDIO]\nAliasedTo = Default\n[POOL_VIDEO]\nAliasedTo = Default\n[POOL_IMAGEOBJECT]\nAliasedTo = Default\n[POOL_NODE]\nAliasedTo = Default\n";
 }
 
 void GameMain_ApplyIniText(void) {
@@ -293,34 +392,40 @@ void GameMain_ApplyIniText(void) {
     }
 }
 
-extern "C" void *GameMain_AtstreamThread(void *argument) {
-    struct { int len; int type; } hdr;
-    char *buf;
-    int h;
+/* What the debugger on the development computer sends over its stream device: a length and a kind, then the data. */
+enum { ATSTREAM_TEXT = 1 };
+enum { ATSTREAM_BUFFER = 0x200 };
 
-    buf = (char *)Gap::Core::igSystemMalloc(0x200);
+/* Waits for ever for messages of the development computer. A text is kept in g_atstreamText for the game to take; every message that
+ * was read is answered with "a". */
+extern "C" void *GameMain_AtstreamThread(void *argument) {
+    struct { int length; int kind; } header;
+    char *buf;
+    int stream;
+
+    buf = (char *)Gap::Core::igSystemMalloc(ATSTREAM_BUFFER);
     while (1) {
-        h = sceOpen("atstream:!-5150", 3);
-        if (sceRead(h, &hdr, 8) < 0) {
-            sceClose(h);
+        stream = sceOpen("atstream:!-5150", 3);
+        if (sceRead(stream, &header, sizeof(header)) < 0) {
+            sceClose(stream);
             continue;
         }
-        if (hdr.type == 0) {
-            sceClose(h);
+        if (header.kind == 0) {
+            sceClose(stream);
             continue;
         }
-        if (hdr.len > 0) {
-            sceRead(h, buf, hdr.len);
+        if (header.length > 0) {
+            sceRead(stream, buf, header.length);
         }
-        if (hdr.type == 1) {
+        if (header.kind == ATSTREAM_TEXT) {
             g_atstreamText = buf;
-            buf[hdr.len] = 0;
+            buf[header.length] = 0;
             g_atstreamTextReady = 1;
         }
-        hdr.len = 0;
-        hdr.type = 0;
-        sceWrite(h, "a", 2);
-        sceClose(h);
+        header.length = 0;
+        header.kind = 0;
+        sceWrite(stream, "a", 2);
+        sceClose(stream);
     }
 }
 
@@ -337,7 +442,7 @@ bool GameMain_SetAtfilePrefix(const char *path) {
 }
 
 void GameMain_InitAtstream(void) {
-    if (g_atfilePrefixSet != 0) {
+    if (g_atfilePrefixSet) {
         GameMain_StartAtstreamThread();
     }
 }
@@ -346,11 +451,11 @@ namespace Gap {
 namespace Viewer {
 
 void igStandaloneViewer::autoReload(bool idle) {
-    if (g_atfilePrefixSet != 0) {
+    if (g_atfilePrefixSet) {
         if (idle) {
             igThreadManager::getThreadManager()->_threadList->get(0)->internalSleep(1000000);
         }
-        if (g_atstreamTextReady != false) {
+        if (g_atstreamTextReady) {
             loadFile(g_atstreamText, g_atstreamFullReload);
             g_atstreamFullReload = 0;
             g_atstreamTextReady = false;
@@ -411,6 +516,17 @@ void igStandaloneViewer::run() {
     libBec_arkRegister();
     LuaAPI_RegisterClasses();
     libNdmw_arkRegister();
+#if VERSION >= VERSION_EUR
+    /* The game has no French texts: a French console gets the English ones. */
+    switch (sceScfGetLanguage()) {
+    default:
+    case SCE_FRENCH_LANGUAGE:
+    case SCE_ENGLISH_LANGUAGE: Bec::g_country = Bec::COUNTRY_ENGLAND; break;
+    case SCE_SPANISH_LANGUAGE: Bec::g_country = Bec::COUNTRY_SPAIN; break;
+    case SCE_GERMAN_LANGUAGE: Bec::g_country = Bec::COUNTRY_GERMANY; break;
+    case SCE_ITALIAN_LANGUAGE: Bec::g_country = Bec::COUNTRY_ITALY; break;
+    }
+#endif
     _viewer.initializeDrawing();
     loadInitialFiles();
     _viewer.resetParams();

@@ -6,22 +6,16 @@ if be:MDLgetBulletName() == "PCBA" then
     local shootRamNo = be:BLTgetShootRamNo()
     be:sd("PLAYER", be:SYSgetPlayerName(shootRamNo), shootRamNo, "SQ_GUARDR", 0)
 elseif be:BLTisHitCheck() == 0 then
-    if g_act ~= 1 then
-        if g_act == 2 then
-        end
+    if g_act == 1 or g_act == 2 then
+        be:MDLsetSeq("SQ_GUARD")
     end
-    be:MDLsetSeq("SQ_GUARD")
 else
     be:MDLsetDMGTurn(0)
     local isCritical = be:BLTisCritical()
     local damageValue = be:BLTgetDamageValue(isCritical)
     if damageValue == 0 then
         local time = 0
-        if g_act ~= 1 then
-            if g_act == 2 then
-            end
-        end
-        if time == 0 then
+        if (g_act == 1 or g_act == 2) and time == 0 then
             time = be:BLTgetSleepTime()
             if time > 0 then
                 be:MDLsetSD("SETSLEEP", "I<" .. time .. ">")
@@ -52,19 +46,17 @@ else
                 be:MDLsetSD("SETPOWERDOWN", "I<" .. time .. ">/I<" .. powerDownTime .. ">/I<" .. powerDownTime2 .. ">")
             end
         end
-        if g_act ~= 1 then
-            if g_act == 2 then
+        if g_act == 1 or g_act == 2 then
+            if time == 0 then
+                be:MDLsetSeq("SQ_GUARD")
+                be:BLTcalcSkillUp(0, 0)
+            elseif time < 0 then
+                be:MDLsetDMGTurn(0)
+                be:BLTcalcSkillUp(0, 0)
+            else
+                be:MDLsetDMGTurn(0)
+                be:BLTcalcSkillUp(1, 0)
             end
-        end
-        if time == 0 then
-            be:MDLsetSeq("SQ_GUARD")
-            be:BLTcalcSkillUp(0, 0)
-        elseif time < 0 then
-            be:MDLsetDMGTurn(0)
-            be:BLTcalcSkillUp(0, 0)
-        else
-            be:MDLsetDMGTurn(0)
-            be:BLTcalcSkillUp(1, 0)
         end
     else
         be:BLTcalcSkillUp(1, isCritical)
@@ -107,7 +99,7 @@ else
                     be:MDLsetSeq("SQ_CHADMG")
                     be:sd("MODELCTRL", "f_devl1b", playerIndex, "SQ_CHADMG")
                     local_1 = 1
-                else
+                    break
                 end
             end
             if local_1 == 0 then
@@ -148,23 +140,19 @@ else
                 be:DMrun()
             end
         end
-        if g_act ~= 1 then
-            if g_act == 2 then
+        if g_act == 1 or g_act == 2 then
+            if damageRank == 1 or damageRank == 2 then
+                local stunTime = be:BLTgetStunTime(damageValue, isCritical)
+                if stunTime > 0 then
+                    be:MDLsetSD("SETSTUN", "I<" .. stunTime .. ">")
+                end
             end
-        end
-        if damageRank ~= 1 then
-            if damageRank == 2 then
-            end
-        end
-        local stunTime = be:BLTgetStunTime(damageValue, isCritical)
-        if stunTime > 0 then
-            be:MDLsetSD("SETSTUN", "I<" .. stunTime .. ">")
-        end
-        if damageRank ~= 3 then
-            local poisonTime = be:BLTgetPoisonTime("TIME")
-            if poisonTime > 0 then
-                local poisonTime2 = be:BLTgetPoisonTime("DAMAGE")
-                be:MDLsetSD("SETPOISON", "I<" .. poisonTime .. ">/I<" .. poisonTime2 .. ">")
+            if damageRank ~= 3 then
+                local poisonTime = be:BLTgetPoisonTime("TIME")
+                if poisonTime > 0 then
+                    local poisonTime2 = be:BLTgetPoisonTime("DAMAGE")
+                    be:MDLsetSD("SETPOISON", "I<" .. poisonTime .. ">/I<" .. poisonTime2 .. ">")
+                end
             end
         end
         if be:MDLisLive("i_bosshp04", 0) == 1 then

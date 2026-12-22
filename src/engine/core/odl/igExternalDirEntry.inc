@@ -10,7 +10,7 @@ igMetaField *igExternalDirEntry::k_externalFilePath;
 
 igMetaObject *igExternalDirEntry::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -18,7 +18,7 @@ igMetaObject *igExternalDirEntry::getClassTypeSafe()
 void *igExternalDirEntry::retrieveVTablePointer()
 {
     igExternalDirEntry temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igExternalDirEntry::arkRegister()

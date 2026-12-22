@@ -11,7 +11,7 @@ igVisualContextList *igVisualContextList::_instantiateFromPool(igMemoryPool *poo
 
 igMetaObject *igVisualContextList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -19,7 +19,7 @@ igMetaObject *igVisualContextList::getClassTypeSafe()
 void *igVisualContextList::retrieveVTablePointer()
 {
     igVisualContextList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igVisualContextList::arkRegister()

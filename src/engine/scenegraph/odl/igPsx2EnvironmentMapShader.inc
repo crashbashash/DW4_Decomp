@@ -8,7 +8,7 @@ igMetaField *igPsx2EnvironmentMapShader::k_multiPassEnable;
 
 igMetaObject *igPsx2EnvironmentMapShader::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -16,7 +16,7 @@ igMetaObject *igPsx2EnvironmentMapShader::getClassTypeSafe()
 void *igPsx2EnvironmentMapShader::retrieveVTablePointer()
 {
     igPsx2EnvironmentMapShader temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 }

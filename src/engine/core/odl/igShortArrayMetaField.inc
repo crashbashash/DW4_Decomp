@@ -13,7 +13,7 @@ igShortArrayMetaField *igShortArrayMetaField::_instantiateFromPool(igMemoryPool 
 
 igMetaObject *igShortArrayMetaField::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *igShortArrayMetaField::getClassTypeSafe()
 void *igShortArrayMetaField::retrieveVTablePointer()
 {
     igShortArrayMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igShortArrayMetaField::arkRegister()

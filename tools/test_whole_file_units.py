@@ -122,15 +122,15 @@ class Overlay(unittest.TestCase):
             self.load({"whole_file": True,
                        "emitted": {"__sinit_gfx.cpp": "0x00180100", "__sinit_gfx2.cpp": "0x00180200"}})
 
-    # IGBFile's core row (0x2b5d50) once igInfoList became a member class: the C igInfoList_GetElementMeta was left
+    # IGBFile's core row (0x2b5d50) once igInfoList became a member class: the C igInfoList_GetElementType was left
     # beside the member, compiled at its retail start, while the member's body, the same bytes, became a duplicate
     ELEMENT_META = "getElementType__Q33Gap4Core33igTObjectList<Q33Gap4Core6igInfo>CFv"
 
     def test_a_function_given_two_bodies_names_them(self):
         with self.assertRaises(ValueError) as caught:
-            self.load({"whole_file": True, "emitted": {"igInfoList_GetElementMeta": "0x00331be0"},
+            self.load({"whole_file": True, "emitted": {"igInfoList_GetElementType": "0x00331be0"},
                        "duplicates": {self.ELEMENT_META: "0x00331be0"}})
-        for named in ("0x00331be0", "igInfoList_GetElementMeta", self.ELEMENT_META):
+        for named in ("0x00331be0", "igInfoList_GetElementType", self.ELEMENT_META):
             self.assertIn(named, str(caught.exception))
 
     def test_a_function_two_rows_place_names_both_rows(self):
@@ -468,31 +468,31 @@ class Rows(unittest.TestCase):
     def test_units_rows_cut_the_row_around_the_range(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "units.tsv"
-            path.write_text("# head\n0x100\t0x400\tblock\tb\tf\toff\t-\tx\n0x400\t0x500\tnext\tb\tf\toff\t-\tx\n")
-            whole_file_rows.units_rows(path, 0x200, 0x300, ["0x200\t0x300\tnew\tb\tg\toff\t-\tx\n"])
+            path.write_text("# head\n0x100\t0x400\tblock\tb\tf\toff\tx\n0x400\t0x500\tnext\tb\tf\toff\tx\n")
+            whole_file_rows.units_rows(path, 0x200, 0x300, ["0x200\t0x300\tnew\tb\tg\toff\tx\n"])
             lines = path.read_text().splitlines()
         self.assertEqual([line.split("\t")[:3] for line in lines[1:]],
                          [["0x100", "0x00000200", "block"], ["0x200", "0x300", "new"],
                           ["0x00000300", "0x400", "block"], ["0x400", "0x500", "next"]])
 
     def test_a_c_definition_left_beside_its_member_is_named(self):
-        # IGBFile's core row: the leftover C igInfoList_GetElementMeta and the member's duplicate at one start
+        # IGBFile's core row: the leftover C igInfoList_GetElementType and the member's duplicate at one start
         element = Overlay.ELEMENT_META
-        self.assertEqual(whole_file_rows.leftover(["igInfoList_GetElementMeta", element]),
-                         ["igInfoList_GetElementMeta"])
+        self.assertEqual(whole_file_rows.leftover(["igInfoList_GetElementType", element]),
+                         ["igInfoList_GetElementType"])
         self.assertEqual(whole_file_rows.leftover(["__dt__30igSmartPointer<12igMetaObject>Fv", element]), [])
         with tempfile.TemporaryDirectory() as tmp:
             path, symbols = Path(tmp) / "unit-objects.json", Path(tmp) / "symbols.txt"
             symbols.write_text("002b5d50 000010 _libIGCore_Init\n"
-                               "00331be0 00000c igInfoList_GetElementMeta\n")
+                               "00331be0 00000c igInfoList_GetElementType\n")
             path.write_text("{}\n")
-            rows = {"0x002b5d50": {"whole_file": True, "emitted": {"igInfoList_GetElementMeta": "0x00331be0"},
+            rows = {"0x002b5d50": {"whole_file": True, "emitted": {"igInfoList_GetElementType": "0x00331be0"},
                                    "duplicates": {element: "0x00331be0"}, "data": {}}}
             with self.assertRaises(SystemExit) as caught:
                 whole_file_rows.write_overlay(str(path), rows, str(symbols))
             self.assertEqual(path.read_text(), "{}\n")
         report = str(caught.exception.code).partition("would not load: ")[2]
-        for named in ("0x00331be0", "igInfoList_GetElementMeta", element):
+        for named in ("0x00331be0", "igInfoList_GetElementType", element):
             self.assertIn(named, report)
         self.assertEqual([va for va, _bodies in whole_file_rows.shared_bodies(rows, {})], [0x331be0])
 
@@ -645,10 +645,12 @@ void *igTgaLoader::retrieveVTablePointer() { igTgaLoader loader; return *(void *
         self.profile = unitprofiles.resolve(0x1493e0, verify.FLAGS_DEFAULT, verify.MWCC_DEFAULT).profile
 
     def compile(self, first, second):
-        """(syms, functions, class-members table) of the class declaring `first` then `second`."""
-        source, obj, members = self.root / "tga.cpp", self.root / "tga.o", self.root / "members.tsv"
+        """(syms, functions, folder of its header) of the class declaring `first` then `second`."""
+        source, obj, members = self.root / "tga.cpp", self.root / "tga.o", self.root / "headers"
         source.write_text(self.SOURCE % ("    %s\n    %s" % (first, second)))
-        members.write_text("igTgaLoader\tpublic: %s\nigTgaLoader\t%s\n" % (first, second))
+        members.mkdir(exist_ok=True)
+        (members / "igTgaLoader.h").write_text(
+            "/* 8 bytes */\nclass igTgaLoader : public igImageLoader {\npublic:\n    %s\n    %s\n};\n" % (first, second))
         subprocess.run(cc.compile_argv(verify.WIBO_DEFAULT, self.profile.compiler,
                                        unitprofiles.command_flags(self.profile), str(source), str(obj)),
                        cwd=verify.ROOT, check=True, capture_output=True)
@@ -660,7 +662,7 @@ void *igTgaLoader::retrieveVTablePointer() { igTgaLoader loader; return *(void *
         self.assertNotIn("getMeta__Q33Gap3Gfx11igTgaLoaderCFv", functions)
         self.assertEqual(whole_file_rows.moved_vtables(syms, functions, members),
                          [("Gap::Gfx::igTgaLoader", "Gap::Gfx::igTgaLoader::load")])
-        with mock.patch.object(whole_file_rows, "CLASS_MEMBERS", members), \
+        with mock.patch.object(whole_file_rows, "CLASS_HEADERS", members), \
                 self.assertRaises(SystemExit) as caught:
             whole_file_rows.reads_twice("GfxLibrary.o", syms, functions, "_Meta__Q33Gap3Gfx13igImageLoader",
                                         0x55ff10, 0x55fd58)
@@ -951,8 +953,7 @@ class ProfileTwin(unittest.TestCase):
         """The profile tables, with the unit holding the copy built under `flags` and `mode`."""
         config = self.root / "config"
         config.mkdir()
-        for name in ("unit-flags.tsv", "unit-compilers.tsv", "symbols.txt"):
-            shutil.copyfile(self.CONFIG / name, config / name)
+        shutil.copyfile(self.CONFIG / "symbols.txt", config / "symbols.txt")
         lines = []
         for line in (self.CONFIG / "units.tsv").read_text().splitlines(keepends=True):
             fields = line.split("\t")

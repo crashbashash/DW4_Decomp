@@ -33,7 +33,7 @@ itself (it runs from committed files only). One row per fact, `va size kind`:
 
 The zero-initialised tail past the file image is all zeros, so datamap needs no facts there. Regenerate
 after the symbol map, the string dump, the vtable dumps, config/SLUS-20836/exceptions.txt or
-config/SLUS-20836/regions.tsv change (scripts/sync_data.sh does):
+config/SLUS-20836/regions.tsv change:
 
   python3 scripts/data_layout.py
 """
@@ -46,12 +46,14 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import datamap  # noqa: E402  (the region table and the sized kinds)
+import project  # noqa: E402
 import verify  # noqa: E402
 
-ELF = os.path.join(ROOT, "orig", "SLUS-20836", "SLUS_208.36")
-OUT = os.path.join(ROOT, "data", "data-layout.tsv")
+ELF = os.path.join(ROOT, project.ELF)
+OUT = os.path.join(ROOT, project.data("data-layout.tsv"))
 DATA_LO = datamap.REGIONS[0][0]                 # first data byte the regions table types
-FILE_HI = 0x554B00                              # end of the file image
+VADDR_BASE, FILE_BASE = project.IMAGE["start"], project.IMAGE["file_offset"]
+FILE_HI = VADDR_BASE + project.IMAGE["size"]     # end of the file image
 LOADS_STORES = {0x1A, 0x1B, 0x1E, 0x1F, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2A,
                 0x2B, 0x2C, 0x2D, 0x2E, 0x31, 0x37, 0x39, 0x3F}
 STORES = {0x1F, 0x28, 0x29, 0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x39, 0x3F}
@@ -78,7 +80,7 @@ def code_references(image, functions, gp):
     """Data addresses retail code forms: `lui` + completing instruction, and `gp`-relative accesses."""
     out = set()
     for start, size in functions:
-        words = [struct.unpack_from("<I", image, start - 0x100000 + 0x80 + i)[0] for i in range(0, size, 4)]
+        words = [struct.unpack_from("<I", image, start - VADDR_BASE + FILE_BASE + i)[0] for i in range(0, size, 4)]
         for i, word in enumerate(words):
             op, rs, rt, imm = word >> 26, (word >> 21) & 31, (word >> 16) & 31, word & 0xFFFF
             if rs == 28 and (op in LOADS_STORES or op == 0x09):
@@ -98,7 +100,7 @@ def main():
     image = open(ELF, "rb").read()
     gp = verify.reginfo_gp(ELF)
     functions = []
-    for line in open(os.path.join(ROOT, "config", "SLUS-20836", "symbols.txt")):
+    for line in open(os.path.join(ROOT, project.table("symbols.txt"))):
         if not line.startswith("#") and line.strip():
             p = line.split()
             functions.append((int(p[0], 16), int(p[1], 16)))
@@ -110,7 +112,7 @@ def main():
             strings[a] = s["length"] + 1
 
     def word(va):
-        return struct.unpack_from("<I", image, va - 0x100000 + 0x80)[0]
+        return struct.unpack_from("<I", image, va - VADDR_BASE + FILE_BASE)[0]
 
     code_refs = code_references(image, functions, gp)
     # pointer words in the data: a target in the data, word-aligned or the start of a known string; a word
@@ -220,7 +222,7 @@ def main():
     # byte, in `.data` or `.rodata` at an address a pointer table holds (string tables, name fields of
     # records), unless its first word is itself a word-aligned image address (a pointer whose bytes print)
     def byte(va):
-        return image[va - 0x100000 + 0x80]
+        return image[va - VADDR_BASE + FILE_BASE]
 
     def text_length(va):
         """Bytes of ASCII or Shift-JIS text from `va` to a zero byte, or 0 when anything else comes first."""
@@ -247,15 +249,15 @@ def main():
     # zero runs: in the data, every run of zero bytes that reaches a multiple of 4 (where a datum can start);
     # in the code, the zeros right before a function or a regions.tsv row, at most 255 of them. datamap calls
     # the part of a run after a datum of known size padding when the next datum starts aligned and soon enough
-    first = DATA_LO - 0x100000 + 0x80
-    for run in re.finditer(rb"\x00+", image[first:FILE_HI - 0x100000 + 0x80]):
+    first = DATA_LO - VADDR_BASE + FILE_BASE
+    for run in re.finditer(rb"\x00+", image[first:FILE_HI - VADDR_BASE + FILE_BASE]):
         lo, hi = DATA_LO + run.start(), DATA_LO + run.end()
         if hi & ~3 > lo:
             rows.append((lo, hi - lo, "zeros"))
     before = {lo for lo, _hi, kind in datamap.fixed_intervals() if kind == "region" and lo < DATA_LO}
-    for start in before | {s for s in function_starts if s > 0x100000}:
+    for start in before | {s for s in function_starts if s > VADDR_BASE}:
         length = 0
-        while length < 255 and image[start - 1 - length - 0x100000 + 0x80] == 0:
+        while length < 255 and image[start - 1 - length - VADDR_BASE + FILE_BASE] == 0:
             length += 1
         if length:
             rows.append((start - length, length, "zeros"))

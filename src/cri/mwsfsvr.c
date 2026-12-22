@@ -1,6 +1,6 @@
-/* MWSFSVR: the MWSFD server. Registers the player's servers and hooks with SVM, wraps SVM's locks
- * and error report, and runs each player's server step: starting the file read, waiting for the
- * SFD to be prepared, feeding seamless and SST input, and catching stream errors. */
+/* MWSFSVR: the servers of MWSFD. SVM calls them at the V-sync, in the main loop and in the time that leaves; the V-sync one runs SFD's
+ * clock, one of the others decodes (MWSFSVR_DecodeServer) for each player: the file read, the start once enough is prepared,
+ * the end of the supply, errors. MWSFSVM, at the top, are the calls into SVM. */
 #include "dw4/cri/mwply.h"
 #include "dw4/cri/cri_mwsfd.h"
 #include "dw4/cri/sj.h"
@@ -8,12 +8,11 @@
 #include "dw4/cri/sfd.h"
 #include "dw4/cri/adx_ps2.h"
 #include "dw4/cri/lsc.h"
+#include "dw4/cri/adxstm.h"
 #include "dw4/cri/svm.h"
 #include "dw4/newlib/newlib_stdio.h"
 
-
-
-/* SVM: server manager */
+/* the servers of SVM */
 enum {
     SVM_SVR_VINT = 0,
     SVM_SVR_VSYNC = 2,
@@ -21,12 +20,9 @@ enum {
     SVM_SVR_MWIDLE = 6
 };
 
-/* the rest of MWSFD */
-int mwPlyExecSvrHndl(MwsfdPly *ply);
-
-static int mwsfsvr_vsync_cnt = 0;
-volatile int mwsfsvr_vsync_cnt2 = 0;
-static MwsfdPly *mwsfsvr_cur_ply = 0;  /* the player the server is executing */
+static int mwg_field_no = 0;
+volatile int mwg_vcnt = 0;
+static MwsfdPly *mwsfd_hn_last = 0;  /* the player the server is executing */
 static char mwsfd_err_msg[256];
 static int mwsfsvr_vint_svr_id;
 static int mwsfsvr_vsync_svr_id;
@@ -39,6 +35,20 @@ int MWSFSVR_GetHnMwplySvrFlg(MwsfdPly *ply);
 int MWSFD_GetReqSvrBdrLib(void);
 int mwsfd_ExecSvrHndl(MwsfdPly *ply);
 int MWSFSVR_GetMwsfdSvrFlg(void);
+void mwsfsvr_VsyncBegin(void *obj);
+void mwsfsvr_VsyncEnd(void *obj);
+void mwl_callErrCb(const char *msg);
+void mwsfsvr_ExecForceSvrBdr(MwsfdPly *ply);
+int mwsfd_StartStm(MwsfdPly *ply);
+void mwply_CheckPrepared(MwsfdPly *ply);
+void mwply_ApplyCompoMode(MwsfdPly *ply);
+void mwply_CheckPreparedSst(MwsfdPly *ply);
+void mwply_CheckPreparedStm(MwsfdPly *ply);
+void mwsfd_CheckFsErr(MwsfdPly *ply);
+int mwsfsvr_IsDecSvr(void);
+int mwsfsvr_ExecVsync(void *obj);
+int MWSFSVR_DecodeServer(void *obj);
+void mwSfdVsync(void);
 
 void MWSFSVM_Init(void)
 {
@@ -99,9 +109,6 @@ void MWSFSVM_DeleteMainFunc(void)
 {
     SVM_DelCbSvr(SVM_SVR_MAIN, mwsfsvr_main_svr_id);
 }
-
-void mwsfsvr_VsyncBegin(void *obj);
-void mwsfsvr_VsyncEnd(void *obj);
 
 void mwsfsvr_SetVsyncHooks(void)
 {
@@ -164,17 +171,15 @@ int MWSFSVM_Lock(void)
     return 1;
 }
 
-void mwsfsvr_UnlockEtc(void)
+void MWSFSVM_Unlock(void)
 {
     SVM_UnlockThrd();
 }
 
-int MWSFSVM_Unlock(int *flag)
+int MWSFSVM_TestAndSet(int *flag)
 {
     return SVM_TestAndSet(flag);
 }
-
-void mwl_callErrCb(const char *msg);
 
 void MWSFSVM_Error(const char *format, ...)
 {
@@ -204,10 +209,8 @@ void mwl_callErrCb(const char *msg)
 
 int MWSFSVR_IsEndDec(void)
 {
-    return SFD_GetSvrStat() != 1;
+    return SFD_GetSvrStat() != SFD_SVRSTAT_BUSY;
 }
-
-void mwsfsvr_ExecForceSvrBdr(MwsfdPly *ply);
 
 void MWSFSVR_CheckForceSvrBdr(MwsfdPly *ply)
 {
@@ -216,7 +219,7 @@ void MWSFSVR_CheckForceSvrBdr(MwsfdPly *ply)
     }
 }
 
-/* lets the server run for up to 10 frames until it is out of the player */
+/* Lets the server run for up to 10 V-syncs until it is out of the player. */
 void mwsfsvr_ExecForceSvrBdr(MwsfdPly *ply)
 {
     int i;
@@ -231,36 +234,28 @@ void mwsfsvr_ExecForceSvrBdr(MwsfdPly *ply)
     }
 }
 
-int mwsfsvr_StartStm(MwsfdPly *ply);
-void mwply_CheckPrepared(MwsfdPly *ply);
-void mwply_ApplyCompoMode(MwsfdPly *ply);
-
-/* starts a pending file read, checks whether preparation has finished, and once SFD plays (its
- * state 4 or 6) marks the player playing and applies the composition mode */
-void mwply_UpdateStat(MwsfdPly *ply)
+/* MWSFD_STAT_PREP: starts the file read asked for, then playback once SFD is prepared. */
+void mwlSfdExecDecSvrPrep(MwsfdPly *ply)
 {
     int stmReq = ply->stmReq;
     void *sfd = ply->sfd;
     int st;
 
-    if (stmReq == 1 && mwsfsvr_StartStm(ply) == stmReq) {
+    if (stmReq == 1 && mwsfd_StartStm(ply) == stmReq) {
         ply->stmReq = 0;
     }
     mwply_CheckPrepared(ply);
     st = SFD_GetHnStat(sfd);
-    if (st == 4 || st == 6) {
-        ply->stat = 2;
+    if (st == SFD_STAT_PLAY || st == SFD_STAT_FIN) {
+        ply->stat = MWSFD_STAT_PLAYING;
         mwply_ApplyCompoMode(ply);
     }
 }
 
 void mwply_ApplyCompoMode(MwsfdPly *ply)
 {
-    mwsfsfx_SetCompoMode(ply);
+    MWSFSFX_DecideCompoMode(ply);
 }
-
-void mwply_CheckPreparedSst(MwsfdPly *ply);
-void mwply_CheckPreparedStm(MwsfdPly *ply);
 
 void mwply_CheckPrepared(MwsfdPly *ply)
 {
@@ -273,15 +268,15 @@ void mwply_CheckPrepared(MwsfdPly *ply)
 
 static const char mwply_lnk_err_msg[] = "E99072103 mwPlyStartXX: can't link stream";
 
-/* SFD prepared (state 3) and the SST input stopped or its SJ empty: starts SFD */
+/* The same with MWSST's audio player, which must be ready too (its state 2) or have nothing to play. */
 void mwply_CheckPreparedSst(MwsfdPly *ply)
 {
     MwsfdSst *sst = &ply->sst;
     int st = SFD_GetHnStat(ply->sfd);
-    int sstStat = mwsst_GetStat(sst);
+    int sstStat = MWSST_GetStat(sst);
 
-    if (st == 3) {
-        if (sstStat == 2 || sst->sj->vtbl->getNumData(sst->sj, 1) == 0) {
+    if (st == SFD_STAT_STBY) {
+        if (sstStat == 2 || SJ_GetNumData(sst->sj, SJ_LIN_DATA) == 0) {
             mwPlySfdStart(ply);
             if (ply->pause == 0) {
                 mwSfdPause(ply, 0);
@@ -290,7 +285,7 @@ void mwply_CheckPreparedSst(MwsfdPly *ply)
                 MWSFSVM_Error(mwply_lnk_err_msg);
             }
             if (ply->pause == 0) {
-                mwsst_Pause(sst, 0);
+                MWSST_Pause(sst, 0);
             }
         }
     }
@@ -298,7 +293,7 @@ void mwply_CheckPreparedSst(MwsfdPly *ply)
 
 void mwply_CheckPreparedStm(MwsfdPly *ply)
 {
-    if (SFD_GetHnStat(ply->sfd) == 3) {
+    if (SFD_GetHnStat(ply->sfd) == SFD_STAT_STBY) {
         mwPlySfdStart(ply);
         if (ply->pause == 0) {
             mwSfdPause(ply, 0);
@@ -309,23 +304,22 @@ void mwply_CheckPreparedStm(MwsfdPly *ply)
     }
 }
 
-/* starts the read of the player's file range on its stream; returns 1, or -1 when the stream is
- * in error or will not start */
-int mwsfsvr_StartStm(MwsfdPly *ply)
+/* 1 when the file read runs, -1 while the stream is busy or for an error. */
+int mwsfd_StartStm(MwsfdPly *ply)
 {
-    SfdSj *sj;
+    SjObj *sj;
 
-    if (MWSTM_GetStat(ply->stm) == 2) {
+    if (MWSTM_GetStat(ply->stm) == ADXSTM_STAT_READ) {
         return -1;
     }
     sj = ply->sj;
     if (sj != 0) {
-        sj->vtbl->reset(sj);
+        SJ_Reset(sj);
     }
     MWSTM_SetFileRange(ply->stm, ply->fname, ply->stmDir, ply->stmOfst, ply->stmNsct);
     if (MWSTM_ReqStart(ply->stm) == -1) {
-        ply->stat = 4;
-        MWSFLIB_SetErrCode(-102);
+        ply->stat = MWSFD_STAT_ERROR;
+        MWSFLIB_SetErrCode(MWSFD_ERR_STM_START);
         MWSFSVM_Error("E211141 MWSTM_ReqStart: can't start '%s'", ply->fname);
         ply->stmReq = 0;
         return -1;
@@ -334,7 +328,7 @@ int mwsfsvr_StartStm(MwsfdPly *ply)
     return 1;
 }
 
-/* while a link switch-off is pending, waits for the last seamless file and terminates the supply */
+/* MWSFD_STAT_PLAYING: after mwPlyReleaseSeamless the supply ends with the last file queued. */
 void mwlSfdExecDecSvrPlaying(MwsfdPly *ply)
 {
     void *sfd = ply->sfd;
@@ -349,53 +343,46 @@ void mwlSfdExecDecSvrPlaying(MwsfdPly *ply)
     } else {
         mwPlyChkSupply(ply);
     }
-    if (SFD_GetHnStat(sfd) == 6) {
-        ply->stat = 3;
+    if (SFD_GetHnStat(sfd) == SFD_STAT_FIN) {
+        ply->stat = MWSFD_STAT_PLAYEND;
     }
 }
-
-void mwsfsvr_CheckStmErr(MwsfdPly *ply);
 
 int mwSfdExecDecSvrHndl(MwsfdPly *ply)
 {
     switch (ply->stat) {
-    case 1:
-        mwply_UpdateStat(ply);
+    case MWSFD_STAT_PREP:
+        mwlSfdExecDecSvrPrep(ply);
         break;
-    case 2:
+    case MWSFD_STAT_PLAYING:
         mwlSfdExecDecSvrPlaying(ply);
         break;
-    case 0:
-    case 3:
-    case 4:
+    case MWSFD_STAT_STOP:
+    case MWSFD_STAT_PLAYEND:
+    case MWSFD_STAT_ERROR:
     default:
         break;
     }
-    mwsfsvr_CheckStmErr(ply);
+    mwsfd_CheckFsErr(ply);
     MWSFSEE_ChkSupply(ply);
     return 0;
 }
 
-/* a stream or seamless-controller error puts the player in state 4 */
-void mwsfsvr_CheckStmErr(MwsfdPly *ply)
+void mwsfd_CheckFsErr(MwsfdPly *ply)
 {
     void *stm = ply->stm;
     struct LscObj *lsc;
 
     if (stm != 0 && MWSTM_IsFsStatErr(stm) != 0) {
-        ply->stat = 4;
+        ply->stat = MWSFD_STAT_ERROR;
     }
     lsc = ply->lsc;
     if (lsc != 0 && MWSFLSC_IsFsStatErr(lsc) == 1) {
-        ply->stat = 4;
+        ply->stat = MWSFD_STAT_ERROR;
     }
 }
 
-int mwsfsvr_IsDecSvr(void);
-int mwsfsvr_ExecVsync(void *obj);
-int mwsfsvr_ExecServer(void *obj);
-
-int mwsfsvr_VsyncSvr(void *obj)
+int MWSFSVR_VsyncThrdProc(void *obj)
 {
     int result = 0;
 
@@ -405,60 +392,61 @@ int mwsfsvr_VsyncSvr(void *obj)
     return result;
 }
 
-int mwsfsvr_MainSvr(void *obj)
+int MWSFSVR_MainThrdProc(void *obj)
 {
     int result = 0;
     int thrd = ADXM_IsSetupThrd();
 
     if (thrd == 1) {
         if (mwsfsvr_IsDecSvr() == thrd) {
-            result = mwsfsvr_ExecServer(obj);
+            result = MWSFSVR_DecodeServer(obj);
         }
     } else {
         mwsfsvr_ExecVsync(obj);
-        result = mwsfsvr_ExecServer(obj);
+        result = MWSFSVR_DecodeServer(obj);
     }
     return result;
 }
 
-int mwsfsvr_IdleSvr(void *obj)
+/* The server for the time that is left: with threads, it decodes when the main loop's server does not (mwsfsvr_IsDecSvr).
+ * Returns whether there is more to do. */
+int MWSFSVR_IdleThrdProc(void *obj)
 {
     int result = 0;
     int thrd = ADXM_IsSetupThrd();
 
     if (thrd == 1 && mwsfsvr_IsDecSvr() != thrd) {
-        result = mwsfsvr_ExecServer(obj);
+        result = MWSFSVR_DecodeServer(obj);
     }
     return result;
 }
 
+/* Whether decoding runs in the main loop (MWSFD_DEC_SVR_MAIN). */
 int mwsfsvr_IsDecSvr(void)
 {
     return (int)MWSFLIB_GetLibWorkPtr()->prm.decSvr;
 }
 
-void mwsfsvr_VsyncProc(void);
-
 int mwsfsvr_ExecVsync(void *obj)
 {
-    mwsfsvr_VsyncProc();
+    mwSfdVsync();
     return 0;
 }
 
-/* counts the frame and runs the SFD vsync server unless another one holds the execution lock */
-void mwsfsvr_VsyncProc(void)
+/* The V-sync function: SFD's clock, unless it interrupts itself. */
+void mwSfdVsync(void)
 {
     int init;
     int *execLock;
 
-    mwsfsvr_vsync_cnt++;
-    mwsfsvr_vsync_cnt2++;
+    mwg_field_no++;
+    mwg_vcnt++;
     init = mwsfd_init_flag;
     if (init == 1) {
         execLock = &MWSFLIB_GetLibWorkPtr()->execLock;
-        if (MWSFSVM_Unlock(execLock) != 0) {
+        if (MWSFSVM_TestAndSet(execLock) != 0) {
             if (mwsfd_init_flag == init) {
-                SFD_VsyncSvr();
+                SFD_VbIn();
             }
             *execLock = 0;
         }
@@ -516,10 +504,9 @@ void mwsfsvr_CallIdle(void)
     }
 }
 
-/* one pass of the server: with the server lock taken, runs every player's server step between the
- * pre and post callbacks, then calls the idle callback when SFD has nothing left to do and no
- * caller waits. Returns whether SFD still has work. */
-int mwsfsvr_ExecServer(void *obj)
+/* One step of every player, between the functions of mwsfsvr_SetSvrHooks. Returns whether there is more to do; if not, the idle
+ * function is called. */
+int MWSFSVR_DecodeServer(void *obj)
 {
     MwsfdWork *work;
     MwsfdPly *ply;
@@ -529,18 +516,17 @@ int mwsfsvr_ExecServer(void *obj)
     if (mwsfd_init_flag != 1)
         return 0;
     work = MWSFLIB_GetLibWorkPtr();
-    if (MWSFSVM_Unlock(&work->svrLock) == 0)
+    if (MWSFSVM_TestAndSet(&work->svrLock) == 0)
         return 0;
     ply = work->ply;
     mwsfsvr_CallPreSvr();
-    for (i = 7; i >= 0; i--) {
+    for (i = 0; i < MWSFD_NPLY; i++, ply++) {
         if (ply != 0) {
-            mwPlyExecSvrHndl(ply);
+            mwSfdExecSvrHndl(ply);
         }
-        ply++;
     }
     MWSFSVR_SetMwsfdSvrFlg(0);
-    if (SFD_IsSvrDone() == 1) {
+    if (SFD_IsSvrWait() == 1) {
         result = 0;
     } else {
         result = 1;
@@ -551,7 +537,9 @@ int mwsfsvr_ExecServer(void *obj)
     return result;
 }
 
-int mwPlyExecSvrHndl(MwsfdPly *ply)
+/* Runs a player's server pass, unless there is none to run: the library or the player is not in use, a pass of this player is
+ * running already, or somebody has asked all servers to stay out (MWSFD_GetReqSvrBdrLib). 0 then. */
+int mwSfdExecSvrHndl(MwsfdPly *ply)
 {
     int used;
 
@@ -575,7 +563,9 @@ int mwPlyExecSvrHndl(MwsfdPly *ply)
     return mwsfd_ExecSvrHndl(ply);
 }
 
-/* one server pass over a player; returns non-zero while its SFD has more to do */
+/* One server pass for a player: SFD's step, then MWSFD's own (mwSfdExecDecSvrHndl), which is left out for a stopped player.
+ * svrBusy and inSfdExec are set meanwhile, for those who wait for the server to leave the player. Returns whether SFD has more
+ * to do. */
 int mwsfd_ExecSvrHndl(MwsfdPly *ply)
 {
     void *sfd = ply->sfd;
@@ -587,11 +577,11 @@ int mwsfd_ExecSvrHndl(MwsfdPly *ply)
         MWSFSVR_SetHnMwplySvrFlg(ply, 0);
         return 0;
     }
-    mwsfsvr_cur_ply = ply;
+    mwsfd_hn_last = ply;
     MWSFSVR_SetHnSfdSvrFlg(ply, 1);
     SFD_ExecOne(sfd);
     MWSFSVR_SetHnSfdSvrFlg(ply, 0);
-    if (ply->stat == 0) {
+    if (ply->stat == MWSFD_STAT_STOP) {
         ply->execFlg = 0;
     } else {
         ply->execFlg = used;
@@ -603,13 +593,13 @@ int mwsfd_ExecSvrHndl(MwsfdPly *ply)
 
 int MWSFSVR_Vint(void)
 {
-    mwsfsvr_VsyncProc();
+    mwSfdVsync();
     return 0;
 }
 
 void mwsfsvr_Exec(void)
 {
-    mwsfsvr_ExecServer(0);
+    MWSFSVR_DecodeServer(0);
 }
 
 void MWSFSVR_SetMwsfdSvrFlg(int lock)
@@ -642,6 +632,7 @@ int MWSFSVR_GetHnSfdSvrFlg(MwsfdPly *ply)
     return ply->inSfdExec;
 }
 
+/* Whether no server pass is running for the player at the moment. */
 int MWSFSVR_IsSvrBdrHndl(MwsfdPly *ply)
 {
     if (MWSFD_IsEnableHndl(ply) == 0) {
@@ -674,8 +665,8 @@ int mwPlyIsSvrBdr(void)
     return MWSFSVR_GetMwsfdSvrFlg() != 1;
 }
 
-/* runs the idle server up to its border with the player marked waiting, then waits out a pass
- * still in the player */
+/* Waits until no server is in the player: asks them to stay out, then waits for the idle moment between two passes. A server may
+ * still run meanwhile, so the scratchpad holds Sofdec's data for that time and then the application's again. */
 void mwlSfdSleepDecSvr(MwsfdPly *ply)
 {
     mwPlySaveRsc();

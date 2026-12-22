@@ -12,7 +12,7 @@ igMetaField *igCreateCollisionDatabase::k_grid;
 
 igMetaObject *igCreateCollisionDatabase::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igCreateCollisionDatabase::getClassTypeSafe()
 void *igCreateCollisionDatabase::retrieveVTablePointer()
 {
     igCreateCollisionDatabase temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igCreateCollisionDatabase::arkRegister()

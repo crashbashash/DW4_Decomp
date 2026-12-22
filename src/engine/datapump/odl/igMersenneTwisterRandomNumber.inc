@@ -7,7 +7,7 @@ igMetaField *igMersenneTwisterRandomNumber::k_mt;
 
 igMetaObject *igMersenneTwisterRandomNumber::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -15,7 +15,7 @@ igMetaObject *igMersenneTwisterRandomNumber::getClassTypeSafe()
 void *igMersenneTwisterRandomNumber::retrieveVTablePointer()
 {
     igMersenneTwisterRandomNumber temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igMersenneTwisterRandomNumber::arkRegister()

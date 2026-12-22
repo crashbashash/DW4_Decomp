@@ -11,7 +11,7 @@ igMediaList *igMediaList::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igMediaList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -19,7 +19,7 @@ igMetaObject *igMediaList::getClassTypeSafe()
 void *igMediaList::retrieveVTablePointer()
 {
     igMediaList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igMediaList::arkRegister()

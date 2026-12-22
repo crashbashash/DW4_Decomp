@@ -51,7 +51,7 @@ igMetaObject *igEventTracker::getClassTypeLazy()
 
 igMetaObject *igEventTracker::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -59,7 +59,7 @@ igMetaObject *igEventTracker::getClassTypeSafe()
 void *igEventTracker::retrieveVTablePointer()
 {
     igEventTracker temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igEventTracker::arkRegister()

@@ -1,6 +1,7 @@
-#ifndef DW4_IGPSX2MEDIAFILE_H
-#define DW4_IGPSX2MEDIAFILE_H
+#ifndef DW4_CORE_IGPSX2MEDIAFILE_H
+#define DW4_CORE_IGPSX2MEDIAFILE_H
 
+#include <string.h>
 #include "dw4/core/igMemory.h"
 #include "dw4/core/igStringRef.h"
 
@@ -41,7 +42,9 @@ struct MediaOpenRequest {
     char path[1];   /* as long as it is */
 };
 
-/* What the server sends back while a read runs: the unaligned ends of the data (kind 1), then its result (kind 2). */
+/* What the server sends back while a read runs, as far as its command asks for it: the unaligned ends of the data, then the
+ * result. */
+enum { kCompletionEnds = 1, kCompletionFinished = 2 };
 struct MediaRpcCompletion {
     char header[12];
     int kind;
@@ -79,7 +82,7 @@ struct MediaHandlePool {
     /* Takes a free handle, adding four when none is left. */
     int getFreeElement() {
         if (freeCount == 0) {
-            handles = (MediaHandle *)Gap::Core::igMemory::igRealloc(handles, ((capacity + 4) * sizeof(MediaHandle)));
+            handles = (MediaHandle *)Gap::Core::igMemory::igRealloc(handles, (capacity + 4) * sizeof(MediaHandle));
             memset((char *)handles + capacity * sizeof(MediaHandle), 0, 4 * sizeof(MediaHandle));
             if (freeCapacity < 4) {
                 freeHandles = (unsigned short *)Gap::Core::igMemory::igRealloc((Gap::igMemoryRef)freeHandles, 4 * sizeof(unsigned short));
@@ -103,7 +106,7 @@ struct MediaHandlePool {
         if (handle < capacity && handle >= 0) {
             if (freeCount >= freeCapacity) {
                 freeCapacity += 8;
-                freeHandles = (unsigned short *)Gap::Core::igMemory::igRealloc((Gap::igMemoryRef)freeHandles, (freeCapacity * sizeof(unsigned short)));
+                freeHandles = (unsigned short *)Gap::Core::igMemory::igRealloc((Gap::igMemoryRef)freeHandles, freeCapacity * sizeof(unsigned short));
             }
             freeHandles[freeCount] = handle;
             freeCount++;

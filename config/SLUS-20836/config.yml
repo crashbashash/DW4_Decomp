@@ -9,6 +9,24 @@ image:
   start: 0x100000
   file_offset: 0x80
   size: 0x454b00
+# Where each part of the retail link starts.
+sections:
+  code_end: 0x467120  # the compiled code ends; padding up to the microcode
+  microcode: 0x467180  # the VU1 programs
+  data: 0x481c00
+  rodata: 0x4d1c00
+  init: 0x51fd00  # the static initializers' code
+  ctor: 0x522440  # the table __init_cpp walks
+  vtables: 0x522480
+  exception: 0x542ae0
+  exceptix: 0x546fb0
+  exceptix_end: 0x554860  # the word the linker script writes behind the index
+  literal: 0x554880  # the float and double pool
+  literal_end: 0x554974
+  sdata: 0x554980
+  sbss: 0x554b00  # the end of the file image
+  bss: 0x554f00
+  end: 0x58d280  # the end of memory, behind the common symbols
 # Per-binary tables (address-bearing) for this version.
 symbols: config/SLUS-20836/symbols.txt
 splits: config/SLUS-20836/units.tsv
@@ -17,8 +35,6 @@ extent_overrides: config/SLUS-20836/extent-overrides.tsv
 layout: config/SLUS-20836/layout.txt
 jumptables: config/SLUS-20836/jumptables.txt
 names: config/SLUS-20836/names
-unit_flags: config/SLUS-20836/unit-flags.tsv
-unit_compilers: config/SLUS-20836/unit-compilers.tsv
 unit_objects: config/SLUS-20836/unit-objects.json
 source: src
 asm: asm

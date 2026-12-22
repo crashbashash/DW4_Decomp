@@ -8,7 +8,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import kpatch  # noqa: E402
-import srctree  # noqa: E402
+import apply_names  # noqa: E402
 import units  # noqa: E402
 
 
@@ -42,10 +42,11 @@ class TableTest(unittest.TestCase):
 
 class CensusTest(unittest.TestCase):
     def test_patch_sources_are_not_units(self):
-        index = units.scan(os.path.join(kpatch.ROOT, "src"))
+        library = os.path.dirname(kpatch.PATCH_DIR)
+        index = units.scan(library)
         self.assertNotIn("kPutTLBEntry", index)
         self.assertFalse(any(kpatch.is_patch_source(p) for p in index.values()))
-        self.assertFalse(any(kpatch.is_patch_source(p) for p in srctree.index(os.path.join(kpatch.ROOT, "src")).values()))
+        self.assertFalse(any(kpatch.is_patch_source(p) for p in apply_names.unit_paths(library).values()))
 
     def test_functions_keyed_apart_when_patches_share_a_name(self):
         with tempfile.TemporaryDirectory(dir=kpatch.PATCH_DIR) as tmp:

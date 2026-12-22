@@ -5,7 +5,6 @@ static void codeReference()
 
 namespace Gap {
 namespace Core {
-
 void igEventTracker::enableLock(bool enable)
 {
     if (enable) {
@@ -75,6 +74,9 @@ void igEventTracker::setEventClassName(const char *className)
     setBusy(false);
 }
 
+/* Makes room for the tables and starts recording. Each table gets a first size (characters for the text tables) and the
+ * size of its hash table. A bug of the original: the source file names are set up twice, here and in deactivate and
+ * reset, and the member names never. */
 void igEventTracker::activate()
 {
     _groups->setCapacity(0x100);
@@ -100,7 +102,7 @@ void igEventTracker::activate()
         _locations->setHashCapacity(0x4000);
         _locations->activate();
     }
-    _eventRecords->setCapacity(_capacity * 20);
+    _eventRecords->setCapacity(_capacity * 20); /* bytes: 20 for each event */
     rehash(_capacity * 2);
     codeReference();
     _codeReferenceAddress = (unsigned int)codeReference;
@@ -144,23 +146,23 @@ void igEventTracker::reset()
 }
 
 /* The value seven bits at a time, low bits first; bit 7 marks a byte that is not the last. */
-static inline void writeUnsignedValue(char *&cp, unsigned int value)
+static inline void writeUnsignedValue(char *&cursor, unsigned int value)
 {
     do {
-        *cp = value & 0x7F;
+        *cursor = value & 0x7F;
         value >>= 7;
         if (value != 0) {
-            *cp |= 0x80;
+            *cursor |= 0x80;
         }
-        cp++;
+        cursor++;
     } while (value != 0);
 }
 
 /* As writeUnsignedValue, ending when the rest is all sign bits; bit 6 of the last byte is the sign, so
  * a byte of pure sign is added when the last data byte's bit 6 disagrees. */
-static inline void writeSignedValue(char *&cp, int value)
+static inline void writeSignedValue(char *&cursor, int value)
 {
-    char *next = cp;
+    char *next = cursor;
     int sign;
     char signBit;
     if (value < 0) {
@@ -184,24 +186,23 @@ static inline void writeSignedValue(char *&cp, int value)
         *next |= 0x80;
         next++;
     }
-    cp = next + 1;
+    cursor = next + 1;
 }
 
-static inline void writeUnsignedShort(char *&cp, unsigned int value)
+static inline void writeUnsignedShort(char *&cursor, unsigned int value)
 {
-    *cp++ = value;
-    *cp++ = value >> 8;
+    *cursor++ = value;
+    *cursor++ = value >> 8;
 }
 
-static inline void writeUnsignedInteger(char *&cp, unsigned int value)
+static inline void writeUnsignedInteger(char *&cursor, unsigned int value)
 {
-    writeUnsignedShort(cp, value);
-    writeUnsignedShort(cp, value >> 16);
+    writeUnsignedShort(cursor, value);
+    writeUnsignedShort(cursor, value >> 16);
 }
 
 namespace Gap {
 namespace Core {
-
 int igEventTracker::kMaxCallStackDepth = 18;
 
 /* Appends an event to the record list: its type, a length byte, the flags of the fields that follow, then those
@@ -219,9 +220,8 @@ int igEventTracker::recordEvent(igEventData *eventData, int stackFramesToSkip)
     int callStack;
     int index;
     igEventData::EventArgType type;
-    int length;
     int offset;
-    char *cp;
+    char *cursor;
     if (!isEventTypeFilterFlag(eventData->getEventType())) {
         return -1;
     }
@@ -269,12 +269,12 @@ int igEventTracker::recordEvent(igEventData *eventData, int stackFramesToSkip)
         memberName = -1;
         annotation = -1;
         callStack = -1;
-        cp = buffer;
+        cursor = buffer;
         index = 0;
         sourceFile = -1;
         poolName = -1;
         offset = _eventRecords->getCount();
-        writeUnsignedValue(cp, eventData->getEventType());
+        writeUnsignedValue(cursor, eventData->getEventType());
         if (isMemoryFieldFilterFlag(kHasGroupOffset)) {
             if (eventData->getGroup() != 0 && *eventData->getGroup() != 0) {
                 group = _groups->appendUnique(eventData->getGroup());
@@ -327,18 +327,18 @@ int igEventTracker::recordEvent(igEventData *eventData, int stackFramesToSkip)
         if (isMemoryFieldFilterFlag(kHasArguments) && eventData->getDescriptor() != 0) flags |= kHasArguments;
         switch (eventData->getEventType()) {
         case kEventTypeAny:
-    case kMemoryAllocation:
-    case kMemoryDetach:
-    case kMemoryDeallocation:
-    case kMemoryRead:
-    case kMemoryWrite:
-    case kObjectAllocation:
-    case kObjectDetach:
-    case kObjectDeallocation:
-    case kObjectRead:
-    case kObjectWrite:
-    case kMemberRead:
-    case kMemberWrite: {
+        case kMemoryAllocation:
+        case kMemoryDetach:
+        case kMemoryDeallocation:
+        case kMemoryRead:
+        case kMemoryWrite:
+        case kObjectAllocation:
+        case kObjectDetach:
+        case kObjectDeallocation:
+        case kObjectRead:
+        case kObjectWrite:
+        case kMemberRead:
+        case kMemberWrite: {
             EventType previousType;
             int size;
             flags |= kHasMemoryFields;
@@ -351,17 +351,17 @@ int igEventTracker::recordEvent(igEventData *eventData, int stackFramesToSkip)
                     }
                 }
             }
-            cp++;
-            writeUnsignedValue(cp, flags);
-            writeUnsignedInteger(cp, (unsigned int)eventData->getAddress());
+            cursor++;
+            writeUnsignedValue(cursor, flags);
+            writeUnsignedInteger(cursor, (unsigned int)eventData->getAddress());
             if ((size = eventData->getSize()) == 0 && (eventData->getEventType() == kMemoryDeallocation || eventData->getEventType() == kObjectDeallocation)) {
                 int previous = findMemoryEvent(eventData->getAddress());
                 if (previous != -1) {
                     getMemoryEventSize(previous, size);
                 }
             }
-            writeSignedValue(cp, size);
-            writeSignedValue(cp, eventData->getAlignment());
+            writeSignedValue(cursor, size);
+            writeSignedValue(cursor, eventData->getAlignment());
             addHashMemoryEvent(eventData->getAddress(), offset);
             break;
         }
@@ -373,11 +373,11 @@ int igEventTracker::recordEvent(igEventData *eventData, int stackFramesToSkip)
                 name = _annotations->appendUnique(eventData->getMarkerLabel());
                 if (name != -1) flags |= kHasMarkerLabel;
             }
-            cp++;
-            writeUnsignedValue(cp, flags);
-            if (eventData->getMarkerType() != 0) writeUnsignedValue(cp, eventData->getMarkerType());
-            if (eventData->getMarkerIndex() != 0) writeSignedValue(cp, eventData->getMarkerIndex());
-            if (name != -1) writeSignedValue(cp, name);
+            cursor++;
+            writeUnsignedValue(cursor, flags);
+            if (eventData->getMarkerType() != 0) writeUnsignedValue(cursor, eventData->getMarkerType());
+            if (eventData->getMarkerIndex() != 0) writeSignedValue(cursor, eventData->getMarkerIndex());
+            if (name != -1) writeSignedValue(cursor, name);
             break;
         }
         case kNotification: {
@@ -388,55 +388,55 @@ int igEventTracker::recordEvent(igEventData *eventData, int stackFramesToSkip)
                 text = _annotations->appendUnique(eventData->getNotificationMessage());
                 if (text != -1) flags |= kHasNotificationMessage;
             }
-            cp++;
-            writeUnsignedValue(cp, flags);
-            if (eventData->getNotificationType() != 0) writeUnsignedValue(cp, eventData->getNotificationType());
-            if (eventData->getNotificationCode() != 0) writeSignedValue(cp, eventData->getNotificationCode());
-            if (text != -1) writeSignedValue(cp, text);
+            cursor++;
+            writeUnsignedValue(cursor, flags);
+            if (eventData->getNotificationType() != 0) writeUnsignedValue(cursor, eventData->getNotificationType());
+            if (eventData->getNotificationCode() != 0) writeSignedValue(cursor, eventData->getNotificationCode());
+            if (text != -1) writeSignedValue(cursor, text);
             break;
         }
         case kCustom:
-            cp++;
-            writeUnsignedValue(cp, flags);
+            cursor++;
+            writeUnsignedValue(cursor, flags);
             break;
         default:
-            cp++;
-            writeUnsignedValue(cp, flags);
+            cursor++;
+            writeUnsignedValue(cursor, flags);
             break;
         }
-        writeSignedValue(cp, _count);
-        if (group != -1) writeSignedValue(cp, group);
-        if (className != -1) writeSignedValue(cp, className);
-        if (memberName != -1) writeSignedValue(cp, memberName);
-        if (annotation != -1) writeSignedValue(cp, annotation);
+        writeSignedValue(cursor, _count);
+        if (group != -1) writeSignedValue(cursor, group);
+        if (className != -1) writeSignedValue(cursor, className);
+        if (memberName != -1) writeSignedValue(cursor, memberName);
+        if (annotation != -1) writeSignedValue(cursor, annotation);
         if (isMemoryFieldFilterFlag(kHasTagOffset)) {
-            if (_eventTagOffset != -1) writeSignedValue(cp, _eventTagOffset);
+            if (_eventTagOffset != -1) writeSignedValue(cursor, _eventTagOffset);
         }
         if (sourceFile != -1) {
-            writeSignedValue(cp, sourceFile);
-            writeUnsignedValue(cp, eventData->getLine());
+            writeSignedValue(cursor, sourceFile);
+            writeUnsignedValue(cursor, eventData->getLine());
         }
-        if (poolName != -1) writeSignedValue(cp, poolName);
-        if (callStack != -1) writeSignedValue(cp, callStack);
+        if (poolName != -1) writeSignedValue(cursor, poolName);
+        if (callStack != -1) writeSignedValue(cursor, callStack);
         if (isMemoryFieldFilterFlag(kHasArguments)) {
             if (eventData->getDescriptor() != 0) {
-                writeUnsignedValue(cp, eventData->getDescriptor());
+                writeUnsignedValue(cursor, eventData->getDescriptor());
                 do {
                     type = eventData->getType(index);
                     switch (type) {
                     case igEventData::kNoArg:
                         break;
                     case igEventData::kInteger:
-                        writeSignedValue(cp, eventData->getInteger(index));
+                        writeSignedValue(cursor, eventData->getInteger(index));
                         break;
                     case igEventData::kUnsignedInteger:
-                        writeUnsignedValue(cp, eventData->getUnsignedInteger(index));
+                        writeUnsignedValue(cursor, eventData->getUnsignedInteger(index));
                         break;
                     case igEventData::kString: {
                         const char *string = eventData->getString(index);
                         if (string != 0 && *string != 0) {
                             int argument = _annotations->appendUnique(string);
-                            if (argument != -1) writeSignedValue(cp, argument);
+                            if (argument != -1) writeSignedValue(cursor, argument);
                         }
                         break;
                     }
@@ -445,7 +445,7 @@ int igEventTracker::recordEvent(igEventData *eventData, int stackFramesToSkip)
                 } while (type != igEventData::kNoArg);
             }
         }
-        length = cp - buffer;
+        int length = cursor - buffer;
         buffer[1] = (char)length - 2;
         if (_eventRecords->getCount() + length > _eventRecords->getCapacity()) {
             _eventRecords->setCapacity(_eventRecords->getCapacity() * 2);
@@ -469,15 +469,15 @@ int igEventTracker::recordEvent(igEventData *eventData, int stackFramesToSkip)
 }
 
 /* An unaligned little-endian word. */
-static inline void readUnsignedInteger(const char *&cp, unsigned int &value)
+static inline void readUnsignedInteger(const char *&cursor, unsigned int &value)
 {
-    value = ((unsigned char)cp[0]) | ((((unsigned char)cp[1]) << 8) | ((((unsigned char)cp[3]) << 24) | (((unsigned char)cp[2]) << 16)));
-    cp += 4;
+    value = (unsigned char)cursor[0] | (((unsigned char)cursor[1] << 8) | (((unsigned char)cursor[3] << 24) | ((unsigned char)cursor[2] << 16)));
+    cursor += 4;
 }
 
-static inline void readUnsignedValue(const char *&cp, unsigned int &value)
+static inline void readUnsignedValue(const char *&cursor, unsigned int &value)
 {
-    const char *next = cp;
+    const char *next = cursor;
     int shift = 0;
     value = 0;
     for (;;) {
@@ -487,13 +487,13 @@ static inline void readUnsignedValue(const char *&cp, unsigned int &value)
         }
         shift += 7;
     }
-    cp = next;
+    cursor = next;
 }
 
 /* A signed value ends on a byte with bit 6 set: the bits above its top set bit are filled in. */
-static inline void readSignedValue(const char *&cp, int &value)
+static inline void readSignedValue(const char *&cursor, int &value)
 {
-    const char *next = cp;
+    const char *next = cursor;
     int shift = 0;
     value = 0;
     for (;;) {
@@ -512,12 +512,11 @@ static inline void readSignedValue(const char *&cp, int &value)
         next++;
         shift += 7;
     }
-    cp = next + 1;
+    cursor = next + 1;
 }
 
 namespace Gap {
 namespace Core {
-
 int igEventTracker::kLargestRecordSize = 64;
 
 /* Reads the event stored at `offset`: its type, length and flags, then each field its flag says is present, then
@@ -526,98 +525,96 @@ igResult igEventTracker::getEvent(int offset, igEventData *eventData) const
 {
     igScopeLock guard(_lock);
     unsigned int flags;
-    int index;
     igEventData::EventArgType argType;
     unsigned int type;
     int value;
     unsigned int unsignedValue;
-    const char *cp;
     if (offset < 0 || offset >= _eventRecords->getCount()) {
         return g_resultFailure;
     }
-    cp = _eventRecords->getArray() + offset;
-    index = 0;
+    const char *cursor = _eventRecords->getArray() + offset;
+    int index = 0;
     eventData->reset();
-    readUnsignedValue(cp, type);
+    readUnsignedValue(cursor, type);
     eventData->setEventType((EventType)type);
     if (eventData->getEventType() >= kEventTypeLast) {
         return g_resultFailure;
     }
-    if (*cp > kLargestRecordSize) {
+    if (*cursor > kLargestRecordSize) {
         return g_resultFailure;
     }
-    cp++;
-    readUnsignedValue(cp, flags);
+    cursor++;
+    readUnsignedValue(cursor, flags);
     if (flags & kHasMemoryFields) {
-        readUnsignedInteger(cp, unsignedValue);
+        readUnsignedInteger(cursor, unsignedValue);
         eventData->setAddress((igMemory *)unsignedValue);
-        readSignedValue(cp, value);
+        readSignedValue(cursor, value);
         eventData->setSize(value);
-        readSignedValue(cp, value);
+        readSignedValue(cursor, value);
         eventData->setAlignment(value);
     }
     if (flags & kHasMarkerType) {
-        readUnsignedValue(cp, unsignedValue);
+        readUnsignedValue(cursor, unsignedValue);
         eventData->setMarkerType((MarkerType)unsignedValue);
     }
     if (flags & kHasMarkerIndex) {
-        readSignedValue(cp, value);
+        readSignedValue(cursor, value);
         eventData->setMarkerIndex(value);
     }
     if (flags & kHasMarkerLabel) {
-        readSignedValue(cp, value);
+        readSignedValue(cursor, value);
         eventData->setMarkerLabel(_annotations->get(value));
     }
     if (flags & kHasNotificationType) {
-        readUnsignedValue(cp, unsignedValue);
+        readUnsignedValue(cursor, unsignedValue);
         eventData->setNotificationType((NotificationType)unsignedValue);
     }
     if (flags & kHasNotificationCode) {
-        readSignedValue(cp, value);
+        readSignedValue(cursor, value);
         eventData->setNotificationCode((NotificationCode)value);
     }
     if (flags & kHasNotificationMessage) {
-        readSignedValue(cp, value);
+        readSignedValue(cursor, value);
         eventData->setNotificationMessage(_annotations->get(value));
     }
-    readSignedValue(cp, value);
+    readSignedValue(cursor, value);
     eventData->setOrdinal(value);
     if (flags & kHasGroupOffset) {
-        readSignedValue(cp, value);
+        readSignedValue(cursor, value);
         eventData->setGroup(_groups->get(value));
     }
     if (flags & kHasClassNameOffset) {
-        readSignedValue(cp, value);
+        readSignedValue(cursor, value);
         eventData->setClassName(_classNames->get(value));
     }
     if (flags & kHasMemberNameOffset) {
-        readSignedValue(cp, value);
+        readSignedValue(cursor, value);
         eventData->setMemberName(_memberNames->get(value));
     }
     if (flags & kHasAnnotationOffset) {
-        readSignedValue(cp, value);
+        readSignedValue(cursor, value);
         eventData->setAnnotation(_annotations->get(value));
     }
     if (flags & kHasTagOffset) {
-        readSignedValue(cp, value);
+        readSignedValue(cursor, value);
         eventData->setTag(_groups->get(value));
     }
     if (flags & kHasSourceFileOffset) {
-        readSignedValue(cp, value);
+        readSignedValue(cursor, value);
         eventData->setSourceFile(_sourceFileNames->get(value));
-        readUnsignedValue(cp, unsignedValue);
+        readUnsignedValue(cursor, unsignedValue);
         eventData->setLine(unsignedValue);
     }
     if (flags & kHasPoolName) {
-        readSignedValue(cp, value);
+        readSignedValue(cursor, value);
         eventData->setPoolName(_groups->get(value));
     }
     if (flags & kHasCallStackOffset) {
-        readSignedValue(cp, value);
+        readSignedValue(cursor, value);
         eventData->setCallStack(_callStacks->get(value));
     }
     if (flags & kHasArguments) {
-        readUnsignedValue(cp, unsignedValue);
+        readUnsignedValue(cursor, unsignedValue);
         eventData->setDescriptor(unsignedValue);
         do {
             argType = eventData->getType(index);
@@ -625,15 +622,15 @@ igResult igEventTracker::getEvent(int offset, igEventData *eventData) const
             case igEventData::kNoArg:
                 break;
             case igEventData::kInteger:
-                readSignedValue(cp, value);
+                readSignedValue(cursor, value);
                 eventData->setInteger(index, value);
                 break;
             case igEventData::kUnsignedInteger:
-                readUnsignedValue(cp, unsignedValue);
+                readUnsignedValue(cursor, unsignedValue);
                 eventData->setUnsignedInteger(index, unsignedValue);
                 break;
             case igEventData::kString:
-                readSignedValue(cp, value);
+                readSignedValue(cursor, value);
                 eventData->setString(index, _annotations->get(value));
                 break;
             }
@@ -645,9 +642,9 @@ igResult igEventTracker::getEvent(int offset, igEventData *eventData) const
 
 igResult igEventTracker::getEventType(int offset, EventType &eventType) const
 {
-    const char *cp = _eventRecords->getArray() + offset;
+    const char *cursor = _eventRecords->getArray() + offset;
     unsigned int type;
-    readUnsignedValue(cp, type);
+    readUnsignedValue(cursor, type);
     eventType = (EventType)type;
     if (eventType >= kEventTypeLast) {
         return g_resultFailure;
@@ -657,17 +654,17 @@ igResult igEventTracker::getEventType(int offset, EventType &eventType) const
 
 igResult igEventTracker::getMemoryEventAddress(int offset, igMemory *&address) const
 {
-    const char *cp = _eventRecords->getArray() + offset;
+    const char *cursor = _eventRecords->getArray() + offset;
     unsigned int type;
-    readUnsignedValue(cp, type);
+    readUnsignedValue(cursor, type);
     if ((int)type >= kEventTypeLast) {
         return g_resultFailure;
     }
-    if (*cp > kLargestRecordSize) {
+    if (*cursor > kLargestRecordSize) {
         return g_resultFailure;
     }
     unsigned int flags;
-    const char *fields = cp + 1;
+    const char *fields = cursor + 1;
     readUnsignedValue(fields, flags);
     if (flags & kHasMemoryFields) {
         readUnsignedInteger(fields, (unsigned int &)address);
@@ -679,17 +676,17 @@ igResult igEventTracker::getMemoryEventAddress(int offset, igMemory *&address) c
 
 igResult igEventTracker::getMemoryEventSize(int offset, int &size) const
 {
-    const char *cp = _eventRecords->getArray() + offset;
+    const char *cursor = _eventRecords->getArray() + offset;
     unsigned int type;
-    readUnsignedValue(cp, type);
+    readUnsignedValue(cursor, type);
     if ((int)type >= kEventTypeLast) {
         return g_resultFailure;
     }
-    if (*cp > kLargestRecordSize) {
+    if (*cursor > kLargestRecordSize) {
         return g_resultFailure;
     }
     unsigned int flags;
-    const char *fields = cp + 1;
+    const char *fields = cursor + 1;
     readUnsignedValue(fields, flags);
     if (flags & kHasMemoryFields) {
         igMemory *address;
@@ -877,11 +874,11 @@ int igEventTracker::nextRecordOffset(int offset) const
     if (size < offset) {
         return -1;
     }
-    const char *cp = _eventRecords->getArray() + offset;
-    if ((unsigned int)*cp++ >= kEventTypeLast) {
+    const char *cursor = _eventRecords->getArray() + offset;
+    if ((unsigned int)*cursor++ >= kEventTypeLast) {
         return -1;
     }
-    int length = *cp;
+    int length = *cursor;
     if (kLargestRecordSize < length) {
         return -1;
     }
@@ -934,7 +931,6 @@ int igEventTracker::nextOutstandingAllocationOffset(int &index) const
 void igEventTracker::forceDeallocationEvent(const char *subString)
 {
     igScopeLock guard(_lock);
-    int i;
     int count = _hashIndex->getCount();
     igEventData eventData;
     char symbolName[256];
@@ -943,7 +939,7 @@ void igEventTracker::forceDeallocationEvent(const char *subString)
     if (!_callStackTracer->supportsSymbols()) {
         return;
     }
-    for (i = 0; i < count; i++) {
+    for (int i = 0; i < count; i++) {
         int offset = _hashIndex->get(i);
         if (offset != -1 && getEvent(offset, &eventData) != g_resultFailure &&
             eventData.getEventType() != kMemoryDeallocation) {
@@ -1023,16 +1019,16 @@ void igEventTracker::rehash(int size)
     _hashIndex->setAll(-1);
     const char *start = _eventRecords->getArray();
     const char *end = start + _eventRecords->getCount();
-    const char *cp = start;
+    const char *cursor = start;
     igMemory *address;
-    while (cp < end) {
-        int length = cp[1];
-        int offset = cp - start;
-        cp += 2;
+    while (cursor < end) {
+        int length = cursor[1];
+        int offset = cursor - start;
+        cursor += 2;
         if (getMemoryEventAddress(offset, address) == g_resultSuccess) {
             addHashMemoryEvent(address, offset);
         }
-        cp += length;
+        cursor += length;
     }
 }
 
@@ -1057,14 +1053,13 @@ char *igEventTracker::formatEvent(igEventData *eventData, char *buffer, int maxL
     char text[256];
     char path[256];
     igEventData event(*eventData);
-    const char *format;
     if (maxLen != 0 && buffer != 0) {
         *buffer = 0;
     }
     if (eventData == 0) {
         return buffer;
     }
-    format = getEventFormat(eventData->getEventType());
+    const char *format = getEventFormat(eventData->getEventType());
     if (format == 0 || *format == 0) {
         switch (eventData->getEventType()) {
         case kMemoryAllocation:
@@ -1121,12 +1116,11 @@ char *igEventTracker::formatEvent(igEventData *eventData, char *buffer, int maxL
     }
     while (*format != 0) {
         char field = *format;
-        int slot;
-        int n;
+        int length;
         spec[0] = 0;
         format++;
         frameFormat[0] = 0;
-        slot = -1;
+        int slot = -1;
         if (*format >= '0' && *format <= '9') {
             slot = 0;
             while (*format >= '0' && *format <= '9') {
@@ -1137,43 +1131,43 @@ char *igEventTracker::formatEvent(igEventData *eventData, char *buffer, int maxL
         if (field != '"') {
             while (*format == '\'' || *format == '^') {
                 if (*format == '\'') {
-                    n = 0;
+                    length = 0;
                     format++;
-                    while (*format && *format != '\'' && n < 127) {
+                    while (*format && *format != '\'' && length < 127) {
                         if (*format == '\\') {
                             format++;
                             switch (*format) {
-                            case 'n': spec[n++] = '\n'; break;
-                            case 'r': spec[n++] = '\r'; break;
-                            case 't': spec[n++] = '\t'; break;
+                            case 'n': spec[length++] = '\n'; break;
+                            case 'r': spec[length++] = '\r'; break;
+                            case 't': spec[length++] = '\t'; break;
                             }
                         } else {
-                            spec[n++] = *format;
+                            spec[length++] = *format;
                         }
                         format++;
                     }
-                    spec[n] = 0;
+                    spec[length] = 0;
                     if (*format == '\'') {
                         format++;
                     }
                 }
                 if (*format == '^') {
-                    n = 0;
+                    length = 0;
                     format++;
-                    while (*format && *format != '^' && n < 127) {
+                    while (*format && *format != '^' && length < 127) {
                         if (*format == '\\') {
                             format++;
                             switch (*format) {
-                            case 'n': frameFormat[n++] = '\n'; break;
-                            case 'r': frameFormat[n++] = '\r'; break;
-                            case 't': frameFormat[n++] = '\t'; break;
+                            case 'n': frameFormat[length++] = '\n'; break;
+                            case 'r': frameFormat[length++] = '\r'; break;
+                            case 't': frameFormat[length++] = '\t'; break;
                             }
                         } else {
-                            frameFormat[n++] = *format;
+                            frameFormat[length++] = *format;
                         }
                         format++;
                     }
-                    frameFormat[n] = 0;
+                    frameFormat[length] = 0;
                     if (*format == '^') {
                         format++;
                     }
@@ -1226,8 +1220,7 @@ char *igEventTracker::formatEvent(igEventData *eventData, char *buffer, int maxL
                     break;
                 case igEventData::kString:
                     sprintf(text + strlen(text), spec[0] != 0 ? spec : "%s",
-                            event.getString(slot) != 0 ? event.getString(slot)
-                                                                                     : "");
+                            event.getString(slot) != 0 ? event.getString(slot) : "");
                     break;
                 case igEventData::kNoArg:
                     continue;
@@ -1430,9 +1423,9 @@ char *igEventTracker::formatEvent(igEventData *eventData, char *buffer, int maxL
             }
             break;
         case '"': {
-            int c;
-            while (*format && (c = *format) != '"') {
-                if (c == '\\') {
+            int character;
+            while (*format && (character = *format) != '"') {
+                if (character == '\\') {
                     format++;
                     switch (*format) {
                     case 'n': strcat(text, "\n"); break;
@@ -1440,7 +1433,7 @@ char *igEventTracker::formatEvent(igEventData *eventData, char *buffer, int maxL
                     case 't': strcat(text, "\t"); break;
                     }
                 } else {
-                    sprintf(text + strlen(text), "%c", c);
+                    sprintf(text + strlen(text), "%c", character);
                 }
                 format++;
             }
@@ -1539,7 +1532,6 @@ int g_igEventTracker_addressCacheHits;
 
 namespace Gap {
 namespace Core {
-
 /* The location table answers for the addresses it holds; the tracer finds the others, which join the table. */
 igResult igEventTracker::ConvertAddressToComponents(igCodeAddress address, char *symbolName, int symbolNameMaxLen,
                                                     int &symbolOffset, char *sourceFileName, int sourceFileNameMaxLen,
@@ -1624,7 +1616,7 @@ igResult igEventTracker::writeToFile(const char *fileName)
         file->setObjectMemoryPool(getMemoryPool());
         file->setDataMemoryPool(getMemoryPool());
         file->_useMemoryPoolAssignmentsState = 1;
-        file->addObject(this, kEventTrackerObjectName, 0);
+        file->addObject(this, kEventTrackerObjectName, igDirEntry::kLocal);
         result = file->writeFile(fileName);
     }
     setBusy(wasBusy);

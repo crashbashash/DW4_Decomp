@@ -6,6 +6,11 @@
 	.set	noat
 	.set	noreorder
 
+/* system calls */
+#define SETUP_THREAD	60	/* SetupThread(gp, stack, stack size, args, root): gives the stack pointer */
+#define SETUP_HEAP	61	/* SetupHeap(start, size) */
+#define EXIT_THREAD	35	/* ExitThread() */
+
 	.text
 	nop
 	nop
@@ -85,36 +90,39 @@ _start:
 	ctc1	$0, $31
 
 /* clear .bss: bytes up to a quadword boundary, quadwords, then the bytes left */
-	lui	$2, %hi(_fbss)
-	lui	$3, %hi(_end)
-	addiu	$2, $2, %lo(_fbss)
-	addiu	$3, $3, %lo(_end)
+#define next	$2
+#define bssEnd	$3
+#define aligned	$4	/* first next modulo 16, then the last quadword boundary before the end */
+	lui	next, %hi(_fbss)
+	lui	bssEnd, %hi(_end)
+	addiu	next, next, %lo(_fbss)
+	addiu	bssEnd, bssEnd, %lo(_end)
 1:
-	andi	$4, $2, 0xf
-	beqz	$4, 2f
+	andi	aligned, next, 0xf
+	beqz	aligned, 2f
 	nop
-	sb	$0, ($2)
-	addiu	$2, $2, 1
+	sb	$0, (next)
+	addiu	next, next, 1
 	nop
 	j	1b
 	nop
 2:
-	li	$4, 0xfffffff0
-	and	$4, $3, $4
+	li	aligned, 0xfffffff0
+	and	aligned, bssEnd, aligned
 3:
-	beq	$2, $4, 4f
+	beq	next, aligned, 4f
 	nop
-	sq	$0, ($2)
-	addiu	$2, $2, 16
+	sq	$0, (next)
+	addiu	next, next, 16
 	nop
 	nop
 	j	3b
 	nop
 4:
-	beq	$2, $3, 5f
+	beq	next, bssEnd, 5f
 	nop
-	sb	$0, ($2)
-	addiu	$2, $2, 1
+	sb	$0, (next)
+	addiu	next, next, 1
 	nop
 	nop
 	j	4b
@@ -133,7 +141,7 @@ _start:
 	addiu	$7, $7, %lo(_args)
 	addiu	$8, $8, %lo(_root)
 	or	$28, $4, $0
-	addiu	$3, $0, 60		/* SetupThread */
+	addiu	$3, $0, SETUP_THREAD
 	syscall
 	or	$29, $2, $0
 
@@ -142,7 +150,7 @@ _start:
 	lui	$5, %hi(_heap_size)
 	addiu	$4, $4, %lo(_end)
 	addiu	$5, $5, %lo(_heap_size)
-	addiu	$3, $0, 61		/* SetupHeap */
+	addiu	$3, $0, SETUP_HEAP
 	syscall
 
 /* initialize the system */
@@ -151,7 +159,7 @@ _start:
 
 /* flush the data cache */
 	jal	FlushCache
-	or	$4, $0, $0
+	or	$4, $0, $0		/* delay slot: WRITEBACK_DCACHE */
 
 /* run the program */
 	ei
@@ -159,13 +167,13 @@ _start:
 	nop
 	lui	$2, %hi(_args)
 	addiu	$2, $2, %lo(_args)
-	lw	$4, ($2)
+	lw	$4, ($2)		/* argc */
 	jal	main
-	addiu	$5, $2, 4
+	addiu	$5, $2, 4		/* delay slot: argv */
 	jal	__do_global_dtors
 	nop
 	j	exit
-	or	$4, $2, $0
+	or	$4, $2, $0		/* delay slot */
 	.end	_start
 
 	.align	3
@@ -180,7 +188,7 @@ _exit:
 	.globl	_root
 	.ent	_root
 _root:
-	addiu	$3, $0, 35		/* ExitThread */
+	addiu	$3, $0, EXIT_THREAD
 	syscall
 	.end	_root
 

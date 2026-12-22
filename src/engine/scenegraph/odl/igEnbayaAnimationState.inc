@@ -7,7 +7,7 @@ igMetaField *igEnbayaAnimationState::k_fastCacheDecodingState;
 
 igMetaObject *igEnbayaAnimationState::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -15,7 +15,7 @@ igMetaObject *igEnbayaAnimationState::getClassTypeSafe()
 void *igEnbayaAnimationState::retrieveVTablePointer()
 {
     igEnbayaAnimationState temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igEnbayaAnimationState::arkRegister()

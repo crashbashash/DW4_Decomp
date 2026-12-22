@@ -1,5 +1,8 @@
-/* The visual context's texture function each TEXTURE_STAGE_TYPE stands for. */
-static const int g_textureStageFunctions[] = {0, 0, 1, 2, 3};
+/* The visual context's texture function each TEXTURE_STAGE_TYPE stands for; the enum has three values, the table five. */
+static const IG_GFX_TEXTURE_FUNCTION g_textureStageFunctions[] = {
+    IG_GFX_TEXTURE_FUNCTION_REPLACE, IG_GFX_TEXTURE_FUNCTION_REPLACE, IG_GFX_TEXTURE_FUNCTION_MODULATE,
+    IG_GFX_TEXTURE_FUNCTION_ADD, (IG_GFX_TEXTURE_FUNCTION)3,
+};
 
 namespace Gap {
 namespace Gfx {
@@ -16,7 +19,7 @@ void igPsx2MultiTextureExt::setTextureStageType(int stage, TEXTURE_FUNCTION_TYPE
 
 void igPsx2MultiTextureExt::setTextureStageFunction(int stage, TEXTURE_FUNCTION_TYPE functionType, TEXTURE_FUNCTION function)
 {
-    _blendFunction = function;
+    _blendFunction = (TEXTURE_FUNCTION_PSX2)function;
     applyBlendFunction(stage, functionType, function);
 }
 
@@ -28,15 +31,8 @@ void igPsx2MultiTextureExt::setTextureStageArgument(int stage, TEXTURE_FUNCTION_
  * is set, otherwise the one _blendFunction stands for. */
 void igPsx2MultiTextureExt::applyBlendFunction(int stage, TEXTURE_FUNCTION_TYPE functionType, TEXTURE_FUNCTION function)
 {
-    int registerSet;
 
-    if (stage > 1) {
-        registerSet = stage - 1;
-    } else {
-        registerSet = 0;
-    }
-    p2CurrentProgram = stage;
-    p2CurrentGsRegisters = &p2GsRegisterSets[0] + registerSet;
+    p2SelectProgram(stage);
     if (_blendingState) {
         p2SetBlendEquation(_blendA, _blendB, _blendC, _blendD, _blendFIX);
     } else {
@@ -91,8 +87,7 @@ void igPsx2MultiTextureExt::applyBlendFunction(int stage, TEXTURE_FUNCTION_TYPE 
             break;
         }
     }
-    p2CurrentProgram = 0;
-    p2CurrentGsRegisters = &p2GsRegisterSets[0];
+    p2SelectProgram(0);
 }
 }
 }

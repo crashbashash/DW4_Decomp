@@ -20,7 +20,7 @@ beModelCtrlMoveObject *beModelCtrlMoveObject::_instantiateFromPool(igMemoryPool 
 
 igMetaObject *beModelCtrlMoveObject::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -28,7 +28,7 @@ igMetaObject *beModelCtrlMoveObject::getClassTypeSafe()
 void *beModelCtrlMoveObject::retrieveVTablePointer()
 {
     beModelCtrlMoveObject temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beModelCtrlMoveObject::arkRegister()

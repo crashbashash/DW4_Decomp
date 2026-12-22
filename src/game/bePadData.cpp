@@ -1,17 +1,19 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beLoadingNode.h"
+#include "dw4/game/bePadData.h"
 #include "dw4/scenegraph/igTraversal.h"
 #include "dw4/scenegraph/igCommonTraversal.h"
 #include "dw4/core/igObject.h"
-#include "dw4/support/softfloat.h"
 #include "dw4/core/igTDataList.h"
 #include "dw4/scenegraph/igTObjectPool.h"
+#include "dw4/game/beTime.h"
+#include "dw4/game/padBits.h"
+#include "dw4/maths/igMath.h"
 #include <math.h>
 
 
 namespace Gap {
 namespace Bec {
 
-#define CLOCK_TICK_SHIFT 18
 #define NODE_ANIM_MAX_STEP_NS 33333333
 
 Gap::Sg::IG_TRAVERSAL_RETURN beNodeAnim::traversalFunction(igTraversal *traversal, igObject *node)
@@ -22,13 +24,15 @@ Gap::Sg::IG_TRAVERSAL_RETURN beNodeAnim::traversalFunction(igTraversal *traversa
 /* Moves the time bias so that the clock reads `time` at the traversal clock `now`. */
 void beNodeAnim::setTime(long long time, long long now)
 {
-    float scaled = (float)(unsigned int)(int)(now >> CLOCK_TICK_SHIFT);
+    float scaled = (float)(unsigned int)(now >> CLOCK_TICK_SHIFT);
     scaled *= _timeScale;
-    long long ticks = __fixsfdi(scaled);
+    long long ticks = (long long)scaled;
     _timeBias = time - (ticks << CLOCK_TICK_SHIFT);
 }
 
-/* Advances the play clock to `now` and returns the node time, wrapped into the loop. */
+/* Advances the play clock to `now` and returns the node's time. A stopped node stays at `_stopTime`. More than two frames since the last
+ * call count as two: the bias takes back the rest, so the animation goes on where it was after a long wait. Past the loop's end the time
+ * is wrapped to its start, and the bias set so that the next call goes on from there. */
 long long beNodeAnim::updateTime(long long now)
 {
     const long long savedNow = now;
@@ -45,9 +49,9 @@ long long beNodeAnim::updateTime(long long now)
             _timeBias = _timeBias - (now - NODE_ANIM_MAX_STEP_NS);
         }
         _beforeTime = savedNow;
-        float scaledTicks = (float)(unsigned int)(int)(savedNow >> CLOCK_TICK_SHIFT);
+        float scaledTicks = (float)(unsigned int)(savedNow >> CLOCK_TICK_SHIFT);
         scaledTicks *= _timeScale;
-        time = __fixsfdi(scaledTicks);
+        time = (long long)scaledTicks;
         long long loopEnd = _loop2Time;
         time <<= CLOCK_TICK_SHIFT;
         time += _timeBias;
@@ -66,13 +70,12 @@ long long beNodeAnim::updateTime(long long now)
 }
 
 #undef NODE_ANIM_MAX_STEP_NS
-#undef CLOCK_TICK_SHIFT
 
 Gap::Sg::IG_TRAVERSAL_RETURN beNodeAnim::traverse(igCommonTraversal *traversal)
 {
     igAttrStackManager *manager = traversal->_attrStack;
     long long now = traversal->getTime();
-    if (_isFirstTime != 0) {
+    if (_isFirstTime) {
         setTime(_startTime, now);
         _beforeTime = now;
         _isFirstTime = 0;
@@ -119,6 +122,10 @@ void beLoadingNode::userRegister()
     igTraversal::_setFunction(igCommonTraversal::_getTraversalFunctions(), meta, traversalFunction);
 }
 
+/* Frames a direction or button is held before it repeats, and between two repeats. */
+enum { FIRST_REPEAT = 10, NEXT_REPEAT = 6 };
+
+/* Sets the stick's dead zone, half the angle of a direction and the repeat times, and forgets all input. */
 void bePadData::userInstantiate(bool fromPersistentObject)
 {
     igObject::userInstantiate(fromPersistentObject);
@@ -128,9 +135,9 @@ void bePadData::userInstantiate(bool fromPersistentObject)
     float y = 0.0f;
     float xx = x * x;
     _enaLen = sqrtf(xx + y);
-    _adAngle = 0.7853982f;
-    _1sttime = 10;
-    _2ndtime = 6;
+    _adAngle = 0.25f * IGPIf;
+    _1sttime = FIRST_REPEAT;
+    _2ndtime = NEXT_REPEAT;
     _lTime = 0; _lLast = 0; _lStk = 0; _lRpt = 0; _lTrg = 0;
     _rTime = 0; _rLast = 0; _rStk = 0; _rRpt = 0; _rTrg = 0;
     _rptime = 0; _last = 0; _repeat = 0; _trigger = 0; _button = 0;
@@ -204,7 +211,7 @@ void bePadData::updateRightStick(igVec2f stick)
     _rTime = _2ndtime;
 }
 
-/* Stick vector to direction bits (8 left, 4 down, 2 right, 1 up): a quadrant widened by half of
+/* Stick vector to StickDirection bits: a quadrant widened by half of
  * _adAngle on each side, nothing inside the _enaLen dead zone. */
 void bePadData::getStickDirections(int *directions, igVec2f stick)
 {
@@ -213,20 +220,20 @@ void bePadData::getStickDirections(int *directions, igVec2f stick)
     float half = 0.5f * _adAngle;
     *directions = 0;
     if (!(length < _enaLen)) {
-        if (angle < -2.3561945f + half) {
-            *directions |= 8;
+        if (angle < -0.75f * IGPIf + half) {
+            *directions |= STICK_LEFT;
         }
-        if (!(angle < -2.3561945f - half) && (angle <= -0.7853982f + half)) {
-            *directions |= 4;
+        if (!(angle < -0.75f * IGPIf - half) && angle <= -0.25f * IGPIf + half) {
+            *directions |= STICK_DOWN;
         }
-        if (!(angle <= -0.7853982f - half) && (angle < 0.7853982f + half)) {
-            *directions |= 2;
+        if (!(angle <= -0.25f * IGPIf - half) && angle < 0.25f * IGPIf + half) {
+            *directions |= STICK_RIGHT;
         }
-        if (!(angle < 0.7853982f - half) && (angle <= 2.3561945f + half)) {
-            *directions |= 1;
+        if (!(angle < 0.25f * IGPIf - half) && angle <= 0.75f * IGPIf + half) {
+            *directions |= STICK_UP;
         }
-        if (!(angle <= 2.3561945f - half)) {
-            *directions |= 8;
+        if (!(angle <= 0.75f * IGPIf - half)) {
+            *directions |= STICK_LEFT;
         }
     }
 }

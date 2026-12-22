@@ -1,9 +1,7 @@
-/* reflected.h comes first, outside the guard: it reads this header itself, just before the first converted class
- * deriving from the kit's template, so the template follows its parent igDataList there whichever header a
- * unit names first. */
-#include "dw4/support/reflected.h"
-#ifndef DW4_IGTDATALIST_H
-#define DW4_IGTDATALIST_H
+#ifndef DW4_CORE_IGTDATALIST_H
+#define DW4_CORE_IGTDATALIST_H
+
+#include "dw4/core/igDataList.h"
 #include "dw4/core/igResult.h"
 
 namespace Gap {
@@ -67,7 +65,7 @@ public:
         if (!(_count != 0)) {
             return;
         }
-        if (!((index >= 0) && (index < _count))) {
+        if (!(index >= 0 && index < _count)) {
             return;
         }
         getArrayInternal()[index] = value;
@@ -83,15 +81,15 @@ public:
         if (!(_count != 0)) {
             return;
         }
-        if (!((index1 >= 0) && (index1 < _count))) {
+        if (!(index1 >= 0 && index1 < _count)) {
             return;
         }
-        if (!((index2 >= 0) && (index2 < _count))) {
+        if (!(index2 >= 0 && index2 < _count)) {
             return;
         }
         T *data = getArrayInternal();
         const T tmp = data[index1];
-        /* matching construct: variant sweep — the second element is read as const, the type a caller's compare through a
+        /* matching construct: the second element is read as const, the type a caller's compare through a
          * const reference reads it in, so it reuses the compare's load; the plain read of the first does not */
         const T &other = data[index2];
         data[index1] = other;
@@ -114,7 +112,7 @@ public:
     }
     inline void removeLast() { remove(getCount() - 1); }
     inline void removeAll() { _count = 0; }
-    inline bool isEmpty() const { return (_count == 0); }
+    inline bool isEmpty() const { return _count == 0; }
     inline int find(const T &value, int startIndex = 0) const {
         const int count = _count;
         for (int i = startIndex; i < count; i++) {
@@ -153,7 +151,7 @@ public:
             return -1;
         }
         curVal = getArray()[left];
-        if ((value < curVal) || (value > curVal)) {
+        if (value < curVal || value > curVal) {
             return -1;
         }
         return left;
@@ -180,7 +178,7 @@ public:
     }
     inline int sortedAddUnique(const T &item) {
         const int index = binaryInsert(item);
-        if ((index == _count) || (getArray()[index] != item)) {
+        if (index == _count || getArray()[index] != item) {
             insert(index, item);
         }
         return index;

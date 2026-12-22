@@ -17,7 +17,7 @@ igCollisionCell *igCollisionCell::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igCollisionCell::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -25,7 +25,7 @@ igMetaObject *igCollisionCell::getClassTypeSafe()
 void *igCollisionCell::retrieveVTablePointer()
 {
     igCollisionCell temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igCollisionCell::arkRegister()

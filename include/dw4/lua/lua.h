@@ -1,10 +1,9 @@
 /* lua.h - stock Lua 4.0.1's API, with the pool the game gave lua_open. */
-#ifndef DW4_LUA_H
-#define DW4_LUA_H
+#ifndef DW4_LUA_LUA_H
+#define DW4_LUA_LUA_H
 
 #include "dw4/core/igMemory.h"
 #include "dw4/support/gap_classes.h"
-#include "dw4/support/reflected.h"
 
 /* Stock Lua 4.0.1's API (lua.h, lualib.h), compiled as C++ like the rest of Lua. */
 struct lua_State;
@@ -50,5 +49,8 @@ int lua_getn(lua_State *L, int index);
 void lua_baselibopen(lua_State *L);
 void lua_strlibopen(lua_State *L);
 void lua_mathlibopen(lua_State *L);
+
+#define lua_pop(L, n) lua_settop(L, -(n)-1)
+#define lua_pushcfunction(L, f) lua_pushcclosure(L, f, 0)
 
 #endif

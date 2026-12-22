@@ -18,7 +18,7 @@ igMetaObject *igPsx2LongList::_Meta;
 
 igMetaObject *igPsx2LongList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -26,7 +26,7 @@ igMetaObject *igPsx2LongList::getClassTypeSafe()
 void *igPsx2LongList::retrieveVTablePointer()
 {
     igPsx2LongList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igPsx2LongList::arkRegister()

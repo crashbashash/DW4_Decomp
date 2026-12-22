@@ -1,5 +1,5 @@
-#ifndef DW4_IGPSX2RENDERLIST_H
-#define DW4_IGPSX2RENDERLIST_H
+#ifndef DW4_GFX_IGPSX2RENDERLIST_H
+#define DW4_GFX_IGPSX2RENDERLIST_H
 
 #include "dw4/gfx/igPsx2HandlePool.h"
 

@@ -20,14 +20,15 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import project  # noqa: E402
 import regions  # noqa: E402
 
-ELF = os.path.join(ROOT, "orig", "SLUS-20836", "SLUS_208.36")
-OUT = os.path.join(ROOT, "config", "SLUS-20836", "data-owners.tsv")
-VTABLES = os.path.join(ROOT, "data", "vtables.json")
-BASE, FILE_BASE = 0x100000, 0x80
-CODE_END, DATA_END = 0x467120, 0x58d280
-BSS_START = 0x554b00
+ELF = os.path.join(ROOT, project.ELF)
+OUT = os.path.join(ROOT, project.table("data-owners.tsv"))
+VTABLES = os.path.join(ROOT, project.data("vtables.json"))
+BASE, FILE_BASE = project.IMAGE["start"], project.IMAGE["file_offset"]
+CODE_END, DATA_END = project.SECTIONS["code_end"], project.SECTIONS["end"]
+BSS_START = project.SECTIONS["sbss"]
 MEMORY_OPS = {30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 46, 49, 55, 57, 63}
 ADDIU, ORI, LUI = 9, 13, 15
 WINDOW = 48        # bytes a lui is followed for its low half

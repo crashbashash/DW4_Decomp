@@ -9,12 +9,13 @@ void igPsx2ImageConvert::swapRGB888(unsigned char *pixels, int count, unsigned i
 {
 }
 
+/* Exchanges the two orders of 16-bit pixels, in both directions: alpha in the lowest bit and red in the highest five,
+ * and the PS2's, red in the lowest five and alpha in the highest bit. `order` says which one the pixels have. */
 void igPsx2ImageConvert::swapRGBA5551(unsigned char *pixels, int count, unsigned int *order)
 {
-    int i;
     unsigned int psx2Texel;
     if (*order == IG_GFX_IMAGE_ORDER_DEFAULT) {
-        for (i = 0; i < count; i++) {
+        for (int i = 0; i < count; i++) {
             unsigned int texel = pixels[0]; texel |= pixels[1] << 8;
             unsigned int swapped = ((texel & 0x3E) << 9) | (((texel & 0xF800) >> 11) | ((texel & 0x7C0) >> 1)) | ((texel & 1) ? 0x8000 : 0);
             pixels[0] = swapped;
@@ -36,10 +37,9 @@ void igPsx2ImageConvert::swapRGBA5551(unsigned char *pixels, int count, unsigned
 
 void igPsx2ImageConvert::swapRGBA4444(unsigned char *pixels, int count, unsigned int *order)
 {
-    int j;
     unsigned int psx2Texel;
     if (*order == IG_GFX_IMAGE_ORDER_DEFAULT) {
-        for (j = 0; j < count; j++) {
+        for (int j = 0; j < count; j++) {
             unsigned int texel;
             texel=pixels[0]; texel|=pixels[1]<<8;
             texel = ((texel & 0xf) << 12) | ((texel & 0xf0) << 4) | ((texel & 0xf00) >> 4) | ((texel & 0xf000) >> 12);
@@ -280,7 +280,7 @@ void igPsx2ImageConvert::rgba_4444_To_rgba_8888(unsigned char *dest, const unsig
         unsigned int g = texel & 0xF0;
         unsigned int b = texel & 0xF00;
         unsigned int r = texel & 0xF;
-        *dst-- = (r | (r << 4)) | (((g << 8) | (g << 4)) | (alpha | ((b << 12) | (b << 8))));
+        *dst-- = r | (r << 4) | ((g << 8) | (g << 4) | (alpha | ((b << 12) | (b << 8))));
         src--;
     }
 }

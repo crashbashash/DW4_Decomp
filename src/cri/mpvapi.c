@@ -1,17 +1,16 @@
-/* MPV error reporting and the handle queries: error callbacks, start-code searches over a buffer or a
- * stream joint, and the picture and VBV values of the last sequence header. */
+/* CRI MPV: errors, skipping a picture, and what the headers read last have said. */
 #include "dw4/cri/mpv.h"
 #include "dw4/cri/sj.h"
 
-
+void mpverr_SetCodeSub(MpvErrObj *err, int code);
 
 MpvErrObj mpv_err_global = {0};
 
-void mpv_InitLibErr(void) {
-    mpv_ResetErr(&mpv_err_global);
+void MPVERR_Init(void) {
+    MPVERR_InitErrInf(&mpv_err_global);
 }
 
-void mpv_ResetErr(MpvErrObj *err) {
+void MPVERR_InitErrInf(MpvErrObj *err) {
     err->fn = 0;
     err->arg = 0;
     err->code = 0;
@@ -19,13 +18,12 @@ void mpv_ResetErr(MpvErrObj *err) {
     err->skipPicCnt = 0;
 }
 
-
-int MPV_EntryErrFunc(MpvHn *mpv, MpvErrFn fn, void *obj) {
+int MPV_SetErrFunc(MpvHn *mpv, MpvErrFn fn, void *obj) {
     MpvErrObj *err;
     int status = MPVLIB_CheckHn(mpv);
 
     if (status != 0) {
-        return mpv_ReportError(0, 0xFF030203);
+        return MPVERR_SetCode(0, MPV_ERR_HN(0x03));
     }
     err = &mpv->err;
     err->fn = fn;
@@ -37,25 +35,23 @@ int MPV_GetErrInf(MpvHn *mpv, MpvErrObj *out) {
     int status = MPVLIB_CheckHn(mpv);
 
     if (status != 0) {
-        return mpv_ReportError(0, 0xFF030204);
+        return MPVERR_SetCode(0, MPV_ERR_HN(0x04));
     }
     *out = mpv->err;
     return status;
 }
 
-void mpv_CallErrFn(MpvErrObj *err, int code);
-
-int mpv_ReportError(MpvHn *mpv, int code) {
+int MPVERR_SetCode(MpvHn *mpv, int code) {
     if (mpv == 0) {
-        mpv_CallErrFn(&mpv_err_global, code);
+        mpverr_SetCodeSub(&mpv_err_global, code);
     } else {
-        mpv_CallErrFn(&mpv->err, code);
+        mpverr_SetCodeSub(&mpv->err, code);
     }
     return code;
 }
 
 /* Records code and, when it is an error, passes it to the error callback. */
-void mpv_CallErrFn(MpvErrObj *err, int code) {
+void mpverr_SetCodeSub(MpvErrObj *err, int code) {
     err->code = code;
     if (code != 0 && err->fn != 0) {
         err->fn(err->arg, code);
@@ -63,85 +59,86 @@ void mpv_CallErrFn(MpvErrObj *err, int code) {
 }
 
 /* Decodes a picture from memory through a temporary memory stream joint; *used gets the bytes taken. */
-int MPV_DecodeFrm(MpvHn *mpv, SfdSjChunk *buf, int *used, struct SfdFrmPara *para) {
-    SfdSj *sj = SJMEM_Create(buf->data, buf->len);
+int MPV_DecodeFrm(MpvHn *mpv, SjChunk *buf, int *used, struct SfdFrmPara *para) {
+    SjObj *sj = SJMEM_Create(buf->data, buf->len);
     int result;
 
     if (sj == 0) {
         return -1;
     }
-    result = MPV_DecPicSj(mpv, sj, para);
-    *used = buf->len - sj->vtbl->getNumData(sj, 1);
-    sj->vtbl->destroy(sj);
+    result = MPV_DecodeFrmSj(mpv, sj, para);
+    *used = buf->len - SJ_GetNumData(sj, SJ_LIN_DATA);
+    SJ_Destroy(sj);
     return result;
 }
 
 /* Finds the next picture, group, sequence header or sequence end in a buffer; *ofst gets its offset,
  * or the buffer's length when there is none. */
-int MPV_SkipFrm(MpvHn *mpv, SfdSjChunk *buf, int *ofst) {
+int MPV_SkipFrm(MpvHn *mpv, SjChunk *buf, int *ofst) {
     char *data;
     int len;
     char *hit;
     int code;
 
     if (MPVLIB_CheckHn(mpv) != 0) {
-        return mpv_ReportError(0, 0xFF03020A);
+        return MPVERR_SetCode(0, MPV_ERR_HN(0x0A));
     }
     data = buf->data;
     len = buf->len;
-    hit = MPV_SearchDelim(data, len, 0xCC);
-    code = 0xFF030305;
+    hit = MPV_SearchDelim(data, len, MPV_DLM_M_PIC);
+    code = MPV_ERR_NO_DELIM;
     if (hit == 0) {
         *ofst = len;
     } else {
         *ofst = hit - data;
         code = 0;
     }
-    return mpv_ReportError(mpv, code);
+    return MPVERR_SetCode(mpv, code);
 }
 
 void MPVFRM_Init(void) {
 }
 
-int MPV_DecPicSj(MpvHn *mpv, SfdSj *sj, struct SfdFrmPara *para) {
+/* No macroblock decoder is in this library. */
+int MPV_DecodeFrmSj(MpvHn *mpv, SjObj *sj, struct SfdFrmPara *para) {
     return -1;
 }
 
 /* As MPV_SkipFrm, skipping through a stream joint up to the delimiter. */
-int MPV_SkipFrmSj(MpvHn *mpv, SfdSj *sj) {
+int MPV_SkipFrmSj(MpvHn *mpv, SjObj *sj) {
     int code;
     int kind;
 
     if (MPVLIB_CheckHn(mpv) != 0) {
-        return mpv_ReportError(0, 0xFF03020A);
+        return MPVERR_SetCode(0, MPV_ERR_HN(0x0A));
     }
-    code = 0xFF030305;
+    code = MPV_ERR_NO_DELIM;
     for (;;) {
         kind = MPV_GoNextDelimSj(sj);
         if (kind == 0) {
             break;
         }
-        if (kind & 0xCC) {
+        if (kind & MPV_DLM_M_PIC) {
             code = 0;
             break;
         }
-        if (MPV_MoveChunk(sj, 1, 4) != 4) {
+        if (MPV_MoveChunk(sj, SJ_LIN_DATA, 4) != 4) {
             break;
         }
     }
-    return mpv_ReportError(mpv, code);
+    return MPVERR_SetCode(mpv, code);
 }
 
-int MPV_GetPicInf(MpvHn *mpv, M2vPicAtr *out) {
+int MPV_GetPicAtr(MpvHn *mpv, M2vPicAtr *out) {
     if (MPVLIB_CheckHn(mpv) != 0)
-        return mpv_ReportError(0, 0xFF03020C);
+        return MPVERR_SetCode(0, MPV_ERR_HN(0x0C));
     *out = mpv->picInf;
     return 0;
 }
 
 int MPV_GetBitRate(MpvHn *mpv, int *bitRate) {
     if (MPVLIB_CheckHn(mpv) != 0) {
-        return mpv_ReportError(0, 0xFF03020D);
+        return MPVERR_SetCode(0, MPV_ERR_HN(0x0D));
     }
     *bitRate = mpv->bitRate;
     return 0;
@@ -151,11 +148,11 @@ int MPV_GetBitRate(MpvHn *mpv, int *bitRate) {
  * (-1 for a variable bit rate). */
 int MPV_GetVbvBufSiz(MpvHn *mpv, int *size, int *delay, int *bytes) {
     if (MPVLIB_CheckHn(mpv) != 0) {
-        return mpv_ReportError(0, 0xFF03020F);
+        return MPVERR_SetCode(0, MPV_ERR_HN(0x0F));
     }
-    *size = mpv->vbvBufferSize << 11;
+    *size = mpv->vbvBufferSize * 2048;
     *delay = mpv->vbvDelay;
-    if (mpv->bitRate == 0x3FFFF) {
+    if (mpv->bitRate == MPV_BITRATE_VARIABLE) {
         *bytes = -1;
     } else {
         *bytes = mpv->vbvDelay * mpv->bitRate / 1800;
@@ -163,14 +160,14 @@ int MPV_GetVbvBufSiz(MpvHn *mpv, int *size, int *delay, int *bytes) {
     return 0;
 }
 
-int MPV_GetLinkFlg(MpvHn *mpv, int *inf3, int *inf4) {
+int MPV_GetLinkFlg(MpvHn *mpv, int *closedGop, int *brokenLink) {
     if (MPVLIB_CheckHn(mpv) != 0) {
-        return mpv_ReportError(0, 0xFF03020E);
+        return MPVERR_SetCode(0, MPV_ERR_HN(0x0E));
     }
-    *inf3 = mpv->closedGop;
-    *inf4 = mpv->brokenLink;
+    *closedGop = mpv->closedGop;
+    *brokenLink = mpv->brokenLink;
     return 0;
 }
 
-void mpvapi_Init(void) {
+void MPVHDEC_Init(void) {
 }

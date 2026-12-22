@@ -1,4 +1,7 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beChangePosTransform.h"
+#include "dw4/game/beChangePosTransformInfo.h"
+#include "dw4/game/beChangePosTransformInfoRam.h"
+#include "dw4/game/beMessenger.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/maths/igMathConstants.h"

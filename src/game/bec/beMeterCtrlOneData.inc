@@ -19,7 +19,7 @@ igMetaField *beMeterCtrlOneData::k_mHp;
 
 igMetaObject *beMeterCtrlOneData::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -27,7 +27,7 @@ igMetaObject *beMeterCtrlOneData::getClassTypeSafe()
 void *beMeterCtrlOneData::retrieveVTablePointer()
 {
     beMeterCtrlOneData temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 }

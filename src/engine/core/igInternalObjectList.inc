@@ -1,6 +1,5 @@
 namespace Gap {
 namespace Core {
-
 __internalNonRefCountedObjectList::__internalNonRefCountedObjectList(bool boot) : igObject(boot)
 {
     new (this, 0) __internalNonRefCountedObjectList;
@@ -43,7 +42,7 @@ void __internalNonRefCountedObjectList::setCapacity(int capacity)
         if (old == 0) {
             size = 4;
         }
-        while (!(capacity < (int)size)) {
+        while (capacity >= (int)size) {
             if ((int)size < 512) {
                 size *= 2;
             } else {
@@ -59,9 +58,7 @@ void __internalNonRefCountedObjectList::setCapacity(int capacity)
 
 igObject *__internalNonRefCountedObjectList::search(igStringMetaField *field, const char *name) const
 {
-    int i;
-
-    for (i = 0; i < _count; i++) {
+    for (int i = 0; i < _count; i++) {
         if (strcmp(field->get(_data[i]), name) == 0) {
             return _data[i];
         }
@@ -73,9 +70,8 @@ int __internalNonRefCountedObjectList::find(const igObject *obj) const
 {
     igObject **data = _data;
     int count = _count;
-    int i;
 
-    for (i = 0; i < count; i++) {
+    for (int i = 0; i < count; i++) {
         if (data[i] == obj) {
             return i;
         }
@@ -85,23 +81,19 @@ int __internalNonRefCountedObjectList::find(const igObject *obj) const
 
 void __internalNonRefCountedObjectList::clean()
 {
-    int i = _count;
-
-    while (i < getCapacity()) {
+    for (int i = _count; i < getCapacity(); i++) {
         _data[i] = 0;
-        i++;
     }
 }
 
 void __internalNonRefCountedObjectList::insert(int index, igObject *obj)
 {
-    int i;
     int count = _count;
 
     if (count >= getCapacity()) {
         setCapacity(count);
     }
-    for (i = _count; i > index; i--) {
+    for (int i = _count; i > index; i--) {
         _data[i] = _data[i - 1];
     }
     _data[index] = obj;
@@ -118,10 +110,8 @@ void __internalNonRefCountedObjectList::setCount(int cnt)
 
 int __internalNonRefCountedObjectList::remove(int index)
 {
-    int i;
-
     if (index < _count) {
-        for (i = index; i < _count - 1; i++) {
+        for (int i = index; i < _count - 1; i++) {
             _data[i] = _data[i + 1];
         }
         _count--;

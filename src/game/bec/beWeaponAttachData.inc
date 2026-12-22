@@ -13,7 +13,7 @@ beWeaponAttachData *beWeaponAttachData::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *beWeaponAttachData::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *beWeaponAttachData::getClassTypeSafe()
 void *beWeaponAttachData::retrieveVTablePointer()
 {
     beWeaponAttachData temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beWeaponAttachData::arkRegister()

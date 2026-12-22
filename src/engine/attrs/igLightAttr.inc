@@ -4,7 +4,7 @@ namespace Attrs {
 void igLightAttr::apply(igVisualContext *vc)
 {
     if (_lightId == -1) {
-        _lightId = APPLY_TO_VC(vc, createLight((IG_GFX_LIGHT_TYPE)_lightType));
+        _lightId = APPLY_TO_VC(vc, createLight(_lightType));
         _vc = vc;
         _changed = true;
     }
@@ -56,16 +56,12 @@ void igLightAttr::releaseDefaults()
 
 /* Reset a light attribute to its unassigned state: no hardware light id (-1), flagged changed and
  * cacheable so the next apply re-uploads it. */
-
 void igLightAttr::synchronizeDefault(igVisualContext *vc)
 {
     _lightId = -1;
     _changed = true;
     _cacheable = true;
 }
-
-/* Copy a four-float colour into the light's diffuse colour and mark the attribute changed so the
- * renderer re-applies it. _diffuse is reflected as int[4] (igVec4fMetaField) but holds floats. */
 
 void igLightAttr::setDiffuse(const igVec4f &d)
 {
@@ -97,17 +93,11 @@ void igLightAttr::setDirection(const igVec3f &d)
     _changed = true;
 }
 
-/* Setter for the spot-light _cutoff (+96); raises _changed (+144) so the cached light state is
- * rebuilt before the next draw. */
-
 void igLightAttr::setCutoffAngle(float c)
 {
     _cutoff = c;
     _changed = true;
 }
-
-/* Setter for the spot-light _falloff (+92); raises _changed (+144) so the cached light state is
- * rebuilt before the next draw. */
 
 void igLightAttr::setFalloffRate(float e)
 {

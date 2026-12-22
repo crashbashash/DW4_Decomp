@@ -5,14 +5,53 @@
 #include "dw4/cri/sj.h"
 #include "dw4/cri/m2v.h"
 
-#define MPV_COND_MAX 16
-#define MPV_COND_CBFN 8   /* the condition holding the decoder's callback */
+/* The conditions of a decoder (MPV_SetCond). The macroblock decoder they were made for is not in this library: pictures are
+ * decoded by Sony's libmpeg, so most of them have no reader. */
+enum {
+    MPV_COND_RECOVER = 1,         /* damaged data is passed over and counted instead of reported (mpvhdec_RecoverSj) */
+    MPV_COND_FAST_HALFPEL = 3,
+    MPV_COND_IPIC_ONLY = 4,
+    MPV_COND_ADJUST_Y16 = 5,
+    MPV_COND_BUFFMT = 6,          /* the output format, as SfdBufFmt */
+    MPV_COND_MBCB_INTERVAL = 7,   /* macroblocks between two calls of the next */
+    MPV_COND_MBCB_FN = 8,         /* MPV_MbCbFn when none is set */
+    MPV_COND_MAX = 16
+};
+
+/* The start codes, one bit each (MPV_CheckDelim), and the masks the searches take. */
+typedef enum MpvDelim {
+    MPV_DLM_SLICE = 0x01,
+    MPV_DLM_FIRST_SLICE = 0x02,   /* set besides MPV_DLM_SLICE for the slice at the top of a picture */
+    MPV_DLM_PIC = 0x04,
+    MPV_DLM_GOP = 0x08,
+    MPV_DLM_EXT = 0x10,
+    MPV_DLM_USR = 0x20,
+    MPV_DLM_SEQ = 0x40,
+    MPV_DLM_END = 0x80
+} MpvDelim;
+#define MPV_DLM_M_SEQ (MPV_DLM_END | MPV_DLM_SEQ)    /* a sequence begins or ends */
+#define MPV_DLM_M_GOP (MPV_DLM_M_SEQ | MPV_DLM_GOP)
+#define MPV_DLM_M_PIC (MPV_DLM_M_GOP | MPV_DLM_PIC)  /* the end of the picture before */
+#define MPV_DLM_ANY (-1)
+
+#define MPV_BITRATE_VARIABLE 0x3FFFF  /* bit_rate_value of a variable bit rate, in 400 bit/s */
+
+/* The error codes of MPV and M2V: a function called without a handle or with a free one, `no` its number, and the rest. */
+#define MPV_ERR_HN(no) (0xFF030200 | (no))
+#define MPV_ERR_NO_DELIM 0xFF030305    /* the data ended before the next picture */
+#define MPV_ERR_BUILD 0xFF03FF02       /* the library does not fit its headers */
+#define MPV_ERR_CACHE_MODE 0xFF03FF05
+/* What decoding returns for damaged data: MPV_COND_RECOVER decides which of the two. */
+#define MPV_ERR_DATA (-2)
+#define MPV_ERR_DATA_RECOVERED (-3)
+
 #define MPV_HN_FREE 1
 #define MPV_HN_USED 2
 #define MPV_HN_SIZE 1016  /* the part of a pool entry a handle uses */
 #define MPV_POOL_SIZE 7136
+#define MPV_TABLES_SIZE 0x420  /* of the macroblock decoder this library does not have */
 /* the work of MPV_Init for n handles: the 64-byte alignment, the handles, the tables and the pool */
-#define MPV_WORK_SIZE(n) (64 + (n) * 1024 + 0x420 + MPV_POOL_SIZE)
+#define MPV_WORK_SIZE(n) (64 + (n) * 1024 + MPV_TABLES_SIZE + MPV_POOL_SIZE)
 
 /* the header level the user data that follows belongs to */
 typedef enum MpvUdLevel {
@@ -21,12 +60,18 @@ typedef enum MpvUdLevel {
     MPV_UDLVL_PIC = 3
 } MpvUdLevel;
 
-/* the sequence header values of a handle */
-typedef struct MpvSeqInf {
+/* the kind of stream a handle decodes */
+enum {
+    MPV_STRM_UNKNOWN = 0,
+    MPV_STRM_MPEG1 = 1,
+    MPV_STRM_MPEG2 = 2
+};
+
+/* counts of DCT blocks, which only the macroblock decoder left out of this library kept */
+typedef struct MpvDctInf {
     char pad0[24];
-    int width;   /* 24 */
-    int height;  /* 28 */
-} MpvSeqInf;
+    int count[2];   /* 24 */
+} MpvDctInf;
 
 /* the motion vector range of one direction of a P or B picture */
 typedef struct MpvMotionRange {
@@ -44,7 +89,7 @@ typedef struct MpvErrObj {
     void *arg;
     int code;
     int skipReqCnt;   /* 12: skip requests */
-    int skipPicCnt;   /* 16: skips made while condition 1 was set */
+    int skipPicCnt;   /* 16: of them, those with MPV_COND_RECOVER on */
 } MpvErrObj;
 
 /* one entry of the handle pool; entries are 1024 bytes apart */
@@ -56,7 +101,7 @@ typedef struct MpvHn {
     char pad56[8];
     unsigned char *clampY;    /* 64: the saturation table centre */
     char pad68[52];
-    MpvSeqInf seq;            /* 120 */
+    MpvDctInf dct;            /* 120 */
     char pad152[120];
     unsigned char *clampC;    /* 272 */
     char pad276[116];
@@ -64,7 +109,7 @@ typedef struct MpvHn {
     int rsv;                  /* 396: cleared by mpvlib_InitHn, read nowhere */
     int cond[MPV_COND_MAX];   /* 400: conditions, copied from the library defaults */
     M2vPicAtr picInf;         /* 464 */
-    MpvErrObj err;            /* 592: reset by FUN_0028ea30 */
+    MpvErrObj err;            /* 592: reset by MPVERR_InitErrInf */
     char pad612[64];
     int pelAspectRatio;       /* 676 */
     int bitRate;              /* 680: bit_rate_value */
@@ -82,16 +127,16 @@ typedef struct MpvHn {
     char pad800[32];
     int lastMbAddr;           /* 832: macroblocks in a picture, less one */
     char pad836[20];
-    int strmType;             /* 856: 0 unknown, 1 MPEG-1, 2 MPEG-2 */
+    int strmType;             /* 856: MPV_STRM_* */
     int stc[3];               /* 860: the three values of the "STCCODE" user data */
     char pad872[24];
     int skipReq;              /* 896 */
     int skipCnt;              /* 900 */
-    SfdSjChunk chunk;         /* 904: the chunk being decoded */
+    SjChunk chunk;         /* 904: the chunk being decoded */
     char pad912[4];
     int idcPrec;              /* 916: 3 from the "IDCPREC" user data, else 0 */
     char pad920[12];
-    int maxCount;             /* 932: from condition 7 */
+    int maxCount;             /* 932: MPV_COND_MBCB_INTERVAL */
     char pad936[8];
     M2vObj *lower;            /* 944: the lower-layer decoder handle */
     MpvUdLevel usrDatLevel;   /* 948: the level the next user data belongs to */
@@ -108,24 +153,26 @@ typedef struct MpvPool {
     char blk[32];             /* 4352 */
     char mb[64];              /* 4384 */
     char dct[1664];           /* 4448 */
-    unsigned char clamp[1024]; /* 6112: mpv_clamp_table, copied by mpv_InitClampTable */
+    unsigned char clamp[1024]; /* 6112: mpv_clip_0_255_tbl, copied by MPVCMC_Init */
 } MpvPool;
 
 /* the library work area */
 typedef struct MpvLib {
     int cond[MPV_COND_MAX];   /* 0: default conditions for new handles */
-    int optionFlag;           /* 64 */
-    int initFlag;             /* 68 */
+    int iixFlag;              /* 64: MPVLIB_ConvIix changes addresses; nothing sets it, nor the next */
+    int oixFlag;              /* 68 */
     char pad72[4];
-    char *tables;             /* 76 */
+    char *tables;             /* 76: MPV_TABLES_SIZE */
     MpvPool *pool;            /* 80: shared by the handles */
     int nhn;                  /* 84 */
     MpvHn *hn;                /* 88 */
 } MpvLib;
 
+#define MPV_BUILD_MAGIC 0x5a5a5a5a
+
 /* the build constants MPV_Init checks the library against */
 typedef struct MpvBuildInf {
-    int magic;     /* 0x5a5a5a5a */
+    int magic;     /* MPV_BUILD_MAGIC */
     int libSize;   /* sizeof(MpvLib) */
     int hnSize;    /* MPV_HN_SIZE */
     int poolSize;  /* MPV_POOL_SIZE */
@@ -133,10 +180,10 @@ typedef struct MpvBuildInf {
 
 extern MpvErrObj mpv_err_global;  /* 0x4bccb8: the error object when no handle is given */
 
-int MPV_GoNextDelimSj(SfdSj *sj);
-int MPV_MoveChunk(SfdSj *sj, int id, int n);
+int MPV_GoNextDelimSj(SjObj *sj);
+int MPV_MoveChunk(SjObj *sj, int line, int n);
 
-int MPV_Init(int count, void *work);
+int MPV_Init(int nhn, void *work);
 void MPV_Finish(void);
 MpvHn *MPV_Create(void);
 int MPV_Destroy(MpvHn *hn);
@@ -144,27 +191,27 @@ void MPV_MbCbFn(void);
 int MPV_SetCond(MpvHn *hn, int no, int value);
 int MPV_GetCond(MpvHn *hn, int no, int *value);
 int MPVLIB_CheckHn(MpvHn *hn);
-int mpv_StartLower(MpvHn *hn, SfdSj *sj);
+int MPVM2V_DecodePicAtr(MpvHn *hn, SjObj *sj);
 
-void mpv_InitLibErr(void);
-void mpv_ResetErr(MpvErrObj *err);
-int MPV_EntryErrFunc(MpvHn *mpv, MpvErrFn fn, void *obj);
-int mpv_ReportError(MpvHn *mpv, int code);
-void mpvapi_Init(void);
+void MPVERR_Init(void);
+void MPVERR_InitErrInf(MpvErrObj *err);
+int MPV_SetErrFunc(MpvHn *mpv, MpvErrFn fn, void *obj);
+int MPVERR_SetCode(MpvHn *mpv, int code);
+void MPVHDEC_Init(void);
 struct SfdFrmPara;
-int MPV_DecPicSj(MpvHn *mpv, SfdSj *sj, struct SfdFrmPara *para);
-int MPV_SkipFrmSj(MpvHn *mpv, SfdSj *sj);
-int MPV_GetPicInf(MpvHn *mpv, M2vPicAtr *out);
+int MPV_DecodeFrmSj(MpvHn *mpv, SjObj *sj, struct SfdFrmPara *para);
+int MPV_SkipFrmSj(MpvHn *mpv, SjObj *sj);
+int MPV_GetPicAtr(MpvHn *mpv, M2vPicAtr *out);
 int MPV_GetBitRate(MpvHn *mpv, int *bitRate);
-void MPV_GetDctCnt(MpvHn *hn, int *width, int *height);
+void MPV_GetDctCnt(MpvHn *hn, int *count0, int *count1);
 int MPV_GetVbvBufSiz(MpvHn *mpv, int *size, int *delay, int *bytes);
-int MPV_GetLinkFlg(MpvHn *mpv, int *inf3, int *inf4);
+int MPV_GetLinkFlg(MpvHn *mpv, int *closedGop, int *brokenLink);
 
-void MPV_SetUsrSj(MpvHn *mpv, int index, SfdSj *sj, M2vUsrDatFn fn, void *obj);
+void MPV_SetUsrSj(MpvHn *mpv, int index, SjObj *sj, M2vUsrDatFn fn, void *obj);
 void MPV_SetPicUsrBuf(MpvHn *mpv, char *buf, int size);
 void MPV_GetPicUsr(MpvHn *mpv, char **buf, int *len);
-int MPV_DecodePicAtrSj(MpvHn *mpv, SfdSj *sj);
-int MPV_DecodePicAtr(MpvHn *mpv, SfdSjChunk *buf, int *used);
+int MPV_DecodePicAtrSj(MpvHn *mpv, SjObj *sj);
+int MPV_DecodePicAtr(MpvHn *mpv, SjChunk *buf, int *used);
 
 int MPV_CheckDelim(const unsigned char *p);
 char *MPV_SearchDelim(char *buf, int len, int mask);
@@ -178,10 +225,10 @@ void mpvhook_Finish(void);
 M2vObj *mpvhook_Create(void);
 void mpvhook_Destroy(M2vObj *lower);
 void mpvhook_SetCond(M2vObj *lower, int no, M2vCondFn fn);
-void mpvhook_SetUsrSj(M2vObj *lower, int index, SfdSj *sj, M2vUsrDatFn fn, void *obj);
+void mpvhook_SetUsrSj(M2vObj *lower, int index, SjObj *sj, M2vUsrDatFn fn, void *obj);
 void mpvhook_SetPicUsrBuf(M2vObj *lower, char *buf, int size);
 void mpvhook_GetPicUsr(M2vObj *lower, char **buf, int *len);
-int mpvhook_DecodePicAtr(M2vObj *lower, SfdSj *sj);
+int mpvhook_DecodePicAtr(M2vObj *lower, SjObj *sj);
 void mpvhook_GetPicAtr(M2vObj *lower, M2vPicAtr *picatr);
 void mpvhook_GetBitRate(M2vObj *lower, int *bit_rate);
 void mpvhook_GetVbvBufSiz(M2vObj *lower, int *vbv_size, int *vbv_delay, int *reserved);
@@ -192,7 +239,7 @@ void mpvhook_MbCbFn(void);
 void mpvhook_SetErrFunc(M2vObj *lower, int (*func)(void *obj), void *obj);
 void mpvhook_GetErrInf(M2vObj *lower, M2vErrInf *inf);
 void mpvhook_DecodeFrm(void);
-void mpvhook_SkipFrm(M2vObj *lower, SfdSj *sj);
+void mpvhook_SkipFrm(M2vObj *lower, SjObj *sj);
 void mpv_InstallHooks(void);
 
 #endif

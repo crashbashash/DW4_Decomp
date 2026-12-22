@@ -16,7 +16,7 @@ igFloatArrayMetaField *igFloatArrayMetaField::_instantiateFromPool(igMemoryPool 
 
 igMetaObject *igFloatArrayMetaField::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -24,7 +24,7 @@ igMetaObject *igFloatArrayMetaField::getClassTypeSafe()
 void *igFloatArrayMetaField::retrieveVTablePointer()
 {
     igFloatArrayMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igFloatArrayMetaField::arkRegister()

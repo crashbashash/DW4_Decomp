@@ -35,7 +35,7 @@ end
                     if g_fallPos == 0 then
                         local_8 = g_posTbl00
                     else
-                        be:MsgBox("|WVæ¾É~Xª èÜ·Bg_fallPos=", g_fallPos)
+                        be:MsgBox("ポジション取得にミスがあります。g_fallPos=", g_fallPos)
                     end
                     be:DMsetSD("MATCTRL", nil, -1, "PAUSE", 0)
                     if g_fall0 == 1 then

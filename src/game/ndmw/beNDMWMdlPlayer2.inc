@@ -19,7 +19,7 @@ igMetaObject *beNDMWMdlPlayer2::getClassTypeLazy()
 
 igMetaObject *beNDMWMdlPlayer2::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -27,7 +27,7 @@ igMetaObject *beNDMWMdlPlayer2::getClassTypeSafe()
 void *beNDMWMdlPlayer2::retrieveVTablePointer()
 {
     beNDMWMdlPlayer2 temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWMdlPlayer2::arkRegister()

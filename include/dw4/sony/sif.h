@@ -5,8 +5,10 @@
 
 /* SIF command ids with the top bit set are system commands, indexed by the low bits. */
 #define SIF_CMD_SYSTEM 0x80000000
+#define SIF_CMD_CHANGE_ADDR 0x80000000
 #define SIF_CMD_SET_SREG 0x80000001
 #define SIF_CMD_INIT_CMD 0x80000002
+#define SIF_CMD_RESET 0x80000003 /* reboots the IOP */
 #define SIF_CMD_RPC_END 0x80000008
 #define SIF_CMD_RPC_BIND 0x80000009
 #define SIF_CMD_RPC_CALL 0x8000000a
@@ -14,12 +16,34 @@
 
 /* sceSifBindRpc/sceSifCallRpc/sceSifGetOtherData mode: return without waiting for the reply */
 #define SIF_RPCM_NOWAIT 0x01
+/* sceSifCallRpc mode: the caller has already written its buffers back from the data cache */
 #define SIF_RPCM_NOWBDC 0x02
 /* the packet's rec_id: in use, and the reply goes to a client-table packet */
 #define SIF_RPC_PKT_USED 0x01
 #define SIF_RPC_PKT_CLIENT 0x04
 
+/* sceSifBindRpc/sceSifCallRpc/sceSifGetOtherData's errors */
+enum { SIF_RPCE_NO_SEMAPHORE = -3, SIF_RPCE_SEND = -2, SIF_RPCE_NO_PACKET = -1 };
+
 #define SIF_CMD_PACKET_SIZE 64
+
+/* The SIF's registers as sceSifGetReg and sceSifSetReg number them: the hardware's, and words the kernel keeps
+ * (top bit set). MAINADDR and SUBADDR are where the EE and the IOP receive commands. */
+#define SIF_REG_MAINADDR 1
+#define SIF_REG_SUBADDR 2
+#define SIF_REG_MSFLAG 3
+#define SIF_REG_SMFLAG 4
+#define SIF_SYSREG_SUBADDR 0x80000000
+#define SIF_SYSREG_MAINADDR 0x80000001
+#define SIF_SYSREG_RPCINIT 0x80000002
+/* SIF_REG_SMFLAG: how far the IOP has started. Writing a bit clears it. */
+#define SIF_STAT_SIFINIT 0x10000
+#define SIF_STAT_CMDINIT 0x20000
+#define SIF_STAT_BOOTEND 0x40000
+
+/* a SIF transfer's attributes: interrupt the IOP at its end, end the chain */
+#define SIF_DMA_INT_O 0x04
+#define SIF_DMA_ERT 0x40
 
 typedef struct {
     unsigned int psize : 8; /* the packet's size */
@@ -245,5 +269,13 @@ sceSifQueueData *sceSifRemoveRpcQueue(sceSifQueueData *queue);
 sceSifServeData *sceSifGetNextRequest(sceSifQueueData *queue);
 void sceSifExecRequest(sceSifServeData *serve);
 void sceSifRpcLoop(sceSifQueueData *queue);
+
+/* the pause before a request the IOP did not take is made again */
+static __inline__ void waitBeforeRetry(void)
+{
+    int spins = 0x100000;
+    while (spins--) {
+    }
+}
 
 #endif

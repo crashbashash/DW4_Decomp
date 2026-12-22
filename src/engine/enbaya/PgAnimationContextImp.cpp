@@ -92,9 +92,13 @@ PgKeyframe *PgAnimationContextImp::getEarlierKey(int track)
     return &_trackStates[track].keys[_laterKey ^ 1];
 }
 
-/* Moves every track one key on, or back when `forward` is 0: the key on that side plus delta * scale, its
- * quaternion made a unit one again, replaces the key on the other side. */
-void PgAnimationContextImp::computeNextKeys(int trackCount, float scale, float time, int forward)
+/* Moves every track one key on, or back when `forward` is false: the key on that side plus delta * scale, its
+ * quaternion made a unit one again, replaces the key on the other side. For every track:
+ *     q = keys[current].quaternion + delta.quaternion * scale
+ *     keys[next].quaternion = q / |q|
+ *     keys[next].translation = keys[current].translation + delta.translation * scale
+ *     keys[next].time = time */
+void PgAnimationContextImp::computeNextKeys(int trackCount, float scale, float time, bool forward)
 {
     int next;
     int current;
@@ -106,10 +110,17 @@ void PgAnimationContextImp::computeNextKeys(int trackCount, float scale, float t
         current = _laterKey;
         next = !_laterKey;
     }
-    /* C has no spelling for VU0's vector instructions. */
+    /* C has no spelling for VU0's vector instructions. $4 is the track, $8 its current key, %0 its next key, $5 the
+     * tracks left; vi21 is the register I. The loop works one track ahead: the numbers for a track are computed at
+     * the end of the turn before, while Q waits for the root of the previous one's.
+     *     vf1, vf2    the track's delta: quaternion, translation
+     *     vf3, vf4    the current key: quaternion, translation and time
+     *     vf5         the new quaternion, not yet of unit length; vf12 keeps it over the turn, vf9 is the unit one
+     *     vf6         the new translation, with the new time in w
+     *     vf8.x       vf5's length squared, added up in vf7 */
     __asm__ (
-        "lw $4, 16($4)\n"
-        "sll %0, %0, 5\n"
+        "lw $4, 16($4)\n"               /* _tracks */
+        "sll %0, %0, 5\n"               /* a key is 32 bytes */
         "sll %1, %1, 5\n"
         "lqc2 $vf1, 64($4)\n"
         "lqc2 $vf2, 80($4)\n"
@@ -117,16 +128,16 @@ void PgAnimationContextImp::computeNextKeys(int trackCount, float scale, float t
         "add %0, $4, %0\n"
         "add $8, %1, $0\n"
         "add $8, $4, $8\n"
-        "mfc1 $3, $f13\n"
+        "mfc1 $3, $f13\n"               /* time */
         "nop\n"
         "ctc2 $3, $vi21\n"
         "lqc2 $vf3, 0($8)\n"
         "lqc2 $vf4, 16($8)\n"
         "vmuli.w $vf6, $vf0, I\n"
-        "mfc1 $3, $f12\n"
+        "mfc1 $3, $f12\n"               /* scale */
         "nop\n"
         "ctc2 $3, $vi21\n"
-        "vaddax.xyzw ACC, $vf3, $vf0x\n"
+        "vaddax.xyzw ACC, $vf3, $vf0x\n" /* new = current + delta * scale */
         "vmaddi.xyzw $vf5, $vf1, I\n"
         "vaddax.xyzw ACC, $vf4, $vf0x\n"
         "vmaddi.xyz $vf6, $vf2, I\n"
@@ -135,8 +146,8 @@ void PgAnimationContextImp::computeNextKeys(int trackCount, float scale, float t
         "vaddz.y $vf7, $vf7, $vf7z\n"
         "vaddy.x $vf8, $vf7, $vf7y\n"
         "1:\n"
-        "vrsqrt Q, $vf0w, $vf8x\n"
-        "lqc2 $vf1, 160($4)\n"
+        "vrsqrt Q, $vf0w, $vf8x\n"      /* this track: 1 / length */
+        "lqc2 $vf1, 160($4)\n"          /* the next track, 96 bytes on, as above */
         "lqc2 $vf2, 176($4)\n"
         "lqc2 $vf3, 96($8)\n"
         "lqc2 $vf4, 112($8)\n"
@@ -150,7 +161,7 @@ void PgAnimationContextImp::computeNextKeys(int trackCount, float scale, float t
         "vaddw.z $vf7, $vf7, $vf7w\n"
         "vaddz.y $vf7, $vf7, $vf7z\n"
         "vaddy.x $vf8, $vf7, $vf7y\n"
-        "vmulq.xyzw $vf9, $vf12, Q\n"
+        "vmulq.xyzw $vf9, $vf12, Q\n"   /* this track's quaternion, of unit length */
         "addiu $5, $5, -1\n"
         "addiu $4, $4, 96\n"
         "addiu $8, $8, 96\n"
@@ -160,34 +171,41 @@ void PgAnimationContextImp::computeNextKeys(int trackCount, float scale, float t
         : : "r"(next), "r"(current));
 }
 
-/* The first key into both keys of every track, from the numbers readFirstKey left in the deltas: scaled, the
- * quaternion made a unit one, the time 0. The deltas start at 0 and the masks as the stream gives them. */
+/* The first key of every track, from the numbers readFirstKey left in the deltas. For every track:
+ *     q = delta.quaternion * scale
+ *     keys[0].quaternion = keys[1].quaternion = q / |q|
+ *     keys[0].translation = keys[1].translation = delta.translation * scale
+ *     keys[0].time = keys[1].time = 0
+ *     delta = 0
+ *     changeMask = *changeMasks++ */
 void PgAnimationContextImp::computeFirstKeys(int trackCount, float scale, signed char *changeMasks)
 {
-    /* C has no spelling for VU0's vector instructions. */
+    /* C has no spelling for VU0's vector instructions. $8 is the track, $7 the next change mask, $6 the mask read
+     * last, $5 the tracks left; the vector registers are computeNextKeys's, with vf11 zero, and the loop works one
+     * track ahead as it does there. */
     __asm__ (
-        "lw $8, 16($4)\n"
+        "lw $8, 16($4)\n"               /* _tracks */
         "daddu $7, $6, $0\n"
         "lqc2 $vf1, 64($8)\n"
         "lqc2 $vf2, 80($8)\n"
         "lb $6, 0($7)\n"
         "addiu $7, $7, 1\n"
         "vmulx.xyzw $vf11, $vf0, $vf0x\n"
-        "mfc1 $3, $f12\n"
+        "mfc1 $3, $f12\n"               /* scale */
         "nop\n"
         "ctc2 $3, $vi21\n"
-        "vmuli.xyzw $vf5, $vf1, I\n"
+        "vmuli.xyzw $vf5, $vf1, I\n"    /* key = delta * scale */
         "vmuli.xyz $vf6, $vf2, I\n"
         "vmul.xyzw $vf7, $vf5, $vf5\n"
         "vaddw.z $vf7, $vf7, $vf7w\n"
         "vaddz.y $vf7, $vf7, $vf7z\n"
         "vaddy.x $vf8, $vf7, $vf7y\n"
-        "vmulx.w $vf6, $vf0, $vf0x\n"
+        "vmulx.w $vf6, $vf0, $vf0x\n"   /* time = 0 */
         "1:\n"
-        "vrsqrt Q, $vf0w, $vf8x\n"
-        "sqc2 $vf6, 16($8)\n"
+        "vrsqrt Q, $vf0w, $vf8x\n"      /* this track: 1 / length */
+        "sqc2 $vf6, 16($8)\n"           /* into both keys */
         "sqc2 $vf6, 48($8)\n"
-        "lqc2 $vf1, 160($8)\n"
+        "lqc2 $vf1, 160($8)\n"          /* the next track, 96 bytes on, as above */
         "lqc2 $vf2, 176($8)\n"
         "vmulw.xyzw $vf12, $vf5, $vf0w\n"
         "vmuli.xyzw $vf5, $vf1, I\n"
@@ -197,14 +215,14 @@ void PgAnimationContextImp::computeFirstKeys(int trackCount, float scale, signed
         "vaddz.y $vf7, $vf7, $vf7z\n"
         "vaddy.x $vf8, $vf7, $vf7y\n"
         "vmulx.w $vf6, $vf0, $vf0x\n"
-        "vmulq.xyzw $vf9, $vf12, Q\n"
+        "vmulq.xyzw $vf9, $vf12, Q\n"   /* this track's quaternion, of unit length */
         "addiu $5, $5, -1\n"
-        "sqc2 $vf11, 64($8)\n"
+        "sqc2 $vf11, 64($8)\n"          /* delta = 0 */
         "sqc2 $vf11, 80($8)\n"
-        "sb $6, 92($8)\n"
+        "sb $6, 92($8)\n"               /* changeMask, behind delta's seven numbers */
         "lb $6, 0($7)\n"
         "addiu $7, $7, 1\n"
-        "sqc2 $vf9, 0($8)\n"
+        "sqc2 $vf9, 0($8)\n"            /* into both keys */
         "sqc2 $vf9, 32($8)\n"
         "addiu $8, $8, 96\n"
         "bnez $5, 1b\n"
@@ -212,16 +230,11 @@ void PgAnimationContextImp::computeFirstKeys(int trackCount, float scale, signed
     _laterKey = 0;
 }
 
-inline int PgRunReader::readNext()
+/* Takes the next number from the list of its size. */
+template <class Byte, class Short, class Word>
+static inline int readNumber(signed char code, Byte *&bytes, Short *&shorts, Word *&words)
 {
-    signed char code;
     int value;
-    if (codeIndex == 4) {
-        codeIndex = 0;
-        codes++;
-    }
-    code = (*codes >> codeShifts[codeIndex]) & 3;
-    codeIndex++;
     if (code == PG_CODE_ZERO) {
         value = code;
     } else {
@@ -244,6 +257,18 @@ inline int PgRunReader::readNext()
         }
     }
     return value;
+}
+
+inline int PgRunReader::readNext()
+{
+    signed char code;
+    if (codeIndex == 4) {
+        codeIndex = 0;
+        codes++;
+    }
+    code = (*codes >> codeShifts[codeIndex]) & 3;
+    codeIndex++;
+    return readNumber(code, bytes, shorts, words);
 }
 
 inline int PgRunReader::readPrevious()
@@ -317,7 +342,7 @@ void PgAnimationContextImp::moveTo(float time)
             _key++;
             addChanges(trackCount, &_changeReader);
             float keyTime = (float)_key * _keyInterval;
-            computeNextKeys(trackCount, scale, keyTime < duration ? keyTime : duration, 1);
+            computeNextKeys(trackCount, scale, keyTime < duration ? keyTime : duration, true);
             _laterTime = (float)_key * _keyInterval;
             _earlierTime = (float)(_key - 1) * _keyInterval;
         }
@@ -331,7 +356,7 @@ void PgAnimationContextImp::moveTo(float time)
             _key--;
             subtractChanges(trackCount, &_changeReader);
             float keyTime = (float)(_key - 1) * _keyInterval;
-            computeNextKeys(trackCount, -scale, keyTime, 0);
+            computeNextKeys(trackCount, -scale, keyTime, false);
             _laterTime = (float)_key * _keyInterval;
             _earlierTime = keyTime;
         }
@@ -355,35 +380,13 @@ void PgAnimationContextImp::getKeyframes(int track, float time, PgKeyframe **ear
 inline int PgFirstKeyReader::readNext()
 {
     signed char code;
-    int value;
     if (codeIndex == 4) {
         codeIndex = 0;
         codes++;
     }
     code = (*codes >> codeShifts[codeIndex]) & 3;
     codeIndex++;
-    if (code == PG_CODE_ZERO) {
-        value = code;
-    } else {
-        switch (code) {
-        case PG_CODE_BYTE:
-            value = *bytes;
-            bytes++;
-            break;
-        case PG_CODE_SHORT:
-            value = *shorts;
-            shorts++;
-            break;
-        case PG_CODE_WORD:
-            value = *words;
-            words++;
-            break;
-        default:
-            value = 0;
-            break;
-        }
-    }
-    return value;
+    return readNumber(code, bytes, shorts, words);
 }
 
 /* The first key's numbers, kept in the deltas until computeFirstKeys. */
@@ -516,6 +519,13 @@ void PgAnimationContextImp::storeFastCache()
 {
 }
 
+/* Where a part of the stream at `data` is in the scratchpad, which keeps the stream's place in its quadword. */
+template <class T>
+static inline T *inFastCache(T *part, int data, int dataOffset)
+{
+    return (T *)((char *)part - data + (PG_FAST_CACHE_ADDRESS + dataOffset));
+}
+
 /* Points the readers at the stream's place in the scratchpad, and the tracks at the scratchpad's end when they fit
  * behind it. A stream that does not fit is read where it is. */
 void PgAnimationContextImp::relocateToFastCache()
@@ -526,19 +536,19 @@ void PgAnimationContextImp::relocateToFastCache()
             int data = (int)_stream->_data;
             int dataOffset = data - (data & ~15);
             unsigned int room;
-            _firstKeyCodes = (signed char *)((char *)_firstKeyCodes - data + (PG_FAST_CACHE_ADDRESS + dataOffset));
-            _firstKeyBytes = (signed char *)((char *)_firstKeyBytes - data + (PG_FAST_CACHE_ADDRESS + dataOffset));
-            _firstKeyShorts = (short *)((char *)_firstKeyShorts - data + (PG_FAST_CACHE_ADDRESS + dataOffset));
-            _firstKeyWords = (int *)((char *)_firstKeyWords - data + (PG_FAST_CACHE_ADDRESS + dataOffset));
-            _changeCodes = (signed char *)((char *)_changeCodes - data + (PG_FAST_CACHE_ADDRESS + dataOffset));
-            _changeNibbles = (signed char *)((char *)_changeNibbles - data + (PG_FAST_CACHE_ADDRESS + dataOffset));
-            _changeBytes = (signed char *)((char *)_changeBytes - data + (PG_FAST_CACHE_ADDRESS + dataOffset));
-            _changeShorts = (short *)((char *)_changeShorts - data + (PG_FAST_CACHE_ADDRESS + dataOffset));
-            _changeWords = (int *)((char *)_changeWords - data + (PG_FAST_CACHE_ADDRESS + dataOffset));
-            _runCodes = (signed char *)((char *)_runCodes - data + (PG_FAST_CACHE_ADDRESS + dataOffset));
-            _runBytes = (unsigned char *)((char *)_runBytes - data + (PG_FAST_CACHE_ADDRESS + dataOffset));
-            _runShorts = (unsigned short *)((char *)_runShorts - data + (PG_FAST_CACHE_ADDRESS + dataOffset));
-            _runWords = (unsigned int *)((char *)_runWords - data + (PG_FAST_CACHE_ADDRESS + dataOffset));
+            _firstKeyCodes = inFastCache(_firstKeyCodes, data, dataOffset);
+            _firstKeyBytes = inFastCache(_firstKeyBytes, data, dataOffset);
+            _firstKeyShorts = inFastCache(_firstKeyShorts, data, dataOffset);
+            _firstKeyWords = inFastCache(_firstKeyWords, data, dataOffset);
+            _changeCodes = inFastCache(_changeCodes, data, dataOffset);
+            _changeNibbles = inFastCache(_changeNibbles, data, dataOffset);
+            _changeBytes = inFastCache(_changeBytes, data, dataOffset);
+            _changeShorts = inFastCache(_changeShorts, data, dataOffset);
+            _changeWords = inFastCache(_changeWords, data, dataOffset);
+            _runCodes = inFastCache(_runCodes, data, dataOffset);
+            _runBytes = inFastCache(_runBytes, data, dataOffset);
+            _runShorts = inFastCache(_runShorts, data, dataOffset);
+            _runWords = inFastCache(_runWords, data, dataOffset);
             room = PG_FAST_CACHE_SIZE - ((_streamSize + dataOffset + 15) & ~15);
             if (_tracksSize + tracksOffset < room) {
                 _tracksFitFastCache = true;
@@ -566,6 +576,39 @@ void PgMaskRun::start(PgRunReader *reader)
     consumed = 0;
 }
 
+/* A run of the change mask ends at `channel`: from this key on it changes, or no longer does. */
+static inline void toggleChange(PgTrackState &track, int channel)
+{
+    switch (channel) {
+    case 0:
+        track.changeMask ^= 0x01;
+        break;
+    case 1:
+        track.changeMask ^= 0x02;
+        break;
+    case 2:
+        track.changeMask ^= 0x04;
+        break;
+    case 3:
+        track.changeMask ^= 0x08;
+        break;
+    case 4:
+        track.changeMask ^= 0x10;
+        break;
+    case 5:
+        track.changeMask ^= 0x20;
+        break;
+    case 6:
+        track.changeMask ^= 0x40;
+        break;
+    case 7:
+        break;
+    }
+}
+
+/* The changes to the masks are stored as runs over all channels of all tracks, one key after the other: so many bits
+ * that stay, then one that turns. A run may reach over into the next key, so what is left of it is kept in
+ * `remaining`, and what is behind in `consumed`, for the way back. */
 void PgMaskRun::stepForward(PgTrackState *tracks, int trackCount, PgRunReader *reader)
 {
     int channelCount = trackCount * PG_CHANNEL_COUNT;
@@ -574,31 +617,7 @@ void PgMaskRun::stepForward(PgTrackState *tracks, int trackCount, PgRunReader *r
         if (remaining == 0) {
             int channel = i % PG_CHANNEL_COUNT;
             int track = i / PG_CHANNEL_COUNT;
-            switch (channel) {
-            case 0:
-                tracks[track].changeMask ^= 0x01;
-                break;
-            case 1:
-                tracks[track].changeMask ^= 0x02;
-                break;
-            case 2:
-                tracks[track].changeMask ^= 0x04;
-                break;
-            case 3:
-                tracks[track].changeMask ^= 0x08;
-                break;
-            case 4:
-                tracks[track].changeMask ^= 0x10;
-                break;
-            case 5:
-                tracks[track].changeMask ^= 0x20;
-                break;
-            case 6:
-                tracks[track].changeMask ^= 0x40;
-                break;
-            case 7:
-                break;
-            }
+            toggleChange(tracks[track], channel);
             remaining = reader->readNext();
             i++;
             consumed = 0;
@@ -611,6 +630,8 @@ void PgMaskRun::stepForward(PgTrackState *tracks, int trackCount, PgRunReader *r
     }
 }
 
+/* The same from the last channel to the first: where nothing of the run is behind any more, the bit there turns
+ * back, and the run before it is read. */
 void PgMaskRun::stepBackward(PgTrackState *tracks, int trackCount, PgRunReader *reader)
 {
     int i = trackCount * PG_CHANNEL_COUNT - 1;
@@ -618,31 +639,7 @@ void PgMaskRun::stepBackward(PgTrackState *tracks, int trackCount, PgRunReader *
         if (consumed == 0) {
             int channel = i % PG_CHANNEL_COUNT;
             int track = i / PG_CHANNEL_COUNT;
-            switch (channel) {
-            case 0:
-                tracks[track].changeMask ^= 0x01;
-                break;
-            case 1:
-                tracks[track].changeMask ^= 0x02;
-                break;
-            case 2:
-                tracks[track].changeMask ^= 0x04;
-                break;
-            case 3:
-                tracks[track].changeMask ^= 0x08;
-                break;
-            case 4:
-                tracks[track].changeMask ^= 0x10;
-                break;
-            case 5:
-                tracks[track].changeMask ^= 0x20;
-                break;
-            case 6:
-                tracks[track].changeMask ^= 0x40;
-                break;
-            case 7:
-                break;
-            }
+            toggleChange(tracks[track], channel);
             consumed = reader->readPrevious();
             i--;
             remaining = 0;

@@ -1,4 +1,16 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beDataObjFloatList.h"
+#include "dw4/game/beDataObjIntList.h"
+#include "dw4/game/beDataObjList.h"
+#include "dw4/game/beDataObjString.h"
+#include "dw4/game/beDataObjStringList.h"
+#include "dw4/game/beLua.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/beModelCtrlInfoRamData.h"
+#include "dw4/game/bePadManager.h"
+#include "dw4/game/beTargetObj.h"
+#include "dw4/game/ndmw/beNDMWMdlPlayer2.h"
+#include "dw4/game/ndmw/beNDMWMdlPlayer2InfoWork.h"
+#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igStringRef.h"
 #include "dw4/game/beBaseInfoDataList.h"
 #include "dw4/maths/igMatrix44f.h"
@@ -8,9 +20,10 @@
 namespace Gap {
 namespace Bec {
 
-/* The strings of a record.
- * matching construct: through this accessor; the field itself moves two registers */
-static inline igStringRefList *dataOf(const beDataObjStringList *record) { return record->_data.p; }
+/* The frames a chip has to run before it can raise its player. */
+enum { CHIP_START_FRAMES = 10 };
+/* A chip switches on for a player within thirty units, squared. */
+#define CHIP_DISTANCE_SQUARED 900.0f
 
 /* beNDMWMdlPlayer2: a player's backup chip, left where the player fell. It switches on when a player comes near, runs
  * its script while none is there, and RAISE brings the player back with the BIT and EXP it kept. */
@@ -31,7 +44,7 @@ void beNDMWMdlPlayer2::registerReceiver(beBaseInfoRam *ram)
 }
 
 /* Stores one coordinate of a chip in the list all chips share, three to each.
- * matching construct: igTDataList::set written out; retail works the place out after the test of the count */
+ * matching construct: natural, positions->_data->set(ramNo * 3 + axis, position[axis]): 10 words differ */
 static inline void storeCoordinate(beDataObjFloatList *record, const igVec3f &position, int row, int axis)
 {
     const float *value = &position.vec[axis];
@@ -62,29 +75,31 @@ void beNDMWMdlPlayer2::onGenerate(beBaseInfoRam *ram)
     beDataObjFloatList *positions = common->searchFloatList("BKCHIPPOS");
     const char *stageName = _system->_stageName.p;
     int ramNo = ram->getRamNo();
-    dataOf(stages)->set(ramNo, igStringRef(stageName));
+    stages->getData()->set(ramNo, igStringRef(stageName));
     data->_node->_m.getTranslation(position);
     storeCoordinate(positions, position, ramNo, 0);
     storeCoordinate(positions, position, ramNo, 1);
     storeCoordinate(positions, position, ramNo, 2);
 }
 
+/* Each frame: counts the first ten frames, after which RAISE may use the chip, and switches the chip on when the nearest
+ * player comes near it and off when that player leaves. With no player to be found its end script runs instead. */
 void beNDMWMdlPlayer2::updateControl(beBaseInfoRam *ram)
 {
     beModelCtrlInfoRamData *data = (beModelCtrlInfoRamData *)ram->getData("ONE");
     beNDMWMdlPlayer2InfoWork *work = (beNDMWMdlPlayer2InfoWork *)data->_work.p;
-    if (work->_timerCount < 10) {
+    if (work->_timerCount < CHIP_START_FRAMES) {
         work->_timerCount++;
     }
-    _padManager->getPadForPlayer(ram->_ramNo);
+    _padManager->getPadForPlayer(ram->_ramNo);  /* the original asks for the pad and does not use it */
     if (beTargetObj::selectTarget(data->_node->_m, "PLAYER", "NEAR")) {
-        float distance = beTargetObj::getTargetDistanceSq();
+        float distanceSq = beTargetObj::getTargetDistanceSq();
         if (!work->_isPowerOn) {
-            if (distance < 900.0f) {
+            if (distanceSq < CHIP_DISTANCE_SQUARED) {
                 work->_isPowerOn = true;
                 onMessageText(ram, "SQ_SWON");
             }
-        } else if (!(distance <= 900.0f)) {
+        } else if (!(distanceSq <= CHIP_DISTANCE_SQUARED)) {
             work->_isPowerOn = false;
             onMessageText(ram, "SQ_SWOF");
         }
@@ -103,7 +118,7 @@ bool beNDMWMdlPlayer2::onPreMessage(beBaseInfoRam *ram, const char *message)
     } else if (strcmp(message, "GENESTAGE") == 0) {
         _messenger->sendGroup("GAMERAM", "GETCOMMON");
         beDataObjList *common = (beDataObjList *)_messenger->getObject(0);
-        igStringRefList *stages = dataOf(common->searchStringList("BKCHIPSTAGE"));
+        igStringRefList *stages = common->searchStringList("BKCHIPSTAGE")->getData();
         igFloatList *positions = common->searchFloatList("BKCHIPPOS")->_data;
         int ramNo = ram->getRamNo();
         if (stages->get(ramNo) != 0 && strcmp(_system->_stageName, stages->get(ramNo)) == 0) {
@@ -120,7 +135,7 @@ bool beNDMWMdlPlayer2::onPreMessage(beBaseInfoRam *ram, const char *message)
         return true;
     } else if (strcmp(message, "RAISE") == 0) {
         beNDMWMdlPlayer2InfoWork *work = (beNDMWMdlPlayer2InfoWork *)((beModelCtrlInfoRamData *)ram->getData("ONE"))->_work.p;
-        if (work->_timerCount < 10)
+        if (work->_timerCount < CHIP_START_FRAMES)
             return true;
         igMatrix44f matrix = _messenger->getMatrix(0);
         int percent = _messenger->getInt(0);
@@ -155,11 +170,11 @@ bool beNDMWMdlPlayer2::onPreMessage(beBaseInfoRam *ram, const char *message)
         player->searchInt("BIT")->_data = bit;
         common->searchIntList("BKCHIPDATA")->_data->set(bitIndex, 0);
         const char *digimon = player->searchString("DIGIMONNAME")->_data;
-        const char *chipName = dataOf(common->searchStringList("BKCHIPNAME"))->get(ram->getRamNo());
+        const char *chipName = common->searchStringList("BKCHIPNAME")->getData()->get(ram->getRamNo());
         if (strcmp(digimon, chipName) == 0) {
             int expIndex = ram->_ramNo * 2 + 1;
             int chipExp = common->searchIntList("BKCHIPDATA")->_data->get(expIndex);
-            int exp = (chipExp * percent) / 100;
+            int exp = chipExp * percent / 100;
             exp += player->searchInt("EXP")->_data;
             player->searchInt("EXP")->_data = exp;
             common->searchIntList("BKCHIPDATA")->_data->set(expIndex, 0);
@@ -167,7 +182,7 @@ bool beNDMWMdlPlayer2::onPreMessage(beBaseInfoRam *ram, const char *message)
         _messenger->sendDelayedNamed("PLAYER2", 0, ram->_ramNo, "SQ_EXIT", 0);
         _messenger->sendGroup("GAMERAM", "GETCOMMON");
         common = (beDataObjList *)_messenger->getObject(0);
-        dataOf(common->searchStringList("BKCHIPSTAGE"))->set(ram->_ramNo, igStringRef());
+        common->searchStringList("BKCHIPSTAGE")->getData()->set(ram->_ramNo, igStringRef());
         return true;
     }
     return false;

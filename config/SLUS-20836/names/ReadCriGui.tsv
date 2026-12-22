@@ -3,11 +3,11 @@
 # the hook igObject_DestructFieldValues calls before destructing them, slot 11 the hook
 # igObject_ResetFields calls after resetting them (the same slot as igViewerGuiFactory's userResetFields).
 # The codec slots are named by what the movie manager and renderer call them for
-# (docs/engine/cri-movie-codec.md); 0x308320 is the level-1 ("ERROR") sibling of igReportNotice.
+# (docs/engine/cri-movie.md); 0x308320 is the level-1 ("ERROR") sibling of igReportNotice.
 # <va>	<name>	<module>
-0x002ff0b0	Gap__Core__igObject__constructFields	engine
-0x002ff0c0	Gap__Core__igObject__destructFields	engine
-0x002ff130	Gap__Core__igObject__resetFields	engine
+0x002ff0b0	Gap__Core__igObject__userAllocateFields	engine
+0x002ff0c0	Gap__Core__igObject__userDeallocateFields	engine
+0x002ff130	Gap__Core__igObject__userResetFields	engine
 0x00308320	igReportError	engine
 0x00337920	igCriMovieCodec_InitializeDrawing	movie
 0x00337a50	igCriMovieCodec_ReleaseDrawing	movie

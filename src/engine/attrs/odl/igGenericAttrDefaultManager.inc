@@ -11,7 +11,7 @@ igGenericAttrDefaultManager *igGenericAttrDefaultManager::_instantiateFromPool(i
 
 igMetaObject *igGenericAttrDefaultManager::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -19,7 +19,7 @@ igMetaObject *igGenericAttrDefaultManager::getClassTypeSafe()
 void *igGenericAttrDefaultManager::retrieveVTablePointer()
 {
     igGenericAttrDefaultManager temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igGenericAttrDefaultManager::arkRegister()

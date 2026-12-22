@@ -1,9 +1,6 @@
 namespace Gap {
 namespace Attrs {
 
-/* Setter for the colour write mask: one flag per channel. */
-
-
 void igColorMaskAttr::setMask(bool r, bool g, bool b, bool a)
 {
     _red = r;

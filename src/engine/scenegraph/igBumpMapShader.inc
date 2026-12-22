@@ -19,24 +19,22 @@ namespace Sg {
  * none) shifts the reserved coordinates along the light's reflection in tangent space and adds the diffuse colour
  * scaled by the light's intensity. */
 void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
-    int g;
-    int count;
+    int geometryIndex;
     float shift;
     float intensity;
-    float d;
-    float r;
-    float gr;
-    float b;
-    float a;
-    float lx;
-    float ly;
-    float lz;
-    int at;
+    float cosine;
+    float red;
+    float green;
+    float blue;
+    float alpha;
+    float toLightX;
+    float toLightY;
+    float toLightZ;
+    int attrIndex;
     int type;
     int geometryCount;
-    const igMatrix44f *viewInverse;
-    igComponentEditInfo shiftLock;
-    igComponentEditInfo baseLock;
+    igComponentEditInfo sourceLock;
+    igComponentEditInfo shiftedLock;
     igComponentEditInfo positionLock;
     igComponentEditInfo normalLock;
     igComponentEditInfo colorLock;
@@ -45,10 +43,10 @@ void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
     igMatrix44f model(0);
     igMatrix44f normalMatrix(0);
     float ambient[4];
-    shiftLock._componentType.setType(IG_GFX_TEXTURE_COORD, _bumpTexCoordIndex);
-    shiftLock._startIndex = 0;
-    baseLock._componentType.setType(IG_GFX_TEXTURE_COORD, _reservedTexCoordIndex);
-    baseLock._startIndex = 0;
+    sourceLock._componentType.setType(IG_GFX_TEXTURE_COORD, _bumpTexCoordIndex);
+    sourceLock._startIndex = 0;
+    shiftedLock._componentType.setType(IG_GFX_TEXTURE_COORD, _reservedTexCoordIndex);
+    shiftedLock._startIndex = 0;
     positionLock._componentType.setType(IG_GFX_POSITION);
     positionLock._startIndex = 0;
     normalLock._componentType.setType(IG_GFX_NORMAL);
@@ -59,45 +57,46 @@ void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
     binormalLock._startIndex = 0;
     tangentLock._componentType.setType(IG_GFX_TANGENT);
     tangentLock._startIndex = 0;
-    viewInverse = &traversal->_viewMatInv;
+    const igMatrix44f *viewInverse = &traversal->_viewMatInv;
     geometryCount = _geoms->_count;
-    for (g = 0; g < geometryCount; g++) {
-        igGeometry *geometry = _geoms->getArray()[g];
+    for (geometryIndex = 0; geometryIndex < geometryCount; geometryIndex++) {
+        igGeometry *geometry = _geoms->getArray()[geometryIndex];
         int attrCount = geometry->_attributes->_count;
-        r = g_vec4One[0];
-        gr = g_vec4One[1];
-        b = g_vec4One[2];
-        a = g_vec4One[3];
-        if (!_geomHasTexture->isOn(g)) {
-            r = _diffuseMaterial[0];
-            gr = _diffuseMaterial[1];
-            b = _diffuseMaterial[2];
-            a = 1.0f;
+        red = g_vec4One[0];
+        green = g_vec4One[1];
+        blue = g_vec4One[2];
+        alpha = g_vec4One[3];
+        if (!_geomHasTexture->isOn(geometryIndex)) {
+            red = _diffuseMaterial[0];
+            green = _diffuseMaterial[1];
+            blue = _diffuseMaterial[2];
+            alpha = 1.0f;
         }
         model.makeIdentity();
         normalMatrix.makeIdentity();
-        model.multiply(_mats->get(g)->_m, *viewInverse);
+        model.multiply(_mats->get(geometryIndex)->_m, *viewInverse);
         normalMatrix.invert(model);
         normalMatrix.transpose();
-        for (at = 0; at < attrCount; at++) {
-            igGeometryAttr *attr = (igGeometryAttr *)geometry->_attributes->get(at);
+        for (attrIndex = 0; attrIndex < attrCount; attrIndex++) {
+            igGeometryAttr *attr = (igGeometryAttr *)geometry->_attributes->get(attrIndex);
             if (!attr->isOfType(igGeometryAttr::getClassMeta())) {
                 continue;
             }
             igVertexArray *vertices = attr->_vertexArray;
-            count = vertices->_numVerts;
+            int count = vertices->_numVerts;
             tangentLock._numComponents = count;
             binormalLock._numComponents = count;
             normalLock._numComponents = count;
             positionLock._numComponents = count;
             colorLock._numComponents = count;
-            baseLock._numComponents = count;
-            shiftLock._numComponents = count;
-            vertices->getEditableComponent(&shiftLock, 0);
-            vertices->getEditableComponent(&baseLock, IG_GFX_EDIT_DISCARD_CONTENTS);
+            shiftedLock._numComponents = count;
+            sourceLock._numComponents = count;
+            vertices->getEditableComponent(&sourceLock, 0);
+            vertices->getEditableComponent(&shiftedLock, IG_GFX_EDIT_DISCARD_CONTENTS);
             vertices->getEditableComponent(&colorLock, IG_GFX_EDIT_DISCARD_CONTENTS);
             vertices->getEditableComponent(&positionLock, 0);
             vertices->getEditableComponent(&normalLock, 0);
+            /* A bug of the original: it returns without committing the five components it has just locked. */
             if (!vertices->getVertexFormat().hasBinormals() || !vertices->getVertexFormat().hasTangents()) {
                 return;
             }
@@ -110,8 +109,8 @@ void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
             ambient[2] = ambientLevel;
             unsigned int ambientColor = ((igVec4f *)ambient)->packColor();
             for (int v = 0; v < count; v++) {
-                float *src = (float *)((char *)shiftLock._componentData + v * shiftLock._stride);
-                float *dst = (float *)((char *)baseLock._componentData + v * baseLock._stride);
+                float *src = (float *)((char *)sourceLock._componentData + v * sourceLock._stride);
+                float *dst = (float *)((char *)shiftedLock._componentData + v * shiftedLock._stride);
                 unsigned int *color = (unsigned int *)((char *)colorLock._componentData + v * colorLock._stride);
                 dst[0] = src[0];
                 dst[1] = src[1];
@@ -145,16 +144,16 @@ void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
                 } else {
                     type = _lights->get(l)->_lightType;
                     if (type != IG_GFX_LIGHT_TYPE_POINT) {
-                        lx = _lights->get(l)->_cachedDirection[0];
-                        ly = _lights->get(l)->_cachedDirection[1];
-                        lz = _lights->get(l)->_cachedDirection[2];
-                        lx = -lx;
-                        ly = -ly;
-                        lz = -lz;
-                        float inv = 1.0f / sqrtf(lx * lx + ly * ly + lz * lz);
-                        lx *= inv;
-                        ly *= inv;
-                        lz *= inv;
+                        toLightX = _lights->get(l)->_cachedDirection[0];
+                        toLightY = _lights->get(l)->_cachedDirection[1];
+                        toLightZ = _lights->get(l)->_cachedDirection[2];
+                        toLightX = -toLightX;
+                        toLightY = -toLightY;
+                        toLightZ = -toLightZ;
+                        float inverseLength = 1.0f / sqrtf(toLightX * toLightX + toLightY * toLightY + toLightZ * toLightZ);
+                        toLightX *= inverseLength;
+                        toLightY *= inverseLength;
+                        toLightZ *= inverseLength;
                     }
                     const igVec3f &position = _lights->get(l)->_cachedPosition;
                     lightPos[0] = position[0];
@@ -168,59 +167,57 @@ void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
                     lightPos.transformPoint(lightPos, _m);
                 }
                 for (int i = 0; i < count; i++) {
-                    float *uv = (float *)((char *)baseLock._componentData + i * baseLock._stride);
+                    float *uv = (float *)((char *)shiftedLock._componentData + i * shiftedLock._stride);
                     const igVec3f *normalIn = (const igVec3f *)((char *)normalLock._componentData + i * normalLock._stride);
                     unsigned int *color = (unsigned int *)((char *)colorLock._componentData + i * colorLock._stride);
                     float *tangent = (float *)((char *)tangentLock._componentData + i * tangentLock._stride);
                     float *binormal = (float *)((char *)binormalLock._componentData + i * binormalLock._stride);
                     igVec3f world;
-                    igVec3f n;
+                    igVec3f normal;
                     world.transformPoint(*(igVec3f *)((char *)positionLock._componentData + i * positionLock._stride), model);
-                    n.transformVector(*normalIn, normalMatrix);
-                    n.normalize();
+                    normal.transformVector(*normalIn, normalMatrix);
+                    normal.normalize();
                     if (type == IG_GFX_LIGHT_TYPE_POINT) {
-                        lx = lightPos[0] - world[0];
-                        ly = lightPos[1] - world[1];
-                        lz = lightPos[2] - world[2];
-                        float li = 1.0f / sqrtf(lx * lx + ly * ly + lz * lz);
-                        lx *= li;
-                        ly *= li;
-                        lz *= li;
+                        toLightX = lightPos[0] - world[0];
+                        toLightY = lightPos[1] - world[1];
+                        toLightZ = lightPos[2] - world[2];
+                        float scaleToUnit = 1.0f / sqrtf(toLightX * toLightX + toLightY * toLightY + toLightZ * toLightZ);
+                        toLightX *= scaleToUnit;
+                        toLightY *= scaleToUnit;
+                        toLightZ *= scaleToUnit;
                     }
-                    /* matching construct: the reflection's x is read through the const operator[]
-                     * ahead of the dot product: a second load of n's x (y and z are shared with the dot product),
-                     * which the scheduler leaves last and the delay-slot filler moves under the `d < 0` test. The
-                     * same read in the reflection itself is loaded after the test, and the y product goes first: the loads from there on take other registers. */
-                    float nx = ((const igVec3f &)n)[0];
-                    d = lx * n[0] + ly * n[1] + lz * n[2];
-                    if (d < 0.0f) {
+                    /* matching construct: the normal's x is read here, through the const operator[]; read in the
+                     * reflection itself, the loads from there on take other registers */
+                    float normalX = ((const igVec3f &)normal)[0];
+                    cosine = toLightX * normal[0] + toLightY * normal[1] + toLightZ * normal[2];
+                    if (cosine < 0.0f) {
                         continue;
                     }
-                    float rx = lx - d * nx;
-                    float ry = ly - d * n[1];
-                    float rz = lz - d * n[2];
-                    float du;
-                    float dv;
-                    if (d < 0.5f) {
-                        float k = 2.0f * d * shift;
-                        du = k * (rx * tangent[0] + ry * tangent[1] + rz * tangent[2]);
-                        dv = k * (rx * binormal[0] + ry * binormal[1] + rz * binormal[2]);
+                    float reflectedX = toLightX - cosine * normalX;
+                    float reflectedY = toLightY - cosine * normal[1];
+                    float reflectedZ = toLightZ - cosine * normal[2];
+                    float shiftS;
+                    float shiftT;
+                    if (cosine < 0.5f) {
+                        float fade = 2.0f * cosine * shift;
+                        shiftS = fade * (reflectedX * tangent[0] + reflectedY * tangent[1] + reflectedZ * tangent[2]);
+                        shiftT = fade * (reflectedX * binormal[0] + reflectedY * binormal[1] + reflectedZ * binormal[2]);
                     } else {
-                        du = shift * (rx * tangent[0] + ry * tangent[1] + rz * tangent[2]);
-                        dv = shift * (rx * binormal[0] + ry * binormal[1] + rz * binormal[2]);
+                        shiftS = shift * (reflectedX * tangent[0] + reflectedY * tangent[1] + reflectedZ * tangent[2]);
+                        shiftT = shift * (reflectedX * binormal[0] + reflectedY * binormal[1] + reflectedZ * binormal[2]);
                     }
-                    uv[0] = uv[0] + du;
-                    uv[1] = uv[1] + dv;
-                    igVec4f c;
-                    c.unpackColor(IG_MATH_COLORSPACE_FORMAT_RGBA, *color);
-                    float w = d * intensity;
-                    c += igVec4f(r, gr, b, a) * w;
-                    c.makeMin(g_vec4One);
-                    *color = c.packColor();
+                    uv[0] = uv[0] + shiftS;
+                    uv[1] = uv[1] + shiftT;
+                    igVec4f lit;
+                    lit.unpackColor(IG_MATH_COLORSPACE_FORMAT_RGBA, *color);
+                    float weight = cosine * intensity;
+                    lit += igVec4f(red, green, blue, alpha) * weight;
+                    lit.makeMin(g_vec4One);
+                    *color = lit.packColor();
                 }
             }
-            vertices->commitComponentEdits(shiftLock, IG_GFX_COMMIT_UNCHANGED);
-            vertices->commitComponentEdits(baseLock, 0);
+            vertices->commitComponentEdits(sourceLock, IG_GFX_COMMIT_UNCHANGED);
+            vertices->commitComponentEdits(shiftedLock, 0);
             vertices->commitComponentEdits(positionLock, IG_GFX_COMMIT_UNCHANGED);
             vertices->commitComponentEdits(normalLock, IG_GFX_COMMIT_UNCHANGED);
             vertices->commitComponentEdits(colorLock, 0);
@@ -326,7 +323,7 @@ void igBumpMapShader::setLightState(int i, bool enable)
 {
     if (i < 8) {
         if (enable) {
-            _lightMask |= (1 << i);
+            _lightMask |= 1 << i;
         } else {
             _lightMask &= ~(1 << i);
         }

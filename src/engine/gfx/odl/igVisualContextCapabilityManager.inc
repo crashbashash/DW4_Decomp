@@ -10,7 +10,7 @@ bool g_GfxLibrary_registered;
 
 void Gap::_libIGGfx_Init()
 {
-    if (g_GfxLibrary_registered == 0) {
+    if (!g_GfxLibrary_registered) {
         g_GfxLibrary_registered = 1;
         igUserUCodeExt::arkRegister();
         igScissorExt::arkRegister();
@@ -33,7 +33,7 @@ igVisualContextCapabilityManager *igVisualContextCapabilityManager::_instantiate
 
 igMetaObject *igVisualContextCapabilityManager::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -41,7 +41,7 @@ igMetaObject *igVisualContextCapabilityManager::getClassTypeSafe()
 void *igVisualContextCapabilityManager::retrieveVTablePointer()
 {
     igVisualContextCapabilityManager temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igVisualContextCapabilityManager::arkRegister()

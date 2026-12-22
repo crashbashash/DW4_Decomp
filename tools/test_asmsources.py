@@ -24,7 +24,7 @@ two:
 
 class AssemblySources(unittest.TestCase):
     def setUp(self):
-        self.dir = tempfile.mkdtemp()
+        self.dir = self.enterContext(tempfile.TemporaryDirectory())
         self.src = os.path.join(self.dir, "src")
         os.makedirs(self.src)
         self.path = os.path.join(self.src, "pair.S")
@@ -51,6 +51,17 @@ class AssemblySources(unittest.TestCase):
         self.assertEqual(out.count("\n"), TWO.count("\n"))
         self.assertEqual(asmsources.definitions(out), ["two"])
         self.assertIn(".set\tnoreorder", out)
+
+    def test_macros(self):
+        text = ("#define CLEAR \\\n\tli\t$2, 0; \\\n\tli\t$3, 0\n"
+                "#define SYSCALL(name, number) \\\n\t.globl name; \\\n\tname: li $3, number; \\\n\tsyscall\n"
+                "\tnop\nSYSCALL(three, 3)\nSYSCALL(_four, -4)\n" + TWO)
+        self.assertEqual(asmsources.definitions(text), ["three", "_four", "one", "two"])
+        out = asmsources.extract(text, "_four")
+        self.assertEqual(asmsources.definitions(out), ["_four"])
+        self.assertEqual(out.count("\n"), text.count("\n"))
+        self.assertIn("\tli\t$3, 0\n", out)         # a macro's instructions stay, the loose one goes
+        self.assertNotIn("nop", out)
 
     def test_table_rows(self):
         table = os.path.join(self.dir, "t.tsv")

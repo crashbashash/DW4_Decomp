@@ -3,7 +3,7 @@
 `disassemble` reads the image's words with objdump, and `asm_for` prints one function's from them with
 names in place of addresses: a call names its target, a branch a local label, and a `lui` pair or a `$gp`
 displacement the object it reaches (`%hi(SYM)`, `%lo(SYM)`, `%gp_rel(SYM)`). tools/target_asm.py builds
-objdiff's target objects from it and tools/permuter_one.py the permuter's; tools/jumptables.py reads the
+objdiff's target objects from it; tools/jumptables.py reads the
 instruction table and the address rule.
 """
 import os
@@ -14,8 +14,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cc  # noqa: E402
+import project  # noqa: E402
 
-VADDR_BASE, FILE_BASE = 0x100000, 0x80
+VADDR_BASE, FILE_BASE = project.IMAGE["start"], project.IMAGE["file_offset"]
 
 
 def load_symbols(path):
@@ -157,7 +158,7 @@ def asm_for(va, name, size, table, names_by_va, bounds=None, gp=None):
     symbols. An address without a symbol is named `DAT_<address>`. `gp` (`load_gp`) turns a small-data
     access or address into `%gp_rel(GPR_<address>)`; without it the displacement stays a number.
     """
-    lo_bound, hi_bound = bounds or (0x100000, 0x58D280)
+    lo_bound, hi_bound = bounds or (VADDR_BASE, project.SECTIONS["end"])
     labels = {}
     ins = []
     for i in range(size // 4):
@@ -293,6 +294,6 @@ def asm_for(va, name, size, table, names_by_va, bounds=None, gp=None):
     for a, mn, ops, word in ins:
         if a in labels:
             out.append("%s:" % labels[a])
-        out.append("/* %06X %08X %08X */  %-8s %s" % (a - 0x100000, a, word, mn, ops))
+        out.append("/* %06X %08X %08X */  %-8s %s" % (a - VADDR_BASE, a, word, mn, ops))
     out.append("endlabel %s" % name)
     return "\n".join(out) + "\n"

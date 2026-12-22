@@ -13,7 +13,7 @@ igViewportResizedMessage *igViewportResizedMessage::_instantiateFromPool(igMemor
 
 igMetaObject *igViewportResizedMessage::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *igViewportResizedMessage::getClassTypeSafe()
 void *igViewportResizedMessage::retrieveVTablePointer()
 {
     igViewportResizedMessage temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igViewportResizedMessage::arkRegister()

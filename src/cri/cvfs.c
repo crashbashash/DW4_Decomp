@@ -1,6 +1,10 @@
+/* CRI cvFs: the file-system layer under ADX. A call finds the device a path names, or takes the handle's, and passes
+ * the request to a slot of its interface table; an empty slot is an error. */
 #include "dw4/cri/cri_cvfs.h"
 #include <stdio.h>
 #include <string.h>
+
+#define CVFS_MAX_PATH (CVFS_PATH_SIZE - 7)
 
 static char *volatile cvfs_build = "\nCVFS/PS2EE Ver.2.37 Build:Oct  6 2004 11:47:39\n";
 static CvFsErrFn cvfs_errfn = 0;
@@ -11,10 +15,10 @@ static CvFsDevice cvfs_devices[CVFS_MAX_DEVICES];
 static char cvfs_defdev[CVFS_DEF_DEV_SIZE];
 static char cvfs_path_work[CVFS_PATH_SIZE];
 
-void cvFsCallUsrErrFn(void *obj, const char *msg, int code)
+void cvFsCallUsrErrFn(void *obj, const char *msg, void *hn)
 {
     if (cvfs_errfn != 0) {
-        cvfs_errfn(cvfs_errobj, msg, code);
+        cvfs_errfn(cvfs_errobj, msg, hn);
     }
 }
 
@@ -27,7 +31,7 @@ void cvFsInit(void)
 {
     int i;
 
-    cvfs_build;
+    cvfs_build;  /* read so that it is linked */
     if (cvfs_init_cnt == 0) {
         for (i = 0; i < CVFS_MAX_HANDLES; i++) {
             cvfs_handles[i].vtbl = 0;
@@ -51,7 +55,7 @@ void cvFsFinish(void)
     }
     for (i = 0; i < CVFS_MAX_HANDLES; i++) {
         if (cvfs_handles[i].vtbl != 0) {
-            cvfs_handles[i].vtbl->close(cvfs_handles[i].fd);
+            cvfs_handles[i].vtbl->Close(cvfs_handles[i].fd);
         }
         cvfs_handles[i].vtbl = 0;
         cvfs_handles[i].fd = 0;
@@ -67,8 +71,7 @@ void cvFsAddDev(char *devname, CvFsVtbl *(*get_if)(void), void *prm)
 {
     CvFsVtbl *vtbl;
 
-    /* The discarded read keeps the build string in the link. */
-    (void)cvfs_build;
+    cvfs_build;
     if (devname == 0) {
         cvFsError("cvFsAddDev #1:illegal device name");
         return;
@@ -82,8 +85,8 @@ void cvFsAddDev(char *devname, CvFsVtbl *(*get_if)(void), void *prm)
         cvFsError("cvFsAddDev #3:failed added a device");
         return;
     }
-    if (vtbl->entry_err_func != 0) {
-        vtbl->entry_err_func(cvFsCallUsrErrFn, 0);
+    if (vtbl->EntryErrFunc != 0) {
+        vtbl->EntryErrFunc(cvFsCallUsrErrFn, 0);
     }
 }
 
@@ -113,10 +116,9 @@ CvFsVtbl *addDevice(char *devname, CvFsVtbl *(*get_if)(void))
 
 CvFsVtbl *getDevice(const char *devname)
 {
-    unsigned int len;
+    unsigned int len = strlen(devname);
     unsigned int i;
 
-    len = strlen(devname);
     for (i = 0; i < CVFS_MAX_DEVICES; i++) {
         if (strncmp(devname, cvfs_devices[i].name, len) == 0) {
             return cvfs_devices[i].vtbl;
@@ -127,11 +129,10 @@ CvFsVtbl *getDevice(const char *devname)
 
 void toUpperStr(char *str)
 {
-    unsigned int len;
+    unsigned int len = strlen(str);
     unsigned int i;
     int c;
 
-    len = strlen(str);
     for (i = 0; i < len + 1; i++) {
         c = ((unsigned char *)str)[i];
         if (c >= 'a' && c <= 'z') {
@@ -196,6 +197,8 @@ char *cvFsGetDefDev(void)
     return cvfs_defdev;
 }
 
+/* The device for a split path: the one named, or the default one, which an unknown name also gets, with the whole
+ * path. */
 CvFsVtbl *variousProc(char *devname, char *fname, const char *path)
 {
     CvFsVtbl *vtbl;
@@ -240,7 +243,7 @@ CvFsHandle *cvFsOpen(const char *path, void *atr, int rw)
         cvFsError("cvFsOpen #3:failed handle alloced");
         return 0;
     }
-    /* true of no array: here and in the path requests below this message never appears */
+    /* true of no array: here and in the calls below this message never appears */
     if (devname == 0) {
         cvFsError("cvFsOpen #2:illegal device name");
         return 0;
@@ -252,8 +255,8 @@ CvFsHandle *cvFsOpen(const char *path, void *atr, int rw)
         cvFsError("cvFsOpen #4:device not found");
         return 0;
     }
-    if (vtbl->open != 0) {
-        hdl->fd = vtbl->open(fname, atr, rw);
+    if (vtbl->Open != 0) {
+        hdl->fd = vtbl->Open(fname, atr, rw);
     } else {
         releaseCvFsHn(hdl);
         cvFsError("cvFsOpen #5:vtbl error");
@@ -288,6 +291,7 @@ void releaseCvFsHn(CvFsHandle *hdl)
     hdl->vtbl = 0;
 }
 
+/* Splits "DEV:name"; one letter before the colon is a drive of a PC path and stays with the name. */
 void getDevName(char *devname, char *fname, const char *path)
 {
     int i;
@@ -296,7 +300,7 @@ void getDevName(char *devname, char *fname, const char *path)
     if (path == 0) {
         return;
     }
-    for (i = 0; i < CVFS_PATH_SIZE - 7 && path[i] != ':' && path[i] != 0; i++) {
+    for (i = 0; i < CVFS_MAX_PATH && path[i] != ':' && path[i] != 0; i++) {
         devname[i] = path[i];
     }
     if (path[i] == 0) {
@@ -311,7 +315,7 @@ void getDevName(char *devname, char *fname, const char *path)
         devname[0] = 0;
         i = 0;
     }
-    for (j = i; j < CVFS_PATH_SIZE - 7 && path[j] != 0; j++) {
+    for (j = i; j < CVFS_MAX_PATH && path[j] != 0; j++) {
         fname[j - i] = path[j];
     }
     fname[j - i] = 0;
@@ -335,8 +339,8 @@ void cvFsClose(CvFsHandle *hdl)
         cvFsError("cvFsClose #1:handle error");
         return;
     }
-    if (hdl->vtbl->close != 0) {
-        hdl->vtbl->close(hdl->fd);
+    if (hdl->vtbl->Close != 0) {
+        hdl->vtbl->Close(hdl->fd);
         releaseCvFsHn(hdl);
         return;
     }
@@ -351,8 +355,8 @@ int cvFsTell(CvFsHandle *hdl)
         cvFsError("cvFsTell #1:handle error");
         return 0;
     }
-    if (hdl->vtbl->tell != 0) {
-        pos = hdl->vtbl->tell(hdl->fd);
+    if (hdl->vtbl->Tell != 0) {
+        pos = hdl->vtbl->Tell(hdl->fd);
     } else {
         pos = 0;
         cvFsError("cvFsTell #2:vtbl error");
@@ -368,8 +372,8 @@ int cvFsSeek(CvFsHandle *hdl, int offset, int origin)
         cvFsError("cvFsSeek #1:handle error");
         return 0;
     }
-    if (hdl->vtbl->seek != 0) {
-        pos = hdl->vtbl->seek(hdl->fd, offset, origin);
+    if (hdl->vtbl->Seek != 0) {
+        pos = hdl->vtbl->Seek(hdl->fd, offset, origin);
     } else {
         pos = 0;
         cvFsError("cvFsSeek #2:vtbl error");
@@ -385,8 +389,8 @@ int cvFsReqRd(CvFsHandle *hdl, int nsct, void *buf)
         cvFsError("cvFsReqRd #1:handle error");
         return 0;
     }
-    if (hdl->vtbl->req_rd != 0) {
-        nreq = hdl->vtbl->req_rd(hdl->fd, nsct, buf);
+    if (hdl->vtbl->ReqRd != 0) {
+        nreq = hdl->vtbl->ReqRd(hdl->fd, nsct, buf);
     } else {
         nreq = 0;
         cvFsError("cvFsReqRd #2:vtbl error");
@@ -402,8 +406,8 @@ int cvFsReqWr(CvFsHandle *hdl, int nsct, void *buf)
         cvFsError("cvFsReqWr #1:handle error");
         return 0;
     }
-    if (hdl->vtbl->req_wr != 0) {
-        nreq = hdl->vtbl->req_wr(hdl->fd, nsct, buf);
+    if (hdl->vtbl->ReqWr != 0) {
+        nreq = hdl->vtbl->ReqWr(hdl->fd, nsct, buf);
     } else {
         cvFsError("cvFsReqWr #2:vtbl error");
     }
@@ -416,8 +420,8 @@ void cvFsStopTr(CvFsHandle *hdl)
         cvFsError("cvFsStopTr #1:handle error");
         return;
     }
-    if (hdl->vtbl->stop_tr != 0) {
-        hdl->vtbl->stop_tr(hdl->fd);
+    if (hdl->vtbl->StopTr != 0) {
+        hdl->vtbl->StopTr(hdl->fd);
         return;
     }
     cvFsError("cvFsStopTr #2:vtbl error");
@@ -428,8 +432,8 @@ void cvFsExecServer(void)
     int i;
 
     for (i = 0; i < CVFS_MAX_DEVICES; i++) {
-        if (cvfs_devices[i].vtbl != 0 && cvfs_devices[i].vtbl->exec_server != 0) {
-            cvfs_devices[i].vtbl->exec_server();
+        if (cvfs_devices[i].vtbl != 0 && cvfs_devices[i].vtbl->ExecServer != 0) {
+            cvfs_devices[i].vtbl->ExecServer();
         }
     }
 }
@@ -442,8 +446,8 @@ int cvFsGetStat(CvFsHandle *hdl)
         cvFsError("cvFsGetStat #1:handle error");
         return CVFS_STAT_ERROR;
     }
-    if (hdl->vtbl->get_stat != 0) {
-        stat = hdl->vtbl->get_stat(hdl->fd);
+    if (hdl->vtbl->GetStat != 0) {
+        stat = hdl->vtbl->GetStat(hdl->fd);
     } else {
         cvFsError("cvFsGetStat #2:vtbl error");
     }
@@ -472,11 +476,10 @@ int cvFsGetFileSize(const char *path)
     }
     vtbl = variousProc(devname, fname, path);
     if (vtbl == 0) {
-        /* Retail reports the miss and still reads the table. */
-        cvFsError("cvFsGetFileSize #3:device not found");
+        cvFsError("cvFsGetFileSize #3:device not found");  /* A bug of the original: it goes on without a table */
     }
-    if (vtbl->get_file_size != 0) {
-        size = vtbl->get_file_size(fname);
+    if (vtbl->GetFileSize != 0) {
+        size = vtbl->GetFileSize(fname);
     } else {
         cvFsError("cvFsGetFileSize #4:vtbl error");
         return 0;
@@ -506,11 +509,10 @@ int cvFsGetFileSizeEx(const char *path, int arg)
     }
     vtbl = variousProc(devname, fname, path);
     if (vtbl == 0) {
-        /* Retail reports the miss and still reads the table. */
-        cvFsError("cvFsGetFileSizeEx #3:device not found");
+        cvFsError("cvFsGetFileSizeEx #3:device not found");  /* A bug of the original: it goes on without a table */
     }
-    if (vtbl->get_file_size_ex != 0) {
-        size = vtbl->get_file_size_ex(fname, arg);
+    if (vtbl->GetFileSizeEx != 0) {
+        size = vtbl->GetFileSizeEx(fname, arg);
     } else {
         cvFsError("cvFsGetFileSizeEx #4:vtbl error");
         return 0;
@@ -527,8 +529,8 @@ int cvFsGetFileSizeByHndl(CvFsHandle *hdl)
         return -1;
     }
     size = 0x7FFFFFFF;
-    if (hdl->vtbl->opt_fn1 != 0) {
-        size = hdl->vtbl->opt_fn1(hdl->fd, CVFS_OPT_FILE_SIZE_BY_HNDL, 0, 0);
+    if (hdl->vtbl->OptFn1 != 0) {
+        size = hdl->vtbl->OptFn1(hdl->fd, CVFS_OPT_FILE_SIZE_BY_HNDL, 0, 0);
     }
     return size;
 }
@@ -539,9 +541,8 @@ int cvFsGetFreeSize(const char *devname)
     CvFsVtbl *vtbl;
     int len;
     int i;
-    int size;
+    int size = 0;
 
-    size = 0;
     if (devname == 0 || devname[0] == 0) {
         getDefDev(name);
         if (name[0] == 0) {
@@ -560,8 +561,8 @@ int cvFsGetFreeSize(const char *devname)
         if (strncmp(name, cvfs_devices[i].name, len) == 0) {
             vtbl = cvfs_devices[i].vtbl;
             if (vtbl != 0) {
-                if (vtbl->get_free_size != 0) {
-                    size = vtbl->get_free_size();
+                if (vtbl->GetFreeSize != 0) {
+                    size = vtbl->GetFreeSize();
                 }
             } else {
                 cvFsError("cvFsGetFreeSize #6:vtbl error");
@@ -580,8 +581,8 @@ int cvFsGetSctLen(CvFsHandle *hdl)
         cvFsError("cvFsGetSctLen #1:handle error");
         return 0;
     }
-    if (hdl->vtbl->get_sct_len != 0) {
-        len = hdl->vtbl->get_sct_len(hdl->fd);
+    if (hdl->vtbl->GetSctLen != 0) {
+        len = hdl->vtbl->GetSctLen(hdl->fd);
     } else {
         cvFsError("cvFsGetSctLen #2:vtbl error");
     }
@@ -594,8 +595,8 @@ void cvFsSetSctLen(CvFsHandle *hdl, int len)
         cvFsError("cvFsSetSctLen #3:handle error");
         return;
     }
-    if (hdl->vtbl->set_sct_len != 0) {
-        hdl->vtbl->set_sct_len(hdl->fd, len);
+    if (hdl->vtbl->SetSctLen != 0) {
+        hdl->vtbl->SetSctLen(hdl->fd, len);
         return;
     }
     cvFsError("cvFsSetSctLen #4:vtbl error");
@@ -609,8 +610,8 @@ int cvFsGetNumTr(CvFsHandle *hdl)
         cvFsError("cvFsGetNumTr #1:handle error");
         return 0;
     }
-    if (hdl->vtbl->get_num_tr != 0) {
-        ntr = hdl->vtbl->get_num_tr(hdl->fd);
+    if (hdl->vtbl->GetNumTr != 0) {
+        ntr = hdl->vtbl->GetNumTr(hdl->fd);
     } else {
         cvFsError("cvFsGetNumTr #2:vtbl error");
     }
@@ -639,11 +640,10 @@ int cvFsChangeDir(const char *path)
     }
     vtbl = variousProc(devname, fname, path);
     if (vtbl == 0) {
-        /* Retail reports the miss and still reads the table. */
-        cvFsError("cvFsChangeDir #3:device not found");
+        cvFsError("cvFsChangeDir #3:device not found");  /* A bug of the original: it goes on without a table */
     }
-    if (vtbl->change_dir != 0) {
-        result = vtbl->change_dir(fname);
+    if (vtbl->ChangeDir != 0) {
+        result = vtbl->ChangeDir(fname);
     } else {
         cvFsError("cvFsChangeDir #4:vtbl error");
         return -1;
@@ -668,11 +668,10 @@ int cvFsIsExistFile(const char *path)
     }
     vtbl = variousProc(devname, fname, path);
     if (vtbl == 0) {
-        /* Retail reports the miss and still reads the table. */
-        cvFsError("cvFsIsExistFile #3:device not found");
+        cvFsError("cvFsIsExistFile #3:device not found");  /* A bug of the original: it goes on without a table */
     }
-    if (vtbl->is_exist_file != 0) {
-        return vtbl->is_exist_file(fname);
+    if (vtbl->IsExistFile != 0) {
+        return vtbl->IsExistFile(fname);
     }
     cvFsError("cvFsIsExistFile #4:vtbl error");
     return 0;
@@ -680,28 +679,26 @@ int cvFsIsExistFile(const char *path)
 
 int cvFsGetNumFiles(const char *devname)
 {
-    CvFsOptPrm arg;
+    CvFsOptPrm optprm;
     CvFsVtbl *vtbl;
-    unsigned int len;
-    int nfile;
+    unsigned int len = strlen(devname);
+    int nfile = 0;
     int i;
 
-    nfile = 0;
-    len = strlen(devname);
     for (i = 0; i < CVFS_MAX_DEVICES; i++) {
         if (strncmp(devname, cvfs_devices[i].name, len) != 0) {
             continue;
         }
         vtbl = cvfs_devices[i].vtbl;
         if (isNeedDevName(devname) != 0) {
-            if (vtbl != 0 && vtbl->opt_fn1 != 0) {
-                arg.prm[1] = (void *)devname;
-                nfile = vtbl->opt_fn1(&arg, CVFS_OPT_GET_NUM_FILES, 0, 0);
+            if (vtbl != 0 && vtbl->OptFn1 != 0) {
+                optprm.prm[CVFS_OPTPRM_VOLUME] = (void *)devname;
+                nfile = vtbl->OptFn1(&optprm, CVFS_OPT_GET_NUM_FILES, 0, 0);
                 break;
             }
         } else {
-            if (vtbl != 0 && vtbl->get_num_files != 0) {
-                nfile = vtbl->get_num_files();
+            if (vtbl != 0 && vtbl->GetNumFiles != 0) {
+                nfile = vtbl->GetNumFiles();
                 break;
             }
         }
@@ -727,8 +724,8 @@ int cvFsLoadDirInfo(const char *path, void *work, int nfile)
     }
     addDevName(devname, fname);
     vtbl = getDevice(devname);
-    if (vtbl != 0 && vtbl->load_dir_info != 0) {
-        nload = vtbl->load_dir_info(path, work, nfile);
+    if (vtbl != 0 && vtbl->LoadDirInfo != 0) {
+        nload = vtbl->LoadDirInfo(path, work, nfile);
     }
     return nload;
 }
@@ -737,8 +734,8 @@ int cvFsGetMaxByteRate(CvFsHandle *hdl)
 {
     if (hdl == 0) {
         cvFsError("cvFsGetMaxByteRate #1:handle error");
-    } else if (hdl->vtbl->get_max_byte_rate != 0) {
-        return hdl->vtbl->get_max_byte_rate(hdl->fd);
+    } else if (hdl->vtbl->GetMaxByteRate != 0) {
+        return hdl->vtbl->GetMaxByteRate(hdl->fd);
     } else {
         cvFsError("cvFsGetMaxByteRate #2:vtbl error");
     }
@@ -747,8 +744,7 @@ int cvFsGetMaxByteRate(CvFsHandle *hdl)
 
 int cvFsMakeDir(const char *path)
 {
-    /* Retail's frame holds 48-byte name buffers here, not the 304 bytes of its siblings. */
-    char devname[48];
+    char devname[48];  /* A bug of the original: too short, the other calls have CVFS_PATH_SIZE */
     char fname[48];
     CvFsVtbl *vtbl;
     int result;
@@ -768,11 +764,10 @@ int cvFsMakeDir(const char *path)
     }
     vtbl = variousProc(devname, fname, path);
     if (vtbl == 0) {
-        /* Retail reports the miss and still reads the table. */
-        cvFsError("cvFsMakeDir #3:device not found");
+        cvFsError("cvFsMakeDir #3:device not found");  /* A bug of the original: it goes on without a table */
     }
-    if (vtbl->make_dir != 0) {
-        result = vtbl->make_dir(fname);
+    if (vtbl->MakeDir != 0) {
+        result = vtbl->MakeDir(fname);
     } else {
         cvFsError("cvFsMakeDir #4:vtbl error");
         return -1;
@@ -802,11 +797,10 @@ int cvFsRemoveDir(const char *path)
     }
     vtbl = variousProc(devname, fname, path);
     if (vtbl == 0) {
-        /* Retail reports the miss and still reads the table. */
-        cvFsError("cvFsRemoveDir #3:device not found");
+        cvFsError("cvFsRemoveDir #3:device not found");  /* A bug of the original: it goes on without a table */
     }
-    if (vtbl->remove_dir != 0) {
-        result = vtbl->remove_dir(fname);
+    if (vtbl->RemoveDir != 0) {
+        result = vtbl->RemoveDir(fname);
     } else {
         cvFsError("cvFsRemoveDir #4:vtbl error");
         return -1;
@@ -836,11 +830,10 @@ int cvFsDeleteFile(const char *path)
     }
     vtbl = variousProc(devname, fname, path);
     if (vtbl == 0) {
-        /* Retail reports the miss and still reads the table. */
-        cvFsError("cvFsDeleteFile #3:device not found");
+        cvFsError("cvFsDeleteFile #3:device not found");  /* A bug of the original: it goes on without a table */
     }
-    if (vtbl->delete_file != 0) {
-        result = vtbl->delete_file(fname);
+    if (vtbl->DeleteFile != 0) {
+        result = vtbl->DeleteFile(fname);
     } else {
         cvFsError("cvFsDeleteFile #4:vtbl error");
         return -1;
@@ -861,7 +854,7 @@ char *cvFsGetDevName(CvFsHandle *hdl)
             break;
         }
     }
-    /* Retail does not check for a miss: it returns the name past the table. */
+    /* A bug of the original: a miss is not checked for, and returns the name past the table. */
     return cvfs_devices[i].name;
 }
 
@@ -876,6 +869,8 @@ void cvFsEntryErrFunc(CvFsErrFn func, void *obj)
     cvfs_errobj = obj;
 }
 
+/* A device's own requests for an open file (`code` is CVFS_OPT_*, with one argument). The result is the device's; 0 after an
+ * error, which is reported for a missing handle or a device without such requests. */
 int cvFsOptFn1(CvFsHandle *hdl, int code, int arg)
 {
     int result = 0;
@@ -884,8 +879,8 @@ int cvFsOptFn1(CvFsHandle *hdl, int code, int arg)
         cvFsError("cvFsOptFn1 #1:handle error");
         return 0;
     }
-    if (hdl->vtbl->opt_fn1 != 0) {
-        result = hdl->vtbl->opt_fn1(hdl->fd, code, arg);
+    if (hdl->vtbl->OptFn1 != 0) {
+        result = hdl->vtbl->OptFn1(hdl->fd, code, arg);
     } else {
         cvFsError("cvFsOptFn1 #2:vtbl error");
     }
@@ -900,8 +895,8 @@ int cvFsOptFn2(CvFsHandle *hdl, int code, int arg)
         cvFsError("cvFsOptFn2 #1:handle error");
         return 0;
     }
-    if (hdl->vtbl->opt_fn2 != 0) {
-        result = hdl->vtbl->opt_fn2(hdl->fd, code, arg);
+    if (hdl->vtbl->OptFn2 != 0) {
+        result = hdl->vtbl->OptFn2(hdl->fd, code, arg);
     } else {
         cvFsError("cvFsOptFn2 #2:vtbl error");
     }
@@ -910,7 +905,7 @@ int cvFsOptFn2(CvFsHandle *hdl, int code, int arg)
 
 int cvFsSetCurVolume(const char *devname, void *image)
 {
-    CvFsOptPrm arg;
+    CvFsOptPrm optprm;
     CvFsVtbl *vtbl;
 
     if (devname == 0) {
@@ -926,10 +921,10 @@ int cvFsSetCurVolume(const char *devname, void *image)
         cvFsError("cvFsSetCurVolume #3:device not found");
         return -1;
     }
-    memset(&arg, 0, sizeof(arg));
-    arg.prm[0] = image;
-    if (vtbl->opt_fn1 != 0) {
-        return vtbl->opt_fn1(&arg, CVFS_OPT_SET_CUR_VOLUME, 0, 0);
+    memset(&optprm, 0, sizeof(optprm));
+    optprm.prm[CVFS_OPTPRM_IMAGE] = image;
+    if (vtbl->OptFn1 != 0) {
+        return vtbl->OptFn1(&optprm, CVFS_OPT_SET_CUR_VOLUME, 0, 0);
     }
     return -1;
 }
@@ -941,7 +936,7 @@ int cvFsAddVolume(void)
 
 int cvFsAddVolumeEx(const char *devname, const char *volume, void *image, int option)
 {
-    CvFsOptPrm arg;
+    CvFsOptPrm optprm;
     CvFsVtbl *vtbl;
 
     if (devname == 0) {
@@ -961,19 +956,19 @@ int cvFsAddVolumeEx(const char *devname, const char *volume, void *image, int op
         cvFsError("cvFsAddVolumeEx #3:device not found");
         return -1;
     }
-    memset(&arg, 0, sizeof(arg));
-    arg.prm[0] = image;
-    arg.prm[1] = (void *)volume;
-    arg.prm[2] = (void *)option;
-    if (vtbl->opt_fn1 != 0) {
-        return vtbl->opt_fn1(&arg, CVFS_OPT_ADD_VOLUME, 0, 0);
+    memset(&optprm, 0, sizeof(optprm));
+    optprm.prm[CVFS_OPTPRM_IMAGE] = image;
+    optprm.prm[CVFS_OPTPRM_VOLUME] = (void *)volume;
+    optprm.prm[CVFS_OPTPRM_ARG] = (void *)option;
+    if (vtbl->OptFn1 != 0) {
+        return vtbl->OptFn1(&optprm, CVFS_OPT_ADD_VOLUME, 0, 0);
     }
     return -1;
 }
 
 int cvFsDelVolume(const char *devname, const char *volume)
 {
-    CvFsOptPrm arg;
+    CvFsOptPrm optprm;
     CvFsVtbl *vtbl;
 
     if (devname == 0) {
@@ -989,17 +984,17 @@ int cvFsDelVolume(const char *devname, const char *volume)
         cvFsError("cvFsDelVolume #3:device not found");
         return -1;
     }
-    memset(&arg, 0, sizeof(arg));
-    arg.prm[1] = (void *)volume;
-    if (vtbl->opt_fn1 != 0) {
-        return vtbl->opt_fn1(&arg, CVFS_OPT_DEL_VOLUME, 0, 0);
+    memset(&optprm, 0, sizeof(optprm));
+    optprm.prm[CVFS_OPTPRM_VOLUME] = (void *)volume;
+    if (vtbl->OptFn1 != 0) {
+        return vtbl->OptFn1(&optprm, CVFS_OPT_DEL_VOLUME, 0, 0);
     }
     return -1;
 }
 
 int cvFsGetVolumeInfo(const char *devname, const char *volume, void *info)
 {
-    CvFsOptPrm arg;
+    CvFsOptPrm optprm;
     CvFsVtbl *vtbl;
 
     if (devname == 0) {
@@ -1015,18 +1010,18 @@ int cvFsGetVolumeInfo(const char *devname, const char *volume, void *info)
         cvFsError("cvFsGetVolumeInfo #3:device not found");
         return -1;
     }
-    memset(&arg, 0, sizeof(arg));
-    arg.prm[1] = (void *)volume;
-    arg.prm[2] = info;
-    if (vtbl->opt_fn1 != 0) {
-        return vtbl->opt_fn1(&arg, CVFS_OPT_GET_VOLUME_INFO, 0, 0);
+    memset(&optprm, 0, sizeof(optprm));
+    optprm.prm[CVFS_OPTPRM_VOLUME] = (void *)volume;
+    optprm.prm[CVFS_OPTPRM_ARG] = info;
+    if (vtbl->OptFn1 != 0) {
+        return vtbl->OptFn1(&optprm, CVFS_OPT_GET_VOLUME_INFO, 0, 0);
     }
     return -1;
 }
 
 void cvFsSetDefVol(const char *devname, const char *volume)
 {
-    CvFsOptPrm arg;
+    CvFsOptPrm optprm;
     CvFsVtbl *vtbl;
 
     if (devname == 0) {
@@ -1042,23 +1037,23 @@ void cvFsSetDefVol(const char *devname, const char *volume)
         cvFsError("cvFsSetDefVol #3:device not found");
         return;
     }
-    memset(&arg, 0, sizeof(arg));
-    arg.prm[1] = (void *)volume;
-    if (vtbl->opt_fn1 != 0) {
-        vtbl->opt_fn1(&arg, CVFS_OPT_SET_DEF_VOL, 0, 0);
+    memset(&optprm, 0, sizeof(optprm));
+    optprm.prm[CVFS_OPTPRM_VOLUME] = (void *)volume;
+    if (vtbl->OptFn1 != 0) {
+        vtbl->OptFn1(&optprm, CVFS_OPT_SET_DEF_VOL, 0, 0);
     }
 }
 
+/* Whether a device wants its own name in front of the file names it gets. */
 int isNeedDevName(const char *devname)
 {
-    CvFsVtbl *vtbl;
+    CvFsVtbl *vtbl = getDevice(devname);
 
-    vtbl = getDevice(devname);
     if (vtbl == 0) {
         return 0;
     }
-    if (vtbl->opt_fn1 != 0) {
-        return vtbl->opt_fn1(0, CVFS_OPT_IS_FULL_PATH, 0, 0);
+    if (vtbl->OptFn1 != 0) {
+        return vtbl->OptFn1(0, CVFS_OPT_IS_FULL_PATH, 0, 0);
     }
     return 0;
 }
@@ -1087,9 +1082,9 @@ long long cvFsGetNumTr64(CvFsHandle *hdl)
         cvFsError("cvFsGetNumTr64 #1:handle error");
         return 0;
     }
-    if (hdl->vtbl->opt_fn1 != 0) {
-        ntr = ((long long)hdl->vtbl->opt_fn1(hdl->fd, CVFS_OPT_NUM_TR64_HIGH, 0, 0) << 32)
-            + (unsigned int)hdl->vtbl->opt_fn1(hdl->fd, CVFS_OPT_NUM_TR64_LOW, 0, 0);
+    if (hdl->vtbl->OptFn1 != 0) {
+        ntr = ((long long)hdl->vtbl->OptFn1(hdl->fd, CVFS_OPT_NUM_TR64_HIGH, 0, 0) << 32)
+            + (unsigned int)hdl->vtbl->OptFn1(hdl->fd, CVFS_OPT_NUM_TR64_LOW, 0, 0);
     }
     return ntr;
 }
@@ -1104,10 +1099,10 @@ long long cvFsGetFileSize64(const char *path)
 
     getDevName(devname, fname, path);
     vtbl = variousProc(devname, fname, path);
-    if (vtbl->opt_fn1 != 0) {
-        high = vtbl->opt_fn1(path, CVFS_OPT_FILE_SIZE64_HIGH, fname, 0);
+    if (vtbl->OptFn1 != 0) {
+        high = vtbl->OptFn1(path, CVFS_OPT_FILE_SIZE64_HIGH, fname, 0);
         size = ((long long)high << 32)
-             + (unsigned int)vtbl->opt_fn1(path, CVFS_OPT_FILE_SIZE64_LOW, fname, 0);
+             + (unsigned int)vtbl->OptFn1(path, CVFS_OPT_FILE_SIZE64_LOW, fname, 0);
     }
     return size;
 }
@@ -1120,17 +1115,17 @@ long long cvFsGetFileSizeEx64(const char *path, int arg)
     long long size;
     int high;
 
-    /* Retail looks the device up before the path is split into devname. */
+    /* A bug of the original: devname is not filled in yet */
     vtbl = getDevice(devname);
     if (vtbl == 0) {
         return 0;
     }
     getDevName(devname, fname, path);
     size = 0;
-    if (vtbl->opt_fn1 != 0) {
-        high = vtbl->opt_fn1(path, CVFS_OPT_FILE_SIZE_EX64_HIGH, fname, arg);
+    if (vtbl->OptFn1 != 0) {
+        high = vtbl->OptFn1(path, CVFS_OPT_FILE_SIZE_EX64_HIGH, fname, arg);
         size = ((long long)high << 32)
-             + (unsigned int)vtbl->opt_fn1(path, CVFS_OPT_FILE_SIZE_EX64_LOW, fname, arg);
+             + (unsigned int)vtbl->OptFn1(path, CVFS_OPT_FILE_SIZE_EX64_LOW, fname, arg);
     }
     return size;
 }
@@ -1143,8 +1138,8 @@ int cvFsGetFsys64Info(CvFsHandle *hdl)
         cvFsError("cvFsGetFsys64Info #1:handle error");
         return 0;
     }
-    if (hdl->vtbl->opt_fn1 != 0) {
-        result = hdl->vtbl->opt_fn1(hdl->fd, CVFS_OPT_FSYS64_INFO, 0, 0);
+    if (hdl->vtbl->OptFn1 != 0) {
+        result = hdl->vtbl->OptFn1(hdl->fd, CVFS_OPT_FSYS64_INFO, 0, 0);
     }
     return result;
 }

@@ -1,6 +1,5 @@
 namespace Gap {
 namespace Core {
-
 /* The object system is not there yet: the reference count is set here instead of by construct(). */
 igMemoryPoolContext::igMemoryPoolContext()
     : _nextUserHandle(kIGMemoryPoolHandleUser0ID), _memoryPoolContextFlags(0), _memoryPoolContextInfo((igMemoryPoolContextInfo *)0)
@@ -129,27 +128,31 @@ int igMemoryPoolContext::getMemoryPoolHandle(const char *name)
 
 /* The name of each handle, without its "kIGMemoryPoolHandle". */
 extern "C" {
-char *g_memoryContextNames[46] = { "Bootstrap", "Default", "Current", "NonTracked", "System", "MetaData", "String", "Fast", "List", "Temporary", "Vertex", "RenderList", "Texture", "Application", "World", "Actor", "Level", "Frame", "Physics", "AI", "DriverData", "Clut", "DMA", "Audio", "Video", "Handles", "Image", "ImageObject", "Attribute", "Node", "User0", "User1", "User2", "User3", "User4", "User5", "User6", "User7", "User8", "User9", "User10", "User11", "User12", "User13", "User14", "User15" };
+char *g_memoryContextNames[46] = {
+    "Bootstrap", "Default", "Current", "NonTracked", "System", "MetaData", "String", "Fast", "List", "Temporary",
+    "Vertex", "RenderList", "Texture", "Application", "World", "Actor", "Level", "Frame", "Physics", "AI", "DriverData",
+    "Clut", "DMA", "Audio", "Video", "Handles", "Image", "ImageObject", "Attribute", "Node", "User0", "User1", "User2",
+    "User3", "User4", "User5", "User6", "User7", "User8", "User9", "User10", "User11", "User12", "User13", "User14",
+    "User15"
+};
 }
 
 namespace Gap {
 namespace Core {
-
 /* A handle's name may be given as "kIGMemoryPoolHandleSystem", "kIGMemoryPoolSystem" or "System", and the pool's own
  * name does too. */
 int igMemoryPoolContext::getMemoryPoolHandleFromHandleName(const char *name)
 {
     if (name != 0 && *name != 0) {
-        int i;
         if (strncmp(name, "kIGMemoryPoolHandle", 19) == 0) {
             name += 19;
         } else if (strncmp(name, "kIGMemoryPool", 13) == 0) {
             name += 13;
         }
-        for (i = 0; i < kIGMemoryPoolHandleMaxID; i++) {
+        for (int i = 0; i < kIGMemoryPoolHandleMaxID; i++) {
             if (strcmp(_memoryPools[i]._memoryPoolName, name) == 0) return i;
         }
-        for (i = 0; i < kIGMemoryPoolHandleMaxID; i++) {
+        for (int i = 0; i < kIGMemoryPoolHandleMaxID; i++) {
             if (strcmp(g_memoryContextNames[i], name) == 0) return i;
         }
     }
@@ -289,7 +292,6 @@ static inline const char *memoryPoolInfoName(igMemoryPoolInfo *info)
 
 namespace Gap {
 namespace Core {
-
 /* Takes the info over as the handle's, the next user handle's for -1, and makes the pool when asked to. */
 igResult igMemoryPoolContext::writeMemoryPoolInfo(int handle, igMemoryPoolInfo *memoryPoolInfo, bool initialize)
 {
@@ -298,7 +300,7 @@ igResult igMemoryPoolContext::writeMemoryPoolInfo(int handle, igMemoryPoolInfo *
         handle = _nextUserHandle;
         if (handle < kIGMemoryPoolHandleMaxID) {
             memoryPoolInfo->setHandleName(g_memoryContextNames[handle]);
-            _nextUserHandle = _nextUserHandle + 1;
+            _nextUserHandle++;
         }
     } else if (handle >= _nextUserHandle) {
         _nextUserHandle = handle + 1;
@@ -332,8 +334,8 @@ igResult igMemoryPoolContext::writeMemoryPoolInfo(int handle, igMemoryPoolInfo *
             descriptor->_memoryPoolInfo->setReleaseMessages(memoryPoolInfo->getReleaseMessages());
             descriptor->_memoryPoolInfo->_eventTrackerCapacity = memoryPoolInfo->_eventTrackerCapacity;
         }
-        if (initialize) {
-            if (initializePool(handle, false) == g_resultFailure) { result = g_resultFailure; }
+        if (initialize && initializePool(handle, false) == g_resultFailure) {
+            result = g_resultFailure;
         }
     } else {
         result = g_resultFailure;
@@ -448,7 +450,6 @@ static inline void newBootstrapPool(igMemoryPool *&pool)
 
 namespace Gap {
 namespace Core {
-
 int igMemoryPoolContext::_bootstrapPoolPreSize;
 int igMemoryPoolContext::_systemPoolPreSize;
 int igMemoryPoolContext::_metaPoolPreSize;
@@ -468,14 +469,14 @@ void igMemoryPoolContext::bootstrapMemoryPoolInitialization()
         case kIGMemoryPoolHandleSystemID:
         case kIGMemoryPoolHandleMetaDataID:
         case kIGMemoryPoolHandleStringID:
-            if (g_useOwnerAllocator != 0) { pool = _memoryPools[kIGMemoryPoolHandleBootstrapID]._memoryPool; } else { newBootstrapPool(pool); }
+            if (g_useOwnerAllocator) { pool = _memoryPools[kIGMemoryPoolHandleBootstrapID]._memoryPool; } else { newBootstrapPool(pool); }
             break;
         default:
             pool = _memoryPools[kIGMemoryPoolHandleBootstrapID]._memoryPool;
             break;
         }
         _memoryPools[i]._memoryPool = pool;
-        if (g_useOwnerAllocator != 0) {
+        if (g_useOwnerAllocator) {
             switch (i) {
             case kIGMemoryPoolHandleBootstrapID:
                 pool->bootstrapInit();
@@ -532,7 +533,7 @@ void igMemoryPoolContext::bootstrapMemoryPoolReset()
         popMemoryPoolContext();
     }
     ArkCore->setSystemMemoryPool(0);
-    if (g_useOwnerAllocator == 0) {
+    if (!g_useOwnerAllocator) {
         for (int i = kIGMemoryPoolHandleStringID; i > 0; i--) {
             igMemoryPool *pool;
             MemoryPoolDescriptor *descriptor = &_memoryPools[i];
@@ -569,7 +570,6 @@ extern "C" { char *g_memoryPoolsSectionName = "MEMORYPOOLS"; }
 
 namespace Gap {
 namespace Core {
-
 /* The registry is there: reads the pools' settings from it, makes the pools and starts the event tracking. */
 igResult igMemoryPoolContext::globalMemoryPoolInitialize()
 {
@@ -580,18 +580,15 @@ igResult igMemoryPoolContext::globalMemoryPoolInitialize()
     int messageLevel;
     int checkLevel;
     int bootstrapPreSize;
-    int nonTrackedPreSize;
     igMemoryPool *bootstrapPool;
     int i;
-    igRegistry *registry;
     igMemoryPool *pool;
-    igMemoryPool *systemPool;
-    registry = ArkCore->getRegistry();
+    igRegistry *registry = ArkCore->getRegistry();
     bootstrapPool = ArkCore->getInitialMemoryPool();
-    systemPool = ArkCore->getSystemMemoryPool();
+    igMemoryPool *systemPool = ArkCore->getSystemMemoryPool();
     poolOptionFlags = igArenaMemoryPool::_defaultPoolOptionFlags;
     bootstrapPreSize = 0;
-    nonTrackedPreSize = 0;
+    int nonTrackedPreSize = 0;
     messageLevel = igArenaMemoryPool::_defaultMessageLevel;
     checkLevel = igArenaMemoryPool::_defaultHeapIntegrityCheckLevel;
     igResult result = g_resultSuccess;
@@ -603,22 +600,24 @@ igResult igMemoryPoolContext::globalMemoryPoolInitialize()
     igMemoryPool::_defaultUpdateStatistics = updateStatistics;
     registry->getValue(igRegistry::SECTION_CORE, "useAliasMemoryPoolRelease", useAliasMemoryPool, useAliasMemoryPool, 0);
     setUseAliasMemoryPool(useAliasMemoryPool);
-    registry->getFlagsValue(2, "arenaMemoryPoolOptionFlagsRelease", igArenaMemoryPool::getArenaMemoryPoolFlagsMetaEnum(), *(unsigned *)&poolOptionFlags, igArenaMemoryPool::_defaultPoolOptionFlags, 0);
+    registry->getFlagsValue(igRegistry::SECTION_CORE, "arenaMemoryPoolOptionFlagsRelease", igArenaMemoryPool::getArenaMemoryPoolFlagsMetaEnum(), *(unsigned *)&poolOptionFlags, igArenaMemoryPool::_defaultPoolOptionFlags, 0);
     registry->getEnumValue(igRegistry::SECTION_CORE, "arenaMemoryPoolMessageLevelRelease", igArenaMemoryPool::getMessageLevelMetaEnum(), messageLevel, igArenaMemoryPool::_defaultMessageLevel, 0);
     registry->getEnumValue(igRegistry::SECTION_CORE, "arenaMemoryPoolHeapIntegrityCheckLevelRelease", igArenaMemoryPool::getHeapIntegrityCheckLevelMetaEnum(), checkLevel, igArenaMemoryPool::_defaultHeapIntegrityCheckLevel, 0);
     {
-        bool inhibited = (poolOptionFlags & 0x200) != 0;
+        bool inhibited = (poolOptionFlags & igArenaMemoryPool::kInhibitArenaCountMessage) != 0;
         inhibitCountMessage = inhibited;
         registry->getValue(igRegistry::SECTION_CORE, "inhibitArenaCountMessage", inhibitCountMessage, inhibited, 0);
     }
-    if (inhibitCountMessage != 0) { poolOptionFlags |= 0x200; }
+    if (inhibitCountMessage) { poolOptionFlags |= igArenaMemoryPool::kInhibitArenaCountMessage; }
     igArenaMemoryPool::_defaultPoolOptionFlags = poolOptionFlags;
     igArenaMemoryPool::_defaultMessageLevel = messageLevel;
     igArenaMemoryPool::_defaultHeapIntegrityCheckLevel = checkLevel;
     for (i = 0; i < kIGMemoryPoolHandleMaxID; i++) {
         pool = _memoryPools[i]._memoryPool;
         if (pool != 0 && pool->isOfType(igArenaMemoryPool::getClassMeta())) {
-            ((igArenaMemoryPool *)pool)->setPoolOptionFlags((poolOptionFlags & ~1) | (((igArenaMemoryPool *)pool)->_poolOptionFlags & 1));
+            /* every flag but the one for sentinels, which cannot change once the pool holds blocks */
+            igArenaMemoryPool *arena = (igArenaMemoryPool *)pool;
+            arena->setPoolOptionFlags((poolOptionFlags & ~igArenaMemoryPool::kSentinels) | (arena->_poolOptionFlags & igArenaMemoryPool::kSentinels));
         }
     }
     registry->getValue(igRegistry::SECTION_CORE, "nonTrackedPoolPreSize", nonTrackedPreSize, 0, 0);
@@ -631,10 +630,16 @@ igResult igMemoryPoolContext::globalMemoryPoolInitialize()
         setMemoryPool(kIGMemoryPoolHandleNonTrackedID, pool);
         pool->release();
     }
-    if (initializeMemoryPoolInfos(registry, g_memoryPoolsSectionName) == g_resultFailure) { result = g_resultFailure; }
-    if (writeMemoryPoolContextInfo(_memoryPoolContextInfo, false) == g_resultFailure) { result = g_resultFailure; }
-    if (initializeCustomPools() == g_resultFailure) { result = g_resultFailure; }
-    if (g_useOwnerAllocator == 0) {
+    if (initializeMemoryPoolInfos(registry, g_memoryPoolsSectionName) == g_resultFailure) {
+        result = g_resultFailure;
+    }
+    if (writeMemoryPoolContextInfo(_memoryPoolContextInfo, false) == g_resultFailure) {
+        result = g_resultFailure;
+    }
+    if (initializeCustomPools() == g_resultFailure) {
+        result = g_resultFailure;
+    }
+    if (!g_useOwnerAllocator) {
         for (i = 0; i < kIGMemoryPoolHandleMaxID; i++) {
             if (i != kIGMemoryPoolHandleBootstrapID) {
                 MemoryPoolDescriptor *descriptor = &_memoryPools[i];
@@ -664,7 +669,7 @@ igResult igMemoryPoolContext::globalMemoryPoolInitialize()
         pool = _memoryPools[i]._memoryPool;
         if (pool != 0 && !pool->isActive()) { pool->activate(); }
     }
-    if (igArenaMemoryPool::_defaultPoolOptionFlags & 8) {
+    if (igArenaMemoryPool::_defaultPoolOptionFlags & igArenaMemoryPool::kAutoLock) {
         bootstrapPool->setAutoLockAllocationState(1);
         if (systemPool != bootstrapPool) { systemPool->setAutoLockAllocationState(1); }
     }
@@ -676,17 +681,16 @@ igResult igMemoryPoolContext::globalMemoryPoolInitialize()
 void igMemoryPoolContext::globalMemoryPoolReset()
 {
     int i;
-    igMemoryPool *pool;
     resetMemoryPoolInfos();
     if (this == igAlchemyMemoryPoolContext) {
         igMemoryPool::setMemoryDictionary(0);
     }
     globalEventTrackingReset();
-    if (ArkCore->getShowMemoryStatisticsOnExit() != 0) {
+    if (ArkCore->getShowMemoryStatisticsOnExit()) {
         displayPoolStatistics(0);
     }
     for (i = kIGMemoryPoolHandleMaxID - 1; i >= 0; i--) {
-        pool = _memoryPools[i]._memoryPool;
+        igMemoryPool *pool = _memoryPools[i]._memoryPool;
         switch (i) {
         case kIGMemoryPoolHandleBootstrapID:
         case kIGMemoryPoolHandleSystemID:
@@ -701,7 +705,7 @@ void igMemoryPoolContext::globalMemoryPoolReset()
     }
     /* never entered: the index is not set again */
     while (i >= 0) {
-        pool = _memoryPools[i]._memoryPool;
+        igMemoryPool *pool = _memoryPools[i]._memoryPool;
         if (pool != 0) {
             pool->getMeta()->_instanceCount--;
         }
@@ -715,20 +719,19 @@ char *g_presetPoolClassName;
 
 namespace Gap {
 namespace Core {
+/* The EE's fast memory, which the Fast pool lies in. */
+#define SCRATCHPAD_ADDRESS 0x70000000
+#define SCRATCHPAD_SIZE 0x4000
 
 /* Makes the info of every handle but the user ones as it is without a registry, then reads the section over them. */
 igResult igMemoryPoolContext::initializeMemoryPoolInfos(igRegistry *registry, const char *registrySectionName)
 {
     int defaultSize;
-    int systemSize;
-    int scratchSize;
-    int driverSize;
     char options[256];
     int i;
     igMemoryPoolInfo *info;
     MemoryPoolDescriptor *descriptor;
-    igRegistry *configRegistry;
-    configRegistry = ArkCore->getRegistry();
+    igRegistry *configRegistry = ArkCore->getRegistry();
     descriptor = _memoryPools;
     if (_memoryPoolContextInfo != 0) {
         _memoryPoolContextInfo->removeAllMemoryPoolInfos();
@@ -763,8 +766,7 @@ igResult igMemoryPoolContext::initializeMemoryPoolInfos(igRegistry *registry, co
                 registry->getValue(igRegistry::SECTION_CORE, "defaultPoolPreSize", defaultSize, 0, 0);
                 if (defaultSize > 0) {
                     info->_size = defaultSize;
-                    char *className = g_presetPoolClassName;
-                    if (className != 0) { info->setClass(className); }
+                    if (g_presetPoolClassName != 0) { info->setClass(g_presetPoolClassName); }
                 }
             }
             break;
@@ -772,12 +774,11 @@ igResult igMemoryPoolContext::initializeMemoryPoolInfos(igRegistry *registry, co
             break;
         case kIGMemoryPoolHandleSystemID:
             if (this == igAlchemyMemoryPoolContext) {
-                systemSize = 0;
+                int systemSize = 0;
                 registry->getValue(igRegistry::SECTION_CORE, "systemPoolPreSize", systemSize, 0, 0);
                 if (systemSize > 0) {
                     info->_size = systemSize;
-                    char *className = g_presetPoolClassName;
-                    if (className != 0) { info->setClass(className); }
+                    if (g_presetPoolClassName != 0) { info->setClass(g_presetPoolClassName); }
                 }
             }
             break;
@@ -785,12 +786,13 @@ igResult igMemoryPoolContext::initializeMemoryPoolInfos(igRegistry *registry, co
         case kIGMemoryPoolHandleStringID:
             break;
         case kIGMemoryPoolHandleFastID:
+            int scratchSize;
             configRegistry->getValue(igRegistry::SECTION_CORE, "scratchPoolSize", scratchSize, 0, 0);
             configRegistry->getValue(igRegistry::SECTION_CORE, "scratchPadPoolSize", scratchSize, scratchSize, 0);
             if (scratchSize != 0) {
-                if (scratchSize > 16384) { scratchSize = 16384; }
-                info->_address = 0x70000000;
-                info->_size = 16384;
+                if (scratchSize > SCRATCHPAD_SIZE) { scratchSize = SCRATCHPAD_SIZE; }
+                info->_address = SCRATCHPAD_ADDRESS;
+                info->_size = SCRATCHPAD_SIZE;
                 info->setArenaType("Fixed");
                 info->setSource("HighSpeed");
                 info->_size = scratchSize;
@@ -801,7 +803,7 @@ igResult igMemoryPoolContext::initializeMemoryPoolInfos(igRegistry *registry, co
             break;
         case kIGMemoryPoolHandleDriverDataID:
             if (this == igAlchemyMemoryPoolContext) {
-                driverSize = 0;
+                int driverSize = 0;
                 registry->getValue(igRegistry::SECTION_CORE, "driverPoolSize", driverSize, 0, 0);
                 if (driverSize != 0) {
                     info = _memoryPools[kIGMemoryPoolHandleDriverDataID]._memoryPoolInfo;
@@ -833,17 +835,14 @@ igResult igMemoryPoolContext::initializeMemoryPoolInfos(igRegistry *registry, co
 void igMemoryPoolContext::resetMemoryPoolInfos()
 {
     MemoryPoolDescriptor *descriptor = _memoryPools;
-    /* matching construct: goto — retail has the store in a block of its own after the return */
-    goto clear;
-release:
+    /* A bug of the original: one descriptor only; the kit clears them all */
+    for (int i = 0; i < 1; i++) {
+        descriptor->_memoryPoolInfo = 0;
+    }
     if (_memoryPoolContextInfo != 0) {
         _memoryPoolContextInfo->removeAllMemoryPoolInfos();
         _memoryPoolContextInfo = 0;
     }
-    return;
-clear:
-    descriptor->_memoryPoolInfo = 0;
-    goto release;
 }
 
 igResult igMemoryPoolContext::initializeCustomPools()
@@ -859,22 +858,16 @@ igResult igMemoryPoolContext::initializePool(int handle, bool force)
     igMemoryPool *pool;
     igMetaObject *meta;
     MemoryPoolDescriptor *descriptor;
-    igMemoryPool *bootstrapPool;
     igMemoryPoolInfo *info;
-    int roundedSize;
     int alignedSize;
-    igMemoryPool *nonTrackedPool;
-    const char *source;
-    bool owned;
     igMemoryPool *sourcePool;
-    igMemoryPool *defaultPool;
     descriptor = &_memoryPools[handle];
     meta = igArenaMemoryPool::getClassMeta();
-    bootstrapPool = _memoryPools[kIGMemoryPoolHandleBootstrapID]._memoryPool;
-    defaultPool = _memoryPools[kIGMemoryPoolHandleDefaultID]._memoryPool;
-    nonTrackedPool = _memoryPools[kIGMemoryPoolHandleNonTrackedID]._memoryPool;
+    igMemoryPool *bootstrapPool = _memoryPools[kIGMemoryPoolHandleBootstrapID]._memoryPool;
+    igMemoryPool *defaultPool = _memoryPools[kIGMemoryPoolHandleDefaultID]._memoryPool;
+    igMemoryPool *nonTrackedPool = _memoryPools[kIGMemoryPoolHandleNonTrackedID]._memoryPool;
     info = descriptor->_memoryPoolInfo;
-    owned = true;
+    bool owned = true;
     pool = descriptor->_memoryPool;
     if (bootstrapPool == 0) bootstrapPool = igGetMemoryPool(kIGMemoryPoolHandleBootstrap);
     if (defaultPool == 0) {
@@ -909,7 +902,7 @@ igResult igMemoryPoolContext::initializePool(int handle, bool force)
     if (pool != 0) {
         int size = info->_size;
         if (size != 0 && (info->_arenaType == 0 || strcmp(info->_arenaType, "Dynamic") == 0)) {
-            r0 = pool->setPreSize(size);
+            igResult sized = pool->setPreSize(size);
         }
     } else {
         const char *aliasedTo = info->_aliasedTo;
@@ -962,14 +955,14 @@ igResult igMemoryPoolContext::initializePool(int handle, bool force)
             pool = (igMemoryPool *)meta->createInstance(bootstrapPool);
             igMemoryPool *newPool = pool;
             int size = info->_size;
-            roundedSize = size + (igSystemMemoryManager->getPageSize() - 1);
+            int roundedSize = size + (igSystemMemoryManager->getPageSize() - 1);
             alignedSize = roundedSize & ~(igSystemMemoryManager->getPageSize() - 1);
             if (size != 0) {
                 const char *arenaType = info->_arenaType;
                 if (arenaType == 0 || strcmp(arenaType, "Dynamic") == 0) {
                     r2 = newPool->setPreSize(size);
                 } else if (strcmp(info->_arenaType, "Fixed") == 0) {
-                    source = info->_source;
+                    const char *source = info->_source;
                     /* The two shared blocks are entered by jumps, as in retail: one condition for the four system sources moves
                      * three of the tests before the block, and a second copy of a block stays in the code. */
                     if (source == 0 || *source == 0) { sourcePool = defaultPool; goto fromPool; }
@@ -1014,16 +1007,15 @@ igResult igMemoryPoolContext::initializeOnDemandPool(int handle)
     igEventTracker *ownTracker;
     igMemoryPoolInfo **ownSlot;
     int result;
-    igEventTracker *tracker;
-    igMemoryPoolInfo **slot;
     result = initializePool(handle, true).v;
     pool = _memoryPools[handle]._memoryPool;
     if (isEnableEventTracking()) {
         options = 0;
-        slot = &_memoryPools[handle]._memoryPoolInfo;
+        igMemoryPoolInfo **slot = &_memoryPools[handle]._memoryPoolInfo;
         igMemoryPoolInfo *info = *slot;
         if (info != 0) options = info->_releaseOptions;
         if (options == 0 || strstr(options, "InhibitEventTracker") == 0) {
+            igEventTracker *tracker;
             if ((isSeparateEventTrackers() && handle != kIGMemoryPoolHandleDefaultID) || (options != 0 && strstr(options, "UseEventTracker") != 0)) {
                 tracker = igEventTracker::_instantiateFromPool(getMemoryPool(kIGMemoryPoolHandleNonTrackedID));
                 int capacity = ArkCore->getEventTrackerInitialCapacity();
@@ -1181,17 +1173,17 @@ void igMemoryPoolContext::globalEventTrackingInitialize()
                 }
                 bool showSectionHeaders = 0;
                 registry->getValue(igRegistry::SECTION_CORE, "showSectionHeaders", showSectionHeaders, 0, 0);
-                if (showSectionHeaders != 0) { file->dumpSectionHeaders(); }
+                if (showSectionHeaders) { file->dumpSectionHeaders(); }
                 bool showSymbols = 0;
                 registry->getValue(igRegistry::SECTION_CORE, "showSymbols", showSymbols, 0, 0);
-                if (showSymbols != 0) { file->dumpSymbols(); }
+                if (showSymbols) { file->dumpSymbols(); }
                 file->close();
             }
             file->release();
         }
         ArkCore->setSymbolTable(symbolTable);
     }
-    if (useGlobalEventTracker != 0) {
+    if (useGlobalEventTracker) {
         igEventTracker *tracker = igEventTracker::_instantiateFromPool(trackerPool);
         tracker->setCapacity(initialCapacity);
         tracker->activate();
@@ -1211,7 +1203,7 @@ void igMemoryPoolContext::globalEventTrackingInitialize()
                 char *options = 0;
                 if (_memoryPools[i]._memoryPoolInfo != 0) { options = _memoryPools[i]._memoryPoolInfo->_releaseOptions.p; }
                 if (pool != 0 && pool->getEventTracker() == 0 && (options == 0 || strstr(options, "InhibitEventTracker") == 0)) {
-                    if ((useSeparateEventTrackers != 0 && i != kIGMemoryPoolHandleDefaultID) || (options != 0 && strstr(options, "UseEventTracker") != 0)) {
+                    if ((useSeparateEventTrackers && i != kIGMemoryPoolHandleDefaultID) || (options != 0 && strstr(options, "UseEventTracker") != 0)) {
                         igEventTracker *own = igEventTracker::_instantiateFromPool(trackerPool);
                         own->setCapacity(trackerSizeFor(_memoryPools[i]._memoryPoolInfo, initialCapacity));
                         own->activate();
@@ -1256,7 +1248,6 @@ static int comparePoolNames(const void *a, const void *b)
 
 namespace Gap {
 namespace Core {
-
 /* Prints the statistics and leaks asked for, then takes the trackers from the pools. */
 void igMemoryPoolContext::globalEventTrackingReset()
 {
@@ -1272,26 +1263,21 @@ void igMemoryPoolContext::globalEventTrackingReset()
     unsigned int outstandingSizeAtHighest;
     unsigned int largestAllocationSize;
     unsigned int outstandingSizeAtSecondFrame;
-    unsigned int outstandingSizeAtLastFrame;
     char label[140];
     unsigned int counts[igEventTracker::kEventTypeLast];
     char typeName[80];
     igEventTracker *globalTracker = ArkCore->getEventTracker();
-    int i;
     if (globalTracker != 0) {
-        if (ArkCore->getShowObjectStatisticsOnExit() != 0) {
-            int count;
+        if (ArkCore->getShowObjectStatisticsOnExit()) {
             igStringTable *classNames;
             int k;
             int next;
-            int size;
-            const char **sorted;
             classNames = globalTracker->getClassNames();
             if (classNames != 0) {
-                count = classNames->getCount();
-                size = count * 4;
+                int count = classNames->getCount();
+                int size = count * 4;
                 next = 0;
-                sorted = (const char **)igSystemMalloc(size);
+                const char **sorted = (const char **)igSystemMalloc(size);
                 memset(sorted, 0, size);
                 IG_PRINTF(("    Class                                      allocCnt   freeCnt  allocSum   freeSum\n"));
                 for (k = 0; k < count; k++) {
@@ -1308,7 +1294,7 @@ void igMemoryPoolContext::globalEventTrackingReset()
                 }
             }
         }
-        if (ArkCore->getShowMemoryStatisticsOnExit() != 0) {
+        if (ArkCore->getShowMemoryStatisticsOnExit()) {
             totalEventCount = 0;
             leakCount = 0;
             allocationSizeSum = 0;
@@ -1317,7 +1303,7 @@ void igMemoryPoolContext::globalEventTrackingReset()
             outstandingSizeAtHighest = 0;
             largestAllocationSize = 0;
             outstandingSizeAtSecondFrame = 0;
-            outstandingSizeAtLastFrame = 0;
+            unsigned int outstandingSizeAtLastFrame = 0;
             globalTracker->getEventStatistics(0, -1, totalEventCount, counts, leakCount, allocationSizeSum, deallocationSizeSum,
                                               outstandingSizeSum, outstandingSizeAtHighest, largestAllocationSize,
                                               outstandingSizeAtSecondFrame, igEventTracker::kSceneStart, 1,
@@ -1334,13 +1320,12 @@ void igMemoryPoolContext::globalEventTrackingReset()
                             outstandingSizeAtLastFrame, outstandingSizeAtHighest, largestAllocationSize));
         }
     }
-    for (i = 0; i < kIGMemoryPoolHandleMaxID; i++) {
+    for (int i = 0; i < kIGMemoryPoolHandleMaxID; i++) {
         igMemoryPool *pool = _memoryPools[i]._memoryPool;
         if (pool != 0) {
             int j;
             int seen;
-            igEventTracker *tracker;
-            tracker = pool->getEventTracker();
+            igEventTracker *tracker = pool->getEventTracker();
             seen = 0;
             if (tracker != 0) {
                 for (j = 0; j < i; j++) {
@@ -1348,8 +1333,8 @@ void igMemoryPoolContext::globalEventTrackingReset()
                     if (earlier != 0 && earlier->getEventTracker() == tracker) { seen = 1; break; }
                 }
                 if (tracker != 0 && seen == 0) {
-                    if (ArkCore->getShowLeaksOnExit() != 0) {
-                        if (tracker->getOutstandingAllocationCount() > 0) { tracker->printOutstandingAllocations(); }
+                    if (ArkCore->getShowLeaksOnExit() && tracker->getOutstandingAllocationCount() > 0) {
+                        tracker->printOutstandingAllocations();
                     }
                     tracker->deactivate();
                 }
@@ -1376,9 +1361,7 @@ void igMemoryPoolContext::globalEventTrackingOutput()
     char fileName[256];
     int i, j, seen;
     igEventTracker *tracker;
-    bool isMainWritten;
-    igResult written;
-    isMainWritten = false;
+    bool isMainWritten = false;
     for (i = 0; i < kIGMemoryPoolHandleMaxID; i++) {
         igMemoryPool *pool = _memoryPools[i]._memoryPool;
         if (pool != 0) {
@@ -1406,7 +1389,7 @@ void igMemoryPoolContext::globalEventTrackingOutput()
                         sprintf(fileName, "%s.igm", getMemoryPoolName(i));
                     }
                     if (tracker->getCount() != 0) {
-                        written = tracker->writeToFile(fileName);
+                        igResult written = tracker->writeToFile(fileName);
                     }
                 }
             }
@@ -1447,11 +1430,10 @@ igResult igMemoryPoolContext::handleStateTransition(unsigned int scopeCode, bool
 void igMemoryPoolContext::setEventTag(const char *tag)
 {
     int i, j, seen;
-    igEventTracker *tracker;
     for (i = 0; i < kIGMemoryPoolHandleMaxID; i++) {
         igMemoryPool *pool = _memoryPools[i]._memoryPool;
         if (pool != 0) {
-            tracker = pool->getEventTracker();
+            igEventTracker *tracker = pool->getEventTracker();
             seen = 0;
             if (tracker != 0) {
                 for (j = 0; j < i; j++) {
@@ -1472,11 +1454,10 @@ void igMemoryPoolContext::setEventTag(const char *tag)
 void igMemoryPoolContext::pushEventTag(const char *tag, const char **stack, int count)
 {
     int i, j, seen;
-    igEventTracker *tracker;
     for (i = 0; i < kIGMemoryPoolHandleMaxID; i++) {
         igMemoryPool *pool = _memoryPools[i]._memoryPool;
         if (pool != 0) {
-            tracker = pool->getEventTracker();
+            igEventTracker *tracker = pool->getEventTracker();
             seen = 0;
             if (tracker != 0) {
                 for (j = 0; j < i; j++) {
@@ -1501,11 +1482,10 @@ void igMemoryPoolContext::pushEventTag(const char *tag, const char **stack, int 
 void igMemoryPoolContext::popEventTag(const char **stack, int count)
 {
     int i, j, seen;
-    igEventTracker *tracker;
     for (i = 0; i < kIGMemoryPoolHandleMaxID; i++) {
         igMemoryPool *pool = _memoryPools[i]._memoryPool;
         if (pool != 0) {
-            tracker = pool->getEventTracker();
+            igEventTracker *tracker = pool->getEventTracker();
             seen = 0;
             if (tracker != 0) {
                 for (j = 0; j < i; j++) {
@@ -1529,11 +1509,10 @@ void igMemoryPoolContext::popEventTag(const char **stack, int count)
 void igMemoryPoolContext::setEventClassName(const char *className)
 {
     int i, j, seen;
-    igEventTracker *tracker;
     for (i = 0; i < kIGMemoryPoolHandleMaxID; i++) {
         igMemoryPool *pool = _memoryPools[i]._memoryPool;
         if (pool != 0) {
-            tracker = pool->getEventTracker();
+            igEventTracker *tracker = pool->getEventTracker();
             seen = 0;
             if (tracker != 0) {
                 for (j = 0; j < i; j++) {
@@ -1554,11 +1533,10 @@ void igMemoryPoolContext::setEventClassName(const char *className)
 void igMemoryPoolContext::pushEventClassName(const char *className, const char **stack, int count)
 {
     int i, j, seen;
-    igEventTracker *tracker;
     for (i = 0; i < kIGMemoryPoolHandleMaxID; i++) {
         igMemoryPool *pool = _memoryPools[i]._memoryPool;
         if (pool != 0) {
-            tracker = pool->getEventTracker();
+            igEventTracker *tracker = pool->getEventTracker();
             seen = 0;
             if (tracker != 0) {
                 for (j = 0; j < i; j++) {
@@ -1583,11 +1561,10 @@ void igMemoryPoolContext::pushEventClassName(const char *className, const char *
 void igMemoryPoolContext::popEventClassName(const char **stack, int count)
 {
     int i, j, seen;
-    igEventTracker *tracker;
     for (i = 0; i < kIGMemoryPoolHandleMaxID; i++) {
         igMemoryPool *pool = _memoryPools[i]._memoryPool;
         if (pool != 0) {
-            tracker = pool->getEventTracker();
+            igEventTracker *tracker = pool->getEventTracker();
             seen = 0;
             if (tracker != 0) {
                 for (j = 0; j < i; j++) {
@@ -1611,11 +1588,10 @@ void igMemoryPoolContext::popEventClassName(const char **stack, int count)
 void igMemoryPoolContext::appendMarker(igEventTracker::MarkerType markerType, int markerIndex, const char *markerLabel)
 {
     int i, j, seen;
-    igEventTracker *tracker;
     for (i = 0; i < kIGMemoryPoolHandleMaxID; i++) {
         igMemoryPool *pool = _memoryPools[i]._memoryPool;
         if (pool != 0) {
-            tracker = pool->getEventTracker();
+            igEventTracker *tracker = pool->getEventTracker();
             seen = 0;
             if (tracker != 0) {
                 for (j = 0; j < i; j++) {
@@ -1706,20 +1682,17 @@ igResult igMemoryPoolContext::pushMemoryPoolContext(igMemoryPoolContext *context
 {
     if (context != 0 && _memoryPoolContextStackIndex >= 0 && _memoryPoolContextStackIndex < kIGMemoryPoolContextMaxStackSize) {
         _memoryPoolContextStack[_memoryPoolContextStackIndex] = context;
-        _memoryPoolContextStackIndex += 1;
+        _memoryPoolContextStackIndex++;
         context->ref();
         return g_resultSuccess;
-    } else {
-        return g_resultFailure;
     }
+    return g_resultFailure;
 }
 
 igMemoryPoolContext *igMemoryPoolContext::popMemoryPoolContext()
 {
     if (_memoryPoolContextStackIndex > 0 && _memoryPoolContextStackIndex <= kIGMemoryPoolContextMaxStackSize) {
-        int index = _memoryPoolContextStackIndex - 1;
-        _memoryPoolContextStackIndex = index;
-        igMemoryPoolContext *context = _memoryPoolContextStack[index];
+        igMemoryPoolContext *context = _memoryPoolContextStack[--_memoryPoolContextStackIndex];
         if (context != 0) {
             context->release();
         }
@@ -1731,7 +1704,7 @@ igMemoryPoolContext *igMemoryPoolContext::popMemoryPoolContext()
 /* The context is there before the object system and after it. */
 void *igMemoryPoolContext::operator new(size_t size)
 {
-    if (ArkCore->_isBootstrapped != 0) {
+    if (ArkCore->_isBootstrapped) {
         return igObject::operator new(size, 0);
     }
     return ::malloc(size);
@@ -1739,7 +1712,7 @@ void *igMemoryPoolContext::operator new(size_t size)
 
 void igMemoryPoolContext::operator delete(void *ptr)
 {
-    if (ArkCore->_isBootstrapped != 0) {
+    if (ArkCore->_isBootstrapped) {
         igObject::operator delete(ptr);
         return;
     }

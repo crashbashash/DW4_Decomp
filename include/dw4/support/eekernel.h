@@ -1,11 +1,20 @@
 /* eekernel.h - the EE kernel calls and parameter blocks the engine's C files use (Sony eekernel.h). */
-#ifndef DW4_EEKERNEL_H
-#define DW4_EEKERNEL_H
+#ifndef DW4_SUPPORT_EEKERNEL_H
+#define DW4_SUPPORT_EEKERNEL_H
 
 /* ThreadParam.status: the states ReferThreadStatus reports */
 #define THREAD_WAITING 0x04
 #define THREAD_SUSPENDED 0x08
 #define THREAD_WAIT_SUSPENDED 0x0c
+#define THREAD_DORMANT 0x10
+
+/* AddIntcHandler's cause: the start of the vertical blank */
+#define INTC_VBLANK_S 2
+
+/* The segments that reach memory past the cache, the second gathering writes, and the bits that are the address itself. */
+#define EE_UNCACHED 0x20000000
+#define EE_UNCACHED_ACCELERATED 0x30000000
+#define EE_PHYSICAL_ADDRESS 0x0FFFFFFF
 
 struct SemaParam {
     int currentCount;
@@ -68,7 +77,7 @@ int ChangeThreadPriority(int thread, int priority);
 extern char _gp[];
 extern char _end[];
 extern char _stack_size[];
-extern char _heap_size[];
+extern char _stack[];
 
 #ifdef __cplusplus
 }

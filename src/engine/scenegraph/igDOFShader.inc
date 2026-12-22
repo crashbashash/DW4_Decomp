@@ -51,7 +51,6 @@ bool igDOFShader::isSupported(igCapabilityManager *capabilityManager)
  * the hardware for it, or when switched off, only the children. */
 void igDOFShader::shade(igCommonTraversal *ct)
 {
-    igVec4f color;
     if (getChildCount() != 0) {
         if (_bEnabled && !(_fBlurriness <= 1.0f)) {
             igVisualContext *vc = ct->_vc;
@@ -64,6 +63,7 @@ void igDOFShader::shade(igCommonTraversal *ct)
                 g_depthOfFieldCheckSupport = false;
             }
             if (g_depthOfFieldSupported) {
+                igVec4f color;
                 igAttrStackManager *manager = ct->_attrStack;
                 if (_bChanged) {
                     updateProjections();

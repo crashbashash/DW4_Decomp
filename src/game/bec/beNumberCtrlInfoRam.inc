@@ -11,7 +11,7 @@ igMetaField *beNumberCtrlInfoRam::k_work;
 
 igMetaObject *beNumberCtrlInfoRam::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -19,7 +19,7 @@ igMetaObject *beNumberCtrlInfoRam::getClassTypeSafe()
 void *beNumberCtrlInfoRam::retrieveVTablePointer()
 {
     beNumberCtrlInfoRam temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 }

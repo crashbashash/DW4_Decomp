@@ -61,7 +61,7 @@ igSmartPointer<igWindow> igInsightCore::createWindow(igMemoryPool *pool)
     igMemoryPool *contextPool;
     if (vd->allocateVisualContextInScratchPad) {
         igMemoryPool *fastPool;
-        if (g_useOwnerAllocator != 0)
+        if (g_useOwnerAllocator)
             fastPool = igGetMemoryPool(kIGMemoryPoolHandleCurrent);
         else
             fastPool = igGetMemoryPool(kIGMemoryPoolHandleFast);
@@ -293,7 +293,7 @@ void igInsightCore::handleEvents()
 
 void igInsightCore::drawFrame()
 {
-    if (_visualContext->getLastError() == 0) {
+    if (_visualContext->getLastError() == IG_GFX_CONTEXT_ERROR_NONE) {
         _frames++;
         int count = _rendererList->getCount();
         long long start = _timer->getTimeAsLong();

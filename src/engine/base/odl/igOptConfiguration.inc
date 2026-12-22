@@ -12,7 +12,7 @@ igMetaObject *igOptConfiguration::getClassTypeLazy()
 
 igMetaObject *igOptConfiguration::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igOptConfiguration::getClassTypeSafe()
 void *igOptConfiguration::retrieveVTablePointer()
 {
     igOptConfiguration temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igOptConfiguration::arkRegister()

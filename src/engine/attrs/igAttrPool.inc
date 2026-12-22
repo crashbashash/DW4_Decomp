@@ -1,13 +1,10 @@
 namespace Gap {
 namespace Attrs {
 
-/* The pool's shared copy of attr: the first attribute alike to it in its type's list, or a clone
- * added to that list (a new type gets its sorted slot in the meta list with an empty attribute
- * list). The non-sharable test compares the search result with 0, not -1, so attr comes back
- * unshared unless its type is the first entry of the non-sharable list.
- * matching construct: each list pointer is a named local, as searching the list in one expression loads it to another
- * register at both searches. The search for a non-sharable type goes through the list template's own sortedIndex and the
- * new list through insertHeld: sortedFind and insert each change six registers. */
+/* The pool's shared copy of an attribute: the first one alike in the list of its type, or a clone added to that list.
+ * A bug of the original: the search for a non-sharable type is tested against 0 instead of -1, so the attribute comes back
+ * unshared unless its type is the first of the non-sharable ones.
+ * matching construct: sortedIndex and insertHeld in the place of sortedFind and insert, which change six registers each. */
 igSmartPointer<igAttr> igAttrPool::getSharedAttr(igSmartPointer<igAttr> attribute)
 {
     if (attribute == 0) {
@@ -41,11 +38,6 @@ igSmartPointer<igAttr> igAttrPool::getSharedAttr(igSmartPointer<igAttr> attribut
     list->append(shared);
     return shared;
 }
-}
-}
-
-namespace Gap {
-namespace Attrs {
 
 igAttrPool *igAttrPool::getStaticAttrPool()
 {
@@ -70,7 +62,6 @@ void igAttrPool::userUnregister()
 
 void igAttrPool::userRegister()
 {
-
 }
 
 void igAttrPool::addNonSharableType(igMetaObject *meta)

@@ -1,5 +1,5 @@
-#ifndef DW4_IGRESULT_H
-#define DW4_IGRESULT_H
+#ifndef DW4_CORE_IGRESULT_H
+#define DW4_CORE_IGRESULT_H
 
 /* igResult: the status a call returns by value. */
 class igResult {

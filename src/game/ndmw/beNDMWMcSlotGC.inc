@@ -13,7 +13,7 @@ beNDMWMcSlotGC *beNDMWMcSlotGC::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *beNDMWMcSlotGC::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *beNDMWMcSlotGC::getClassTypeSafe()
 void *beNDMWMcSlotGC::retrieveVTablePointer()
 {
     beNDMWMcSlotGC temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWMcSlotGC::arkRegister()

@@ -18,7 +18,7 @@ igMetaObject *beNDMWShinkaCtrl::getClassTypeLazy()
 
 igMetaObject *beNDMWShinkaCtrl::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -26,7 +26,7 @@ igMetaObject *beNDMWShinkaCtrl::getClassTypeSafe()
 void *beNDMWShinkaCtrl::retrieveVTablePointer()
 {
     beNDMWShinkaCtrl temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWShinkaCtrl::arkRegister()

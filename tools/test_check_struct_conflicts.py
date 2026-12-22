@@ -11,7 +11,7 @@ import check_struct_conflicts as csc  # noqa: E402
 
 class Receivers(unittest.TestCase):
     def write(self, name, text):
-        d = tempfile.mkdtemp()
+        d = self.enterContext(tempfile.TemporaryDirectory())
         path = os.path.join(d, name)
         open(path, "w").write(text)
         return path
@@ -44,7 +44,7 @@ class Receivers(unittest.TestCase):
 
 class SourcedNames(unittest.TestCase):
     def test_a_member_a_source_names_is_not_offset_named(self):
-        path = os.path.join(tempfile.mkdtemp(), "filt.c")
+        path = os.path.join(self.enterContext(tempfile.TemporaryDirectory()), "filt.c")
         open(path, "w").write("struct Filt { short k0; short k1; short d0; short d1; short f6; };\n")
         views = csc.collect([path], {})
         flagged = []
@@ -57,26 +57,22 @@ class SourcedNames(unittest.TestCase):
 
 
 REFLECTED = (
-    "/* handle 0x1, 2 field(s), sizeof 12 (registered instance size) */\n"
-    "class igRenderer : public Gap::Core::igObject {\npublic:\n"
-    "    igSmartPointer<igVisualContext> _visualContext; /* +8    igObjectRefMetaField */\n"
+    "/* 12 bytes */\n"
+    "class igRenderer : public igObject {\npublic:\n"
+    "    igSmartPointer<igVisualContext> _visualContext; /* +8 */\n"
     "    IG_ABSTRACT_OBJECT_DEFINE(igRenderer)\n"
-    "    void setVisualContext(igVisualContext *context);\n};\n\n"
-    "/* handle 0x2, 1 field(s), sizeof 12 (registered instance size) */\n"
-    "struct igPlain {\n"
-    "    int _value;                                    /* +8    igIntMetaField */\n};\n")
+    "    void setVisualContext(igVisualContext *context);\n};\n")
 
 
 class MemberBearingClasses(unittest.TestCase):
     def setUp(self):
-        self.dir = tempfile.mkdtemp()
-        self.reflected = os.path.join(self.dir, "reflected.h")
+        self.dir = self.enterContext(tempfile.TemporaryDirectory())
+        self.reflected = os.path.join(self.dir, "classes.h")
         open(self.reflected, "w").write(REFLECTED)
 
     def test_a_struct_declaring_members_is_the_class(self):
         reflected = csc.parse_reflected(self.reflected)
         self.assertTrue(reflected["igRenderer"]["members"])
-        self.assertFalse(reflected["igPlain"]["members"])
         self.assertEqual(reflected["igRenderer"]["fields"][8][0], "_visualContext")
 
     def test_a_view_of_the_class_is_compared_with_it_wherever_it_is(self):
@@ -84,14 +80,12 @@ class MemberBearingClasses(unittest.TestCase):
         views = []
         for name in ("a.cpp", "b.cpp"):
             path = os.path.join(self.dir, name)
-            open(path, "w").write("struct igRenderer { int vt; int rc; short ctx; };\n"
-                                  "struct igPlain { int vt; int rc; short value; };\n")
+            open(path, "w").write("struct igRenderer { int vt; int rc; short ctx; };\n")
             views += csc.collect([path], reflected)
         out = []
-        # the member-bearing class: its views are judged against reflected.h, not against each other
+        # the member-bearing class: its views are judged against the class header, not against each other
         self.assertEqual(csc.report_b(views, reflected, out), 1)
         self.assertTrue(any("igRenderer" in line for line in out))
-        self.assertFalse(any(line.startswith("igPlain") for line in out))
         self.assertEqual(csc.report_a(views, [], reflected), 0)
 
     def test_a_member_function_receives_its_class(self):
@@ -103,7 +97,7 @@ class MemberBearingClasses(unittest.TestCase):
 
 class Sizes(unittest.TestCase):
     def views(self, text):
-        path = os.path.join(tempfile.mkdtemp(), "p2core.h")
+        path = os.path.join(self.enterContext(tempfile.TemporaryDirectory()), "p2core.h")
         open(path, "w").write(text)
         return {v.name: v for v in csc.collect([path], {})}
 

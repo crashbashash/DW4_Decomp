@@ -15,12 +15,26 @@ extern "C" {
 #endif
 
 #define ADXT_MAX_OBJ 16
+#define ADXT_MAX_NCH 2
 #define ADXT_SCT_LEN 2048
+/* A handle's work holds for each channel the output and its extra area, ADXT_CH_WORK bytes, and then the input buffer
+ * and its extra area. */
+#define ADXT_OBUF_SIZE 8192     /* samples of output per channel */
+#define ADXT_OBUF_DIST 8288     /* from one channel's buffer to the next */
+#define ADXT_CH_WORK (ADXT_OBUF_DIST * 2)
+#define ADXT_IBUF_XLEN 36
+#define ADXT_DEF_SVRFREQ 60     /* server calls per second */
+#define ADXT_MIN_BUFDATA 64     /* fewer bytes of input than this count as none */
+#define ADXT_EWAIT_PLY 5        /* seconds without progress, playing and before that, that are an error */
+#define ADXT_EWAIT_NOTPLY 20
 
-/* CRI's ADXHINFO: what ADXT_GetHdrInfo reports about an ADX header; fmt 1 is ADX and 2 is AHX. CRI's own code
- * stores the header's loop count in lptype. */
+#define ADXT_FMT_ADX 1
+#define ADXT_FMT_AHX 2
+
+/* CRI's ADXHINFO: what ADXT_GetHdrInfo reports about an ADX header. CRI's own code stores the header's loop count in
+ * lptype. */
 typedef struct AdxtHdrInfo {
-    int fmt;
+    int fmt;        /* ADXT_FMT_* */
     int sfreq;
     int nch;
     int bps;
@@ -56,6 +70,12 @@ enum AdxtRmode {
     ADXT_RMODE_REPLAY = 2
 };
 
+/* Pan positions. AUTO follows the file: its own pans, or left and right for stereo. */
+#define ADXT_PAN_LEFT (-15)
+#define ADXT_PAN_CENTER 0
+#define ADXT_PAN_RIGHT 15
+#define ADXT_PAN_AUTO (-128)
+
 enum AdxtErrCode {
     ADXT_ERR_OK = 0,
     ADXT_ERR_SHRTBUF = -1,
@@ -71,50 +91,50 @@ typedef struct AdxtObj {
     AdxSjdObj *sjd;
     AdxStmObj *stm;
     Ps2Rna *rna;
-    SfdSj *sjf;                 /* the ring buffer over ibuf the stream fills */
-    SfdSj *sji;                 /* the decoder's input */
-    SfdSj *sjo[2];
-    char *ibuf;
-    int ibufbsize;
-    int ibufxsize;
-    char *obuf;
+    SjObj *sjf;                 /* the ring buffer over ibuf the stream fills */
+    SjObj *sji;                 /* the decoder's input */
+    SjObj *sjo[ADXT_MAX_NCH];
+    char *ibuf;                 /* the input buffer: its bytes, and those of its extra area */
+    int ibuflen;
+    int ibufxlen;
+    char *obuf;                 /* the output buffers: samples of each, and samples from one to the next */
     int obufsize;
     int obufdist;
     int svrfreq;                /* server calls per second */
-    short maxsct;
-    short minsct;               /* reload sectors */
+    short maxsct;               /* the input buffer in sectors */
+    short minsct;               /* a reload starts below this many */
     short outvol;
-    short outpan[2];
+    short outpan[ADXT_MAX_NCH];
     short outbalance;
-    int maxdecsmpl;
+    int maxdecsmpl;             /* samples of one decode step */
     int lpcnt;
-    int lp_skiplen;
-    int trp;
+    int lp_skiplen;             /* bytes from the loop's end to the end of its sector */
+    int trp;                    /* transposition, unused on the PS2 as are the next two */
     int wpos;
     int mofst;
     short ercode;               /* AdxtErrCode */
-    int edecpos;
-    short edeccnt;
-    short eshrtcnt;
+    int edecpos;                /* the error check: samples decoded at the last look, */
+    short edeccnt;              /* looks without progress, */
+    short eshrtcnt;             /* and looks with an empty input */
     signed char lpflg;
     signed char autorcvr;       /* AdxtRmode */
     signed char fltmode;
     signed char execflag;
-    signed char pstwait_flag;
-    signed char pstready_flag;
+    signed char pstwait_flag;   /* wait for the caller to start playback */
+    signed char pstready_flag;  /* ready to start it */
     signed char pause_flag;
     AdxAmpObj *amp;
-    SfdSj *ampsji[2];
-    SfdSj *ampsjo[2];
+    SjObj *ampsji[ADXT_MAX_NCH];
+    SjObj *ampsjo[ADXT_MAX_NCH];
     int time_ofst;
     int lesct;                  /* loop end sector */
     int trpnsmpl;               /* loop start sample */
     LscObj *lsc;
     signed char lnkflg;         /* seamless link switch */
-    unsigned int vtime;         /* V-sync time at the base count */
-    int vbase;                  /* V-sync count the time was taken at */
+    unsigned int tvofst;        /* the V-sync time when the count was svcnt */
+    int svcnt;                  /* that V-sync count */
     int decofst;                /* samples decoded by earlier linked streams */
-    int pad_nsmpl;              /* silence padded after the end */
+    int flush_nsmpl;            /* silence padded after the end */
     signed char stm_req;        /* a file start waits for the stream to stop */
     char *fnbuf;                /* file name buffer after ibuf */
     char *fname;
@@ -125,7 +145,7 @@ typedef struct AdxtObj {
 
 typedef void (*AdxtHookFunc)(AdxtObj *adxt);
 typedef void (*AdxtFltFunc)(void *obj, int ch, char *data, int len);
-typedef void (*AdxtDecFunc)(void *obj, int nsmpl, int nbyte);
+typedef void (*AdxtDecFunc)(void *obj, int nbyte, int npcmbyte);
 typedef void (*AdxtErrFunc)(void *obj, char *message);
 typedef void (*AdxtDecInfoFunc)(AdxtObj *adxt, int sfreq, int nch, int total_nsmpl);
 
@@ -154,9 +174,9 @@ void ADXT_DetachPl2(AdxtObj *adxt);
 void ADXT_Destroy(AdxtObj *adxt);
 void ADXT_DestroyAll(void);
 void ADXT_CloseAllHandles(void);
-void adxt_start_sj(AdxtObj *adxt, SfdSj *sji);
+void adxt_start_sj(AdxtObj *adxt, SjObj *sji);
 void adxt_start_stm(AdxtObj *adxt, char *fname, void *dir, int ofst, int nsct);
-void ADXT_StartSj(AdxtObj *adxt, SfdSj *sj);
+void ADXT_StartSj(AdxtObj *adxt, SjObj *sj);
 void ADXT_StopWithoutLsc(AdxtObj *adxt);
 void ADXT_Stop(AdxtObj *adxt);
 int ADXT_GetStat(AdxtObj *adxt);
@@ -196,7 +216,7 @@ int ADXT_GetErrCode(AdxtObj *adxt);
 void ADXT_ClearErrCode(AdxtObj *adxt);
 int ADXT_GetLpCnt(AdxtObj *adxt);
 void ADXT_SetLpFlg(AdxtObj *adxt, int flg);
-SfdSj *ADXT_GetInputSj(AdxtObj *adxt);
+SjObj *ADXT_GetInputSj(AdxtObj *adxt);
 void ADXT_SetWaitPlayStart(AdxtObj *adxt, int flg);
 int ADXT_IsReadyPlayStart(AdxtObj *adxt);
 void ADXT_Pause(AdxtObj *adxt, int sw);
@@ -276,6 +296,8 @@ void ADXT_SetPl2Pos(AdxtObj *adxt, int x, int y);
 void ADXT_ExecFsSvr(void);
 void ADXT_ExecFsServer(void);
 int ADXT_IsActiveFsSvr(void);
+void ADXT_StartMfs(AdxtObj *adxt, void *addr, unsigned int size);
+void ADXT_EntryMfs(AdxtObj *adxt, void *addr, unsigned int size);
 
 /* adxhdr.c */
 void ADXT_GetHdrInfo(void *buf, int size, AdxtHdrInfo *info);

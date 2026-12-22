@@ -13,12 +13,12 @@ long long g_previousStatisticsTime;
 namespace Gap {
 namespace Gfx {
 
-bool igPsx2VisualContext::getStatistic(unsigned int stat)
+bool igPsx2VisualContext::getStatistic(IG_GFX_STATISTIC stat)
 {
     return getStatisticCapability(stat);
 }
 
-bool igPsx2VisualContext::getStatisticCapability(unsigned int stat) {
+bool igPsx2VisualContext::getStatisticCapability(IG_GFX_STATISTIC stat) {
     bool supported = false;
     switch (stat) {
     case IG_GFX_STATISTIC_VERTEX_COUNT:
@@ -209,7 +209,7 @@ bool g_dmaGifSizeStatisticEnabled;
 namespace Gap {
 namespace Gfx {
 
-bool igPsx2VisualContext::setStatistic(unsigned int stat, bool enb)
+bool igPsx2VisualContext::setStatistic(IG_GFX_STATISTIC stat, bool enb)
 {
     bool supported = getStatisticCapability(stat);
     if (supported) {
@@ -304,29 +304,29 @@ void igPsx2VisualContext::getStatistic() {
 /* One statistic of the frames between the last two getStatistic calls, most as an average for a frame, times in
  * milliseconds and DMA sizes in bytes; -1 for one the context does not keep or when no frame passed. The counts the
  * context keeps itself start again when they are read. */
-float igPsx2VisualContext::getStatisticValue(int stat) {
+float igPsx2VisualContext::getStatisticValue(IG_GFX_STATISTIC stat) {
     float result = -1.0f;
     float elapsed = DELTA(framesTimed);
-    if (!(elapsed <= 0.0f)) {
+    if (elapsed > 0.0f) {
         switch (stat) {
         case IG_GFX_STATISTIC_FRAME_COUNT: result = elapsed; break;
         case IG_GFX_STATISTIC_VSYNC_COUNT: result = DELTA(vsyncs); break;
         case IG_GFX_STATISTIC_VERTEX_COUNT: result = DELTA(vertices) / elapsed; break;
         case IG_GFX_STATISTIC_TRIANGLE_COUNT: result = DELTA(primitives) / elapsed; break;
-        case IG_GFX_STATISTIC_DRAWING_TIME: result = (1000.0f * (DELTA(frameTimeTotal) / (float)TICKS_PER_SECOND)) / elapsed; break;
+        case IG_GFX_STATISTIC_DRAWING_TIME: result = 1000.0f * (DELTA(frameTimeTotal) / (float)TICKS_PER_SECOND) / elapsed; break;
         case IG_GFX_STATISTIC_BEST_TIME: result = 1000.0f * ((float)g_statistics.frameTimeMin / (float)TICKS_PER_SECOND); break;
         case IG_GFX_STATISTIC_WORST_TIME: result = 1000.0f * ((float)g_statistics.frameTimeMax / (float)TICKS_PER_SECOND); break;
         case IG_GFX_STATISTIC_TEXTURE_COUNT: result = DELTA(textureBinds) / elapsed; break;
         case IG_GFX_STATISTIC_GIF_INT_COUNT: result = DELTA(gifInterruptCount) / elapsed; break;
         case IG_GFX_STATISTIC_VIF1_INT_COUNT: result = DELTA(vif1InterruptCount) / elapsed; break;
         case IG_GFX_STATISTIC_TEXTURE_ALLOCATED: result = (float)g_textureBytesAllocated; break;
-        case IG_GFX_STATISTIC_DMA_VU1_TIME: result = (1000.0f * (DELTA(vif1DmaTime) / (float)TICKS_PER_SECOND)) / elapsed; break;
-        case IG_GFX_STATISTIC_DMA_VU1_SIZE: result = (16.0f * DELTA(vif1DmaQuadwords)) / elapsed; break;
+        case IG_GFX_STATISTIC_DMA_VU1_TIME: result = 1000.0f * (DELTA(vif1DmaTime) / (float)TICKS_PER_SECOND) / elapsed; break;
+        case IG_GFX_STATISTIC_DMA_VU1_SIZE: result = 16.0f * DELTA(vif1DmaQuadwords) / elapsed; break;
         case IG_GFX_STATISTIC_DMA_VU1_COUNT: result = DELTA(vif1DmaCount) / elapsed; break;
-        case IG_GFX_STATISTIC_DMA_GIF_TIME: result = (1000.0f * (DELTA(gifDmaTime) / (float)TICKS_PER_SECOND)) / elapsed; break;
-        case IG_GFX_STATISTIC_DMA_GIF_SIZE: result = (16.0f * DELTA(gifDmaQuadwords)) / elapsed; break;
+        case IG_GFX_STATISTIC_DMA_GIF_TIME: result = 1000.0f * (DELTA(gifDmaTime) / (float)TICKS_PER_SECOND) / elapsed; break;
+        case IG_GFX_STATISTIC_DMA_GIF_SIZE: result = 16.0f * DELTA(gifDmaQuadwords) / elapsed; break;
         case IG_GFX_STATISTIC_DMA_GIF_COUNT: result = DELTA(gifDmaCount) / elapsed; break;
-        case IG_GFX_STATISTIC_REMAIN_TIME: result = 1000.0f * ((DELTA(swapWaitTime) / elapsed) / (float)TICKS_PER_SECOND); break;
+        case IG_GFX_STATISTIC_REMAIN_TIME: result = 1000.0f * (DELTA(swapWaitTime) / elapsed / (float)TICKS_PER_SECOND); break;
         case IG_GFX_STATISTIC_WAIT_TIME: {
             float sum = DELTA(unusedWaitTime0) / elapsed;
             sum = sum + DELTA(unusedWaitTime1) / elapsed;
@@ -356,6 +356,7 @@ float igPsx2VisualContext::getStatisticValue(int stat) {
         case IG_GFX_STATISTIC_PARTICLE_UPDATE_COUNT: result = (float)g_particleUpdateCount / elapsed; g_particleUpdateCount = 0; break;
         case IG_GFX_STATISTIC_PARTICLE_COUNT: result = (float)g_particleCount / elapsed; g_particleCount = 0; break;
         case IG_GFX_STATISTIC_REDUNDANT_COLOR: result = (float)g_redundantColorCount / elapsed; g_redundantColorCount = 0; break;
+        /* A bug of the original: these three read the colour count, which the case above has just cleared. */
         case IG_GFX_STATISTIC_REDUNDANT_LIGHTING: result = (float)g_redundantColorCount / elapsed; g_redundantColorCount = 0; break;
         case IG_GFX_STATISTIC_REDUNDANT_VERTEXBLENDING: result = (float)g_redundantColorCount / elapsed; g_redundantColorCount = 0; break;
         case IG_GFX_STATISTIC_REDUNDANT_SHADEMODE: result = (float)g_redundantColorCount / elapsed; g_redundantColorCount = 0; break;
@@ -384,16 +385,16 @@ float igPsx2VisualContext::getStatisticValue(int stat) {
 
 #undef DELTA
 
-/* Forgets the captures and clears the redundant-state counters, all but the last (a bug of the original). */
+/* Forgets the captures and clears the redundant-state counters. A bug of the original: the last one is left out. */
 void igPsx2VisualContext::resetStatisticCaptures() {
     _statisticCaptures = 0;
-    int i = 0;
-    do {
+    for (int i = 0; i < IG_GFX_STATISTIC_REDUNDANT_END - IG_GFX_STATISTIC_REDUNDANT_START; i++) {
         g_redundantCounts[i] = 0;
-    } while (++i < IG_GFX_STATISTIC_REDUNDANT_END - IG_GFX_STATISTIC_REDUNDANT_START);
+    }
 }
 
-/* Releases every capture of the context's list and forgets it. */
+/* Releases every capture of the context's list and forgets it.
+ * A bug of the original: `capture` stays the first one, so with two or more it is released again and again. */
 void igPsx2VisualContext::releaseStatisticCaptures(int keepStorage) {
     StatisticsCapture *capture;
     StatisticsCapture *next;
@@ -414,24 +415,18 @@ void igPsx2VisualContext::releaseStatisticCaptures(int keepStorage) {
 
 #define REPORT(args) IG_PRINTF(args)
 #define PER_FRAME(field) ((int)((capture->end.field - capture->start.field) / frameCount))
-#define DMA_MS(field) (1000.0f * (__floatdisf(capture->end.field - capture->start.field) / (float)9216000) / frameCount)
+#define DMA_MS(field) (1000.0f * (__floatdisf(capture->end.field - capture->start.field) / (float)TICKS_PER_SECOND) / frameCount)
 #define PERCENT(part, whole) (100.0f * ((float)(part) / (float)(whole)))
 
 namespace Gap {
 namespace Gfx {
 
+/* Prints what was counted between the start and the end of a capture, for each frame of it. */
 void igPsx2VisualContext::printStatisticCapture(StatisticsCapture *capture) {
     int vertices;
     float vu1Time;
-    float gifTime;
-    float totalTime;
-    float listedVertices;
-    int fastPath;
     int litPath;
-    int fastLitPath;
-    float ratio;
     int programSize;
-    int heapSize;
     int stateCount;
     int validations;
     int path;
@@ -446,7 +441,6 @@ void igPsx2VisualContext::printStatisticCapture(StatisticsCapture *capture) {
     int lightingState;
     int material;
     int materialMode;
-    int light;
 
     {
         const char *text = capture->name->getBuffer();
@@ -467,6 +461,7 @@ void igPsx2VisualContext::printStatisticCapture(StatisticsCapture *capture) {
     REPORT(("   Average Polygon Count %d\n", polygons))
     REPORT(("   Average Vertex Count %d\n", vertices))
     REPORT(("   Strip Coefficient %2.04f %%", (double)strip))
+    /* vertices sent for a triangle: 3 without strips, 1 in an endless strip */
     if (strip >= 2.9f) {
         REPORT(("(%s)\n", "Extremely poor strip efficiency"))
     } else if (strip >= 2.3f) {
@@ -478,8 +473,8 @@ void igPsx2VisualContext::printStatisticCapture(StatisticsCapture *capture) {
     }
     REPORT(("\n"))
     vu1Time = DMA_MS(vif1DmaTime);
-    gifTime = DMA_MS(gifDmaTime);
-    totalTime = DMA_MS(dmaOverlapTime);
+    float gifTime = DMA_MS(gifDmaTime);
+    float totalTime = DMA_MS(dmaOverlapTime);
     float dmaCount = __floatdisf(capture->end.vif1DmaCount - capture->start.vif1DmaCount) / (float)frameCount;
     REPORT(("2. DMAs\n"))
     REPORT(("   Average VU1 Dma time %2.04f ms\n", (double)vu1Time))
@@ -493,7 +488,7 @@ void igPsx2VisualContext::printStatisticCapture(StatisticsCapture *capture) {
     }
     REPORT(("   Average VU1+GIF Dma time %2.04f ms\n", (double)totalTime))
     REPORT(("\n"))
-    listedVertices = PERCENT(PER_FRAME(displayListVertices), vertices);
+    float listedVertices = PERCENT(PER_FRAME(displayListVertices), vertices);
     float listedPolygons = PERCENT(PER_FRAME(displayListPrimitives), polygons);
     REPORT(("3. percentage render list-ed %0.02f %%(based on vertices)\n", (double)listedVertices))
     REPORT(("   percentage render list-ed %0.02f %%(based on polys)\n", (double)listedPolygons))
@@ -505,9 +500,9 @@ void igPsx2VisualContext::printStatisticCapture(StatisticsCapture *capture) {
         REPORT(("   %s\n", "You need to use render list for your geometry."))
     }
     REPORT(("\n"))
-    fastPath = PER_FRAME(fastPathVertices);
+    int fastPath = PER_FRAME(fastPathVertices);
     litPath = PER_FRAME(litPathVertices);
-    fastLitPath = PER_FRAME(fastLitPathVertices);
+    int fastLitPath = PER_FRAME(fastLitPathVertices);
     int vu0Blend = PER_FRAME(vu0BlendVertices);
     int vu1Blend = PER_FRAME(vu1BlendVertices);
     int multipass = PER_FRAME(vu1MultiPassVertices);
@@ -519,7 +514,7 @@ void igPsx2VisualContext::printStatisticCapture(StatisticsCapture *capture) {
     REPORT(("   VU1 vertex blending percentage %0.02f %%( vertex count %d )\n", (double)PERCENT(vu1Blend, vertices), vu1Blend))
     REPORT(("   VU1 MultiPass percentage %0.02f %%( vertex count %d )\n", (double)PERCENT(multipass, vertices), multipass))
     if (vu0Blend + vu1Blend != 0) {
-        ratio = PERCENT(vu0Blend, vu0Blend + vu1Blend);
+        float ratio = PERCENT(vu0Blend, vu0Blend + vu1Blend);
         REPORT(("   VU0 / VU1 percentage %0.02f %%", (double)ratio))
         if (ratio < 50.0f) {
             REPORT(("(Vertex blending runs more on VU1 than VU0)\n"))
@@ -528,7 +523,7 @@ void igPsx2VisualContext::printStatisticCapture(StatisticsCapture *capture) {
         }
     }
     if (litPath != 0) {
-        ratio = PERCENT(fastLitPath, litPath);
+        float ratio = PERCENT(fastLitPath, litPath);
         REPORT(("   Fast / Lit percentage %0.02f %%", (double)ratio))
         if (ratio < 50.0f) {
             REPORT(("(Lighting is run mostly in slow mode)\n"))
@@ -538,7 +533,7 @@ void igPsx2VisualContext::printStatisticCapture(StatisticsCapture *capture) {
     }
     REPORT(("\n"))
     struct mallinfo mi = mallinfo();
-    heapSize = (int)_heap_size;
+    int heapSize = (int)_stack;
     programSize = (int)_end;
     int stackSize = (int)_stack_size;
     if (heapSize == -1) {
@@ -579,7 +574,7 @@ void igPsx2VisualContext::printStatisticCapture(StatisticsCapture *capture) {
     lightingState = PER_FRAME(lightingSwitches);
     material = PER_FRAME(materialSets);
     materialMode = PER_FRAME(lightingModeSets);
-    light = PER_FRAME(lightSets);
+    int light = PER_FRAME(lightSets);
     int lightState = PER_FRAME(lightSwitches);
     int byGlobalColor = PER_FRAME(colourModeChanges);
     int byPrimitive = PER_FRAME(primitiveChanges);

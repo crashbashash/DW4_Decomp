@@ -1,5 +1,5 @@
-#ifndef DW4_IGVEC4D_H
-#define DW4_IGVEC4D_H
+#ifndef DW4_MATHS_IGVEC4D_H
+#define DW4_MATHS_IGVEC4D_H
 
 /* Alchemy's four-double vector. */
 struct igVec4d {

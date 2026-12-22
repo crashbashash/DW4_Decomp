@@ -13,7 +13,7 @@ igMetaObject *igDependencyList::getClassTypeLazy()
 
 igMetaObject *igDependencyList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *igDependencyList::getClassTypeSafe()
 void *igDependencyList::retrieveVTablePointer()
 {
     igDependencyList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igDependencyList::arkRegister()

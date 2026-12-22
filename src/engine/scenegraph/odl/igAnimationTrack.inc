@@ -8,7 +8,7 @@ igMetaField *igAnimationTrack::k_constantTranslation;
 
 igMetaObject *igAnimationTrack::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -16,7 +16,7 @@ igMetaObject *igAnimationTrack::getClassTypeSafe()
 void *igAnimationTrack::retrieveVTablePointer()
 {
     igAnimationTrack temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igAnimationTrack::arkRegister()

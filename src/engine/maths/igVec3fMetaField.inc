@@ -21,11 +21,9 @@ igStringRef igVec3fMetaField::getStringFromMemory(const void *srcMem, igDirector
     return igStringRef(buffer);
 }
 
-/* igMetaField slot +0x64 (GetSize): the byte size of one field value. A Vec3f is three 32-bit
- * floats, 12 bytes. The field constructor stores this result as the field's `_size` (+0x14). */
 unsigned short igVec3fMetaField::computeSize()
 {
-    return 0xC;
+    return sizeof(igVec3f);
 }
 
 void igVec3fMetaField::setDefault(const igVec3f &def)

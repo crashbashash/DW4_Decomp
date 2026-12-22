@@ -5,7 +5,7 @@ igMetaObject *beDataBaseList::_Meta;
 
 igMetaObject *beDataBaseList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -13,7 +13,7 @@ igMetaObject *beDataBaseList::getClassTypeSafe()
 void *beDataBaseList::retrieveVTablePointer()
 {
     beDataBaseList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beDataBaseList::arkRegister()

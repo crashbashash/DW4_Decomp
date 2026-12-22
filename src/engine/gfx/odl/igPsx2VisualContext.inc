@@ -197,7 +197,7 @@ igMetaObject *igPsx2VisualContext::getClassTypeLazy()
 
 igMetaObject *igPsx2VisualContext::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -205,7 +205,7 @@ igMetaObject *igPsx2VisualContext::getClassTypeSafe()
 void *igPsx2VisualContext::retrieveVTablePointer()
 {
     igPsx2VisualContext temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igPsx2VisualContext::arkRegister()
@@ -586,7 +586,7 @@ void igPsx2VisualContext::arkRegisterInitialize()
     }
     {
         igVec4fMetaField *metaField = (igVec4fMetaField *)metaObject->getIndexedMetaField(start + 119);
-        metaField->setDefault(igVec4f(0.5019607543945312f, 0.5019607543945312f, 0.5019607543945312f, 1.0f));
+        metaField->setDefault(igVec4f(P2_NEUTRAL_COLOUR_SCALE, P2_NEUTRAL_COLOUR_SCALE, P2_NEUTRAL_COLOUR_SCALE, 1.0f));
     }
     {
         igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 121);

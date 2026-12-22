@@ -5,78 +5,48 @@
 
 #define SJUNI_MAX_OBJ 64
 #define SJUNI_NLINE 4
-#define SJ_ERR_PRM (-3)
 
-enum SjUniMode {
-    SJUNI_MODE_SEPARATE = 0,
-    SJUNI_MODE_JOIN = 1   /* a chunk that continues a line's end chunk is merged into it */
+typedef struct SjckChain SjckChain;
+struct SjckChain {
+    SjckChain *next;
+    int rsv;
+    SjChunk ck;
 };
 
-typedef struct SjUniNode SjUniNode;
-struct SjUniNode {
-    SjUniNode *next;
-    int reserved;
-    SfdSjChunk ck;
-};
-
-typedef struct SjUniObj SjUniObj;
-
-typedef struct SjUniVtbl {
-    void *reserved[3];
-    void (*destroy)(SjUniObj *sj);
-    const char *(*getUuid)(SjUniObj *sj);
-    void (*reset)(SjUniObj *sj);
-    void (*getChunk)(SjUniObj *sj, unsigned int line, int nbyte, SfdSjChunk *ck);
-    void (*ungetChunk)(SjUniObj *sj, unsigned int line, SfdSjChunk *ck);
-    void (*putChunk)(SjUniObj *sj, unsigned int line, SfdSjChunk *ck);
-    int (*getNumData)(SjUniObj *sj, unsigned int line);
-    int (*isGetChunk)(SjUniObj *sj, unsigned int line, int nbyte, int *rbyte);
-    void (*entryErrFunc)(SjUniObj *sj, SjErrFunc func, void *obj);
-} SjUniVtbl;
-
-struct SjUniObj {
-    SjUniVtbl *vtbl;
+typedef struct SjUniObj {
+    const SjVtbl *vtbl;
     signed char used;
     signed char mode;
-    const char *uuid;
-    SjUniNode *pool;
+    const SjUuid *uuid;
+    SjckChain *pool;
     int npool;
-    SjUniNode *free;
-    SjUniNode *lines[SJUNI_NLINE];
-    SjErrFunc err;
+    SjckChain *free;
+    SjckChain *lines[SJUNI_NLINE];
+    SjErrFunc errfunc;
     void *errobj;
-};
+} SjUniObj;
 
-void SJUNI_Destroy(SjUniObj *sj);
-const char *SJUNI_GetUuid(SjUniObj *sj);
-void SJUNI_EntryErrFunc(SjUniObj *sj, SjErrFunc func, void *obj);
-void SJUNI_Reset(SjUniObj *sj);
-int SJUNI_GetNumData(SjUniObj *sj, unsigned int line);
-void SJUNI_GetChunk(SjUniObj *sj, unsigned int line, int nbyte, SfdSjChunk *ck);
-void SJUNI_PutChunk(SjUniObj *sj, unsigned int line, SfdSjChunk *ck);
-void SJUNI_UngetChunk(SjUniObj *sj, unsigned int line, SfdSjChunk *ck);
-int SJUNI_IsGetChunk(SjUniObj *sj, unsigned int line, int nbyte, int *rbyte);
 
-static SjUniVtbl sjuni_vtbl = {
-    {0, 0, 0},
+static SjVtbl sjuni_vtbl = {
+    0, 0, 0,
     SJUNI_Destroy, SJUNI_GetUuid, SJUNI_Reset, SJUNI_GetChunk, SJUNI_UngetChunk,
     SJUNI_PutChunk, SJUNI_GetNumData, SJUNI_IsGetChunk, SJUNI_EntryErrFunc
 };
 static int sjuni_init_cnt = 0;
 static SjUniObj sjuni_obj[SJUNI_MAX_OBJ] = {0};
-static const char sjuni_uuid[16] = "\xa3\x4f\x53\x2e\x97\xaf\xd2\x11\xa5\x27\x00\x60\x08\x94\x48\xbc";
+static const SjUuid sjuni_uuid = {0x2e534fa3, 0xaf97, 0x11d2, {0xa5, 0x27, 0x00, 0x60, 0x08, 0x94, 0x48, 0xbc}};
 
 void sjuni_Init(void);
 void sjuni_Finish(void);
 SjUniObj *sjuni_Create(int mode, char *work, int wksize);
 void sjuni_Destroy(SjUniObj *sj);
-const char *sjuni_GetUuid(SjUniObj *sj);
+const SjUuid *sjuni_GetUuid(SjUniObj *sj);
 void sjuni_EntryErrFunc(SjUniObj *sj, SjErrFunc func, void *obj);
 void sjuni_Reset(SjUniObj *sj);
 int sjuni_GetNumData(SjUniObj *sj, unsigned int line);
-void sjuni_GetChunk(SjUniObj *sj, unsigned int line, int nbyte, SfdSjChunk *ck);
-void sjuni_PutChunk(SjUniObj *sj, unsigned int line, SfdSjChunk *ck);
-void sjuni_UngetChunk(SjUniObj *sj, unsigned int line, SfdSjChunk *ck);
+void sjuni_GetChunk(SjUniObj *sj, unsigned int line, int nbyte, SjChunk *ck);
+void sjuni_PutChunk(SjUniObj *sj, unsigned int line, SjChunk *ck);
+void sjuni_UngetChunk(SjUniObj *sj, unsigned int line, SjChunk *ck);
 int sjuni_IsGetChunk(SjUniObj *sj, unsigned int line, int nbyte, int *rbyte);
 int sjuni_GetNumChunk(SjUniObj *sj, int line);
 int sjuni_GetNumFreeNode(SjUniObj *sj);
@@ -115,14 +85,14 @@ void sjuni_Finish(void)
     }
 }
 
-SfdSj *SJUNI_Create(int mode, char *work, int wksize)
+SjObj *SJUNI_Create(int mode, char *work, int wksize)
 {
     SjUniObj *sj;
 
     SJCRS_Lock();
     sj = sjuni_Create(mode, work, wksize);
     SJCRS_Unlock();
-    return (SfdSj *)sj;
+    return (SjObj *)sj;
 }
 
 SjUniObj *sjuni_Create(int mode, char *work, int wksize)
@@ -142,19 +112,19 @@ SjUniObj *sjuni_Create(int mode, char *work, int wksize)
     sj->used = 1;
     sj->vtbl = &sjuni_vtbl;
     sj->mode = mode;
-    sj->uuid = sjuni_uuid;
-    sj->pool = (SjUniNode *)work;
-    sj->npool = wksize / (int)sizeof(SjUniNode);
-    sj->err = SJUNI_Error;
+    sj->uuid = &sjuni_uuid;
+    sj->pool = (SjckChain *)work;
+    sj->npool = wksize / (int)sizeof(SjckChain);
+    sj->errfunc = SJUNI_Error;
     sj->errobj = sj;
     sjuni_Reset(sj);
     return sj;
 }
 
-void SJUNI_Destroy(SjUniObj *sj)
+void SJUNI_Destroy(SjObj *sj)
 {
     SJCRS_Lock();
-    sjuni_Destroy(sj);
+    sjuni_Destroy((SjUniObj *)sj);
     SJCRS_Unlock();
 }
 
@@ -172,17 +142,17 @@ void sjuni_Destroy(SjUniObj *sj)
     sj->used = 0;
 }
 
-const char *SJUNI_GetUuid(SjUniObj *sj)
+const SjUuid *SJUNI_GetUuid(SjObj *sj)
 {
-    const char *uuid;
+    const SjUuid *uuid;
 
     SJCRS_Lock();
-    uuid = sjuni_GetUuid(sj);
+    uuid = sjuni_GetUuid((SjUniObj *)sj);
     SJCRS_Unlock();
     return uuid;
 }
 
-const char *sjuni_GetUuid(SjUniObj *sj)
+const SjUuid *sjuni_GetUuid(SjUniObj *sj)
 {
     if (sj == 0) {
         SJERR_CallErr("E2004090263 : NULL pointer is specified.");
@@ -195,10 +165,10 @@ const char *sjuni_GetUuid(SjUniObj *sj)
     return sj->uuid;
 }
 
-void SJUNI_EntryErrFunc(SjUniObj *sj, SjErrFunc func, void *obj)
+void SJUNI_EntryErrFunc(SjObj *sj, SjErrFunc func, void *obj)
 {
     SJCRS_Lock();
-    sjuni_EntryErrFunc(sj, func, obj);
+    sjuni_EntryErrFunc((SjUniObj *)sj, func, obj);
     SJCRS_Unlock();
 }
 
@@ -212,21 +182,21 @@ void sjuni_EntryErrFunc(SjUniObj *sj, SjErrFunc func, void *obj)
         SJERR_CallErr("E2004090266 : Specified handle is invalid.");
         return;
     }
-    sj->err = func;
+    sj->errfunc = func;
     sj->errobj = obj;
 }
 
-void SJUNI_Reset(SjUniObj *sj)
+void SJUNI_Reset(SjObj *sj)
 {
     SJCRS_Lock();
-    sjuni_Reset(sj);
+    sjuni_Reset((SjUniObj *)sj);
     SJCRS_Unlock();
 }
 
 /* Links the node pool into one free list and empties every line. */
 void sjuni_Reset(SjUniObj *sj)
 {
-    SjUniNode *pool;
+    SjckChain *pool;
     int i;
 
     if (sj == 0) {
@@ -252,20 +222,20 @@ void sjuni_Reset(SjUniObj *sj)
     }
 }
 
-int SJUNI_GetNumData(SjUniObj *sj, unsigned int line)
+int SJUNI_GetNumData(SjObj *sj, int line)
 {
-    int n;
+    int ndata;
 
     SJCRS_Lock();
-    n = sjuni_GetNumData(sj, line);
+    ndata = sjuni_GetNumData((SjUniObj *)sj, line);
     SJCRS_Unlock();
-    return n;
+    return ndata;
 }
 
 int sjuni_GetNumData(SjUniObj *sj, unsigned int line)
 {
-    SjUniNode *node;
-    int n;
+    SjckChain *node;
+    int ndata;
 
     if (sj == 0) {
         SJERR_CallErr("E2004090269 : NULL pointer is specified.");
@@ -276,31 +246,31 @@ int sjuni_GetNumData(SjUniObj *sj, unsigned int line)
         return 0;
     }
     if (line >= SJUNI_NLINE) {
-        if (sj->err != 0) {
-            sj->err(sj->errobj, SJ_ERR_PRM);
+        if (sj->errfunc != 0) {
+            sj->errfunc(sj->errobj, SJ_ERR_PRM);
         }
         return 0;
     }
-    n = 0;
+    ndata = 0;
     for (node = sj->lines[line]; node != 0; node = node->next) {
-        n += node->ck.len;
+        ndata += node->ck.len;
     }
-    return n;
+    return ndata;
 }
 
-void SJUNI_GetChunk(SjUniObj *sj, unsigned int line, int nbyte, SfdSjChunk *ck)
+void SJUNI_GetChunk(SjObj *sj, int line, int nbyte, SjChunk *ck)
 {
     SJCRS_Lock();
-    sjuni_GetChunk(sj, line, nbyte, ck);
+    sjuni_GetChunk((SjUniObj *)sj, line, nbyte, ck);
     SJCRS_Unlock();
 }
 
 /* Takes a line's first chunk whole; in join mode a longer one is split and its rest stays queued. */
-void sjuni_GetChunk(SjUniObj *sj, unsigned int line, int nbyte, SfdSjChunk *ck)
+void sjuni_GetChunk(SjUniObj *sj, unsigned int line, int nbyte, SjChunk *ck)
 {
-    SfdSjChunk head;
-    SfdSjChunk rest;
-    SjUniNode *node;
+    SjChunk head;
+    SjChunk rest;
+    SjckChain *node;
 
     if (sj == 0) {
         SJERR_CallErr("E2004090271 : NULL pointer is specified.");
@@ -311,8 +281,8 @@ void sjuni_GetChunk(SjUniObj *sj, unsigned int line, int nbyte, SfdSjChunk *ck)
         return;
     }
     if (line >= SJUNI_NLINE) {
-        if (sj->err != 0) {
-            sj->err(sj->errobj, SJ_ERR_PRM);
+        if (sj->errfunc != 0) {
+            sj->errfunc(sj->errobj, SJ_ERR_PRM);
         }
     } else {
         node = sj->lines[line];
@@ -337,19 +307,18 @@ void sjuni_GetChunk(SjUniObj *sj, unsigned int line, int nbyte, SfdSjChunk *ck)
     ck->len = 0;
 }
 
-void SJUNI_PutChunk(SjUniObj *sj, unsigned int line, SfdSjChunk *ck)
+void SJUNI_PutChunk(SjObj *sj, int line, SjChunk *ck)
 {
     SJCRS_Lock();
-    sjuni_PutChunk(sj, line, ck);
+    sjuni_PutChunk((SjUniObj *)sj, line, ck);
     SJCRS_Unlock();
 }
 
 /* Appends a chunk to a line's end; in join mode a chunk that continues the end chunk lengthens it. */
-void sjuni_PutChunk(SjUniObj *sj, unsigned int line, SfdSjChunk *ck)
+void sjuni_PutChunk(SjUniObj *sj, unsigned int line, SjChunk *ck)
 {
-    SjUniNode **link;
-    SjUniNode *node;
-    SjUniNode *next;
+    SjckChain **link;
+    SjckChain *node;
 
     if (sj == 0) {
         SJERR_CallErr("E2004090273 : NULL pointer is specified.");
@@ -360,8 +329,8 @@ void sjuni_PutChunk(SjUniObj *sj, unsigned int line, SfdSjChunk *ck)
         return;
     }
     if (line >= SJUNI_NLINE) {
-        if (sj->err != 0) {
-            sj->err(sj->errobj, SJ_ERR_PRM);
+        if (sj->errfunc != 0) {
+            sj->errfunc(sj->errobj, SJ_ERR_PRM);
         }
         return;
     }
@@ -370,16 +339,9 @@ void sjuni_PutChunk(SjUniObj *sj, unsigned int line, SfdSjChunk *ck)
     }
     link = &sj->lines[line];
     node = 0;
-    next = *link;
-    if (next != 0) {
-        /* matching construct: a do loop aligns its head, which retail's is not */
-again:
-        node = next;
-        next = node->next;
+    while (*link != 0) {
+        node = *link;
         link = &node->next;
-        if (next != 0) {
-            goto again;
-        }
     }
     if (sj->mode == SJUNI_MODE_JOIN && node != 0 && node->ck.data + node->ck.len == ck->data) {
         node->ck.len += ck->len;
@@ -387,8 +349,8 @@ again:
     }
     node = sj->free;
     if (node == 0) {
-        if (sj->err != 0) {
-            sj->err(sj->errobj, SJ_ERR_PRM);
+        if (sj->errfunc != 0) {
+            sj->errfunc(sj->errobj, SJ_ERR_PRM);
         }
         return;
     }
@@ -398,18 +360,18 @@ again:
     *link = node;
 }
 
-void SJUNI_UngetChunk(SjUniObj *sj, unsigned int line, SfdSjChunk *ck)
+void SJUNI_UngetChunk(SjObj *sj, int line, SjChunk *ck)
 {
     SJCRS_Lock();
-    sjuni_UngetChunk(sj, line, ck);
+    sjuni_UngetChunk((SjUniObj *)sj, line, ck);
     SJCRS_Unlock();
 }
 
 /* Gives a chunk back to the head of a line; in join mode one that ends where the head chunk starts is
  * merged into it. */
-void sjuni_UngetChunk(SjUniObj *sj, unsigned int line, SfdSjChunk *ck)
+void sjuni_UngetChunk(SjUniObj *sj, unsigned int line, SjChunk *ck)
 {
-    SjUniNode *node;
+    SjckChain *node;
 
     if (sj == 0) {
         SJERR_CallErr("E2004090275 : NULL pointer is specified.");
@@ -420,8 +382,8 @@ void sjuni_UngetChunk(SjUniObj *sj, unsigned int line, SfdSjChunk *ck)
         return;
     }
     if (line >= SJUNI_NLINE) {
-        if (sj->err != 0) {
-            sj->err(sj->errobj, SJ_ERR_PRM);
+        if (sj->errfunc != 0) {
+            sj->errfunc(sj->errobj, SJ_ERR_PRM);
         }
         return;
     }
@@ -436,8 +398,8 @@ void sjuni_UngetChunk(SjUniObj *sj, unsigned int line, SfdSjChunk *ck)
     }
     node = sj->free;
     if (node == 0) {
-        if (sj->err != 0) {
-            sj->err(sj->errobj, SJ_ERR_PRM);
+        if (sj->errfunc != 0) {
+            sj->errfunc(sj->errobj, SJ_ERR_PRM);
         }
         return;
     }
@@ -448,19 +410,19 @@ void sjuni_UngetChunk(SjUniObj *sj, unsigned int line, SfdSjChunk *ck)
     sj->lines[line] = node;
 }
 
-int SJUNI_IsGetChunk(SjUniObj *sj, unsigned int line, int nbyte, int *rbyte)
+int SJUNI_IsGetChunk(SjObj *sj, int line, int nbyte, int *rbyte)
 {
-    int ret;
+    int ok;
 
     SJCRS_Lock();
-    ret = sjuni_IsGetChunk(sj, line, nbyte, rbyte);
+    ok = sjuni_IsGetChunk((SjUniObj *)sj, line, nbyte, rbyte);
     SJCRS_Unlock();
-    return ret;
+    return ok;
 }
 
 int sjuni_IsGetChunk(SjUniObj *sj, unsigned int line, int nbyte, int *rbyte)
 {
-    SfdSjChunk ck;
+    SjChunk ck;
 
     if (sj == 0) {
         SJERR_CallErr("E2004090277 : NULL pointer is specified.");
@@ -472,8 +434,8 @@ int sjuni_IsGetChunk(SjUniObj *sj, unsigned int line, int nbyte, int *rbyte)
     }
     *rbyte = 0;
     if (line >= SJUNI_NLINE) {
-        if (sj->err != 0) {
-            sj->err(sj->errobj, SJ_ERR_PRM);
+        if (sj->errfunc != 0) {
+            sj->errfunc(sj->errobj, SJ_ERR_PRM);
         }
         return 0;
     }
@@ -485,28 +447,26 @@ int sjuni_IsGetChunk(SjUniObj *sj, unsigned int line, int nbyte, int *rbyte)
     if (sj->mode == SJUNI_MODE_JOIN) {
         if (ck.len >= nbyte) {
             return 1;
-        } else {
-            return 0;
         }
-    } else {
-        return ck.len == nbyte;
+        return 0;
     }
+    return ck.len == nbyte;
 }
 
-int SJUNI_GetNumChunk(SjUniObj *sj, int line)
+int SJUNI_GetNumChunk(SjObj *sj, int line)
 {
-    int n;
+    int nchunk;
 
     SJCRS_Lock();
-    n = sjuni_GetNumChunk(sj, line);
+    nchunk = sjuni_GetNumChunk((SjUniObj *)sj, line);
     SJCRS_Unlock();
-    return n;
+    return nchunk;
 }
 
 int sjuni_GetNumChunk(SjUniObj *sj, int line)
 {
-    SjUniNode *node;
-    int n;
+    SjckChain *node;
+    int nchunk;
 
     if (sj == 0) {
         SJERR_CallErr("E2004090279 : NULL pointer is specified.");
@@ -516,27 +476,27 @@ int sjuni_GetNumChunk(SjUniObj *sj, int line)
         SJERR_CallErr("E2004090280 : Specified handle is invalid.");
         return 0;
     }
-    n = 0;
+    nchunk = 0;
     for (node = sj->lines[line]; node != 0; node = node->next) {
-        n++;
+        nchunk++;
     }
-    return n;
+    return nchunk;
 }
 
-int SJUNI_GetNumFreeNode(SjUniObj *sj)
+int SJUNI_GetNumFreeNode(SjObj *sj)
 {
-    int n;
+    int nnode;
 
     SJCRS_Lock();
-    n = sjuni_GetNumFreeNode(sj);
+    nnode = sjuni_GetNumFreeNode((SjUniObj *)sj);
     SJCRS_Unlock();
-    return n;
+    return nnode;
 }
 
 int sjuni_GetNumFreeNode(SjUniObj *sj)
 {
-    SjUniNode *node;
-    int n;
+    SjckChain *node;
+    int nnode;
 
     if (sj == 0) {
         SJERR_CallErr("E2004090281 : NULL pointer is specified.");
@@ -546,9 +506,9 @@ int sjuni_GetNumFreeNode(SjUniObj *sj)
         SJERR_CallErr("E2004090282 : Specified handle is invalid.");
         return 0;
     }
-    n = 0;
+    nnode = 0;
     for (node = sj->free; node != 0; node = node->next) {
-        n++;
+        nnode++;
     }
-    return n;
+    return nnode;
 }

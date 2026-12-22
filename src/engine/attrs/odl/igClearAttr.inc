@@ -18,7 +18,7 @@ igClearAttr *igClearAttr::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igClearAttr::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -26,7 +26,7 @@ igMetaObject *igClearAttr::getClassTypeSafe()
 void *igClearAttr::retrieveVTablePointer()
 {
     igClearAttr temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igClearAttr::arkRegister()

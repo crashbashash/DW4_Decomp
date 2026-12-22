@@ -23,6 +23,7 @@ import os
 import re
 import asmsources
 import kpatch
+import project
 import srctext
 import unitobjects
 
@@ -32,56 +33,29 @@ TMP_PREFIX = "dw4u_"
 _SEQ = itertools.count()
 
 
+_NOT_CODE = re.compile(r"//[^\n]*|/\*.*?(?:\*/|\Z)|\"(?:\\.|[^\"\\])*(?:\"|\Z)|'(?:\\.|[^'\\])*(?:'|\Z)", re.S)
+
+
 def _clean(text):
-    """Comments and string/char literals -> spaces, newlines preserved.
+    """Comments and string/char literals -> spaces, the newlines of comments preserved.
 
     Length and line structure are unchanged, so offsets into the result are valid
     offsets into the original — which is what lets `extract` blank a definition.
     """
-    out, i, n = [], 0, len(text)
-    while i < n:
-        c = text[i]
-        if c == "/" and i + 1 < n and text[i + 1] == "/":
-            j = text.find("\n", i)
-            j = n if j < 0 else j
-            out.append(" " * (j - i))
-            i = j
-        elif c == "/" and i + 1 < n and text[i + 1] == "*":
-            j = text.find("*/", i + 2)
-            j = n if j < 0 else j + 2
-            out.append("".join(ch if ch == "\n" else " " for ch in text[i:j]))
-            i = j
-        elif c in "\"'":
-            q, j = c, i + 1
-            while j < n:
-                if text[j] == "\\":
-                    j += 2
-                    continue
-                if text[j] == q:
-                    j += 1
-                    break
-                j += 1
-            out.append(" " * (j - i))
-            i = j
-        else:
-            out.append(c)
-            i += 1
-    return "".join(out)
+    return _NOT_CODE.sub(lambda m: _NOT_NEWLINE.sub(" ", m.group()) if m.group()[0] == "/" else " " * len(m.group()), text)
+
+
+_BRACE = re.compile(r"[{}]")
 
 
 def _match_brace(clean, i):
     """Index just past the `}` that closes the `{` at `i`."""
     depth = 0
-    n = len(clean)
-    while i < n:
-        if clean[i] == "{":
-            depth += 1
-        elif clean[i] == "}":
-            depth -= 1
-            if depth == 0:
-                return i + 1
-        i += 1
-    return n
+    for brace in _BRACE.finditer(clean, i):
+        depth += 1 if brace.group() == "{" else -1
+        if depth == 0:
+            return brace.end()
+    return len(clean)
 
 
 # The template arguments between a class template's name and `::` in the head of a member's definition.
@@ -159,6 +133,7 @@ def _cached_definitions(text):
 
 
 _DIRECTIVE = re.compile(r"#[ \t]*(\w+)")
+_STOP = re.compile(r"[#{};\n]")
 _NAMESPACE_HEAD = re.compile(r"(?:inline\s+)?namespace(?:\s+[A-Za-z_]\w*)?")
 
 
@@ -176,7 +151,11 @@ def _definitions(text):
     transparent = 0         # the `extern "C" {` and `namespace X {` blocks open around this point
     starts = []
     conditionals = []
-    while i < n:
+    while True:
+        stop = _STOP.search(clean, i)       # no other character changes anything
+        if stop is None:
+            break
+        i = stop.start()
         c = clean[i]
         line_start = c == "#" and not clean[clean.rfind("\n", 0, i) + 1:i].strip()
         if line_start:
@@ -262,7 +241,7 @@ def _definitions(text):
     return out
 
 
-def scan(src_dir="src", symbols="config/SLUS-20836/symbols.txt", unit_objects=None):
+def scan(src_dir="src", symbols=project.table("symbols.txt"), unit_objects=None):
     """{symbol: path} for every function defined under `src_dir`.
 
     The filename is no longer the symbol once a file holds several functions, so
@@ -348,6 +327,13 @@ def scan(src_dir="src", symbols="config/SLUS-20836/symbols.txt", unit_objects=No
     for key, where in qualified.items():
         if len(where) == 1 and key not in out:
             out[key] = where.pop()
+    # a stock file that writes its functions' names through macros is named by its unit's row
+    _, by_va = unitobjects.names(str(symbols))
+    for group in unitobjects.load(unit_objects):
+        if group.source and not group.data_only:
+            path = os.path.join(src_dir, group.source)
+            if os.path.exists(path):
+                out.update((by_va[va][0], path) for va in group.addresses if va in by_va)
     return unitobjects.augment_sources(out, symbols, unit_objects, overridable=statics - plain)
 
 
@@ -381,7 +367,7 @@ def extract(text, name):
     return "".join(out)
 
 
-def standalone(path, name, symbols="config/SLUS-20836/symbols.txt", unit_objects=None):
+def standalone(path, name, symbols=project.table("symbols.txt"), unit_objects=None):
     """A compilable path for one function of `path` -> (path, temp-to-remove|None).
 
     A registered emitted member selects its owner's source definition.

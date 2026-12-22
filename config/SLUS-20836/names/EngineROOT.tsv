@@ -40,17 +40,17 @@
 0x001f7490	p2PrintGsRevision	engine	medium	reads CSR and printf's its ID and REV bytes; called once from p2InitGsInterrupt on the first open
 0x001f8750	p2SetMaterialSpecularState	engine	medium	stores the flag and marks the lights and VU buffers dirty; igPsx2VisualContext's slot setting _materialSpecularState calls it with the same value
 0x001ff3b0	p2PrepareRenderState	engine	medium	called with the same mask just before p2SendRenderState: counts lights, looks up the state cache, rebuilds the vertex format, function tables and lighting functions the send then uploads. Alternative p2UpdateRenderState
-0x00202300	p2SetupProgramVariants	engine	medium	only caller p2InitVuPrograms: clears every p2VariantsBitN table, points p2VariantSlots at them, fills them with p2FindVuProgramVariants per feature bit, then groups multi-feature programs into variant tables by bit count
+0x00202300	p2SetupProgramVariants	engine	medium	only caller p2InitVuPrograms: clears the program table of every feature, points p2VariantSlots at them, fills them with p2FindVuProgramVariants per feature bit, then groups multi-feature programs into variant tables by bit count
 0x00202f60	p2FindVariantTable	engine	medium	walks a variant-table list for the table whose feature mask equals the program's
 0x00203000	p2CreateVariantTable	engine	medium	allocates a variant table for a program: one entry per combination of its feature bits' settings, all -1
 0x00203500	p2FreeVariantTables	engine	high	frees every variant table of the six lists and clears them; called from p2CloseDisplay
 0x00200830	p2SelectVariantTables	engine	medium	for each variant table whose features the vertex array mask holds, combines its features' slot indexes, and when the table has that program points the low feature's slot at it and clears the other features from the mask
-0x00208170	p2SetTextureCombineMode	engine	medium	stores the mode in p2TextureCombineMode[program] and its nibble of the packed per-program word, marking the vertex format and function tables dirty
+0x00208170	p2SetTexgenMode	engine	medium	stores the mode in p2TexgenMode[program] and its nibble of the packed per-program word, marking the vertex format and function tables dirty
 0x00208200	p2GetTextureHeight	engine	high	returns the u16 at +62 of a texture record, which p2LoadTexture fills from its height argument; p2Clear/p2SetScissor/p2SetViewport use it for the render target's height
 0x00208210	p2AllocTextureRecord	engine	high	pops a record from p2FreeTextures (growing the pool) and clears it; p2LoadTexture's first call
 0x002082b0	p2FreeTextureRecord	engine	high	clears a record and pushes it back on p2FreeTextures
 0x002082f0	p2InitTextures	engine	medium	resets the texture free list and slots, creates the VRAM block list head from the texture base, registers the textureLoaded/textureDeferred predicate names and sets the default TEXA
-0x00208430	p2TextureUploadDone	engine	medium	DMA completion: a record waiting on the upload (state 4) whose VIF1 sequence has completed becomes state 5
+0x00208430	p2TextureDrawingDone	engine	medium	DMA completion: a record waiting on the upload (state 4) whose VIF1 sequence has completed becomes state 5
 0x002084a0	p2TextureLoadDone	engine	medium	DMA completion p2UploadTextures attaches to each GIF upload: state 2 becomes 3 (resident)
 0x002084e0	p2SetTexture	engine	medium	binds a texture: its palette through p2SetClut, else its TEX0 (address from the display buffer for buffer textures) into the current context's TEX0 and marks it dirty
 0x00208f20	p2SetProgramTextureFunction	engine	medium	stores the 2-bit texture function of the current program in the packed per-program word
@@ -67,7 +67,7 @@
 0x0020b280	p2PlaceTextureBlock	engine	medium	splits and merges the VRAM block list so the record occupies the found address range, freeing the records it covers
 0x0020b650	p2FindTextureSpace	engine	medium	walks the VRAM block list for free or done blocks that fit the record's size and alignment, returning the block and address
 0x0020b7f0	p2AllocTextureMemory	engine	medium	finds VRAM space for a record (waiting on in-flight uploads if needed), places it and marks it state 2; returns whether it got space
-0x0020b9d0	p2FenceTexture	engine	medium	marks a record, its palette and its chained records as in use until the current VIF1 packet completes (state 4 with p2TextureUploadDone)
+0x0020b9d0	p2FenceTexture	engine	medium	marks a record, its palette and its chained records as in use until the current VIF1 packet completes (state 4 with p2TextureDrawingDone)
 0x0020c7b0	p2ChainTexture	engine	medium	appends a record to another's chain (+32) and counts it
 0x0020c7f0	p2SetTexturePalette	engine	medium	stores the palette record (+36) p2FenceTexture fences with the texture
 0x0020c800	p2InvalidateTexture	engine	medium	marks a loaded record (state != 1) for reload (state 6)

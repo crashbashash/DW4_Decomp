@@ -3,14 +3,11 @@
 #include "dw4/cri/adxb.h"
 #include "dw4/cri/sj.h"
 
-/* AC-3 frames carry 1536 samples. */
-#define ADXB_AC3_FRMSMPL 1536
-
-void (*adxb_ac3_setsjifn)(void *ac3, SfdSj *sji) = 0;
+void (*adxb_ac3_setsjifn)(void *ac3, SjObj *sji) = 0;
 void (*adxb_ac3_termsupplyfn)(void *ac3) = 0;
 void (*adxb_ac3_execfn)(AdxbObj *adxb) = 0;
 
-void ADXB_SetAc3InSj(AdxbObj *adxb, SfdSj *sji)
+void ADXB_SetAc3InSj(AdxbObj *adxb, SjObj *sji)
 {
     if (adxb->ac3 != 0) {
         adxb_ac3_setsjifn(adxb->ac3, sji);
@@ -44,15 +41,15 @@ int ADXB_DecodeHeaderAc3(AdxbObj *adxb, unsigned char *hdr, int size)
         return 0;
     }
     adxb->hdcdflag = 1;
-    adxb->sfreq = 48000;
+    adxb->sfreq = ADXB_DEF_SFREQ;
     adxb->nch = 1;
     adxb->bps = 16;
-    adxb->total_nsmpl = 0x7FFFFFFF;
-    adxb->blklen = 127;
+    adxb->total_nsmpl = ADXB_NSMPL_UNKNOWN;
+    adxb->blklen = ADXB_BLKLEN_NONE;
     adxb->blknsmpl = ADXB_AC3_FRMSMPL;
     adxb->fmttype = ADXB_FORMAT_AC3;
     adxb->dp.nch = 1;
-    adxb->dp.blksize = 127;
+    adxb->dp.blksize = ADXB_BLKLEN_NONE;
     adxb->dp.blknsmpl = ADXB_AC3_FRMSMPL;
     adxb->dp.pcmbuf = adxb->pcmbuf;
     adxb->dp.pcmbsize = adxb->pcmbsize;
@@ -70,19 +67,22 @@ int ADXB_DecodeHeaderAc3(AdxbObj *adxb, unsigned char *hdr, int size)
     return 1;
 }
 
-/* The AC-3 sync word 0x0B77, in either byte order, at the start or 16 bytes in. */
+#define AC3_SYNC_1 0x0b
+#define AC3_SYNC_2 0x77
+
+/* The AC-3 sync word, in either byte order, at the start or 16 bytes in. */
 int ADXB_CheckAc3(unsigned char *hdr)
 {
-    if (hdr[0] == 0x0b && hdr[1] == 0x77) {
+    if (hdr[0] == AC3_SYNC_1 && hdr[1] == AC3_SYNC_2) {
         return 1;
     }
-    if (hdr[0] == 0x77 && hdr[1] == 0x0b) {
+    if (hdr[0] == AC3_SYNC_2 && hdr[1] == AC3_SYNC_1) {
         return 1;
     }
-    if (hdr[16] == 0x0b && hdr[17] == 0x77) {
+    if (hdr[16] == AC3_SYNC_1 && hdr[17] == AC3_SYNC_2) {
         return 1;
     }
-    if (hdr[16] == 0x77 && hdr[17] == 0x0b) {
+    if (hdr[16] == AC3_SYNC_2 && hdr[17] == AC3_SYNC_1) {
         return 1;
     }
     return 0;

@@ -1,22 +1,16 @@
 namespace Gap {
 namespace Core {
-
 void igMemoryDirEntry::setMemType(igMetaField *type)
 {
-    __internalObjectList *l;
+    __internalObjectList *types;
     int i;
-    int n;
-    igObject *o;
-    igMetaObject *r;
 
     _memType = type;
     if (type != 0) {
-        l = igMetaField::getMetaFieldTypes();
-        n = l->_count;
-        for (i = 0; i < n; i++) {
-            o = l->_data[i];
-            r = o->getMeta();
-            if (r == type->getMeta()) {
+        types = igMetaField::getMetaFieldTypes();
+        int count = types->_count;
+        for (i = 0; i < count; i++) {
+            if (types->_data[i]->getMeta() == type->getMeta()) {
                 _memTypeIndex = i;
                 return;
             }
@@ -31,19 +25,19 @@ int igMemoryDirEntry::refNeedsEntryForPostFileReadCleanup()
 
 void igMemoryDirEntry::readSetup(igIGBFile *file) {
     igMetaFieldList *fields = file->_metaFieldListInFile;
-    int align = 16;
+    int alignment = 16;
     igSmartPointer<igIntList> alignments(file->_alignmentListInFile);
     igMemoryPool *pool;
 
     if (0 <= _alignmentTypeIndex) {
-        align = alignments->get(_alignmentTypeIndex);
+        alignment = alignments->get(_alignmentTypeIndex);
     } else if (fields != 0) {
         if (0 <= _memTypeIndex) {
             _memType = fields->get(_memTypeIndex);
-            align = _memType->computeRequiredAlignment();
+            alignment = _memType->computeRequiredAlignment();
         }
     }
-    if ((_memoryPoolHandle == -1) || (_memoryPoolHandle == 1) || (_memoryPoolHandle == 2)) {
+    if (_memoryPoolHandle == -1 || _memoryPoolHandle == 1 || _memoryPoolHandle == 2) {
         pool = file->_dataMemoryPool;
     } else {
         pool = igGetMemoryPool(_memoryPoolHandle);
@@ -51,82 +45,92 @@ void igMemoryDirEntry::readSetup(igIGBFile *file) {
             pool = file->_dataMemoryPool;
         }
     }
-    if (align < 5) {
+    if (alignment <= 4) {
         file->setRef(_index, pool->malloc(_memSize));
     } else {
-        file->setRef(_index, pool->mallocAligned(_memSize, align & 0xFFFF));
+        file->setRef(_index, pool->mallocAligned(_memSize, alignment & 0xFFFF));
     }
 }
 
+/* Whether a memory type is a plain value, not a reference to an object, a block or a string. */
+static inline int isPlainValue(igMetaField *type) {
+    return (type->isOfType(igRefMetaField::getClassMeta()) != 0) ^ 1;
+}
+
+/* Appends this memory block to the file's memory section, which goes through a buffer of one chunk: a full chunk is
+ * written out and the buffer begins again. The chunk's place, what is left of it and what has been written are carried
+ * in the file object from block to block; the last chunk is as short as the section's rest. For the other byte order
+ * plain values are swapped in the block itself and swapped back afterwards; references are written one by one in the
+ * form they have in a file, an object as the index of its entry, and swapped on the way. */
 void igMemoryDirEntry::writeMemorySpecial(igIGBFile *file) {
-    int s4 = file->_chunkSize;
-    int s3 = file->_memoryBufferPlace;
-    int s6 = file->_memoryBytesCopied;
-    int s2 = file->_bytesRemainingInChunk;
-    char *s8 = file->_chunk;
-    int cnt = _memSize;
-    igMetaField *s1 = _memType;
-    int esz = s1->_size;
-    int per = cnt / esz;
-    int s0, s7, i;
+    int chunkSize = file->_chunkSize;
+    int place = file->_memoryBufferPlace;
+    int copied = file->_memoryBytesCopied;
+    int remaining = file->_bytesRemainingInChunk;
+    char *chunk = file->_chunk;
+    int size = _memSize;
+    igMetaField *type = _memType;
+    int elementSize = type->_size;
+    int elementCount = size / elementSize;
+    int bytes, elements, done, paddedPlace;
     char *src;
-    int j;
-    char *dst;
-    int t0, t1, t2;
-    if (((s1->isOfType(igRefMetaField::getClassMeta()) != 0) ^ 1) && file->_endianSwap != 0) {
-        s1->endianSwapMemory(_ref, per);
+    int i;
+    int left, elementsLeft, fileLeft;
+    if (isPlainValue(type) && file->_endianSwap) {
+        type->endianSwapMemory(_ref, elementCount);
     }
-    s7 = 0;
-    i = 0;
+    elements = 0;
+    done = 0;
     src = (char *)_ref;
-    while (i < cnt) {
-        t0 = cnt - i;
-        s0 = (t0 < s2) ? t0 : s2;
-        if (s1->isOfType(igRefMetaField::getClassMeta()) != 0) {
-            int q = s0 / esz;
-            t1 = per - s7;
-            s7 = (t1 < q) ? t1 : q;
-            dst = s8 + s3;
-            for (j = 0; j < s7; j++) {
-                s1->writeRawFieldMemory(src + j * esz, dst + j * esz, file, file->_endianSwap);
+    while (done < size) {
+        left = size - done;
+        bytes = left < remaining ? left : remaining;
+        if (type->isOfType(igRefMetaField::getClassMeta()) != 0) {
+            int fitting = bytes / elementSize;
+            elementsLeft = elementCount - elements;
+            elements = elementsLeft < fitting ? elementsLeft : fitting;
+            char *dst = chunk + place;
+            for (i = 0; i < elements; i++) {
+                type->writeRawFieldMemory(src + i * elementSize, dst + i * elementSize, file, file->_endianSwap);
             }
         } else {
-            memcpy(s8 + s3, src, s0);
+            memcpy(chunk + place, src, bytes);
         }
-        src += s0;
-        s3 = (s3 + s0) % s4;
-        s2 -= s0;
-        i += s0;
-        if (s2 == 0) {
-            s6 += s4 * file->_file->fwrite(s8, s4, 1);
-            t2 = file->_memoryRefBufferSize - s6;
-            s2 = (t2 < s4) ? t2 : s4;
-            s4 = s2;
+        src += bytes;
+        place = (place + bytes) % chunkSize;
+        remaining -= bytes;
+        done += bytes;
+        if (remaining == 0) { /* the chunk is full */
+            copied += chunkSize * file->_file->fwrite(chunk, chunkSize, 1);
+            fileLeft = file->_memoryRefBufferSize - copied;
+            remaining = fileLeft < chunkSize ? fileLeft : chunkSize;
+            chunkSize = remaining;
         }
     }
-    if (s4 != 0) {
-        s0 = ((s3 + 3) & ~3) % s4;
-        s2 = s2 - (s0 - s3);
-        if (s0 < s3) {
-            s6 += s4 * file->_file->fwrite(s8, s4, 1);
-            t2 = file->_memoryRefBufferSize - s6;
-            s2 = (t2 < s4) ? t2 : s4;
-            s4 = s2;
+    if (chunkSize != 0) { /* 0 when the section is complete */
+        /* the next block starts at a whole word; back at 0 when that fills the chunk */
+        paddedPlace = ((place + 3) & ~3) % chunkSize;
+        remaining -= paddedPlace - place;
+        if (paddedPlace < place) {
+            copied += chunkSize * file->_file->fwrite(chunk, chunkSize, 1);
+            fileLeft = file->_memoryRefBufferSize - copied;
+            remaining = fileLeft < chunkSize ? fileLeft : chunkSize;
+            chunkSize = remaining;
         }
-        if (((s1->isOfType(igRefMetaField::getClassMeta()) != 0) ^ 1) && file->_endianSwap != 0) {
-            s1->endianSwapMemory(_ref, per);
+        if (isPlainValue(type) && file->_endianSwap) {
+            type->endianSwapMemory(_ref, elementCount);
         }
-        file->_memoryBytesCopied = s6;
-        file->_bytesRemainingInChunk = s2;
-        file->_memoryBufferPlace = s0;
-        file->_chunkSize = s4;
+        file->_memoryBytesCopied = copied;
+        file->_bytesRemainingInChunk = remaining;
+        file->_memoryBufferPlace = paddedPlace;
+        file->_chunkSize = chunkSize;
     }
 }
 
 /* Adds this block to the sizes and counts of the file about to be written, its size rounded up to a word. */
 void igMemoryDirEntry::writeComputeBufferSize(igIGBFile *file) {
-    file->_memoryRefCount = file->_memoryRefCount + 1;
-    file->_memoryRefBufferSize = file->_memoryRefBufferSize + ((_memSize + 3) & ~3);
+    file->_memoryRefCount++;
+    file->_memoryRefBufferSize += (_memSize + 3) & ~3;
 }
 }
 }
@@ -138,7 +142,6 @@ static inline igObjectList *asEntryList(igObject *object) {
 
 namespace Gap {
 namespace Core {
-
 igDirEntry *igMemoryDirEntry::share(igIGBFile *file) {
     igSmartPointer<igObjectList> lists(file->_entryPool);
     if (lists.p == 0) return this;
@@ -157,6 +160,7 @@ igDirEntry *igMemoryDirEntry::share(igIGBFile *file) {
     _index = -1;
     igObjectList *list = entries.p;
     for (i = 0; i < count; i++) {
+        /* an entry already in the list with the same description stands for this one too */
         igMemoryDirEntry *entry = (igMemoryDirEntry *)list->get(i);
         if (entry->_memTypeIndex == _memTypeIndex && entry->_memSize == _memSize &&
             entry->_refCounted == _refCounted && entry->_memoryPoolHandle == _memoryPoolHandle &&
@@ -169,86 +173,74 @@ igDirEntry *igMemoryDirEntry::share(igIGBFile *file) {
 }
 
 void igMemoryDirEntry::readMemorySpecial(igIGBFile *file) {
-    int s6;
-    int s8;
-    char *s7;
-    int s4;
-    int s3;
-    int s2;
-    int s1;
-    char *base;
-    int s0;
-    int t;
-    s6 = 0;
-    s8 = _memSize;
-    s7 = (char *)_ref;
-    s4 = file->_chunkSize;
-    s3 = file->_memoryBufferPlace;
-    s2 = file->_memoryBytesCopied;
-    s1 = file->_bytesRemainingInChunk;
-    base = file->_chunk;
-    while (s6 < s8) {
-        if (s1 == 0) {
-            t = file->_memoryRefBufferSize;
-            if (t < s4 + s2) {
-                s4 = t - s2;
+    int done = 0;
+    int size = _memSize;
+    char *dst = (char *)_ref;
+    int chunkSize = file->_chunkSize;
+    int place = file->_memoryBufferPlace;
+    int copied = file->_memoryBytesCopied;
+    int remaining = file->_bytesRemainingInChunk;
+    char *base = file->_chunk;
+    while (done < size) {
+        if (remaining == 0) {
+            int fileSize = file->_memoryRefBufferSize;
+            if (fileSize < chunkSize + copied) {
+                chunkSize = fileSize - copied;
             }
-            s2 += s4 * file->_file->fread(base, s4, 1);
-            s1 = s4;
+            copied += chunkSize * file->_file->fread(base, chunkSize, 1);
+            remaining = chunkSize;
         }
-        s0 = s8 - s6;
-        s0 = s0 < s1 ? s0 : s1;
-        memcpy(s7, base + s3, s0);
-        s7 += s0;
-        s1 -= s0;
-        s6 += s0;
-        s3 = (s3 + s0) % s4;
+        int left = size - done;
+        int bytes = left < remaining ? left : remaining;
+        memcpy(dst, base + place, bytes);
+        dst += bytes;
+        remaining -= bytes;
+        done += bytes;
+        place = (place + bytes) % chunkSize;
     }
-    t = s3;
-    if (s4 > 0) {
-        s3 = ((s3 + 3) & ~3) % s4;
+    int end = place;
+    if (chunkSize > 0) {
+        place = ((place + 3) & ~3) % chunkSize;
     }
-    s1 = s1 - (s3 - t);
-    if (s3 < t) s1 = 0;
-    file->_chunkSize = s4;
-    file->_memoryBufferPlace = s3;
-    file->_memoryBytesCopied = s2;
-    file->_bytesRemainingInChunk = s1;
+    remaining -= place - end;
+    if (place < end) remaining = 0;
+    file->_chunkSize = chunkSize;
+    file->_memoryBufferPlace = place;
+    file->_memoryBytesCopied = copied;
+    file->_bytesRemainingInChunk = remaining;
 }
 
 void igMemoryDirEntry::readFinishConstruction(bool doMakeConcrete)
 {
-
 }
 
-void igMemoryDirEntry::readReadVersion3(igIGBFile *igb)
+void igMemoryDirEntry::readReadVersion3(igIGBFile *file)
 {
-    readRead(igb);
+    readRead(file);
 }
 
-void igMemoryDirEntry::readRead(igIGBFile *igb) {
-    igMetaField *f = igb->_metaFieldListInFile->get(_memTypeIndex);
-    _memType = f;
-    if (((f->isOfType(igRefMetaField::getClassMeta()) != 0) ^ 1) && igb->_endianSwap != 0) {
-        f->endianSwapMemory(_ref, _memSize / f->_size);
+void igMemoryDirEntry::readRead(igIGBFile *file) {
+    igMetaField *type = file->_metaFieldListInFile->get(_memTypeIndex);
+    _memType = type;
+    if (isPlainValue(type) && file->_endianSwap) {
+        type->endianSwapMemory(_ref, _memSize / type->_size);
     }
-    if (f->isOfType(igRefMetaField::getClassMeta()) != 0) {
-        int esize = f->_size;
-        int count = _memSize / esize;
+    if (type->isOfType(igRefMetaField::getClassMeta()) != 0) {
+        int elementSize = type->_size;
+        int count = _memSize / elementSize;
         char *base = (char *)_ref;
         bool saved = 0;
-        int isSwap = f->isOfType(igObjectRefMetaField::getClassMeta()) & 0xff;
-        int i;
-        if (isSwap != 0) {
-            saved = ((igObjectRefMetaField *)f)->_refCounted;
-            ((igObjectRefMetaField *)f)->_refCounted = _refCounted;
+        int holdsObjects = type->isOfType(igObjectRefMetaField::getClassMeta()) & 0xff;
+        if (holdsObjects != 0) {
+            saved = ((igObjectRefMetaField *)type)->_refCounted;
+            ((igObjectRefMetaField *)type)->_refCounted = _refCounted;
         }
-        for (i = 0; i < count; i++) {
-            void *p = base + i * esize;
-            f->readRawFieldMemory(p, p, igb, igb->_endianSwap);
+        for (int i = 0; i < count; i++) {
+            void *element = base + i * elementSize;
+            type->readRawFieldMemory(element, element, file, file->_endianSwap);
         }
-        if (isSwap != 0) {
-            ((igObjectRefMetaField *)f)->_refCounted = saved;
+        if (holdsObjects != 0) {
+            ((igObjectRefMetaField *)type)->_refCounted = saved;
         }
     }
 }

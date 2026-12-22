@@ -18,7 +18,7 @@ igStencilFunctionAttr *igStencilFunctionAttr::_instantiateFromPool(igMemoryPool 
 
 igMetaObject *igStencilFunctionAttr::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -26,7 +26,7 @@ igMetaObject *igStencilFunctionAttr::getClassTypeSafe()
 void *igStencilFunctionAttr::retrieveVTablePointer()
 {
     igStencilFunctionAttr temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igStencilFunctionAttr::arkRegister()

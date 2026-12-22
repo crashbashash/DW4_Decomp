@@ -13,7 +13,7 @@ typedef struct AdxAmpObj AdxAmpObj;
 
 void ADXAMP_Init(void);
 void ADXAMP_Finish(void);
-AdxAmpObj *ADXAMP_Create(int maxnch, SfdSj **sji, SfdSj **sjo);
+AdxAmpObj *ADXAMP_Create(int maxnch, SjObj **sji, SjObj **sjo);
 void ADXAMP_Destroy(AdxAmpObj *amp);
 int ADXAMP_GetStat(AdxAmpObj *amp);
 void ADXAMP_Start(AdxAmpObj *amp);

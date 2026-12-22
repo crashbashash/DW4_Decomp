@@ -5,7 +5,7 @@ igMetaObject *beModelCtrlMSGBOX::_Meta;
 
 igMetaObject *beModelCtrlMSGBOX::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -13,7 +13,7 @@ igMetaObject *beModelCtrlMSGBOX::getClassTypeSafe()
 void *beModelCtrlMSGBOX::retrieveVTablePointer()
 {
     beModelCtrlMSGBOX temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beModelCtrlMSGBOX::arkRegister()

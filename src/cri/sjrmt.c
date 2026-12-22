@@ -18,35 +18,34 @@ enum SjRmtRpc {
     SJRMT_RPC_IS_GET_CHUNK = 42
 };
 
-
 static int sjrmt_uuid[4];
 static int sjrmt_sbuf[64] __attribute__((aligned(64)));
 static int sjrmt_rbuf[64] __attribute__((aligned(64)));
-char *volatile sjrmt_build = "\nSJRMT Ver.1.03 Build:Oct  6 2004 11:47:21\n";  /* the version string, read so it is linked */
+char *volatile sjrmt_build = "\nSJRMT Ver.1.03 Build:Oct  6 2004 11:47:21\n";
 int sjrmt_init_cnt = 0;
 
-void *SJRBF_CreateRmt(int buf, int bsize, int xsize)
+void *SJRBF_CreateRmt(void *buf, int bsize, int xsize)
 {
-    sjrmt_sbuf[0] = buf;
+    sjrmt_sbuf[0] = (int)buf;
     sjrmt_sbuf[1] = bsize;
     sjrmt_sbuf[2] = xsize;
     DTX_CallUrpc(SJRMT_RPC_RBF_CREATE, sjrmt_sbuf, 3, sjrmt_rbuf, 1);
     return (void *)sjrmt_rbuf[0];
 }
 
-void *SJMEM_CreateRmt(int buf, int bsize)
+void *SJMEM_CreateRmt(void *buf, int bsize)
 {
-    sjrmt_sbuf[0] = buf;
+    sjrmt_sbuf[0] = (int)buf;
     sjrmt_sbuf[1] = bsize;
     DTX_CallUrpc(SJRMT_RPC_MEM_CREATE, sjrmt_sbuf, 2, sjrmt_rbuf, 1);
     return (void *)sjrmt_rbuf[0];
 }
 
 /* An SJUNI on the IOP over a work area there. */
-void *SJUNI_CreateRmt(int mode, int work, int wksize)
+void *SJUNI_CreateRmt(int mode, void *work, int wksize)
 {
     sjrmt_sbuf[0] = mode;
-    sjrmt_sbuf[1] = work;
+    sjrmt_sbuf[1] = (int)work;
     sjrmt_sbuf[2] = wksize;
     DTX_CallUrpc(SJRMT_RPC_UNI_CREATE, sjrmt_sbuf, 3, sjrmt_rbuf, 1);
     return (void *)sjrmt_rbuf[0];
@@ -75,7 +74,7 @@ void SJRMT_Reset(void *sjrmt)
     DTX_CallUrpc(SJRMT_RPC_RESET, sjrmt_sbuf, 1, 0, 0);
 }
 
-void SJRMT_GetChunk(void *sjrmt, int line, int nbyte, SfdSjChunk *ck)
+void SJRMT_GetChunk(void *sjrmt, int line, int nbyte, SjChunk *ck)
 {
     sjrmt_sbuf[0] = (int)sjrmt;
     sjrmt_sbuf[1] = line;
@@ -85,24 +84,20 @@ void SJRMT_GetChunk(void *sjrmt, int line, int nbyte, SfdSjChunk *ck)
     ck->len = sjrmt_rbuf[1];
 }
 
-void SJRMT_UngetChunk(void *sjrmt, int line, SfdSjChunk *ck)
+void SJRMT_UngetChunk(void *sjrmt, int line, SjChunk *ck)
 {
-    char *data = ck->data;
-
     sjrmt_sbuf[0] = (int)sjrmt;
     sjrmt_sbuf[1] = line;
-    sjrmt_sbuf[2] = (int)data;
+    sjrmt_sbuf[2] = (int)ck->data;
     sjrmt_sbuf[3] = ck->len;
     DTX_CallUrpc(SJRMT_RPC_UNGET_CHUNK, sjrmt_sbuf, 4, 0, 0);
 }
 
-int SJRMT_PutChunk(void *sjrmt, int line, SfdSjChunk *ck)
+int SJRMT_PutChunk(void *sjrmt, int line, SjChunk *ck)
 {
-    char *data = ck->data;
-
     sjrmt_sbuf[0] = (int)sjrmt;
     sjrmt_sbuf[1] = line;
-    sjrmt_sbuf[2] = (int)data;
+    sjrmt_sbuf[2] = (int)ck->data;
     sjrmt_sbuf[3] = ck->len;
     return DTX_CallUrpc(SJRMT_RPC_PUT_CHUNK, sjrmt_sbuf, 4, 0, 0);
 }
@@ -128,7 +123,7 @@ int SJRMT_IsGetChunk(void *sjrmt, int line, int nbyte, int *rbyte)
 
 void SJRMT_Init(void)
 {
-    sjrmt_build;
+    sjrmt_build;  /* read so that it is linked */
     if (sjrmt_init_cnt == 0) {
         DTX_Init();
     }

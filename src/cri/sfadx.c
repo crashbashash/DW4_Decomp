@@ -1,3 +1,7 @@
+/* SFADXT: the ADX audio module of an SFD handle, on ADXT, CRI's ADX player. Each server step moves audio from the demultiplexer's
+ * ring into a stream joint that ADXT plays. At the start, headers and silence are taken out and the first sample is
+ * brought to the time of the first picture: sfadxt_ExcludeSilence, sfadxt_ExcludeHdr and sfadxt_AdjustSync follow each
+ * other as SfdAdxCtx.step, and sfadxt_CopyData stays. The audio played is then the handle's clock (sfadxt_GetTime). */
 #include "dw4/cri/sj.h"
 #include "dw4/cri/mcp.h"
 #include <string.h>
@@ -8,6 +12,14 @@
 #include "dw4/cri/cri_adxt.h"
 #include "dw4/cri/sfdply.h"
 #include "dw4/cri/sfadxt.h"
+#include "dw4/cri/adxdcd.h"
+
+#define LOG_1000 6.90775528f         /* log(1000): SFTIM_SPEED_NORMAL */
+#define CENTS_PER_LOG 1731.23405f    /* 1200 / log(2): cents are 1200 to an octave */
+
+#define ADX_HDR_LEN 288           /* the header CRI's encoder writes, ending in "(c)CRI" */
+#define SFADXT_COPY_MAX 0x19000   /* bytes copied in a server step */
+#define MUXVER_ADX_HDR 108        /* from version 1.08 the multiplexer leaves the ADX header in the stream, and no silence before it */
 
 int sfadxt_stat = 0;
 
@@ -16,65 +28,65 @@ static int sfadxt_adxterr;
 
 int SFADXT_Init(void);
 int SFADXT_Finish(void);
-void SFADXT_ExecServer(SfdPly *h);
-int SFADXT_Destroy(SfdPly *h);
+void SFADXT_ExecServer(SfdPly *hn);
+int SFADXT_Destroy(SfdPly *hn);
 int SFADXT_Standby(void);
-int SFADXT_Start(SfdPly *h);
-int SFADXT_Pause(SfdPly *h, unsigned int mode);
-void SFADXT_GetWrite(SfdPly *h);
-void SFADXT_AddWrite(SfdPly *h);
-void SFADXT_GetRead(SfdPly *h);
-void SFADXT_AddRead(SfdPly *h);
-int SFADXT_Seek(SfdPly *h);
+int SFADXT_Start(SfdPly *hn);
+int SFADXT_Pause(SfdPly *hn, unsigned int mode);
+void SFADXT_GetWrite(SfdPly *hn);
+void SFADXT_AddWrite(SfdPly *hn);
+void SFADXT_GetRead(SfdPly *hn);
+void SFADXT_AddRead(SfdPly *hn);
+int SFADXT_Seek(SfdPly *hn);
 
-void SFADXT_SetOutPan(SfdPly *h, int ch, int pan);
-int SFADXT_GetOutPan(SfdPly *h, int ch);
-void SFADXT_SetOutVol(SfdPly *h, int vol);
-int SFADXT_GetOutVol(SfdPly *h);
-void SFADXT_SetSpeed(SfdPly *h, int volume);
-void sfadxt_HeadDecCallBack(SfdPly *h);
-int sfadxt_ExecServerSub(SfdPly *h);
-void sfadxt_PrepSupply(SfdPly *h);
-int sfadxt_SupplyData(SfdPly *h, int *out);
-void sfadxt_GetFreeChunk(SfdSj *sj, int n, SfdSjChunk *ck);
-void sfadxt_PutDataChunk(SfdSj *sj, int len, SfdSjChunk *ck);
-void sfadxt_CopyData(SfdPly *h, char *dst, int max, int *out);
-void sfadxt_AdjustSync(SfdPly *h, char *buf, int size, int *used);
-int sfadxt_AdjDiscard(char *records, int length, int *found);
-int sfadxt_InsertSilence(SfdPly *h, int nch, int size);
-void sfadxt_ExcludeHdr(SfdPly *h, char *buf, int size, int *used);
-char *sfadxt_SearchAlign(SfdPly *h, char *buf, int size);
-void sfadxt_ExcludeSilence(SfdPly *h, char *buf, int size, int *used);
-int sfadxt_GetNchSfreq(SfdPly *h, int *out12, int *out16);
-void sfadxt_ChkPrepFlg(SfdPly *h);
-int sfadxt_IsPrepEnd(SfdPly *h);
-void sfadxt_ChkTermFlg(SfdPly *h, int flag);
-int sfadxt_RingGetRead(SfdPly *h, char **addr, int *size);
-int sfadxt_RingAddRead(SfdPly *h, int n);
-void sfadxt_UpdateFlowCnt(SfdPly *h);
-int sfadxt_GetTermSrc(SfdPly *h);
-int sfadxt_GetTermDst(SfdPly *h);
-void sfadxt_SetTermDst(SfdPly *h, int value);
-void sfadxt_SetAdxtHd(SfdPly *h);
+void SFADXT_SetOutPan(SfdPly *hn, int ch, int pan);
+int SFADXT_GetOutPan(SfdPly *hn, int ch);
+void SFADXT_SetOutVol(SfdPly *hn, int vol);
+int SFADXT_GetOutVol(SfdPly *hn);
+void SFADXT_SetSpeed(SfdPly *hn, int speed);
+void sfadxt_HeadDecCallBack(SfdPly *hn);
+int sfadxt_ExecServerSub(SfdPly *hn);
+void sfadxt_PrepSupply(SfdPly *hn);
+int sfadxt_SupplyData(SfdPly *hn, int *avail);
+void sfadxt_GetFreeChunk(SjObj *sj, int n, SjChunk *ck);
+void sfadxt_PutDataChunk(SjObj *sj, int len, SjChunk *ck);
+void sfadxt_CopyData(SfdPly *hn, char *buf, int size, int *used);
+void sfadxt_AdjustSync(SfdPly *hn, char *buf, int size, int *used);
+int sfadxt_AdjDiscard(char *buf, int length, int *end);
+int sfadxt_InsertSilence(SfdPly *hn, int nch, int nsmpl);
+void sfadxt_ExcludeHdr(SfdPly *hn, char *buf, int size, int *used);
+char *sfadxt_SearchAlign(SfdPly *hn, char *buf, int size);
+void sfadxt_ExcludeSilence(SfdPly *hn, char *buf, int size, int *used);
+int sfadxt_GetNchSfreq(SfdPly *hn, int *nch, int *sfreq);
+void sfadxt_ChkPrepFlg(SfdPly *hn);
+int sfadxt_IsPrepEnd(SfdPly *hn);
+void sfadxt_ChkTermFlg(SfdPly *hn, int avail);
+int sfadxt_RingGetRead(SfdPly *hn, char **addr, int *size);
+int sfadxt_RingAddRead(SfdPly *hn, int n);
+void sfadxt_UpdateFlowCnt(SfdPly *hn);
+int sfadxt_GetTermSrc(SfdPly *hn);
+int sfadxt_GetTermDst(SfdPly *hn);
+void sfadxt_SetTermDst(SfdPly *hn, int value);
+void sfadxt_SetAdxtHd(SfdPly *hn);
 int sfadxt_IsEndDecinfo(AdxtObj *adxt);
-void sfadxt_SetSvrFreq(SfdPly *h);
-int sfadxt_InitInf(SfdPly *h, SfdAdxCtx *ctx);
-int SFADXT_Create(SfdPly *h);
+void sfadxt_SetSvrFreq(SfdPly *hn);
+int sfadxt_InitInf(SfdPly *hn, SfdAdxCtx *ctx);
+int SFADXT_Create(SfdPly *hn);
 AdxtObj *sfadxt_CreateEx(SfdAdxCfg *cfg);
 AdxtObj *sfadxt_RestoreAdxtHn(void);
-void sfadxt_SetTimeFn(SfdPly *h);
+void sfadxt_SetTimeFn(SfdPly *hn);
 int sfadxt_GetTime(void *sfd, int *time, int *unit);
-void sfadxt_GetTimeTst(void *blk, AdxtObj *adxt, int *out0, int *out1);
+void sfadxt_GetTimeTst(SfdTst *tst, AdxtObj *adxt, int *time, int *unit);
 int sfadxt_DestroySub(AdxtObj *adxt);
 int sfadxt_SaveAdxtHn(AdxtObj *adxt);
-int SFADXT_Stop(SfdPly *h);
-void sfadxt_WaitStart(SfdPly *h, int value);
-void sfadxt_DoPause(SfdPly *h, int value);
-void sfadxt_WtPause(AdxtObj *adxt, SfdTst *blk, int value);
-void sfadxt_GetTimeOneFrmAudio(void *blk, int *result, int target);
-SfdRecAudio *sfadxt_GetHd(SfdPly *h);
+int SFADXT_Stop(SfdPly *hn);
+void sfadxt_WaitStart(SfdPly *hn, int wait);
+void sfadxt_DoPause(SfdPly *hn, int sw);
+void sfadxt_WtPause(AdxtObj *adxt, SfdTst *tst, int sw);
+void sfadxt_GetTimeOneFrmAudio(SfdPly *hn, int *nsmpl, int sfreq);
+SfdRecAudio *sfadxt_GetHd(SfdPly *hn);
 
-const SfdTrnFn sfadx_handler[14] = {
+const SfdTrnFn SFD_tr_ad_adxt[14] = {
     SFADXT_Init,
     SFADXT_Finish,
     (SfdTrnFn)SFADXT_ExecServer,
@@ -92,11 +104,11 @@ const SfdTrnFn sfadx_handler[14] = {
 };
 
 /* a silent ADX frame */
-static const char sfadx_silent_block[18] = {0};
+static const char sfadx_silent_block[ADX_BLK_LEN] = {0};
 
 int SFADXT_IsHeader(unsigned char *header, int length, int *headerSize) {
-    *headerSize = 288;
-    if (length < 288) {
+    *headerSize = ADX_HDR_LEN;
+    if (length < ADX_HDR_LEN) {
         return 0;
     }
     if (header[0] != 0x80) {
@@ -105,12 +117,12 @@ int SFADXT_IsHeader(unsigned char *header, int length, int *headerSize) {
     if (header[1] != 0) {
         return 0;
     }
-    return strncmp(header + 282, "(c)CRI", 6) == 0;
+    return strncmp(header + ADX_HDR_LEN - 6, "(c)CRI", 6) == 0;
 }
 
 int SFADXT_IsEndcode(unsigned char *header, int length, int *headerSize) {
-    *headerSize = 18;
-    if (length < 18) {
+    *headerSize = ADX_BLK_LEN;
+    if (length < ADX_BLK_LEN) {
         return 0;
     }
     if (header[0] != 0x80) {
@@ -119,39 +131,40 @@ int SFADXT_IsEndcode(unsigned char *header, int length, int *headerSize) {
     return header[1] == 1;
 }
 
-void SFADXT_SetOutPan(SfdPly *h, int ch, int pan) {
-    ADXT_SetOutPan(h->trn[3].hn.adxt->adxt, ch, pan);
+void SFADXT_SetOutPan(SfdPly *hn, int ch, int pan) {
+    ADXT_SetOutPan(hn->trn[SFD_TR_AUDIO].hn.adxt->adxt, ch, pan);
 }
 
-int SFADXT_GetOutPan(SfdPly *h, int ch) {
-    return ADXT_GetOutPan(h->trn[3].hn.adxt->adxt, ch);
+int SFADXT_GetOutPan(SfdPly *hn, int ch) {
+    return ADXT_GetOutPan(hn->trn[SFD_TR_AUDIO].hn.adxt->adxt, ch);
 }
 
-void SFADXT_SetOutVol(SfdPly *h, int vol) {
-    ADXT_SetOutVol(h->trn[3].hn.adxt->adxt, vol);
+void SFADXT_SetOutVol(SfdPly *hn, int vol) {
+    ADXT_SetOutVol(hn->trn[SFD_TR_AUDIO].hn.adxt->adxt, vol);
 }
 
-int SFADXT_GetOutVol(SfdPly *h) {
-    return ADXT_GetOutVol(h->trn[3].hn.adxt->adxt);
+int SFADXT_GetOutVol(SfdPly *hn) {
+    return ADXT_GetOutVol(hn->trn[SFD_TR_AUDIO].hn.adxt->adxt);
 }
 
-void SFADXT_SetSpeed(SfdPly *h, int volume) {
-    AdxtObj *adxt = h->trn[3].hn.adxt->adxt;
-    int hi;
-    int lo;
+/* Transposes the sound by the speed: 1200 cents, an octave, for twice the speed. */
+void SFADXT_SetSpeed(SfdPly *hn, int speed) {
+    AdxtObj *adxt = hn->trn[SFD_TR_AUDIO].hn.adxt->adxt;
+    int semitones;
+    int cents;
     float t;
     if (adxt == 0) {
         return;
     }
-    if (volume == 1000) {
-        hi = 0;
-        lo = 0;
+    if (speed == SFTIM_SPEED_NORMAL) {
+        semitones = 0;
+        cents = 0;
     } else {
-        t = (logf(volume) - 6.907755f) * 1731.23401f;
-        hi = t * 0.01f;
-        lo = (int)t - hi * 100;
+        t = (logf(speed) - LOG_1000) * CENTS_PER_LOG;
+        semitones = t * 0.01f;
+        cents = (int)t - semitones * 100;
     }
-    ADXT_SetTranspose(adxt, hi, lo);
+    ADXT_SetTranspose(adxt, semitones, cents);
     return;
 }
 
@@ -168,7 +181,7 @@ void SFD_SetAdxtPara(SfdAdxCfg *cfg) {
 int SFADXT_Init(void) {
     ADXT_Init();
     SFA_Init();
-    UTY_MemsetDword(&sfadxt_para, 0, 7);
+    UTY_MemsetDword(&sfadxt_para, 0, sizeof(sfadxt_para) / 4);
     return 0;
 }
 
@@ -178,220 +191,226 @@ int SFADXT_Finish(void) {
     return 0;
 }
 
-void sfadxt_HeadDecCallBack(SfdPly *h) {
-    SfdTim *tim = &h->tim;
-    AdxtObj *adxt = h->trn[3].hn.adxt->adxt;
-    int w;
-    int ht;
+/* Queues the length of the first file for the video module, which counts the frames of joined files by it. */
+void sfadxt_HeadDecCallBack(SfdPly *hn) {
+    SfdTim *tim = &hn->tim;
+    AdxtObj *adxt = hn->trn[SFD_TR_AUDIO].hn.adxt->adxt;
+    int nsmpl;
+    int sfreq;
     if (tim->queue.wr == tim->queue.rd) {
-        w = ADXT_GetNumSmpl(adxt);
-        ht = ADXT_GetSfreq(adxt);
-        if (w > 0 && ht > 0) {
-            SFCON_WriteTotSmplQue(h, w, ht);
+        nsmpl = ADXT_GetNumSmpl(adxt);
+        sfreq = ADXT_GetSfreq(adxt);
+        if (nsmpl > 0 && sfreq > 0) {
+            SFCON_WriteTotSmplQue(hn, nsmpl, sfreq);
             return;
         }
     }
 }
 
-void SFADXT_ExecServer(SfdPly *h) {
-    sfadxt_ExecServerSub(h);
+void SFADXT_ExecServer(SfdPly *hn) {
+    sfadxt_ExecServerSub(hn);
 }
 
-int sfadxt_ExecServerSub(SfdPly *h) {
-    int out;
-    int r;
-    if (SFSET_GetCond(h, SFD_COND_AUDIO) == 0) {
+int sfadxt_ExecServerSub(SfdPly *hn) {
+    int avail;
+    int ret;
+    if (SFSET_GetCond(hn, SFD_COND_AUDIO) == 0) {
         return 0;
     }
-    if (sfadxt_GetTermDst(h) == 1) {
+    if (sfadxt_GetTermDst(hn) == 1) {
         return 0;
     }
-    sfadxt_PrepSupply(h);
-    r = sfadxt_SupplyData(h, &out);
-    sfadxt_ChkPrepFlg(h);
-    sfadxt_ChkTermFlg(h, out);
-    sfadxt_SetAdxtHd(h);
-    sfadxt_SetSvrFreq(h);
-    sfadxt_HeadDecCallBack(h);
-    return r;
+    sfadxt_PrepSupply(hn);
+    ret = sfadxt_SupplyData(hn, &avail);
+    sfadxt_ChkPrepFlg(hn);
+    sfadxt_ChkTermFlg(hn, avail);
+    sfadxt_SetAdxtHd(hn);
+    sfadxt_SetSvrFreq(hn);
+    sfadxt_HeadDecCallBack(hn);
+    return ret;
 }
 
-void sfadxt_PrepSupply(SfdPly *h) {
+void sfadxt_PrepSupply(SfdPly *hn) {
 }
 
-int sfadxt_SupplyData(SfdPly *h, int *out) {
+/* *avail is the audio data that was in the ring. */
+int sfadxt_SupplyData(SfdPly *hn, int *avail) {
     char *addr;
     int size;
-    int result;
+    int used;
     SfdAdxCtx *ctx;
     int ret;
-    *out = 0;
-    ctx = h->trn[3].hn.adxt;
-    if ((ret = sfadxt_RingGetRead(h, &addr, &size)) != 0)
+    *avail = 0;
+    ctx = hn->trn[SFD_TR_AUDIO].hn.adxt;
+    if ((ret = sfadxt_RingGetRead(hn, &addr, &size)) != 0)
         return ret;
-    *out = size;
-    ctx->step(h, addr, size, &result);
-    if ((ret = sfadxt_RingAddRead(h, result)) != 0)
+    *avail = size;
+    ctx->step(hn, addr, size, &used);
+    if ((ret = sfadxt_RingAddRead(hn, used)) != 0)
         return ret;
-    sfadxt_UpdateFlowCnt(h);
+    sfadxt_UpdateFlowCnt(hn);
     return 0;
 }
 
-void sfadxt_GetFreeChunk(SfdSj *sj, int n, SfdSjChunk *ck) {
-    sj->vtbl->getChunk(sj, 0, n, ck);
+void sfadxt_GetFreeChunk(SjObj *sj, int n, SjChunk *ck) {
+    SJ_GetChunk(sj, SJ_LIN_FREE, n, ck);
 }
 
-void sfadxt_PutDataChunk(SfdSj *sj, int len, SfdSjChunk *ck) {
-    SfdSjChunk rest;
+void sfadxt_PutDataChunk(SjObj *sj, int len, SjChunk *ck) {
+    SjChunk rest;
     if (len == 0) {
-        sj->vtbl->ungetChunk(sj, 0, ck);
+        SJ_UngetChunk(sj, SJ_LIN_FREE, ck);
         return;
     }
     SJ_SplitChunk(ck, len, ck, &rest);
-    sj->vtbl->putChunk(sj, 1, ck);
-    sj->vtbl->ungetChunk(sj, 0, &rest);
+    SJ_PutChunk(sj, SJ_LIN_DATA, ck);
+    SJ_UngetChunk(sj, SJ_LIN_FREE, &rest);
 }
 
-void sfadxt_CopyData(SfdPly *h, char *dst, int max, int *out) {
-    SfdAdxCtx *ctx = h->trn[3].hn.adxt;
-    SfdSj *sj = ctx->sj;
-    SfdSjChunk ck;
+void sfadxt_CopyData(SfdPly *hn, char *buf, int size, int *used) {
+    SfdAdxCtx *ctx = hn->trn[SFD_TR_AUDIO].hn.adxt;
+    SjObj *sj = ctx->sj;
+    SjChunk ck;
     int n;
     sfadxt_GetFreeChunk(sj, ctx->cfg.bsize, &ck);
     n = ck.len;
-    if (max < n)
-        n = max;
-    if (n > 0x19000)
-        n = 0x19000;
-    MEM_Copy(ck.data, dst, n);
+    if (size < n)
+        n = size;
+    if (n > SFADXT_COPY_MAX)
+        n = SFADXT_COPY_MAX;
+    MEM_Copy(ck.data, buf, n);
     sfadxt_PutDataChunk(sj, n, &ck);
     ctx->total += n;
-    *out = n;
+    *used = n;
 }
 
-/* the ADX step that keeps the decode position in step with the ring: feeds up to the whole 18-byte
- * records the ring still lacks, backs off when it is ahead, and hands over to the plain copy step at the
- * end of the stream */
-void sfadxt_AdjustSync(SfdPly *h, char *buf, int size, int *used) {
-    SfdTim *ring = &h->tim;
+/* Brings the start of the audio to that of the video: drops the samples that lie before the first picture, or puts silence in
+ * front. skipsmpl counts the samples left out so far, less the silence. While the first picture is not decoded, only samples
+ * are dropped. */
+void sfadxt_AdjustSync(SfdPly *hn, char *buf, int size, int *used) {
+    SfdTim *tim = &hn->tim;
     SfdAdxCtx *ctx;
     int nch;
-    int rate;
-    int atEnd;
-    int found;
-    int footer;
-    int lo;
-    int hi;
+    int sfreq;
+    int decoded;
+    int end;
+    int endlen;
+    int astart;
+    int vstart;
     int diff;
-    int result;
-    int total;
-    int chunk;
-    int back;
-    int r;
+    int dropped;
+    int need;
+    int len;
+    int silence;
+    int n;
     *used = 0;
-    ctx = h->trn[3].hn.adxt;
-    if (sfadxt_GetNchSfreq(h, &nch, &rate) != 0) {
+    ctx = hn->trn[SFD_TR_AUDIO].hn.adxt;
+    if (sfadxt_GetNchSfreq(hn, &nch, &sfreq) != 0) {
         ctx->step = sfadxt_CopyData;
         return;
     }
-    lo = SFTIM_GetAudioStartSample(ring, rate);
-    if (lo < 0)
+    astart = SFTIM_GetAudioStartSample(tim, sfreq);
+    if (astart < 0)
         return;
-    if (SFSET_GetCond(h, 5) == 0) {
-        SFTIM_SetStartTime(ring, lo, rate);
+    if (SFSET_GetCond(hn, SFD_COND_VIDEO) == 0) {
+        SFTIM_SetStartTime(tim, astart, sfreq);
         ctx->step = sfadxt_CopyData;
         return;
     }
-    hi = SFTIM_GetVideoStartSample(ring, rate, &atEnd);
-    if (hi < 0)
+    vstart = SFTIM_GetVideoStartSample(tim, sfreq, &decoded);
+    if (vstart < 0)
         return;
-    result = 0;
-    SFTIM_SetStartTime(ring, hi, rate);
-    diff = hi - lo - ctx->pos;
+    dropped = 0;
+    SFTIM_SetStartTime(tim, vstart, sfreq);
+    diff = vstart - astart - ctx->skipsmpl;
     if (diff >= 0) {
-        total = (diff >> 5) * nch * 18;
-        found = 0;
-        if (total > 0) {
-            chunk = size / (nch * 18) * nch * 18;
-            chunk = chunk < total ? chunk : total;
-            result = sfadxt_AdjDiscard(buf, chunk, &found);
-            ctx->pos += result / (nch * 18) << 5;
-            total -= chunk;
+        need = (diff >> 5) * nch * ADX_BLK_LEN;
+        end = 0;
+        if (need > 0) {
+            len = size / (nch * ADX_BLK_LEN) * nch * ADX_BLK_LEN;
+            len = len < need ? len : need;
+            dropped = sfadxt_AdjDiscard(buf, len, &end);
+            ctx->skipsmpl += dropped / (nch * ADX_BLK_LEN) << 5;
+            need -= len;
         }
-        if (total <= 0 && atEnd != 0) {
+        if (need <= 0 && decoded != 0) {
             ctx->step = sfadxt_CopyData;
-            found = ADXT_IsEndcode(buf, size, &footer);
+            end = ADXT_IsEndcode(buf, size, &endlen);
         }
-        if (found != 0)
-            SFSET_SetCond(h, 6, 0);
-    } else if (atEnd != 0) {
-        back = -diff;
-        back = back / 32 * 32;
-        if (back > 0) {
-            r = sfadxt_InsertSilence(h, nch, back);
-            ctx->pos -= r;
-            back -= r;
+        if (end != 0) /* the audio ends before the first picture */
+            SFSET_SetCond(hn, SFD_COND_AUDIO, 0);
+    } else if (decoded != 0) {
+        silence = -diff;
+        silence = silence / ADX_BLK_SMPL * ADX_BLK_SMPL;
+        if (silence > 0) {
+            n = sfadxt_InsertSilence(hn, nch, silence);
+            ctx->skipsmpl -= n;
+            silence -= n;
         }
-        if (back <= 0)
+        if (silence <= 0)
             ctx->step = sfadxt_CopyData;
     }
-    *used = result;
-    h->plyInf.audByte += result;
+    *used = dropped;
+    hn->plyInf.audByte += dropped;
 }
 
-int sfadxt_AdjDiscard(char *records, int length, int *found) {
-    int ftrlen;
+/* The bytes of blocks that can be dropped: length, or up to the end code. */
+int sfadxt_AdjDiscard(char *buf, int length, int *end) {
+    int endlen;
     int pos;
-    *found = 0;
-    for (pos = 0; pos < length; pos += 18) {
-        if (ADXT_IsEndcode(records, 18, &ftrlen) != 0) {
-            *found = 1;
+    *end = 0;
+    for (pos = 0; pos < length; pos += ADX_BLK_LEN) {
+        if (ADXT_IsEndcode(buf, ADX_BLK_LEN, &endlen) != 0) {
+            *end = 1;
             break;
         }
-        records += 18;
+        buf += ADX_BLK_LEN;
     }
     return pos;
 }
 
-int sfadxt_InsertSilence(SfdPly *h, int nch, int size) {
-    return ADXT_InsertSilence(h->trn[3].hn.adxt->adxt, nch, size);
+int sfadxt_InsertSilence(SfdPly *hn, int nch, int nsmpl) {
+    return ADXT_InsertSilence(hn->trn[SFD_TR_AUDIO].hn.adxt->adxt, nch, nsmpl);
 }
 
-void sfadxt_ExcludeHdr(SfdPly *h, char *buf, int size, int *used) {
+/* ADXT has made up a header already (SFADXT_Seek), so the stream's is dropped, or what an old stream has of a block. */
+void sfadxt_ExcludeHdr(SfdPly *hn, char *buf, int size, int *used) {
     SfdAdxCtx *ctx;
     int len;
     int n;
     *used = 0;
-    ctx = h->trn[3].hn.adxt;
-    if (size < 288)
+    ctx = hn->trn[SFD_TR_AUDIO].hn.adxt;
+    if (size < ADX_HDR_LEN)
         return;
     if (ADXT_IsHeader(buf, size, &len) != 0)
         n = len;
-    else if (SFHDS_GetMuxVerNum(h) < 108)
-        n = sfadxt_SearchAlign(h, buf, size) - buf;
+    else if (SFHDS_GetMuxVerNum(hn) < MUXVER_ADX_HDR)
+        n = sfadxt_SearchAlign(hn, buf, size) - buf;
     else
         n = 0;
     *used = n;
     ctx->step = sfadxt_AdjustSync;
-    h->plyInf.audByte += n;
+    hn->plyInf.audByte += n;
 }
 
-char *sfadxt_SearchAlign(SfdPly *h, char *buf, int size) {
-    int ftrlen;
+/* The first whole block: an offset at which no block begins with a set top bit, which only headers and end codes do. When every
+ * offset meets such a byte, the one whose end code comes last. */
+char *sfadxt_SearchAlign(SfdPly *hn, char *buf, int size) {
+    int endlen;
     char *end = buf + size;
     char *base;
     char *p;
-    char *bestBase = 0;
+    char *lastBase = 0;
     int found = 0;
-    char *best = 0;
-    for (base = buf; base < buf + 36; base += 2) {
+    char *last = 0;
+    for (base = buf; base < buf + 2 * ADX_BLK_LEN; base += 2) {
         found = 0;
-        for (p = base; p < end; p += 18) {
+        for (p = base; p < end; p += ADX_BLK_LEN) {
             if (*p < 0) {
                 found = 1;
-                if (ADXT_IsEndcode(p, 18, &ftrlen) != 0 && best < p) {
-                    best = p;
-                    bestBase = base;
+                if (ADXT_IsEndcode(p, ADX_BLK_LEN, &endlen) != 0 && last < p) {
+                    last = p;
+                    lastBase = base;
                 }
                 break;
             }
@@ -400,257 +419,260 @@ char *sfadxt_SearchAlign(SfdPly *h, char *buf, int size) {
             break;
     }
     if (found) {
-        if (bestBase == 0) {
-            sfd_ReportError(h, 0xFF000C0A);
+        if (lastBase == 0) {
+            SFLIB_SetErr(hn, SFD_ERR_ADXT_ALIGN);
             return buf;
         }
-        base = bestBase;
+        base = lastBase;
     }
     return base;
 }
 
-void sfadxt_ExcludeSilence(SfdPly *h, char *buf, int size, int *used) {
+/* Drops the silent blocks an old stream begins with. */
+void sfadxt_ExcludeSilence(SfdPly *hn, char *buf, int size, int *used) {
     SfdAdxCtx *ctx;
     int pos;
     int nch;
-    int rate;
+    int sfreq;
     *used = 0;
-    ctx = h->trn[3].hn.adxt;
-    if (SFHDS_GetMuxVerNum(h) >= 108) {
+    ctx = hn->trn[SFD_TR_AUDIO].hn.adxt;
+    if (SFHDS_GetMuxVerNum(hn) >= MUXVER_ADX_HDR) {
         ctx->step = sfadxt_ExcludeHdr;
         return;
     }
-    for (pos = 0; pos < size - 18; pos += 18) {
-        if (memcmp(buf, sfadx_silent_block, 18) != 0) {
+    for (pos = 0; pos < size - ADX_BLK_LEN; pos += ADX_BLK_LEN) {
+        if (memcmp(buf, sfadx_silent_block, ADX_BLK_LEN) != 0) {
             ctx->step = sfadxt_ExcludeHdr;
             break;
         }
-        buf += 18;
+        buf += ADX_BLK_LEN;
     }
     *used = pos;
-    h->plyInf.audByte += pos;
-    if (sfadxt_GetNchSfreq(h, &nch, &rate) == 0)
-        ctx->pos += pos / (nch * 18) * 32;
+    hn->plyInf.audByte += pos;
+    if (sfadxt_GetNchSfreq(hn, &nch, &sfreq) == 0)
+        ctx->skipsmpl += pos / (nch * ADX_BLK_LEN) * ADX_BLK_SMPL;
 }
 
-int sfadxt_GetNchSfreq(SfdPly *h, int *out12, int *out16) {
-    SfdRecAudio *info = sfadxt_GetHd(h);
+int sfadxt_GetNchSfreq(SfdPly *hn, int *nch, int *sfreq) {
+    SfdRecAudio *info = sfadxt_GetHd(hn);
     if (info == 0) {
         return -1;
     }
-    *out12 = info->nch;
-    *out16 = info->sfreq;
+    *nch = info->nch;
+    *sfreq = info->sfreq;
     return 0;
 }
 
-void sfadxt_ChkPrepFlg(SfdPly *h) {
-    SfdTrnSlot *sub = &h->trn[3];
-    int sidx2 = sub->bufOut[0];
-    int sidx = sub->bufIn;
-    if (SFBUF_GetPrepFlg(h, sidx2) != 1 && SFBUF_GetPrepFlg(h, sidx) == 1 && sfadxt_IsPrepEnd(h) != 0) {
-        SFBUF_SetPrepFlg(h, sidx2, 1);
+void sfadxt_ChkPrepFlg(SfdPly *hn) {
+    SfdTrnSlot *trn = &hn->trn[SFD_TR_AUDIO];
+    int dst = trn->bufOut[0];
+    int src = trn->bufIn;
+    if (SFBUF_GetPrepFlg(hn, dst) != 1 && SFBUF_GetPrepFlg(hn, src) == 1 && sfadxt_IsPrepEnd(hn) != 0) {
+        SFBUF_SetPrepFlg(hn, dst, 1);
     }
 }
 
-int sfadxt_IsPrepEnd(SfdPly *h) {
-    return ADXT_GetStat(h->trn[3].hn.adxt->adxt) == 3;
+int sfadxt_IsPrepEnd(SfdPly *hn) {
+    return ADXT_GetStat(hn->trn[SFD_TR_AUDIO].hn.adxt->adxt) == ADXT_STAT_PLAYING;
 }
 
-void sfadxt_ChkTermFlg(SfdPly *h, int flag) {
-    SfdAdxCtx *ctx = h->trn[3].hn.adxt;
+/* The module has ended when ADXT has, on an error of it, or when the stream ends (avail 0) without ever a byte of audio. */
+void sfadxt_ChkTermFlg(SfdPly *hn, int avail) {
+    SfdAdxCtx *ctx = hn->trn[SFD_TR_AUDIO].hn.adxt;
     AdxtObj *adxt = ctx->adxt;
-    SfdTst *blk = &h->tim.tst;
-    int st;
+    SfdTst *tst = &hn->tim.tst;
+    int stat;
     int err;
-    st = ADXT_GetStat(adxt);
+    stat = ADXT_GetStat(adxt);
     err = ADXT_GetErrCode(adxt);
     if (err != 0)
         sfadxt_adxterr = err;
-    if (SFSET_GetCond(h, 26) == 0)
+    if (SFSET_GetCond(hn, SFD_COND_REPORT_ADXT_ERR) == 0)
         err = 0;
     switch (err) {
-    case 0:
+    case ADXT_ERR_OK:
         break;
-    case -1:
-        sfd_ReportError(h, 0xFF000C08);
+    case ADXT_ERR_SHRTBUF:
+        SFLIB_SetErr(hn, SFD_ERR_ADXT_SHRTBUF);
         break;
-    case -2:
-        sfd_ReportError(h, 0xFF000C09);
+    case ADXT_ERR_SNDBLK:
+        SFLIB_SetErr(hn, SFD_ERR_ADXT_SNDBLK);
         break;
     default:
-        sfd_ReportError(h, 0xFF000C07);
+        SFLIB_SetErr(hn, SFD_ERR_ADXT_OTHER);
         break;
     }
-    if (st == 4 || st == 5)
-        SFTST_SetAdjFlg(blk, 0);
-    if (st == 5 || err != 0)
-        sfadxt_SetTermDst(h, 1);
-    if (sfadxt_GetTermSrc(h) != 1 || flag != 0)
+    if (stat == ADXT_STAT_DECEND || stat == ADXT_STAT_PLAYEND)
+        SFTST_SetAdjFlg(tst, 0);
+    if (stat == ADXT_STAT_PLAYEND || err != 0)
+        sfadxt_SetTermDst(hn, 1);
+    if (sfadxt_GetTermSrc(hn) != 1 || avail != 0)
         return;
     ADXT_TermSupply(adxt);
     if (ctx->total != 0)
         return;
-    sfadxt_SetTermDst(h, 1);
+    sfadxt_SetTermDst(hn, 1);
 }
 
-int sfadxt_RingGetRead(SfdPly *h, char **addr, int *size) {
+int sfadxt_RingGetRead(SfdPly *hn, char **addr, int *size) {
     SfdBufStat stat;
-    int ret = SFBUF_RingGetRead(h, h->trn[3].bufIn, &stat);
+    int ret = SFBUF_RingGetRead(hn, hn->trn[SFD_TR_AUDIO].bufIn, &stat);
     *addr = stat.ck0.data;
     *size = stat.ck0.len;
     return ret;
 }
 
-int sfadxt_RingAddRead(SfdPly *h, int n) {
-    int ret = SFBUF_RingAddRead(h, h->trn[3].bufIn, n);
+int sfadxt_RingAddRead(SfdPly *hn, int n) {
+    int ret = SFBUF_RingAddRead(hn, hn->trn[SFD_TR_AUDIO].bufIn, n);
     if (ret != 0)
         return ret;
     return 0;
 }
 
-void sfadxt_UpdateFlowCnt(SfdPly *h) {
-    SfdTrnSlot *sub = &h->trn[3];
-    SfdAdxCtx *other = sub->hn.adxt;
-    SfdSj *entry;
-    int a;
-    int b;
-    SFBUF_RingGetSj(h, sub->bufIn, &entry);
-    if (entry != 0) {
-        sfbuf_GetSjPos(entry, &a, &b);
-        h->plyInf.audInWr = sfbuf_MergeTotal(h->plyInf.audInWr, a);
-        h->plyInf.audInRd = sfbuf_MergeTotal(h->plyInf.audInRd, b);
-        sfbuf_GetSjPos(other->sj, &a, &b);
-        h->plyInf.audSjWr = sfbuf_MergeTotal(h->plyInf.audSjWr, a);
-        h->plyInf.audSjRd = sfbuf_MergeTotal(h->plyInf.audSjRd, b);
+void sfadxt_UpdateFlowCnt(SfdPly *hn) {
+    SfdTrnSlot *trn = &hn->trn[SFD_TR_AUDIO];
+    SfdAdxCtx *ctx = trn->hn.adxt;
+    SjObj *sj;
+    int wtot;
+    int rtot;
+    SFBUF_RingGetSj(hn, trn->bufIn, &sj);
+    if (sj != 0) {
+        sfbuf_GetSjPos(sj, &wtot, &rtot);
+        hn->plyInf.audInWr = sfbuf_MergeTotal(hn->plyInf.audInWr, wtot);
+        hn->plyInf.audInRd = sfbuf_MergeTotal(hn->plyInf.audInRd, rtot);
+        sfbuf_GetSjPos(ctx->sj, &wtot, &rtot);
+        hn->plyInf.audSjWr = sfbuf_MergeTotal(hn->plyInf.audSjWr, wtot);
+        hn->plyInf.audSjRd = sfbuf_MergeTotal(hn->plyInf.audSjRd, rtot);
     }
 }
 
-int sfadxt_GetTermSrc(SfdPly *h) {
-    return SFBUF_GetTermFlg(h, h->trn[3].bufIn);
+int sfadxt_GetTermSrc(SfdPly *hn) {
+    return SFBUF_GetTermFlg(hn, hn->trn[SFD_TR_AUDIO].bufIn);
 }
 
-int sfadxt_GetTermDst(SfdPly *h) {
-    return SFBUF_GetTermFlg(h, h->trn[3].bufOut[0]);
+int sfadxt_GetTermDst(SfdPly *hn) {
+    return SFBUF_GetTermFlg(hn, hn->trn[SFD_TR_AUDIO].bufOut[0]);
 }
 
-void sfadxt_SetTermDst(SfdPly *h, int value) {
-    SFBUF_SetTermFlg(h, h->trn[3].bufOut[0], value);
+void sfadxt_SetTermDst(SfdPly *hn, int value) {
+    SFBUF_SetTermFlg(hn, hn->trn[SFD_TR_AUDIO].bufOut[0], value);
 }
 
-void sfadxt_SetAdxtHd(SfdPly *h) {
-    SfdRecAudio *info = sfadxt_GetHd(h);
+void sfadxt_SetAdxtHd(SfdPly *hn) {
+    SfdRecAudio *info = sfadxt_GetHd(hn);
     AdxtObj *adxt;
-    int n;
+    int byteRate;
     if (info != 0 && info->valid == 0) {
-        adxt = h->trn[3].hn.adxt->adxt;
+        adxt = hn->trn[SFD_TR_AUDIO].hn.adxt->adxt;
         if (sfadxt_IsEndDecinfo(adxt) != 0) {
             info->sfreq = ADXT_GetSfreq(adxt);
             info->nsmpl = ADXT_GetNumSmpl(adxt);
             info->nch = ADXT_GetNumChan(adxt);
-            n = info->sfreq * info->nch * 9 / 16;
+            byteRate = info->sfreq * info->nch * 9 / 16; /* ADX_BLK_LEN / ADX_BLK_SMPL, halved */
             info->unit = 1;
             info->valid = 1;
-            info->time = n;
+            info->byteRate = byteRate;
         }
     }
 }
 
 int sfadxt_IsEndDecinfo(AdxtObj *adxt) {
-    if ((unsigned int)ADXT_GetStat(adxt) < 2) {
+    if ((unsigned int)ADXT_GetStat(adxt) < ADXT_STAT_PREP) {
         return 0;
     }
     return 1;
 }
 
-void sfadxt_SetSvrFreq(SfdPly *h) {
-    SfdAdxCtx *ctx = h->trn[3].hn.adxt;
+void sfadxt_SetSvrFreq(SfdPly *hn) {
+    SfdAdxCtx *ctx = hn->trn[SFD_TR_AUDIO].hn.adxt;
     AdxtObj *adxt = ctx->adxt;
-    int value = SFSET_GetCond(h, 27);
-    if (ctx->opt27 != value) {
-        ctx->opt27 = value;
-        ADXT_SetSvrFreq(adxt, value);
+    int freq = SFSET_GetCond(hn, SFD_COND_ADXT_SVR_FREQ);
+    if (ctx->svrfreq != freq) {
+        ctx->svrfreq = freq;
+        ADXT_SetSvrFreq(adxt, freq);
     }
 }
 
-/* creates the audio driver when audio is on (condition 6): the ADXT, the ring it reads and the output
- * interface, then starts the ADXT paused on the ring with the audio clock as time source */
-int SFADXT_Create(SfdPly *h) {
-    SfdAdxCtx *ctx = &h->adxt;
+/* Creates ADXT and the stream joint it plays from, and starts it paused: it decodes ahead until SFADXT_Start. */
+int SFADXT_Create(SfdPly *hn) {
+    SfdAdxCtx *ctx = &hn->adxt;
     SfdAdxCfg *cfg = &ctx->cfg;
-    SfdAoap *iface;
-    void *adxt;
-    SfdSj *sj;
+    SfdAoap *aoap;
+    AdxtObj *adxt;
+    SjObj *sj;
     int ret;
 
-    if (SFSET_GetCond(h, SFD_COND_AUDIO) == 0) {
+    if (SFSET_GetCond(hn, SFD_COND_AUDIO) == 0) {
         return 0;
     }
-    h->trn[3].hn.adxt = ctx;
-    ret = sfadxt_InitInf(h, ctx);
+    hn->trn[SFD_TR_AUDIO].hn.adxt = ctx;
+    ret = sfadxt_InitInf(hn, ctx);
     if (ret != 0) {
         return ret;
     }
     adxt = sfadxt_CreateEx(cfg);
     if (adxt == 0) {
-        return sfd_ReportError(0, 0xFF000C04);
+        return SFLIB_SetErr(0, SFD_ERR_ADXT_CREATE);
     }
     sj = SJRBF_Create(cfg->buf, cfg->bsize, cfg->xsize);
     if (sj == 0) {
-        return sfd_ReportError(0, 0xFF000C05);
+        return SFLIB_SetErr(0, SFD_ERR_ADXT_SJ);
     }
     ctx->adxt = adxt;
     ctx->sj = sj;
-    iface = &h->aoap;
-    h->trn[7].hn.aoap = iface;
-    iface->rna = (int)((AdxtObj *)adxt)->rna;
-    iface->setOutPan = SFADXT_SetOutPan;
-    iface->getOutPan = SFADXT_GetOutPan;
-    iface->setOutVol = SFADXT_SetOutVol;
-    iface->getOutVol = SFADXT_GetOutVol;
-    iface->setSpeed = SFADXT_SetSpeed;
+    aoap = &hn->aoap;
+    hn->trn[SFD_TR_AUDIO_OUT].hn.aoap = aoap;
+    aoap->rna = (int)adxt->rna;
+    aoap->setOutPan = SFADXT_SetOutPan;
+    aoap->getOutPan = SFADXT_GetOutPan;
+    aoap->setOutVol = SFADXT_SetOutVol;
+    aoap->getOutVol = SFADXT_GetOutVol;
+    aoap->setSpeed = SFADXT_SetSpeed;
     ADXT_StartSj(adxt, sj);
-    sfadxt_WaitStart(h, 1);
-    sfadxt_SetTimeFn(h);
+    sfadxt_WaitStart(hn, 1);
+    sfadxt_SetTimeFn(hn);
     return 0;
 }
 
-int sfadxt_InitInf(SfdPly *h, SfdAdxCtx *ctx) {
-    SfdRatio pair[4];
+int sfadxt_InitInf(SfdPly *hn, SfdAdxCtx *ctx) {
+    SfdRatio limit[4]; /* microseconds */
     if (sfadxt_para.buf == 0 || sfadxt_para.work == 0)
-        return sfd_ReportError(0, 0xFF000C06);
+        return SFLIB_SetErr(0, SFD_ERR_ADXT_PARA);
     ctx->cfg = sfadxt_para;
     ctx->adxt = 0;
     ctx->sj = 0;
     ctx->time = -1;
     ctx->unit = 1;
     ctx->pause = 0;
-    ctx->carry = 0;
-    ctx->started = 0;
-    ctx->pos = 0;
+    ctx->discard = 0;
+    ctx->seeked = 0;
+    ctx->skipsmpl = 0;
     ctx->step = sfadxt_CopyData;
     ctx->noHdr = 0;
-    ctx->opt27 = -1;
+    ctx->svrfreq = -1;
     ctx->total = 0;
     ctx->rsv = 0;
-    pair[0].num = SFSET_GetCond(h, 63);
-    pair[0].den = 1000000;
-    pair[1].num = SFSET_GetCond(h, 64);
-    pair[1].den = 1000000;
-    pair[2].num = SFSET_GetCond(h, 65);
-    pair[2].den = 1000000;
-    pair[3].num = SFSET_GetCond(h, 66);
-    pair[3].den = 1000000;
-    SFTST_Create(&h->tim.tst);
-    SFTST_SetTstFlg(&h->tim.tst, SFSET_GetCond(h, 72));
-    SFTST_SetTolerance(&h->tim.tst, &pair[0]);
-    SFTST_SetExcessErr(&h->tim.tst, &pair[1]);
-    SFTST_SetAdjStart(&h->tim.tst, &pair[2]);
-    SFTST_SetAdjPoff(&h->tim.tst, &pair[3]);
-    SFTST_SetMovaveRange(&h->tim.tst, SFSET_GetCond(h, 62));
-    UTY_InitTmr(SFSET_GetCond(h, 61));
+    limit[0].num = SFSET_GetCond(hn, SFD_COND_TST_TOLERANCE);
+    limit[0].den = 1000000;
+    limit[1].num = SFSET_GetCond(hn, SFD_COND_TST_EXCESS_ERR);
+    limit[1].den = 1000000;
+    limit[2].num = SFSET_GetCond(hn, SFD_COND_TST_ADJ_START);
+    limit[2].den = 1000000;
+    limit[3].num = SFSET_GetCond(hn, SFD_COND_TST_ADJ_POFF);
+    limit[3].den = 1000000;
+    SFTST_Create(&hn->tim.tst);
+    SFTST_SetTstFlg(&hn->tim.tst, SFSET_GetCond(hn, SFD_COND_TST));
+    SFTST_SetTolerance(&hn->tim.tst, &limit[0]);
+    SFTST_SetExcessErr(&hn->tim.tst, &limit[1]);
+    SFTST_SetAdjStart(&hn->tim.tst, &limit[2]);
+    SFTST_SetAdjPoff(&hn->tim.tst, &limit[3]);
+    SFTST_SetMovaveRange(&hn->tim.tst, SFSET_GetCond(hn, SFD_COND_TST_MOVAVE_RANGE));
+    UTY_InitTmr(SFSET_GetCond(hn, SFD_COND_TIMER_CH));
     return 0;
 }
 
+/* The ADXT player of a new handle; in a reset the one the old handle had. ADXT is not to start anew by itself after an error:
+ * SFD looks after that. */
 AdxtObj *sfadxt_CreateEx(SfdAdxCfg *cfg) {
     AdxtObj *adxt;
     AdxtObj *ret;
@@ -661,35 +683,36 @@ AdxtObj *sfadxt_CreateEx(SfdAdxCfg *cfg) {
     }
     ret = 0;
     if (adxt != 0) {
-        ADXT_SetAutoRcvr(adxt, 0);
+        ADXT_SetAutoRcvr(adxt, ADXT_RMODE_NOACT);
         ret = adxt;
     }
     return ret;
 }
 
 AdxtObj *sfadxt_RestoreAdxtHn(void) {
-    return sfd_lib.reset.adxt;
+    return SFLIB_libwork.reset.adxt;
 }
 
-void sfadxt_SetTimeFn(SfdPly *h) {
-    SFTIM_SetTimeFn(h, sfadxt_GetTime, 2);
-    SFSET_SetCond(h, 15, 2);
+void sfadxt_SetTimeFn(SfdPly *hn) {
+    SFTIM_SetTimeFn(hn, sfadxt_GetTime, SFD_SYNCMODE_AUDIO);
+    SFSET_SetCond(hn, SFD_COND_SYNCMODE, SFD_SYNCMODE_AUDIO);
 }
 
+/* The time of the audio as the clock: it never goes back. */
 int sfadxt_GetTime(void *sfd, int *time, int *unit) {
-    SfdPly *h = sfd;
-    SfdAdxCtx *ctx = h->trn[3].hn.adxt;
+    SfdPly *hn = sfd;
+    SfdAdxCtx *ctx = hn->trn[SFD_TR_AUDIO].hn.adxt;
     AdxtObj *adxt = ctx->adxt;
-    SfdTst *blk = &h->tim.tst;
-    int nowTime;
-    int nowUnit;
-    if (SFTIM_ChkRegularTime(h, time, unit) == 0)
+    SfdTst *tst = &hn->tim.tst;
+    int now_unit;
+    int now;
+    if (SFTIM_ChkRegularTime(hn, time, unit) == 0)
         return 0;
-    if (h->stat == 4) {
-        sfadxt_GetTimeTst(blk, adxt, &nowTime, &nowUnit);
-        if (ctx->time < nowTime) {
-            ctx->time = nowTime;
-            ctx->unit = nowUnit;
+    if (hn->stat == SFD_STAT_PLAY) {
+        sfadxt_GetTimeTst(tst, adxt, &now, &now_unit);
+        if (ctx->time < now) {
+            ctx->time = now;
+            ctx->unit = now_unit;
         }
     }
     *time = ctx->time;
@@ -697,27 +720,30 @@ int sfadxt_GetTime(void *sfd, int *time, int *unit) {
     return 0;
 }
 
-void sfadxt_GetTimeTst(void *blk, AdxtObj *adxt, int *out0, int *out1) {
-    SfdRatio size;
-    SfdRatio extra;
-    SfdRatio result;
-    int width;
-    int height;
+/* ADXT's time moves in steps of the sound output; the stabiliser (sfdtst.c) smooths it by a second clock. */
+void sfadxt_GetTimeTst(SfdTst *tst, AdxtObj *adxt, int *time, int *unit) {
+    SfdRatio master;
+    SfdRatio help;
+    SfdRatio out;
+    int smpl;
+    int sfreq;
     sfadxt_stat = ADXT_GetStat(adxt);
-    ADXT_GetTime(adxt, &width, &height);
-    size.num = width;
-    size.den = height;
-    extra.num = UTY_GetTmr();
-    extra.den = UTY_GetTmrUnit();
-    SFTST_Calc(blk, &size, &extra, &result);
-    *out0 = result.num;
-    *out1 = result.den;
+    ADXT_GetTime(adxt, &smpl, &sfreq);
+    master.num = smpl;
+    master.den = sfreq;
+    help.num = UTY_GetTmr();
+    help.den = UTY_GetTmrUnit();
+    SFTST_Calc(tst, &master, &help, &out);
+    *time = out.num;
+    *unit = out.den;
 }
 
-int SFADXT_Destroy(SfdPly *h) {
-    SfdAdxCtx *ctx = h->trn[3].hn.adxt;
+/* Destroys the audio module of a handle. In a reset the ADXT player is only stopped and kept for the handle made next;
+ * sfadxt_para keeps the buffers the application gave for that one too. */
+int SFADXT_Destroy(SfdPly *hn) {
+    SfdAdxCtx *ctx = hn->trn[SFD_TR_AUDIO].hn.adxt;
     AdxtObj *adxt = ctx->adxt;
-    SfdSj *sj = ctx->sj;
+    SjObj *sj = ctx->sj;
     int ret;
     if (adxt == 0)
         return 0;
@@ -725,10 +751,10 @@ int SFADXT_Destroy(SfdPly *h) {
     if (SFPLY_GetResetFlg() != 1) {
         ret = sfadxt_DestroySub(adxt);
     } else {
-        SFADXT_Stop(h);
+        SFADXT_Stop(hn);
         ret = sfadxt_SaveAdxtHn(adxt);
     }
-    sj->vtbl->destroy(sj);
+    SJ_Destroy(sj);
     UTY_FinishTmr();
     return ret;
 }
@@ -738,8 +764,9 @@ int sfadxt_DestroySub(AdxtObj *adxt) {
     return 0;
 }
 
+/* A reset of the handle keeps the ADXT handle for the new one. */
 int sfadxt_SaveAdxtHn(AdxtObj *adxt) {
-    sfd_lib.reset.adxt = adxt;
+    SFLIB_libwork.reset.adxt = adxt;
     return 0;
 }
 
@@ -747,126 +774,130 @@ int SFADXT_Standby(void) {
     return 0;
 }
 
-int SFADXT_Start(SfdPly *h) {
-    sfadxt_WaitStart(h, 0);
+int SFADXT_Start(SfdPly *hn) {
+    sfadxt_WaitStart(hn, 0);
     return 0;
 }
 
-int SFADXT_Stop(SfdPly *h) {
-    ADXT_Stop(h->trn[3].hn.adxt->adxt);
+int SFADXT_Stop(SfdPly *hn) {
+    ADXT_Stop(hn->trn[SFD_TR_AUDIO].hn.adxt->adxt);
     return 0;
 }
 
-int SFADXT_Pause(SfdPly *h, unsigned int mode) {
+int SFADXT_Pause(SfdPly *hn, unsigned int mode) {
     SfdAdxCtx *ctx;
     AdxtObj *adxt;
-    int size;
-    int pos;
-    int at;
-    int carry;
-    SfdRatio pair;
-    ctx = h->trn[3].hn.adxt;
+    int sfreq;
+    int frmsmpl;
+    int nsmpl;
+    int rest;
+    SfdRatio frm;
+    ctx = hn->trn[SFD_TR_AUDIO].hn.adxt;
     adxt = ctx->adxt;
     switch (mode) {
-    case 0:
-        ctx->carry = 0;
-        sfadxt_DoPause(h, 0);
+    case SFD_PAUSE_OFF:
+        ctx->discard = 0;
+        sfadxt_DoPause(hn, 0);
         break;
-    case 1:
-        sfadxt_DoPause(h, 1);
+    case SFD_PAUSE_ON:
+        sfadxt_DoPause(hn, 1);
         break;
-    case 2:
+    case SFD_PAUSE_STEP: /* the samples of one video frame are left out, and those that could not be the last time */
         if (sfadxt_IsEndDecinfo(adxt) == 0)
             break;
-        size = ADXT_GetSfreq(adxt);
-        sfadxt_GetTimeOneFrmAudio(h, &pos, size);
-        at = pos + ctx->carry;
-        carry = at - ADXT_DiscardSmpl(adxt, at);
-        pair.num = pos;
-        pair.den = size;
-        ctx->carry = carry;
-        SFTST_GoNextFrame(&h->tim.tst, &pair);
+        sfreq = ADXT_GetSfreq(adxt);
+        sfadxt_GetTimeOneFrmAudio(hn, &frmsmpl, sfreq);
+        nsmpl = frmsmpl + ctx->discard;
+        rest = nsmpl - ADXT_DiscardSmpl(adxt, nsmpl);
+        frm.num = frmsmpl;
+        frm.den = sfreq;
+        ctx->discard = rest;
+        SFTST_GoNextFrame(&hn->tim.tst, &frm);
         break;
     }
     return 0;
 }
 
-void sfadxt_WaitStart(SfdPly *h, int value) {
-    SfdAdxCtx *ctx = h->trn[3].hn.adxt;
-    SfdTst *blk = &h->tim.tst;
+/* ADXT is paused for two reasons, until the start and by the application, and goes on when neither is left. */
+void sfadxt_WaitStart(SfdPly *hn, int wait) {
+    SfdAdxCtx *ctx = hn->trn[SFD_TR_AUDIO].hn.adxt;
+    SfdTst *tst = &hn->tim.tst;
     AdxtObj *adxt;
-    ctx->pause = value;
+    ctx->pause = wait;
     adxt = ctx->adxt;
-    if (value != 0 || h->pause != 1) {
-        sfadxt_WtPause(adxt, blk, value);
+    if (wait != 0 || hn->pause != 1) {
+        sfadxt_WtPause(adxt, tst, wait);
     }
 }
 
-void sfadxt_DoPause(SfdPly *h, int value) {
-    SfdAdxCtx *ctx = h->trn[3].hn.adxt;
-    SfdTst *blk = &h->tim.tst;
+/* The application pauses the handle or lets it go on. Going on has to wait while ADXT is still held until the start
+ * (sfadxt_WaitStart). */
+void sfadxt_DoPause(SfdPly *hn, int sw) {
+    SfdAdxCtx *ctx = hn->trn[SFD_TR_AUDIO].hn.adxt;
+    SfdTst *tst = &hn->tim.tst;
     AdxtObj *adxt = ctx->adxt;
-    if (value != 0 || ctx->pause != 1) {
-        sfadxt_WtPause(adxt, blk, value);
+    if (sw != 0 || ctx->pause != 1) {
+        sfadxt_WtPause(adxt, tst, sw);
     }
 }
 
-void sfadxt_WtPause(AdxtObj *adxt, SfdTst *blk, int value) {
-    ADXT_Pause(adxt, value);
-    SFTST_Pause(blk, value);
+void sfadxt_WtPause(AdxtObj *adxt, SfdTst *tst, int sw) {
+    ADXT_Pause(adxt, sw);
+    SFTST_Pause(tst, sw);
 }
 
-void sfadxt_GetTimeOneFrmAudio(void *blk, int *result, int target) {
-    int x;
-    int y;
-    SFTIM_GetTimeOneFrmVideo(blk, &x, &y);
-    *result = UTY_MulDiv(target, x, y);
+void sfadxt_GetTimeOneFrmAudio(SfdPly *hn, int *nsmpl, int sfreq) {
+    int time;
+    int unit;
+    SFTIM_GetTimeOneFrmVideo(hn, &time, &unit);
+    *nsmpl = UTY_MulDiv(sfreq, time, unit);
 }
 
-void SFADXT_GetWrite(SfdPly *h) {
-    sfd_ReportError(h, 0xFF000C03);
+void SFADXT_GetWrite(SfdPly *hn) {
+    SFLIB_SetErr(hn, SFD_ERR_ADXT_NO_IO);
 }
 
-void SFADXT_AddWrite(SfdPly *h) {
-    sfd_ReportError(h, 0xFF000C03);
+void SFADXT_AddWrite(SfdPly *hn) {
+    SFLIB_SetErr(hn, SFD_ERR_ADXT_NO_IO);
 }
 
-void SFADXT_GetRead(SfdPly *h) {
-    sfd_ReportError(h, 0xFF000C03);
+void SFADXT_GetRead(SfdPly *hn) {
+    SFLIB_SetErr(hn, SFD_ERR_ADXT_NO_IO);
 }
 
-void SFADXT_AddRead(SfdPly *h) {
-    sfd_ReportError(h, 0xFF000C03);
+void SFADXT_AddRead(SfdPly *hn) {
+    SFLIB_SetErr(hn, SFD_ERR_ADXT_NO_IO);
 }
 
-int SFADXT_Seek(SfdPly *h) {
+/* After a seek the stream has no ADX header where playback starts: one is made up from what the first analysis found. */
+int SFADXT_Seek(SfdPly *hn) {
     SfdRecAudio *info;
     SfdAdxCtx *ctx;
     AdxtObj *adxt;
-    info = sfadxt_GetHd(h);
+    info = sfadxt_GetHd(hn);
     if (info == 0)
         return 0;
-    ctx = h->trn[3].hn.adxt;
+    ctx = hn->trn[SFD_TR_AUDIO].hn.adxt;
     adxt = ctx->adxt;
-    if (ctx->started != 0)
+    if (ctx->seeked != 0)
         return 0;
     if (info->valid == 0)
         return 0;
     ADXT_InsertHdrSfa(adxt, info->nch, info->sfreq, info->nsmpl);
     ADXT_SetTimeOfst(adxt, 0);
-    ctx->started = 1;
+    ctx->seeked = 1;
     ctx->step = sfadxt_ExcludeSilence;
     return 0;
 }
 
-SfdRecAudio *sfadxt_GetHd(SfdPly *h) {
-    SfdRec *work = h->see.rec;
-    SfdAdxCtx *ctx = h->trn[3].hn.adxt;
-    if (work == 0) {
+SfdRecAudio *sfadxt_GetHd(SfdPly *hn) {
+    SfdRec *rec = hn->see.rec;
+    SfdAdxCtx *ctx = hn->trn[SFD_TR_AUDIO].hn.adxt;
+    if (rec == 0) {
         return 0;
     }
     if (ctx->noHdr > 0) {
         return 0;
     }
-    return &work->audio;
+    return &rec->audio;
 }

@@ -1,7 +1,7 @@
 /* ViewerInlineCopies.h - the Viewer library's out-of-line copies of shared inlines
  * (src/engine/viewer/ViewerInlineCopies.cpp). */
-#ifndef DW4_VIEWERINLINECOPIES_H
-#define DW4_VIEWERINLINECOPIES_H
+#ifndef DW4_VIEWER_VIEWERINLINECOPIES_H
+#define DW4_VIEWER_VIEWERINLINECOPIES_H
 
 #include "dw4/support/gap_classes.h"
 #include "dw4/core/igSmartPointer.h"

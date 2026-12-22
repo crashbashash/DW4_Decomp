@@ -1,7 +1,6 @@
-#ifndef DW4_IGCOMPRESSVEC_H
-#define DW4_IGCOMPRESSVEC_H
+#ifndef DW4_DATAPUMP_IGCOMPRESSVEC_H
+#define DW4_DATAPUMP_IGCOMPRESSVEC_H
 
-#include "dw4/support/reflected.h"
 
 /* Quantizes every component of the list to 16 bits over the list's range: the lowest component goes to
  * `minimum`, the span to `range`. */

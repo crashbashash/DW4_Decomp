@@ -19,7 +19,6 @@ static igStringRef *&getSearchPathHolder() {
 
 namespace Gap {
 namespace Core {
-
 void igFile::setFileName(const char *fname)
 {
     _fileName = fname;
@@ -27,10 +26,10 @@ void igFile::setFileName(const char *fname)
 
 void igFile::readPastChar(char c)
 {
-    char ch;
+    char current;
     do {
-        ch = (char)fgetc();
-    } while (c != ch && ch != -1);
+        current = (char)fgetc();
+    } while (c != current && current != -1);
 }
 
 void igFile::setOpenMode(OpenMode openMode)
@@ -39,23 +38,21 @@ void igFile::setOpenMode(OpenMode openMode)
 }
 
 bool igFile::isAbsolutePath(const char *path) {
-    char c;
-
     if (path == 0) {
         return 0;
     }
-    c = *path;
-    if (c == '/' || c == '\\') {
+    char first = *path;
+    if (first == '/' || first == '\\') {
         return 1;
     }
-    return ((int)strchr(path, ':')) != 0;
+    return strchr(path, ':') != 0;
 }
 
 bool igFile::containsRelativePath(const char *path) {
     if (path == 0) {
         return 0;
     }
-    if ((((int)strchr(path, '/')) == 0) && (((int)strchr(path, '\\')) == 0)) {
+    if (strchr(path, '/') == 0 && strchr(path, '\\') == 0) {
         return 0;
     }
     return 1;
@@ -79,15 +76,12 @@ void igFile::freadAsynchronous(void *ptr, int sizeInBytes, igIOCallbackFunction 
 }
 
 void igFile::setSearchPathFromRegistry() {
-    const char *searchPathKey = g_searchFilePathDefault;
-    int registry = (int)ArkCore->getRegistry();
-    igStringObj *text;
-    const char *path;
+    const char *defaultPath = g_searchFilePathDefault;
+    igRegistry *registry = ArkCore->getRegistry();
     if (registry != 0) {
-        text = igStringObj::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleString));
-        ((igRegistry *)registry)->getValue(igRegistry::SECTION_CORE, (const char *)"searchFilePath", *(igStringObjRef *)&text, searchPathKey, 0);
-        path = text->getBuffer();
-        setSearchPath(path);
+        igStringObj *text = igStringObj::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleString));
+        registry->getValue(igRegistry::SECTION_CORE, "searchFilePath", *(igStringObjRef *)&text, defaultPath, 0);
+        setSearchPath(text->getBuffer());
         igObject::release(text);
     }
 }
@@ -96,18 +90,18 @@ const char *igFile::getSearchPath() {
     return *getSearchPathHolder();
 }
 
+/* Copies the next path of the list at `*cursor`, whose paths are parted by commas, to `out` with a separator at its end
+ * ("." becomes the empty path), and moves the cursor on, to null after the last. False when there is none or it is too long. */
 bool igFile::getNextPath(const char **cursor, char *out, unsigned int outSize) {
     const char *start;
-    const char *comma;
-    char last;
     unsigned int length;
 
     start = *cursor;
     *out = 0;
-    if ((start == 0) || (*start == 0)) {
+    if (start == 0 || *start == 0) {
         return 0;
     }
-    comma = strchr(start, 0x2C);
+    const char *comma = strchr(start, ',');
     if (comma == 0) {
         length = strlen(start);
         if (outSize - 2 <= length) {
@@ -124,14 +118,12 @@ bool igFile::getNextPath(const char **cursor, char *out, unsigned int outSize) {
         out[length] = 0;
         *cursor = comma + 1;
     }
-    if (strcmp(out, ((char *)".")) == 0) {
+    if (strcmp(out, ".") == 0) {
         *out = 0;
     } else {
-        last = out[length - 1];
-        if (last != 0x2F) {
-            if (last != 0x5C) {
-                strcat(out, ((char *)"/"));
-            }
+        char last = out[length - 1];
+        if (last != '/' && last != '\\') {
+            strcat(out, "/");
         }
     }
     return 1;

@@ -1,8 +1,21 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beDataObjBool.h"
+#include "dw4/game/beDataObjBoolList.h"
+#include "dw4/game/beDataObjIntList.h"
+#include "dw4/game/beDataObjStringList.h"
+#include "dw4/game/beModelCtrlHITBOX.h"
+#include "dw4/game/beModelCtrlInfoRamData.h"
+#include "dw4/game/bePadManager.h"
+#include "dw4/game/ndmw/beNDMWMdlPlayer.h"
+#include "dw4/game/ndmw/beNDMWMdlPlayerInfoWork.h"
+#include "dw4/insight/igInsightCore.h"
+#include "dw4/viewer/igViewerSceneInfoManager.h"
 #include "dw4/core/igMetaEnum.h"
 #include "dw4/core/igStringRef.h"
 #include "dw4/game/beBaseInfoDataList.h"
+#include "dw4/game/gameLimits.h"
 #include "dw4/game/ndmw/beNDMWGameRam.h"
+#include "dw4/game/ndmw/playerLists.h"
+#include "dw4/game/padBits.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/support/softfloat.h"
@@ -15,7 +28,11 @@
  * guard, the panel and lobby buttons), wait for a combo step to finish, create the player's info
  * work on GENERATE and close the status panel when control, freeze, erase or remove arrive. */
 
-/* Turn attacks: the stick direction (1..15) picks one of eight timers, -1 for none. */
+/* Turn attacks: the timer of each stick direction, eight clockwise from up, by the direction bits (1 up, 2 right, 4 down,
+ * 8 left); -1 for bits that are no direction. */
+enum { TURN_DIRECTIONS = 8 };
+/* _bodyAtkSt0: with guard held, the stick pushed twice the same way within fifteen frames starts the body attack. */
+enum BodyAttackStep { BODY_WAIT_NEUTRAL, BODY_FIRST_PUSH, BODY_RELEASE, BODY_SECOND_PUSH };
 extern "C" {
 int g_stickTurnAttackSlot[16] = {-1, 0, 2, 1, 4, -1, 3, -1, 6, 7, -1, -1, 5, -1, -1, -1};
 int g_turnAttackTimerStart = 30;
@@ -23,11 +40,12 @@ int g_turnAttackTimerStart = 30;
 const char *g_attackDelaySeqNames[13] = { "SQ_DLTM01", "SQ_DLTM02", "SQ_DLTM03", "SQ_DLTM04", "SQ_DLTM05", "SQ_DLTM06", "SQ_DLTM07", "SQ_DLTM08", "SQ_DLTM09", "SQ_DLTM10", "SQ_DLTM11", "SQ_DLTM12", "SQ_DLTM13" };
 }
 extern "C" {
-/* The default names of players 1 to 4. */
+/* The default names of players 1 to 4, in Shift-JIS: Ichirou, Jirou, Saburou and Shirou in hiragana. */
 const char *g_defaultPlayerNames[4] = { "\202\242\202\277\202\353\202\244", "\202\266\202\353\202\244", "\202\263\202\324\202\353\202\244", "\202\265\202\353\202\244" };
 /* Dungeon stages on which the player is told SETMETAL. */
-const char *g_metalStageNames[5] = { "dng204b1", "dng204b2", "dng205b1", "dng205b2", "dng205b3" };
-const char *g_mainLobbyStageNames[4] = { "stagML02", "stagML11", "stagML12", "stagML13" };
+enum { METAL_STAGES = 5, MAIN_LOBBY_STAGES = 4 };
+const char *g_metalStageNames[METAL_STAGES] = { "dng204b1", "dng204b2", "dng205b1", "dng205b2", "dng205b3" };
+const char *g_mainLobbyStageNames[MAIN_LOBBY_STAGES] = { "stagML02", "stagML11", "stagML12", "stagML13" };
 /* "SQ_ENTR1P".."SQ_ENTR4P". */
 const char *g_playerEntrySeqNames[4] = { "SQ_ENTR1P", "SQ_ENTR2P", "SQ_ENTR3P", "SQ_ENTR4P" };
 bool g_baseIsUseInitial = 1;
@@ -67,8 +85,8 @@ void beNDMWMdlPlayer::registerReceiver(beBaseInfoRam *ram)
  * the turn attack; the buttons guard, jump, attack, open the panels and, in the main lobby, talk. */
 void beNDMWMdlPlayer::updateControl(beBaseInfoRam *ram)
 {
-
     beNDMWMdlPlayerInfoWork *work = (beNDMWMdlPlayerInfoWork *)((beModelCtrlInfoRamData *)ram->getData("ONE"))->_work.p;
+    /* The stick: the direction to walk in, seen from the camera, and the eight timers of the turn attack. */
     bePadData *pad = _padManager->getPadForPlayer(ram->_ramNo);
     int stickDir = pad->_lStk;
     float stickX = pad->_LStick[0];
@@ -82,14 +100,14 @@ void beNDMWMdlPlayer::updateControl(beBaseInfoRam *ram)
             timers->set(slot, g_turnAttackTimerStart);
         }
         int running = 0;
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < TURN_DIRECTIONS; i++) {
             int left = timers->get(i);
             if (left > 0) {
                 timers->set(i, left - 1);
                 running++;
             }
         }
-        if (running >= 8) turnTimersFull = true;
+        if (running >= TURN_DIRECTIONS) turnTimersFull = true;
         igMatrix44f cameraMatrix;
         cameraMatrix.invert(_viewerSIManager->_parameters->_viewMatrix);
         cameraForward.transformVector(g_vec3ZAxis, cameraMatrix);
@@ -103,11 +121,12 @@ void beNDMWMdlPlayer::updateControl(beBaseInfoRam *ram)
     }
     int pressed = pad->_trigger;
     int held = pad->_button;
+    /* Outside the lobby: the guard, and from it the body attack. */
     if (!work->_isMainLobby) {
-        if (strcmp(work->_seqCodeName, "SQ_JUMP") != 0 && (pressed & 0x8000)) {
+        if (!isInSequence(work, "SQ_JUMP") && (pressed & PAD_SQUARE)) {
             work->setKeyEventName("SQ_GUARD");
         }
-        if (held & 0x8000) {
+        if (held & PAD_SQUARE) {
             float timer = work->_bodyAtkTimer;
             if (!(timer <= 0.0f)) {
                 float remaining = timer - _system->_frameTimeF;
@@ -115,44 +134,45 @@ void beNDMWMdlPlayer::updateControl(beBaseInfoRam *ram)
                 else work->_bodyAtkTimer = 0.0f;
             }
             switch (work->_bodyAtkSt0) {
-            case 0:
-                if (work->_keyInput == 0) work->_bodyAtkSt0 = 1;
+            case BODY_WAIT_NEUTRAL:
+                if (!work->_keyInput) work->_bodyAtkSt0 = BODY_FIRST_PUSH;
                 break;
-            case 1:
+            case BODY_FIRST_PUSH:
                 if (work->_keyInput == 1) {
                     work->_bodyAtkTimer = 15.0f;
                     work->_bodyAtkPad = stickDir;
-                    work->_bodyAtkSt0 = 2;
+                    work->_bodyAtkSt0 = BODY_RELEASE;
                 }
                 break;
-            case 2:
-                if (work->_bodyAtkTimer == 0.0f) work->_bodyAtkSt0 = 0;
-                else if (work->_keyInput == 0) work->_bodyAtkSt0 = 3;
+            case BODY_RELEASE:
+                if (work->_bodyAtkTimer == 0.0f) work->_bodyAtkSt0 = BODY_WAIT_NEUTRAL;
+                else if (!work->_keyInput) work->_bodyAtkSt0 = BODY_SECOND_PUSH;
                 break;
-            case 3:
+            case BODY_SECOND_PUSH:
                 if (work->_bodyAtkTimer == 0.0f) {
-                    work->_bodyAtkSt0 = 0;
-                } else if (work->_keyInput != 0) {
-                    if (stickDir == work->_bodyAtkPad && strcmp(work->_seqCodeName, "SQ_JUMP") != 0 && strcmp(work->_seqCodeName, "SQ_FALL") != 0) {
+                    work->_bodyAtkSt0 = BODY_WAIT_NEUTRAL;
+                } else if (work->_keyInput) {
+                    if (stickDir == work->_bodyAtkPad && !isInSequence(work, "SQ_JUMP") && !isInSequence(work, "SQ_FALL")) {
                         work->setKeyEventName("SQ_ATCK3");
                         work->_ctrlSt0 = 0;
                         work->_ctrlSt1 = 0;
                     }
-                    work->_bodyAtkSt0 = 0;
+                    work->_bodyAtkSt0 = BODY_WAIT_NEUTRAL;
                 }
                 break;
             }
         } else {
-            work->_bodyAtkSt0 = 0;
+            work->_bodyAtkSt0 = BODY_WAIT_NEUTRAL;
         }
     }
-    if (strcmp(work->_seqCodeName, "SQ_JUMP") != 0 && strcmp(work->_seqCodeName, "SQ_FALL") != 0) {
+    /* On the ground: the buttons. */
+    if (!isInSequence(work, "SQ_JUMP") && !isInSequence(work, "SQ_FALL")) {
         bool panelOpen = work->_isPanel;
-        if (panelOpen != 0) {
-            bool handled = 0;
+        if (panelOpen) {
+            /* A panel is open and has most of the buttons: it tells whether an item or a technique was chosen. */
+            bool handled = false;
             _messenger->sendNamed("NDMWPANEL", 0, ram->_ramNo, "ISCHECK");
-            beMessenger *messenger = _messenger;
-            if (messenger->getBoolCount() == 0 || _messenger->getBool(0) == 0) {
+            if (_messenger->getBoolCount() == 0 || _messenger->getBool(0) == 0) {
                 work->_isPanel = false;
             } else if (_messenger->getBool(2)) {
                 if (_messenger->getBool(1)) {
@@ -161,36 +181,37 @@ void beNDMWMdlPlayer::updateControl(beBaseInfoRam *ram)
                     setSeqLabel(ram, work, "SQ_WAZA", _messenger->getString(0));
                     work->setKeyEventName("SQ_WAZA");
                 }
-                handled = 1;
+                handled = true;
             }
-            if (!(handled & 0xFF)) {
-                if (pressed & 0x2000) {
+            if (handled == false) {
+                if (pressed & PAD_CIRCLE) {
                     work->setKeyEventName("SQ_JUMP");
                     return;
                 }
-                if (pressed & 0x1000) {
+                if (pressed & PAD_TRIANGLE) {
                     openPanel(this, ram, work, "GENEEMGHEAL");
-                } else if (work->_keyInput == 0 && !(held & ~8) && (pressed & 8)) {
+                } else if (!work->_keyInput && !(held & ~PAD_START) && (pressed & PAD_START)) {
                     _messenger->selectGroup("SOUND");
                     _messenger->appendString("CURSOR_NG");
                     _messenger->dispatchSelected("PLAY");
                 }
             }
         } else {
-            if (pressed & 0x2000) {
+            if (pressed & PAD_CIRCLE) {
                 work->setKeyEventName("SQ_JUMP");
                 return;
             }
-            if (pressed & 0x1000) {
+            if (pressed & PAD_TRIANGLE) {
                 openPanel(this, ram, work, "GENEEMGHEAL");
-            } else if ((pressed & 0x400) && !(panelOpen & 0xFF)) {
+            } else if ((pressed & PAD_L1) && panelOpen == false) { /* closed for certain here; the original asks again */
                 openPanel(this, ram, work, "GENERATEITEM");
-            } else if ((pressed & 0x800) && !(panelOpen & 0xFF)) {
+            } else if ((pressed & PAD_R1) && panelOpen == false) {
                 openPanel(this, ram, work, "GENERATEWAZA");
-            } else if ((pressed & 0x200) && !(panelOpen & 0xFF)) {
+            } else if ((pressed & PAD_R2) && panelOpen == false) {
                 openPanel(this, ram, work, "GENERATESTAT");
-            } else if (pressed & 0x4000) {
+            } else if (pressed & PAD_CROSS) {
                 if (work->_isMainLobby) {
+                    /* Talk: a hit box in front of the player for one frame. */
                     igSmartPointer<beModelCtrlHITBOX> hitBox = beModelCtrlHITBOX::_instantiateRefFromPool(userPool(this));
                     hitBox->setName("Set");
                     hitBox->_kind = 60000;
@@ -200,6 +221,7 @@ void beNDMWMdlPlayer::updateControl(beBaseInfoRam *ram)
                     hitBox->_boxSize.set(3.0f, 3.0f, 3.0f);
                     work->_subCommand->addHitBox(hitBox);
                 } else {
+                    /* Pick up what lies here; with nothing there, attack. */
                     _messenger->selectGroup("DROPITEM");
                     _messenger->appendInt(ram->_ramNo);
                     _messenger->setRunCheck(1);
@@ -213,12 +235,13 @@ void beNDMWMdlPlayer::updateControl(beBaseInfoRam *ram)
                             work->setKeyEventName("SQ_ATCK1");
                         }
                         int delay = _gameRam->_playerDataListList->get(ram->_ramNo)->searchInt("ATTACKDELAY")->_data;
-                        ram->startTimer("ATDELAY", __divdi3((long long)delay * 1000000000, 60));
+                        ram->startTimer("ATDELAY", (long long)delay * 1000000000 / 60);
                         int delayStep = (delay - 22) / 4;
                         _messenger->sendNamed("MODELCTRL", "i_stpnl05", ram->_ramNo, g_attackDelaySeqNames[delayStep]);
                     }
                 }
-            } else if (work->_keyInput == 0 && !(held & ~8) && (pressed & 8)) {
+            } else if (!work->_keyInput && !(held & ~PAD_START) && (pressed & PAD_START)) {
+                /* The status window, unless any player has a panel open. */
                 _messenger->sendNamed("NDMWPANEL", 0, -1, "ISRUN");
                 if (_messenger->getBoolCount() != 0 && _messenger->getBool(0) == 1) {
                     _messenger->selectGroup("SOUND");
@@ -252,7 +275,7 @@ void beNDMWMdlPlayer::onWaitCheck(beBaseInfoRam *ram)
             work->_wCheckMode = 0;
             work->_wCheckSt = 1;
         case 1:
-            if (!(held & 0x4000)) {
+            if (!(held & PAD_CROSS)) {
                 work->_wCheckMode = 1;
             }
             ramNo = ram->_ramNo;
@@ -270,7 +293,7 @@ void beNDMWMdlPlayer::onWaitCheck(beBaseInfoRam *ram)
             break;
         }
     } else if (strcmp(work->_wCheckName, "Atck02") == 0) {
-        if (!(held & 0x4000)) {
+        if (!(held & PAD_CROSS)) {
             onMessageText(ram, "SQ_WAIT");
         }
         ramNo = ram->_ramNo;
@@ -279,7 +302,7 @@ void beNDMWMdlPlayer::onWaitCheck(beBaseInfoRam *ram)
             work->setWCheckName(0);
             runCommands((beModelCtrlInfo *)info, ram, work);
         }
-    } else if (strcmp(work->_wCheckName, "Atck03") == 0 && !(held & 0x4000)) {
+    } else if (strcmp(work->_wCheckName, "Atck03") == 0 && !(held & PAD_CROSS)) {
         work->setWCheckName(0);
         runCommands((beModelCtrlInfo *)info, ram, work);
     }
@@ -297,12 +320,10 @@ void beNDMWMdlPlayer::onGenerate(beBaseInfoRam *ram)
         data->_work = newWork.p;
         work = newWork;
         work->_isPlayer = true;
-        work->_directionLimiter[0] = 0.0f;
-        work->_directionLimiter[1] = 7.0f;
-        work->_directionLimiter[2] = 0.0f;
+        work->_directionLimiter.set(0.0f, 7.0f, 0.0f);
         igSmartPointer<igIntList> timers = igIntList::_instantiateRefFromPool(userPool(this));
-        timers->setCapacity(8);
-        timers->setCount(8);
+        timers->setCapacity(TURN_DIRECTIONS);
+        timers->setCount(TURN_DIRECTIONS);
         igIntList *list = timers;
         if (list->getCount() != 0) memset(list->_data, 0, list->getCount() * 4);
         work->_turnAtkTimer = timers.p;
@@ -315,8 +336,7 @@ void beNDMWMdlPlayer::onGenerate(beBaseInfoRam *ram)
         _messenger->appendInt(ram->_ramNo);
         _messenger->dispatchSelected("GETMATRIX");
         if (_messenger->getMatrixCount() != 0) {
-            igMatrix44f pointMatrix = _messenger->getMatrix(0);
-            startMatrix = pointMatrix;
+            startMatrix = _messenger->getMatrix(0);
         }
         _messenger->popArgContext();
         _messenger->appendMatrix(startMatrix);
@@ -334,13 +354,15 @@ void beNDMWMdlPlayer::onGenerate(beBaseInfoRam *ram)
         full = player->searchInt("MMP")->_data;
         player->searchInt("MP")->_data = full;
     }
-    for (int i = 0; i < 7; i++) {
+    /* A bug of the original: the loops stop short of the resistances and of the attack delay, so these keep what REFRACT and
+     * METAL left. */
+    for (int i = 0; i < UP_FIRE; i++) {
         player->searchIntList("UPDATA")->_data->set(i, 0);
     }
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < DOWN_DELAY; i++) {
         player->searchIntList("DOWNDATA")->_data->set(i, 0);
     }
-    if (player->searchBool("ISUSE")->_data == 0) {
+    if (!player->searchBool("ISUSE")->_data) {
         _messenger->selectGroup("GAMERAM");
         _messenger->appendInt(ram->_ramNo);
         _messenger->appendString(info->getName());
@@ -361,7 +383,7 @@ void beNDMWMdlPlayer::onGenerate(beBaseInfoRam *ram)
     _messenger->selectReceivers("METERCTRL", "hpmt", ram->_ramNo);
     {
         int maxHp = player->searchInt("MHP")->_data;
-        _messenger->appendFloat((100.0f * (float)player->searchInt("HP")->_data) / (float)maxHp);
+        _messenger->appendFloat(100.0f * (float)player->searchInt("HP")->_data / (float)maxHp);
     }
     _messenger->dispatchSelected("SETPERCENT");
     _messenger->selectReceivers("NUMBERCTRL", "hpnm", ram->_ramNo);
@@ -378,13 +400,13 @@ void beNDMWMdlPlayer::onGenerate(beBaseInfoRam *ram)
     _messenger->appendInt(player->searchInt("MP")->_data);
     _messenger->dispatchSelected("SETVALUE");
     const char *const stageName = _system->_stageName;
-    for (int j = 0; j < 5; j++) {
+    for (int j = 0; j < METAL_STAGES; j++) {
         if (strcmp(g_metalStageNames[j], stageName) == 0) {
             _messenger->sendNamed("PLAYER", 0, ram->_ramNo, "SETMETAL");
             break;
         }
     }
-    for (int k = 0; k < 4; k++) {
+    for (int k = 0; k < MAIN_LOBBY_STAGES; k++) {
         if (strcmp(g_mainLobbyStageNames[k], stageName) == 0) {
             work->_isMainLobby = true;
             break;
@@ -440,6 +462,8 @@ void beNDMWMdlPlayer::onSequenceChange(beBaseInfoRam *ram)
 }
 
 /* Leaves the player's backup chip where the model stood. */
+/* The player's model goes. Its backup chip appears where it stood, with that player's own sequence, and when it did, takes
+ * the bits and a part of the experience along. An open panel closes. */
 void beNDMWMdlPlayer::onErase(beBaseInfoRam *ram)
 {
     beModelCtrlInfoRamData *data = (beModelCtrlInfoRamData *)ram->getData("ONE");

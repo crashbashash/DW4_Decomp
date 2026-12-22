@@ -102,7 +102,7 @@ int igPsx2VisualContext::prepareVertexArray(void **positions, void **normals, in
             if (p2IsCapabilityEnabled(P2_CAP_VERTEX_BLEND)) {
                 p2DisableCapability(P2_CAP_VERTEX_BLEND);
             }
-            if (_bLightingEnabled || _texCoordSource[0] == 2) {
+            if (_bLightingEnabled || _texCoordSource[0] == IG_GFX_TEXTURE_COORD_SOURCE_SPHERE_MAP) {
                 if (_inverseTransposeNeedValidation) {
                     computeBlendingInverseTranspose();
                 }
@@ -116,11 +116,11 @@ int igPsx2VisualContext::prepareVertexArray(void **positions, void **normals, in
     }
     if (p2IsCapabilityEnabled(P2_CAP_FIXED_POINT)) {
         p2DisableCapability(P2_CAP_FIXED_POINT);
-        p2SetComponentLayout(0, 0, 0, 0);
-        p2SetComponentLayout(1, 0, 0, 0);
-        p2SetComponentLayout(2, 0, 0, 0);
-        p2SetComponentLayout(3, 0, 0, 0);
-        p2SetComponentLayout(4, 0, 0, 0);
+        p2SetComponentLayout(P2_COMPONENT_POSITION, 0, 0, 0);
+        p2SetComponentLayout(P2_COMPONENT_NORMAL, 0, 0, 0);
+        p2SetComponentLayout(P2_COMPONENT_TEXCOORD, 0, 0, 0);
+        p2SetComponentLayout(P2_COMPONENT_BLEND_WEIGHT, 0, 0, 0);
+        p2SetComponentLayout(P2_COMPONENT_SPRITE_SIZE, 0, 0, 0);
     }
     return result;
 }
@@ -128,7 +128,6 @@ int igPsx2VisualContext::prepareVertexArray(void **positions, void **normals, in
 /* The same for a vertex stream: its own blend weights and indices, and what its display list was compiled for.
  * `fixedPointWeights` receives whether the weights are fixed-point. */
 int igPsx2VisualContext::prepareVertexStream(igPsx2VertexStream *stream, bool *fixedPointWeights) {
-    int matrixCount;
     igVertexData *component;
     int weightCount = 0;
     void *weights;
@@ -138,12 +137,13 @@ int igPsx2VisualContext::prepareVertexStream(igPsx2VertexStream *stream, bool *f
     if (_bVertexBlendingEnabled) {
         void *indices = 0;
         weights = 0;
+        int matrixCount;
         if (compiled) {
             weightCount = stream->_blendIndexCount;
             matrixCount = stream->_blendMatrixCount;
         } else {
             igVertexDataList *vertexData = stream->_vertexDataList.p;
-            component = vertexData->findVertexData(IG_VERTEX_COMPONENT_INDEX);
+            component = vertexData->findVertexData(igVertexData::IG_VERTEX_COMPONENT_INDEX);
             int charMeta = (int)igUnsignedCharList::getClassMeta(); /* matching construct: the compared metas are ints, spilled to a slot below the pointers'; as igMetaObject pointers 4 words differ */
             if (charMeta == (int)componentList(component)->getMeta()) {
                 indices = listData(componentList(component));
@@ -156,32 +156,32 @@ int igPsx2VisualContext::prepareVertexStream(igPsx2VertexStream *stream, bool *f
                 } else {
                     int fourMeta = (int)igVec4ucList::getClassMeta();
                     if (fourMeta == (int)componentList(component)->getMeta()) {
-                        weightCount = 3;
+                        weightCount = 3; /* A bug of the original: it is four. */
                         indices = listData(componentList(component));
                     }
                 }
             }
-            component = vertexData->findVertexData(IG_VERTEX_COMPONENT_WEIGHT);
+            component = vertexData->findVertexData(igVertexData::IG_VERTEX_COMPONENT_WEIGHT);
             if (component != 0) {
                 igObject *list = componentList(component);
                 if (igCharList::getClassMeta() == list->getMeta()) {
                     int fraction = component->_componentFraction;
-                    p2SetComponentLayout(3, 1, 7 - fraction, fraction);
+                    p2SetComponentLayout(P2_COMPONENT_BLEND_WEIGHT, 1, 7 - fraction, fraction);
                     weights = listData(list);
                     *fixedPointWeights = true;
                 } else if (igUnsignedCharList::getClassMeta() == componentList(component)->getMeta()) {
                     int fraction = component->_componentFraction;
-                    p2SetComponentLayout(3, 0, 8 - fraction, fraction);
+                    p2SetComponentLayout(P2_COMPONENT_BLEND_WEIGHT, 0, 8 - fraction, fraction);
                     weights = listData(list);
                     *fixedPointWeights = true;
                 } else if (igShortList::getClassMeta() == componentList(component)->getMeta()) {
                     int fraction = component->_componentFraction;
-                    p2SetComponentLayout(3, 1, 15 - fraction, fraction);
+                    p2SetComponentLayout(P2_COMPONENT_BLEND_WEIGHT, 1, 15 - fraction, fraction);
                     weights = listData(list);
                     *fixedPointWeights = true;
                 } else if (igUnsignedShortList::getClassMeta() == componentList(component)->getMeta()) {
                     int fraction = component->_componentFraction;
-                    p2SetComponentLayout(3, 0, 16 - fraction, fraction);
+                    p2SetComponentLayout(P2_COMPONENT_BLEND_WEIGHT, 0, 16 - fraction, fraction);
                     weights = listData(list);
                     *fixedPointWeights = true;
                 } else {

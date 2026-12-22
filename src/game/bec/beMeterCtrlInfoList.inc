@@ -5,7 +5,7 @@ igMetaObject *beMeterCtrlInfoList::_Meta;
 
 igMetaObject *beMeterCtrlInfoList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -13,7 +13,7 @@ igMetaObject *beMeterCtrlInfoList::getClassTypeSafe()
 void *beMeterCtrlInfoList::retrieveVTablePointer()
 {
     beMeterCtrlInfoList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beMeterCtrlInfoList::arkRegister()

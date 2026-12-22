@@ -3,7 +3,7 @@ namespace Bec {
 
 igMetaObject *igModelViewMatrixBoneSelectList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -11,7 +11,7 @@ igMetaObject *igModelViewMatrixBoneSelectList::getClassTypeSafe()
 void *igModelViewMatrixBoneSelectList::retrieveVTablePointer()
 {
     igModelViewMatrixBoneSelectList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igModelViewMatrixBoneSelectList::arkRegister()

@@ -16,7 +16,7 @@ igMetaObject *igFileInfo::getClassTypeLazy()
 
 igMetaObject *igFileInfo::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -24,7 +24,7 @@ igMetaObject *igFileInfo::getClassTypeSafe()
 void *igFileInfo::retrieveVTablePointer()
 {
     igFileInfo temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 /* Deleting destructor; the deletion flag is a signed short. */

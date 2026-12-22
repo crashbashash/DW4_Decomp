@@ -15,13 +15,14 @@
 #define ADXT_MIN_OBUF_NDATA 64      /* output bytes below which a channel counts as drained */
 
 AdxtDecInfoFunc adxt_decinfo_func = 0;
+/* for a debugger: set as the output drains, never read */
 int adxt_playing_nch = 0;
 int adxt_playing_ndata = 0;
 int adxt_eos_rna_ndata = 0;
+
 /* The V-sync count, defined in adxtinit.c; the vertical-blank interrupt path increments it. It stays
  * declared here: this unit and adxps2.c read it volatile, adxt.c does not. */
 extern volatile int adxt_vsync_cnt;
-
 
 void adxt_trap_entry(void *obj);
 
@@ -48,33 +49,30 @@ void adxt_trap_entry(void *obj)
 {
     AdxtObj *adxt = obj;
     AdxSjdObj *sjd = adxt->sjd;
-    SfdSj *sji = adxt->sji;
-    int lpspos;
-    int lpsofst;
-    int lpepos;
-    SfdSjChunk ck;
+    SjObj *sji = adxt->sji;
+    int lpspos = ADXSJD_GetLpStartPos(sjd);
+    int lpsofst = ADXSJD_GetLpStartOfst(sjd);
+    int lpepos = ADXSJD_GetLpEndPos(sjd);
+    SjChunk ck;
 
-    lpspos = ADXSJD_GetLpStartPos(sjd);
-    lpsofst = ADXSJD_GetLpStartOfst(sjd);
-    lpepos = ADXSJD_GetLpEndPos(sjd);
     if ((adxt->pmode == ADXT_PMODE_MEM || adxt->pmode == ADXT_PMODE_SJ) && adxt->lpflg == 0) {
         ADXSJD_SetTrapNumSmpl(adxt->sjd, -1);
         return;
     }
-    sji->vtbl->getChunk(sji, SJ_LIN_DATA, adxt->lp_skiplen, &ck);
+    SJ_GetChunk(sji, SJ_LIN_DATA, adxt->lp_skiplen, &ck);
     if (ck.len < adxt->lp_skiplen) {
         ADXERR_CallErrFunc1("E8101201 adxt_trap_entry: not enough data");
     }
-    sji->vtbl->putChunk(sji, SJ_LIN_FREE, &ck);
+    SJ_PutChunk(sji, SJ_LIN_FREE, &ck);
     ADXSJD_SetTrapCnt(sjd, 0);
     adxt->trpnsmpl = lpepos - lpspos;
     ADXSJD_SetTrapNumSmpl(sjd, adxt->trpnsmpl);
     ADXSJD_SetTrapDtLen(sjd, lpsofst);
     ADXSJD_SetDecPos(sjd, lpspos);
     if (adxt->pmode == ADXT_PMODE_MEM) {
-        sji->vtbl->reset(sji);
-        sji->vtbl->getChunk(sji, SJ_LIN_DATA, lpsofst, &ck);
-        sji->vtbl->putChunk(sji, SJ_LIN_FREE, &ck);
+        SJ_Reset(sji);
+        SJ_GetChunk(sji, SJ_LIN_DATA, lpsofst, &ck);
+        SJ_PutChunk(sji, SJ_LIN_FREE, &ck);
     }
     ADXSJD_RestoreSnapshot(sjd);
     adxt->lpcnt++;
@@ -94,7 +92,7 @@ void adxt_eos_entry(void *obj)
     lpsofst = ADXSJD_GetLpStartOfst(sjd);
     if (adxt->lpflg == 0) {
         ADXSJD_SetTrapNumSmpl(adxt->sjd, -1);
-        ADXSTM_SetEos(adxt->stm, 0x7fffffff);
+        ADXSTM_SetEos(adxt->stm, ADXSTM_NO_EOS);
     } else {
         ADXSTM_Seek(stm, lpsofst / ADXT_SCT_LEN);
     }
@@ -116,55 +114,55 @@ void adxt_nlp_trap_entry(void *obj)
 {
     AdxtObj *adxt = obj;
     AdxSjdObj *sjd;
-    SfdSj *sj;
-    SfdSjChunk ck0;
-    SfdSjChunk rest0;
-    SfdSjChunk ck1;
-    SfdSjChunk rest1;
-    short skip0;
-    short skip1;
-    int len;
+    SjObj *sji;
+    SjChunk ck0;
+    SjChunk rest0;
+    SjChunk ck1;
+    SjChunk rest1;
+    short ofst0;
+    short ofst1;
+    int len0;
     int found0;
     int found1;
     int len1;
 
     sjd = adxt->sjd;
-    sj = adxt->sji;
+    sji = adxt->sji;
     if (adxt->lnkflg == 0) {
         return;
     }
-    skip1 = 0;
-    sj->vtbl->getChunk(sj, SJ_LIN_DATA, 0x7fffffff, &ck0);
-    sj->vtbl->getChunk(sj, SJ_LIN_DATA, 0x7fffffff, &ck1);
-    if (ADX_DecodeFooter(ck0.data, ck0.len, &skip0) != 0) {
+    ofst1 = 0;
+    SJ_GetChunk(sji, SJ_LIN_DATA, SJCK_LEN_MAX, &ck0);
+    SJ_GetChunk(sji, SJ_LIN_DATA, SJCK_LEN_MAX, &ck1);
+    if (ADX_DecodeFooter(ck0.data, ck0.len, &ofst0) != 0) {
         ADXT_SetLnkSw(adxt, 0);
-        sj->vtbl->ungetChunk(sj, SJ_LIN_DATA, &ck1);
-        sj->vtbl->ungetChunk(sj, SJ_LIN_DATA, &ck0);
+        SJ_UngetChunk(sji, SJ_LIN_DATA, &ck1);
+        SJ_UngetChunk(sji, SJ_LIN_DATA, &ck0);
         return;
     }
-    len = skip0;
-    found0 = ADX_ScanInfoCode(ck0.data + len, ck0.len - len, &skip0);
+    len0 = ofst0;
+    found0 = ADX_ScanInfoCode(ck0.data + len0, ck0.len - len0, &ofst0);
     found1 = -1;
     if (found0 != 0) {
-        found1 = ADX_ScanInfoCode(ck1.data, ck1.len, &skip1);
+        found1 = ADX_ScanInfoCode(ck1.data, ck1.len, &ofst1);
     }
-    len += skip0;
-    len1 = skip1;
+    len0 += ofst0;
+    len1 = ofst1;
     if (found0 != 0 && found1 != 0) {
-        sj->vtbl->ungetChunk(sj, SJ_LIN_DATA, &ck1);
-        sj->vtbl->ungetChunk(sj, SJ_LIN_DATA, &ck0);
+        SJ_UngetChunk(sji, SJ_LIN_DATA, &ck1);
+        SJ_UngetChunk(sji, SJ_LIN_DATA, &ck0);
         ADXT_SetLnkSw(adxt, 0);
         return;
     } else if (found0 == 0) {
-        sj->vtbl->ungetChunk(sj, SJ_LIN_DATA, &ck1);
-        SJ_SplitChunk(&ck0, len, &ck0, &rest0);
-        sj->vtbl->putChunk(sj, SJ_LIN_FREE, &ck0);
-        sj->vtbl->ungetChunk(sj, SJ_LIN_DATA, &rest0);
+        SJ_UngetChunk(sji, SJ_LIN_DATA, &ck1);
+        SJ_SplitChunk(&ck0, len0, &ck0, &rest0);
+        SJ_PutChunk(sji, SJ_LIN_FREE, &ck0);
+        SJ_UngetChunk(sji, SJ_LIN_DATA, &rest0);
     } else {
-        sj->vtbl->putChunk(sj, SJ_LIN_FREE, &ck0);
+        SJ_PutChunk(sji, SJ_LIN_FREE, &ck0);
         SJ_SplitChunk(&ck1, len1, &ck1, &rest1);
-        sj->vtbl->putChunk(sj, SJ_LIN_FREE, &ck1);
-        sj->vtbl->ungetChunk(sj, SJ_LIN_DATA, &rest1);
+        SJ_PutChunk(sji, SJ_LIN_FREE, &ck1);
+        SJ_UngetChunk(sji, SJ_LIN_DATA, &rest1);
     }
     adxt->decofst += ADXSJD_GetDecNumSmpl(sjd);
     ADXSJD_Stop(sjd);
@@ -186,27 +184,25 @@ void adxt_stat_decinfo(AdxtObj *adxt)
 {
     char nchstr[32];
     AdxSjdObj *sjd;
-    int sctlen;
-    int fxch;
+    int sctlen = ADXT_SCT_LEN;
+    int fxch = 0;
     int fxlev;
     int sfreq;
     int nch;
     int total_nsmpl;
     int nloop;
     int lpeofst;
-    int blkbytes;
+    int step;
 
-    sctlen = ADXT_SCT_LEN;
-    fxch = 0;
     sjd = adxt->sjd;
     fxlev = 0;
-    adxt->pad_nsmpl = 0;
+    adxt->flush_nsmpl = 0;
     if ((adxt->pmode == ADXT_PMODE_FNAME || adxt->pmode == ADXT_PMODE_AFS) && adxt->stm_req == 1) {
         if (ADXSTM_GetStat(adxt->stm) == ADXSTM_STAT_READ) {
             return;
         }
         if (adxt->sjf != 0) {
-            adxt->sjf->vtbl->reset(adxt->sjf);
+            SJ_Reset(adxt->sjf);
         }
         adxt_start_stm(adxt, adxt->fname, adxt->dir, adxt->ofst, adxt->nsct);
         adxt->stm_req = 0;
@@ -223,13 +219,14 @@ void adxt_stat_decinfo(AdxtObj *adxt)
     }
     sfreq = ADXSJD_GetSfreq(sjd);
     nloop = ADXSJD_GetNumLoop(sjd);
+    /* decode one and a half times what a server period plays, twice that with a loop, in whole blocks */
     if (nloop > 0) {
         adxt->maxdecsmpl = (sfreq / adxt->svrfreq) * 3;
     } else {
         adxt->maxdecsmpl = (sfreq / adxt->svrfreq) * 3 / 2;
     }
-    blkbytes = ADXSJD_GetBlkSmpl(sjd) * 2;
-    adxt->maxdecsmpl = ((adxt->maxdecsmpl + blkbytes) / blkbytes) * blkbytes;
+    step = ADXSJD_GetBlkSmpl(sjd) * 2;
+    adxt->maxdecsmpl = ((adxt->maxdecsmpl + step) / step) * step;
     ADXSJD_SetMaxDecSmpl(sjd, adxt->maxdecsmpl);
     if (nloop > 0) {
         if (adxt->pmode == ADXT_PMODE_MEM) {
@@ -250,7 +247,7 @@ void adxt_stat_decinfo(AdxtObj *adxt)
         ADXSJD_EntryTrapFunc(sjd, adxt_trap_entry_lps, adxt);
     } else {
         if (adxt->stm != 0) {
-            ADXSTM_SetEos(adxt->stm, 0x7fffffff);
+            ADXSTM_SetEos(adxt->stm, ADXSTM_NO_EOS);
         }
         ADXSJD_SetTrapNumSmpl(sjd, ADXSJD_GetTotalNumSmpl(sjd));
         ADXSJD_SetTrapDtLen(sjd, 0);
@@ -285,9 +282,8 @@ void adxt_stat_decinfo(AdxtObj *adxt)
 
 AdxtDecInfoFunc ADXT_EntryDecInfoFunc(AdxtDecInfoFunc func)
 {
-    AdxtDecInfoFunc old;
+    AdxtDecInfoFunc old = adxt_decinfo_func;
 
-    old = adxt_decinfo_func;
     adxt_decinfo_func = func;
     return old;
 }
@@ -297,7 +293,7 @@ AdxtDecInfoFunc ADXT_EntryDecInfoFunc(AdxtDecInfoFunc func)
  * one decode step of silence in every output channel. */
 void adxt_stat_prep(AdxtObj *adxt)
 {
-    SfdSjChunk ck;
+    SjChunk ck;
     Ps2Rna *rna;
     AdxSjdObj *sjd;
     int ndata;
@@ -305,7 +301,7 @@ void adxt_stat_prep(AdxtObj *adxt)
     int nch;
     int len;
     int i;
-    SfdSj *sjo;
+    SjObj *sjo;
 
     rna = adxt->rna;
     sjd = adxt->sjd;
@@ -316,8 +312,8 @@ void adxt_stat_prep(AdxtObj *adxt)
         if (adxt->pstwait_flag == 0) {
             if (adxt->pause_flag == 0) {
                 ADXRNA_SetPlaySw(rna, 1);
-                adxt->vtime = 0;
-                adxt->vbase = adxt_vsync_cnt;
+                adxt->tvofst = 0;
+                adxt->svcnt = adxt_vsync_cnt;
             }
             adxt->stat = ADXT_STAT_PLAYING;
         }
@@ -328,9 +324,9 @@ void adxt_stat_prep(AdxtObj *adxt)
         len = adxt->maxdecsmpl * nch * 2;
         for (i = 0; i < nch; i++) {
             sjo = adxt->sjo[i];
-            sjo->vtbl->getChunk(sjo, SJ_LIN_FREE, len, &ck);
+            SJ_GetChunk(sjo, SJ_LIN_FREE, len, &ck);
             memset(ck.data, 0, ck.len);
-            sjo->vtbl->putChunk(sjo, SJ_LIN_DATA, &ck);
+            SJ_PutChunk(sjo, SJ_LIN_DATA, &ck);
         }
     }
 }
@@ -338,7 +334,7 @@ void adxt_stat_prep(AdxtObj *adxt)
 /* State PLAYING: the decoder has ended once every output channel is drained. */
 void adxt_stat_playing(AdxtObj *adxt)
 {
-    SfdSj *sjo;
+    SjObj *sjo;
     int nch;
     int i;
 
@@ -347,7 +343,7 @@ void adxt_stat_playing(AdxtObj *adxt)
         adxt_playing_nch = nch;
         for (i = 0; i < nch; i++) {
             sjo = adxt->sjo[i];
-            adxt_playing_ndata = sjo->vtbl->getNumData(sjo, SJ_LIN_DATA);
+            adxt_playing_ndata = SJ_GetNumData(sjo, SJ_LIN_DATA);
             if (adxt_playing_ndata >= ADXT_MIN_OBUF_NDATA) {
                 break;
             }
@@ -362,42 +358,42 @@ void adxt_stat_playing(AdxtObj *adxt)
  * renderer (state PLAYEND) once all queued samples have been played. */
 void adxt_stat_decend(AdxtObj *adxt)
 {
-    SfdSjChunk ck[2];
-    SfdSjChunk rest[2];
+    SjChunk ck[2];
+    SjChunk rest[2];
     int nch;
     int i;
     unsigned int nsmpl;
-    unsigned int n;
+    unsigned int room;
     int nmax;
-    int m;
+    int ndata;
 
     adxt_eos_rna_ndata = ADXRNA_GetNumData(adxt->rna);
     nch = ADXSJD_GetNumChan(adxt->sjd);
     ADXCRS_Lock();
     nsmpl = adxt->maxdecsmpl;
     for (i = 0; i < nch; i++) {
-        adxt->sjo[i]->vtbl->getChunk(adxt->sjo[i], SJ_LIN_FREE, nsmpl * 2, &ck[i]);
-        n = (unsigned int)ck[i].len >> 1;
-        if (n < nsmpl) {
-            nsmpl = n;
+        SJ_GetChunk(adxt->sjo[i], SJ_LIN_FREE, nsmpl * 2, &ck[i]);
+        room = (unsigned int)ck[i].len >> 1;
+        if (room < nsmpl) {
+            nsmpl = room;
         }
     }
     for (i = 0; i < nch; i++) {
         SJ_SplitChunk(&ck[i], nsmpl * 2, &ck[i], &rest[i]);
         memset(ck[i].data, 0, ck[i].len);
-        adxt->sjo[i]->vtbl->putChunk(adxt->sjo[i], SJ_LIN_DATA, &ck[i]);
-        adxt->sjo[i]->vtbl->ungetChunk(adxt->sjo[i], SJ_LIN_FREE, &rest[i]);
+        SJ_PutChunk(adxt->sjo[i], SJ_LIN_DATA, &ck[i]);
+        SJ_UngetChunk(adxt->sjo[i], SJ_LIN_FREE, &rest[i]);
     }
     nmax = 0;
-    adxt->pad_nsmpl += nsmpl;
+    adxt->flush_nsmpl += nsmpl;
     ADXCRS_Unlock();
     for (i = 0; i < nch; i++) {
-        m = (unsigned int)adxt->sjo[i]->vtbl->getNumData(adxt->sjo[i], SJ_LIN_DATA) >> 1;
-        if (m >= nmax) {
-            nmax = m;
+        ndata = (unsigned int)SJ_GetNumData(adxt->sjo[i], SJ_LIN_DATA) >> 1;
+        if (ndata >= nmax) {
+            nmax = ndata;
         }
     }
-    if (nmax + ADXRNA_GetNumData(adxt->rna) - adxt->pad_nsmpl <= 0) {
+    if (nmax + ADXRNA_GetNumData(adxt->rna) - adxt->flush_nsmpl <= 0) {
         ADXRNA_SetTransSw(adxt->rna, 0);
         ADXRNA_SetPlaySw(adxt->rna, 0);
         PS2RNA_SetStopFlag(adxt->rna, 1);
@@ -421,11 +417,11 @@ void adxt_RcvrReplay(AdxtObj *adxt)
     ADXCRS_Unlock();
     if (adxt->stm != 0) {
         ADXSTM_Stop(adxt->stm);
-        adxt->sji->vtbl->reset(adxt->sji);
+        SJ_Reset(adxt->sji);
     }
     ADXCRS_Lock();
     for (i = 0; i < adxt->maxnch; i++) {
-        adxt->sjo[i]->vtbl->reset(adxt->sjo[i]);
+        SJ_Reset(adxt->sjo[i]);
     }
     if (adxt->stm != 0) {
         ADXSTM_Seek(adxt->stm, 0);
@@ -435,20 +431,20 @@ void adxt_RcvrReplay(AdxtObj *adxt)
     ADXCRS_Unlock();
 }
 
-/* Error watchdog: flags a stalled decoder or a starved input (5 seconds of server calls, 20 before
- * playback) and, by the auto-recovery mode, stops or restarts the handle; the same for a read error. */
+/* Error watchdog: flags a decoder that makes no progress or an input that stays empty and, by the auto-recovery mode,
+ * stops or restarts the handle; the same for a read error. */
 void ADXT_ExecErrChk(AdxtObj *adxt)
 {
     int stat;
     int pos;
-    int n;
+    int nbyte;
 
     stat = adxt->stat;
-    if (stat == ADXT_STAT_PLAYING && adxt->pause_flag == 0 && ADXSJD_GetStat(adxt->sjd) != stat) {
+    if (stat == ADXT_STAT_PLAYING && adxt->pause_flag == 0 && ADXSJD_GetStat(adxt->sjd) != ADXSJD_STAT_DECEND) {
         pos = ADXSJD_GetDecNumSmpl(adxt->sjd);
         if (adxt->edecpos == pos) {
             adxt->edeccnt++;
-            if (adxt->svrfreq * 5 < adxt->edeccnt) {
+            if (adxt->svrfreq * ADXT_EWAIT_PLY < adxt->edeccnt) {
                 adxt->ercode = ADXT_ERR_SNDBLK;
             }
         } else {
@@ -469,15 +465,15 @@ void ADXT_ExecErrChk(AdxtObj *adxt)
     }
     if (stat >= ADXT_STAT_DECINFO && stat <= ADXT_STAT_PLAYING && adxt->pause_flag == 0
         && ADXSJD_GetStat(adxt->sjd) != ADXSJD_STAT_DECEND) {
-        n = (adxt->sji != 0) ? adxt->sji->vtbl->getNumData(adxt->sji, SJ_LIN_DATA) : 0;
-        if (n < 64) {
+        nbyte = (adxt->sji != 0) ? SJ_GetNumData(adxt->sji, SJ_LIN_DATA) : 0;
+        if (nbyte < ADXT_MIN_BUFDATA) {
             adxt->eshrtcnt++;
             if (stat == ADXT_STAT_PLAYING) {
-                if (adxt->svrfreq * 5 < adxt->eshrtcnt) {
+                if (adxt->svrfreq * ADXT_EWAIT_PLY < adxt->eshrtcnt) {
                     adxt->ercode = ADXT_ERR_SHRTBUF;
                 }
             } else {
-                if (adxt->svrfreq * 20 < adxt->eshrtcnt) {
+                if (adxt->svrfreq * ADXT_EWAIT_NOTPLY < adxt->eshrtcnt) {
                     adxt->ercode = ADXT_ERR_SHRTBUF;
                 }
             }
@@ -581,8 +577,8 @@ int ADXT_GetStatRead(AdxtObj *adxt)
         if (adxt->lsc == 0) {
             return 0;
         }
-        if (adxt->lsc->stm != 0) {
-            return ADXSTM_GetReadFlg(adxt->lsc->stm);
+        if (adxt->lsc->fp != 0) {
+            return ADXSTM_GetReadFlg(adxt->lsc->fp);
         }
         return 0;
     }

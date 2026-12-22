@@ -4,12 +4,12 @@
 
 /* EE exception codes routed through _kTLBException and _kDebugException */
 #define EXC_TLB_MOD 1
-#define EXC_TLB_COUNT 3
-#define EXC_COUNT 13
+#define EXC_TLB_LOAD 2
+#define EXC_TLB_STORE 3
+#define EXC_TRAP 13
 
 #define TLB_ENTRIES 48
 #define TLB_USER_FIRST 13
-#define TLB_USER_COUNT (TLB_ENTRIES - TLB_USER_FIRST)
 
 /* where the TLB patch is copied in kernel memory */
 #define TLB_PATCH_ADDR ((void *)0x80075000)
@@ -55,15 +55,18 @@ char *_kExecArg = 0;
 /* the calls InitTLBFunctions installs: Copy's kernel side, the patch's lookup as call 91, the TLB handler's
  * exit, then the patch's own calls, each at the address the patch's lookup gives */
 static SyscallEntry SysEntry[8] = {
-    {0x5a, kCopy},
-    {0x5b, TLB_PATCH_ADDR},
-    {0x54, _kExitTLBHandler},
-    {0x55, 0},
-    {0x56, 0},
-    {0x57, 0},
-    {0x58, 0},
-    {0x59, 0},
+    {SYSCALL_COPY, kCopy},
+    {SYSCALL_GET_ENTRY_ADDRESS, TLB_PATCH_ADDR},
+    {SYSCALL_EXIT_TLB_HANDLER, _kExitTLBHandler},
+    {SYSCALL_PUT_TLB_ENTRY, 0},
+    {SYSCALL_SET_TLB_ENTRY, 0},
+    {SYSCALL_GET_TLB_ENTRY, 0},
+    {SYSCALL_PROBE_TLB_ENTRY, 0},
+    {SYSCALL_EXPAND_SCRATCHPAD, 0},
 };
+
+/* The tables below map with EntryLo's low bits: 0x3f uncached accelerated, 0x1f cached, 0x17 uncached (bits 3-5 say
+ * which), 0x13 the same but read only; all valid and global. */
 
 /* the scratchpad, the kernel's page and the hardware registers: wired */
 static TlbEntry kernelTLB[13] = {
@@ -121,9 +124,9 @@ TlbInfo TLBInfo = {13, 18, 8, 0, kernelTLB, defaultTLB, extendTLB};
 void *SetTLBHandler(void *handler)
 {
     _kTLBRefillHandler = handler;
-    SetVTLBRefillHandler(1, _kTLBException);
-    SetVTLBRefillHandler(2, _kTLBException);
-    SetVTLBRefillHandler(3, _kTLBException);
+    SetVTLBRefillHandler(EXC_TLB_MOD, _kTLBException);
+    SetVTLBRefillHandler(EXC_TLB_LOAD, _kTLBException);
+    SetVTLBRefillHandler(EXC_TLB_STORE, _kTLBException);
     return handler;
 }
 
@@ -131,12 +134,12 @@ void *SetTLBHandler(void *handler)
 void *SetDebugHandler(int cause, void *handler)
 {
     void *old;
-    if ((unsigned int)(cause - EXC_TLB_MOD) >= EXC_COUNT) {
+    if (cause < EXC_TLB_MOD || cause > EXC_TRAP) {
         return (void *)0xffffffff;
     }
     old = _kDebugHandler[cause];
     _kDebugHandler[cause] = handler;
-    if ((unsigned int)(cause - EXC_TLB_MOD) < EXC_TLB_COUNT) {
+    if (cause >= EXC_TLB_MOD && cause <= EXC_TLB_STORE) {
         SetVTLBRefillHandler(cause, _kDebugException);
     } else {
         SetVCommonHandler(cause, _kDebugException);
@@ -174,19 +177,22 @@ static void setup(int number, void *handler)
     __asm__("li $3, 116\n\tsyscall");
 }
 
+/* Installs the patch at start-up: Copy's kernel side, the patch copied into kernel memory, the caches brought up to
+ * date with the new code, then the way out of a TLB handler, the patch's lookup and the calls whose handlers it
+ * names. */
 void InitTLBFunctions(void)
 {
     unsigned int i;
     setup(SysEntry[0].number, SysEntry[0].handler);
     Copy(TLB_PATCH_ADDR, tlbsrc, TLB_PATCH_SIZE);
-    FlushCache(0);
-    FlushCache(2);
+    FlushCache(WRITEBACK_DCACHE);
+    FlushCache(INVALIDATE_ICACHE);
     setup(SysEntry[1].number, SysEntry[1].handler);
     setup(SysEntry[2].number, SysEntry[2].handler);
-    for (i = 3; i < 8; i++) {
+    for (i = 3; i < sizeof(SysEntry) / sizeof(SysEntry[0]); i++) {
         setup(SysEntry[i].number, GetEntryAddress(SysEntry[i].number));
     }
-    _kExecArg = GetEntryAddress(3);
+    _kExecArg = GetEntryAddress(SYSCALL_EXEC_ARG);
 }
 
 int PutTLBEntry(u_int pagemask, u_int hi, u_int lo0, u_int lo1)
@@ -208,7 +214,7 @@ static int _SetTLBEntry(int index, u_int pagemask, u_int hi, u_int lo0, u_int lo
 int SetTLBEntry(int index, u_int pagemask, u_int hi, u_int lo0, u_int lo1)
 {
     int result;
-    if ((unsigned int)(index - TLB_USER_FIRST) >= TLB_USER_COUNT) {
+    if (index < TLB_USER_FIRST || index >= TLB_ENTRIES) {
         result = -1;
     } else {
         result = _SetTLBEntry(index, pagemask, hi, lo0, lo1);

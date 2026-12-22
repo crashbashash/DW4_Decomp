@@ -13,7 +13,7 @@ igMetaObject *igMessenger::getClassTypeLazy()
 
 igMetaObject *igMessenger::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *igMessenger::getClassTypeSafe()
 void *igMessenger::retrieveVTablePointer()
 {
     igMessenger temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igMessenger::arkRegister()

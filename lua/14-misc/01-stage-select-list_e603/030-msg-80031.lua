@@ -9,5 +9,5 @@ for playerIndex = 0, 3 do
 end
 mswk80031 = "TALKFONT02/font00/I<87>"
 funcOneMessage(mswk80031)
-funcCloseMessage("talk", "n_digilff", "fWt")
+funcCloseMessage("talk", "n_digilff", "デジルフ")
 be:DMrun()

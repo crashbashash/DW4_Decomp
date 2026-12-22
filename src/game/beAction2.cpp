@@ -1,7 +1,22 @@
-#include "dw4/support/reflected.h"
+#include "dw4/core/igMemoryRefMetaField.h"
+#include "dw4/game/beAction2.h"
+#include "dw4/game/beAction2FADESET.h"
+#include "dw4/game/beAction2FLASHSET.h"
+#include "dw4/game/beAction2Info.h"
+#include "dw4/game/beAction2InfoRam.h"
+#include "dw4/game/beAction2JOINTSET.h"
+#include "dw4/game/beAction2MOTIONSET.h"
+#include "dw4/game/beAction2WAITCHECK.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/beSystem.h"
+#include "dw4/insight/igInsightCore.h"
+#include "dw4/datapump/igUtils.h"
+#include "dw4/scenegraph/igCompressedAnimationSequenceQS.h"
+#include "dw4/scenegraph/igEnbayaTransformSource.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igObject.h"
 #include "dw4/game/beMemoryPool.h"
+#include "dw4/game/beTime.h"
 #include "dw4/scenegraph/igActor.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/scenegraph/igEnbayaAnimationSource.h"
@@ -9,9 +24,7 @@
 #include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/core/igMetaObject.h"
 #include "dw4/core/igNamedObject.h"
-#include "dw4/core/igObject.h"
 #include "dw4/scenegraph/igTransformSource.h"
-#include "dw4/support/softfloat.h"
 #include <string.h>
 
 #include "dw4/maths/igVec4f.h"
@@ -21,6 +34,12 @@ float g_randomWaitMinimum;
 
 namespace Gap {
 namespace Bec {
+
+/* beAction2InfoWork::_waitSt0: what the action's components wait for. */
+enum WaitFor { WAIT_NOTHING, WAIT_TIMER, WAIT_MOTION, WAIT_JOINT };
+
+/* Four frames at 60 a second, in nanoseconds. */
+#define FLASH_TIME 66666668
 
 /* Called before the manager starts and before it drops its infos: nothing to do here. */
 void beAction2::prepare()
@@ -92,12 +111,12 @@ bool beAction2::startFlashSet(beAction2InfoRam *ram, beAction2FLASHSET *componen
     work->_textureStateAttr->setState(false);
     work->_lightingStateAttr->setState(false);
     work->_flashSt0 = 1;
-    ram->startTimer("FLASH", 66666668);
+    ram->startTimer("FLASH", FLASH_TIME);
     return true;
 }
 
-/* Waits for the pending WAITCHECK condition (1 the WAIT timer, 2 the motion's end, 3 the JOINTSET
- * end), then clears it and resumes the component list. */
+/* Looks whether what the last WAITCHECK waits for has come: the timer has run out, the motion has played to its end, or
+ * the joint has reached its place. Then the action goes on with its next component. */
 void beAction2::updateWaitCheck(beAction2InfoRam *ram) {
     unsigned long long duration;
     beAction2InfoWork *work;
@@ -106,13 +125,14 @@ void beAction2::updateWaitCheck(beAction2InfoRam *ram) {
     work = ram->_work.p;
     beAction2Info *info = (beAction2Info *)ram->_parentInfo;
     switch (work->_waitSt0) {
-    case 1:
+    case WAIT_TIMER:
         if (ram->isTimerExpired("WAIT")) {
-            work->_waitSt0 = 0;
+            work->_waitSt0 = WAIT_NOTHING;
             startComponents(ram);
         }
         break;
-    case 2:
+    case WAIT_MOTION:
+        /* two states are there while one motion blends into the next: that one has not ended yet */
         states = info->_animationDatabase->_combinerList->get(ram->_ramNo)->_animationStateList;
         if (states->getCount() == 1) {
             state = states->getArray()[0];
@@ -121,20 +141,21 @@ void beAction2::updateWaitCheck(beAction2InfoRam *ram) {
             duration = animation->_duration;
             long long startTime = animation->_startTime;
             if (duration != 0) {
+                /* the place within a repeating motion; the original works it out and does not use it */
                 long long remainder;
                 getCycleTime(offset - startTime, duration, &remainder);
                 remainder += startTime;
             }
             state->updateLocalTime(ram->_node->localTime(_insight->_worldTime));
             if (duration <= state->_localTime) {
-                work->_waitSt0 = 0;
+                work->_waitSt0 = WAIT_NOTHING;
                 startComponents(ram);
             }
         }
         break;
-    case 3:
-        if (work->_jointIsEnd != 0) {
-            work->_waitSt0 = 0;
+    case WAIT_JOINT:
+        if (work->_jointIsEnd) {
+            work->_waitSt0 = WAIT_NOTHING;
             startComponents(ram);
         }
         break;
@@ -159,14 +180,14 @@ bool beAction2::startWaitCheck(beAction2InfoRam *ram, beAction2WAITCHECK *compon
         frames = g_randomWaitMinimum + (float)r / 100.0f;
     }
     case 'F':
-        ram->startTimer("WAIT", __fixsfdi(1e9f * frames / 60.0f));
-        work->_waitSt0 = 1;
+        ram->startTimer("WAIT", FramesToTime(frames));
+        work->_waitSt0 = WAIT_TIMER;
         break;
     case 'M':
-        work->_waitSt0 = 2;
+        work->_waitSt0 = WAIT_MOTION;
         break;
     case 'J':
-        work->_waitSt0 = 3;
+        work->_waitSt0 = WAIT_JOINT;
         break;
     default:
         break;
@@ -333,13 +354,8 @@ bool beAction2::startJointSet(beAction2InfoRam *ram, beAction2JOINTSET *componen
     } else {
         work->_jointSt0 = 2;
     }
-    float seconds = component->_startTime;
-    float scaled = 1e9f * seconds;
-    work->_jointStartTimeL = __fixsfdi(scaled / 60.0f);
-    seconds = component->_endTime;
-    scaled = 1e9f * seconds;
-    seconds = scaled / 60.0f;
-    work->_jointEndTimeL = __fixsfdi(seconds);
+    work->_jointStartTimeL = FramesToTime(component->_startTime);
+    work->_jointEndTimeL = FramesToTime(component->_endTime);
     ram->_node->setAnimationTime(work->_jointStartTimeL, _insight->_worldTime);
     work->_jointIsEnd = false;
     return true;
@@ -386,17 +402,17 @@ bool beAction2::startMotionSet(beAction2InfoRam *ram, beAction2MOTIONSET *compon
     igAnimationCombiner *combiner = info->_animationDatabase->_combinerList->get(ram->_ramNo);
     float blend;
     long long transitionTime;
-    if (work->_isNoHokan != 0 || component->_hokanTime == 0.0f) {
+    if (work->_isNoHokan || component->_hokanTime == 0.0f) {
         blend = 1.0f;
         work->_isNoHokan = false;
         transitionTime = 1;
     } else {
-        transitionTime = __fixsfdi(1e9f * component->_hokanTime / 60.0f);
+        transitionTime = FramesToTime(component->_hokanTime);
         blend = 0.0f;
     }
     if (combiner->_animationStateList->getCount() >= 2) combiner->addPausedFromCacheMatrix(0);
     int priority = animation->_priority;
-    combiner->add(animation, 1, 1, 1, &priority, 0, transitionTime, blend, 1.0f, 0);
+    combiner->add(animation, igAnimationState::kBlend, igAnimationState::kEaseInReplace, igAnimationState::kPaused, &priority, 0, transitionTime, blend, 1.0f, 0);
     long long now = ram->_node->localTime(_insight->_worldTime);
     combiner->updateAnimStates(now);
     if (component->_hokanMode[0] == 'S') {
@@ -413,16 +429,16 @@ bool beAction2::startMotionSet(beAction2InfoRam *ram, beAction2MOTIONSET *compon
         if (source != 0) {
             if (source->isOfType(igEnbayaTransformSource::getClassMeta())) {
                 igEnbayaAnimationSource *enbaya = ((igEnbayaTransformSource *)source)->_enbayaAnimationSource;
-                if (isLoop) enbaya->_playMode = 0; else enbaya->_playMode = 4;
+                if (isLoop) enbaya->_playMode = igEnbayaAnimationSource::REPEAT; else enbaya->_playMode = igEnbayaAnimationSource::OFFSET_CLAMP;
                 break;
             } else if (isLoop) {
                 igCompressedAnimationSequenceQS *sequence = (igCompressedAnimationSequenceQS *)source;
-                if (sequence->_playMode == 3) break;
-                sequence->_playMode = 3;
+                if (sequence->_playMode == IG_UTILS_PLAY_MODE_LOOP) break;
+                sequence->_playMode = IG_UTILS_PLAY_MODE_LOOP;
             } else {
                 igCompressedAnimationSequenceQS *sequence = (igCompressedAnimationSequenceQS *)source;
-                if (sequence->_playMode == 1) break;
-                sequence->_playMode = 1;
+                if (sequence->_playMode == IG_UTILS_PLAY_MODE_CLAMP) break;
+                sequence->_playMode = IG_UTILS_PLAY_MODE_CLAMP;
             }
         }
     }
@@ -465,15 +481,15 @@ void beAction2::startComponents(beAction2InfoRam *ram)
     work->_comIndex = index;
 }
 
-/* Slot 31, per frame for each running, unfrozen ram: updates each active component kind. */
+/* Updates each active kind of component of a running ram that is not frozen. */
 void beAction2::updateRam(beBaseInfoRam *ramArg) {
     beAction2InfoRam *ram = (beAction2InfoRam *)ramArg;
 
-    if (ram->_isRun == 0) {
+    if (!ram->_isRun) {
         return;
     }
     beAction2InfoWork *work = ram->_work;
-    if (work->_isFreeze != 0) {
+    if (work->_isFreeze) {
         return;
     }
     if (work->_motionSt0 != 0) {
@@ -485,7 +501,7 @@ void beAction2::updateRam(beBaseInfoRam *ramArg) {
     if (work->_fadeSt0 != 0) {
         updateFadeSet(ram);
     }
-    if (work->_waitSt0 != 0) {
+    if (work->_waitSt0 != WAIT_NOTHING) {
         updateWaitCheck(ram);
     }
     if (work->_flashSt0 != 0) {
@@ -493,9 +509,16 @@ void beAction2::updateRam(beBaseInfoRam *ramArg) {
     }
 }
 
-/* Slot 33: answers ISCOMEND, ISRUN, GETNAMELIST, GETAPPEARANCELIST and GETBONEMATRIX, freezes and
- * unfreezes the action on ONFREEZE and OFFREEZE, stops it on NDSP and starts any other name as the
- * action's data. */
+/* The messages of a model's action player; -> is what the message answers.
+ *   ISRUN                       -> whether the model is shown
+ *   ISCOMEND                    -> whether the action has come to its end and waits for nothing
+ *   GETAPPEARANCELIST           -> the model's appearances and its skeleton
+ *   GETBONEMATRIX bone          -> where the bone is
+ *   GETNAMELIST                 -> the names of all actions it has
+ *   ONFREEZE, OFFREEZE          stops the motion and the timers, and lets them go on
+ *   NDSP                        hides the model and gives back the memory of its bone matrices
+ * Any other text is an action to play: it shows the model if need be and tells the group ACTION_BROADCAST, unless that
+ * action is on already. */
 bool beAction2::onMessageText(beBaseInfoRam *ramArg, const char *message)
 {
     beAction2InfoRam *ram = (beAction2InfoRam *)ramArg;
@@ -509,7 +532,7 @@ bool beAction2::onMessageText(beBaseInfoRam *ramArg, const char *message)
     case ISCOMEND: {
         beAction2Data *data = work->_comData.p;
         int index = work->_comIndex;
-        if (work->_waitSt0 == 0 && index == data->_comList->getCount()) {
+        if (work->_waitSt0 == WAIT_NOTHING && index == data->_comList->getCount()) {
             _messenger->appendBool(true);
         } else {
             _messenger->appendBool(false);
@@ -560,6 +583,7 @@ bool beAction2::onMessageText(beBaseInfoRam *ramArg, const char *message)
         break;
     default: {
         igBitMask *mask = info->_switch->_childMask;
+        /* each of the models that share the info is one child of its switch */
         if (strcmp(message, "NDSP") == 0) {
             ram->_node->_overrideAttrList->removeAll();
             ram->_node->_overrideAttrList->setCapacity(0);
@@ -605,9 +629,9 @@ bool beAction2::onMessageText(beBaseInfoRam *ramArg, const char *message)
             ram->_isRun = true;
             work->_motionSt0 = 0;
             work->_fadeSt0 = 0;
-            work->_waitSt0 = 0;
+            work->_waitSt0 = WAIT_NOTHING;
             mask->setBit(ramNo);
-            work->_isNoHokan = true;
+            work->_isNoHokan = true; /* nothing to blend from: the model was not shown */
             if (info->_animationDatabase != 0) {
                 igAnimationCombinerList *combiners = info->_animationDatabase->_combinerList;
                 if (combiners != 0) {
@@ -620,7 +644,7 @@ bool beAction2::onMessageText(beBaseInfoRam *ramArg, const char *message)
                         if (hasCache) break;
                         Gap::setAnimationSystem(actor, combiner);
                     }
-                    combiner->add(info->_animationDatabase->_animationList->get(0), 0, 4, 0);
+                    combiner->add(info->_animationDatabase->_animationList->get(0), igAnimationState::kOverride, igAnimationState::kNone, igAnimationState::kPlaying);
                 }
             }
         } else {
@@ -644,19 +668,14 @@ bool beAction2::onMessageText(beBaseInfoRam *ramArg, const char *message)
 }
 }
 
-/* Shared default virtual slots that almost every class inherits, so most are empty or return a
- * constant. The slot number is the only name evidence, so the bodies are documented by what they
- * do. */
-
 namespace Gap {
 namespace Bec {
 
-/* Slot 28 default: empty. */
+/* The defaults of a manager: it takes no notice of a new info and answers no message. */
 void beBaseInfoManager::onAddInfo(beBaseInfo *info)
 {
 }
 
-/* Slot 34 default: always 0. */
 bool beBaseInfoManager::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
     return false;
 }

@@ -1,6 +1,6 @@
-/* SFH (CRI SFH/PS2EE Ver.1.19): reads the header sector of a Sofdec stream. A handle points at the
- * header in memory; the getters return its file information and, per stream id, the audio and video
- * stream descriptors. */
+/* CRI SFH: reads the CRI header of a movie: one sector, in a packet of private stream 2 near the start of the file, with what the
+ * multiplexer knew: versions, sizes, lengths and a record for each stream. SFD (sfdhdr.c) and MWSFD (mwsffrm.c) ask it. Each
+ * getter returns 0 when the header has no such value. */
 
 #include "dw4/cri/sfh.h"
 #include <string.h>
@@ -25,35 +25,36 @@ typedef struct SfhMagic {
 } SfhMagic;
 
 typedef struct SfhSysInf {
-    int bitRate;
-    unsigned char sysType;
+    int hdrSize;
+    unsigned char packType;
     char pad5[3];
-    short nStm;
+    short pketSizLen;     /* bytes of a packet's length field */
     char pad10[2];
-    int totalSize;
+    int packSize;
 } SfhSysInf;
 
+/* About all streams together. */
 typedef struct SfhMuxInf {
-    unsigned char kind[4];
-    int muxRate;      /* bytes per second; from header version 1.10 */
-    int nFrm;
-    int totalTime;
-    int timeUnit;
-    int extFirst;     /* from header version 2.25 */
+    unsigned char numElem[4];  /* streams: all, audio, video, private */
+    int byteRate;              /* from header version 1.10 */
+    int maxPlyLenAud;          /* the longest stream, in milliseconds */
+    int maxPlyLenVid;
+    int maxFrmNum;
+    int extFirst;              /* from header version 2.25 */
     int extSecond;
 } SfhMuxInf;
 
 /* One 64-byte stream descriptor; `id` is the MPEG stream id it describes. */
 typedef struct SfhStm {
-    SfhStr12 name;
-    SfhStr12 codecName;
+    SfhStr12 fname;          /* the source file and its date */
+    SfhStr12 timStmp;
     unsigned char id;
     char pad25[64 - 25];
 } SfhStm;
 
 typedef struct SfhAudioStm {
-    SfhStr12 name;
-    SfhStr12 codecName;
+    SfhStr12 fname;          /* the source file and its date */
+    SfhStr12 timStmp;
     unsigned char id;
     unsigned char codec;
     unsigned char layer;     /* MPEG audio layer; valid when codec is 1 */
@@ -63,43 +64,52 @@ typedef struct SfhAudioStm {
 } SfhAudioStm;
 
 typedef struct SfhVideoStm {
-    SfhStr12 name;
-    SfhStr12 codecName;
+    SfhStr12 fname;          /* the source file and its date */
+    SfhStr12 timStmp;
     unsigned char id;
     unsigned char codec;
     unsigned short bitRate;  /* 0xFFFF: unknown */
     unsigned char size[3];   /* 12-bit width, 12-bit height */
     unsigned char frmRateCode;
-    unsigned char avail;
+    unsigned char avail;     /* 1: the features that follow are given */
+    unsigned char colType;
     unsigned char picType;
-    unsigned char profile;
-    unsigned char flags;     /* bit 0, bit 4 */
-    unsigned char chroma;
-    unsigned char zFirst;    /* 64 and up: none */
-    unsigned char zSecond;   /* 64 and up: none */
-    unsigned char alpha;     /* from header version 2.10 */
+    unsigned char flags;     /* VIDEO_FIX, VIDEO_SHCFIX */
+    unsigned char expand;
+    unsigned char gopN;      /* pictures of a group; 64 and up: not told */
+    unsigned char gopM;      /* the distance of its reference pictures */
+    unsigned char fxType;    /* the composition, from header version 2.10 */
 } SfhVideoStm;
+
+#define VIDEO_FIX 0x01       /* constant bit rate */
+#define VIDEO_SHCFIX 0x10    /* all sequence headers are the same */
+#define GOP_NONE 64
+
+#define SFH_NSTM 26
 
 typedef struct SfhHdr {
     char pad0[32];
     SfhMagic magic;
     char pad58[6];
-    SfhStr12 date;
-    SfhStr12 time;
+    SfhStr12 fname;       /* of the movie, and its date */
+    SfhStr12 timStmp;
     char pad88[8];
-    SfhStr32 creator;     /* "<tool> Ver.<major>.<minor>" */
+    SfhStr32 toolInf;     /* "<tool> Ver.<major>.<minor>" */
     SfhSysInf sys;
     char pad144[32];
     SfhMuxInf mux;
     char pad204[20];
     SfhStr64 comment;
     char pad288[96];
-    SfhStm stm[26];
+    SfhStm stm[SFH_NSTM];
 } SfhHdr;
+
+#define SFH_HDR_SIZE 2048
 
 enum {
     SFH_STAT_FREE = 0,
     SFH_STAT_INVALID = -1,
+    SFH_STAT_CREATED = 1,
     SFH_STAT_ANALYSED = 2
 };
 
@@ -115,7 +125,7 @@ enum {
     SFH_STM_PRIVATE = 0xBD
 };
 
-/* nothing reads these two; the date is the name of a macro that was not defined */
+/* nothing reads these two; SFH_VER_DATE is a macro that was not defined */
 const char sfh_version[] = " SFH Version 1.19SFH_VER_DATE";
 const char sfh_copyright[] = "Copyright (c) 1999-2004 CRI-MW";
 
@@ -157,7 +167,7 @@ void SFH_Init(int maxHn, SfhHn *hns) {
         return;
     }
     sfh_init_cnt++;
-    /* matching construct: a plain assignment takes the address after the call */
+    /* matching construct: a plain assignment takes the address after the call (natural: 32 words differ) */
     verstr = &sfh_verstr_ptr;
     *verstr = SFH_GetSbverStr();
     initLibWork(maxHn, hns);
@@ -216,7 +226,7 @@ void initSfhObj(SfhHn *hn) {
 }
 
 void setHnCreate(SfhHn *hn, SfhHdr *hdr, unsigned int size) {
-    hn->stat = 1;
+    hn->stat = SFH_STAT_CREATED;
     hn->hdr = hdr;
     hn->size = size;
 }
@@ -251,7 +261,7 @@ int isEffectiveObj(SfhHn *hn) {
     switch (hn->stat) {
     case SFH_STAT_INVALID:
     case SFH_STAT_FREE:
-    case 1:
+    case SFH_STAT_CREATED:
         return 0;
     }
     return 1;
@@ -259,14 +269,14 @@ int isEffectiveObj(SfhHn *hn) {
 
 int SFH_IsSfdHeader(SfhHn *hn, int *ok) {
     char *magic;
-    int version[2];
+    int version[2]; /* major, minor */
 
     *ok = 0;
     magic = hn->hdr->magic.text;
     if (isFreeObj(hn) == 1) {
         return 0;
     }
-    if (hn->size < 2048) {
+    if (hn->size < SFH_HDR_SIZE) {
         hn->stat = SFH_STAT_INVALID;
         return 0;
     }
@@ -299,10 +309,12 @@ int SFH_IsExistStmId(SfhHn *hn, unsigned char id, int *exist) {
     return 1;
 }
 
+/* Whether the header has the feature entry of audio or video stream `id` (it has from version 1.10 on), and in *avail whether
+ * the details in it can be used. */
 int SFH_IsEffFtrInf(SfhHn *hn, unsigned char id, int *avail) {
     void *stm;
 
-    if (hn->version < 110) {
+    if (hn->version < 110) { /* 1.10 */
         return 0;
     }
     switch (chkStmId(id)) {
@@ -329,7 +341,7 @@ SfhStm *searchStmId(SfhHdr *hdr, int id) {
     SfhStm *stm;
     int i;
 
-    for (i = 0; i < 26; i++) {
+    for (i = 0; i < SFH_NSTM; i++) {
         stm = &hdr->stm[i];
         if (stm->id == id) {
             found = stm;
@@ -340,13 +352,13 @@ SfhStm *searchStmId(SfhHdr *hdr, int id) {
 }
 
 int SFH_AnlySfdFname(SfhHn *hn, char *out) {
-    SfhStr12 *date = &hn->hdr->date;
+    SfhStr12 *fname = &hn->hdr->fname;
 
     if (isEffectiveVer(hn) == 0) {
         return 0;
     }
     memset(out, 0, sizeof(SfhStr12) + 1);
-    *(SfhStr12 *)out = *date;
+    *(SfhStr12 *)out = *fname;
     return 1;
 }
 
@@ -359,26 +371,26 @@ int SFH_AnlySfdTimStmp(SfhHn *hn, char *out) {
         return 0;
     }
     memset(out, 0, sizeof(SfhStr12) + 1);
-    *(SfhStr12 *)out = hdr->time;
+    *(SfhStr12 *)out = hdr->timStmp;
     return 1;
 }
 
 int SFH_AnlyHdrToolInf(SfhHn *hn, char *out) {
-    SfhStr32 *creator;
+    SfhStr32 *tool;
 
     *out = '\0';
-    creator = &hn->hdr->creator;
+    tool = &hn->hdr->toolInf;
     if (isEffectiveObj(hn) == 0) {
         return 0;
     }
     memset(out, 0, sizeof(SfhStr32) + 1);
-    *(SfhStr32 *)out = *creator;
+    *(SfhStr32 *)out = *tool;
     return 1;
 }
 
-/* The later of the header's own version and the version in the creator string. */
+/* The header's version or that of the tool, whichever is later. */
 int SFH_AnlyHdrToolVer(SfhHn *hn, int *major, int *minor) {
-    char creator[48];
+    char tool[48];
     int toolMajor, toolMinor;
     SfhMagic *magic;
     int hdrMajor, hdrMinor, ok;
@@ -386,13 +398,13 @@ int SFH_AnlyHdrToolVer(SfhHn *hn, int *major, int *minor) {
     *major = 0;
     *minor = 0;
     magic = &hn->hdr->magic;
-    ok = SFH_AnlyHdrToolInf(hn, creator);
+    ok = SFH_AnlyHdrToolInf(hn, tool);
     if (ok == 0) {
         return ok;
     }
     hdrMajor = magic->major;
     hdrMinor = magic->minor;
-    ok = getToolVer(creator, &toolMajor, &toolMinor);
+    ok = getToolVer(tool, &toolMajor, &toolMinor);
     if (ok == 0) {
         return ok;
     }
@@ -427,7 +439,7 @@ int SFH_AnlyHdrSiz(SfhHn *hn, int *value) {
     if (isEffectiveVer(hn) == 0) {
         return 0;
     }
-    *value = sys->bitRate;
+    *value = sys->hdrSize;
     return 1;
 }
 
@@ -439,7 +451,7 @@ int SFH_AnlyPackType(SfhHn *hn, int *value) {
     if (isEffectiveVer(hn) == 0) {
         return 0;
     }
-    *value = sys->sysType;
+    *value = sys->packType;
     return 1;
 }
 
@@ -451,7 +463,7 @@ int SFH_AnlyPketSizLen(SfhHn *hn, int *value) {
     if (isEffectiveVer(hn) == 0) {
         return 0;
     }
-    *value = sys->nStm;
+    *value = sys->pketSizLen;
     return 1;
 }
 
@@ -463,7 +475,7 @@ int SFH_AnlyPackSiz(SfhHn *hn, int *value) {
     if (isEffectiveVer(hn) == 0) {
         return 0;
     }
-    *value = sys->totalSize;
+    *value = sys->packSize;
     return 1;
 }
 
@@ -500,7 +512,7 @@ int SFH_AnlyNumElemTot(SfhHn *hn, int *value) {
     if (isEffectiveVer(hn) == 0) {
         return 0;
     }
-    *value = mux->kind[0];
+    *value = mux->numElem[0];
     return 1;
 }
 
@@ -512,7 +524,7 @@ int SFH_AnlyNumElemAud(SfhHn *hn, int *value) {
     if (isEffectiveVer(hn) == 0) {
         return 0;
     }
-    *value = mux->kind[1];
+    *value = mux->numElem[1];
     return 1;
 }
 
@@ -524,10 +536,11 @@ int SFH_AnlyNumElemVid(SfhHn *hn, int *value) {
     if (isEffectiveVer(hn) == 0) {
         return 0;
     }
-    *value = mux->kind[2];
+    *value = mux->numElem[2];
     return 1;
 }
 
+/* The number of private streams, the last of the four counts of SfhMuxInf; returns 0 when the header is no use. */
 int SFH_AnlyNumElemPrv(SfhHn *hn, int *value) {
     SfhMuxInf *mux;
 
@@ -536,7 +549,7 @@ int SFH_AnlyNumElemPrv(SfhHn *hn, int *value) {
     if (isEffectiveVer(hn) == 0) {
         return 0;
     }
-    *value = mux->kind[3];
+    *value = mux->numElem[3]; /* all, audio, video, private */
     return 1;
 }
 
@@ -551,7 +564,7 @@ int SFH_AnlyByteRate(SfhHn *hn, int *value) {
     if (hn->version < 110) {
         return 0;
     }
-    *value = mux->muxRate;
+    *value = mux->byteRate;
     return 1;
 }
 
@@ -563,7 +576,7 @@ int SFH_AnlyMaxPlyLenAud(SfhHn *hn, int *value) {
     if (isEffectiveVer(hn) == 0) {
         return 0;
     }
-    *value = mux->nFrm;
+    *value = mux->maxPlyLenAud;
     return 1;
 }
 
@@ -575,7 +588,7 @@ int SFH_AnlyMaxPlyLenVid(SfhHn *hn, int *value) {
     if (isEffectiveVer(hn) == 0) {
         return 0;
     }
-    *value = mux->totalTime;
+    *value = mux->maxPlyLenVid;
     return 1;
 }
 
@@ -587,16 +600,17 @@ int SFH_AnlyMaxFrmNum(SfhHn *hn, int *value) {
     if (isEffectiveVer(hn) == 0) {
         return 0;
     }
-    *value = mux->timeUnit;
+    *value = mux->maxFrmNum;
     return 1;
 }
 
+/* The first of two extension fields that headers have from version 2.25 on. What they hold is not known. */
 int SFH_AnlyExtFirst(SfhHn *hn, int *value) {
     SfhMuxInf *mux;
 
     *value = 0;
     mux = &hn->hdr->mux;
-    if (hn->version < 225) {
+    if (hn->version < 225) { /* 2.25 */
         return 0;
     }
     *value = mux->extFirst;
@@ -624,7 +638,7 @@ int SFH_AnlyElemFname(SfhHn *hn, unsigned char id, char *out) {
         return 0;
     }
     memset(out, 0, sizeof(SfhStr12) + 1);
-    *(SfhStr12 *)out = stm->name;
+    *(SfhStr12 *)out = stm->fname;
     return 1;
 }
 
@@ -637,7 +651,7 @@ int SFH_AnlyElemTimStmp(SfhHn *hn, unsigned char id, char *out) {
         return 0;
     }
     memset(out, 0, sizeof(SfhStr12) + 1);
-    *(SfhStr12 *)out = stm->codecName;
+    *(SfhStr12 *)out = stm->timStmp;
     return 1;
 }
 
@@ -792,7 +806,7 @@ int SFH_AnlyFtrColType(SfhHn *hn, unsigned char id, int *value) {
     if (isEnableVidFtr(id, stm) == 0) {
         return 0;
     }
-    *value = stm->picType;
+    *value = stm->colType;
     return 1;
 }
 
@@ -807,7 +821,7 @@ int SFH_AnlyFtrPicType(SfhHn *hn, unsigned char id, int *value) {
     if (isEnableVidFtr(id, stm) == 0) {
         return 0;
     }
-    *value = stm->profile;
+    *value = stm->picType;
     return 1;
 }
 
@@ -822,7 +836,7 @@ int SFH_AnlyFtrFixFlg(SfhHn *hn, unsigned char id, int *value) {
     if (isEnableVidFtr(id, stm) == 0) {
         return 0;
     }
-    *value = stm->flags & 1;
+    *value = stm->flags & VIDEO_FIX;
     return 1;
 }
 
@@ -838,7 +852,7 @@ int SFH_AnlyFtrShcFixFlg(SfhHn *hn, unsigned char id, int *value) {
     if (isEnableVidFtr(id, stm) == 0) {
         return 0;
     }
-    flags = stm->flags & 0x10;
+    flags = stm->flags & VIDEO_SHCFIX;
     *value = flags != 0;
     return 1;
 }
@@ -854,13 +868,13 @@ int SFH_AnlyFtrExpand(SfhHn *hn, unsigned char id, int *value) {
     if (isEnableVidFtr(id, stm) == 0) {
         return 0;
     }
-    *value = stm->chroma;
+    *value = stm->expand;
     return 1;
 }
 
 int SFH_AnlyFtrGopN(SfhHn *hn, unsigned char id, int *value) {
     SfhVideoStm *stm;
-    int z;
+    int n;
 
     *value = -1;
     stm = getElemInfPtr(hn, id);
@@ -870,9 +884,9 @@ int SFH_AnlyFtrGopN(SfhHn *hn, unsigned char id, int *value) {
     if (isEnableVidFtr(id, stm) == 0) {
         return 0;
     }
-    z = stm->zFirst;
-    *value = z;
-    if (z >= 64) {
+    n = stm->gopN;
+    *value = n;
+    if (n >= GOP_NONE) {
         *value = -1;
     }
     return 1;
@@ -880,7 +894,7 @@ int SFH_AnlyFtrGopN(SfhHn *hn, unsigned char id, int *value) {
 
 int SFH_AnlyFtrGopM(SfhHn *hn, unsigned char id, int *value) {
     SfhVideoStm *stm;
-    int z;
+    int n;
 
     *value = -1;
     stm = getElemInfPtr(hn, id);
@@ -890,9 +904,9 @@ int SFH_AnlyFtrGopM(SfhHn *hn, unsigned char id, int *value) {
     if (isEnableVidFtr(id, stm) == 0) {
         return 0;
     }
-    z = stm->zSecond;
-    *value = z;
-    if (z >= 64) {
+    n = stm->gopM;
+    *value = n;
+    if (n >= GOP_NONE) {
         *value = -1;
     }
     return 1;
@@ -912,11 +926,11 @@ int SFH_AnlyFtrFxType(SfhHn *hn, unsigned char id, int *value) {
     if (hn->version < 210) {
         return 0;
     }
-    *value = stm->alpha;
+    *value = stm->fxType;
     return 1;
 }
 
-/* MPEG-2 frame_rate_code to frames per 1000 seconds. */
+/* An MPEG frame_rate_code as frames per 1000 seconds. */
 int getPicRate(int code) {
     switch (code) {
     case 1: return 23976;
@@ -931,6 +945,8 @@ int getPicRate(int code) {
     return 0;
 }
 
+/* Whether the details of an audio stream's entry were filled in: its avail is 1. 2 and up, which this version does not know,
+ * count as no. */
 int isEnableAudFtr(int id, SfhAudioStm *stm) {
     int ret = 0;
     unsigned char avail;
@@ -945,6 +961,7 @@ int isEnableAudFtr(int id, SfhAudioStm *stm) {
     return ret;
 }
 
+/* The same for a video stream's entry. */
 int isEnableVidFtr(int id, SfhVideoStm *stm) {
     int ret = 0;
     unsigned char avail;

@@ -12,7 +12,7 @@ igMetaObject *igMessageFilterList::getClassTypeLazy()
 
 igMetaObject *igMessageFilterList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igMessageFilterList::getClassTypeSafe()
 void *igMessageFilterList::retrieveVTablePointer()
 {
     igMessageFilterList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igMessageFilterList::arkRegister()

@@ -37,7 +37,7 @@ igMetaObject *beNDMWLoadIntf2MesWin::getClassTypeLazy()
 
 igMetaObject *beNDMWLoadIntf2MesWin::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -45,7 +45,7 @@ igMetaObject *beNDMWLoadIntf2MesWin::getClassTypeSafe()
 void *beNDMWLoadIntf2MesWin::retrieveVTablePointer()
 {
     beNDMWLoadIntf2MesWin temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWLoadIntf2MesWin::arkRegister()

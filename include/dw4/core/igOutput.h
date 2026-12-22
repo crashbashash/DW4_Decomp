@@ -1,5 +1,5 @@
-#ifndef DW4_IGOUTPUT_H
-#define DW4_IGOUTPUT_H
+#ifndef DW4_CORE_IGOUTPUT_H
+#define DW4_CORE_IGOUTPUT_H
 
 #include <stdarg.h>
 #include "dw4/core/igReportHandler.h"

@@ -1,4 +1,5 @@
 #include "dw4/runtime/exception.h"
+#include "src/engine/core/igMemoryMapItem.h"
 
 /* The linker script's. */
 extern "C" char _stack_size[];
@@ -39,13 +40,11 @@ unsigned int igPsx2SystemMemory::getSystemMallocOverhead(void *mem) {
 /* The program's sections from the linker's symbols; the stack from the address of a local. */
 void igPsx2SystemMemory::getSystemMemoryStatistics(igSystemMemoryStatistics &statistics) {
     unsigned int top;
-    unsigned int marker;
     unsigned int bottom;
     unsigned int heapTop;
     unsigned int stackSize;
-    unsigned int end;
-    end = (unsigned int)_end;
-    marker = end;
+    unsigned int end = (unsigned int)_end;
+    unsigned int marker = end;
     stackSize = (unsigned int)_stack_size;
     top = (unsigned int)&marker;
     top -= top % stackSize;
@@ -73,19 +72,6 @@ void igPsx2SystemMemory::getSystemMemoryStatistics(igSystemMemoryStatistics &sta
     statistics.virtualSize = 0;
 }
 
-static inline void newItem(igMemoryMapItem *&item, unsigned int start, unsigned int size) {
-    igMemoryMapItem *created = new igMemoryMapItem;
-    item = created;
-    created->_start = start;
-    item->_size = size;
-}
-
-static inline void addItem(igPointerList *memoryMap, igMemoryMapItem *&item, const char *annotation, const char *poolName) {
-    item->setAnnotation(annotation);
-    item->setPoolName(poolName);
-    memoryMap->sortedAdd(item, igMemoryMapItemCompareFunction);
-}
-
 /* The 32 MB of main RAM and the 16 KB scratchpad at 0x70000000. */
 void igPsx2SystemMemory::loadPlatformMemoryMap(igPointerList *memoryMap) {
     igMemoryMapItem *item;
@@ -98,13 +84,11 @@ void igPsx2SystemMemory::loadPlatformMemoryMap(igPointerList *memoryMap) {
 
 /* The program sections the base class does not know: static constructors, vtables, small data. */
 void igPsx2SystemMemory::loadSectionMemoryMap(igPointerList *memoryMap) {
-    igMemoryMapItem *item;
-    char *vtables;
     igSystemMemory::loadSectionMemoryMap(memoryMap);
     igMemoryMapItem *created = new igMemoryMapItem;
-    item = created;
+    igMemoryMapItem *item = created;
     created->_start = (unsigned int)__ctors_start__;
-    vtables = (char *)__ctors_end__;
+    char *vtables = (char *)__ctors_end__;
     item->_size = vtables - (char *)__ctors_start__;
     addItem(memoryMap, item, "Section Static Cons", "Program");
     newItem(item, (unsigned int)vtables, (char *)__exception_table_start__ - vtables);
@@ -116,12 +100,10 @@ void igPsx2SystemMemory::loadSectionMemoryMap(igPointerList *memoryMap) {
 /* sbrk, its result raised to a page boundary. */
 void *igPsx2SystemMemory::adjustHeap(int size) {
     int block = (int)sbrk(size);
-    int low;
-    int pad;
     if (block != -1) {
-        low = block & (kIGSystemMemoryPageSize - 1);
+        int low = block & (kIGSystemMemoryPageSize - 1);
         if (low != 0) {
-            pad = kIGSystemMemoryPageSize - low;
+            int pad = kIGSystemMemoryPageSize - low;
             if ((int)sbrk(pad) == -1) {
                 return kIGSystemMemoryFailure;
             }

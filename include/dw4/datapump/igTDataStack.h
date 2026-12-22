@@ -1,9 +1,7 @@
-/* reflected.h comes first, outside the guard: it reads this header itself, just before the first converted class
- * deriving from the kit's template, so the template follows its parent igDataList there whichever header a
- * unit names first. */
-#include "dw4/support/reflected.h"
-#ifndef DW4_IGTDATASTACK_H
-#define DW4_IGTDATASTACK_H
+#ifndef DW4_DATAPUMP_IGTDATASTACK_H
+#define DW4_DATAPUMP_IGTDATASTACK_H
+
+#include "dw4/core/igDataList.h"
 
 namespace Gap {
 namespace Utils {

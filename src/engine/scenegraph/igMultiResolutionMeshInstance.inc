@@ -50,8 +50,7 @@ void igMultiResolutionMeshInstance::setResolution(float resolution) {
             unsigned int splitCount = _topVertex - _shownTopVertex;
             walk = indices;
             split = &parents[_shownTopVertex];
-            /* matching construct: igBitMask::setBit written out on locals of the function, and the lists
-             * read through the pointer word: with the inline, splitCount, the mask and its count take other registers */
+            /* matching construct: _splitVertices->setBit(*split) written out; the call takes other registers in 17 places */
             unsigned int vertex;
             for (j = 0; j <= splitCount; j++) {
                 vertex = *split;

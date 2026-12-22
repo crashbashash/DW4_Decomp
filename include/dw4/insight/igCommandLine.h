@@ -1,5 +1,7 @@
-#ifndef DW4_IGCOMMANDLINE_H
-#define DW4_IGCOMMANDLINE_H
+#ifndef DW4_INSIGHT_IGCOMMANDLINE_H
+#define DW4_INSIGHT_IGCOMMANDLINE_H
+#include "dw4/core/igIntList.h"
+#include "dw4/core/igStringRefList.h"
 
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/insight/igViewerDefaults.h"

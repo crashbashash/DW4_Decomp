@@ -31,14 +31,12 @@ igAnimationState *igAnimationCombiner::determineBase(igAnimationState *state, ig
     bool found;
     bool matched;
     int k;
-    igAnimationTransitionDefinitionList *transitions;
     int boneCount = getBoneCount();
     base = 0;
     basePriority = 0;
     found = false;
-    /* matching construct: the list is read through the pointer word; through the pointer or its getter it is loaded to
-     * another register */
-    transitions = state->getAnimation()->_transitionList.p;
+    /* matching construct: read through the raw pointer; through the smart one the list takes another register */
+    igAnimationTransitionDefinitionList *transitions = state->getAnimation()->_transitionList.p;
     for (i = 0; i < boneCount; i++) {
         igAnimationCombinerBoneInfoList *infos = _boneInfoListList->getArray()[i];
         int count = infos->getCount();
@@ -137,9 +135,9 @@ int igAnimationCombiner::updateAnimStates(long long time)
     }
     for (i = 0; i < count; i++) {
         igAnimationState *state = states->get(i);
-        int combineMode = state->_combineMode;
-        int status = state->_status;
-        int transitionMode = state->_transitionMode;
+        igAnimationState::CombineMode combineMode = state->_combineMode;
+        igAnimationState::Status status = state->_status;
+        igAnimationState::TransitionMode transitionMode = state->_transitionMode;
         if (combineMode == igAnimationState::kOverride || status == igAnimationState::kFinished) {
             if (status == igAnimationState::kAwaitingTransitionPoint) {
                 state->_status = igAnimationState::kPlaying;
@@ -216,9 +214,7 @@ int igAnimationCombiner::updateAnimStates(long long time)
                         cycles++;
                     }
                     long long elapsed = cycleLength * cycles;
-                    /* matching construct: the order of the sum's operands: MWCC moves an operand holding an inline
-                     * call behind one that holds none, so the offset is read through the pointer word. Through the pointer, in
-                     * three orders of the sum, the last daddu has its operands swapped */
+                    /* matching construct: read through the raw pointer; through the smart one the last addition swaps its operands */
                     state->_baseTransitionTime = base->_animation.p->_keyFrameTimeOffset + (next->_transitionTime + elapsed);
                     setTransition(state, next->_transitionParams);
                 } else {
@@ -318,7 +314,7 @@ void igAnimationCombiner::cleanStates() {
             long long elapsed = igAnimationState::scaleLongTime(now - state->_timeRequested, state->_timeScale);
             long long past = elapsed - state->_blendDuration;
             if (past > _cleanStatesTransitionMargin) {
-                int transitionMode = state->_transitionMode;
+                igAnimationState::TransitionMode transitionMode = state->_transitionMode;
                 if (transitionMode == igAnimationState::kEaseInReplaceAll) {
                     finishAllBaseStates(state);
                 } else if (transitionMode == igAnimationState::kEaseInReplace) {
@@ -385,7 +381,7 @@ igMatrix44f *igAnimationCombiner::update(igTraversal *traversal, igActor *actor)
         } while (!infos->getCount());
         igMatrix44f *matrix = _animationCacheMatrixArray;
         igAnimationState *state = infos->get(0)->getAnimationState();
-        int status = state->_status;
+        igAnimationState::Status status = state->_status;
         if (state->_new || status == igAnimationState::kPlaying) {
             state->preVisit();
             for (i = 0; i < boneCount; i++, matrix++) {
@@ -418,7 +414,7 @@ igMatrix44f *igAnimationCombiner::update(igTraversal *traversal, igActor *actor)
                 int entry = _boneInfoListBase->get(i);
                 igAnimationCombinerBoneInfo *info = infos->get(entry);
                 igAnimationState *state = info->_animationState;
-                int status = state->_status;
+                igAnimationState::Status status = state->_status;
                 state->_new = false;
                 state->preVisit();
                 if (info->_transformSource != 0 && status == igAnimationState::kPlaying) {
@@ -436,7 +432,7 @@ igMatrix44f *igAnimationCombiner::update(igTraversal *traversal, igActor *actor)
                 for (entry++; entry < count; entry++) {
                     igAnimationCombinerBoneInfo *next = infos->get(entry);
                     igAnimationState *nextState = next->_animationState;
-                    int nextStatus = nextState->_status;
+                    igAnimationState::Status nextStatus = nextState->_status;
                     nextState->preVisit();
                     if (next->_transformSource != 0 && (nextStatus == igAnimationState::kPlaying || (nextState->_new && nextStatus == igAnimationState::kPaused))) {
                         getBoneValues(next, nextState);
@@ -465,8 +461,6 @@ void igAnimationCombiner::setHierarchyUpdated(bool flag) {
     _hierarchyUpdated = flag;
 }
 
-/* One retail copy (0x1ad310) fills slot 28 of both igTransformSequence's and igCompressedAnimationSequenceQS's
- * vtables: the base's own definition, which neither overrides. */
 bool igTransformSource::evaluateRotationAndTranslation(float *quaternion, float *translation, long long time, int *cachedLastTimeFrame, int flags) {
     igMatrix44f matrix(0);
     bool result = getMatrix(matrix, time, cachedLastTimeFrame, flags);
@@ -604,7 +598,7 @@ bool igAnimationCombiner::endCycleMatchTarget(igAnimationState *target) {
 
 /* Adds a state playing the animation, with an entry on every bone the binding gives a track. A track without a source
  * holds one constant key. {priorities} is one number, or one to each bound bone when {priorityPerBone}. */
-bool igAnimationCombiner::add(igAnimation *animation, int combineMode, int transitionMode, int status, const int *priorities, bool priorityPerBone, igAnimationBinding *binding) {
+bool igAnimationCombiner::add(igAnimation *animation, igAnimationState::CombineMode combineMode, igAnimationState::TransitionMode transitionMode, igAnimationState::Status status, const int *priorities, bool priorityPerBone, igAnimationBinding *binding) {
     int i;
     int priorityIndex = 0;
     setCacheValid(false);
@@ -663,7 +657,7 @@ bool igAnimationCombiner::add(igAnimation *animation, int combineMode, int trans
     return true;
 }
 
-bool igAnimationCombiner::add(igAnimation *animation, int combineMode, int transitionMode, int status, const int *priorities, bool priorityPerBone) {
+bool igAnimationCombiner::add(igAnimation *animation, igAnimationState::CombineMode combineMode, igAnimationState::TransitionMode transitionMode, igAnimationState::Status status, const int *priorities, bool priorityPerBone) {
     igAnimationBinding *binding;
 
     animation->bind(_animHierarchy, binding);
@@ -704,11 +698,10 @@ bool igAnimationCombiner::removeAll() {
 }
 
 bool igAnimationCombiner::remove(igAnimationState *removalState) {
-    igAnimationState *state;
     int stateIndex;
     igAnimationStateList *states = _animationStateList;
     int stateCount = states->getCount();
-    state = 0;
+    igAnimationState *state = 0;
     int boneCount = getBoneCount();
     bool found = false;
     for (stateIndex = 0; stateIndex < stateCount; stateIndex++) {
@@ -762,7 +755,7 @@ bool igAnimationCombiner::remove(igAnimationState *removalState) {
     return true;
 }
 
-bool igAnimationCombiner::add(igAnimation *animation, int combineMode, int transitionMode, int status, const int *priorities, bool priorityPerBone, long long blendDuration, float startRatio, float endRatio, long long animationStartTime) {
+bool igAnimationCombiner::add(igAnimation *animation, igAnimationState::CombineMode combineMode, igAnimationState::TransitionMode transitionMode, igAnimationState::Status status, const int *priorities, bool priorityPerBone, long long blendDuration, float startRatio, float endRatio, long long animationStartTime) {
     bool result = add(animation, combineMode, transitionMode, status, priorities, priorityPerBone);
     igAnimationState *state = _animationStateList->get(_animationStateList->getCount() - 1);
     state->_animationStartTime = animationStartTime;
@@ -784,7 +777,7 @@ bool igAnimationCombiner::configured() const {
     return _animationCacheMatrixArray != 0;
 }
 
-bool igAnimationCombiner::add(igAnimation *animation, int combineMode, int transitionMode, int status) {
+bool igAnimationCombiner::add(igAnimation *animation, igAnimationState::CombineMode combineMode, igAnimationState::TransitionMode transitionMode, igAnimationState::Status status) {
     int priority = animation->getPriority();
     return add(animation, combineMode, transitionMode, status, &priority, false);
 }

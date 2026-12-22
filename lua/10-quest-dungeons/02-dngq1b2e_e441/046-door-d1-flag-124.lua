@@ -117,5 +117,5 @@ elseif be:SYSgetDifficulty() == 2 then
         end
     end
 else
-    be:MsgBox("G[FïÕxªzèOÅ·B")
+    be:MsgBox("エラー：難易度が想定外です。")
 end

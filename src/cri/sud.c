@@ -1,9 +1,27 @@
+/* CRI SUD: the record of CRI's encoder in the user data of each picture, a line of text of 35 characters that says how the picture is
+ * to be shown. MWSFD looks for it (mwsffrm_SavePicUsrDat), SFX reads it. UTY_*Tmr, behind it, is the finer clock of Sofdec: a
+ * hardware timer of the EE. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "dw4/cri/uty.h"
 #include "dw4/cri/sud.h"
 #include "dw4/cri/cricfg.h"
+#include "dw4/sony/eeregs.h"
+
+/* the record: where each field is */
+enum {
+    SUD_TAG = 0,              /* "<SUDPS_>" */
+    SUD_SIZE = 8,             /* "<000013>": the characters after it */
+    SUD_VERSION = 16,         /* two digits */
+    SUD_DIVFIELD = 18,        /* "D": each half of the picture is a field; "A" */
+    SUD_CCS = 19,             /* "C": the colours need adjusting; "N" */
+    SUD_INTL = 20,            /* "I": interlaced; "P" */
+    SUD_EXTSCAN = 21,         /* from version 2: "P", "I" */
+    SUD_EXTFLAG = 22,         /* "A" for no */
+    SUD_EXTVAL = 23,          /* four numbers of three hexadecimal digits */
+    SUD_LENGTH = 35
+};
 
 typedef struct SudChars2 {
     char c[2];
@@ -17,18 +35,18 @@ typedef struct SudFlagChars {
     char *s[2];
 } SudFlagChars;
 
+/* the 16-bit timer made longer: base goes up by 0x10000 each time it has come round */
 typedef struct SudClock {
     long long base;
     unsigned short last;
 } SudClock;
 
-typedef struct SudStats {
+typedef struct UtyTsum {
     long long sum;
     long long min;
     long long max;
     int count;
-} SudStats;
-
+} UtyTsum;
 
 static int sud_init_cnt = 0;
 static long long utytmr_unit = 0;
@@ -44,6 +62,10 @@ static volatile int utytmr_lock;
 
 char *sud_GetVersionStr(void);
 void utytmr_SetUnit(long long rate);
+void SUD_SetFmtTypeToBuf(char *dst, int *flags);
+int sud_AnalyHex3(char *header, int size, int offset);
+unsigned long sud_StrToUl(char *text, char **end, int radix);
+int sud_GetSudDatSize(char *header);
 
 void SUD_Init(void) {
     if (sud_init_cnt <= 0) {
@@ -62,27 +84,28 @@ void SUD_Finish(void) {
     }
 }
 
-void SUD_SetFmtTypeToBuf(char *dst, int *flags);
-
+/* Writes a record of version 2 as far as the scan letter; flags are the three choices of SUD_SetFmtTypeToBuf. */
 void SUD_MakePicUsrDat(char *out, int unused, int *flags) {
     char number[16];
     char *field;
     strncpy(out, "<SUDPS_>", 8);
-    sprintf(number, "<%06X>", 19);
-    field = out + 16;
+    sprintf(number, "<%06X>", SUD_LENGTH - SUD_VERSION);
+    field = out + SUD_VERSION;
     strcat(out, number);
     strncpy(field, "02", 2);
     SUD_SetFmtTypeToBuf(field, flags);
     strcat(field, "\n");
 }
 
+/* Three flags as letters, behind the version at dst: divided into fields (D, else A), colours to adjust (C, else N), interlaced
+ * (I, else P). */
 void SUD_SetFmtTypeToBuf(char *dst, int *flags) {
-    SudFlagChars a = {{"A", "D"}};
-    SudFlagChars b = {{"N", "C"}};
-    SudFlagChars c = {{"P", "I"}};
-    strncpy(dst + 2, a.s[flags[0]], 1);
-    strncpy(dst + 3, b.s[flags[1]], 1);
-    strncpy(dst + 4, c.s[flags[2]], 1);
+    SudFlagChars divField = {{"A", "D"}};
+    SudFlagChars ccs = {{"N", "C"}};
+    SudFlagChars intl = {{"P", "I"}};
+    strncpy(dst + SUD_DIVFIELD - SUD_VERSION, divField.s[flags[0]], 1);
+    strncpy(dst + SUD_CCS - SUD_VERSION, ccs.s[flags[1]], 1);
+    strncpy(dst + SUD_INTL - SUD_VERSION, intl.s[flags[2]], 1);
 }
 
 unsigned int SUD_AnalyVersion(char *header, int size) {
@@ -90,7 +113,7 @@ unsigned int SUD_AnalyVersion(char *header, int size) {
     if (header == 0 || size < 0) {
         return 0;
     }
-    digits = *(SudChars2 *)(header + 16);
+    digits = *(SudChars2 *)(header + SUD_VERSION);
     return atoi(digits.c);
 }
 
@@ -98,16 +121,17 @@ int SUD_AnalyTypeDivField(char *header, int size) {
     if (header == 0 || size < 0) {
         return 0;
     }
-    return strncmp(header + 18, "D", 1) == 0;
+    return strncmp(header + SUD_DIVFIELD, "D", 1) == 0;
 }
 
 int SUD_AnalyTypeCcs(char *header, int size) {
     if (header == 0 || size < 0) {
         return 0;
     }
-    return strncmp(header + 19, "C", 1) == 0;
+    return strncmp(header + SUD_CCS, "C", 1) == 0;
 }
 
+/* Whether the picture is interlaced. Records without a version (0) do not say so. */
 int SUD_AnalyTypeIntl(char *header, int size) {
     if (header == 0 || size < 0) {
         return 0;
@@ -115,7 +139,7 @@ int SUD_AnalyTypeIntl(char *header, int size) {
     if (SUD_AnalyVersion(header, size) == 0) {
         return 0;
     }
-    return strncmp(header + 20, "I", 1) == 0;
+    return strncmp(header + SUD_INTL, "I", 1) == 0;
 }
 
 int SUD_AnalyExtScan(char *header, int size) {
@@ -127,7 +151,7 @@ int SUD_AnalyExtScan(char *header, int size) {
     if (SUD_AnalyVersion(header, size) < 2) {
         return 0;
     }
-    field = header + 21;
+    field = header + SUD_EXTSCAN;
     if (strncmp(field, "P", 1) == 0) {
         kind = 1;
     } else {
@@ -136,6 +160,7 @@ int SUD_AnalyExtScan(char *header, int size) {
     return kind;
 }
 
+/* The flag of version 2: 0 for "A", 1 for any other letter. What it means is not known. */
 int SUD_AnalyExtFlag(char *header, int size) {
     if (header == 0 || size < 0) {
         return 0;
@@ -143,37 +168,39 @@ int SUD_AnalyExtFlag(char *header, int size) {
     if (SUD_AnalyVersion(header, size) < 2) {
         return 0;
     }
-    return strncmp(header + 22, "A", 1) != 0;
+    return strncmp(header + SUD_EXTFLAG, "A", 1) != 0;
 }
 
-int sud_AnalyHex3(char *header, int size, int offset);
-
+/* The first of the four numbers of version 2, three hexadecimal digits each; 0 in older records. What the four mean is not
+ * known. */
 int SUD_AnalyExtVal0(char *header, int size) {
     if (header == 0 || size < 0) {
         return 0;
     }
     if (SUD_AnalyVersion(header, size) >= 2) {
-        return sud_AnalyHex3(header, size, 0x17);
+        return sud_AnalyHex3(header, size, SUD_EXTVAL);
     }
     return 0;
 }
 
+/* The second. */
 int SUD_AnalyExtVal1(char *header, int size) {
     if (header == 0 || size < 0) {
         return 0;
     }
     if (SUD_AnalyVersion(header, size) >= 2) {
-        return sud_AnalyHex3(header, size, 0x1A);
+        return sud_AnalyHex3(header, size, SUD_EXTVAL + 3);
     }
     return 0;
 }
 
+/* The third. */
 int SUD_AnalyExtVal2(char *header, int size) {
     if (header == 0 || size < 0) {
         return 0;
     }
     if (SUD_AnalyVersion(header, size) >= 2) {
-        return sud_AnalyHex3(header, size, 0x1D);
+        return sud_AnalyHex3(header, size, SUD_EXTVAL + 6);
     }
     return 0;
 }
@@ -183,12 +210,10 @@ int SUD_AnalyExtVal3(char *header, int size) {
         return 0;
     }
     if (SUD_AnalyVersion(header, size) >= 2) {
-        return sud_AnalyHex3(header, size, 0x20);
+        return sud_AnalyHex3(header, size, SUD_EXTVAL + 9);
     }
     return 0;
 }
-
-unsigned long sud_StrToUl(char *text, char **end, int radix);
 
 int sud_AnalyHex3(char *header, int size, int offset) {
     SudChars3 digits;
@@ -204,28 +229,31 @@ unsigned long sud_StrToUl(char *text, char **end, int radix) {
     return strtoul(text, end, radix);
 }
 
-int sud_GetSudDatSize(char *header);
-
-void SUD_SearchSudDat(char *text, int length, char **found, int *value) {
+/* The last record in the text. */
+void SUD_SearchSudDat(char *text, int length, char **sud, int *size) {
     int i;
-    *value = 0;
-    *found = 0;
+    *size = 0;
+    *sud = 0;
     if (text == 0 || length <= 0) {
         return;
     }
     for (i = 0; i < length; i++, text++) {
         if (memcmp(text, "<", 1) == 0 && memcmp(text, "<SUDPS_>", 8) == 0) {
-            *found = text;
-            *value = sud_GetSudDatSize(text);
+            *sud = text;
+            *size = sud_GetSudDatSize(text);
         }
     }
 }
 
 int sud_GetSudDatSize(char *header) {
-    return header ? 0x23 : 0;
+    return header ? SUD_LENGTH : 0;
 }
 
 /* The hardware timers' mode and count registers, indexed by timer channel. */
+#define T_MODE_CLKS_256 0x02                                /* counts the bus clock / 256 */
+#define T_MODE_MASK 0xC7                                    /* clock, gate, reset, run */
+#define T_MODE_FLAGS (T_MODE_EQUF | T_MODE_OVFF)                                  /* the interrupt flags, cleared by writing 1 */
+#define TMR_UNIT 576000                                     /* 147.456 MHz / 256 */
 static volatile unsigned int *const utytmr_t_mode[] = {
     (unsigned int *)0x10000010, (unsigned int *)0x10000810,
     (unsigned int *)0x10001010, (unsigned int *)0x10001810,
@@ -235,6 +263,8 @@ static volatile unsigned int *const utytmr_t_count[] = {
     (unsigned int *)0x10001000, (unsigned int *)0x10001800,
 };
 
+/* channel -1: no timer, UTY_GetTmr gives 0. The settings TMR_CH and TMR_CLK (cricfg.c) go before it. A timer that runs in the right mode
+ * already is left alone, else it is put back at the end. */
 void UTY_InitTmr(int channel) {
     int value;
     if (CRICFG_Read("TMR_CH", &value) == 0) {
@@ -249,11 +279,11 @@ void UTY_InitTmr(int channel) {
         utytmr_SetUnit(1);
         return;
     }
-    utytmr_SetUnit(CRICFG_Read("TMR_CLK", &value) == 0 ? (unsigned int)value : 0x8CA00);
+    utytmr_SetUnit(CRICFG_Read("TMR_CLK", &value) == 0 ? (unsigned int)value : TMR_UNIT);
     utytmr_save_mode = *utytmr_t_mode[channel];
-    if ((utytmr_save_mode & 0xC7) != 0x82) {
+    if ((utytmr_save_mode & T_MODE_MASK) != (T_MODE_CUE | T_MODE_CLKS_256)) {
         *utytmr_t_count[channel] = 0;
-        *utytmr_t_mode[channel] = 0x82;
+        *utytmr_t_mode[channel] = T_MODE_CUE | T_MODE_CLKS_256;
     }
     utytmr_main.last = *utytmr_t_count[channel];
     utytmr_main.base = 0;
@@ -264,14 +294,15 @@ void UTY_InitTmr(int channel) {
 
 void UTY_FinishTmr(void) {
     utytmr_init_cnt--;
-    if (utytmr_init_cnt == 0 && utytmr_ch != -1 && (utytmr_save_mode & 0xC7) != 0x82) {
-        *utytmr_t_mode[utytmr_ch] = utytmr_save_mode ^ 0xC00;
+    if (utytmr_init_cnt == 0 && utytmr_ch != -1 && (utytmr_save_mode & T_MODE_MASK) != (T_MODE_CUE | T_MODE_CLKS_256)) {
+        *utytmr_t_mode[utytmr_ch] = utytmr_save_mode ^ T_MODE_FLAGS;
     }
     if (utytmr_init_cnt < 0) {
         utytmr_init_cnt = 0;
     }
 }
 
+/* An interrupt may call this while it runs: then utytmr_lock is above 1, and the copy of the clock is read without a change. */
 long long UTY_GetTmr(void) {
     unsigned int count;
     long long now;
@@ -341,14 +372,14 @@ void utytmr_SetUnit(long long rate) {
     utytmr_unit = rate;
 }
 
-void UTY_InitTsum(SudStats *stats) {
+void UTY_InitTsum(UtyTsum *stats) {
     stats->sum = 0;
     stats->min = 0x7FFFFFFFFFFFFFFFLL;
     stats->max = 0;
     stats->count = 0;
 }
 
-void UTY_AddTsum(SudStats *stats, long long value) {
+void UTY_AddTsum(UtyTsum *stats, long long value) {
     stats->sum += value;
     stats->min = value < stats->min ? value : stats->min;
     stats->max = stats->max < value ? value : stats->max;

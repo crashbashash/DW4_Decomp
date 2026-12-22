@@ -11,7 +11,7 @@ beNDMWStatusSelectE0 *beNDMWStatusSelectE0::_instantiateFromPool(igMemoryPool *p
 
 igMetaObject *beNDMWStatusSelectE0::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -19,7 +19,7 @@ igMetaObject *beNDMWStatusSelectE0::getClassTypeSafe()
 void *beNDMWStatusSelectE0::retrieveVTablePointer()
 {
     beNDMWStatusSelectE0 temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWStatusSelectE0::arkRegister()

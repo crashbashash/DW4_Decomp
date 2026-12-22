@@ -15,12 +15,11 @@ void igPsx2ScissorExt::setState(bool enable)
         int x;
         int y;
         int width;
-        int height;
 
         x = 0;
         width = 640;
         y = 0;
-        height = 448;
+        int height = 448;
         _context->getViewport(x, y, width, height);
         setWindow(x, y, width, height);
     }

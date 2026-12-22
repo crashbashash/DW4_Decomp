@@ -8,7 +8,7 @@ igSmartPointer<igStringObj> igIniShaderManager::getShaderFilePath(const char *sh
     if (folder == 0) {
         return 0;
     }
-    igMemoryPool *pool = g_useOwnerAllocator != 0 ? igGetMemoryPool(kIGMemoryPoolHandleCurrent) : igGetMemoryPool(kIGMemoryPoolHandleTemporary);
+    igMemoryPool *pool = g_useOwnerAllocator ? igGetMemoryPool(kIGMemoryPoolHandleCurrent) : igGetMemoryPool(kIGMemoryPoolHandleTemporary);
     igSmartPointer<igFile> file = igFile::_instantiateRefFromPool(pool);
     igSmartPointer<igStringObj> result(0);
     igFile *opened = file->fopen(folder->getPathToFile(shaderFileName)->getBuffer(), "r");

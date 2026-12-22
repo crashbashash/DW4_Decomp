@@ -22,7 +22,7 @@ igMetaObject *beLua::getClassTypeLazy()
 
 igMetaObject *beLua::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -30,7 +30,7 @@ igMetaObject *beLua::getClassTypeSafe()
 void *beLua::retrieveVTablePointer()
 {
     beLua temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 }

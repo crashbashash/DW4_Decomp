@@ -12,7 +12,7 @@ igMetaObject *igFieldChangeViewList::getClassTypeLazy()
 
 igMetaObject *igFieldChangeViewList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igFieldChangeViewList::getClassTypeSafe()
 void *igFieldChangeViewList::retrieveVTablePointer()
 {
     igFieldChangeViewList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igFieldChangeViewList::arkRegister()

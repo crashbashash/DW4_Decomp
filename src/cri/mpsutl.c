@@ -1,6 +1,7 @@
-/* MPS memory utilities: unrolled byte and word copies and fills. */
+/* UTY: unrolled copies and fills in bytes and in words (Dword is a 32-bit word here), used by the CRI video libraries. */
 #include "dw4/cri/mps.h"
 
+/* memcpy, 32 bytes a turn after the odd ones. */
 void UTY_MemcpyByte(void *dst, void *src, unsigned int n) {
     char *to = dst;
     char *from = src;
@@ -32,6 +33,7 @@ void UTY_MemcpyByte(void *dst, void *src, unsigned int n) {
     }
 }
 
+/* memcpy of n words of 4 bytes, 16 a turn after the odd ones. */
 void UTY_MemcpyDword(void *dst, void *src, unsigned int n) {
     int *to = dst;
     int *from = src;
@@ -85,8 +87,8 @@ void UTY_MemsetDword(void *dst, int value, unsigned int count) {
     }
 }
 
-void mpsutl_Init(void) {
+void MPSDEC_Init(void) {
 }
 
-void mpsutl_Finish(void) {
+void MPSDEC_Finish(void) {
 }

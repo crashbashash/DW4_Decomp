@@ -56,6 +56,9 @@ typedef union {
     unsigned int w;
 } LfWord;
 
+/* the width of a word of IOP memory */
+enum { LF_BYTE, LF_HALF, LF_WORD };
+
 /* sceSifGetIopAddr/sceSifSetIopAddr: an IOP address and the width of the word at it */
 typedef struct {
     LfWord addr;
@@ -80,7 +83,6 @@ static LfVersion _lfversion;
 
 int _lf_bind(void)
 {
-    int i;
     if (_bind_check < 0) {
         while (1) {
             if (sceSifBindRpc(&cd, LF_SERVER, 0) < 0) {
@@ -94,8 +96,7 @@ int _lf_bind(void)
                 _lfversion = *(LfVersion *)&_senddata;
                 return 0;
             }
-            i = 0x100000;
-            while (i--);
+            waitBeforeRetry();
         }
     }
     return 0;
@@ -104,11 +105,11 @@ int _lf_bind(void)
 /* Nonzero when loadfile's version differs from libkernl's and neither is the wildcard. */
 int _lf_version(void)
 {
-    char *expected = &__ps2_klibinfo__[12];
+    char *expected = &__ps2_klibinfo__[KLIB_VERSION_AT];
     char *version = _lfversion.text;
     int result = 0;
-    if (memcmp(version, expected, 4) != 0 && memcmp(version, _lfwildcard, 4) != 0) {
-        result = memcmp(expected, _lfwildcard, 4) != 0;
+    if (memcmp(version, expected, sizeof(LfVersion)) != 0 && memcmp(version, _lfwildcard, sizeof(LfVersion)) != 0) {
+        result = memcmp(expected, _lfwildcard, sizeof(LfVersion)) != 0;
     }
     return result;
 }
@@ -116,28 +117,36 @@ int _lf_version(void)
 int sceSifLoadFileReset(void)
 {
     _bind_check = -1;
-    memset(&_lfversion, 0, 4);
+    memset(&_lfversion, 0, sizeof(LfVersion));
     return 0;
 }
+
+/* a call's first step: ends it when the server cannot be bound or is of another version */
+#define LF_CHECK_SERVER() \
+    if (_lf_bind() < 0) { \
+        return LF_ERR_BIND; \
+    } \
+    if (_lf_version() != 0) { \
+        return LF_ERR_VERSION; \
+    }
+
+/* Puts the module's arguments in the request, cut to what it holds, and their size in `size`. */
+#define LF_COPY_ARGS(size) \
+    if (arglen > LF_ARG_MAX) { \
+        *(LfArgs *)_senddata.module.args = *(const LfArgs *)args; \
+        size = LF_ARG_MAX; \
+    } else { \
+        memcpy(_senddata.module.args, args, arglen); \
+        size = arglen; \
+    }
 
 int _sceSifLoadModuleBuffer(void *addr, int arglen, const char *args, int *modres)
 {
     int result;
-    if (_lf_bind() < 0) {
-        return LF_ERR_BIND;
-    }
-    if (_lf_version() != 0) {
-        return LF_ERR_VERSION;
-    }
+    LF_CHECK_SERVER();
     _senddata.module.result = (int)addr;
     if (args != 0) {
-        if (arglen > LF_ARG_MAX) {
-            *(LfArgs *)_senddata.module.args = *(const LfArgs *)args;
-            _senddata.module.modres = LF_ARG_MAX;
-        } else {
-            memcpy(_senddata.module.args, args, arglen);
-            _senddata.module.modres = arglen;
-        }
+        LF_COPY_ARGS(_senddata.module.modres);
     } else {
         _senddata.module.modres = 0;
     }
@@ -152,21 +161,10 @@ int _sceSifLoadModuleBuffer(void *addr, int arglen, const char *args, int *modre
 int sceSifStopModule(int modid, int arglen, const char *args, int *modres)
 {
     int result;
-    if (_lf_bind() < 0) {
-        return LF_ERR_BIND;
-    }
-    if (_lf_version() != 0) {
-        return LF_ERR_VERSION;
-    }
+    LF_CHECK_SERVER();
     _senddata.module.result = modid;
     if (args != 0) {
-        if (arglen > LF_ARG_MAX) {
-            *(LfArgs *)_senddata.module.args = *(const LfArgs *)args;
-            _senddata.module.modres = LF_ARG_MAX;
-        } else {
-            memcpy(_senddata.module.args, args, arglen);
-            _senddata.module.modres = arglen;
-        }
+        LF_COPY_ARGS(_senddata.module.modres);
     } else {
         _senddata.module.modres = 0;
     }
@@ -180,12 +178,7 @@ int sceSifStopModule(int modid, int arglen, const char *args, int *modres)
 
 int sceSifUnloadModule(int modid)
 {
-    if (_lf_bind() < 0) {
-        return LF_ERR_BIND;
-    }
-    if (_lf_version() != 0) {
-        return LF_ERR_VERSION;
-    }
+    LF_CHECK_SERVER();
     _senddata.module.result = modid;
     if (sceSifCallRpc(&cd, LF_UNLOAD_MODULE, 0, &_senddata, 4, &_senddata, 4, 0, 0) < 0) {
         return LF_ERR_RPC;
@@ -195,12 +188,7 @@ int sceSifUnloadModule(int modid)
 
 int sceSifSearchModuleByName(const char *name)
 {
-    if (_lf_bind() < 0) {
-        return LF_ERR_BIND;
-    }
-    if (_lf_version() != 0) {
-        return LF_ERR_VERSION;
-    }
+    LF_CHECK_SERVER();
     strncpy(_senddata.module.path, name, LF_PATH_MAX);
     _senddata.module.path[LF_PATH_MAX - 1] = 0;
     if (sceSifCallRpc(&cd, LF_SEARCH_MODULE_BY_NAME, 0, &_senddata, sizeof(LfModuleRequest), &_senddata, 4, 0, 0) < 0) {
@@ -211,12 +199,7 @@ int sceSifSearchModuleByName(const char *name)
 
 int sceSifSearchModuleByAddress(const void *addr)
 {
-    if (_lf_bind() < 0) {
-        return LF_ERR_BIND;
-    }
-    if (_lf_version() != 0) {
-        return LF_ERR_VERSION;
-    }
+    LF_CHECK_SERVER();
     _senddata.module.result = (int)addr;
     if (sceSifCallRpc(&cd, LF_SEARCH_MODULE_BY_ADDRESS, 0, &_senddata, 4, &_senddata, 4, 0, 0) < 0) {
         return LF_ERR_RPC;
@@ -238,22 +221,11 @@ int sceSifLoadStartModuleBuffer(void *addr, int arglen, const char *args, int *m
 int _sceSifLoadModule(const char *path, int arglen, const char *args, int *modres, int cmd)
 {
     int result;
-    if (_lf_bind() < 0) {
-        return LF_ERR_BIND;
-    }
-    if (_lf_version() != 0) {
-        return LF_ERR_VERSION;
-    }
+    LF_CHECK_SERVER();
     strncpy(_senddata.module.path, path, LF_PATH_MAX);
     _senddata.module.path[LF_PATH_MAX - 1] = 0;
     if (args != 0) {
-        if (arglen > LF_ARG_MAX) {
-            *(LfArgs *)_senddata.module.args = *(const LfArgs *)args;
-            _senddata.module.result = LF_ARG_MAX;
-        } else {
-            memcpy(_senddata.module.args, args, arglen);
-            _senddata.module.result = arglen;
-        }
+        LF_COPY_ARGS(_senddata.module.result);
     } else {
         _senddata.module.args[0] = 0;
         _senddata.module.result = 0;
@@ -285,12 +257,7 @@ typedef struct {
 
 int _sceSifLoadElfPart(const char *path, const char *section, LfElfData *data, int cmd)
 {
-    if (_lf_bind() < 0) {
-        return LF_ERR_BIND;
-    }
-    if (_lf_version() != 0) {
-        return LF_ERR_VERSION;
-    }
+    LF_CHECK_SERVER();
     strncpy(_senddata.module.path, path, LF_PATH_MAX);
     _senddata.module.path[LF_PATH_MAX - 1] = 0;
     strncpy(_senddata.module.args, section, LF_ARG_MAX);
@@ -321,19 +288,20 @@ int sceSifGetIopAddr(unsigned int addr, void *value, unsigned int type)
     if (_lf_bind() < 0) {
         return LF_ERR_BIND;
     }
-    if (type >= 3) {
+    if (type > LF_WORD) {
         return LF_ERR_TYPE;
     }
     _senddata.addr.addr.w = addr;
     _senddata.addr.type = type;
-    if (sceSifCallRpc(&cd, LF_GET_ADDR, 0, &_senddata, sizeof(LfAddrRequest), &_senddata, sizeof(LfAddrRequest), 0, 0) < 0) {
+    if (sceSifCallRpc(&cd, LF_GET_ADDR, 0, &_senddata, sizeof(LfAddrRequest), &_senddata, sizeof(LfAddrRequest), 0,
+                      0) < 0) {
         return LF_ERR_RPC;
     }
-    if (type == 0) {
+    if (type == LF_BYTE) {
         *(unsigned char *)value = _senddata.addr.addr.b;
-    } else if (type == 1) {
+    } else if (type == LF_HALF) {
         *(unsigned short *)value = _senddata.addr.addr.h;
-    } else if (type == 2) {
+    } else if (type == LF_WORD) {
         *(unsigned int *)value = _senddata.addr.addr.w;
     } else {
         return LF_ERR_TYPE;
@@ -348,11 +316,11 @@ int sceSifSetIopAddr(unsigned int addr, void *value, int type)
     }
     _senddata.addr.addr.w = addr;
     _senddata.addr.type = type;
-    if (type == 0) {
+    if (type == LF_BYTE) {
         _senddata.addr.value.b = *(unsigned char *)value;
-    } else if (type == 1) {
+    } else if (type == LF_HALF) {
         _senddata.addr.value.h = *(unsigned short *)value;
-    } else if (type == 2) {
+    } else if (type == LF_WORD) {
         _senddata.addr.value.w = *(unsigned int *)value;
     } else {
         return LF_ERR_TYPE;

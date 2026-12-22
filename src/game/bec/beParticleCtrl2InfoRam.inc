@@ -8,7 +8,7 @@ igMetaField *beParticleCtrl2InfoRam::k_work;
 
 igMetaObject *beParticleCtrl2InfoRam::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -16,7 +16,7 @@ igMetaObject *beParticleCtrl2InfoRam::getClassTypeSafe()
 void *beParticleCtrl2InfoRam::retrieveVTablePointer()
 {
     beParticleCtrl2InfoRam temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 }

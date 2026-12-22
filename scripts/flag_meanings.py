@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """
-flag_meanings.py — attach a meaning to every flag in the decomp, prioritizing
-story/progression flags (curated from manual analysis) and falling back to
-heuristics (device name for stage-local flags, cross-region for globals).
+flag_meanings.py — every flag the game's scripts use: where it is read and written,
+and what it means. The meanings of story flags are curated from manual analysis; the
+others are guessed (device name for stage-local flags, cross-region for globals).
 
-Output:
+Output (written to the second argument; default docs/systems/flags):
+  * flag-xref.tsv      — one row per operation: be:FLGset, be:FLGisOn, be:SYSctlFlagFolder
+                         (the memory card's flags) and be:COUNTERset/get
+                         (columns: docs/systems/flags/README.md)
   * flag-meanings.md   — curated story flags organized by category + a
                          full per-flag table with confidence.
   * flag-meanings.tsv  — one row per flag: id, meaning, confidence, evidence.
 
 Usage:
-  python3 flag_meanings.py lua .
+  python3 scripts/flag_meanings.py lua docs/systems/flags
 """
 import os
 import re
@@ -20,7 +23,6 @@ from collections import defaultdict, Counter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_lua_tree import ENTRY_MAP  # noqa: E402
 import lua_tree  # noqa: E402
-from flag_xref import arg_kind  # noqa: E402
 
 SRC = sys.argv[1] if len(sys.argv) > 1 else "lua"
 OUTDIR = sys.argv[2] if len(sys.argv) > 2 else "docs/systems/flags"
@@ -33,15 +35,15 @@ REGION_BY_ENTRY = {e: region for (e, region, stage, desc) in ENTRY_MAP}
 # Curated meanings (confidence: high/medium)
 # ---------------------------------------------------------------------------
 CURATED = {
-    # ---- intro / chapter steps (lobby cutscene e0816) ---------------------
-    1:  ("intro step 0 (game start)", "high", "set in lobby cutscene e0816"),
-    2:  ("intro step 1", "high", "set in e0816; checked by Leomon (e0820)"),
-    3:  ("intro step 2", "high", "set in e0816"),
-    4:  ("intro step 3", "high", "set in e0816"),
-    5:  ("intro step 4", "high", "set in e0816"),
-    6:  ("main story underway (intro done)", "high", "set e0816/e0820; checked in city hub e0709"),
+    # ---- chapters (lobby, e0816) ------------------------------------------
+    1: ("chapter: the lessons at the beginning", "high", "one of 1 to 6 is set at a time; set in e0816"),
+    2: ("chapter: Death Valley is open", "high", "one of 1 to 6 is set at a time; set in e0816"),
+    3: ("chapter: Death Valley's boss is beaten", "high", "one of 1 to 6 is set at a time; set in e0816"),
+    4: ("chapter: Dry Land is open", "high", "one of 1 to 6 is set at a time; set in e0816"),
+    5: ("chapter: Venom Jungle is open", "high", "one of 1 to 6 is set at a time; set in e0816"),
+    6: ("chapter: Machine Pit is open", "high", "one of 1 to 6 is set at a time; set in e0816"),
     22: ("intro sub-step", "medium", "set in e0816"),
-    20: ("intro flag (checked with 2 in e0820)", "medium", "set e0603/e0786"),
+    20: ("Leomon is free, Goblin Fortress is done", "high", "set in e0786 at the end of his scene"),
     85: ("lobby story beat", "medium", "set in e0816"),
 
     # ---- boss defeat / story milestones -----------------------------------
@@ -59,18 +61,46 @@ CURATED = {
 
     # ---- quest chain (Digilfmon quest giver, e0820) -----------------------
     362: ("city intro battle (Infermon/Megadramon) done", "high", "set=1 in e0709"),
-    376: ("quest 1 done", "high", "set=1 in e0820"),
-    377: ("quest 2 done", "high", "set=1 in e0820"),
-    378: ("quest 3 done", "high", "set=1 in e0820"),
-    379: ("quest 4 done", "high", "set=1 in e0820"),
-    380: ("quest 5 done", "high", "set=1 in e0820"),
-    381: ("quest chain complete (final gate)", "high", "checked in e0709"),
-    384: ("quest 1 sub-step", "medium", "paired with 376 in e0820"),
-    385: ("quest 2 sub-step", "medium", "paired with 377 in e0820"),
-    386: ("quest 3 sub-step", "medium", "paired with 378 in e0820"),
-    387: ("quest 4 sub-step", "medium", "paired with 379 in e0820"),
-    388: ("quest 5 sub-step", "medium", "paired with 380 in e0820"),
-    389: ("quest final sub-step", "medium", "paired with 381 in e0820"),
+    376: ("quest under way: Barbarian Cave", "high", "set when taken, cleared at the reward (e0820, e0824)"),
+    377: ("quest under way: Undead Yard", "high", "set when taken, cleared at the reward (e0820, e0824)"),
+    378: ("quest under way: Forbidden Shrine", "high", "set when taken, cleared at the reward (e0820, e0824)"),
+    379: ("quest under way: Captive Dungeon", "high", "set when taken, cleared at the reward (e0820, e0824)"),
+    380: ("quest under way: Trader Hall", "high", "set when taken, cleared at the reward (e0820, e0824)"),
+    381: ("quest under way: Dungeon of Doom", "high", "set when taken, cleared at the reward (e0820, e0824)"),
+    384: ("the middle of the quest Barbarian Cave", "high", "set in the quest's dungeon"),
+    385: ("the middle of the quest Undead Yard", "high", "set in the quest's dungeon"),
+    386: ("the middle of the quest Forbidden Shrine", "high", "set in the quest's dungeon"),
+    387: ("the middle of the quest Captive Dungeon", "high", "set in the quest's dungeon"),
+    388: ("the middle of the quest Trader Hall", "high", "set in the quest's dungeon"),
+    389: ("the middle of the quest Dungeon of Doom", "high", "set in the quest's dungeon"),
+
+    # ---- quests done, for each difficulty --------------------------------
+    426: ("quest done, normal: Barbarian Cave", "high", "set at the reward"),
+    427: ("quest done, normal: Undead Yard", "high", "set at the reward"),
+    428: ("quest done, normal: Forbidden Shrine", "high", "set at the reward"),
+    429: ("quest done, normal: Captive Dungeon", "high", "set at the reward"),
+    431: ("quest done, normal: Dungeon of Doom", "high", "set at the reward"),
+    433: ("quest done, hard: Barbarian Cave", "high", "set at the reward"),
+    434: ("quest done, hard: Undead Yard", "high", "set at the reward"),
+    435: ("quest done, hard: Forbidden Shrine", "high", "set at the reward"),
+    436: ("quest done, hard: Captive Dungeon", "high", "set at the reward"),
+    437: ("quest done, hard: Trader Hall", "high", "set at the reward"),
+    438: ("quest done, hard: Dungeon of Doom", "high", "set at the reward"),
+    440: ("quest done, very hard: Barbarian Cave", "high", "set at the reward"),
+    441: ("quest done, very hard: Undead Yard", "high", "set at the reward"),
+    442: ("quest done, very hard: Forbidden Shrine", "high", "set at the reward"),
+    443: ("quest done, very hard: Captive Dungeon", "high", "set at the reward"),
+    444: ("quest done, very hard: Trader Hall", "high", "set at the reward"),
+    445: ("quest done, very hard: Dungeon of Doom", "high", "set at the reward"),
+    432: ("quest done, normal: Item Road", "high", "set at the reward (e0824)"),
+    439: ("quest done, hard: Item Road", "high", "set at the reward (e0824)"),
+    446: ("quest done, very hard: Item Road", "high", "set at the reward (e0824)"),
+    447: ("Item Road: its boss is beaten, normal", "high", "set in e0556"),
+    448: ("Cursed Dungeon: its boss is beaten, normal", "high", "set in e0579, e0587, e0595"),
+    449: ("Item Road: its boss is beaten, hard", "high", "set in e0556"),
+    450: ("Cursed Dungeon: its boss is beaten, hard", "high", "set in e0579, e0587, e0595"),
+    451: ("Item Road: its boss is beaten, very hard", "high", "set in e0556"),
+    452: ("Cursed Dungeon: its boss is beaten, very hard", "high", "set in e0579, e0587, e0595"),
 
     # ---- quest attempt state (reset on fail, set 0 in 902/906 chunks) ----
     409: ("quest/act in-progress marker (1=done, 0=reset)", "high", "reset in 902/906 fail chunks"),
@@ -93,7 +123,7 @@ CURATED = {
     418: ("quest board completion sub-flag", "medium", "e0824"),
     419: ("quest board completion sub-flag", "medium", "e0824"),
     420: ("quest board completion sub-flag", "medium", "e0824"),
-    430: ("quest board completion sub-flag", "medium", "e0824"),
+    430: ("quest done, normal: Trader Hall", "high", "set at the reward (e0824)"),
     469: ("quest board reward 1", "medium", "e0824"),
     471: ("quest board reward 2", "medium", "e0824"),
     473: ("quest board reward 3", "medium", "e0824"),
@@ -132,68 +162,102 @@ CURATED = {
     96:  ("valley river event", "medium", "e0628"),
     97:  ("valley river event", "medium", "e0628"),
 
-    # ---- dungeon checkpoints ---------------------------------------------
-    292: ("dungeon checkpoint (block 1-2)", "medium", "set at dungeon finales"),
-    293: ("dungeon checkpoint (block 2-3)", "medium", "set at dungeon finales"),
-    294: ("dungeon checkpoint (block 3-4)", "medium", "set at dungeon finales"),
+    # ---- maps of the dungeons ---------------------------------------------
+    291: ("the map of a dungeon's floor 1 has been shown", "high", "set by the recorder (n_recorderdng)"),
+    292: ("the map of a dungeon's floor 2 has been shown", "high", "set by the recorder (n_recorderdng)"),
+    293: ("the map of a dungeon's floor 3 has been shown", "high", "set by the recorder (n_recorderdng)"),
+    294: ("the map of a dungeon's floor 4 has been shown", "high", "set by the recorder (n_recorderdng)"),
 
     # ---- one-time stage-intro tutorial gate -------------------------------
-    508: ("stage-intro tutorial gate", "high", "set in every stage; checked in act-start chunk"),
+    508: ("the first death still brings an explanation", "high", "set in the first talk (e0820), cleared by it and by a beaten boss"),
 
-    # ---- persistent flag folder (separate namespace 0-11) -----------------
+    # ---- once ---------------------------------------------------------------
+    37: ("the gate of Goblin Fortress is open", "high", "set in e0614 when all buttons are down"),
+    960: ("keeps the people out of the developers' stage", "high", "set in every new save; checked in e0603"),
+    935: ("one player", "high", "worked out by every lobby stage"),
+    936: ("at most two players", "high", "worked out by every lobby stage"),
+
+    # ---- key items (separate numbers 0-11) --------------------------------
     # keyed as "folder:N"
-    "folder:0":  ("persistent story flag 0", "medium", "SYSctlFlagFolder"),
-    "folder:1":  ("persistent story flag 1", "medium", "SYSctlFlagFolder"),
-    "folder:2":  ("persistent story flag 2", "medium", "SYSctlFlagFolder"),
-    "folder:3":  ("persistent story flag 3", "medium", "SYSctlFlagFolder"),
-    "folder:4":  ("persistent story flag 4", "medium", "SYSctlFlagFolder"),
-    "folder:5":  ("persistent story flag 5", "medium", "SYSctlFlagFolder"),
-    "folder:6":  ("persistent story flag 6", "medium", "SYSctlFlagFolder"),
-    "folder:7":  ("persistent story flag 7", "medium", "SYSctlFlagFolder"),
-    "folder:8":  ("persistent story gate 8", "high", "checked in city hub e0709"),
-    "folder:9":  ("persistent story gate 9", "high", "checked in city hub e0709"),
-    "folder:10": ("LordKnightmon ID (Electro Mine)", "medium", "save observation; separate from script-derived labels"),
-    "folder:11": ("persistent quest-chain marker", "high", "SET in e0824/chunk_0104; corrected signed decoding"),
+    "folder:0": ("key item: Blosso ID", "high", "line 0 of impItem"),
+    "folder:1": ("key item: Mammothmon ID", "high", "line 1 of impItem"),
+    "folder:2": ("key item: Boat Key", "high", "line 2 of impItem"),
+    "folder:3": ("key item: Ophanimon ID", "high", "line 3 of impItem"),
+    "folder:4": ("key item: SkullGrey ID", "high", "line 4 of impItem"),
+    "folder:5": ("key item: Scorpio ID", "high", "line 5 of impItem"),
+    "folder:6": ("key item: Shogun ID", "high", "line 6 of impItem"),
+    "folder:7": ("key item: MRδ04 ID", "high", "line 7 of impItem"),
+    "folder:8": ("key item: Diaboro ID", "high", "line 8 of impItem"),
+    "folder:9": ("key item: MRε05 ID", "high", "line 9 of impItem"),
+    "folder:10": ("key item: LordKnight ID", "high", "line 10 of impItem"),
+    "folder:11": ("key item: Offering", "high", "line 11 of impItem"),
 }
 
 
+def short_line(s, maxlen=90):
+    s = " ".join(s.split())
+    return s if len(s) <= maxlen else s[: maxlen - 1] + "…"
+
+
+def arg_kind(a):
+    a = a.strip()
+    if re.fullmatch(r"-?\d+", a):
+        return ("lit", int(a))
+    m = re.fullmatch(r"(?:(\d+)\s*\+\s*)?be:MDLgetRamNo\(\)\s*\+\s*(\d+)", a)
+    if m:
+        # ramNo + N  (or C + ramNo + N); record the additive constant
+        return ("ramno", int(m.group(2)))
+    return ("expr", a)
+
+
 def collect():
-    """Re-extract flag ops (mirrors flag_xref.py) with device tokens."""
+    """Every flag and counter operation of the scripts, in file order."""
     ops = []
     for entry in sorted(ENTRY_INFO):
         for index, path in lua_tree.chunks(entry, SRC):
             cname = "chunk_%04d.lua" % index    # the chunk id the tables cite
             with open(path, encoding="utf-8") as fh:
                 text = fh.read()
-            lines = text.splitlines()
             # device/npc/enemy/stage tokens in the whole chunk
             tokens = set(re.findall(r'\b(g_[a-z0-9]+|n_[a-z0-9]+|e_[a-z0-9]+|f_[a-z0-9]+)\b', text))
-            stages = set(re.findall(r'funcStage(?:Change|In)\(\s*"([^"]+)"', text))
-            for lineno, line in enumerate(lines, 1):
+            for lineno, line in enumerate(text.splitlines(), 1):
+                def add(op, flag, kind, value=""):
+                    ops.append(dict(op=op, flag=flag, kind=kind, value=value, entry=entry, chunk=cname,
+                                    line=lineno, text=short_line(line), tokens=tokens))
                 for m in re.finditer(r'be:FLGset\(\s*([^,]+?)\s*,\s*([^)]+?)\s*\)', line):
                     kind, val = arg_kind(m.group(1))
-                    ops.append(dict(op="set", flag=val if kind == "lit" else m.group(1).strip(),
-                                    kind=kind, value=m.group(2).strip(), entry=entry,
-                                    chunk=cname, tokens=tokens, stages=stages))
+                    add("set", val if kind == "lit" else m.group(1).strip(), kind, m.group(2).strip())
                 for m in re.finditer(r'be:FLGisOn\(\s*([^)]+?)\s*\)', line):
                     kind, val = arg_kind(m.group(1))
-                    ops.append(dict(op="chk", flag=val if kind == "lit" else m.group(1).strip(),
-                                    kind=kind, value="", entry=entry, chunk=cname,
-                                    tokens=tokens, stages=stages))
+                    add("chk", val if kind == "lit" else m.group(1).strip(), kind)
                 for m in re.finditer(r'be:SYSctlFlagFolder\(\s*"([A-Z]+)"\s*,\s*([^)]+?)\s*\)', line):
-                    arg = m.group(2).strip()
-                    if arg.isdigit():
-                        ops.append(dict(op=f"folder:{m.group(1)}", flag=f"folder:{arg}",
-                                        kind="folder", value="", entry=entry, chunk=cname,
-                                        tokens=tokens, stages=stages))
+                    add(f"folder:{m.group(1)}", m.group(2).strip(), "folder")
+                for m in re.finditer(r'be:COUNTERset\(\s*([^,]+?)\s*,\s*([^)]+?)\s*\)', line):
+                    add("ctr:set", f"COUNTER {m.group(1).strip()}", "counter", m.group(2).strip())
+                for m in re.finditer(r'be:COUNTERget\(\s*([^)]+?)\s*\)', line):
+                    add("ctr:get", f"COUNTER {m.group(1).strip()}", "counter")
     return ops
+
+
+def write_xref(ops, path):
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("op\tflag\tkind\tvalue\tentry\tstage\tchunk\tline\ttext\n")
+        for o in ops:
+            fh.write("\t".join([o["op"], str(o["flag"]), o["kind"], o["value"], str(o["entry"]),
+                                ENTRY_INFO[o["entry"]][0], o["chunk"], str(o["line"]), o["text"]]) + "\n")
+    print(f"wrote {path} ({len(ops)} operations)")
 
 
 def main():
     ops = collect()
+    write_xref(ops, os.path.join(OUTDIR, "flag-xref.tsv"))
     by_flag = defaultdict(list)
     for o in ops:
-        by_flag[o["flag"]].append(o)
+        if o["kind"] == "folder":
+            if o["flag"].isdigit():
+                by_flag[f"folder:{o['flag']}"].append(o)
+        elif o["kind"] != "counter":
+            by_flag[o["flag"]].append(o)
 
     # build meaning for every flag
     meanings = {}

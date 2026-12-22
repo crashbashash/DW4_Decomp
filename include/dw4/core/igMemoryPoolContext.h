@@ -1,7 +1,8 @@
-#ifndef DW4_IGMEMORYPOOLCONTEXT_H
-#define DW4_IGMEMORYPOOLCONTEXT_H
+#ifndef DW4_CORE_IGMEMORYPOOLCONTEXT_H
+#define DW4_CORE_IGMEMORYPOOLCONTEXT_H
 
-#include "dw4/support/reflected.h"
+#include "dw4/core/igEventTracker.h"
+#include "dw4/core/igMemoryPoolContextInfo.h"
 #include "dw4/core/igMemoryPoolHandles.h"
 
 /* The set of pools the program allocates from (alchemy-kit_202309 igCore/igMemoryPoolContext.h): one pool for each

@@ -1,26 +1,22 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/bePadManager.h"
+#include "dw4/insight/igInsightCore.h"
+#include "dw4/viewer/igViewerSceneInfoManager.h"
 #include "dw4/maths/igMath.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/game/beMemoryPool.h"
 #include "dw4/core/igObject.h"
+#include "dw4/game/gameLimits.h"
 
 
 namespace Gap {
 namespace Bec {
 
-/* Hands the object to the insight core's helper igInsightCore_AddToScheduler, which asks the scheduler at +12 of
- * the insight object (_insight) whether it already has the object (scheduler slot 26) and, if not,
- * calls scheduler slot 24 with it. Same body as beMessenger slot 21. The second argument is
- * unused. */
 void bePadManager::registerToInsight()
 {
     _insight->schedule(this);
 }
 
-/* Counterpart of slot 21 through igInsightCore_RemoveFromScheduler, which calls scheduler slot 25 with the object only
- * when scheduler slot 26 reports it present. Same body as beMessenger slot 22. The second argument
- * is unused. */
 void bePadManager::unRegisterFromInsight()
 {
     _insight->unschedule(this);
@@ -64,26 +60,31 @@ void bePadManager::removeAllInfos()
 {
 }
 
+/* A controller's number holds its port in the lowest bit and its socket on the multitap above it: 0, 2, 4 and 6 are the four of a multitap
+ * in port 1, 1 is a controller in port 2. */
+enum { MULTITAP_SECOND = 2, SECOND_PORT = 1 };
+
+/* Copies each controller's state into its player's record. Player 2 is the second controller of a multitap or, without one, the controller
+ * in port 2; the first of them found has the place. */
 void bePadManager::update() {
-    if (_system->_isFrameSkip == 0) {
-        bool keyboardTaken = false;
+    if (!_system->_isFrameSkip) {
+        bool isSecondTaken = false;
         igControllerList *list = _insight->_dispatcher->_controllerManager->_controllers;
         for (int i = 0; i < list->getCount(); i++) {
             igController *pad = list->get(i);
             unsigned short id = pad->getId();
             bool connected = pad->getConnectionState();
-            if (id == 2) {
+            if (id == MULTITAP_SECOND) {
                 if (!connected) continue;
-                keyboardTaken = true;
+                isSecondTaken = true;
             }
-            if (id == 1) {
-                if (keyboardTaken) continue;
-                keyboardTaken = true;
-                id = 2;
+            if (id == SECOND_PORT) {
+                if (isSecondTaken) continue;
+                isSecondTaken = true;
+                id = MULTITAP_SECOND;
             }
-            if ((unsigned short)((unsigned)id >> 1) < 4) {
-                bePadDataList *pads = _padList;
-                bePadData *slot = pads->get((unsigned short)((unsigned)id >> 1));
+            if ((unsigned short)((unsigned)id >> 1) < MAX_PLAYERS) {
+                bePadData *slot = _padList->get((unsigned short)((unsigned)id >> 1));
                 slot->_isConnect = connected;
                 if (connected) {
                     igVec2f stick;
@@ -104,7 +105,7 @@ void bePadManager::update() {
 
 /* The fifth record stands for a pad nobody holds. */
 bePadData *bePadManager::getPadForPlayer(int player) {
-    if (_isPadDisable != 0) {
+    if (_isPadDisable) {
         return _padList->get(4);
     }
     if (player < 4) {

@@ -22,7 +22,7 @@ igMetaObject *igBlendMatrixPaletteAttr::getClassTypeLazy()
 
 igMetaObject *igBlendMatrixPaletteAttr::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -30,7 +30,7 @@ igMetaObject *igBlendMatrixPaletteAttr::getClassTypeSafe()
 void *igBlendMatrixPaletteAttr::retrieveVTablePointer()
 {
     igBlendMatrixPaletteAttr temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igBlendMatrixPaletteAttr::arkRegister()

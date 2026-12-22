@@ -29,7 +29,7 @@ igMetaObject *beNDMWPanelWazaInfoWork::getClassTypeLazy()
 
 igMetaObject *beNDMWPanelWazaInfoWork::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -37,7 +37,7 @@ igMetaObject *beNDMWPanelWazaInfoWork::getClassTypeSafe()
 void *beNDMWPanelWazaInfoWork::retrieveVTablePointer()
 {
     beNDMWPanelWazaInfoWork temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 }

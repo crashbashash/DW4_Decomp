@@ -1,5 +1,5 @@
 /* Whether `data` holds component `type` number `index`; the last parameter is not used. */
-static bool matchesComponent(const igVertexData *data, IG_VERTEX_COMPONENT_TYPE type, unsigned int index, int unused) {
+static bool matchesComponent(const igVertexData *data, igVertexData::IG_VERTEX_COMPONENT_TYPE type, unsigned int index, int unused) {
     if (type == data->_componentType) {
         if (index == data->_componentIndex) {
             return true;
@@ -9,7 +9,7 @@ static bool matchesComponent(const igVertexData *data, IG_VERTEX_COMPONENT_TYPE 
 }
 
 /* Whether `data` holds component `type` number `index` with `userID`. */
-static bool matchesUserID(const igVertexData *data, IG_VERTEX_COMPONENT_TYPE type, unsigned int index, unsigned int userID) {
+static bool matchesUserID(const igVertexData *data, igVertexData::IG_VERTEX_COMPONENT_TYPE type, unsigned int index, unsigned int userID) {
     if (type == data->_componentType) {
         if (userID == data->_userID && index == data->_componentIndex) {
             return true;
@@ -22,7 +22,7 @@ namespace Gap {
 namespace Gfx {
 
 /* The first vertex data of the list holding component `type` number `index`, or 0. */
-igVertexData *igVertexDataList::findVertexData(IG_VERTEX_COMPONENT_TYPE type, unsigned int index) {
+igVertexData *igVertexDataList::findVertexData(igVertexData::IG_VERTEX_COMPONENT_TYPE type, unsigned int index) {
     igVertexData *found = 0;
     for (int i = 0; i < _count; i++) {
         igVertexData *item = ((igVertexData **)_data)[i];
@@ -32,7 +32,7 @@ igVertexData *igVertexDataList::findVertexData(IG_VERTEX_COMPONENT_TYPE type, un
 }
 
 /* The first vertex data of the list holding component `type` number `index` with `userID`, or 0. */
-igVertexData *igVertexDataList::findVertexDataByUserID(IG_VERTEX_COMPONENT_TYPE type, unsigned int userID, unsigned int index) {
+igVertexData *igVertexDataList::findVertexDataByUserID(igVertexData::IG_VERTEX_COMPONENT_TYPE type, unsigned int userID, unsigned int index) {
     igVertexData *found = 0;
     for (int i = 0; i < _count; i++) {
         igVertexData *data = ((igVertexData **)_data)[i];
@@ -41,7 +41,7 @@ igVertexData *igVertexDataList::findVertexDataByUserID(IG_VERTEX_COMPONENT_TYPE 
     return found;
 }
 
-igVertexData *igVertexArray2::findVertexData(unsigned int type, unsigned int index) const
+igVertexData *igVertexArray2::findVertexData(igVertexData::IG_VERTEX_COMPONENT_TYPE type, unsigned int index) const
 {
     igVertexData *result = 0;
     int count = _objList->getCount();
@@ -89,8 +89,7 @@ bool igVertexArray2::configure(IG_GFX_DRAW primitive, igIndexArray *indexArray, 
     }
     if (format.getBlendWeightCount() != 0) {
         for (i = 0; i < count; i++) {
-            unsigned int j;
-            for (j = 0; j < format.getBlendWeightCount(); j++) {
+            for (unsigned int j = 0; j < format.getBlendWeightCount(); j++) {
                 array->setWeight(j, i, helper->getWeight(j, i));
             }
         }
@@ -128,8 +127,7 @@ bool igVertexArray2::configure(IG_GFX_DRAW primitive, igIndexArray *indexArray, 
     }
     if (format.getTextureCoordCount() != 0) {
         for (i = 0; i < count; i++) {
-            unsigned int j;
-            for (j = 0; j < format.getTextureCoordCount(); j++) {
+            for (unsigned int j = 0; j < format.getTextureCoordCount(); j++) {
                 array->setTextureCoord(j, i, *helper->getTextureCoord(j, i));
             }
         }
@@ -151,7 +149,7 @@ void igVertexArray2::buildVertexDataList(igSmartPointer<igVertexDataList> list)
 
 unsigned int igVertexArray2::getCount(unsigned int index) const
 {
-    igVertexData *data = findVertexData(1, index);
+    igVertexData *data = findVertexData(igVertexData::IG_VERTEX_COMPONENT_POSITION, index);
     if (data != 0) {
         igMetaObject *meta = igVec3fList::getClassMeta();
         if (meta == data->_data->getMeta()) {

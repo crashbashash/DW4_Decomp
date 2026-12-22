@@ -21,7 +21,7 @@ igMetaObject *igRay::getClassTypeLazy()
 
 igMetaObject *igRay::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -29,7 +29,7 @@ igMetaObject *igRay::getClassTypeSafe()
 void *igRay::retrieveVTablePointer()
 {
     igRay temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igRay::arkRegister()

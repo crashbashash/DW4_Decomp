@@ -334,7 +334,7 @@ local sgBox = function()
         g_girumon01MapBlock = {11, 13}
         g_girumon02MapBlock = {}
     else
-        be:MsgBox("ÌÍÍÜ½ÍïÕxªzèOÅ·B")
+        be:MsgBox("乱数の範囲または難易度が想定外です。")
     end
 end
 funcStartLayerSet()

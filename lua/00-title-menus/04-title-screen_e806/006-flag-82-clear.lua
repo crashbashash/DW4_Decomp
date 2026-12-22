@@ -156,7 +156,7 @@ elseif be:SYSgetDifficulty() == 2 then
         be:SYSctlFlagFolder("SET", 10)
     end
 else
-    be:MsgBox("ïÕxÌæ¾É¸sµÜµ½/tOtH_Zbg")
+    be:MsgBox("難易度の取得に失敗しました/フラグフォルダセット中")
 end
 if be:SYSgetDifficulty() == 0 then
     for flagNo = 0, 5 do
@@ -237,5 +237,5 @@ elseif be:SYSgetDifficulty() == 2 then
     be:FLGset(82, be:FLGisOn(809))
     be:FLGset(334, be:FLGisOn(812))
 else
-    be:MsgBox("ïÕxÌæ¾É¸sµÜµ½/tOtH_Zbg")
+    be:MsgBox("難易度の取得に失敗しました/フラグフォルダセット中")
 end

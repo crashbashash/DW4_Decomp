@@ -5,38 +5,38 @@ bool igGeometrySetAttr::createRenderList(igVisualContext *vc)
 {
     bool ok;
     int handle;
-    igGeometryAttr *const *p;
+    igGeometryAttr *const *geometry;
     igGeometryAttr *const *end;
     handle = APPLY_TO_VC(vc, createRenderList());
     if (handle < 0) {
-        _renderListState = 0;
+        _renderListState = IMMEDIATE;
         return false;
     }
     APPLY_TO_VC(vc, beginRenderListDraw(handle));
     ok = true;
-    p = _geometryAttrList->getArray();
-    end = p + _geometryAttrList->getCount();
-    for (; p < end; p++) {
-        if ((*p)->isOfType(igGeometryAttr::getClassMeta()) == 0) {
+    geometry = _geometryAttrList->getArray();
+    end = geometry + _geometryAttrList->getCount();
+    for (; geometry < end; geometry++) {
+        if (!(*geometry)->isOfType(igGeometryAttr::getClassMeta())) {
             ok = false;
             break;
         }
-        (*p)->apply(vc);
+        (*geometry)->apply(vc);
     }
     bool recorded = APPLY_TO_VC(vc, endRenderListDraw());
     if (recorded && ok) {
         setVisualContext(vc);
         _renderListHandle = handle;
-        if (_renderListState == 2) {
-            igGeometryAttr *const *q = _geometryAttrList->getArray();
-            igGeometryAttr *const *qe = q + _geometryAttrList->getCount();
-            for (; q < qe; q++) {
-                (*q)->_vertexArray->releaseDefaults();
+        if (_renderListState == USE_RENDER_LIST_DELETE_ORIGINAL) {
+            igGeometryAttr *const *recordedGeometry = _geometryAttrList->getArray();
+            igGeometryAttr *const *recordedEnd = recordedGeometry + _geometryAttrList->getCount();
+            for (; recordedGeometry < recordedEnd; recordedGeometry++) {
+                (*recordedGeometry)->_vertexArray->releaseDefaults();
             }
         }
     } else {
         APPLY_TO_VC(vc, deleteRenderList(handle));
-        _renderListState = 0;
+        _renderListState = IMMEDIATE;
     }
     return ok;
 }
@@ -49,26 +49,26 @@ void igGeometrySetAttr::setVisualContext(igVisualContext *vc)
 void igGeometrySetAttr::apply(igVisualContext *vc)
 {
     int built = 0;
-    if (_renderListState != 0) {
+    if (_renderListState != IMMEDIATE) {
         if (_renderListHandle == -1) {
             built = createRenderList(vc);
         }
-        if (_renderListHandle >= 0 && _drawState != 0) {
+        if (_renderListHandle >= 0 && _drawState) {
             built = APPLY_TO_VC(vc, executeRenderList(_renderListHandle));
         }
     }
-    if (built == 0 && _drawState != 0) {
-        igGeometryAttr *const *p = _geometryAttrList->getArray();
-        igGeometryAttr *const *e = p + _geometryAttrList->getCount();
-        for (; p < e; p++) {
-            (*p)->apply(vc);
+    if (built == 0 && _drawState) {
+        igGeometryAttr *const *geometry = _geometryAttrList->getArray();
+        igGeometryAttr *const *end = geometry + _geometryAttrList->getCount();
+        for (; geometry < end; geometry++) {
+            (*geometry)->apply(vc);
         }
     }
 }
 
 void igGeometrySetAttr::setup(igVisualContext *vc)
 {
-    if (_renderListState != 0) {
+    if (_renderListState != IMMEDIATE) {
         if (_renderListHandle == -1) {
             createRenderList(vc);
         }
@@ -96,11 +96,8 @@ void igGeometrySetAttr::reset()
     _vc = 0;
 }
 
-/* Empty leaf in igGeometrySetAttr vtable slot 26: a do-nothing base-class hook. The receiver and
- * arguments are not used. */
 void igGeometrySetAttr::synchronizeDefault(igVisualContext *vc)
 {
-
 }
 }
 }

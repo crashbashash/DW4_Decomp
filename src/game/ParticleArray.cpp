@@ -1,4 +1,5 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/ParticleArray.h"
+#include "dw4/game/ParticleTimer.h"
 #include "dw4/core/igTDataList.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/maths/igMath.h"
@@ -35,7 +36,7 @@ static inline bool isAnimated(IG_GFX_PARTICLE_COORD coord) {
 static inline void createContext(ParticleArray *self) {
     if (self->_context == 0) {
         self->_context = igVisualContext::findFirst();
-        if (self->_configured && self->_particleFormat->_spriteType != 0 && self->_pointSpriteInterface == 0) {
+        if (self->_configured && self->_particleFormat->_spriteType != IG_GFX_SPRITE_TYPE_NONE && self->_pointSpriteInterface == 0) {
             self->_pointSpriteInterface = (igPointSpriteExt *)self->_context->getExt("igPointSpriteExt");
         }
     }
@@ -63,7 +64,7 @@ Gap::Sg::IG_TRAVERSAL_RETURN ParticleTimer::traverse(igCommonTraversal *traversa
     if (_time == -1) {
         _timeBias = now;
     }
-    if (_timeRunning == 0) {
+    if (!_timeRunning) {
         _timeBias = _timeBias + (now - _time);
     }
     _time = now;
@@ -159,15 +160,15 @@ int ParticleArray::update(unsigned int num, unsigned int offset, int *status, fl
         float age2 = age * age;
         position = particle->position + particle->velocity * age + particle->acceleration * age2;
         _pointSpriteInterface->setPosition(i, position);
-        if (*constantsWritten == 0 || isAnimated(_particleFormat->getColor())) {
+        if (!*constantsWritten || isAnimated(_particleFormat->getColor())) {
             color = particle->color + particle->colorVelocity * age + particle->colorAcceleration * age2;
             _pointSpriteInterface->setColor(i, color.packColor());
         }
-        if (*constantsWritten == 0 || isAnimated(_particleFormat->getWidth()) || isAnimated(_particleFormat->getHeight())) {
+        if (!*constantsWritten || isAnimated(_particleFormat->getWidth()) || isAnimated(_particleFormat->getHeight())) {
             size = particle->size + particle->sizeVelocity * age + particle->sizeAcceleration * age2;
             _pointSpriteInterface->setPointSpriteSize(i, size);
         }
-        if (*constantsWritten == 0 || isAnimated(_particleFormat->getTextureCoord())) {
+        if (!*constantsWritten || isAnimated(_particleFormat->getTextureCoord())) {
             texCoord0 = particle->textureCoord0 + particle->textureCoord0Velocity * age + particle->textureCoord0Acceleration * age2;
             float count = _xImageCount;
             if (!(count <= 1.0f)) texCoord0[0] -= fmod(texCoord0[0], 1.0f / count);

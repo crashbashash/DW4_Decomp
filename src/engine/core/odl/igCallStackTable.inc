@@ -16,7 +16,7 @@ igMetaObject *igCallStackTable::getClassTypeLazy()
 
 igMetaObject *igCallStackTable::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -24,7 +24,7 @@ igMetaObject *igCallStackTable::getClassTypeSafe()
 void *igCallStackTable::retrieveVTablePointer()
 {
     igCallStackTable temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igCallStackTable::arkRegister()

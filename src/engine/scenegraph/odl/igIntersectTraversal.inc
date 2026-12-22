@@ -20,7 +20,7 @@ igMetaObject *igIntersectTraversal::getClassTypeLazy()
 
 igMetaObject *igIntersectTraversal::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -28,7 +28,7 @@ igMetaObject *igIntersectTraversal::getClassTypeSafe()
 void *igIntersectTraversal::retrieveVTablePointer()
 {
     igIntersectTraversal temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igIntersectTraversal::arkRegister()

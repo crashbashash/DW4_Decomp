@@ -27,12 +27,10 @@ be:sd("MODELCTRL", "g_evenconsz05", 2, "GENERATE", "V<440,38,-414.060>/V<0,0,0>"
 be:sd("MODELCTRL", "g_evenconsz05", 3, "GENERATE", "V<440,38,-266.127>/V<0,180,0>")
 be:sd("MODELCTRL", "g_cydigi", 0, "GENERATE", "V<-455,50,185>/V<0,0,0>")
 be:sd("MODELCTRL", "g_cytrerp2", 0, "SQ_POWERON")
-if be:FLGisOn(1) ~= 1 and be:FLGisOn(2) ~= 1 then
-    if be:FLGisOn(3) == 1 then
-    end
+if be:FLGisOn(1) == 1 or be:FLGisOn(2) == 1 or be:FLGisOn(3) == 1 then
+    be:sd("MODELCTRL", "r_hidingboxz05", 0, "GENERATE", "V<0,0,0>/V<0,0,0>")
+    be:sd("MODELCTRL", "g_hidingboxz05", 0, "GENERATE", "V<280,40,-340>/V<0,90,0>")
 end
-be:sd("MODELCTRL", "r_hidingboxz05", 0, "GENERATE", "V<0,0,0>/V<0,0,0>")
-be:sd("MODELCTRL", "g_hidingboxz05", 0, "GENERATE", "V<280,40,-340>/V<0,90,0>")
 if be:FLGisOn(3) == 1 then
     be:sd("MODELCTRL", "g_evenconsz05", 0, "SQ_WAIT02")
     be:sd("MODELCTRL", "g_evenconsz05", 2, "SQ_WAIT02")
@@ -185,6 +183,7 @@ elseif be:COUNTERget(1) >= 6000 then
     be:FLGset(913, 1)
 elseif be:COUNTERget(1) >= 1000 then
     be:FLGset(912, 1)
+else
 end
 if be:FLGisOn(1) == 1 then
     be:sd("MODELCTRL", "n_digilfm", 0, "GENERATE", "V<-130,40,-40>/V<0,90,0>")

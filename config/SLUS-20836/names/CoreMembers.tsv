@@ -204,7 +204,7 @@
 0x002e7dd0	igIGBFile_GetObjectBufferPlace	core	high	the kit's igIGBFile::getObjectBufferPlace (igIGBFile.h)
 0x002e7e00	igIGBFile_SetObjectBufferPlace	core	high	the kit's igIGBFile::setObjectBufferPlace (igIGBFile.h)
 0x002e7ed0	igIGBFile_FreeFilePaths	core	high	the kit's igIGBFile::freeFilePaths (igIGBFile.h)
-0x002e8170	igIGBFile_ResetFields	core	high	the kit's igObject::userResetFields (igObject.h)
+0x002e8170	igIGBFile_UserResetFields	core	high	the kit's igObject::userResetFields (igObject.h)
 0x002e82a0	igIGBFile_ReadAlignmentList	core	high	the kit's igIGBFile::readAlignmentList (igIGBFile.h)
 0x002e8670	igIGBFile_ReadProcessObjectEntries	core	high	the kit's igIGBFile::readProcessObjectEntries (igIGBFile.h)
 0x002e8880	igIGBFile_ReadProcessAllOtherEntries	core	high	the kit's igIGBFile::readProcessAllOtherEntries (igIGBFile.h)
@@ -597,7 +597,7 @@
 0x0032dab0	igPsx2LongTimer_GetTimeOfDay	core	high	the kit's igLongTimer::getTimeOfDay (igLongTimer.h)
 0x0032dad0	igPsx2LongTimer_GetResolutionAsLong	core	high	the kit's igLongTimer::getResolutionAsLong (igLongTimer.h)
 0x0032daf0	igPsx2LongTimer_UserRegister	core	high	userRegister, what its arkRegisterUser calls
-0x0032dd80	igPsx2Media_ResetFields	core	high	the kit's igObject::userResetFields (igObject.h)
+0x0032dd80	igPsx2Media_UserResetFields	core	high	the kit's igObject::userResetFields (igObject.h)
 0x0032df20	igPsx2Media_CreateFile	core	high	the kit's igMedia::createFile (igMedia.h)
 0x0032e060	igPsx2Media_DeleteFile	core	high	the kit's igMedia::deleteFile (igMedia.h)
 0x0032eac0	igPsx2Media_ReadAsynchronous	core	high	the kit's igMedia::readAsynchronous (igMedia.h)

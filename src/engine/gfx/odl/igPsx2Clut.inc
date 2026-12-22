@@ -7,7 +7,7 @@ igMetaField *igPsx2Clut::k_refCount;
 
 igMetaObject *igPsx2Clut::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -15,7 +15,7 @@ igMetaObject *igPsx2Clut::getClassTypeSafe()
 void *igPsx2Clut::retrieveVTablePointer()
 {
     igPsx2Clut temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igPsx2Clut::arkRegister()

@@ -8,7 +8,7 @@ igMetaField *igSkeletonBoneInfo::k_flags;
 
 igMetaObject *igSkeletonBoneInfo::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -16,7 +16,7 @@ igMetaObject *igSkeletonBoneInfo::getClassTypeSafe()
 void *igSkeletonBoneInfo::retrieveVTablePointer()
 {
     igSkeletonBoneInfo temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igSkeletonBoneInfo::arkRegister()

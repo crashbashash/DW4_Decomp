@@ -1,12 +1,13 @@
+/* SFCON: the playback of several files behind one another as one stream. The time of each file begins at 0, so the lengths of
+ * those before are kept: SfdTim.queue brings them from the audio module to the video module, SfdTim.tally adds them up. */
 #include "dw4/cri/sfdply.h"
 #include "dw4/cri/uty.h"
 #include "dw4/cri/sfd.h"
 
-
 int SFD_SetConcatPlay(void *sfd) {
     SfdPly *hn = sfd;
     if (SFLIB_CheckHn(hn) != 0) {
-        return sfd_ReportError(0, 0xFF000161);
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_SET_CONCAT_PLAY));
     }
     SFSET_SetCond(hn, SFD_COND_LNKSTM, 1);
     return 0;
@@ -19,7 +20,7 @@ int SFCON_IsEndcodeSkip(void *sfd) {
 
 int SFCON_IsSystemEndcodeSkip(void *sfd) {
     SfdPly *hn = sfd;
-    if (SFSET_GetCond(hn, SFD_COND_LNKSTM) != 0 || SFSET_GetCond(hn, SFD_COND_SUPPLY_END) != 0) {
+    if (SFSET_GetCond(hn, SFD_COND_LNKSTM) != 0 || SFSET_GetCond(hn, SFD_COND_SYSTEM_ENDCODE_SKIP) != 0) {
         return 1;
     }
     return 0;
@@ -27,105 +28,105 @@ int SFCON_IsSystemEndcodeSkip(void *sfd) {
 
 int SFCON_IsVideoEndcodeSkip(void *sfd) {
     SfdPly *hn = sfd;
-    if (SFSET_GetCond(hn, SFD_COND_LNKSTM) != 0 || SFSET_GetCond(hn, SFD_COND_DECODE_END) != 0) {
+    if (SFSET_GetCond(hn, SFD_COND_LNKSTM) != 0 || SFSET_GetCond(hn, SFD_COND_VIDEO_ENDCODE_SKIP) != 0) {
         return 1;
     }
     return 0;
 }
 
-void SFCON_UpdateConcatTime(void *sfd, int amount) {
+void SFCON_UpdateConcatTime(void *sfd, int time) {
     SfdPly *hn = sfd;
-    char guard[16];
+    int cs;
     SfdTim *tim = &hn->tim;
     int total;
     int count;
 
-    sfd_Lock(guard);
-    total = tim->tally.total + amount;
+    SFLIB_LockCs(&cs);
+    total = tim->tally.total + time;
     count = tim->tally.count;
     count++;
     tim->tally.total = total;
-    tim->tally.history[count % 32] = total;
+    tim->tally.history[count % SFCON_NHIST] = total;
     tim->tally.count = count;
-    sfd_Unlock(guard);
+    SFLIB_UnlockCs(&cs);
 }
 
-int SFCON_WriteTotSmplQue(void *sfd, int pts, int last) {
+int SFCON_WriteTotSmplQue(void *sfd, int nsmpl, int sfreq) {
     SfdPly *hn = sfd;
     SfdTim *tim = &hn->tim;
-    char guard[16];
+    int cs;
     int ok = 0;
 
-    sfd_Lock(guard);
-    if (tim->queue.wr - tim->queue.rd < 32) {
-        tim->queue.last = last;
-        tim->queue.items[tim->queue.wr % 32] = pts;
+    SFLIB_LockCs(&cs);
+    if (tim->queue.wr - tim->queue.rd < SFCON_NHIST) {
+        tim->queue.sfreq = sfreq;
+        tim->queue.items[tim->queue.wr % SFCON_NHIST] = nsmpl;
         ok = 1;
         tim->queue.wr++;
     }
-    sfd_Unlock(guard);
+    SFLIB_UnlockCs(&cs);
     return ok;
 }
 
-int SFCON_ReadTotSmplQue(SfdPly *hn, int *pts, int *last) {
+int SFCON_ReadTotSmplQue(SfdPly *hn, int *nsmpl, int *sfreq) {
     SfdTim *tim = &hn->tim;
-    char guard[16];
+    int cs;
     int ok;
 
-    sfd_Lock(guard);
+    SFLIB_LockCs(&cs);
     if (tim->queue.wr - tim->queue.rd <= 0) {
-        *pts = -1;
+        *nsmpl = -1;
         ok = 0;
     } else {
         ok = 1;
-        *last = tim->queue.last;
-        *pts = tim->queue.items[tim->queue.rd % 32];
+        *sfreq = tim->queue.sfreq;
+        *nsmpl = tim->queue.items[tim->queue.rd % SFCON_NHIST];
         tim->queue.rd++;
     }
-    sfd_Unlock(guard);
+    SFLIB_UnlockCs(&cs);
     return ok;
 }
 
-
-int SFD_GetTimePerFile(SfdPly *hn, int *time, int *unit, int *pos) {
-    char guard[16];
+/* The time within the file being played, and its number in *no, for files joined to one playback. tally.history has the times at
+ * which the last SFCON_NHIST files ended: the newest that is not later than now is where the current one starts. (The clock can
+ * still be in the file before the one being decoded.) */
+int SFD_GetTimePerFile(SfdPly *hn, int *time, int *unit, int *no) {
+    int cs;
     int rate;
     int ret;
-    int elapsed;
+    int start;
     int i;
     int n;
     SfdTim *tim;
 
     if (SFLIB_CheckHn(hn) != 0) {
-        return sfd_ReportError(0, 0xFF000162);
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_GET_TIME_PER_FILE));
     }
     rate = hn->tim.vofst.unit;
     tim = &hn->tim;
-    *pos = 0;
+    *no = 0;
     ret = SFTIM_GetTimeSub(hn, time, unit);
-    elapsed = 0;
+    start = 0;
     if (tim->tally.total == 0) {
         return ret;
     }
     if (*unit == 1) {
         return ret;
     }
-    {
-        sfd_Lock(guard);
-        n = tim->tally.count;
-        for (i = 0; i < 32; i++) {
-            elapsed = UTY_MulDiv(tim->tally.history[n % 32], *unit, rate);
-            if (*time >= elapsed) {
-                break;
-            }
-            n--;
+    SFLIB_LockCs(&cs);
+    n = tim->tally.count;
+    for (i = 0; i < SFCON_NHIST; i++) {
+        start = UTY_MulDiv(tim->tally.history[n % SFCON_NHIST], *unit, rate);
+        if (*time >= start) {
+            break;
         }
-        *pos = n;
-        *time = *time - elapsed;
-        if (*time < 0) {
-            *time = 0;
-        }
-        sfd_Unlock(guard);
+        n--;
     }
+    *no = n;
+    *time = *time - start;
+    if (*time < 0) {
+        *time = 0;
+    }
+    SFLIB_UnlockCs(&cs);
     return ret;
 }

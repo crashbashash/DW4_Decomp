@@ -18,7 +18,7 @@ igMetaObject *beParticleCtrl2::getClassTypeLazy()
 
 igMetaObject *beParticleCtrl2::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -26,7 +26,7 @@ igMetaObject *beParticleCtrl2::getClassTypeSafe()
 void *beParticleCtrl2::retrieveVTablePointer()
 {
     beParticleCtrl2 temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beParticleCtrl2::arkRegister()

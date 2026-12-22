@@ -20,12 +20,11 @@ from unittest.mock import patch
 import cc
 import exceptions as exception_records
 import linkgen
-import unitcompilers
-import unitflags
 import unitobjects
 import unitprofiles
 import units
 import verify
+from test_unitprofiles import write_table
 
 
 class EmittedMetadata(unittest.TestCase):
@@ -142,7 +141,6 @@ extern "C" int fixture_owner(int *p, int c) {
         self.flags = "-O3,p " + include
         self.alt_flags = self.ALT + " " + include
         self.symbols = self.root / "symbols.txt"
-        self.flag_file = self.root / "flags.tsv"
         self.rebuild(self.alt_flags)
         self.registry = self.root / "objects.json"
         self.good = {hex(self.OWNER): {
@@ -164,8 +162,7 @@ extern "C" int fixture_owner(int *p, int c) {
         self.write_flags(dup_flags)
 
     def write_flags(self, dup_flags):
-        self.flag_file.write_text(f"{hex(self.OWNER)}\t{self.flags}\n{hex(self.DUP)}\t{dup_flags}\n")
-        unitflags._CACHE.clear()
+        write_table(self.root / "units.tsv", {self.OWNER: self.flags, self.DUP: dup_flags})
 
     def write_registry(self, value):
         self.registry.write_text(json.dumps(value))
@@ -173,7 +170,7 @@ extern "C" int fixture_owner(int *p, int c) {
 
     def check(self, image=None, tables=None, verbose=False):
         return verify.verify_one(self.OWNER, str(self.source), elf=str(image or self.image),
-            symbols=str(self.symbols), unit_flags=str(self.flag_file),
+            symbols=str(self.symbols),
             unit_objects=str(self.registry), jumptables=self.tables if tables is None else tables,
             verbose=verbose)
 
@@ -348,8 +345,6 @@ extern "C" int fixture_owner(int *p, int c) {
         self.out = io.StringIO()
         def run(image, output):
             with patch.object(linkgen.unitfiles, "scan", return_value=index), \
-                 patch.object(unitflags, "flags_for", return_value=self.flags), \
-                 patch.object(unitflags, "DEFAULT_PATH", str(self.flag_file)), \
                  patch.object(verify, "JUMPTABLES", str(jumps)), \
                  contextlib.redirect_stdout(self.out), contextlib.redirect_stderr(self.out):
                 verify.load_jumptables.cache_clear()

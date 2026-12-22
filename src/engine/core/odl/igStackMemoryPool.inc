@@ -22,7 +22,7 @@ igStackMemoryPool *igStackMemoryPool::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igStackMemoryPool::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -30,7 +30,7 @@ igMetaObject *igStackMemoryPool::getClassTypeSafe()
 void *igStackMemoryPool::retrieveVTablePointer()
 {
     igStackMemoryPool temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igStackMemoryPool::arkRegister()

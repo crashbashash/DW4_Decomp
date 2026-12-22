@@ -1,11 +1,11 @@
 /* sifcmd.c - libkernl's SIF command layer (libkernl.a sifcmd.o): the handler tables the IOP's
  * commands are dispatched through, the software registers, and sending commands over SIF0/SIF1. */
+#include "dw4/sony/asm_line.h"
+#include "dw4/sony/eeregs.h"
 #include "dw4/sony/sif.h"
 #include "dw4/support/eekernel.h"
 #include "dw4/support/eekernel_gp.h"
 #include "dw4/sony/libkernl.h"
-
-#define DMAC_SIF0 5
 
 /* sceSifSendCmd modes: wait-free (interrupt-level) send, and write back the extra data first */
 #define SIF_CMD_M_INTR 0x1
@@ -13,24 +13,12 @@
 /* the sizes a command packet may have */
 #define SIF_CMD_PACKET_MIN 16
 #define SIF_CMD_PACKET_MAX 112
-/* the transfer attributes of the packet's own DMA: end-of-transfer, interrupt on the IOP */
-#define SIF_DMA_PACKET 0x44
 
-/* the SIF registers sceSifInitCmd hands the receive buffer and the command data over in */
-#define SIF_SYSREG_SUBADDR 0x80000000
-#define SIF_SYSREG_MAINADDR 0x80000001
-#define SIF_REG_SUBADDR 2
-#define SIF_REG_SMFLAG 4
-#define SIF_STAT_CMDINIT 0x20000
 /* the system commands' handler table */
 #define SIF_SYS_CMD_MAX 32
+#define SOFT_REGS 32
 
-#define D_STAT (*(volatile unsigned int *)0x1000E010)
 #define D_STAT_CIS_SIF0 (1 << DMAC_SIF0)
-#define D5_CHCR (*(volatile unsigned int *)0x1000C000)
-#define D_CHCR_STR 0x100
-
-#define UNCACHED(p) ((void *)((unsigned int)(p) | 0x20000000))
 
 int AddDmacHandler(int channel, int (*handler)(int), int next);
 int sceSifSetDChain(void);
@@ -42,7 +30,7 @@ static sceSifCmdChangeAddr _csdata;
 static int sif0_handleid;
 static sceSifCmdState _data_table;
 static sceSifCmdData _sys_buffer[SIF_SYS_CMD_MAX] __attribute__((aligned(64)));
-static unsigned int soft_reg[32];
+static unsigned int soft_reg[SOFT_REGS];
 
 unsigned int isceSifSetDma(sceSifDmaData *transfers, int count);
 static int _sceSifCmdIntrHdlr(int channel);
@@ -98,13 +86,13 @@ void sceSifInitCmd(void)
         _sys_buffer[i].func = 0;
         _sys_buffer[i].data = 0;
     }
-    for (i = 0; i < 32; i++) {
+    for (i = 0; i < SOFT_REGS; i++) {
         soft_reg[i] = 0;
     }
-    _sys_buffer[0].func = (sceSifCmdHandler)_change_addr;
-    _sys_buffer[0].data = &_data_table;
-    _sys_buffer[1].func = (sceSifCmdHandler)_set_sreg;
-    _sys_buffer[1].data = &_data_table;
+    _sys_buffer[SIF_CMD_CHANGE_ADDR & ~SIF_CMD_SYSTEM].func = (sceSifCmdHandler)_change_addr;
+    _sys_buffer[SIF_CMD_CHANGE_ADDR & ~SIF_CMD_SYSTEM].data = &_data_table;
+    _sys_buffer[SIF_CMD_SET_SREG & ~SIF_CMD_SYSTEM].func = (sceSifCmdHandler)_set_sreg;
+    _sys_buffer[SIF_CMD_SET_SREG & ~SIF_CMD_SYSTEM].data = &_data_table;
     EIntr();
     FlushCache(0);
     if (D_STAT & D_STAT_CIS_SIF0) {
@@ -118,7 +106,7 @@ void sceSifInitCmd(void)
     _data_table.iopbuf = (void *)sceSifGetReg(SIF_SYSREG_SUBADDR);
     if (_data_table.iopbuf) {
         _csdata.iopbuf = _pckt_buffer;
-        sceSifSendCmd(SIF_CMD_SYSTEM, &_csdata, sizeof(_csdata), 0, 0, 0);
+        sceSifSendCmd(SIF_CMD_CHANGE_ADDR, &_csdata, sizeof(_csdata), 0, 0, 0);
         return;
     }
     while (!(sceSifGetReg(SIF_REG_SMFLAG) & SIF_STAT_CMDINIT));
@@ -155,7 +143,7 @@ sceSifCmdData *sceSifSetSysCmdBuffer(sceSifCmdData *table, int count)
 
 void sceSifAddCmdHandler(unsigned int cid, sceSifCmdHandler func, void *data)
 {
-    if ((int)cid < 0) {
+    if (cid & SIF_CMD_SYSTEM) {
         _data_table.sysTable[cid & ~SIF_CMD_SYSTEM].func = func;
         _data_table.sysTable[cid & ~SIF_CMD_SYSTEM].data = data;
         _data_table.sysTable[cid & ~SIF_CMD_SYSTEM].gp = GetGp();
@@ -168,7 +156,7 @@ void sceSifAddCmdHandler(unsigned int cid, sceSifCmdHandler func, void *data)
 
 void sceSifRemoveCmdHandler(unsigned int cid)
 {
-    if ((int)cid < 0) {
+    if (cid & SIF_CMD_SYSTEM) {
         _data_table.sysTable[cid & ~SIF_CMD_SYSTEM].func = 0;
         return;
     }
@@ -206,7 +194,7 @@ static unsigned int _sceSifSendCmd(unsigned int cid, int mode, void *packet, int
     transfers[count].size = size;
     hdr->cid = cid;
     hdr->psize = size;
-    transfers[count].mode = SIF_DMA_PACKET;
+    transfers[count].mode = SIF_DMA_ERT | SIF_DMA_INT_O;
     sceSifWriteBackDCache(packet, size);
     count++;
     if (mode & SIF_CMD_M_INTR) {
@@ -222,7 +210,7 @@ unsigned int sceSifSendCmd(unsigned int cid, void *packet, int size, void *src, 
 
 unsigned int isceSifSendCmd(unsigned int cid, void *packet, int size, void *src, void *dest, int len)
 {
-    return _sceSifSendCmd(cid, 1, packet, size, src, dest, len);
+    return _sceSifSendCmd(cid, SIF_CMD_M_INTR, packet, size, src, dest, len);
 }
 
 /* The SIF0 DMA-completion handler: copies the command the IOP left in the receive buffer, re-arms the
@@ -269,53 +257,77 @@ static int _sceSifCmdIntrHdlr(int channel)
     return 0;
 }
 
-/* Writes back the data cache lines of [ptr, ptr + size), eight lines a pass: Sony's own assembly. */
+/* Writes back and invalidates the data cache lines of [ptr, ptr + size), 64 bytes each: Sony's own assembly. */
 void sceSifWriteBackDCache(void *ptr, int size)
 {
+#define DHWBIN 0x18 /* the cache instruction's "hit write-back invalidate" for the data cache */
+#define ptr    $4
+#define size   $5
+#define mask   $25 /* -64: the start of a cache line */
+#define line   $8  /* the line to write back */
+#define last   $9  /* the last line */
+#define bytes  $10 /* from the first line to the last */
+#define lines  $11 /* how many there are */
+#define single $9  /* the lines beyond a multiple of eight, which go first */
+#define eights $10 /* passes of eight lines left */
     __asm__(
-        ".set noreorder\n"
-        "lui     $25, 0xffff\n"
-        "ori     $25, $25, 0xffc0\n"
-        "blez    $5, 9f\n"
-        "addu    $10, $4, $5\n"
-        "and     $8, $4, $25\n"
-        "addiu   $10, $10, -1\n"
-        "and     $9, $10, $25\n"
-        "subu    $10, $9, $8\n"
-        "srl     $11, $10, 6\n"
-        "addiu   $11, $11, 1\n"
-        "andi    $9, $11, 7\n"
-        "beqz    $9, 2f\n"
-        "srl     $10, $11, 3\n"
-        "1:  sync\n"
-        "cache   0x18, 0($8)\n"
-        "sync\n"
-        "nop\n"
-        "addiu   $9, $9, -1\n"
-        "bgtz    $9, 1b\n"
-        "addiu   $8, $8, 64\n"
-        "2:  beqz    $10, 9f\n"
-        "3:  addiu   $10, $10, -1\n"
-        "sync\n"
-        "cache   0x18, 0($8)\n"
-        "sync\n"
-        "cache   0x18, 64($8)\n"
-        "sync\n"
-        "cache   0x18, 128($8)\n"
-        "sync\n"
-        "cache   0x18, 192($8)\n"
-        "sync\n"
-        "cache   0x18, 256($8)\n"
-        "sync\n"
-        "cache   0x18, 320($8)\n"
-        "sync\n"
-        "cache   0x18, 384($8)\n"
-        "sync\n"
-        "cache   0x18, 448($8)\n"
-        "sync\n"
-        "bgtz    $10, 3b\n"
-        "addiu   $8, $8, 512\n"
-        "9:  jr      $31\n"
-        "nop\n"
+        LINE(.set noreorder)
+        LINE(lui mask, 0xffff)
+        LINE(ori mask, mask, 0xffc0)
+        LINE(blez size, $LwriteBack_done)
+        LINE(  addu bytes, ptr, size)
+        LINE(and line, ptr, mask)
+        LINE(addiu bytes, bytes, -1)  /* the last byte */
+        LINE(and last, bytes, mask)
+        LINE(subu bytes, last, line)
+        LINE(srl lines, bytes, 6)
+        LINE(addiu lines, lines, 1)
+        LINE(andi single, lines, 7)
+        LINE(beqz single, $LwriteBack_eights)
+        LINE(  srl eights, lines, 3)
+        LINE($LwriteBack_single:)
+        LINE(sync)
+        LINE(cache DHWBIN, 0(line))
+        LINE(sync)
+        LINE(nop)
+        LINE(addiu single, single, -1)
+        LINE(bgtz single, $LwriteBack_single)
+        LINE(  addiu line, line, 64)
+        LINE($LwriteBack_eights:)
+        LINE(beqz eights, $LwriteBack_done)
+        LINE($LwriteBack_eight:)
+        LINE(  addiu eights, eights, -1)  /* the delay slot on the first turn */
+        LINE(sync)
+        LINE(cache DHWBIN, 0(line))
+        LINE(sync)
+        LINE(cache DHWBIN, 64(line))
+        LINE(sync)
+        LINE(cache DHWBIN, 128(line))
+        LINE(sync)
+        LINE(cache DHWBIN, 192(line))
+        LINE(sync)
+        LINE(cache DHWBIN, 256(line))
+        LINE(sync)
+        LINE(cache DHWBIN, 320(line))
+        LINE(sync)
+        LINE(cache DHWBIN, 384(line))
+        LINE(sync)
+        LINE(cache DHWBIN, 448(line))
+        LINE(sync)
+        LINE(bgtz eights, $LwriteBack_eight)
+        LINE(  addiu line, line, 512)
+        LINE($LwriteBack_done:)
+        LINE(jr $31)
+        LINE(  nop)
     );
+#undef DHWBIN
+#undef ptr
+#undef size
+#undef mask
+#undef line
+#undef last
+#undef bytes
+#undef lines
+#undef single
+#undef eights
 }

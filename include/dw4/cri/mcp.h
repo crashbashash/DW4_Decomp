@@ -3,7 +3,7 @@
 #ifndef DW4_CRI_MCP_H
 #define DW4_CRI_MCP_H
 
-void MEM_Copy(void *dst, const void *src, int n);
+void *MEM_Copy(void *dst, const void *src, int n);
 void MEM_Copy4(void *dst, void *src, int n);
 void MEM_Copy8(void *dst, void *src, int n);
 void MEM_Copy32(void *dst, void *src, int n);

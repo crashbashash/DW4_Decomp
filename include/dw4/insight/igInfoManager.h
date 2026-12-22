@@ -1,15 +1,35 @@
-#ifndef DW4_IGINFOMANAGER_H
-#define DW4_IGINFOMANAGER_H
+#ifndef DW4_INSIGHT_IGINFOMANAGER_H
+#define DW4_INSIGHT_IGINFOMANAGER_H
 
-#include "dw4/support/gap_classes.h"
+#include "dw4/core/igNamedObject.h"
+#include "dw4/core/igObjectMacros.h"
 
-#ifdef __cplusplus
+namespace Gap {
+namespace Insight {
+/* 16 bytes */
+class igInfoManager : public igNamedObject {
+public:
+    igInsightCore *_insight;                       /* +12 */
+    IG_ABSTRACT_OBJECT_DEFINE(igInfoManager)
+protected:
+    static igMetaField *k_insight;
+public:
+    inline void setInsight(igInsightCore *insight) { _insight = insight; }
+    inline igInsightCore *getInsight() const { return _insight; }
+    virtual void registerToInsight() = 0;
+    virtual void unRegisterFromInsight() = 0;
+    virtual void begin() = 0;
+    virtual void end() = 0;
+    virtual bool appendInfo(igInfo *info) = 0;
+    virtual void removeAllInfos() = 0;
+    virtual void update() = 0;
+};
+}
+}
+
 extern "C" {
-#endif
 extern int g_igInfoManager_vtable[4];
 
-#ifdef __cplusplus
 }
-#endif
 
 #endif

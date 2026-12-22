@@ -21,7 +21,7 @@ igMetaField *igDefaultInterfaceManager::k_keyUpFunction;
 
 igMetaObject *igDefaultInterfaceManager::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -29,7 +29,7 @@ igMetaObject *igDefaultInterfaceManager::getClassTypeSafe()
 void *igDefaultInterfaceManager::retrieveVTablePointer()
 {
     igDefaultInterfaceManager temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igDefaultInterfaceManager::arkRegister()

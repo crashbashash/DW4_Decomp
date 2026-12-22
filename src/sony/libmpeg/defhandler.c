@@ -1,6 +1,7 @@
+/* defhandler.c - the callbacks a stream starts with for sceMpegCbStopDMA and sceMpegCbRestartDMA (libmpeg.a
+ * defhandler.o). */
 #include "dw4/sony/libmpeg.h"
 
-/* The callbacks a stream starts with for sceMpegCbStopDMA and sceMpegCbRestartDMA. */
 int _sceMpegDefaultStopDMA(sceMpeg *mp, sceMpegCbData *cbdata, void *anyData) {
     sceIpuStopDMA(&mp->sys->ipu_dma_env);
     return 1;

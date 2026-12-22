@@ -12,7 +12,7 @@ igMetaObject *igNonRefCountedMatrixObjectList::getClassTypeLazy()
 
 igMetaObject *igNonRefCountedMatrixObjectList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igNonRefCountedMatrixObjectList::getClassTypeSafe()
 void *igNonRefCountedMatrixObjectList::retrieveVTablePointer()
 {
     igNonRefCountedMatrixObjectList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igNonRefCountedMatrixObjectList::arkRegister()

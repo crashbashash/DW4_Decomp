@@ -10,15 +10,15 @@ static inline igGeometrySetAttr *geometrySetOf(igGeometry *geometry)
     return (igGeometrySetAttr *)((igObjectRefMetaField *)igGeometry::k_geoSet)->get(geometry);
 }
 
-/* The set draws through the render list the flags ask for: 2 with USE_RENDER_LIST_DELETE_ORIGINAL, 1 with USE_RENDER_LIST. */
+/* The set draws through the render list the node's flags ask for. */
 static inline void setRenderListState(igGeometrySetAttr *geoSet, int flags)
 {
     if (flags & igNode::USE_RENDER_LIST_DELETE_ORIGINAL) {
-        geoSet->_renderListState = 2;
+        geoSet->_renderListState = igGeometrySetAttr::USE_RENDER_LIST_DELETE_ORIGINAL;
     } else if (flags & igNode::USE_RENDER_LIST) {
-        geoSet->_renderListState = 1;
+        geoSet->_renderListState = igGeometrySetAttr::USE_RENDER_LIST;
     } else {
-        geoSet->_renderListState = 0;
+        geoSet->_renderListState = igGeometrySetAttr::IMMEDIATE;
     }
 }
 
@@ -105,7 +105,8 @@ void igGeometry::reset()
     }
 }
 
-/* Sets or clears usage flags of every attribute's vertices. */
+/* Sets a usage flag of every attribute's vertices. A bug of the original: meant to clear the flag when {setUsageFlag} is
+ * false, it clears all the others. */
 void igGeometry::updateUsageFlags(unsigned int flag, bool setUsageFlag)
 {
     unsigned int count;

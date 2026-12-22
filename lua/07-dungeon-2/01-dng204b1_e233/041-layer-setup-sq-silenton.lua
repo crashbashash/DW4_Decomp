@@ -69,12 +69,13 @@ if be:SYSgetPlayerNinzu() == 1 then
 else
     be:sd("MODELCTRL", "g_dbutton2", 0, "GENERATE", "V<-100,40,420>/V<0,0,0>")
     be:sd("MODELCTRL", "g_dbutton2", 1, "GENERATE", "V<-20,40,420>/V<0,0,0>")
-    if be:FLGisOn(122) == 1 then
-        if be:FLGisOn(123) ~= 1 then
-        end
+    if be:FLGisOn(122) ~= 1 or be:FLGisOn(123) ~= 1 then
+        be:sd("MODELCTRL", "g_dbutton2", 0, "SQ_POWERON")
+        be:sd("MODELCTRL", "g_dbutton2", 1, "SQ_POWERON")
+    else
+        be:sd("MODELCTRL", "g_dbutton2", 0, "SQ_ONLOOP")
+        be:sd("MODELCTRL", "g_dbutton2", 1, "SQ_ONLOOP")
     end
-    be:sd("MODELCTRL", "g_dbutton2", 0, "SQ_POWERON")
-    be:sd("MODELCTRL", "g_dbutton2", 1, "SQ_POWERON")
 end
 if be:FLGisOn(122) == 1 and be:FLGisOn(123) == 1 then
     be:sd("MODELCTRL", "g_d2door", 0, "SQ_SILENTON")

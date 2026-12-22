@@ -2,6 +2,6 @@ local local_0
 be:sd("MODELCTRL", "g_d4door", 0, "SQ_SWON", 30)
 be:sd("HITLANDMODEL", "doorwall01", 0, "OFFHIT", 45)
 be:FLGset(137, 1)
-for ramNo = 21, 32 do
-    be:sd("MODELCTRL", "g_dcap", ramNo, "SQ_DDMG", 30)
+for i = 21, 32 do
+    be:sd("MODELCTRL", "g_dcap", i, "SQ_DDMG", 30)
 end

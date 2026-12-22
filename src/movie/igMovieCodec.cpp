@@ -1,4 +1,4 @@
-#include "dw4/support/reflected.h"
+#include "dw4/movie/igMovieCodec.h"
 
 /* The base codec supports nothing; a concrete codec overrides what it can. */
 

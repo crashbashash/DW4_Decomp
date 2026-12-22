@@ -6,7 +6,7 @@ void igEnbayaContextPool::userResetFields(bool resetPersistent) {
     igObject::userResetFields(resetPersistent);
     igRegistry *registry = ArkCore->getRegistry();
     igMemoryPool *pool = getMemoryPool();
-    pool = g_useOwnerAllocator != 0 ? pool : igGetMemoryPool(kIGMemoryPoolHandleTemporary);
+    pool = g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleTemporary);
     igStringObjRef text = igStringObj::_instantiateRefFromPool(pool);
     int i;
     int keyCount = registry->getKeyCount(igRegistry::SECTION_SG);
@@ -62,10 +62,7 @@ void igEnbayaContextPool::deallocate(PgAnimationContextImp *context, unsigned in
     igPointerList *contexts = getPool(poolIndex);
     int contextIndex = contexts->find(context);
     int freeIndex = _freeIndexList->get(poolIndex);
-    /* matching construct: an unused read of the pool beside the swap's: two reads of it in one block
-     * give the pool list's element array its own common-subexpression temporary in the first round, so the shared
-     * poolIndex * 4 gets the lower register (retail's t1/t0); the read itself is gone before code generation. Without
-     * it the function is 4 to 8 bytes shorter; the swap written out is 32 bytes longer */
+    /* matching construct: the unused read of the pool; without it the function is 8 bytes shorter */
     igPointerList *unused = getPool(poolIndex);
     getPool(poolIndex)->swap(freeIndex - 1, contextIndex);
     _freeIndexList->set(poolIndex, freeIndex - 1);

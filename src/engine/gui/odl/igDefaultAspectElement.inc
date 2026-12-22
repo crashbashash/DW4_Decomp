@@ -27,7 +27,7 @@ igMetaEnum *igDefaultAspectElement::getFIT_MODEMetaEnum() {
 
 igMetaObject *igDefaultAspectElement::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -35,7 +35,7 @@ igMetaObject *igDefaultAspectElement::getClassTypeSafe()
 void *igDefaultAspectElement::retrieveVTablePointer()
 {
     igDefaultAspectElement temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igDefaultAspectElement::arkRegister()

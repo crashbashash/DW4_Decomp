@@ -79,7 +79,7 @@ igMetaObject *igBlendFunctionAttr::getClassTypeLazy()
 
 igMetaObject *igBlendFunctionAttr::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -87,7 +87,7 @@ igMetaObject *igBlendFunctionAttr::getClassTypeSafe()
 void *igBlendFunctionAttr::retrieveVTablePointer()
 {
     igBlendFunctionAttr temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igBlendFunctionAttr::arkRegister()
@@ -148,8 +148,8 @@ void igBlendFunctionAttr::arkRegisterInitialize()
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 3);
         metaField->_metaObject = igBlendEquationExt::getClassTypeLazy();
-        metaField->_deepCopyMethod = 1;
-        metaField->_shallowCopyMethod = 1;
+        metaField->_deepCopyMethod = igMetaField::kCopyByReference;
+        metaField->_shallowCopyMethod = igMetaField::kCopyByReference;
         metaField->_isAlikeShallowMethod = 3;
     }
     {

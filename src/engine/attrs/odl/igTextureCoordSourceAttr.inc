@@ -21,7 +21,7 @@ igMetaObject *igTextureCoordSourceAttr::getClassTypeLazy()
 
 igMetaObject *igTextureCoordSourceAttr::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -29,7 +29,7 @@ igMetaObject *igTextureCoordSourceAttr::getClassTypeSafe()
 void *igTextureCoordSourceAttr::retrieveVTablePointer()
 {
     igTextureCoordSourceAttr temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igTextureCoordSourceAttr::arkRegister()

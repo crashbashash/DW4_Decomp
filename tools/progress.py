@@ -6,9 +6,9 @@ Why a separate tool: `make check` is the oracle, but it needs the retail ELF and
 compiler, so it cannot run in CI and cannot be run by a reader. This reads what *is* committed —
 `config/SLUS-20836/symbols.txt` for the layout, `src/` for what has been decompiled — and writes:
 
-  PROGRESS.md        the detailed page (coverage, size bands, where in the binary, metadata)
+  PROGRESS.md        where the project stands, for a visitor: versions, parts, what is left, joining in
   docs/progress.json the same numbers, machine-readable
-  README.md          a one-line block between `<!-- progress:start -->` / `<!-- progress:end -->`
+  README.md          a short block between `<!-- progress:start -->` / `<!-- progress:end -->`
 
 A function counts as decompiled when `src/<symbol>.c` or `.cpp` defines it as C/C++. That is the
 same set `tools/check.py` reports, and every one of those files was written only after `tools/verify.py`
@@ -54,15 +54,16 @@ import srctext
 import declarations
 import reflectedclasses
 import forkpool
+import project
 import re
 import statistics
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SYMBOLS = os.path.join(ROOT, "config", "SLUS-20836", "symbols.txt")
+SYMBOLS = os.path.join(ROOT, project.table("symbols.txt"))
 SRC = os.path.join(ROOT, "src")
-JUMPTABLES = os.path.join(ROOT, "config", "SLUS-20836", "jumptables.txt")
-CATEGORIES_TSV = os.path.join(ROOT, "data", "check-categories.tsv")
+JUMPTABLES = os.path.join(ROOT, project.table("jumptables.txt"))
+CATEGORIES_TSV = os.path.join(ROOT, project.data("check-categories.tsv"))
 PROGRESS_MD = os.path.join(ROOT, "PROGRESS.md")
 PROGRESS_JSON = os.path.join(ROOT, "docs", "progress.json")
 README = os.path.join(ROOT, "README.md")
@@ -71,19 +72,11 @@ README = os.path.join(ROOT, "README.md")
 # 0x454B00 = 4,541,184 bytes. The loader also maps a zero-initialised `.bss` tail to
 # 0x58d280, which the link only allocates, so "fully linked" is measured over the
 # section, not over the mapped image.
-SECTION_LO, SECTION_HI = 0x100000, 0x100000 + 0x454B00
+SECTION_LO, SECTION_HI = project.IMAGE["start"], project.IMAGE["start"] + project.IMAGE["size"]
 SECTION_BYTES = SECTION_HI - SECTION_LO
 REGIONS = 16
 BANDS = [(1, 32), (33, 64), (65, 128), (129, 256), (257, 512), (513, 1024),
          (1025, 4096), (4097, 10 ** 9)]
-BAR = 24
-
-
-def bar(percent, width=BAR):
-    """A unicode progress bar for a percentage (0-100)."""
-    filled = int(round(percent / 100.0 * width))
-    filled = max(0, min(width, filled))
-    return "\u2588" * filled + "\u2591" * (width - filled)
 
 
 def load_symbols():
@@ -132,15 +125,13 @@ def semantic_named(name):
 # tools/check.py classifies every unit and commits the table as data/check-categories.tsv
 # (`va name category diagnostic`). Only `match` is fully verified; the others are code
 # bytes identical with a debt still to settle, or not matched at all.
-CATEGORY_ORDER = ["match", "code-only", "name-defect", "inventory-gap", "foreign-profile", "unapproved", "asm-body", "assembly",
+CATEGORY_ORDER = ["match", "code-only", "name-defect", "inventory-gap", "unapproved", "asm-body", "assembly",
                   "mismatch", "compile"]
 CATEGORY_EXPLAIN = {
     "match": "code bytes, exception metadata and symbol rules all pass; fully verified",
     "code-only": "code bytes identical; exception metadata not reproduced (compile mode or cleanup scope)",
     "name-defect": "code bytes identical; a symbol name is wrong for its address",
     "inventory-gap": "code bytes identical; a reference lands in a symbol-map gap or inside another extent",
-    "foreign-profile": "code bytes identical only under a provisional per-function override whose compiler, flags or "
-                       "exception mode differ from the unit's profile (config/SLUS-20836/units.tsv; docs/engine/build-profiles.md)",
     "unapproved": "code bytes identical, but the source uses inline `asm` or `volatile` the owner has not approved "
                   "(config/source-approvals.tsv; docs/engine/source-approvals.md)",
     "asm-body": "the retail instructions in an `asm` function: links identically, recovers nothing, counted in no "
@@ -200,7 +191,7 @@ def categorise(matched):
     rows = load_categories()
     by = {k: dict(functions=0, bytes=0) for k in CATEGORY_ORDER}
     exc = {k: dict(functions=0, bytes=0) for k in EXC_REASONS}
-    result = dict(recorded=False, warning=None, by=by, code_only_by_exc=exc, foreign_orphan_bytes=0,
+    result = dict(recorded=False, warning=None, by=by, code_only_by_exc=exc,
                   fully_verified=dict(functions=0, bytes=0), fully_matched=dict(functions=0, bytes=0),
                   source="data/check-categories.tsv")
     if rows is None:
@@ -226,9 +217,6 @@ def categorise(matched):
             r = exc_reason(diagnostic)
             exc[r]["functions"] += 1
             exc[r]["bytes"] += size
-        elif kind == "foreign-profile" and "; orphan " in (diagnostic or ""):
-            # the override compile emits exception metadata retail lacks: orphan bytes like exc=extra
-            result["foreign_orphan_bytes"] += size
     if unknown:
         result["warning"] = ("%d decompiled unit(s) have no row in data/check-categories.tsv: "
                              "run `make check` to regenerate it" % unknown)
@@ -371,7 +359,7 @@ def collect():
     code_laid_b = 0       # the functions' bytes of the layout: the rest of the section is data
     linked_data = []      # [(lo, hi)] data the link places from C: those tables and the units' data
     try:
-        for ln in open(os.path.join(ROOT, "config", "SLUS-20836", "layout.txt")):
+        for ln in open(os.path.join(ROOT, project.table("layout.txt"))):
             if ln.startswith("#") or not ln.strip():
                 continue
             p = ln.split()
@@ -517,11 +505,9 @@ DEBT_COUNTERS = [
     ("struct.c", "struct-report groups: offset-named member whose number is not its offset"),
     ("m2c_idiom.units", "source files (asm bodies excluded) still carrying decompiler names: `temp_*`, `var_*` or `argN`"),
     ("fun_dat_refs", "FUN_/DAT_-named references in matched units' code (comments and strings excluded, definitions subtracted)"),
-    ("foreign_profile.functions", "code bytes match only under a provisional per-function override that differs from the unit's profile in config/SLUS-20836/units.tsv (data/check-categories.tsv)"),
-    ("foreign_profile.bytes", "bytes of those"),
     ("unapproved.functions", "code bytes match, but the source uses inline `asm` or `volatile` with no owner approval (config/source-approvals.tsv)"),
     ("unapproved.bytes", "bytes of those"),
-    ("orphan.bytes", "exception-metadata orphan bytes: code-only `extra` + `differ` bytes, plus foreign-profile units whose override emits metadata retail lacks"),
+    ("orphan.bytes", "exception-metadata orphan bytes: code-only `extra` + `differ` bytes"),
     ("inventory.unsymbolised_bytes", "instruction-shaped bytes in layout `data` units that no symbol owns (data/inventory-scan.tsv, scripts/inventory_scan.py)"),
     ("profile_split.units", "units whose compiler, optimisation level, -sdatathreshold or -inline setting differs from their library's main profile (config/SLUS-20836/units.tsv; a library was one build)"),
     ("profile_split.bytes", "bytes of those"),
@@ -538,7 +524,7 @@ DEBT_COUNTERS = [
     ("virtual_views.types", "stand-in classes for virtual dispatch (`…DispatchView`, `DW4VC_*`) instead of the real class declarations"),
     ("virtual_views.slots", "placeholder virtual slots in stand-in classes (`virtual void d21();`, `vX(...)`)"),
     ("boilerplate.functions", "reflection plumbing written out as function definitions (`<Class>_GetMetaObject`, `_Register`, `_EnsureRegistered`, `_InitFields`, `_GetVTable`, `_GetMeta`, ...) where the kit generates it with its declare/define macros"),
-    ("reflected.untyped_refs", "object-reference fields include/dw4/support/reflected.h types as `int` instead of a typed reference"),
+    ("reflected.untyped_refs", "object-reference fields the class headers type as `int` instead of a typed reference"),
     ("layout.tail_fragments", "`.inc` fragments of src/ named `_tail` after how the work was split, not after the original's per-class files"),
     ("matching_constructs", "`matching construct` comments in src/: shapes chosen from the compiler's output, not from evidence of the original"),
     ("views.local", "local `…View` structs standing in for real types (dispatch views counted apart)"),
@@ -563,7 +549,7 @@ READABILITY_COUNTERS = {"m2c_idiom.units", "fun_dat_refs",
 # The debt counters tools/check.py's category table (data/check-categories.tsv) gives: per category, the
 # code-only units per exception reason, and the orphan bytes. A table from another tree state leaves them unknown.
 CATEGORY_KINDS = (("code-only", "code_only"), ("name-defect", "name_defect"), ("inventory-gap", "inventory_gap"),
-                  ("foreign-profile", "foreign_profile"), ("unapproved", "unapproved"), ("mismatch", "mismatch"),
+                  ("unapproved", "unapproved"), ("mismatch", "mismatch"),
                   ("compile", "compile"))
 CATEGORY_COUNTERS = frozenset(["%s.%s" % (key, what) for _kind, key in CATEGORY_KINDS for what in ("functions", "bytes")]
                               + ["code_only.%s.%s" % (r, what) for r in EXC_REASONS for what in ("functions", "bytes")]
@@ -573,16 +559,17 @@ _DISPATCH_VIEW = re.compile(r"\b(?:struct|class)\s+(?:\w*DispatchView\w*|DW4VC_\
 _SLOT_PLACEHOLDER = re.compile(r"\bvirtual\s+[\w\s\*&]+?\b(?:d\d+|vX)\s*\(")
 _BOILERPLATE_DEF = re.compile(r"\b\w+_(?:GetMetaObject|GetOrCreateMetaObject|GetMetaObjectFunction|GetPublishedMetaObject|"
                               r"Register|EnsureRegistered|InitFields|GetVTable|GetMeta)\s*\([^;{)]*\)\s*\{")
-_LOCAL_VIEW = re.compile(r"\b(?:struct|class)\s+(?!\w*DispatchView)\w+View(?![a-z])\w*\s*(?::[^{;]*)?\{")
+_LOCAL_VIEW = re.compile(r"\b(?:struct|class)\s+(?!\w*DispatchView)(\w+View(?![a-z])\w*)\s*(?::[^{;]*)?\{")
 _OFFSET_MEMBER = re.compile(r"\bf\d+\s*(?:\[[^\]]*\]\s*)*;")
 _TEXT_EXTERN = re.compile(r"\bextern\b[^;{}]*\bchar\s+text_\w+\s*\[\s*\]")
 
 
-def source_accuracy():
-    """{counter: n} for the source-accuracy counters, read from src/ (stock src/third_party/ aside) and include/dw4/."""
+def source_accuracy(places=None):
+    """{counter: n} for the source-accuracy counters, read from src/ (stock src/third_party/ aside) and include/dw4/.
+    `places` ({counter: Counter of paths}) receives the files the open ones are in."""
     c = dict.fromkeys(("virtual_views.types", "virtual_views.slots", "boilerplate.functions", "layout.tail_fragments",
                        "matching_constructs", "views.local", "members.offset_named", "strings.externs"), 0)
-    reflected = os.path.join(ROOT, "include", "dw4", "support", "reflected.h")
+    engine_classes = reflected_classes() or ()      # igGuiView is a class of the engine, not a stand-in
     for top in (SRC, os.path.join(ROOT, "include", "dw4")):
         for root, _dirs, files in os.walk(top):
             if os.sep + "third_party" in root:
@@ -591,37 +578,39 @@ def source_accuracy():
                 if not f.endswith((".c", ".cpp", ".h", ".inc", ".hpp")) or f.startswith("dw4u_"):
                     continue
                 path = os.path.join(root, f)
-                if os.path.abspath(path) == os.path.abspath(reflected):
-                    continue
                 raw = open(path, errors="replace").read()
                 code = srctext.strip_comments_and_strings(raw)
                 if f.endswith(".inc") and "_tail" in f:
                     c["layout.tail_fragments"] += 1
-                c["matching_constructs"] += raw.count("matching construct")
+                here = {"matching_constructs": raw.count("matching construct"),
+                        "views.local": sum(name not in engine_classes for name in _LOCAL_VIEW.findall(code)),
+                        "members.offset_named": len(_OFFSET_MEMBER.findall(code))}
+                for key, n in here.items():
+                    c[key] += n
+                    if n and places is not None:
+                        places[key][os.path.relpath(path, ROOT)] += n
                 c["virtual_views.types"] += len(_DISPATCH_VIEW.findall(code))
                 c["virtual_views.slots"] += len(_SLOT_PLACEHOLDER.findall(code))
                 c["boilerplate.functions"] += len(_BOILERPLATE_DEF.findall(code))
-                c["views.local"] += len(_LOCAL_VIEW.findall(code))
-                c["members.offset_named"] += len(_OFFSET_MEMBER.findall(code))
                 c["strings.externs"] += len(_TEXT_EXTERN.findall(code))
     try:
-        c["reflected.untyped_refs"] = untyped_refs(reflectedclasses.load(reflected))
+        c["reflected.untyped_refs"] = untyped_refs(reflectedclasses.load(os.path.join(ROOT, reflectedclasses.INCLUDE)))
     except OSError:
         c["reflected.untyped_refs"] = None
     return c
 
 
 def untyped_refs(classes):
-    """Object-reference fields the `classes` of reflected.h still declare as an `int`."""
+    """Object-reference fields the class headers still declare as an `int`."""
     return sum(1 for cls in classes.values() for f in cls.fields
                if f.kind == "igObjectRefMetaField" and f.type == "int" and f.offset != 0)
 
 
-def method_shaped(syms, paths, classes):
+def method_shaped(syms, paths, classes, places=None):
     """(free functions, their bytes, slot-named virtuals) among the definitions in C++ units: a free function is
     named `<Class>_<Method>` for one of `classes` (any `_`-separated prefix) and defined under that name, not as a
     member function (the compiler name a whole-file row gives it, `setVisualContext__10igRendererFP15igVisualContext`,
-    demangles to a member); a virtual is `Gap__*__vfunc_N`."""
+    demangles to a member); a virtual is `Gap__*__vfunc_N`. `places` as for `source_accuracy`."""
     free = size = slots = 0
     for _va, n, name in syms:
         path = paths.get(name)
@@ -629,6 +618,8 @@ def method_shaped(syms, paths, classes):
             continue
         if name.startswith("Gap__") and "__vfunc_" in name:
             slots += 1
+            if places is not None:
+                places["vfunc_slots.functions"][os.path.relpath(path, ROOT)] += 1
             continue
         if member_class(units.unitobjects.source_name(name)) is not None:
             continue
@@ -636,6 +627,8 @@ def method_shaped(syms, paths, classes):
         if "__" not in name and any(name[:i] in classes for i in cuts):
             free += 1
             size += n
+            if places is not None:
+                places["free_methods.functions"][os.path.relpath(path, ROOT)] += 1
     return free, size, slots
 
 
@@ -647,9 +640,9 @@ def member_class(compiled):
 
 
 def reflected_classes():
-    """The class names include/dw4/support/reflected.h defines."""
+    """The classes that have a header of their own (tools/reflectedclasses.py)."""
     try:
-        return set(reflectedclasses.load(os.path.join(ROOT, reflectedclasses.HEADER)))
+        return set(reflectedclasses.load(os.path.join(ROOT, reflectedclasses.INCLUDE)))
     except OSError:
         return None
 
@@ -668,14 +661,13 @@ def debt_struct_counts():
         sys.path.insert(0, os.path.join(ROOT, "scripts"))
         import check_struct_conflicts as csc
         import glob
-        reflected = csc.parse_reflected(os.path.join(ROOT, "include", "dw4", "support", "reflected.h"))
+        reflected = csc.parse_reflected(os.path.join(ROOT, reflectedclasses.INCLUDE))
         src, inc = os.path.join(ROOT, "src"), os.path.join(ROOT, "include", "dw4")
         files = sorted(glob.glob(os.path.join(src, "**", "*.c"), recursive=True)
                        + glob.glob(os.path.join(src, "**", "*.cpp"), recursive=True)
                        + glob.glob(os.path.join(src, "**", "*.inc"), recursive=True)
                        + [f for f in glob.glob(os.path.join(inc, "**", "*"), recursive=True) if os.path.isfile(f)])
-        files = [f for f in files if "/asmbody/" not in f and not os.path.basename(f).startswith("dw4u_")
-                 and os.path.abspath(f) != os.path.abspath(os.path.join(inc, "support", "reflected.h"))]
+        files = [f for f in files if "/asmbody/" not in f and not os.path.basename(f).startswith("dw4u_")]
         views = csc.collect(files, reflected)
         sink = []
         return dict(a=csc.report_a(views, sink, reflected), b=csc.report_b(views, reflected, sink), c=csc.report_c(views, sink))
@@ -719,7 +711,7 @@ OPT_PRAGMAS = frozenset((
     "readonly_strings pool_strings dont_reuse_strings explicit_zero_data const_strings reverse_bitfields "
     "unsigned_char enumsalwaysint").split())
 PRAGMA_LINE_RE = re.compile(r"^\s*#\s*pragma\s+(\w+)", re.M)
-# allowed by rule between `#pragma push` and `#pragma pop` (understanding-shapes.md, "String literals are read-only")
+# allowed by rule between `#pragma push` and `#pragma pop`
 SCOPED_PRAGMAS = {"readonly_strings"}
 # The static initialisers are collected from every library's units, so no one profile is theirs.
 PROFILE_SPLIT_EXEMPT = {"static-initialisers"}
@@ -744,7 +736,7 @@ def profile_split():
     starts = sorted((va, name) for va, _size, name in load_symbols())
     addresses = [va for va, _ in starts]
     by_region = collections.defaultdict(list)
-    with open(os.path.join(ROOT, "config", "SLUS-20836", "units.tsv")) as fh:
+    with open(os.path.join(ROOT, project.table("units.tsv"))) as fh:
         for line in fh:
             f = line.rstrip("\n").split("\t")
             if line[0] in "#@" or len(f) < 6 or not f[0].startswith("0x"):
@@ -840,6 +832,7 @@ def debt_summary(d, syms, matched, asm_body, paths, inline):
         own = sum(len(re.findall(r"\b%s\b" % re.escape(nm), text))
                   for nm in names if nm.startswith("FUN_"))
         refs += max(0, n - own)
+    places = collections.defaultdict(collections.Counter)
     c["m2c_idiom.units"] = idiom_units
     c["fun_dat_refs"] = refs
     classes = reflected_classes()
@@ -847,11 +840,11 @@ def debt_summary(d, syms, matched, asm_body, paths, inline):
         c["free_methods.functions"] = c["free_methods.bytes"] = c["vfunc_slots.functions"] = None
     else:
         c["free_methods.functions"], c["free_methods.bytes"], c["vfunc_slots.functions"] = \
-            method_shaped(syms, paths, classes)
-    c.update(source_accuracy())
+            method_shaped(syms, paths, classes, places)
+    c.update(source_accuracy(places))
     c["link.retail_data.bytes"] = d["link"]["retail_data_bytes"] if rec else None      # read from the categories
     c["link.undefined_zeroed.bytes"] = d["link"]["undefined_zeroed_bytes"] if rec else None
-    c["orphan.bytes"] = (exc["extra"]["bytes"] + exc["differ"]["bytes"] + cats["foreign_orphan_bytes"]) if rec else None
+    c["orphan.bytes"] = (exc["extra"]["bytes"] + exc["differ"]["bytes"]) if rec else None
     # The function inventory's own debt: code the symbol map does not own, read from the
     # committed scan (`scripts/inventory_scan.py --write`; `make inventory-check` keeps it fresh).
     try:
@@ -864,7 +857,10 @@ def debt_summary(d, syms, matched, asm_body, paths, inline):
     c["profile_split.units"], c["profile_split.bytes"] = profile_split()
     c["opt_pragma.statements"] = opt_pragmas()
     c.update(declarations.index(ROOT).counts())
-    return dict(counters={k: c.get(k) for k, _ in DEBT_COUNTERS},
+    # the file with the most of each open kind, for PROGRESS.md
+    most = {k: min(files, key=lambda path: (-files[path], path)) for k, files in places.items()}
+    most["reflected.untyped_refs"] = reflectedclasses.INCLUDE
+    return dict(counters={k: c.get(k) for k, _ in DEBT_COUNTERS}, look_at=most,
                 baseline=load_debt_baseline())
 
 
@@ -984,7 +980,7 @@ def _sinit_owner(va):
     The linker gathers every file's `.init` at 0x51fd00, but each initialiser compiles from the file
     that defines the objects it constructs, so the README counts it with that file's library."""
     if not _SINIT_OWNERS:
-        rows = json.load(open(os.path.join(ROOT, "config", "SLUS-20836", "unit-objects.json")))
+        rows = json.load(open(os.path.join(ROOT, project.table("unit-objects.json"))))
         for start, row in rows.items():
             for name, address in row.get("emitted", {}).items():
                 if name.startswith("__sinit_"):
@@ -1181,7 +1177,7 @@ def demangle_member(mangled):
 def _emitted_names(va):
     """The compiler names whole-file rows give the function at `va`: the emitting unit's first."""
     if not _EMITTED_NAMES:
-        rows = json.load(open(os.path.join(ROOT, "config", "SLUS-20836", "unit-objects.json")))
+        rows = json.load(open(os.path.join(ROOT, project.table("unit-objects.json"))))
         for address, row in rows.items():       # the unit's first function is its row's `symbol`
             if row.get("symbol"):
                 _EMITTED_NAMES[int(address, 16)] = [row["symbol"]]
@@ -1426,366 +1422,169 @@ def readable(syms=None, paths=None, cats=None, others=None):
     return _READABLE if others is None else (_READABLE, results[:len(others)])
 
 
-def region_table():
-    """Markdown rows: per region the code size and the share matched (C/C++ that make check classifies as
-    `match`: bytes, exception metadata and symbol rules all pass, plus owner-approved `assembly` sources)."""
-    syms = load_symbols()
-    paths = have_src_paths()
-    cats = load_categories() or {}
-    rows = {r: [0, 0] for r in REGION_ORDER}      # total, matched
-    for va, size, name in syms:
-        row = rows[region_of(va)]
-        row[0] += size
-        if name in paths and cats.get(va, ("",))[0] in ("match", "assembly"):
-            row[1] += size
-    out = ["| Region | Size | Matched |",
-           "| --- | ---: | ---: |"]
-    tot = [0, 0]
-    for r in REGION_ORDER:
-        t, m = rows[r]
-        tot = [x + y for x, y in zip(tot, rows[r])]
-        out.append("| %s | %d KB | %.1f %% |" % (r, round(t / 1024), pct(m, t)))
-    t, m = tot
-    out.append("| **Total** | **%d KB** | **%.1f %%** |" % (round(t / 1024), pct(m, t)))
-    return "\n".join(out)
+# What each part of the code is: (whose, what it was compiled with).
+REGION_ABOUT = {
+    "Game": ("this game's own code", "Metrowerks CodeWarrior, 3.0 build 52"),
+    "Alchemy engine": ("Intrinsic's engine Alchemy 3.2, with its PS2 renderer", "the same"),
+    "Lua 4.0.1 interpreter": ("the script language, with the game's changes", "the same"),
+    "CRI ADX": ("CRI's sound library", "Sony's GCC 2.96"),
+    "CRI Sofdec": ("CRI's movie library", "Sony's GCC 2.96"),
+    "libpng and zlib": ("reading PNG pictures", "Metrowerks CodeWarrior, 3.0 build 38"),
+    "Sony SDK": ("Sony's libraries", "Sony's GCC 2.9"),
+    "newlib": ("the C library", "Sony's GCC 2.96"),
+    "libgcc": ("GCC's arithmetic", "Sony's GCC 2.96"),
+    "Metrowerks runtime": ("start-up and C++ exceptions", "Metrowerks CodeWarrior, 3.0 build 52"),
+}
 
+# The counters a reader can do something about: (what it looks like, why it is worth changing). A counter without
+# a text here is one that is meant to stay at 0; if it rises, its description from DEBT_COUNTERS stands in the table.
+OPEN_WORK = {
+    "matching_constructs": ("Code written in an odd way, with a comment that begins `matching construct`",
+                            "It gives the original's bytes, but nobody would write it so. The author wrote something "
+                            "simpler that has not been found"),
+    "free_methods.functions": ("A function `igThing_doWork(thing)`",
+                               "It was most likely `thing->doWork()`, a member of its class"),
+    "members.offset_named": ("A member of a structure called `f24`, after its place",
+                             "Nobody has worked out what it holds"),
+    "vfunc_slots.functions": ("A virtual function known only by its number, `vfunc_46`",
+                              "Nobody has worked out what it is for, or it does nothing in every class"),
+    "reflected.untyped_refs": ("A field that refers to an object, declared as `int`", "The class it refers to is not known"),
+    "views.local": ("A stand-in structure `...View`", "The real type should stand there"),
+}
+
+
+def region_sizes():
+    """{region: bytes of code} from the symbol map."""
+    sizes = dict.fromkeys(REGION_ORDER, 0)
+    for va, size, _name in load_symbols():
+        sizes[region_of(va)] += size
+    return sizes
+
+
+def matched_words(d):
+    """"100.0 % of the 20,576 functions and 100.0 % of the code", or why it cannot be said."""
+    f, b = d["functions"], d["code_bytes"]
+    if not (d.get("categories") or {}).get("recorded"):
+        return "an unknown part (run `make check`)"
+    return ("**%.1f %%** of the %s functions and **%.1f %%** of the %s bytes of code"
+            % (pct(f["fully_matched"], f["total"]), format(f["total"], ","),
+               pct(b["fully_matched"], b["total"]), format(b["total"], ",")))
 
 
 def readme_block(d):
-    """The README progress block: the per-region table and a link to PROGRESS.md.
+    """The README progress block. Generated on every `make progress`, so the README holds no hand-written figure
+    that can go stale; `progress --check` fails when it drifts."""
+    rd = d["readable"]
+    return ("<!-- progress:start -->\nMatched with the original: %s. %s functions pass the test for readable source.\n"
+            "What is left to do, and the other versions: [PROGRESS.md](PROGRESS.md).\n<!-- progress:end -->"
+            % (matched_words(d), format(rd["functions"], ",")))
 
-    Generated on every `make progress`, so the README holds no hand-written figure that can go
-    stale; `progress --check` fails when it drifts. "Matched" is make check's `match` on C/C++
-    source plus owner-approved `assembly` sources; how far the matched source is from readable and from the
-    original's form is PROGRESS.md's debt counters. The table is code alone and reads the symbol map, src/ and
-    data/check-categories.tsv directly; the data's two parts stand under it, apart.
-    """
-    data = d["data_bytes"]
-    return ("<!-- progress:start -->\n%s\n\nThe table is the code. Of the data, %.1f %% is written or emitted by the "
-            "source and %.1f %% is the alignment between it.\nThe full figures, and what is left to do, are in "
-            "[PROGRESS.md](PROGRESS.md).\n<!-- progress:end -->"
-            % (region_table(), data["matched_pct"], data["alignment_pct"]))
+
+def version_rows(d):
+    """[(name, what differs, state)] of config/versions.tsv; the first version is the one these figures are of."""
+    f, rows = d["functions"], []
+    with open(os.path.join(ROOT, "config", "versions.tsv")) as fh:
+        for line in fh:
+            if line.startswith("#") or not line.strip():
+                continue
+            game, region, date, differs = line.rstrip("\n").split("\t")
+            if rows:
+                state = "in work"
+            elif not (d.get("categories") or {}).get("recorded"):
+                state = "not checked"
+            else:
+                state = ("complete" if f["fully_matched"] == f["total"]
+                         else "%s of %s functions" % (format(f["fully_matched"], ","), format(f["total"], ",")))
+            rows.append(("%s, `%s`, %s" % (region, game, date), differs, state))
+    return rows
+
+
+def open_work(d):
+    """[(what it looks like, why change it, how many, a file to look at)] of the counters that are not 0. A value the
+    owner ruled on (the baseline has a reason for it) is settled, and bytes say the same as their functions."""
+    debt = d.get("debt") or {}
+    base, look, rows = debt.get("baseline") or {}, debt.get("look_at") or {}, []
+    texts = dict(DEBT_COUNTERS)
+    counters = debt.get("counters") or {}
+    for key in list(OPEN_WORK) + [k for k in texts if k not in OPEN_WORK]:
+        n = counters.get(key)
+        settled = base.get(key, {}).get("reason") and n is not None and n <= base[key]["value"]
+        if not n or settled or (key.endswith(".bytes") and counters.get(key[:-len("bytes")] + "functions")):
+            continue
+        # a description names the tool or table it comes from; a visitor needs what it counts
+        plain = re.sub(r" \((?:data|tools|scripts|config)/[^)]*\)", "", texts[key])
+        what, why = OPEN_WORK.get(key, (plain[0].upper() + plain[1:], "This was 0 and should be again"))
+        rows.append((what, why, n, look.get(key)))
+    return rows
 
 
 def render_md(d):
-    f, b, m = d["functions"], d["code_bytes"], d["metadata"]
-    cats = d.get("categories") or {}
+    f, rd = d["functions"], d["readable"]
+    recorded = (d.get("categories") or {}).get("recorded")
+    complete = recorded and f["fully_matched"] == f["total"] and not d["link"]["retail_data_bytes"]
     L = []
     A = L.append
-    A("# Progress")
+    A("# Where the project stands")
     A("")
-    A("A snapshot of how much of `game.elf` has been rebuilt as matching source. "
-      "Regenerated by `tools/progress.py`; do not edit by hand.")
+    A("_Generated by `make progress`; do not edit._")
     A("")
-    A("```")
-    identical_f = f["matched"] + b["functions_assembly"]
-    identical_b = b["matched"] + b["assembly"]
-    functions_left = f["total"] - identical_f
-    # what the page says about a rest, unmatched functions, unverified ones or asm bodies, it says only while
-    # there is one
-    all_verified = cats.get("recorded") and f["fully_matched"] == f["total"]
-    asm_bodies = b["functions_asm_body"]
-    if cats.get("recorded"):
-        A("fully matched (C/C++ and approved assembly)")
-        A("  functions  %s %5.1f %%   %s / %s" % (bar(pct(f["fully_matched"], f["total"])),
-                                                  pct(f["fully_matched"], f["total"]),
-                                                  format(f["fully_matched"], ","), format(f["total"], ",")))
-        A("  code bytes %s %5.1f %%   %s / %s   (make check `match` and `assembly`: code bytes, exception metadata and symbol rules)"
-          % (bar(pct(b["fully_matched"], b["total"])), pct(b["fully_matched"], b["total"]),
-             format(b["fully_matched"], ","), format(b["total"], ",")))
-        if not all_verified:
-            A("code bytes identical (verification debt included; see below)")
+    if complete:
+        A("The game is complete in source. Compiled with the original compilers, it gives the original program byte "
+          "for byte, code and data, and nothing in it is copied from the original.")
     else:
-        A("fully matched: (categories not recorded: data/check-categories.tsv missing or stale; run make check)")
-        A("code bytes identical")
-    if not all_verified:
-        A("  functions  %s %5.1f %%   %s / %s" % (bar(pct(identical_f, f["total"])),
-                                                  pct(identical_f, f["total"]),
-                                                  format(identical_f, ","), format(f["total"], ",")))
-        A("  code bytes %s %5.1f %%   %s / %s" % (bar(pct(identical_b, b["total"])),
-                                                  pct(identical_b, b["total"]),
-                                                  format(identical_b, ","), format(b["total"], ",")))
-    lk = d["link"]
-
-
-    def parts(source, source_pct, alignment, alignment_pct):
-        """The two parts of a data-bearing bar, always shown apart: nobody writes alignment."""
-        A("  written or emitted by the source  %5.1f %%   %s" % (source_pct, format(source, ",")))
-        A("  alignment between it              %5.1f %%   %s" % (alignment_pct, format(alignment, ",")))
-    A("fully linked %s %5.1f %%   %s / %s bytes of the section linked from the source, alignment included"
-      % (bar(lk["linked_pct"]), lk["linked_pct"], format(lk["linked_bytes"], ","), format(lk["section_bytes"], ",")))
-    parts(lk["from_c_bytes"], lk["from_c_pct"], lk["alignment_bytes"], lk["alignment_pct"])
-    A("  approved assembly sources         %5.1f %%   %s" % (lk["from_assembly_pct"], format(lk["from_assembly_bytes"], ",")))
-    dd = d["data_bytes"]
-    A("data bytes %s %5.1f %%   %s / %s   (compared with retail by make check)"
-      % (bar(dd["owned_pct"]), dd["owned_pct"], format(dd["owned"], ","), format(dd["total"], ",")))
-    parts(dd["matched"], dd["matched_pct"], dd["alignment"], dd["alignment_pct"])
-    A("taken from the retail executable by the link: %s"
-      % ("%s bytes of data" % format(lk["retail_data_bytes"], ",") if lk["retail_data_bytes"] else
-         "nothing (`make link` refuses any: tools/linkgen.py --no-retail-data)"))
-    A("data identified %s %5.1f %%   %s / %s   (matched, or classified; %.1f %% of the data only by where a "
-      "datum starts)" % (bar(dd["pct"]), dd["pct"], format(dd["identified"], ","), format(dd["total"], ","),
-                         dd["start_only_pct"]))
-    kp = d.get("kernel_patches")
-    if kp:
-        A("kernel patches built from source: %d/%d   (their bytes match retail in their owner files' .data%s)"
-          % (kp["matched"], kp["total"], "; %d of them await owner approval of an asm, volatile or assembly source"
-             % kp["awaiting_approval"] if kp["awaiting_approval"] else ""))
-    if asm_bodies:
-        A("not counted: %s asm bodies, %s code bytes (%.1f %%): retail instructions kept as source, "
-          "in no figure above" % (format(asm_bodies, ","), format(b["asm_body"], ","), pct(b["asm_body"], b["total"])))
-    if b.get("functions_assembly"):
-        A("assembly   : %s assembly sources, %s code bytes (%.1f %%), in the matched figures above: "
-          "owner-approved `.S` routines (config/assembly-sources.tsv) and MWCC `asm` or EE GCC file-scope `__asm__` "
-          "functions (`asm-function` rows, config/source-approvals.tsv)"
-          % (format(b["functions_assembly"], ","), format(b["assembly"], ","), pct(b["assembly"], b["total"])))
+        A("Matched with the original: %s." % matched_words(d))
+    A("")
+    A("## The versions")
+    A("")
+    A("| Version | What differs from the USA version | State |")
+    A("| --- | --- | --- |")
+    for row in version_rows(d):
+        A("| %s | %s | %s |" % row)
+    A("")
+    A("The GameCube and Xbox versions are other builds of the same game; nobody works on them here.")
+    A("")
+    A("## What it consists of")
+    A("")
+    A("| Part | Code | What it is | Compiled with |")
+    A("| --- | ---: | --- | --- |")
+    sizes = region_sizes()
+    for region in REGION_ORDER:
+        A("| %s | %s KB | %s | %s |" % ((region, format(round(sizes[region] / 1024), ",")) + REGION_ABOUT[region]))
+    A("| **Together** | **%s KB** | %s functions | |"
+      % (format(round(sum(sizes.values()) / 1024), ","), format(f["total"], ",")))
+    A("")
+    A("Beside the code there are %s KB of data, all from the source too." % format(round(d["data_bytes"]["total"] / 1024), ","))
+    A("")
+    A("## What is left")
+    A("")
+    A("Matching proves the bytes, not that the source reads well. **%s** of the %s functions pass a mechanical test: real "
+      "names, real types, fields by name, nothing left of a decompiler. `config/readable-baseline.tsv` names the "
+      "others. A function can pass and still be hard to follow."
+      % (format(rd["functions"], ","), format(rd["matched_functions"], ",")))
+    A("")
+    A("These places are known to differ from what the author wrote:")
+    A("")
+    A("| What it looks like | Why change it | How many | A place to look at |")
+    A("| --- | --- | ---: | --- |")
+    for what, why, n, path in open_work(d):
+        A("| %s | %s | %s | %s |" % (what, why, format(n, ","), "[`%s`](%s)" % (path, path) if path else ""))
+    A("")
+    A("## Joining in")
+    A("")
+    A("- **Small:** take a function whose names or comments did not help you, and improve them. Any file of "
+      "[`src/game/`](src/game) will do.")
+    A("- **Medium:** give a member named by its place a real name. Look at what is written to it and who reads it.")
+    A("- **Large:** replace a matching construct by what the author may have written. "
+      "[What the compilers react to](docs/engine/understanding-shapes.md) helps.")
+    A("")
+    A("After each change, check the file; the original's bytes have to come out:")
+    A("")
+    A("```sh")
+    A("python3 tools/check.py --function 0xVA --cand src/<folder>/<file>    # the address of its first function")
     A("```")
     A("")
-    if functions_left:
-        A("The function count is flattered by small functions: the ones done have a median size of "
-          "**%d bytes** against **%d** for the rest, so byte coverage is the honest headline."
-          % (d["median_size"]["matched"], d["median_size"]["unmatched"]))
-        A("")
-
-    A("## Verified and debt")
-    A("")
-    if cats.get("recorded"):
-        A("`make check` classifies every decompiled unit (`tools/check.py`, committed as "
-          "`data/check-categories.tsv`). **match** and **assembly** are fully matched%s"
-          % ("." if all_verified else "; the other rows "
-             "are code bytes identical to retail with something still unproven, and they are the "
-             "headline's debt, not part of it. An **asm-body** row recovers nothing, so it is in no "
-             "matched figure."))
-        A("")
-        A("| category | functions | code bytes | % of code bytes | meaning |")
-        A("| --- | ---: | ---: | ---: | --- |")
-        for k in CATEGORY_ORDER:
-            row = cats["by"].get(k, dict(functions=0, bytes=0))
-            if k != "match" and not row["functions"]:
-                continue
-            A("| %s`%s`%s | %s | %s | %.1f | %s |"
-              % ("**" if k == "match" else "", k, "**" if k == "match" else "",
-                 format(row["functions"], ","), format(row["bytes"], ","),
-                 pct(row["bytes"], b["total"]), CATEGORY_EXPLAIN.get(k, "")))
-        co = cats["code_only_by_exc"]
-        if any(v["functions"] for v in co.values()):
-            A("")
-            A("The `code-only` debt by exception-metadata reason (from each unit's diagnostic):")
-            A("")
-            A("| reason | functions | code bytes | meaning |")
-            A("| --- | ---: | ---: | --- |")
-            for k in EXC_REASONS:
-                if co[k]["functions"]:
-                    A("| `%s` | %s | %s | %s |" % (k, format(co[k]["functions"], ","),
-                                                  format(co[k]["bytes"], ","), EXC_EXPLAIN[k]))
-    else:
-        A("**(categories not recorded)**: %s. The headline above is therefore the decompiled "
-          "(code-bytes-identical) figure, not the fully verified one." % cats.get("warning", "no table"))
-    A("")
-    A("**Fully linked** is the sibling number a decompilation is read on, and the bar above measures "
-      "bytes built from the source over the **%s-byte "
-      "section** that `make link` emits and `tools/linkcheck.py` compares (`0x100000..0x554b00`, "
-      "code + data). Behind it the link allocates the units' zeroed data (`.bss`), which `tools/linkcheck.py` "
-      "bounds by retail's end at `0x58d280`; it has no bytes in the file, so it is not in the denominator, and "
-      "%s. %sElsewhere the two "
-      "headlines differ (Twilight Princess: 12.07 %% decompiled, 8.12 %% fully linked) since "
-      "a translation-unit build can only drop a unit's asm stub once the *whole* unit is "
-      "decompiled. Counting **code alone**, this repo's two numbers are identical, "
-      "**%.1f %%** C/C++, because of how the pipeline works: "
-      "`tools/layout.py` tiles the section per function, so `tools/linkgen.py` replaces "
-      "retail one function at a time and a match is linked from source immediately. The data a "
-      "unit verifies is placed from its object at the same time (`tools/verify.py` "
-      "`isolate_unit_data`). The bar counts **%s units / %s bytes from C/C++**, of them **%s bytes "
-      "of data** (the units' verified data sections, their exception metadata and literals, and the "
-      "compiler-generated jump tables), with the alignment between them shown apart, "
-      "beside **%s bytes of assembly sources**%s; `make link` "
-      "prints the same accounting from the link itself, and the section then compares "
-      "byte-identical, so nothing decompiled is waiting to be linked."
-      % (format(lk["section_bytes"], ","),
-         "%s bytes of it are defined by no unit yet" % format(lk["undefined_zeroed_bytes"], ",")
-         if lk["undefined_zeroed_bytes"] else "the units define all of it",
-         "The **asm bodies** are not counted: they link from `src/`, but an `asm` body is the retail instructions "
-         "wrapped in a function (docs/engine/asm-body-matches.md), not recovered C, so counting it would overstate "
-         "the decompilation. " if asm_bodies else "", pct(b["matched"], b["total"]),
-         format(lk["from_c_units"], ","), format(lk["from_c_bytes"], ","),
-         format(lk["data_bytes"], ","), format(lk["from_assembly_bytes"], ","),
-         "".join([", **%s units / %s bytes of asm bodies**" % (format(lk["from_asm_body_units"], ","),
-                                                                format(lk["from_asm_body_bytes"], ","))
-                  if asm_bodies else "",
-                  ", **%s code bytes from `asm/`**" % format(lk["asm_bytes"], ",") if lk["asm_bytes"] else ""])))
-    A("")
-
-    A("## Readable")
-    A("")
-    rd = d["readable"]
-    A("Matching proves the bytes; it does not make the source readable. A matched function counts as "
-      "**readable** when it also passes every test below. The tests are mechanical, so this is a floor: "
-      "a function can pass them all and still be hard to follow. An owner-approved assembly source "
-      "counts as readable when it has a recovered name, because its approval records that no C "
-      "reproduces it. A static initialiser (`__sinit_<file>`) has no source text of its own, so the "
-      "tests read its file's global definitions: the file without its function definitions.")
-    A("")
-    A("**%s** of the %s matched functions are readable: **%s** code bytes, **%.1f %%** of the code."
-      % (format(rd["functions"], ","), format(rd["matched_functions"], ","), format(rd["bytes"], ","),
-         pct(rd["bytes"], d["code_bytes"]["total"])))
-    A("")
-    A("| A matched function is readable when | matched functions failing it | code bytes |")
-    A("| --- | ---: | ---: |")
-    for key, text in READABLE_CHECKS:
-        fail = rd["failing"][key]
-        A("| %s | %s | %s |" % (text, format(fail["functions"], ","), format(fail["bytes"], ",")))
-    A("")
-
-    A("## Debt")
-    A("")
-    A("The debt ratchet ([`docs/engine/debt-ratchet.md`](docs/engine/debt-ratchet.md)): every "
-      "counter below is read from committed files and may only go down. `tools/progress.py "
-      "--debt-check` fails when one rises above `config/debt-baseline.json`; `--debt-baseline` "
-      "re-records it, and an increase is recorded only with `--allow-increase \"<reason>\"`, the "
-      "reason kept next to the value.")
-    A("")
-    debt = d.get("debt") or {}
-    cur, base = debt.get("counters") or {}, debt.get("baseline")
-    A("| counter | baseline | current | Δ | measures |")
-    A("| --- | ---: | ---: | ---: | --- |")
-    for k, what in DEBT_COUNTERS:
-        v = cur.get(k)
-        bv = base.get(k, {}).get("value") if base else None
-        reason = base.get(k, {}).get("reason") if base else None
-        cur_s = format(v, ",") if v is not None else "n/a"
-        base_s = format(bv, ",") if bv is not None else "n/a"
-        if v is None or bv is None:
-            delta = "n/a"
-        else:
-            delta = ("%+d" % (v - bv)) if v != bv else "0"
-            if v > bv:
-                delta = "**" + delta + "**"
-        A("| `%s` | %s | %s | %s | %s%s |"
-          % (k, base_s, cur_s, delta, what,
-             ("; increase recorded: " + reason) if reason else ""))
-    A("")
-    if base is None:
-        A("No baseline recorded yet (`tools/progress.py --debt-baseline`).")
-        A("")
-
-    A("## The data half")
-    A("")
-    A("A decompilation is read on two numbers, code and data: code bytes and data bytes, ")
-    A("each with its own bar. The image here is a single ")
-    A("merged section, so \"data\" is what `tools/layout.py` tiles *between* the functions. ")
-    A("The data bar has two parts, always shown apart. `source` is what the source writes or its compile ")
-    A("emits, exception metadata and float literals included, compared byte for byte with retail by ")
-    A("`make check` (`data/check-data.tsv`, units classified `match` or `assembly`). `align` is the ")
-    A("alignment the linker puts between two such neighbours, data or functions: nobody writes it, and a ")
-    A("link of owned data produces it. The bar moves when a unit defines its data instead ")
-    A("of naming retail's address. `tools/datamap.py` classifies the other bytes from what the repo has ")
-    A("recovered, which says what they are without decompiling them: recorded extents (strings, vtables, ")
-    A("pointer tables, exception metadata, the regions `config/SLUS-20836/regions.tsv` describes, ")
-    A("alignment padding), and data known only by where it starts (`named`, `ref`, `ptr`), which runs to ")
-    A("the next known start and is shown apart in the identified line. Bytes in `?` are what no evidence ")
-    A("reaches yet.")
-    A("")
-    A("A datum compiled into another section kind than the one retail's region holds (a literal in "
-      "`.data` at a read-only address, a zero global in `.bss` at a `.data` address) compares equal "
-      "and links, but its source still differs from the original: **%s bytes** are such data and are "
-      "not counted as matched." % format(dd["kind_mismatch"], ","))
-    A("")
-    A("| kind | bytes | % of data |")
-    A("| --- | ---: | ---: |")
-    for k in datamap.KINDS[1:]:
-        A("| `%s` | %s | %.1f |" % (k, format(dd["kinds"][k], ","),
-                                     100.0 * dd["kinds"][k] / dd["total"]))
-    A("")
-
-
-    A("## By size")
-    A("")
-    A("| size (bytes) | functions | matched | code bytes | matched | % |")
-    A("| --- | ---: | ---: | ---: | ---: | ---: |")
-    for band in d["bands"]:
-        hi = "∞" if band["hi"] >= 10 ** 9 else format(band["hi"], ",")
-        A("| %s–%s | %s | %s | %s | %s | %.1f |"
-          % (format(band["lo"], ","), hi, format(band["total"], ","),
-             format(band["matched"], ","), format(band["total_bytes"], ","),
-             format(band["matched_bytes"], ","), pct(band["matched"], band["total"])))
-    A("")
-
-    A("## Where in the binary")
-    A("")
-    A("The code of the section in %d equal parts. `0x00100000` is the start of everything." % REGIONS)
-    A("")
-    A("| address range | matched | % |")
-    A("| --- | --- | --: |")
-    for r in d["regions"]:
-        if not r["total"]:
-            A("| `0x%06x`–`0x%06x` | data alone | |" % (r["lo"], r["hi"]))
-            continue
-        A("| `0x%06x`–`0x%06x` | `%s` | %.1f |"
-          % (r["lo"], r["hi"], bar(pct(r["matched_bytes"], r["total_bytes"])),
-             pct(r["matched_bytes"], r["total_bytes"])))
-    A("")
-
-    A("## Largest functions" + (" matched so far" if functions_left else ""))
-    A("")
-    A("| address | size | function |")
-    A("| --- | ---: | --- |")
-    for s in d["largest"]:
-        A("| `%s` | %s | `%s` |" % (s["va"], format(s["size"], ","), s["name"]))
-    A("")
-
-    if m:
-        A("## Recovered metadata")
-        A("")
-        A("| | |")
-        A("| --- | --- |")
-        A("| functions with a recovered name (any: role names included) | %s of %s |"
-          % (format(f["named"], ","), format(f["total"], ",")))
-        A("| functions with a **semantic** name (not `FUN_`/`thunk_`, not `::vfunc_NN`, "
-          "not `*_GetMetaObject`/`_GetVTable`/`_Register`/`_InitFields`) | %s of %s%s |"
-          % (format(f["named_semantic"], ","), format(f["total"], ","),
-             " (%s of them matched)" % format(f["named_semantic_matched"], ",") if functions_left else ""))
-        if "rtti_records" in m:
-            A("| RTTI records / vtables / vfunc names | %s / %s / %s |"
-              % (m["rtti_records"], m["vtables"], format(m["vfunc_names"], ",")))
-        if "metaobjects" in m:
-            A("| reflection MetaObjects (with fields) | %s (%s) |"
-              % (format(m["metaobjects"], ","), format(m["classes_with_fields"], ",")))
-        if "fields" in m:
-            A("| reflection fields with offset and type | %s |" % format(m["fields"], ","))
-        if "table_functions" in m:
-            A("| switch jump tables recovered | %s tables, %s entries, in %s functions |"
-              % (format(m["tables"], ","), format(m["table_entries"], ","), m["table_functions"]))
-        if "lua_chunks" in m:
-            A("| Lua chunks decompiled | %s |" % format(m["lua_chunks"], ","))
-        if "asm_units" in m:
-            A("| functions in the retail split (`asm/`, generated) | %s |" % format(m["asm_units"], ","))
-        A("")
-
-    A("## How these numbers are produced")
-    A("")
-    A("A function counts as decompiled when `src/<symbol>.c` or `src/<symbol>.cpp` defines it as C/C++. Every")
-    A("file there was written only after `tools/verify.py` had proved its compiled bytes identical")
-    A("to retail, so this is a *record* of verification rather than a re-verification: the numbers")
-    A("can be computed from the repository alone, which is what lets them be published on every")
-    A("push. To prove the tree again, `make check` (needs the retail ELF and the original")
-    A("compiler); `make link` then rebuilds the whole section and compares it byte-for-byte.")
-    A("")
-    A("**Fully verified** is narrower: `make check` also compares each unit's exception metadata")
-    A("and symbol rules, and writes the per-unit category to `data/check-categories.tsv` (committed,")
-    A("generated). This tool reads that table; when it is missing, or its row count is not the")
-    A("number of decompiled units (a check run from another tree state), the figures are marked")
-    A("*(categories not recorded)* and the headline falls back to the decompiled figure.")
-    A("")
-    A("Sizes and addresses come from `config/SLUS-20836/symbols.txt`, which is committed and regenerated by")
-    A("`tools/split.py`.")
-    A("")
-    A("A function is an **asm body**, and is counted in no figure, when its definition is an MWCC `asm` function under")
-    A("`#pragma optimization_level 0`, decided from the file's content, wherever the file sits")
-    A("(asm bodies are not kept in the repository). A C function that contains an inline")
-    A("`asm { sync }` statement is C. A **semantic name** is a recovered name that says what the")
-    A("function does; the per-class boilerplate names (`*_GetMetaObject`, `*_GetVTable`,")
-    A("`*_Register`, `*_InitFields`) and the vtable-slot names (`Class::vfunc_NN`) are real names")
-    A("but mechanical, so they are counted in the first row and excluded from the second.")
+    A("[CONTRIBUTING.md](CONTRIBUTING.md) has the rest. How these numbers are made is in "
+      "[how progress is counted](docs/engine/progress-metrics.md); `docs/progress.json` has all of them.")
     A("")
     return "\n".join(L)
 

@@ -8,7 +8,7 @@ igUnsignedShortMetaField *igUnsignedShortMetaField::_instantiateFromPool(igMemor
 {
     igUnsignedShortMetaField *field;
 
-    if (ArkCore->_isBootstrapped != 0) {
+    if (ArkCore->_isBootstrapped) {
         arkRegister();
         field = (igUnsignedShortMetaField *)_Meta->createInstance(pool);
     } else {
@@ -21,7 +21,7 @@ igUnsignedShortMetaField *igUnsignedShortMetaField::_instantiateFromPool(igMemor
 
 igObject *igUnsignedShortMetaField::createCopy(CopyMethod copyMethod) const
 {
-    if (ArkCore->_isBootstrapped != 0) {
+    if (ArkCore->_isBootstrapped) {
         arkRegister();
         return igObject::createCopy(copyMethod);
     }
@@ -30,7 +30,7 @@ igObject *igUnsignedShortMetaField::createCopy(CopyMethod copyMethod) const
 
 igMetaObject *igUnsignedShortMetaField::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -38,7 +38,7 @@ igMetaObject *igUnsignedShortMetaField::getClassTypeSafe()
 void *igUnsignedShortMetaField::retrieveVTablePointer()
 {
     igUnsignedShortMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igUnsignedShortMetaField::arkRegister()

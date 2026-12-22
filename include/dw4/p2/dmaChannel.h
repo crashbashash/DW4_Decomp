@@ -1,5 +1,5 @@
-#ifndef DW4_DMACHANNEL_H
-#define DW4_DMACHANNEL_H
+#ifndef DW4_P2_DMACHANNEL_H
+#define DW4_P2_DMACHANNEL_H
 
 #include "dw4/p2/p2dma.h"
 

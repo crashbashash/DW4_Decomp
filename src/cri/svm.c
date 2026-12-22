@@ -6,11 +6,12 @@
 #include "dw4/newlib/newlib_stdio.h"
 
 #define SVM_SVTYPE_NUM 8
-#define SVM_SVR_NUM 6
+#define SVM_SVR_NUM 6       /* server functions of one type */
 #define SVM_BDR_NUM 8
 #define SVM_ERRMSG_LEN 128
 #define SVM_ITOA_DIGITS 32
 
+/* What a lock is for; all are the same lock, the type only tells a wrong unlock. */
 enum SvmLockType {
     SVM_LOCK_NONE = 0,
     SVM_LOCK = 1,
@@ -36,8 +37,6 @@ typedef struct SvmErrCb {
     void *obj;
 } SvmErrCb;
 
-
-
 static char *svm_build = "\nSVM/PS2EE Ver.1.54 Build:Oct  6 2004 11:47:19\n";
 static volatile int svm_init_cnt = 0;
 static volatile int svm_lock_level = 0;
@@ -47,7 +46,7 @@ static int svm_svr_busy[SVM_SVTYPE_NUM] = {0};
 static char svm_errmsg[SVM_ERRMSG_LEN] = "";
 static char svm_itoa_work[SVM_ITOA_DIGITS];
 static SvmSvr svm_svr[SVM_SVTYPE_NUM][SVM_SVR_NUM];
-static SvmCb svm_bdr[SVM_BDR_NUM];
+static SvmCb svm_bdr[SVM_BDR_NUM];     /* per server type, what waits for the end of its pass */
 static SvmCb svm_cblock;
 static SvmCb svm_cbunlock;
 static SvmErrCb svm_cberr;
@@ -74,7 +73,8 @@ void svm_unlock(int type)
         svm_lock_level--;
         if (svm_lock_level == 0) {
             if (svm_lock_type != type) {
-                SVM_CallErr("2103102:SVM:svm_unlock:lock type miss match.(type org=%d, type now=%d)", svm_lock_type, type);
+                SVM_CallErr("2103102:SVM:svm_unlock:lock type miss match.(type org=%d, type now=%d)", svm_lock_type,
+                            type);
             }
             svm_lock_type = SVM_LOCK_NONE;
         }
@@ -177,8 +177,8 @@ void SVM_CallErr2(const char *msg1, const char *msg2)
     }
 }
 
-/* Writes value in decimal, at most size - 1 characters. The digit loop stores the digit values into buf
- * itself, and the text copied out reversed is whatever svm_itoa_work holds. */
+/* Meant to write value in decimal. A bug of the original, as in ADXERR_ItoA: the digits go to buf instead of
+ * svm_itoa_work, which stays empty, so buf always ends up as an empty string. */
 void SVM_ItoA(long value, char *buf, long size)
 {
     long i;
@@ -202,7 +202,8 @@ void SVM_ItoA(long value, char *buf, long size)
     buf[i] = 0;
 }
 
-/* Writes "<value1> <value2>"; the second number is limited by a size of 4 less what is written. */
+/* Meant to write both numbers with a space between them; SVM_ItoA gives empty strings. The size handed on for the second is no
+ * help either: 4 less what is in buf, whatever size says. Nothing calls it. */
 void SVM_ItoA2(long value1, long value2, char *buf, long size)
 {
     char *end;
@@ -253,7 +254,7 @@ void SVM_SetCbSvrId(int svtype, unsigned int id, SvmSvrFunc func, void *obj)
     if (id >= SVM_SVR_NUM) {
         SVM_CallErr1("1071201:SVM_SetCbSvrId:illegal id");
     }
-    /* the svtype check tests id */
+    /* A bug of the original: the check of svtype tests id */
     if (svtype < 0 || (int)id >= SVM_SVTYPE_NUM) {
         SVM_CallErr1("1071202:SVM_SetCbSvrId:illegal svtype");
     }
@@ -306,12 +307,10 @@ void SVM_SetCbUnlock(SvmFunc func, void *obj)
  * or-ed together. */
 int SVM_ExecSvrFunc(int svtype)
 {
-    SvmSvr *svr;
-    int busy;
+    SvmSvr *svr = svm_svr[svtype];
+    int busy = 0;
     int id;
 
-    busy = 0;
-    svr = svm_svr[svtype];
     for (id = 0; id < SVM_SVR_NUM; id++, svr++) {
         if (svr->func != 0) {
             svm_svr_busy[svtype] = 1;
@@ -326,13 +325,12 @@ int SVM_ExecSvrFunc(int svtype)
 int SVM_ExecSvrFuncId(int svtype, unsigned int id)
 {
     SvmSvr *svr;
-    int busy;
+    int busy = 0;
 
-    busy = 0;
     if (id >= SVM_SVR_NUM) {
         SVM_CallErr1("1071301:SVM_ExecSvrFuncId:illegal id");
     }
-    /* the svtype check tests id */
+    /* A bug of the original: the check of svtype tests id */
     if (svtype < 0 || (int)id >= SVM_SVTYPE_NUM) {
         SVM_CallErr1("1071302:SVM_ExecSvrFuncId:illegal svtype");
     }
@@ -383,13 +381,14 @@ int SVM_ExecSvrUsrIdle(void)
     return SVM_ExecSvrFunc(SVM_SVTYPE_USRIDLE);
 }
 
-/* matching construct: an if around the read does the test and the address in the other order */
+/* matching construct: the two variables; natural: 8 words differ */
 int SVM_GetExecCount(int svtype)
 {
-    int ok = (unsigned int)svtype < 7;
-    int *p = &svm_exec_cnt[svtype];
+    int ok = (unsigned int)svtype < SVM_SVTYPE_USRIDLE;  /* the original leaves that one out */
+    int *cnt = &svm_exec_cnt[svtype];
+
     if (ok) {
-        return *p;
+        return *cnt;
     }
     return 0;
 }
@@ -404,9 +403,9 @@ void svm_reset_variable(void)
     memset(&svm_cbunlock, 0, sizeof(svm_cbunlock));
     memset(&svm_cbvsync_begin, 0, sizeof(svm_cbvsync_begin));
     memset(&svm_cbvsync_end, 0, sizeof(svm_cbvsync_end));
-    /* only the first six types' counts */
+    /* A bug of the original: the last two types are left out */
     cnt = svm_exec_cnt;
-    for (i = 5; i >= 0; i--) {
+    for (i = SVM_SVTYPE_NUM - 3; i >= 0; i--) {
         *cnt++ = 0;
     }
     svm_tas_func = 0;
@@ -433,18 +432,18 @@ void SVM_Finish(void)
 int SVM_TestAndSet(int *flag)
 {
     int old;
-    int ret;
+    int got;
 
     if (svm_tas_func != 0) {
-        ret = svm_tas_func(flag);
+        got = svm_tas_func(flag);
     } else {
         SVM_Lock();
         old = *flag;
         *flag = 1;
-        ret = old != 1;
+        got = old != 1;
         SVM_Unlock();
     }
-    return ret;
+    return got;
 }
 
 int SVM_SetCbTestAndSet(SvmTasFunc func)
@@ -456,7 +455,7 @@ int SVM_SetCbTestAndSet(SvmTasFunc func)
     return 1;
 }
 
-/* Only clears a function that is not set, so it changes nothing. */
+/* A bug of the original: SVM_SetCbTestAndSet does nothing while a function is set. */
 void SVM_DelCbTestAndSet(void)
 {
     SVM_SetCbTestAndSet(0);

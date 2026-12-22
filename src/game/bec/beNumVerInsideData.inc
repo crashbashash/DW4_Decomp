@@ -13,7 +13,7 @@ beNumVerInsideData *beNumVerInsideData::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *beNumVerInsideData::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *beNumVerInsideData::getClassTypeSafe()
 void *beNumVerInsideData::retrieveVTablePointer()
 {
     beNumVerInsideData temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNumVerInsideData::arkRegister()

@@ -6,7 +6,7 @@ igMetaField *beNDMWLoadCtrl2Info::k_nameSelList;
 
 igMetaObject *beNDMWLoadCtrl2Info::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -14,7 +14,7 @@ igMetaObject *beNDMWLoadCtrl2Info::getClassTypeSafe()
 void *beNDMWLoadCtrl2Info::retrieveVTablePointer()
 {
     beNDMWLoadCtrl2Info temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWLoadCtrl2Info::arkRegister()

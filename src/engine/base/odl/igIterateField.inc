@@ -13,7 +13,7 @@ igIterateField *igIterateField::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igIterateField::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *igIterateField::getClassTypeSafe()
 void *igIterateField::retrieveVTablePointer()
 {
     igIterateField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igIterateField::arkRegister()

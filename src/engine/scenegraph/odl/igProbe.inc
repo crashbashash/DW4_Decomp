@@ -21,7 +21,7 @@ igMetaObject *igProbe::getClassTypeLazy()
 
 igMetaObject *igProbe::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -29,7 +29,7 @@ igMetaObject *igProbe::getClassTypeSafe()
 void *igProbe::retrieveVTablePointer()
 {
     igProbe temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igProbe::arkRegister()

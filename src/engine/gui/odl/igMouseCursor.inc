@@ -14,7 +14,7 @@ igMetaObject *igMouseCursor::getClassTypeLazy()
 
 igMetaObject *igMouseCursor::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -22,7 +22,7 @@ igMetaObject *igMouseCursor::getClassTypeSafe()
 void *igMouseCursor::retrieveVTablePointer()
 {
     igMouseCursor temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igMouseCursor::arkRegister()

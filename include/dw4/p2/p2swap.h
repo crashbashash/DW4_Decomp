@@ -2,8 +2,8 @@
  *
  * A finish function is queued behind the packets submitted so far: the GS FINISH handler calls it once
  * the GS has drawn everything before it. */
-#ifndef DW4_P2SWAP_H
-#define DW4_P2SWAP_H
+#ifndef DW4_P2_P2SWAP_H
+#define DW4_P2_P2SWAP_H
 
 typedef struct p2FinishFunc {
     void *memory;                       /* the first record of a pool block keeps the block */

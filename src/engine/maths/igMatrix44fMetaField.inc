@@ -21,11 +21,9 @@ igStringRef igMatrix44fMetaField::getStringFromMemory(const void *srcMem, igDire
     return igStringRef(buffer);
 }
 
-/* igMatrix44fMetaField vtable slot +0x64 (GetSize): the byte size of one field value. A 4x4 float
- * matrix is 16 floats * 4 bytes = 0x40. */
 unsigned short igMatrix44fMetaField::computeSize()
 {
-    return 0x40;
+    return sizeof(igMatrix44f);
 }
 
 void igMatrix44fMetaField::setDefault(const igMatrix44f &def)

@@ -10,7 +10,7 @@ igMetaField *beActionStarterData::k_isPositionLock;
 
 igMetaObject *beActionStarterData::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -18,7 +18,7 @@ igMetaObject *beActionStarterData::getClassTypeSafe()
 void *beActionStarterData::retrieveVTablePointer()
 {
     beActionStarterData temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beActionStarterData::arkRegister()

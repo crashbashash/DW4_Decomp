@@ -8,7 +8,7 @@ igMetaField *beGeneraterItemDataOne::k_rate;
 
 igMetaObject *beGeneraterItemDataOne::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -16,7 +16,7 @@ igMetaObject *beGeneraterItemDataOne::getClassTypeSafe()
 void *beGeneraterItemDataOne::retrieveVTablePointer()
 {
     beGeneraterItemDataOne temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beGeneraterItemDataOne::arkRegister()

@@ -7,6 +7,13 @@
 extern "C" {
 #endif
 
+/* What the calls return, 0 for success. */
+enum CriCfgErr {
+    CRICFG_ERR_INIT = -1,   /* CRICFG_Init has not been called */
+    CRICFG_ERR_FULL = -2,
+    CRICFG_ERR_NAME = -3    /* no such setting */
+};
+
 void CRICFG_Init(void);
 void CRICFG_Finish(void);
 int CRICFG_Write(const char *name, int value);

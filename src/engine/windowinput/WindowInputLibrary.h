@@ -1,7 +1,21 @@
 #ifndef DW4_WINDOW_INPUT_LIBRARY_H
 #define DW4_WINDOW_INPUT_LIBRARY_H
 
-#include "dw4/support/reflected.h"
+#include "dw4/core/igBoolMetaField.h"
+#include "dw4/core/igEnumMetaField.h"
+#include "dw4/core/igFloatArrayMetaField.h"
+#include "dw4/core/igIntMetaField.h"
+#include "dw4/core/igMemoryRefMetaField.h"
+#include "dw4/core/igObjectRefMetaField.h"
+#include "dw4/core/igRawRefMetaField.h"
+#include "dw4/core/igUnsignedCharArrayMetaField.h"
+#include "dw4/core/igUnsignedShortMetaField.h"
+#include "dw4/gfx/igVisualContextTypes.h"
+#include "dw4/windowinput/igDefaultInterfaceManager.h"
+#include "dw4/windowinput/igPsx2Controller.h"
+#include "dw4/windowinput/igPsx2ControllerManager.h"
+#include "dw4/windowinput/igPsx2Window.h"
+#include "dw4/support/version.h"
 #include "dw4/core/igSmartPointer.h"
 
 #include "dw4/core/igMetaObject.h"
@@ -30,5 +44,9 @@ struct PadActAlign {
 #include "dw4/support/softfloat.h"
 #include "dw4/sony/libmtap.h"
 #include "dw4/core/igPsx2File.h"
+#if VERSION == VERSION_JPN
+#include "dw4/sony/libkernl.h"
+#include "dw4/sony/sif.h"
+#endif
 
 #endif

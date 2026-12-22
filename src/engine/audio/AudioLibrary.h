@@ -1,7 +1,15 @@
 #ifndef DW4_AUDIO_LIBRARY_H
 #define DW4_AUDIO_LIBRARY_H
 
-#include "dw4/support/reflected.h"
+#include "dw4/audio/igPsx2AudioContext.h"
+#include "dw4/audio/igPsx2AudioSourceList.h"
+#include "dw4/core/igBoolMetaField.h"
+#include "dw4/core/igIntMetaField.h"
+#include "dw4/core/igMemoryPool.h"
+#include "dw4/core/igMemoryRefMetaField.h"
+#include "dw4/core/igObjectRefMetaField.h"
+#include "dw4/core/igRawRefMetaField.h"
+#include "dw4/core/igUnsignedIntMetaField.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igResult.h"
 
@@ -35,6 +43,7 @@ extern igSmartPointer<igPsx2AudioSourceList> g_audioSources;
 extern "C" {
 #include "dw4/sony/sif.h"
 }
+#include "dw4/support/eekernel.h"
 #include <math.h>
 #include "dw4/core/igResult.h"
 extern "C" {

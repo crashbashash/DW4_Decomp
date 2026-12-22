@@ -1,4 +1,10 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/beResetNode.h"
+#include "dw4/game/beSeCtl.h"
+#include "dw4/game/beSeInfo.h"
+#include "dw4/game/beSeInfoData.h"
+#include "dw4/game/beSound.h"
+#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igTDataList.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/scenegraph/igTObjectPool.h"
@@ -6,6 +12,7 @@
 #include "dw4/scenegraph/igCommonTraversal.h"
 #include <string.h>
 #include "dw4/support/emptyString.h"
+#include "dw4/game/receivers.h"
 
 namespace Gap {
 namespace Bec {
@@ -78,7 +85,7 @@ void beSeCtl::prepare() {
 
 void beSeCtl::onAddRam(beBaseInfoRam *ram)
 {
-    _messenger->registerReceiver(ram, "ACTION_BROADCAST", 0, -1);
+    _messenger->registerReceiver(ram, "ACTION_BROADCAST", 0, ANY_RAM);
 }
 
 igMetaObject *beSeCtl::getInfoMeta()

@@ -1,11 +1,16 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beLayerCtl.h"
+#include "dw4/game/beLayerInfo.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/insight/igInsightCore.h"
+#include "dw4/scenegraph/igLightStateSet.h"
+#include "dw4/viewer/igViewerSceneInfoManager.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igObject.h"
 #include "dw4/game/beMemoryPool.h"
 #include "dw4/core/igNamedObject.h"
-#include "dw4/core/igObject.h"
 #include <string.h>
 #include "dw4/support/emptyString.h"
+#include "dw4/game/receivers.h"
 
 /* beLayerCtl sorts the scene root's children into named layers. ORDER builds an igSwitch,
  * "LayerSwt", under the root's light state set (or its "LAYERPARENT" child), gives it one igGroup
@@ -28,7 +33,7 @@ void beLayerCtl::prepare() {
 
 void beLayerCtl::onAddRam(beBaseInfoRam *ram)
 {
-    _messenger->registerReceiver(ram, "LAYERCTL", 0, -1);
+    _messenger->registerReceiver(ram, "LAYERCTL", 0, ANY_RAM);
 }
 
 igMetaObject *beLayerCtl::getInfoMeta()
@@ -46,7 +51,7 @@ bool beLayerCtl::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
     case ORDER: {
         igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)_insight->getManagerByType(igViewerSceneInfoManager::getClassMeta());
         igGroup *root = viewer->_parameters->_scene;
-        if (_isOrdered == 0) {
+        if (!_isOrdered) {
             _layerSwt = igSwitch::_instantiateRefFromPool(poolFor(this, kIGMemoryPoolHandleUser0));
             _layerSwt->setName("LayerSwt");
             igGroup *lights = 0;
@@ -75,15 +80,9 @@ bool beLayerCtl::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
         igSmartPointer<igGroup> none = igGroup::_instantiateRefFromPool(userPool(this));
         none->setName("NONE");
         _layerSwt->appendChild(none);
-        int index;
-        igGroup *layer;
-        igGroup *target;
-        const char *name;
-        int k;
-        igNode *node;
-        index = 0;
+        int index = 0;
         while (index < root->getChildCount()) {
-            node = root->getChild(index);
+            igNode *node = root->getChild(index);
             if (node->getName() == 0) node->setName("NONE");
             if (strcmp("ROOTATTR", node->getName()) == 0 || igLightStateSet::getClassMeta() == node->getMeta()) {
                 index++;

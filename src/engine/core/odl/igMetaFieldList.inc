@@ -18,7 +18,7 @@ igMetaObject *igMetaFieldList::getClassTypeLazy()
 
 igMetaObject *igMetaFieldList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -26,7 +26,7 @@ igMetaObject *igMetaFieldList::getClassTypeSafe()
 void *igMetaFieldList::retrieveVTablePointer()
 {
     igMetaFieldList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igMetaFieldList::arkRegister()

@@ -19,7 +19,7 @@ igMetaObject *beNDMWPanelWaza::getClassTypeLazy()
 
 igMetaObject *beNDMWPanelWaza::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -27,7 +27,7 @@ igMetaObject *beNDMWPanelWaza::getClassTypeSafe()
 void *beNDMWPanelWaza::retrieveVTablePointer()
 {
     beNDMWPanelWaza temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWPanelWaza::arkRegister()

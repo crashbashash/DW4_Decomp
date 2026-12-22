@@ -1,7 +1,8 @@
-#ifndef DW4_IGINVERSEKINEMATICS_H
-#define DW4_IGINVERSEKINEMATICS_H
+#ifndef DW4_SCENEGRAPH_IGINVERSEKINEMATICS_H
+#define DW4_SCENEGRAPH_IGINVERSEKINEMATICS_H
 
-#include "dw4/support/reflected.h"
+#include "dw4/core/igMetaField.h"
+#include "dw4/scenegraph/igTransform.h"
 #include "dw4/scenegraph/igJoint.h"
 
 namespace Gap {

@@ -35,7 +35,7 @@ void igAttrStackManager::userInstantiate(bool fromPersistentObject)
     if (!fromPersistentObject) {
         if (g_attrStackManagers == 0) {
             igMemoryPool *pool = getMemoryPool();
-            pool = g_useOwnerAllocator != 0 ? pool : igGetMemoryPool(kIGMemoryPoolHandleAttribute);
+            pool = g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleAttribute);
             g_attrStackManagers = igNonRefCountedAttrStackManagerList::_instantiateFromPool(pool);
         }
         g_attrStackManagers->append(this);
@@ -139,7 +139,7 @@ void igAttrStackManager::flushUpdateAttrsNoReset(igNonRefCountedAttrList *al) {
     int outCount = 0;
     updateCount = _attrIncrementalUpdateList->getCount();
     int total = updateCount + start;
-    if (_simpleLightMgr == 0) {
+    if (!_simpleLightMgr) {
         al->setCount(total);
         out = (igAttr **)al->_data + start;
     } else {
@@ -177,14 +177,13 @@ void igAttrStackManager::flushUpdateAttrs(igNonRefCountedAttrList *al) {
 void igAttrStackManager::flushAttrs(igNonRefCountedAttrList *al) {
     int count, outCount;
     igAttr **attrs;
-    int *handles;
     al->_count = 0;
     count = _attrRootUpdateList->getCount();
     igIntList *next = _nextAttrUpdateList;
     next->setCount(count);
     outCount = 0;
     al->setCount(count);
-    handles = (int *)_attrRootUpdateList->_data;
+    int *handles = (int *)_attrRootUpdateList->_data;
     int *nextHandles = (int *)_nextAttrUpdateList->_data;
     attrs = (igAttr **)al->_data;
     igAttrStack **stacks = (igAttrStack **)_attrStacks->_data;

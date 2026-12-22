@@ -3,6 +3,7 @@
 #define DW4_CRI_LSC_H
 
 #include "dw4/cri/sj.h"
+#include "dw4/cri/adxstm.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -10,6 +11,14 @@ extern "C" {
 
 #define LSC_MAX_STM 16
 
+/* What a queued file waits for. */
+enum LscStmStat {
+    LSC_STM_STAT_WAIT = 0,
+    LSC_STM_STAT_READ = 1,
+    LSC_STM_STAT_END = 2
+};
+
+/* WAIT: started, and the queue is empty. */
 enum LscStat {
     LSC_STAT_STOP = 0,
     LSC_STAT_WAIT = 1,
@@ -24,39 +33,39 @@ typedef void (*LscErrFunc)(void *obj, const char *msg);
 typedef struct LscStm {
     int id;
     const char *fname;
-    int fname_sum;
+    int fname_sum;          /* the name's characters added up, to notice when the caller has changed it */
     void *dir;
     int ofst;
     int nsct;
-    int stat;
-    int rdsct;
+    int stat;               /* LscStmStat */
+    int rdsct;              /* sectors read so far */
 } LscStm;
 
 typedef struct LscObj {
     signed char used;
-    signed char stat;
-    signed char reading;
-    signed char loop;
+    signed char stat;       /* LscStat */
+    signed char rdflg;      /* the stream has a file of the queue */
+    signed char lpflg;      /* a played file goes back to the end of the queue */
     signed char pause;
     char rsv1;
     short rsv2;
-    SfdSj *sj;
-    SfdSjChunk ck;
-    int flow_min;
-    int flow_max;
-    int wpos;
+    SjObj *sj;
+    SjChunk ck;
+    int bufmin;             /* a read starts once sj holds fewer bytes */
+    int bsize;              /* what sj can hold */
+    int wpos;               /* the queue: where the next file goes, the file that plays, and how many there are */
     int rpos;
     int nstm;
-    void *stm;
-    int stm_size;
+    AdxStmObj *fp;          /* the stream that reads the files, the owner's */
+    int fsct;               /* sectors of the file that plays */
     int reqsct;
     int errcnt;
-    LscStm stms[LSC_MAX_STM];
+    LscStm sinfo[LSC_MAX_STM];
 } LscObj;
 
-LscObj *LSC_Create(SfdSj *sj);
+LscObj *LSC_Create(SjObj *sj);
 void LSC_Destroy(LscObj *lsc);
-void LSC_SetStmHndl(LscObj *lsc, void *stm);
+void LSC_SetStmHndl(LscObj *lsc, AdxStmObj *stm);
 int LSC_EntryFname(LscObj *lsc, const char *fname);
 int LSC_EntryFileRange(LscObj *lsc, const char *fname, void *dir, int ofst, int nsct);
 void LSC_ResetEntry(LscObj *lsc);

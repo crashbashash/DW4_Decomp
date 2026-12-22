@@ -45,7 +45,7 @@ igMetaObject *igParticleFormat::getClassTypeLazy() {
 
 igMetaObject *igParticleFormat::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -53,7 +53,7 @@ igMetaObject *igParticleFormat::getClassTypeSafe()
 void *igParticleFormat::retrieveVTablePointer()
 {
     igParticleFormat temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igParticleFormat::arkRegister()

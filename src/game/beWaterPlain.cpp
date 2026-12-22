@@ -1,9 +1,15 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/beWaterPlain.h"
+#include "dw4/game/beWaterPlainInfo.h"
+#include "dw4/game/beWaterPlainInfoRam.h"
+#include "dw4/insight/igInsightCore.h"
+#include "dw4/viewer/igViewerSceneInfoManager.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/gfx/igComponentEditInfo.h"
 #include "dw4/scenegraph/igFrustCullTraversal.h"
 #include <math.h>
+#include "dw4/game/receivers.h"
 
 namespace Gap {
 namespace Bec {
@@ -30,11 +36,11 @@ bool beWaterPlain::isBoxVisible(const igVec3f &boxMin, const igVec3f &boxMax) {
     return visible;
 }
 
-/* One step of the wave equation: writes the next heights over `previousHeights`, and into the vertex array
- * with the normals they make. */
 /* The value at one place of the list, read by value. */
 static inline float listFloat(igFloatList *list, int i) { return list->get(i); }
 
+/* One step of the wave equation: writes the next heights over `previousHeights`, and into the vertex array
+ * with the normals they make. */
 void beWaterPlain::stepWaves(beWaterPlainInfoRam *ram, igFloatList *heights, igFloatList *previousHeights) {
     igComponentEditInfo positions;
     igComponentEditInfo normals;
@@ -127,8 +133,8 @@ void beWaterPlain::splash(beWaterPlainInfoRam *ram, igFloatList *heights, const 
     if (index < vertexNo->getCount() && vertexNo->get(index) != -1) {
         float factor = -2.0f;
         float y = point[1];
-        if (!(ram->_pos.vec[1] + ram->_shallmin < y) && (ram->_pos.vec[1] + ram->_shallmax < y)) factor = ram->_shalldamp;
-        else if (!(ram->_pos.vec[1] + ram->_deepmin < y) && (ram->_pos.vec[1] + ram->_deepmax < y)) factor = ram->_deepdamp;
+        if (!(ram->_pos.vec[1] + ram->_shallmin < y) && ram->_pos.vec[1] + ram->_shallmax < y) factor = ram->_shalldamp;
+        else if (!(ram->_pos.vec[1] + ram->_deepmin < y) && ram->_pos.vec[1] + ram->_deepmax < y) factor = ram->_deepdamp;
         factor *= amount;
         setHeightAtCell(ram, heights, width, index, factor);
     }
@@ -143,7 +149,7 @@ bool beWaterPlain::isPointInWater(beWaterPlainInfoRam *ram, float *point) {
     float maxX = originX + (vec3f(ram->_areaMax)[0] - margin);
     float minZ = ram->_pos.vec[2] + (ram->_areaMin.vec[2] + margin);
     float maxZ = ram->_pos.vec[2] + (vec3f(ram->_areaMax)[2] - margin);
-    if ((!(ram->_pos.vec[1] + ram->_shallmin < y) && (ram->_pos.vec[1] + ram->_shallmax < y)) || (!(ram->_pos.vec[1] + ram->_deepmin < y) && (ram->_pos.vec[1] + ram->_deepmax < y))) {
+    if ((!(ram->_pos.vec[1] + ram->_shallmin < y) && ram->_pos.vec[1] + ram->_shallmax < y) || (!(ram->_pos.vec[1] + ram->_deepmin < y) && ram->_pos.vec[1] + ram->_deepmax < y)) {
         if (minX <= point[0] && !(maxX < point[0])) {
             if (minZ <= point[2] && !(maxZ < point[2])) inside = true;
         }
@@ -300,7 +306,7 @@ igMetaObject *beWaterPlain::getInfoMeta() {
 }
 
 void beWaterPlain::onAddRam(beBaseInfoRam *ram) {
-    _messenger->registerReceiver(ram, "WATERPLAIN", 0, -1);
+    _messenger->registerReceiver(ram, "WATERPLAIN", 0, ANY_RAM);
 }
 
 bool beWaterPlain::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {

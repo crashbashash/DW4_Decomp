@@ -1,5 +1,5 @@
-#ifndef DW4_IGVEC3F_H
-#define DW4_IGVEC3F_H
+#ifndef DW4_MATHS_IGVEC3F_H
+#define DW4_MATHS_IGVEC3F_H
 
 #include <math.h>
 #include "dw4/maths/igMath.h"
@@ -44,10 +44,10 @@ public:
         return *this;
     }
     bool operator==(const igVec3f &vector) const {
-        return (vec[0] == vector.vec[0]) && (vec[1] == vector.vec[1]) && (vec[2] == vector.vec[2]);
+        return vec[0] == vector.vec[0] && vec[1] == vector.vec[1] && vec[2] == vector.vec[2];
     }
     bool operator!=(const igVec3f &vector) const {
-        return (vec[0] != vector.vec[0]) || (vec[1] != vector.vec[1]) || (vec[2] != vector.vec[2]);
+        return vec[0] != vector.vec[0] || vec[1] != vector.vec[1] || vec[2] != vector.vec[2];
     }
     float &operator[](int idx) { return vec[idx]; }
     float operator[](int idx) const { return vec[idx]; }

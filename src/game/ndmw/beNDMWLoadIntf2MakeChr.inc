@@ -16,7 +16,7 @@ beNDMWLoadIntf2MakeChr *beNDMWLoadIntf2MakeChr::_instantiateFromPool(igMemoryPoo
 
 igMetaObject *beNDMWLoadIntf2MakeChr::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -24,7 +24,7 @@ igMetaObject *beNDMWLoadIntf2MakeChr::getClassTypeSafe()
 void *beNDMWLoadIntf2MakeChr::retrieveVTablePointer()
 {
     beNDMWLoadIntf2MakeChr temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWLoadIntf2MakeChr::arkRegister()

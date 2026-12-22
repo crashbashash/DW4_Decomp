@@ -1,7 +1,14 @@
-#ifndef DW4_IGMORPHINSTANCE_H
-#define DW4_IGMORPHINSTANCE_H
+#ifndef DW4_SCENEGRAPH_IGMORPHINSTANCE_H
+#define DW4_SCENEGRAPH_IGMORPHINSTANCE_H
 
-#include "dw4/support/reflected.h"
+#include "dw4/core/igBitMask.h"
+#include "dw4/core/igFloatList.h"
+#include "dw4/core/igIntList.h"
+#include "dw4/core/igUnsignedCharList.h"
+#include "dw4/core/igUnsignedShortList.h"
+#include "dw4/gfx/igIndexArray.h"
+#include "dw4/gfx/igVertexArray.h"
+#include "dw4/scenegraph/igGeometry.h"
 
 namespace Gap {
 namespace Sg {

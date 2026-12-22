@@ -35,7 +35,7 @@ igMetaObject *beNDMWMcUtilCtrl::getClassTypeLazy()
 
 igMetaObject *beNDMWMcUtilCtrl::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -43,7 +43,7 @@ igMetaObject *beNDMWMcUtilCtrl::getClassTypeSafe()
 void *beNDMWMcUtilCtrl::retrieveVTablePointer()
 {
     beNDMWMcUtilCtrl temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWMcUtilCtrl::arkRegister()

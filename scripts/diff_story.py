@@ -6,13 +6,53 @@ Inputs are extracted 81920-byte saves or PS2 memory-card images (optional ps2mc)
 Prints byte diffs in the story regions between two saves.
 """
 import argparse
-from save_probe import read_save_payload
+from pathlib import Path
 
+BLOCK = 0xA000          # a save is two copies of one block
+NBLOCKS = 2
+SAVE_NAME = "BASLUS-20836savedata"
 REGIONS = {
     'flags':   (0x320, 1024),      # BASE_FLAG (1024 x u8, ids 0..936)
     'folder':  (0x720, 12),        # BASE_FLAGFOLDER (12 x u8)
     'counter': (0x72c, 0x50),      # BASE_COUNTER + gap
 }
+
+
+def find_entry(mc, dirname, filename):
+    for e in mc.find_sub_entries(mc.get_root_entry()):
+        if e.name == dirname and e.is_dir():
+            for f in mc.find_sub_entries(e):
+                if f.is_file() and f.name == filename:
+                    return f
+    return None
+
+
+def read_save_payload(path):
+    """Read an extracted USA save or its memory-card entry without modifying it."""
+    path = Path(path)
+    if path.stat().st_size == BLOCK * NBLOCKS:
+        return path.read_bytes()
+    from ps2mc_extract import SB_MAGIC, open_card
+    with path.open("rb") as stream:
+        if not stream.read(len(SB_MAGIC)).startswith(SB_MAGIC):
+            raise ValueError("expected an 81920-byte DW4 save or a PS2 memory-card image")
+    try:
+        card, _ = open_card(path)
+    except ModuleNotFoundError as exc:
+        if exc.name != "ps2mc":
+            raise
+        raise ValueError("memory-card images require the optional ps2mc package; "
+                         "an extracted 81920-byte save needs no extra package") from exc
+    try:
+        entry = find_entry(card, SAVE_NAME, SAVE_NAME)
+        if entry is None:
+            raise ValueError("memory card has no USA DW4 savedata entry")
+        payload = card.read_data_cluster(entry)
+        if len(payload) != BLOCK * NBLOCKS:
+            raise ValueError("DW4 savedata entry must contain 81920 bytes")
+        return bytes(payload)
+    finally:
+        card.file.close()
 
 
 def story_state(path):

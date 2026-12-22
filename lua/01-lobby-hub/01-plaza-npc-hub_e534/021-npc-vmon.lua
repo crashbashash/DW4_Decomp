@@ -1,5 +1,5 @@
-funcOpenMessage("talk", "n_vmon", "uC")
+funcOpenMessage("talk", "n_vmon", "ブイモン")
 funcOneMessage(mswk61752)
 funcOneMessage(mswk61753)
-funcCloseMessage("talk", "n_vmon", "uC")
+funcCloseMessage("talk", "n_vmon", "ブイモン")
 be:DMrun()

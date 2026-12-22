@@ -1,32 +1,21 @@
-/* eekernel_gp.h - Sony eekernel.h's GetGp() and SetGp(), its exact text (SDK 3.0.3 eekernel.h).
- * Kept apart from eekernel.h so its asm statements sit in one small header of their own. */
-#ifndef DW4_EEKERNEL_GP_H
-#define DW4_EEKERNEL_GP_H
+/* eekernel_gp.h - reading and setting $gp, the small-data base register. A library that calls a program's handler sets
+ * the $gp the handler was registered with, and puts its own back afterwards. */
+#ifndef DW4_SUPPORT_EEKERNEL_GP_H
+#define DW4_SUPPORT_EEKERNEL_GP_H
 
-extern __inline__ void *GetGp(void);
-extern __inline__ void *GetGp(void)
+static __inline__ void *GetGp(void)
 {
-        void *gp;
-        __asm__ volatile (
-                "move           %0, $28\n"
-                : "=r"(gp)
-                :
-                : "memory"
-        );
-        return(gp);
+    void *gp;
+    __asm__ volatile("move %0, $28" : "=r"(gp) : : "memory");
+    return gp;
 }
-extern __inline__ void *SetGp(void *newgp);
-extern __inline__ void *SetGp(void *newgp)
+
+/* returns the $gp it replaces */
+static __inline__ void *SetGp(void *gp)
 {
-        void *oldgp;
-        __asm__ volatile (
-                "move           %0, $28\n"
-                "move           $28, %1\n"
-                : "=&r"(oldgp)
-                : "r"(newgp)
-                : "memory"
-        );
-        return(oldgp);
+    void *old;
+    __asm__ volatile("move %0, $28\n\tmove $28, %1" : "=&r"(old) : "r"(gp) : "memory");
+    return old;
 }
 
 #endif

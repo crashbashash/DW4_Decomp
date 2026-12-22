@@ -11,12 +11,11 @@
 | `beNDMWStatusCtrlEquip` | Equipment menu; `_entCode` 0 is the status screen, 1 a shop. Opens a power socket, main slot or sub slot panel. |
 | `beNDMWStatusCtrlBaseEquip` | Shared panel update: loads the player's slot lists and drives the panel slots below. |
 | `beNDMWStatusCtrlD0` | Device folder list, twelve rows a page, filtered by `_kindList`. |
-| `beNDMWStatusCtrlFolder` | Folder menu: device folder, flags, disks, bits. |
-| `beNDMWStatusCtrlFlag` | Important-item (flag folder) list. |
-| `beNDMWStatusCtrlDisk` | Disk list: reorder, and send disks to another player. |
 | `beNDMWStatusCtrlBit` / `beNDMWStatusCtrlSendBit` | Sending bits (money) to another player, edited digit by digit. |
 | `beNDMWStatusCtrlSkill` | Evolution list, skill points and technique list. |
 | `beNDMWStatusSubMenu` | Device sub-menu: discard, sort (`beNDMWStatusSubMenu::sortByRevision`, `beNDMWStatusSubMenu::sortByRecordNo`), give to another player. |
+
+What the other lists are for stands above each class in [include/dw4/game/ndmw](../../include/dw4/game/ndmw).
 
 ## Equipment panel slots
 

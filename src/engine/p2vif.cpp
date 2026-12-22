@@ -1,5 +1,5 @@
-/* What the VIF1 row and mask registers hold, so a draw writes STROW or STMASK only when its values
- * differ. p2InitVifRegisters loads both at start-up. */
+/* What VIF1's row and mode registers hold, so that a draw writes STROW or STMOD only when it needs others.
+ * p2InitVifRegisters loads VIF1 at start-up. */
 #include "dw4/p2/p2core.h"
 #include "dw4/p2/p2dma.h"
 #include "dw4/p2/dmaChannel.h"
@@ -13,29 +13,36 @@ enum {
     P2_VIF_ERR_MASK_DMATAG = 0x2
 };
 
+/* STCYCL: a write cycle as long as its block, so that an UNPACK writes one vector behind the other */
+#define P2_VIF_CYCLE_WITHOUT_GAPS 0xFFFF
+/* The first word of a GIF tag without data that ends its packet */
+#define P2_GIF_TAG_END 0x8000
+
 p2DmaTag p2VifInitTag = { 0, 0, 0, P2_DMA_TAG_CNT };
 p2DmaTag p2VifInitRefTag = { 0, 0, 0, P2_DMA_TAG_REF };
 p2VifCode p2VifInitMark = { 0, 0, P2_VIF_MARK };
 p2VifCode p2VifInitMpg = { 0, 0, P2_VIF_MPG };
 p2VifCode p2VifInitStcycl = { 0, 0, P2_VIF_STCYCL };
 p2VifCode p2VifInitMskpath3 = { 0, 0, P2_VIF_MSKPATH3 };
+/* the first batch buffer, and how far behind it the second is */
 p2VifCode p2VifInitBase = { 0xA9, 0, P2_VIF_BASE };
 p2VifCode p2VifInitOffset = { 0xE9, 0, P2_VIF_OFFSET };
-p2VifCode p2VifInitUnpack = { 0x49, 1, P2_VIF_UNPACK_V4 };
-p2VifCode p2VifInitUnpackVector3 = { 0x1C, 1, P2_VIF_UNPACK_V3 };
+p2VifCode p2VifInitUnpack = { P2_VU_GIF_TAG, 1, P2_VIF_UNPACK_V4 };
+p2VifCode p2VifInitUnpackVector3 = { P2_VU_SPRITE_SIZE, 1, P2_VIF_UNPACK_V3 };
 p2VifCode p2VifInitStrow = { 0, 0, P2_VIF_STROW };
 p2VifCode p2VifInitStmask = { 0, 0, P2_VIF_STMASK };
-p2VifCode p2VifInitUnpackMasked = { 0x49, 1, P2_VIF_UNPACK_V4 | P2_VIF_UNPACK_MASKED };
+p2VifCode p2VifInitUnpackMasked = { P2_VU_GIF_TAG, 1, P2_VIF_UNPACK_V4 | P2_VIF_UNPACK_MASKED };
 
 float p2VifRowScale;
-int p2VifMask;
+int p2VifMode;
 p2VifCode p2VifNop;
 
-/* Puts VIF1 into a known state: the cycle, base and offset registers, the VU1 constants the
- * programs expect, then the row and mask registers. */
+/* Puts VIF1 into a known state, and VU1's data memory as far as the programs expect something there before the
+ * first draw. Five DMA tags follow each other in the packet, each with the VIF codes and data named below. */
 void p2InitVifRegisters(void) {
     p2PacketQuad *p = (p2PacketQuad *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
-    p2VifInitStcycl.immediate = 0xFFFF;
+    /* where the two batch buffers lie, path 3 open for textures, and unpacking without gaps */
+    p2VifInitStcycl.immediate = P2_VIF_CYCLE_WITHOUT_GAPS;
     p2VifInitTag.qwc = 1;
     p->tag = p2VifInitTag;
     p++;
@@ -45,8 +52,9 @@ void p2InitVifRegisters(void) {
     p->code[2] = p2VifInitMskpath3;
     p->code[3] = p2VifInitStcycl;
     p++;
-    p2SetVifMask(0);
+    p2SetVifMode(0);
 
+    /* the GIF tag the programs end their packets with */
     p2VifInitMpg.num = 0;
     p2VifInitRefTag.qwc = 1;
     p2VifCode unpack = p2VifInitUnpack;
@@ -58,12 +66,13 @@ void p2InitVifRegisters(void) {
     p->code[2] = p2VifNop;
     p->code[3] = unpack;
     p++;
-    p->word[0] = 0x8000;
+    p->word[0] = P2_GIF_TAG_END;
     p->word[1] = 0;
     p->word[2] = 0;
     p->word[3] = 0;
     p++;
 
+    /* half the size of a sprite, until the first p2SetSpriteHalfSize */
     p2PacketQuad *tag = p++;
     p2VifCode unpackVector3 = p2VifInitUnpackVector3;
     p2VifInitTag.qwc = 1;
@@ -74,11 +83,11 @@ void p2InitVifRegisters(void) {
     p->word[3] = 1;
     p++;
 
-    /* the row register supplies w; the rows are 1 */
+    /* positions have three elements: the mask takes their w from the row registers, which are 1 */
     tag = p++;
     p2VifInitTag.qwc = 2;
     p2VifCode mask;
-    *(unsigned int *)&mask = 0x40404040;
+    *(unsigned int *)&mask = P2_VIF_MASK_W_ROW;
     tag->tag = p2VifInitTag;
     p->code[0] = p2VifInitStmask;
     p->code[1] = mask;
@@ -92,15 +101,15 @@ void p2InitVifRegisters(void) {
     p++;
     p2SetVifRowScale(1.0f);
 
-    /* only x is written */
+    /* the first word of the ending GIF tag again, under a mask that keeps the rest; why twice is not known */
     p->tag = p2VifInitTag;
     p++;
     p->code[0] = p2VifNop;
     p->code[1] = p2VifInitStmask;
-    p->word[2] = 0xFCFCFCFC;
+    p->word[2] = P2_VIF_MASK_KEEP_YZW;
     p->code[3] = p2VifInitUnpackMasked;
     p++;
-    p->word[0] = 0x8000;
+    p->word[0] = P2_GIF_TAG_END;
     p->word[1] = 0;
     p->word[2] = 0;
     p->word[3] = 0;
@@ -117,10 +126,10 @@ float p2GetVifRowScale(void) {
     return p2VifRowScale;
 }
 
-void p2SetVifMask(int mask) {
-    p2VifMask = mask;
+void p2SetVifMode(int mode) {
+    p2VifMode = mode;
 }
 
-int p2GetVifMask(void) {
-    return p2VifMask;
+int p2GetVifMode(void) {
+    return p2VifMode;
 }

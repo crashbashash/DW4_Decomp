@@ -1,82 +1,80 @@
+/* SFMEM: the input module of an SFD handle. The application writes the stream into the handle's first ring; the module only hands
+ * out the free space (SFD_GetWritePtr) and takes the count of what was written (SFD_AddWritePtr). */
 #include "dw4/cri/sfdply.h"
 #include "dw4/cri/sfd.h"
 #include "dw4/cri/sfdmods.h"
 
-
-/* The supply module: the application writes the stream into the supply module's output channel
- * itself, so the handler only answers the write requests and marks the channel at each server call. */
-
-int sfsup_Init(void) {
+int SFMEM_Init(void) {
     return 0;
 }
 
-int sfsup_Finish(void) {
+int SFMEM_Finish(void) {
     return 0;
 }
 
-int sfsup_ExecServer(SfdPly *hn) {
-    SFBUF_SetPrepFlg(hn, hn->trn[0].bufOut[0], 1);
+int SFMEM_ExecServer(SfdPly *hn) {
+    SFBUF_SetPrepFlg(hn, hn->trn[SFD_TR_INPUT].bufOut[0], 1);
     return 0;
 }
 
-int sfsup_Create(void) {
+int SFMEM_Create(void) {
     return 0;
 }
 
-int sfsup_Destroy(void) {
+int SFMEM_Destroy(void) {
     return 0;
 }
 
-int sfsup_Prep(void) {
+int SFMEM_Standby(void) {
     return 0;
 }
 
-int sfsup_Start(void) {
+int SFMEM_Start(void) {
     return 0;
 }
 
-int sfsup_Stop(void) {
+int SFMEM_Stop(void) {
     return 0;
 }
 
-int sfsup_Pause(void) {
+int SFMEM_Pause(void) {
     return 0;
 }
 
-void sfsup_GetWrite(SfdPly *hn, SfdBufStat *stat) {
-    SFBUF_RingGetWrite(hn, hn->trn[0].bufOut[0], stat);
+void SFMEM_GetWrite(SfdPly *hn, SfdBufStat *stat) {
+    SFBUF_RingGetWrite(hn, hn->trn[SFD_TR_INPUT].bufOut[0], stat);
 }
 
-void sfsup_AddWrite(SfdPly *hn, int len, int tail) {
-    SFBUF_RingAddWrite(hn, hn->trn[0].bufOut[0], len, tail);
+void SFMEM_AddWrite(SfdPly *hn, int len, int tail) {
+    SFBUF_RingAddWrite(hn, hn->trn[SFD_TR_INPUT].bufOut[0], len, tail);
 }
 
-void sfsup_GetRead(SfdPly *hn) {
-    sfd_ReportError(hn, 0xFF000501);
+void SFMEM_GetRead(SfdPly *hn) {
+    SFLIB_SetErr(hn, SFD_ERR_INPUT_NO_READ);
 }
 
-void sfsup_AddRead(SfdPly *hn) {
-    sfd_ReportError(hn, 0xFF000501);
+void SFMEM_AddRead(SfdPly *hn) {
+    SFLIB_SetErr(hn, SFD_ERR_INPUT_NO_READ);
 }
 
-int sfsup_LoadRec(void) {
+int SFMEM_Seek(void) {
     return 0;
 }
 
-/* the module's entries (sftrn) */
-const SfdTrnFn sfsup_handler[14] = {
-    (SfdTrnFn)sfsup_Init,
-    (SfdTrnFn)sfsup_Finish,
-    (SfdTrnFn)sfsup_ExecServer,
-    (SfdTrnFn)sfsup_Create,
-    (SfdTrnFn)sfsup_Destroy,
-    (SfdTrnFn)sfsup_Prep,
-    (SfdTrnFn)sfsup_Start,
-    (SfdTrnFn)sfsup_Stop,
-    (SfdTrnFn)sfsup_Pause,
-    (SfdTrnFn)sfsup_GetWrite,
-    (SfdTrnFn)sfsup_AddWrite,
-    (SfdTrnFn)sfsup_GetRead,
-    (SfdTrnFn)sfsup_AddRead,
-    (SfdTrnFn)sfsup_LoadRec
+/* the module's entries (SFD_TRF_*) */
+const SfdTrnFn SFD_tr_in_mem[14] = {
+    (SfdTrnFn)SFMEM_Init,
+    (SfdTrnFn)SFMEM_Finish,
+    (SfdTrnFn)SFMEM_ExecServer,
+    (SfdTrnFn)SFMEM_Create,
+    (SfdTrnFn)SFMEM_Destroy,
+    (SfdTrnFn)SFMEM_Standby,
+    (SfdTrnFn)SFMEM_Start,
+    (SfdTrnFn)SFMEM_Stop,
+    (SfdTrnFn)SFMEM_Pause,
+    (SfdTrnFn)SFMEM_GetWrite,
+    (SfdTrnFn)SFMEM_AddWrite,
+    (SfdTrnFn)SFMEM_GetRead,
+    (SfdTrnFn)SFMEM_AddRead,
+    (SfdTrnFn)SFMEM_Seek
 };

@@ -1,6 +1,10 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beLua.h"
+#include "dw4/game/bePadManager.h"
+#include "dw4/game/beTimer.h"
+#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/core/igObject.h"
+#include "dw4/game/gameLimits.h"
 #include <string.h>
 
 namespace Gap {
@@ -33,7 +37,7 @@ void beTimer::removeAllInfos() {
 }
 
 bool beTimer::hasPadInput() {
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < MAX_PLAYERS; i++) {
         bePadData *pad = _padManager->getPadForPlayer(i);
         bool idle = !pad->_lStk;
         if (!idle) return 1;

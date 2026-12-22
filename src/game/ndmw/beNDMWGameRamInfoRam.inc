@@ -11,7 +11,7 @@ beNDMWGameRamInfoRam *beNDMWGameRamInfoRam::_instantiateFromPool(igMemoryPool *p
 
 igMetaObject *beNDMWGameRamInfoRam::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -19,7 +19,7 @@ igMetaObject *beNDMWGameRamInfoRam::getClassTypeSafe()
 void *beNDMWGameRamInfoRam::retrieveVTablePointer()
 {
     beNDMWGameRamInfoRam temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWGameRamInfoRam::arkRegister()

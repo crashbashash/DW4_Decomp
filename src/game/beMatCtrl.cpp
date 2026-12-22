@@ -3,7 +3,13 @@
  * player's bit changes; the Lua MAT bindings read the current and previous masks of the material whose
  * script is running. The MATCTRL messages show or hide a material's switch graph, toggle the Lua call
  * trace and pause or restart a RAM. */
-#include "dw4/support/reflected.h"
+#include "dw4/game/beLua.h"
+#include "dw4/game/beMatCtrl.h"
+#include "dw4/game/beMatCtrlInfo.h"
+#include "dw4/game/beMatCtrlInfoRam.h"
+#include "dw4/game/beMatCtrlSearch.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/game/ndmw/listSet.h"
 #include "dw4/core/igTDataList.h"
@@ -14,10 +20,8 @@
 #include "dw4/core/igObject.h"
 #include <stdio.h>
 
-/* beMatCtrl_GetPlayerMatStat results. */
+/* getPlayerMatStat's results. */
 enum PlayerMatStat { MATSTAT_OUTSIDE, MATSTAT_LEAVE, MATSTAT_ENTER, MATSTAT_STAY };
-
-#define PLAYER_MAX 4
 
 /* The Shift-JIS marks of the Lua call trace. */
 #define MARK_YES "\x81\x9b" /* ○ */
@@ -29,6 +33,8 @@ enum TraceRow { TRACE_ON, TRACE_RIDE, TRACE_RIDE_OFF, TRACE_ROWS };
 
 #include "dw4/support/emptyString.h"
 #include "dw4/game/stateSteps.h"
+#include "dw4/game/gameLimits.h"
+#include "dw4/game/receivers.h"
 
 /* The mask lists' memory is addressed by byte offset: the queries scale the running material's index
  * once and read both lists at that offset. */
@@ -36,6 +42,7 @@ static inline int MaskAt(const igIntList *masks, int offset) {
     return *(const int *)((const char *)masks->_data + offset);
 }
 
+/* Whether the player whose bit this is stands on the material the mask belongs to. */
 static inline bool HasPlayer(int mask, int bit) {
     return bit == (bit & mask);
 }
@@ -43,6 +50,10 @@ static inline bool HasPlayer(int mask, int bit) {
 namespace Gap {
 namespace Bec {
 
+/* The questions a material's script can ask. They are about the material whose script runs (_wkChkMat): who stands on it
+ * now (_wkMatOnList) and who did in the frame before (_wkMatOldOnList), one bit for each player. */
+
+/* Whether anybody stands on it. */
 bool beMatCtrl::isPlayer() {
     bool onMaterial = false;
     if (MaskAt(_wkMatOnList, _wkChkMat * sizeof(int)) != 0) {
@@ -51,10 +62,11 @@ bool beMatCtrl::isPlayer() {
     return onMaterial;
 }
 
+/* Whether every player in the stage stands on it; also true when there is none. */
 bool beMatCtrl::isAllPlayer() {
     bool all = true;
-    for (int player = 0; player < PLAYER_MAX; player++) {
-        if (_wkPlExist[player] != 0) {
+    for (int player = 0; player < MAX_PLAYERS; player++) {
+        if (_wkPlExist[player]) {
             int bit = 1 << player;
             if (!HasPlayer(MaskAt(_wkMatOnList, _wkChkMat * sizeof(int)), bit)) {
                 all = false;
@@ -65,9 +77,11 @@ bool beMatCtrl::isAllPlayer() {
     return all;
 }
 
+/* The first player who has just stepped on it. 0 is also the answer when nobody has, for instance when the script runs
+ * because somebody stepped off. */
 int beMatCtrl::getPlayerNo() {
-    for (int player = 0; player < PLAYER_MAX; player++) {
-        if (_wkPlExist[player] != 0) {
+    for (int player = 0; player < MAX_PLAYERS; player++) {
+        if (_wkPlExist[player]) {
             int offset = _wkChkMat * sizeof(int);
             int bit = 1 << player;
             if (HasPlayer(MaskAt(_wkMatOnList, offset), bit) && !HasPlayer(MaskAt(_wkMatOldOnList, offset), bit)) return player;
@@ -76,6 +90,7 @@ int beMatCtrl::getPlayerNo() {
     return 0;
 }
 
+/* Whether this player has just stepped on it. */
 bool beMatCtrl::isRidePlayer(int player) {
     int offset = _wkChkMat * sizeof(int);
     int bit = 1 << player;
@@ -85,6 +100,7 @@ bool beMatCtrl::isRidePlayer(int player) {
     return false;
 }
 
+/* Whether this player has just stepped off it. */
 bool beMatCtrl::isRideOffPlayer(int player) {
     int offset = _wkChkMat * sizeof(int);
     int bit = 1 << player;
@@ -100,6 +116,7 @@ void beMatCtrl::setRun(bool run) {
     _wkChgFlag = run;
 }
 
+/* Where this player stands to it: outside, just gone, just come, or staying (MATSTAT_...). */
 int beMatCtrl::getPlayerMatStat(int player) {
     int bit;
     bool wasOn;
@@ -134,7 +151,7 @@ igMetaObject *beMatCtrl::getInfoMeta() {
 }
 
 void beMatCtrl::onAddRam(beBaseInfoRam *ram) {
-    _messenger->registerReceiver(ram, "MATCTRL", 0, -1);
+    _messenger->registerReceiver(ram, "MATCTRL", 0, ANY_RAM);
 }
 
 static inline beMatCtrlSearch *SearchNode(beMatCtrlSearchList *nodes, int i) {
@@ -157,7 +174,7 @@ void beMatCtrl::markContacts(igIntList *masks, beMatCtrlSearchList *nodes, int p
                         int *mask = (int *)masks->_data;
                         int marked = mask[material];
                         int maskCount = masks->getCount();
-                        marked |= (1 << player);
+                        marked |= 1 << player;
                         if (maskCount != 0 && material >= 0 && material < maskCount) mask[material] = marked;
                     }
                 }
@@ -177,7 +194,7 @@ static inline const char *MaterialName(beMatCtrlInfo *info, int material) {
 }
 
 static inline unsigned char *RunFlags(beMatCtrlInfoWork *work) {
-    return (unsigned char *)work->_runFlagList->_data;
+    return work->_runFlagList->_data;
 }
 
 /* The first update of a RAM creates its work: the current and previous mask lists and the run flag of
@@ -186,7 +203,7 @@ static inline unsigned char *RunFlags(beMatCtrlInfoWork *work) {
  * swap, so this update's masks are the next one's previous masks. */
 void beMatCtrl::updateRam(beBaseInfoRam *ramArg) {
     beMatCtrlInfoRam *ram = (beMatCtrlInfoRam *)ramArg;
-    if (ram->_isRun != 0) {
+    if (ram->_isRun) {
         beMatCtrlInfo *info = (beMatCtrlInfo *)ram->_parentInfo;
         /* matching construct: the cast keeps the pointer in a register of its own */
         beMatCtrlInfoWork *work = ((beMatCtrlInfoRam *)ram)->_work;
@@ -215,20 +232,20 @@ void beMatCtrl::updateRam(beBaseInfoRam *ramArg) {
             }
             work->_runFlagList->setCount(materialCount);
             work->_runFlagList->setAll(true);
-            for (int player = 0; player < PLAYER_MAX; player++) _wkPlExist[player] = 0;
+            for (int player = 0; player < MAX_PLAYERS; player++) _wkPlExist[player] = 0;
             setState(ram, 1);
             return;
         }
         }
         igVec3f point;
         char chunk[32];
-        char trace[TRACE_ROWS][PLAYER_MAX][16];
+        char trace[TRACE_ROWS][MAX_PLAYERS][16];
         igSmartPointer<igIntList> current(MaskListAt(work, 0));
         igSmartPointer<igIntList> previous(MaskListAt(work, 1));
         current->setAll(0);
         _messenger->sendGroup("PLAYER", "GETMATRIX");
         int resultCount = _messenger->getMatrixCount();
-        for (int player = 0; player < PLAYER_MAX; player++) {
+        for (int player = 0; player < MAX_PLAYERS; player++) {
             bool *exists = &_wkPlExist[player];
             *exists = 0;
             for (int i = 0; i < resultCount; i++) {
@@ -240,7 +257,7 @@ void beMatCtrl::updateRam(beBaseInfoRam *ramArg) {
         }
         for (int i = 0; i < resultCount; i++) {
             int player = _messenger->getInt(i);
-            if (_wkPlExist[player] != 0) {
+            if (_wkPlExist[player]) {
                 igMatrix44f matrix = _messenger->getMatrix(i);
                 matrix.getTranslation(point);
                 markContacts(current, info->_search, player, point, info->_dataList_);
@@ -252,7 +269,7 @@ void beMatCtrl::updateRam(beBaseInfoRam *ramArg) {
         for (int material = 0; material < materialCount; material++) {
             unsigned char *runFlags = RunFlags(work);
             if (runFlags[material] != 0) {
-                for (int bit = 0; bit < PLAYER_MAX; bit++) {
+                for (int bit = 0; bit < MAX_PLAYERS; bit++) {
                     int mask = 1 << bit;
                     bool now = HasPlayer(current->get(material), mask);
                     bool was = HasPlayer(previous->get(material), mask);
@@ -263,7 +280,7 @@ void beMatCtrl::updateRam(beBaseInfoRam *ramArg) {
                         const char *name = MaterialName(info, material);
                         sprintf(chunk, "%s.lua", name != 0 ? name : emptyString);
                         if (_isLuaCallDisp == 1) {
-                            for (int p = 0; p < PLAYER_MAX; p++) {
+                            for (int p = 0; p < MAX_PLAYERS; p++) {
                                 int playerBit = 1 << p;
                                 bool wasOn = HasPlayer(previous->get(material), playerBit);
                                 bool isOn = HasPlayer(current->get(material), playerBit);

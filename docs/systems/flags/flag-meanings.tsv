@@ -1,13 +1,13 @@
 flag	meaning	confidence	evidence
 0	global/story flag (5 regions)	low	heuristic (cross-region)
-1	intro step 0 (game start)	high	set in lobby cutscene e0816
-2	intro step 1	high	set in e0816; checked by Leomon (e0820)
-3	intro step 2	high	set in e0816
-4	intro step 3	high	set in e0816
-5	intro step 4	high	set in e0816
-6	main story underway (intro done)	high	set e0816/e0820; checked in city hub e0709
+1	chapter: the lessons at the beginning	high	one of 1 to 6 is set at a time; set in e0816
+2	chapter: Death Valley is open	high	one of 1 to 6 is set at a time; set in e0816
+3	chapter: Death Valley's boss is beaten	high	one of 1 to 6 is set at a time; set in e0816
+4	chapter: Dry Land is open	high	one of 1 to 6 is set at a time; set in e0816
+5	chapter: Venom Jungle is open	high	one of 1 to 6 is set at a time; set in e0816
+6	chapter: Machine Pit is open	high	one of 1 to 6 is set at a time; set in e0816
 19	regional flag (quest-dungeons)	low	heuristic
-20	intro flag (checked with 2 in e0820)	medium	set e0603/e0786
+20	Leomon is free, Goblin Fortress is done	high	set in e0786 at the end of his scene
 22	intro sub-step	medium	set in e0816
 24	regional flag (lobby-hub)	low	heuristic
 25	regional flag (lobby-hub)	low	heuristic
@@ -21,7 +21,7 @@ flag	meaning	confidence	evidence
 33	regional flag (lobby-hub)	low	heuristic
 34	regional flag (lobby-hub)	low	heuristic
 35	shop NPC dialogue	medium	e0828
-37	regional flag (valley-overworld)	low	heuristic
+37	the gate of Goblin Fortress is open	high	set in e0614 when all buttons are down
 38	regional flag (valley-overworld)	low	heuristic
 41	regional flag (valley-overworld)	low	heuristic
 43	regional flag (goblimon-fortress)	low	heuristic
@@ -251,10 +251,10 @@ flag	meaning	confidence	evidence
 283	stage-local: g_dcap	low	heuristic (device name)
 284	stage-local scratch flag	low	heuristic
 285	stage-local scratch flag	low	heuristic
-291	stage-local scratch flag	low	heuristic
-292	dungeon checkpoint (block 1-2)	medium	set at dungeon finales
-293	dungeon checkpoint (block 2-3)	medium	set at dungeon finales
-294	dungeon checkpoint (block 3-4)	medium	set at dungeon finales
+291	the map of a dungeon's floor 1 has been shown	high	set by the recorder (n_recorderdng)
+292	the map of a dungeon's floor 2 has been shown	high	set by the recorder (n_recorderdng)
+293	the map of a dungeon's floor 3 has been shown	high	set by the recorder (n_recorderdng)
+294	the map of a dungeon's floor 4 has been shown	high	set by the recorder (n_recorderdng)
 300	regional flag (dungeon-1)	low	heuristic
 301	regional flag (dungeon-2)	low	heuristic
 302	regional flag (dungeon-2)	low	heuristic
@@ -310,20 +310,20 @@ flag	meaning	confidence	evidence
 373	global/story flag (2 regions)	low	heuristic (cross-region)
 374	regional flag (lobby-hub)	low	heuristic
 375	shop story event	medium	e0828
-376	quest 1 done	high	set=1 in e0820
-377	quest 2 done	high	set=1 in e0820
-378	quest 3 done	high	set=1 in e0820
-379	quest 4 done	high	set=1 in e0820
-380	quest 5 done	high	set=1 in e0820
-381	quest chain complete (final gate)	high	checked in e0709
+376	quest under way: Barbarian Cave	high	set when taken, cleared at the reward (e0820, e0824)
+377	quest under way: Undead Yard	high	set when taken, cleared at the reward (e0820, e0824)
+378	quest under way: Forbidden Shrine	high	set when taken, cleared at the reward (e0820, e0824)
+379	quest under way: Captive Dungeon	high	set when taken, cleared at the reward (e0820, e0824)
+380	quest under way: Trader Hall	high	set when taken, cleared at the reward (e0820, e0824)
+381	quest under way: Dungeon of Doom	high	set when taken, cleared at the reward (e0820, e0824)
 382	regional flag (misc)	low	heuristic
 383	global/story flag (3 regions)	low	heuristic (cross-region)
-384	quest 1 sub-step	medium	paired with 376 in e0820
-385	quest 2 sub-step	medium	paired with 377 in e0820
-386	quest 3 sub-step	medium	paired with 378 in e0820
-387	quest 4 sub-step	medium	paired with 379 in e0820
-388	quest 5 sub-step	medium	paired with 380 in e0820
-389	quest final sub-step	medium	paired with 381 in e0820
+384	the middle of the quest Barbarian Cave	high	set in the quest's dungeon
+385	the middle of the quest Undead Yard	high	set in the quest's dungeon
+386	the middle of the quest Forbidden Shrine	high	set in the quest's dungeon
+387	the middle of the quest Captive Dungeon	high	set in the quest's dungeon
+388	the middle of the quest Trader Hall	high	set in the quest's dungeon
+389	the middle of the quest Dungeon of Doom	high	set in the quest's dungeon
 392	shop event sub-flag	medium	e0828
 393	shop event sub-flag	medium	e0828
 394	regional flag (lobby-hub)	low	heuristic
@@ -348,42 +348,42 @@ flag	meaning	confidence	evidence
 419	quest board completion sub-flag	medium	e0824
 420	quest board completion sub-flag	medium	e0824
 424	quest/act in-progress marker	high	reset with 409
-426	regional flag (lobby-hub)	low	heuristic
-427	regional flag (lobby-hub)	low	heuristic
-428	regional flag (lobby-hub)	low	heuristic
-429	regional flag (lobby-hub)	low	heuristic
-430	quest board completion sub-flag	medium	e0824
-431	regional flag (lobby-hub)	low	heuristic
-432	regional flag (lobby-hub)	low	heuristic
-433	regional flag (lobby-hub)	low	heuristic
-434	regional flag (lobby-hub)	low	heuristic
-435	regional flag (lobby-hub)	low	heuristic
-436	regional flag (lobby-hub)	low	heuristic
-437	regional flag (lobby-hub)	low	heuristic
-438	regional flag (lobby-hub)	low	heuristic
-439	regional flag (lobby-hub)	low	heuristic
-440	regional flag (lobby-hub)	low	heuristic
-441	regional flag (lobby-hub)	low	heuristic
-442	regional flag (lobby-hub)	low	heuristic
-443	regional flag (lobby-hub)	low	heuristic
-444	regional flag (lobby-hub)	low	heuristic
-445	regional flag (lobby-hub)	low	heuristic
-446	regional flag (lobby-hub)	low	heuristic
-447	global/story flag (2 regions)	low	heuristic (cross-region)
-448	global/story flag (2 regions)	low	heuristic (cross-region)
-449	global/story flag (2 regions)	low	heuristic (cross-region)
-450	global/story flag (2 regions)	low	heuristic (cross-region)
-451	global/story flag (2 regions)	low	heuristic (cross-region)
-452	global/story flag (2 regions)	low	heuristic (cross-region)
+426	quest done, normal: Barbarian Cave	high	set at the reward
+427	quest done, normal: Undead Yard	high	set at the reward
+428	quest done, normal: Forbidden Shrine	high	set at the reward
+429	quest done, normal: Captive Dungeon	high	set at the reward
+430	quest done, normal: Trader Hall	high	set at the reward (e0824)
+431	quest done, normal: Dungeon of Doom	high	set at the reward
+432	quest done, normal: Item Road	high	set at the reward (e0824)
+433	quest done, hard: Barbarian Cave	high	set at the reward
+434	quest done, hard: Undead Yard	high	set at the reward
+435	quest done, hard: Forbidden Shrine	high	set at the reward
+436	quest done, hard: Captive Dungeon	high	set at the reward
+437	quest done, hard: Trader Hall	high	set at the reward
+438	quest done, hard: Dungeon of Doom	high	set at the reward
+439	quest done, hard: Item Road	high	set at the reward (e0824)
+440	quest done, very hard: Barbarian Cave	high	set at the reward
+441	quest done, very hard: Undead Yard	high	set at the reward
+442	quest done, very hard: Forbidden Shrine	high	set at the reward
+443	quest done, very hard: Captive Dungeon	high	set at the reward
+444	quest done, very hard: Trader Hall	high	set at the reward
+445	quest done, very hard: Dungeon of Doom	high	set at the reward
+446	quest done, very hard: Item Road	high	set at the reward (e0824)
+447	Item Road: its boss is beaten, normal	high	set in e0556
+448	Cursed Dungeon: its boss is beaten, normal	high	set in e0579, e0587, e0595
+449	Item Road: its boss is beaten, hard	high	set in e0556
+450	Cursed Dungeon: its boss is beaten, hard	high	set in e0579, e0587, e0595
+451	Item Road: its boss is beaten, very hard	high	set in e0556
+452	Cursed Dungeon: its boss is beaten, very hard	high	set in e0579, e0587, e0595
 466	regional flag (misc)	low	heuristic
 467	regional flag (misc)	low	heuristic
 468	regional flag (misc)	low	heuristic
 469	quest board reward 1	medium	e0824
-470	regional flag (lobby-hub)	low	heuristic
+470	global/story flag (2 regions)	low	heuristic (cross-region)
 471	quest board reward 2	medium	e0824
-472	regional flag (lobby-hub)	low	heuristic
+472	global/story flag (2 regions)	low	heuristic (cross-region)
 473	quest board reward 3	medium	e0824
-474	regional flag (lobby-hub)	low	heuristic
+474	global/story flag (2 regions)	low	heuristic (cross-region)
 475	global/story flag (2 regions)	low	heuristic (cross-region)
 476	regional flag (lobby-hub)	low	heuristic
 477	global/story flag (2 regions)	low	heuristic (cross-region)
@@ -411,7 +411,7 @@ flag	meaning	confidence	evidence
 505	global/story flag (2 regions)	low	heuristic (cross-region)
 506	global/story flag (2 regions)	low	heuristic (cross-region)
 507	global/story flag (2 regions)	low	heuristic (cross-region)
-508	stage-intro tutorial gate	high	set in every stage; checked in act-start chunk
+508	the first death still brings an explanation	high	set in the first talk (e0820), cleared by it and by a beaten boss
 509	regional flag (lobby-hub)	low	heuristic
 510	regional flag (lobby-hub)	low	heuristic
 511	regional flag (lobby-hub)	low	heuristic
@@ -545,10 +545,10 @@ flag	meaning	confidence	evidence
 932	quest board slot 2 availability	medium	e0824
 933	quest board slot 3 availability	medium	e0824
 934	quest board slot 4 availability	medium	e0824
-935	regional flag (lobby-hub)	low	heuristic
-936	regional flag (lobby-hub)	low	heuristic
+935	one player	high	worked out by every lobby stage
+936	at most two players	high	worked out by every lobby stage
 937	regional flag (lobby-hub)	low	heuristic
-960	regional flag (misc)	low	heuristic
+960	keeps the people out of the developers' stage	high	set in every new save; checked in e0603
 1 + flagNo	regional flag (title-menus)	low	heuristic
 1 + index	regional flag (title-menus)	low	heuristic
 100 + be:MDLgetRamNo()	regional flag (quest-dungeons)	low	heuristic
@@ -623,18 +623,18 @@ flagNo + 113	regional flag (dungeon-2)	low	heuristic
 flagNo + 114	regional flag (dungeon-2)	low	heuristic
 flagNo + 122	regional flag (quest-dungeons)	low	heuristic
 flagNo + 228	regional flag (dungeon-4)	low	heuristic
-folder:0	persistent story flag 0	medium	SYSctlFlagFolder
-folder:1	persistent story flag 1	medium	SYSctlFlagFolder
-folder:10	LordKnightmon ID (Electro Mine)	medium	save observation; separate from script-derived labels
-folder:11	persistent quest-chain marker	high	SET in e0824/chunk_0104; corrected signed decoding
-folder:2	persistent story flag 2	medium	SYSctlFlagFolder
-folder:3	persistent story flag 3	medium	SYSctlFlagFolder
-folder:4	persistent story flag 4	medium	SYSctlFlagFolder
-folder:5	persistent story flag 5	medium	SYSctlFlagFolder
-folder:6	persistent story flag 6	medium	SYSctlFlagFolder
-folder:7	persistent story flag 7	medium	SYSctlFlagFolder
-folder:8	persistent story gate 8	high	checked in city hub e0709
-folder:9	persistent story gate 9	high	checked in city hub e0709
+folder:0	key item: Blosso ID	high	line 0 of impItem
+folder:1	key item: Mammothmon ID	high	line 1 of impItem
+folder:10	key item: LordKnight ID	high	line 10 of impItem
+folder:11	key item: Offering	high	line 11 of impItem
+folder:2	key item: Boat Key	high	line 2 of impItem
+folder:3	key item: Ophanimon ID	high	line 3 of impItem
+folder:4	key item: SkullGrey ID	high	line 4 of impItem
+folder:5	key item: Scorpio ID	high	line 5 of impItem
+folder:6	key item: Shogun ID	high	line 6 of impItem
+folder:7	key item: MRδ04 ID	high	line 7 of impItem
+folder:8	key item: Diaboro ID	high	line 8 of impItem
+folder:9	key item: MRε05 ID	high	line 9 of impItem
 i + 119	regional flag (dungeon-1)	low	heuristic
 i + 124	regional flag (dungeon-3)	low	heuristic
 i + 126	regional flag (dungeon-1)	low	heuristic

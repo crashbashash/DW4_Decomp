@@ -1,6 +1,5 @@
 """Explicit paths must not inherit the source, profile and span defaults."""
 import contextlib
-import hashlib
 import io
 import os
 from pathlib import Path
@@ -16,9 +15,8 @@ import buildcache
 import layout
 import linkcheck
 import linkgen
-import unitcompilers
-import unitflags
 import verify
+from test_unitprofiles import write_table
 
 
 class SectionOptions(unittest.TestCase):
@@ -48,15 +46,6 @@ class SectionOptions(unittest.TestCase):
                 with patch.object(linkcheck, "section_bytes", return_value=(0x100000, b"fixtures")):
                     self.assertEqual(linkcheck.main(args), 1)
 
-    def test_verify_cli_forwards_both_profile_paths(self):
-        with patch.object(verify, "verify_one", return_value=(True, "MATCH")) as call, \
-             contextlib.redirect_stdout(io.StringIO()):
-            result = verify.main(["0x100010", "absent-source.c", "--unit-flags", "flags.tsv",
-                                  "--unit-compilers", "compilers.tsv"])
-        self.assertEqual(result, 0)
-        self.assertEqual(call.call_args.kwargs["unit_flags"], "flags.tsv")
-        self.assertEqual(call.call_args.kwargs["unit_compilers"], "compilers.tsv")
-
 
 @unittest.skipUnless(Path(verify.WIBO_DEFAULT).is_file() and Path(verify.MWCC_DEFAULT).is_file()
                      and all(shutil.which("mipsel-linux-gnu-" + t)
@@ -76,13 +65,8 @@ class BuildFixture(unittest.TestCase):
         self.source = self.src / "fixture_leaf.c"
         self.source.write_text("#ifndef FIXTURE_VALUE\n#error target profile missing\n#endif\n"
                                "int fixture_leaf(void) { return FIXTURE_VALUE; }\n")
-        self.flags = self.root / "unit-flags.tsv"
-        self.flags.write_text(f"0x{self.VA:x}\t-O3 -DFIXTURE_VALUE=23 -Iinclude\n")
-        self.compilers = self.root / "unit-compilers.tsv"
-        compiler = Path(verify.MWCC_DEFAULT)
-        relative = compiler.absolute().relative_to(Path(verify.ROOT).absolute())
-        digest = hashlib.sha256(compiler.read_bytes()).hexdigest()
-        self.compilers.write_text(f"0x{self.VA:x}\t{relative.as_posix()}\t{digest}\n")
+        self.units = self.root / "units.tsv"
+        write_table(self.units, {self.VA: "-O3 -DFIXTURE_VALUE=23 -Iinclude"})
         self.registry = self.root / "unit-objects.json"
         self.registry.write_text("{}\n")
         self.jumps = self.root / "jumptables.txt"
@@ -128,8 +112,7 @@ class BuildFixture(unittest.TestCase):
 
     def profile_args(self):
         return ["--elf", str(self.retail), "--symbols", str(self.symbols),
-                "--unit-objects", str(self.registry), "--unit-flags", str(self.flags),
-                "--unit-compilers", str(self.compilers)]
+                "--unit-objects", str(self.registry), "--units", str(self.units)]
 
     def test_custom_profile_check_and_selected_source_relink(self):
         output = io.StringIO()
@@ -156,25 +139,24 @@ class BuildFixture(unittest.TestCase):
         self.assertEqual(verify.object_section(str(linked), ".text"), self.expected)
 
     def test_profile_mismatch_fails_and_cache_inputs_cover_pinned_compiler(self):
-        files = verify.profile_input_files(str(self.flags), str(self.compilers))
-        self.assertIn(str(self.flags), files)
+        files = verify.profile_input_files(str(self.units))
+        self.assertIn(str(self.units), files)
         self.assertIn(str(Path(verify.MWCC_DEFAULT).absolute()), files)
-        wrong = self.root / "wrong-flags.tsv"
-        wrong.write_text(f"0x{self.VA:x}\t-O3 -DFIXTURE_VALUE=24 -Iinclude\n")
+        wrong = self.root / "wrong-units.tsv"
+        write_table(wrong, {self.VA: "-O3 -DFIXTURE_VALUE=24 -Iinclude"})
         ok, report = verify.verify_one(self.VA, str(self.source), elf=str(self.retail),
-            symbols=str(self.symbols), unit_flags=str(wrong), unit_compilers=str(self.compilers),
-            unit_objects=str(self.registry))
+            symbols=str(self.symbols), units=str(wrong), unit_objects=str(self.registry))
         self.assertFalse(ok, report)
 
     def test_check_cache_does_not_reuse_another_profile(self):
         cache = self.root / "cache"
         cache.mkdir()
-        wrong = self.root / "other-target-flags.tsv"
-        wrong.write_text(f"0x{self.VA:x}\t-O3 -DFIXTURE_VALUE=24 -Iinclude\n")
+        wrong = self.root / "other-units.tsv"
+        write_table(wrong, {self.VA: "-O3 -DFIXTURE_VALUE=24 -Iinclude"})
         args = [*self.profile_args(), "--asm", str(self.asm), "--src", str(self.src),
                 "--mwcc", "missing-global-compiler", "--jobs", "1"]
         changed = list(args)
-        changed[changed.index("--unit-flags") + 1] = str(wrong)
+        changed[changed.index("--units") + 1] = str(wrong)
         output = io.StringIO()
         with patch.object(buildcache, "CACHE_DIR", str(cache)), \
              contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
@@ -182,13 +164,10 @@ class BuildFixture(unittest.TestCase):
             self.assertNotEqual(check.main(changed), 0, output.getvalue())
 
     def test_linkgen_explicit_global_compiler_and_flags(self):
-        flags = self.root / "empty-flags.tsv"
-        compilers = self.root / "empty-compilers.tsv"
-        flags.write_text("")
-        compilers.write_text("")
+        empty = self.root / "empty-units.tsv"
+        empty.write_text("")
         args = self.profile_args()
-        args[args.index("--unit-flags") + 1] = str(flags)
-        args[args.index("--unit-compilers") + 1] = str(compilers)
+        args[args.index("--units") + 1] = str(empty)
         output = self.root / "global-profile-objects"
         with patch.dict(os.environ, {"DW4_MWCC": "missing-environment-compiler"}), \
              contextlib.redirect_stdout(io.StringIO()):

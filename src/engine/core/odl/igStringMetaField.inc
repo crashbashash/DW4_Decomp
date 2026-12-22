@@ -11,7 +11,7 @@ igStringMetaField *igStringMetaField::_instantiateFromPool(igMemoryPool *pool)
 {
     igStringMetaField *field;
 
-    if (ArkCore->_isBootstrapped != 0) {
+    if (ArkCore->_isBootstrapped) {
         arkRegister();
         field = (igStringMetaField *)_Meta->createInstance(pool);
     } else {
@@ -24,7 +24,7 @@ igStringMetaField *igStringMetaField::_instantiateFromPool(igMemoryPool *pool)
 
 igObject *igStringMetaField::createCopy(CopyMethod copyMethod) const
 {
-    if (ArkCore->_isBootstrapped != 0) {
+    if (ArkCore->_isBootstrapped) {
         arkRegister();
         return igObject::createCopy(copyMethod);
     }
@@ -33,7 +33,7 @@ igObject *igStringMetaField::createCopy(CopyMethod copyMethod) const
 
 igMetaObject *igStringMetaField::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -41,7 +41,7 @@ igMetaObject *igStringMetaField::getClassTypeSafe()
 void *igStringMetaField::retrieveVTablePointer()
 {
     igStringMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igStringMetaField::arkRegister()

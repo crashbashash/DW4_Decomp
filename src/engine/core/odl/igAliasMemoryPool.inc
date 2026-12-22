@@ -22,7 +22,7 @@ igAliasMemoryPool *igAliasMemoryPool::_instantiateFromPool(igMemoryPool *pool)
 {
     igAliasMemoryPool *object;
 
-    if (ArkCore->_isBootstrapped != 0) {
+    if (ArkCore->_isBootstrapped) {
         arkRegister();
         object = (igAliasMemoryPool *)_Meta->createInstance(pool);
     } else {
@@ -35,7 +35,7 @@ igAliasMemoryPool *igAliasMemoryPool::_instantiateFromPool(igMemoryPool *pool)
 
 igObject *igAliasMemoryPool::createCopy(CopyMethod copyMethod) const
 {
-    if (ArkCore->_isBootstrapped != 0) {
+    if (ArkCore->_isBootstrapped) {
         arkRegister();
         return igObject::createCopy(copyMethod);
     }
@@ -44,7 +44,7 @@ igObject *igAliasMemoryPool::createCopy(CopyMethod copyMethod) const
 
 igMetaObject *igAliasMemoryPool::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -52,7 +52,7 @@ igMetaObject *igAliasMemoryPool::getClassTypeSafe()
 void *igAliasMemoryPool::retrieveVTablePointer()
 {
     igAliasMemoryPool temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igAliasMemoryPool::arkRegister()

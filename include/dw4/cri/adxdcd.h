@@ -8,6 +8,21 @@ extern "C" {
 #endif
 
 void ADX_GetCoefficient(int cutoff, int sfreq, short *k0, short *k1);
+/* The marks that begin an ADX header and an ADX footer. */
+#define ADX_MARK_HEADER 0x8000
+#define ADX_MARK_FOOTER 0x8001
+#define ADX_VER_IDLY 4          /* the header version that brought the initial samples */
+/* The flag byte of the header: from what the key is made; below them there is none. */
+#define ADX_FLAG_KEYSTR 8       /* a string of the application's */
+#define ADX_FLAG_NSMPL 16       /* the sample count */
+/* A 4-bit block: a 16-bit scale, then 32 samples of one channel. */
+#define ADX_BLK_LEN 18
+#define ADX_BLK_SMPL 32
+#define ADX_DATAID_LEN 16       /* the data id of an AINF chunk */
+/* The high-pass cutoff the encoder uses by default, and the usual rate. */
+#define ADX_DEF_COF 500
+#define ADX_DEF_SFREQ 44100
+
 int ADX_ScanInfoCode(unsigned char *buf, int size, short *pos);
 int ADX_IsAdxFmt(unsigned char *hdr, int size, short *ofst);
 int ADX_DecodeInfo(unsigned char *hdr, int len, short *ofst, signed char *type, signed char *bsize, signed char *bits,

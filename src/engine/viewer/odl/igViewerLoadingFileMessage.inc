@@ -13,7 +13,7 @@ igViewerLoadingFileMessage *igViewerLoadingFileMessage::_instantiateFromPool(igM
 
 igMetaObject *igViewerLoadingFileMessage::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *igViewerLoadingFileMessage::getClassTypeSafe()
 void *igViewerLoadingFileMessage::retrieveVTablePointer()
 {
     igViewerLoadingFileMessage temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igViewerLoadingFileMessage::arkRegister()

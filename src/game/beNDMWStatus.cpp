@@ -1,4 +1,23 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beDataBase.h"
+#include "dw4/game/beDataObjBool.h"
+#include "dw4/game/beDataObjInt.h"
+#include "dw4/game/beDataObjIntList.h"
+#include "dw4/game/beDataObjList.h"
+#include "dw4/game/beDataObjObjectList.h"
+#include "dw4/game/beLua.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/ndmw/beNDMWItemAbilityChip.h"
+#include "dw4/game/ndmw/beNDMWItemBlueArmor.h"
+#include "dw4/game/ndmw/beNDMWItemWeapon.h"
+#include "dw4/game/ndmw/beNDMWItemYellowArmor.h"
+#include "dw4/game/ndmw/beNDMWShopCtrl00.h"
+#include "dw4/game/ndmw/beNDMWShopCtrlA0.h"
+#include "dw4/game/ndmw/beNDMWShopCtrlDigilabo.h"
+#include "dw4/game/ndmw/beNDMWStatus.h"
+#include "dw4/game/ndmw/beNDMWStatusCtrl00.h"
+#include "dw4/game/ndmw/beNDMWStatusInfo.h"
+#include "dw4/game/ndmw/beNDMWStatusInfoRam.h"
+#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/game/ndmw/beNDMWWindow.h"
 #include "dw4/core/igDataLists.h"
@@ -173,7 +192,7 @@ void beNDMWStatus::onAddRam(beBaseInfoRam *ram) {
 
 void beNDMWStatus::updateRam(beBaseInfoRam *ram)
 {
-    if (ram->_isRun == 0) return;
+    if (!ram->_isRun) return;
     switch (ram->_st0) {
     case 0:
         prepareWork((beNDMWStatusInfoRam *)ram);
@@ -219,7 +238,7 @@ void beNDMWStatus::updateRam(beBaseInfoRam *ram)
         nextState(ram);
     case 1:
         if (_windowPro != 0) _windowPro->updateTree();
-        if (_windowPro->_isRun != 0) return;
+        if (_windowPro->_isRun) return;
         nextState(ram);
     default:
         {
@@ -233,7 +252,7 @@ void beNDMWStatus::updateRam(beBaseInfoRam *ram)
                 _messenger->selectGroup("GAMERAM");
                 _messenger->appendInt(player);
                 _messenger->dispatchSelected("GETPLAYER");
-                if (((beDataObjList *)_messenger->getObject(0))->searchBool("ISUSE")->_data != 0) {
+                if (((beDataObjList *)_messenger->getObject(0))->searchBool("ISUSE")->_data) {
                     _messenger->selectGroup("GAMERAM");
                     _messenger->appendInt(player);
                     _messenger->appendInt(0);
@@ -281,7 +300,7 @@ bool beNDMWStatus::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
         _messenger->appendBool(ram->_isRun);
         return true;
     case GENERATE:
-        if (ram->_isRun == 0) {
+        if (!ram->_isRun) {
             int whoGenerate = _messenger->getInt(0);
             const char *subWndName = _messenger->getString(0);
             unsigned int subWndNo = _messenger->resolveEnumValue(getSubWndMetaEnum(), subWndName);
@@ -463,7 +482,7 @@ void beNDMWStatus::prepareWork(beNDMWStatusInfoRam *ram) {
         _messenger->appendInt(playerNo);
         _messenger->dispatchSelected("GETPLAYER");
         player = (beDataObjList *)_messenger->getObject(0);
-        if (player->searchBool("ISUSE")->_data != 0) {
+        if (player->searchBool("ISUSE")->_data) {
             partySize += 1;
             if (player->searchInt("BIT")->_data > 9999999) {
                 beDataObjInt *bit = player->searchInt("BIT");

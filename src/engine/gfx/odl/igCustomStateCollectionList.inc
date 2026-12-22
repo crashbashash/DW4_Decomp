@@ -18,7 +18,7 @@ igMetaObject *igCustomStateCollectionList::getClassTypeLazy()
 
 igMetaObject *igCustomStateCollectionList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -26,7 +26,7 @@ igMetaObject *igCustomStateCollectionList::getClassTypeSafe()
 void *igCustomStateCollectionList::retrieveVTablePointer()
 {
     igCustomStateCollectionList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igCustomStateCollectionList::arkRegister()

@@ -1,9 +1,7 @@
-/* reflected.h first, outside the guard: reflected.h includes this header back once the Gap root
- * Gap::Core::igObject is complete, and a smart-pointer member of a converted class then finds the template. */
-#include "dw4/support/reflected.h"
-#ifndef DW4_IGSMARTPOINTER_H
-#define DW4_IGSMARTPOINTER_H
+#ifndef DW4_CORE_IGSMARTPOINTER_H
+#define DW4_CORE_IGSMARTPOINTER_H
 #include "dw4/core/igObject.h"
+#include "dw4/core/igObjectMacros.h"
 
 /* igObject with its vtable as a real vptr, for classes whose virtual functions are called. It carries
  * the kit's ref and release, forwarding to igObject's. */
@@ -36,8 +34,7 @@ struct HeldWord {
  * through the held class, `T::ref(p)`: a class inherits the root's statics, and igVirtualObject
  * carries forwarders to them. The
  * pointer then reaches the static uncast, which is what retail's codegen needs: an explicit cast makes MWCC
- * copy the argument, and the release of a temporary no longer reloads p from its stack slot (below); and
- * the call binds at instantiation, so the template reads no class the Gap section declares later.
+ * copy the argument, and the release of a temporary no longer reloads p from its stack slot (below).
  * A smart pointer made from a T * takes a reference to it; one made from `X::_instantiateRef()` holds the reference a
  * new object starts with. Its assignments are the kit's igSmartPointerAssign written inline (ref the new object,
  * release the old, store), as retail inlines them; `clear()` releases directly, as deep as retail's units without

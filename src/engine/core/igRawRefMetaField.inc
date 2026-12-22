@@ -15,7 +15,7 @@ void igRawRefMetaField::print(const igObject *src, unsigned int deep, const char
 int igRawRefMetaField::addToDirectory(igObject *obj, igDirectory *dir)
 {
     if (_persistent == 1) {
-        return dir->addRawRef(get(obj), 0, 0);
+        return dir->addRawRef(get(obj), 0, igDirEntry::kLocal);
     }
     return -1;
 }

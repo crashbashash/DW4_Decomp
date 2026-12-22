@@ -1,4 +1,27 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beDataBase.h"
+#include "dw4/game/beDataObjBool.h"
+#include "dw4/game/beDataObjInt.h"
+#include "dw4/game/beDataObjList.h"
+#include "dw4/game/beFont.h"
+#include "dw4/game/beLua.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/beUnicodeObj.h"
+#include "dw4/game/ndmw/beNDMWLoadCtrl2CommonIntf.h"
+#include "dw4/game/ndmw/beNDMWLoadIntf2ComMdlCtrl.h"
+#include "dw4/game/ndmw/beNDMWLoadIntf2CtrlData.h"
+#include "dw4/game/ndmw/beNDMWLoadIntf2DataSelIntf.h"
+#include "dw4/game/ndmw/beNDMWLoadIntf2DegiStateCtrl.h"
+#include "dw4/game/ndmw/beNDMWLoadIntf2Diffselect.h"
+#include "dw4/game/ndmw/beNDMWLoadIntf2Info.h"
+#include "dw4/game/ndmw/beNDMWLoadIntf2MakeChr.h"
+#include "dw4/game/ndmw/beNDMWLoadIntf2MesWin.h"
+#include "dw4/game/ndmw/beNDMWLoadIntf2NameSel.h"
+#include "dw4/game/ndmw/beNDMWLoadIntf2SelSlot.h"
+#include "dw4/game/ndmw/beNDMWLoadIntf2TextOrder.h"
+#include "dw4/insight/igInsightCore.h"
+#include "dw4/game/saveResult.h"
+#include "dw4/game/padBits.h"
+#include "dw4/game/ndmw/loadMessages.h"
 #include "dw4/game/ndmw/beNDMWLoadIntf2.h"
 #include "dw4/game/ndmw/beNDMWLoadSavePlWork.h"
 #include "dw4/core/igSmartPointer.h"
@@ -13,6 +36,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "dw4/game/stateSteps.h"
+#include "dw4/support/version.h"
 
 
 
@@ -31,44 +55,100 @@ struct NameEntryLetterRow { int letterCount; unsigned short letters[32]; };
  * then slot 2), g_slotModeSelectSeqs the two-slot layout. */
 struct SlotCursorEntry { const char *sequence; int mcSlot; };
 
+using namespace Gap::Bec;
+
 extern "C" {
 const char *g_saveAreaWindowNames[4] = { "j_saveareawin01", "j_saveareawin02", "j_saveareawin03", "j_saveareawin04" };
 const char *g_saveAreaLineSelectSeqs[4] = { "SQ_LINESL00", "SQ_LINESL01", "SQ_LINESL02", "SQ_LINESL03" };
 const char *g_saveAreaLineOnSeqs[4] = { "SQ_LINEON00", "SQ_LINEON01", "SQ_LINEON02", "SQ_LINEON03" };
 NameEntryLetterRow g_nameEntryLetterRows[30] = {
-    {26, {0xFF41, 0xFF42, 0xFF43, 0xFF44, 0xFF45, 0xFF46, 0xFF47, 0xFF48, 0xFF49, 0xFF4A, 0xFF4B, 0xFF4C, 0xFF4D, 0xFF4E, 0xFF4F, 0xFF50, 0xFF51, 0xFF52, 0xFF53, 0xFF54, 0xFF55, 0xFF56, 0xFF57, 0xFF58, 0xFF59, 0xFF5A}},
-    {26, {0xFF21, 0xFF22, 0xFF23, 0xFF24, 0xFF25, 0xFF26, 0xFF27, 0xFF28, 0xFF29, 0xFF2A, 0xFF2B, 0xFF2C, 0xFF2D, 0xFF2E, 0xFF2F, 0xFF30, 0xFF31, 0xFF32, 0xFF33, 0xFF34, 0xFF35, 0xFF36, 0xFF37, 0xFF38, 0xFF39, 0xFF3A}},
+    /* a to z */
+    {26, {0xFF41, 0xFF42, 0xFF43, 0xFF44, 0xFF45, 0xFF46, 0xFF47, 0xFF48, 0xFF49, 0xFF4A, 0xFF4B, 0xFF4C, 0xFF4D,
+        0xFF4E, 0xFF4F, 0xFF50, 0xFF51, 0xFF52, 0xFF53, 0xFF54, 0xFF55, 0xFF56, 0xFF57, 0xFF58, 0xFF59, 0xFF5A}},
+    /* A to Z */
+    {26, {0xFF21, 0xFF22, 0xFF23, 0xFF24, 0xFF25, 0xFF26, 0xFF27, 0xFF28, 0xFF29, 0xFF2A, 0xFF2B, 0xFF2C, 0xFF2D,
+        0xFF2E, 0xFF2F, 0xFF30, 0xFF31, 0xFF32, 0xFF33, 0xFF34, 0xFF35, 0xFF36, 0xFF37, 0xFF38, 0xFF39, 0xFF3A}},
+    /* 0 to 9 */
     {10, {0xFF10, 0xFF11, 0xFF12, 0xFF13, 0xFF14, 0xFF15, 0xFF16, 0xFF17, 0xFF18, 0xFF19}},
+    /* & ! ? ~, the long-vowel bar, the middle dot and the colon */
     {7, {0xFF06, 0xFF01, 0xFF1F, 0xFF5E, 0x30FC, 0x30FB, 0xFF1A}},
+    /* hiragana a i u e o, small a i u e o */
     {10, {0x3042, 0x3044, 0x3046, 0x3048, 0x304A, 0x3041, 0x3043, 0x3045, 0x3047, 0x3049}},
+    /* hiragana ka to ko, ga to go */
     {10, {0x304B, 0x304D, 0x304F, 0x3051, 0x3053, 0x304C, 0x304E, 0x3050, 0x3052, 0x3054}},
+    /* hiragana sa to so, za to zo */
     {10, {0x3055, 0x3057, 0x3059, 0x305B, 0x305D, 0x3056, 0x3058, 0x305A, 0x305C, 0x305E}},
+    /* hiragana ta to to, small tsu, da to do, small tsu again */
     {12, {0x305F, 0x3061, 0x3064, 0x3066, 0x3068, 0x3063, 0x3060, 0x3062, 0x3065, 0x3067, 0x3069, 0x3063}},
+    /* hiragana na to no */
     {5, {0x306A, 0x306B, 0x306C, 0x306D, 0x306E}},
-    {15, {0x306F, 0x3072, 0x3075, 0x3078, 0x307B, 0x3070, 0x3073, 0x3076, 0x3079, 0x307C, 0x3071, 0x3074, 0x3077, 0x307A, 0x307D}},
+    /* hiragana ha to ho, ba to bo, pa to po */
+    {15, {0x306F, 0x3072, 0x3075, 0x3078, 0x307B, 0x3070, 0x3073, 0x3076, 0x3079, 0x307C, 0x3071, 0x3074, 0x3077,
+        0x307A, 0x307D}},
+    /* hiragana ma to mo */
     {5, {0x307E, 0x307F, 0x3080, 0x3081, 0x3082}},
+    /* hiragana ya yu yo, small ya yu yo */
     {6, {0x3084, 0x3086, 0x3088, 0x3083, 0x3085, 0x3087}},
+    /* hiragana ra to ro */
     {5, {0x3089, 0x308A, 0x308B, 0x308C, 0x308D}},
+    /* hiragana wa wo n, two spaces */
     {5, {0x308F, 0x3092, 0x3093, 0x3000, 0x3000}},
+    /* katakana a i u e o, small a i u e o */
     {10, {0x30A2, 0x30A4, 0x30A6, 0x30A8, 0x30AA, 0x30A1, 0x30A3, 0x30A5, 0x30A7, 0x30A9}},
+    /* katakana ka to ko, ga to go */
     {10, {0x30AB, 0x30AD, 0x30AF, 0x30B1, 0x30B3, 0x30AC, 0x30AE, 0x30B0, 0x30B2, 0x30B4}},
+    /* katakana sa to so, za to zo */
     {10, {0x30B5, 0x30B7, 0x30B9, 0x30BB, 0x30BD, 0x30B6, 0x30B8, 0x30BA, 0x30BC, 0x30BE}},
+    /* katakana ta to to, small tsu, da to do, small tsu again */
     {12, {0x30BF, 0x30C1, 0x30C4, 0x30C6, 0x30C8, 0x30C3, 0x30C0, 0x30C2, 0x30C5, 0x30C7, 0x30C9, 0x30C3}},
+    /* katakana na to no */
     {5, {0x30CA, 0x30CB, 0x30CC, 0x30CD, 0x30CE}},
-    {15, {0x30CF, 0x30D2, 0x30D5, 0x30D8, 0x30DB, 0x30D0, 0x30D3, 0x30D6, 0x30D9, 0x30DC, 0x30D1, 0x30D4, 0x30D7, 0x30DA, 0x30DD}},
+    /* katakana ha to ho, ba to bo, pa to po */
+    {15, {0x30CF, 0x30D2, 0x30D5, 0x30D8, 0x30DB, 0x30D0, 0x30D3, 0x30D6, 0x30D9, 0x30DC, 0x30D1, 0x30D4, 0x30D7,
+        0x30DA, 0x30DD}},
+    /* katakana ma to mo */
     {5, {0x30DE, 0x30DF, 0x30E0, 0x30E1, 0x30E2}},
+    /* katakana ya yu yo, small ya yu yo */
     {6, {0x30E4, 0x30E6, 0x30E8, 0x30E3, 0x30E5, 0x30E7}},
+    /* katakana ra to ro */
     {5, {0x30E9, 0x30EA, 0x30EB, 0x30EC, 0x30ED}},
+    /* katakana wa wo n, two spaces */
     {5, {0x30EF, 0x30F2, 0x30F3, 0x3000, 0x3000}},
-    {26, {0xFF41, 0xFF42, 0xFF43, 0xFF44, 0xFF45, 0xFF46, 0xFF47, 0xFF48, 0xFF49, 0xFF4A, 0xFF4B, 0xFF4C, 0xFF4D, 0xFF4E, 0xFF4F, 0xFF50, 0xFF51, 0xFF52, 0xFF53, 0xFF54, 0xFF55, 0xFF56, 0xFF57, 0xFF58, 0xFF59, 0xFF5A}},
-    {26, {0xFF21, 0xFF22, 0xFF23, 0xFF24, 0xFF25, 0xFF26, 0xFF27, 0xFF28, 0xFF29, 0xFF2A, 0xFF2B, 0xFF2C, 0xFF2D, 0xFF2E, 0xFF2F, 0xFF30, 0xFF31, 0xFF32, 0xFF33, 0xFF34, 0xFF35, 0xFF36, 0xFF37, 0xFF38, 0xFF39, 0xFF3A}},
+    /* a to z */
+    {26, {0xFF41, 0xFF42, 0xFF43, 0xFF44, 0xFF45, 0xFF46, 0xFF47, 0xFF48, 0xFF49, 0xFF4A, 0xFF4B, 0xFF4C, 0xFF4D,
+        0xFF4E, 0xFF4F, 0xFF50, 0xFF51, 0xFF52, 0xFF53, 0xFF54, 0xFF55, 0xFF56, 0xFF57, 0xFF58, 0xFF59, 0xFF5A}},
+    /* A to Z */
+    {26, {0xFF21, 0xFF22, 0xFF23, 0xFF24, 0xFF25, 0xFF26, 0xFF27, 0xFF28, 0xFF29, 0xFF2A, 0xFF2B, 0xFF2C, 0xFF2D,
+        0xFF2E, 0xFF2F, 0xFF30, 0xFF31, 0xFF32, 0xFF33, 0xFF34, 0xFF35, 0xFF36, 0xFF37, 0xFF38, 0xFF39, 0xFF3A}},
+    /* 0 to 9 */
     {10, {0xFF10, 0xFF11, 0xFF12, 0xFF13, 0xFF14, 0xFF15, 0xFF16, 0xFF17, 0xFF18, 0xFF19}},
+    /* & ! ? ~, the long-vowel bar, the middle dot and the colon */
     {7, {0xFF06, 0xFF01, 0xFF1F, 0xFF5E, 0x30FC, 0x30FB, 0xFF1A}},
-    {28, {0x00A1, 0x00A3, 0x00A7, 0x00B5, 0x00BF, 0x00C3, 0x00C4, 0x00C5, 0x00C6, 0x00C7, 0x00D1, 0x00D5, 0x00D6, 0x00D8, 0x00DC, 0x00DF, 0x00E0, 0x00E2, 0x00E3, 0x00E4, 0x00E7, 0x00E8, 0x00E9, 0x00EA, 0x00EB, 0x00EC, 0x00EE, 0x00EF}},
-    {28, {0x00F1, 0x00F2, 0x00F4, 0x00F5, 0x00F6, 0x00F9, 0x00FB, 0x00FC, 0x00E1, 0x00ED, 0x00F3, 0x00FA, 0x00C2, 0x00CA, 0x00D4, 0x00CD, 0x00CF, 0x00C1, 0x00C9, 0x00CD, 0x00D3, 0x00DA, 0x00C0, 0x00C8, 0x00CC, 0x00D2, 0x00D9, 0x00B0}}
+#if VERSION >= VERSION_EUR
+    /* kanji in whose places the European fonts draw the letters of the two rows below; the fourth of the capitals
+     * stands for E diaeresis here */
+    {28, {0x70BA, 0x754F, 0x7570, 0x963F, 0x54C0, 0x611B, 0x6328, 0x59F6, 0x9022, 0x8475, 0x831C, 0x7A50, 0x60AA,
+        0x63E1, 0x6E25, 0x65ED, 0x8466, 0x82A6, 0x9BF5, 0x6893, 0x5727, 0x65A1, 0x6271, 0x5B9B, 0x59D0, 0x867B, 0x98F4,
+        0x7D62}},
+    {28, {0x7DBE, 0x9B8E, 0x6216, 0x7C9F, 0x88B7, 0x5B89, 0x5EB5, 0x6309, 0x6697, 0x6848, 0x95C7, 0x978D, 0x674F,
+        0x4EE5, 0x4F0A, 0x4F4D, 0x4F9D, 0x5049, 0x56F2, 0x5937, 0x59D4, 0x5A01, 0x5C09, 0x60DF, 0x610F, 0x6170, 0x6613,
+        0x6905}}
+#else
+    /* Latin-1: punctuation, then A tilde to i diaeresis */
+    {28, {0x00A1, 0x00A3, 0x00A7, 0x00B5, 0x00BF, 0x00C3, 0x00C4, 0x00C5, 0x00C6, 0x00C7, 0x00D1, 0x00D5, 0x00D6,
+        0x00D8, 0x00DC, 0x00DF, 0x00E0, 0x00E2, 0x00E3, 0x00E4, 0x00E7, 0x00E8, 0x00E9, 0x00EA, 0x00EB, 0x00EC, 0x00EE,
+        0x00EF}},
+    /* A bug of the original: the fourth of the capitals should be E diaeresis (0x00CB, as in the table of beFont.cpp); I
+     * acute is there twice, and a name cannot have the other */
+    /* Latin-1: n tilde to u diaeresis, then the rest with an acute, a circumflex, a diaeresis or a grave, and the degree sign */
+    {28, {0x00F1, 0x00F2, 0x00F4, 0x00F5, 0x00F6, 0x00F9, 0x00FB, 0x00FC, 0x00E1, 0x00ED, 0x00F3, 0x00FA, 0x00C2,
+        0x00CA, 0x00D4, 0x00CD, 0x00CF, 0x00C1, 0x00C9, 0x00CD, 0x00D3, 0x00DA, 0x00C0, 0x00C8, 0x00CC, 0x00D2, 0x00D9,
+        0x00B0}}
+#endif
 };
 SlotCursorEntry g_slotMarkSelectSeqs[5] = { {"SQ_SELECT1A", 0}, {"SQ_SELECT1B", 2}, {"SQ_SELECT1C", 3}, {"SQ_SELECT1D", 4}, {"SQ_SELECT02", 1} };
 SlotCursorEntry g_slotModeSelectSeqs[2] = { {"SQ_SELECT01", 0}, {"SQ_SELECT02", 1} };
+/* where each player's load window stands: a quarter of the screen */
 float g_interfaceKindPositions[4][3] = {
     {-315.0f, 240.0f, 0.0f},
     {-5.0f, 240.0f, 0.0f},
@@ -129,12 +209,11 @@ static inline void DrawName(beNDMWLoadIntf2DegiState *self, beNDMWDegiData *data
     text->allocateBuffer(8);
     unsigned short *dst = text.p->_buffer;
     const unsigned short *name = data->_dmNameUni;
-    int i = 0;
-    do {
+    int i;
+    for (i = 0; i < 8; i++) {
         dst[i] = name[i + 1];
         if (dst[i] == 0) break;
-        i += 1;
-    } while (i < 8);
+    }
     for (; i < 8; i++) {
         dst[i] = 0;
     }
@@ -146,7 +225,7 @@ static inline void DrawKindName(beNDMWLoadIntf2DegiState *self, beNDMWDegiData *
     int modelIndex;
     self->_messenger->sendNamed("DATABASE", "shinka", 0, "GETDATABASE");
     beDataBase *database = (beDataBase *)self->_messenger->getObject(0);
-    FindPlayerModel(data, &modelIndex);  /* the original leaves modelIndex unset when no row matches */
+    FindPlayerModel(data, &modelIndex);  /* A bug of the original: modelIndex stays unset when no row matches. */
     self->_textOrder->configureFont("CHRSELFONT04", self->_plNo, kindSlot, database->getRecordString(modelIndex, "NAME"), 0, 0);
 }
 
@@ -196,25 +275,6 @@ void beNDMWLoadIntf2DegiState::init(int plNo, beNDMWLoadCtrl2CommonIntf *commonI
 }
 
 #include "dw4/maths/igVec3f.h"
-/* Pad bits as read from bePadData::_trigger/_repeat (the PS2 libpad button layout). Cross confirms
- * and Circle cancels in the slot/portrait/difficulty screens. The stick bits of _lTrg/_lRpt are
- * paired with the D-pad bit of the same direction in every test below, so they are named by
- * direction. */
-enum LoadPadMask {
-  kPadStart = 0x0008,
-  kPadUp = 0x0010,
-  kPadRight = 0x0020,
-  kPadDown = 0x0040,
-  kPadLeft = 0x0080,
-  kPadCircle = 0x2000,
-  kPadCross = 0x4000
-};
-enum LoadStickMask {
-  kStickUp = 0x1,
-  kStickRight = 0x2,
-  kStickDown = 0x4,
-  kStickLeft = 0x8
-};
 /* beNDMWLoadIntf2CtrlData::_st0: the screen a player is on. */
 enum LoadScreen {
   LOAD_SCREEN_OPEN = 0,
@@ -227,50 +287,12 @@ enum LoadScreen {
   LOAD_SCREEN_SAVE_DATA = 7,
   LOAD_SCREEN_START = 8
 };
-/* beNDMWLoadSavePlWork::_sysStat0: what a player's work record is doing. */
-enum LoadPlayerStage {
-  LOAD_STAGE_SCREENS = 0,
-  LOAD_STAGE_SYSTEM_MESSAGE = 1,
-  LOAD_STAGE_CLOSE = 2,
-  LOAD_STAGE_CARD_UTIL = 5,
-  LOAD_STAGE_UTIL_ERROR = 6,
-  LOAD_STAGE_UTIL_DONE = 7,
-  LOAD_STAGE_RESUME = 8
-};
-/* beNDMWLoadSavePlWork::_sysStat1 in LOAD_STAGE_CARD_UTIL: the memory-card step being run. */
-enum LoadCardStep {
-  CARD_STEP_CHECK = 0,
-  CARD_STEP_ASK_CREATE = 1,
-  CARD_STEP_CREATE = 2,
-  CARD_STEP_ASK_FORMAT = 3,
-  CARD_STEP_FORMAT = 4,
-  CARD_STEP_ATTACH = 5,
-  CARD_STEP_READ = 6
-};
 /* The step of the save-data screen that leaves it after the memory card was pulled out (_isCutConnect):
  * the player's Digimon record is replaced by a fresh one and the slot screen reopens. */
 enum { SAVE_DATA_STEP_CARD_PULLED = 100 };
 static inline void NextTick(beNDMWLoadIntf2CtrlData *c) { c->_st3++; }
-/* Message/text-order ids: the player number (_ramNo) in the high half and the message token in the
- * low bits (a control id is (high << 16) | token). */
-static inline int TextId(beBaseInfoRam *h, int token) { return (h->_ramNo << 0x10) | token; }
-/* The message for the console's save hardware: _kindHard 0, 1 or 2 selects the 0x1000, 0x2000 or
- * 0x3000 text bank (the player number in the high half as in TextId); -1 for any other kind. */
-static inline int HardwareTextId(beNDMWLoadCtrl2CommonIntf *common, beBaseInfoRam *host, int bank0Token, int bank1Token, int bank2Token) {
-  int textId = -1;
-  switch (common->_kindHard) {
-  case 0:
-    textId = (host->_ramNo << 0x10) | bank0Token;
-    break;
-  case 1:
-    textId = (host->_ramNo << 0x10) | bank1Token;
-    break;
-  case 2:
-    textId = (host->_ramNo << 0x10) | bank2Token;
-    break;
-  }
-  return textId;
-}
+/* A message of this player. */
+static inline int TextId(beBaseInfoRam *host, int message) { return playerMessage(host->_ramNo, message); }
 /* Shows the starter's name: its row in the "shinka" database is the row of g_playerModelRow whose
  * model is the starter's player model (all four starters are in it, so the search always ends in one). */
 static inline void ShowStarterName(beNDMWLoadIntf2 *self, beNDMWLoadIntf2TextOrder *textOrder,
@@ -289,7 +311,7 @@ static inline void ShowStarterName(beNDMWLoadIntf2 *self, beNDMWLoadIntf2TextOrd
 /* Plays the exit of the starter's select-screen model if it is shown and running. */
 static inline void ExitStarterModel(beNDMWLoadIntf2 *self, beBaseInfoRam *host,
     beNDMWLoadIntf2CtrlData *control, beNDMWLoadIntf2MakeChr *creation) {
-  if (control->_isNoSelMdl == 0) {
+  if (!control->_isNoSelMdl) {
     self->_messenger->sendNamed("MODELCTRL", g_starterSelectModelNames[creation->_chaSelDegi], host->_ramNo, "ISRUN");
     if (self->_messenger->getBool(0) == 1) {
       self->_messenger->sendNamed("MODELCTRL", g_starterSelectModelNames[creation->_chaSelDegi], host->_ramNo, "SQ_EXIT");
@@ -326,6 +348,17 @@ static inline void CopyTypedName(unsigned short *destination, beNDMWLoadIntf2Nam
   for (; count < 8; ++count)
     destination[count] = 0;
 }
+/* The message for a card without this game's data. The PS2 set says there is no game file, the others that the card is not
+ * initialized. */
+static inline int NoGameDataMessage(const beBaseInfoRam *host, int hardware) {
+  int id = -1;
+  switch (hardware) {
+  case HARDWARE_PS2: id = (host->_ramNo << 16) | (CARD_MSG_PS2 + CARD_MSG_NO_GAME_FILE); break;
+  case HARDWARE_GAMECUBE: id = (host->_ramNo << 16) | (CARD_MSG_GAMECUBE + CARD_MSG_NOT_INITIALIZED); break;
+  case HARDWARE_XBOX: id = (host->_ramNo << 16) | (CARD_MSG_XBOX + CARD_MSG_NOT_INITIALIZED); break;
+  }
+  return id;
+}
 /* The host player's pad. */
 static inline bePadData *HostPad(bePadManager *manager, beBaseInfoRam *host) {
   return manager->getPadForPlayer(host->_ramNo);
@@ -333,7 +366,7 @@ static inline bePadData *HostPad(bePadManager *manager, beBaseInfoRam *host) {
 /* Allows or blocks the console reset around a memory-card operation (the soft reset only when not
  * reached from the title). */
 static inline void SetResetEnable(beNDMWLoadIntf2 *self, beNDMWLoadCtrl2CommonIntf *common, bool enable) {
-  if (common->_isTitle == 0) {
+  if (!common->_isTitle) {
     self->_system_->_isSResetEnable = enable;
   }
   self->_system_->_isResetEnable = enable;
@@ -379,27 +412,27 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
     int stickEdge = pad->_lTrg | pad->_lRpt;
     /* matching construct: up as the other three directions is 16 bytes short (13 words as if/else). */
     bool upHeld = true;
-    if ((stickEdge & kStickUp) == 0 && ((padTrigger | padRepeat) & kPadUp) == 0) upHeld = false;
+    if ((stickEdge & STICK_UP) == 0 && ((padTrigger | padRepeat) & PAD_UP) == 0) upHeld = false;
     moveUp = upHeld;
-    moveDown = ((stickEdge & kStickDown) != 0) || (((padTrigger | padRepeat) & kPadDown) != 0);
-    moveLeft = ((stickEdge & kStickLeft) != 0) || (((padTrigger | padRepeat) & kPadLeft) != 0);
-    moveRight = ((stickEdge & kStickRight) != 0) || (((padTrigger | padRepeat) & kPadRight) != 0);
+    moveDown = (stickEdge & STICK_DOWN) != 0 || ((padTrigger | padRepeat) & PAD_DOWN) != 0;
+    moveLeft = (stickEdge & STICK_LEFT) != 0 || ((padTrigger | padRepeat) & PAD_LEFT) != 0;
+    moveRight = (stickEdge & STICK_RIGHT) != 0 || ((padTrigger | padRepeat) & PAD_RIGHT) != 0;
   }
   if (control->_isSystem != 0)
     return;
   switch (common->getFlagWork()->get(host->getRamNo())->getSysStat0()) {
-  /* Stage 1: the normal flow. sysStat1 step 0 shows text 0x51C and moves to
+  /* Stage 1: the normal flow. _sysStat1 step 0 asks to wait and moves to
    * step 1 (or drops the work back to stage 0 while screen 2 is showing);
    * step 1 counts _sysCount0 down and skips the screens for that frame once
    * it expires; otherwise the CtrlData screen state machine below runs. */
-  case LOAD_STAGE_SYSTEM_MESSAGE: {
+  case STAGE_WAIT: {
     bool countdownExpired = false;
     switch (common->getFlagWork()->get(host->getRamNo())->getSysStat1()) {
     case 0:
       if (control->_st0 == LOAD_SCREEN_JOIN) {
-        setStage(common->getFlagWork()->get(host->getRamNo()), LOAD_STAGE_SCREENS);
+        setStage(common->getFlagWork()->get(host->getRamNo()), STAGE_SCREENS);
       } else {
-        messages->requestSystemMessage(TextId(host, 0x51C));
+        messages->requestSystemMessage(TextId(host, LOAD_MSG_PLEASE_WAIT));
         setStageStep(common->getFlagWork()->get(host->getRamNo()), 1);
       }
       break;
@@ -418,7 +451,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
       break;
   }
     /* The screens keep running under the system message. */
-  case LOAD_STAGE_SCREENS:
+  case STAGE_SCREENS:
     switch (control->_st0) {
     /* Screen 0: open the character-select base window and fetch the
      * player's GAMERAM record ("GETPLAYER", ISUSE). A used slot opens the
@@ -447,7 +480,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         } else {
           if (host->getRamNo() == 0) {
             setState(control, LOAD_SCREEN_NEW_OR_LOAD);
-          } else if (HostPad((bePadManager *)_insight->getManagerByType(bePadManager::getClassMeta()), host)->getIsConnect() != 0) {
+          } else if (HostPad((bePadManager *)_insight->getManagerByType(bePadManager::getClassMeta()), host)->getIsConnect()) {
             setState(control, LOAD_SCREEN_JOIN);
           } else {
             setState(control, LOAD_SCREEN_WAIT_PAD);
@@ -474,7 +507,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
     /* Screen 1: wait until this player's pad is connected, then join
      * (screen 2). */
     case LOAD_SCREEN_WAIT_PAD:
-      if ((common->getFlagWork()->get(host->getRamNo())->getIsCtrl() == 1) && (HostPad((bePadManager *)_insight->getManagerByType(bePadManager::getClassMeta()), host)->getIsConnect() != 0)) {
+      if (common->getFlagWork()->get(host->getRamNo())->getIsCtrl() == 1 && HostPad((bePadManager *)_insight->getManagerByType(bePadManager::getClassMeta()), host)->getIsConnect()) {
         setState(control, LOAD_SCREEN_JOIN);
       }
       break;
@@ -490,15 +523,15 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
       }
       case 1:
         if (models->isOpenQueueEmpty() == 1) {
-          textOrder->publishIdLines(TextId(host, 0x400), 0);
+          textOrder->publishIdLines(TextId(host, LOAD_MSG_JOIN), 0);
           nextStep(control);
         }
         break;
       case 2: {
         bool decided = false;
         if (common->getFlagWork()->get(host->getRamNo())->getIsCtrl() == 1) {
-          if (HostPad((bePadManager *)_insight->getManagerByType(bePadManager::getClassMeta()), host)->getIsConnect() != 0) {
-            if (padTrigger & kPadCross) {
+          if (HostPad((bePadManager *)_insight->getManagerByType(bePadManager::getClassMeta()), host)->getIsConnect()) {
+            if (padTrigger & PAD_CROSS) {
               common->getFlagWork()->get(host->getRamNo())->setIsEntry(true);
               decided = true;
               control->_isEntry = 1;
@@ -515,7 +548,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           } else {
             models->close(host->getRamNo(), "j_linewin01", "SQ_CLOSE", 1);
           }
-          textOrder->publishLineListOnly(TextId(host, 0x400));
+          textOrder->publishLineListOnly(TextId(host, LOAD_MSG_JOIN));
           nextStep(control);
         }
         break;
@@ -537,7 +570,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
     case LOAD_SCREEN_NEW_OR_LOAD:
       switch (control->_st1) {
       case 0: {
-        if (control->_isMesWin == 0) {
+        if (!control->_isMesWin) {
           models->startAt(host->getRamNo(), "j_chrselmesswin", "SQ_OPEN", models->_pos, 1);
           messages->requestOpen();
           control->_isMesWin = 1;
@@ -549,15 +582,15 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         break;
       }
       case 1:
-        if ((control->_st2 == 0) &&
+        if (control->_st2 == 0 &&
             models->isSequence(host->getRamNo(), "j_linewin02", "SQ_OPEN") == 0) {
-          textOrder->publishIdLines(TextId(host, 0x401), 0);
+          textOrder->publishIdLines(TextId(host, LOAD_MSG_NEW_OR_CALL), 0);
           nextSubStep(control);
           int player = host->getRamNo();
           if (player == 0) {
-            messages->requestMessage((player << 0x10) | 0x523);
+            messages->requestMessage(playerMessage(player, LOAD_MSG_KEYS));
           } else {
-            messages->requestMessage((player << 0x10) | 0x524);
+            messages->requestMessage(playerMessage(player, LOAD_MSG_KEYS_WITH_CANCEL));
           }
         }
         if (models->isOpenQueueEmpty() == 1) {
@@ -585,20 +618,20 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
             }
             control->_newLoadSel = selection;
             nextSubStep(control);
-          } else if (padTrigger & kPadCross) {
+          } else if (padTrigger & PAD_CROSS) {
             if (control->_newLoadSel == 0) {
               models->play(host->getRamNo(), "j_linewin02", "SQ_LINEON00", 1);
             } else {
               models->play(host->getRamNo(), "j_linewin02", "SQ_LINEON01", 1);
             }
             nextStep(control);
-          } else if (padTrigger & kPadCircle) {
+          } else if (padTrigger & PAD_CIRCLE) {
             int player = host->getRamNo();
             if (player != 0) {
               models->close(player, "j_linewin02",
                   "SQ_CANCEL", 1);
               models->close(host->getRamNo(), "j_chrselmesswin", "SQ_CLOSE", 1);
-              textOrder->publishLineListOnly(TextId(host, 0x401));
+              textOrder->publishLineListOnly(TextId(host, LOAD_MSG_NEW_OR_CALL));
               messages->requestClose();
               setStep(control, control->_st1 + 2);
             }
@@ -613,7 +646,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         break;
       case 3:
         if (models->isOpenQueueEmpty() == 1) {
-          textOrder->publishLineListOnly(TextId(host, 0x401));
+          textOrder->publishLineListOnly(TextId(host, LOAD_MSG_NEW_OR_CALL));
           if (control->_newLoadSel == 0) {
             setState(control, LOAD_SCREEN_CHOOSE_DIGIMON);
           } else {
@@ -632,7 +665,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
       }
       break;
     /* Screen 4: starter Digimon choice. Left/right cycle through
-     * g_starterPlayerModelName, the preview model is generated through
+     * g_starterPlayerModelNames, the preview model is generated through
      * MODELCTRL and the name is read from the "shinka" database row.
      * Cross goes on to the name entry (screen 5), Circle back to the
      * question (screen 3). */
@@ -643,7 +676,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         models->startAt(host->getRamNo(), "j_digiselcursorright", "SQ_OPEN", models->_pos, 1);
         models->startAt(host->getRamNo(), "j_namewin02", "SQ_OPEN", models->_pos, 1);
         creation->_chaSelDegi = 3;
-        messages->requestMessage(TextId(host, 0x511));
+        messages->requestMessage(TextId(host, LOAD_MSG_SELECT_DIGIMON));
         ShowStarterName(this, textOrder, host, creation);
         models->startAt(host->getRamNo(), "j_digifacewin", g_playerModelRow[creation->_chaSelDegi].openSequence, models->_pos, 1);
         _messenger->sendNamed("MODELCTRL", g_starterSelectModelNames[creation->_chaSelDegi],
@@ -712,9 +745,9 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
               modelReady = true;
             }
             if (modelReady == 1) {
-              if (padTrigger & kPadCross) {
+              if (padTrigger & PAD_CROSS) {
                 nextStep(control);
-              } else if (padTrigger & kPadCircle) {
+              } else if (padTrigger & PAD_CIRCLE) {
                 control->_isCansel = 1;
                 nextStep(control);
               }
@@ -749,13 +782,13 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         }
         break;
       case 3:
-        if (control->_isCansel != 0) {
+        if (control->_isCansel) {
           models->close(host->getRamNo(), "j_namewin02", "SQ_CANCEL", 1);
         } else {
           models->close(host->getRamNo(), "j_namewin02", "SQ_LINEON00", 1);
         }
-        if (control->_isNoSelMdl == 0) {
-          models->close(host->getRamNo(), (g_starterSelectModelNames[creation->_chaSelDegi]), "SQ_EXIT", 1);
+        if (!control->_isNoSelMdl) {
+          models->close(host->getRamNo(), g_starterSelectModelNames[creation->_chaSelDegi], "SQ_EXIT", 1);
         }
         textOrder->clearFont("CHRSELFONT14", host->getRamNo(), 0);
         nextStep(control);
@@ -792,7 +825,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
       default:
         nameEntry->_selDataNo = creation->_chaSelDegi;
         nextStep(control);
-        messages->requestMessage(TextId(host, 0x517));
+        messages->requestMessage(TextId(host, LOAD_MSG_ENTER_NAME));
         break;
       case 1:
         if (nameEntry->update(common->getFlagWork()->get(host->getRamNo())->getIsCtrl())) {
@@ -807,7 +840,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         }
         break;
       case 2:
-        messages->requestPrompt(TextId(host, 0x519));
+        messages->requestPrompt(TextId(host, LOAD_MSG_ASK_NAME));
         nextStep(control);
         break;
       case 3:
@@ -816,7 +849,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         }
         break;
       case 4:
-        messages->requestQuestion(TextId(host, 0x51B), 0);
+        messages->requestQuestion(TextId(host, LOAD_MSG_NAME_CHOICE), 0);
         nextStep(control);
         break;
       case 5:
@@ -826,7 +859,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
             nameEntry->setAnswer(1);
             break;
           case 1:
-            messages->requestMessage(TextId(host, 0x517));
+            messages->requestMessage(TextId(host, LOAD_MSG_ENTER_NAME));
             nameEntry->setAnswer(0);
             break;
           }
@@ -846,7 +879,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           common->removeAccessPlayer(host->getRamNo());
           slots->init();
           setState(slots, 0);
-          messages->requestMessage(HardwareTextId(common, host, 0x1009, 0x2009, 0x3009));
+          messages->requestMessage(cardMessage(host, common->_kindHard, CARD_MSG_SELECT_TO_CALL));
           nextSubStep(control);
           break;
         case 1:
@@ -873,23 +906,23 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         case 1:
           switch (control->_st3) {
           case 0:
-            messages->requestMessage(HardwareTextId(common, host, 0x1004, 0x2004, 0x3004));
-            common->startUtilFor(host->getRamNo(), LOAD_STAGE_CARD_UTIL);
+            messages->requestMessage(cardMessage(host, common->_kindHard, CARD_MSG_ACCESSING));
+            common->startUtilFor(host->getRamNo(), STAGE_LOAD_CARD);
             NextTick(control);
             break;
           case 1:
             switch (common->getFlagWork()->get(host->getRamNo())->getUtilReturn()) {
-            case 0:
+            case UTIL_OK:
               nextStep(control);
               break;
-            case 1:
-            case 2:
-              messages->requestMessage(HardwareTextId(common, host, 0x1009, 0x2009, 0x3009));
+            case UTIL_GIVEN_UP:
+            case UTIL_CARD_GONE:
+              messages->requestMessage(cardMessage(host, common->_kindHard, CARD_MSG_SELECT_TO_CALL));
               slots->publishCursor();
               setStep(control, 1);
               break;
-            case 4:
-              messages->requestMessage(HardwareTextId(common, host, 0x1009, 0x2009, 0x3009));
+            case UTIL_FORMATTED:
+              messages->requestMessage(cardMessage(host, common->_kindHard, CARD_MSG_SELECT_TO_CALL));
               slots->publishCursor();
               setStep(control, 1);
               break;
@@ -1051,7 +1084,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
             }
             bool needsDifficulty = false;
             int difficultyMenu = 0;
-            if ((host->getRamNo() == 0) && (control->_isRdyCancel == 1)) {
+            if (host->getRamNo() == 0 && control->_isRdyCancel == 1) {
               common->_difficultMode = 0;
               _difficultMax = 0;
               g_mdlEntity = 0;
@@ -1070,7 +1103,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
               }
             }
             if (needsDifficulty == 0) {
-              (status->_statDataList->get(0))->requestOpen(1, host->getRamNo());
+              status->_statDataList->get(0)->requestOpen(1, host->getRamNo());
               nextSubStep(control);
             } else {
               switch (difficultyMenu) {
@@ -1097,7 +1130,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
                 setState(control, LOAD_SCREEN_SLOT);
               } else {
                 common->_difficultMode = difficulty->_selectPoint;
-                (status->_statDataList->get(0))->requestOpen(1, host->getRamNo());
+                status->_statDataList->get(0)->requestOpen(1, host->getRamNo());
                 nextSubStep(control);
               }
             }
@@ -1105,7 +1138,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           }
           break;
         case 1:
-          if ((status->_statDataList->get(0))->update() == 1) {
+          if (status->_statDataList->get(0)->update() == 1) {
             common->getFlagWork()->get(host->getRamNo())->setIsRdy(true);
             if (host->getRamNo() == 0) {
               if (AllEntriesReady(common->getFlagWork()) == 1) {
@@ -1124,9 +1157,9 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         switch (control->_st2) {
         case 0:
           if (control->_isRdyCancel == 1) {
-            messages->requestMessage(TextId(host, 0x530));
+            messages->requestMessage(TextId(host, LOAD_MSG_WAIT_FOR_PLAYERS));
           } else {
-            messages->requestMessage(TextId(host, 0x52F));
+            messages->requestMessage(TextId(host, LOAD_MSG_WAIT_FOR_PLAYERS_NO_CANCEL));
           }
           nextSubStep(control);
           break;
@@ -1136,19 +1169,19 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
             if (host->getRamNo() == 0) {
               if (AllEntriesReady(common->getFlagWork()) == 1) {
                 setStep(control, 3);
-              } else if ((padTrigger & kPadCircle) && (control->_isRdyCancel == 1)) {
+              } else if ((padTrigger & PAD_CIRCLE) && control->_isRdyCancel == 1) {
                 common->getFlagWork()->get(host->getRamNo())->setIsRdy(false);
                 nextStep(control);
               }
             } else {
               if (AllEntriesReady(common->getFlagWork()) == 1) {
                 if (control->_isRdyCancel == 1) {
-                  messages->requestMessage(TextId(host, 0x51F));
+                  messages->requestMessage(TextId(host, LOAD_MSG_WAIT_FOR_START));
                 } else {
-                  messages->requestMessage(TextId(host, 0x522));
+                  messages->requestMessage(TextId(host, LOAD_MSG_WAIT_FOR_START_NO_CANCEL));
                 }
                 NextTick(control);
-              } else if ((padTrigger & kPadCircle) && (control->_isRdyCancel == 1)) {
+              } else if ((padTrigger & PAD_CIRCLE) && control->_isRdyCancel == 1) {
                 common->getFlagWork()->get(host->getRamNo())->setIsRdy(false);
                 nextStep(control);
               }
@@ -1157,12 +1190,12 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           case 1:
             if (AllEntriesReady(common->getFlagWork()) == 0) {
               if (control->_isRdyCancel == 1) {
-                messages->requestMessage(TextId(host, 0x530));
+                messages->requestMessage(TextId(host, LOAD_MSG_WAIT_FOR_PLAYERS));
               } else {
-                messages->requestMessage(TextId(host, 0x52F));
+                messages->requestMessage(TextId(host, LOAD_MSG_WAIT_FOR_PLAYERS_NO_CANCEL));
               }
               control->_st3 = 0;
-            } else if ((padTrigger & kPadCircle) && (control->_isRdyCancel == 1)) {
+            } else if ((padTrigger & PAD_CIRCLE) && control->_isRdyCancel == 1) {
               common->getFlagWork()->get(host->getRamNo())->setIsRdy(false);
               nextStep(control);
             }
@@ -1183,11 +1216,11 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           }
           break;
         case 2:
-          (status->_statDataList->get(0))->requestClose(0);
+          status->_statDataList->get(0)->requestClose(0);
           nextSubStep(control);
           break;
         case 3:
-          if ((status->_statDataList->get(0))->update() == 1) {
+          if (status->_statDataList->get(0)->update() == 1) {
             if (control->_isNewMake == 1) {
               setState(control, LOAD_SCREEN_NAME);
               nameEntry->init(0);
@@ -1207,19 +1240,19 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         switch (control->_st2) {
         case 0:
           if (control->_isRdyCancel == 1) {
-            messages->requestMessage(TextId(host, 0x51D));
+            messages->requestMessage(TextId(host, LOAD_MSG_PRESS_START));
           } else {
-            messages->requestMessage(TextId(host, 0x521));
+            messages->requestMessage(TextId(host, LOAD_MSG_PRESS_START_NO_CANCEL));
           }
           nextSubStep(control);
           break;
         case 1:
-          if ((padTrigger & kPadCircle) && (control->_isRdyCancel == 1)) {
+          if ((padTrigger & PAD_CIRCLE) && control->_isRdyCancel == 1) {
             common->getFlagWork()->get(host->getRamNo())->setIsRdy(false);
             setStep(control, 2);
           } else {
             if (AllEntriesReady(common->getFlagWork()) == 1) {
-              if (padTrigger & kPadStart) {
+              if (padTrigger & PAD_START) {
                 common->_intfStat = 3;
                 BlockPads(common->_flagWork);
                 common->_system->_isSResetEnable = 0;
@@ -1240,9 +1273,9 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
     }
     break;
   /* Stage 2: leaving. Close the windows of the screen that was active
-   * (leaveState); once they are closed _isClose is set and the work moves
+   * once they are closed _isClose is set and the work moves
    * on to step 3. */
-  case LOAD_STAGE_CLOSE:
+  case STAGE_CLOSE:
     switch (common->getFlagWork()->get(host->getRamNo())->getSysStat1()) {
     case 0:
       switch (control->_st0) {
@@ -1255,7 +1288,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
       case LOAD_SCREEN_START:
         models->close(host->getRamNo(), "j_chrselmesswin", "SQ_CLOSE", 1);
         messages->requestClose();
-        (status->_statDataList->get(0))->requestConfirmClose();
+        status->_statDataList->get(0)->requestConfirmClose();
         setStageStep(common->getFlagWork()->get(host->getRamNo()), 2);
         break;
       }
@@ -1268,8 +1301,8 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
       }
       break;
     case 2:
-      if (((status->_statDataList->get(0))->update() == 1) &&
-          (models->isCloseQueueEmpty() == 1)) {
+      if (status->_statDataList->get(0)->update() == 1 &&
+          models->isCloseQueueEmpty() == 1) {
         common->getFlagWork()->get(host->getRamNo())->setIsClose(true);
         setStageStep(common->getFlagWork()->get(host->getRamNo()), 3);
       }
@@ -1282,37 +1315,37 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
   /* Stage 5: memory-card utility steps (common->getMcUtilCtrl()). Each step
    * calls one shared card helper per frame until it reports 1 (done) or 2
    * (failed). */
-  case LOAD_STAGE_CARD_UTIL:
+  case STAGE_LOAD_CARD:
     if (common->getMcUtilCtrl()->getIsUseUtil() == 1) {
       beNDMWLoadSavePlWork *cardWork = common->getFlagWork()->get(host->getRamNo());
       switch (cardWork->getSysStat1()) {
       case CARD_STEP_CHECK: {
         int stepResult = common->stepCheckMemoryCard(host->getRamNo(), messages, slots->_mcSelPoint, 3);
         switch (stepResult) {
-        case 0:
+        case STEP_RUNNING:
           break;
-        case 1:
+        case STEP_DONE:
           setStageStep(cardWork, CARD_STEP_ATTACH);
           break;
-        case 2:
+        case STEP_FAILED:
           switch (common->getMcUtilCtrl()->getResult()) {
-          case 2:
+          case MC_RESULT_OK:
             setStageStep(cardWork, CARD_STEP_ATTACH);
             break;
-          case 7:
-            if (common->_kindHard == 1) {
+          case MC_RESULT_UNFORMATTED:
+            if (common->_kindHard == HARDWARE_GAMECUBE) {
               setStageStep(cardWork, CARD_STEP_ASK_FORMAT);
             } else {
-              setStage(cardWork, LOAD_STAGE_UTIL_ERROR);
+              setStage(cardWork, STAGE_CARD_ERROR);
             }
             break;
-          case 12:
-            setStage(cardWork, LOAD_STAGE_UTIL_ERROR);
+          case MC_RESULT_NO_CARD:
+            setStage(cardWork, STAGE_CARD_ERROR);
             break;
           default:
-          case 4:
-          case 3:
-            setStage(cardWork, LOAD_STAGE_UTIL_ERROR);
+          case MC_RESULT_NOT_FOUND:
+          case MC_RESULT_UNUSABLE:
+            setStage(cardWork, STAGE_CARD_ERROR);
             break;
           }
           break;
@@ -1320,37 +1353,37 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         break;
       }
       case CARD_STEP_ASK_CREATE:
-        if ((common->getMcUtilCtrl()->_slot)->get(slots->_mcSelPoint)->_isConnect != 1) {
+        if (common->getMcUtilCtrl()->_slot->get(slots->_mcSelPoint)->_isConnect != 1) {
           messages->cancel();
-          setStage(cardWork, LOAD_STAGE_UTIL_DONE);
-          cardWork->_utilReturn = 2;
+          setStage(cardWork, STAGE_CARD_DONE);
+          cardWork->_utilReturn = UTIL_CARD_GONE;
         } else {
           int noticeText = -1;
           int questionText = -1;
           switch (common->_kindHard) {
-          case 0:
-            noticeText = TextId(host, 0x1000);
-            questionText = TextId(host, 0x1002);
+          case HARDWARE_PS2:
+            noticeText = TextId(host, CARD_MSG_PS2 + CARD_MSG_ASK_CREATE);
+            questionText = TextId(host, CARD_MSG_PS2 + CARD_MSG_CREATE_CHOICE);
             break;
-          case 1:
-            noticeText = TextId(host, 0x2000);
-            questionText = TextId(host, 0x2002);
+          case HARDWARE_GAMECUBE:
+            noticeText = TextId(host, CARD_MSG_GAMECUBE + CARD_MSG_ASK_CREATE);
+            questionText = TextId(host, CARD_MSG_GAMECUBE + CARD_MSG_CREATE_CHOICE);
             break;
-          case 2:
-            noticeText = TextId(host, 0x3000);
-            questionText = TextId(host, 0x3002);
+          case HARDWARE_XBOX:
+            noticeText = TextId(host, CARD_MSG_XBOX + CARD_MSG_ASK_CREATE);
+            questionText = TextId(host, CARD_MSG_XBOX + CARD_MSG_CREATE_CHOICE);
             break;
           }
           int stepResult = common->stepNoticeQuestion(host->getRamNo(), messages, noticeText, questionText, 0, 3);
           switch (stepResult) {
-          case 0:
+          case STEP_RUNNING:
             break;
-          case 1:
+          case STEP_DONE:
             setStageStep(cardWork, CARD_STEP_CREATE);
             break;
-          case 2:
-            setStage(cardWork, LOAD_STAGE_UTIL_DONE);
-            cardWork->_utilReturn = 1;
+          case STEP_FAILED:
+            setStage(cardWork, STAGE_CARD_DONE);
+            cardWork->_utilReturn = UTIL_GIVEN_UP;
             break;
           }
         }
@@ -1364,36 +1397,36 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         case 1: {
           int stepResult = common->stepCreateSaveFile(host->getRamNo(), messages, slots->_mcSelPoint, 3);
           switch (stepResult) {
-          case 0:
+          case STEP_RUNNING:
             break;
-          case 1:
+          case STEP_DONE:
             setStageStep(cardWork, CARD_STEP_ATTACH);
             break;
-          case 2:
+          case STEP_FAILED:
             switch (common->getMcUtilCtrl()->getResult()) {
-            case 7:
+            case MC_RESULT_UNFORMATTED:
               setStageStep(cardWork, CARD_STEP_ASK_FORMAT);
               break;
-            case 9:
-            case 10:
-              setStage(cardWork, LOAD_STAGE_UTIL_ERROR);
-              cardWork->_utilReturn = 1;
+            case MC_RESULT_NO_SPACE:
+            case MC_RESULT_TOO_MANY_FILES:
+              setStage(cardWork, STAGE_CARD_ERROR);
+              cardWork->_utilReturn = UTIL_GIVEN_UP;
               break;
             default:
-            case 3:
-            case 4:
-            case 5:
-            case 6:
-            case 8:
+            case MC_RESULT_UNUSABLE:
+            case MC_RESULT_NOT_FOUND:
+            case MC_RESULT_DAMAGED:
+            case MC_RESULT_NOT_READY:
+            case MC_RESULT_BROKEN:
             case 11:
-            case 12:
-              setStage(cardWork, LOAD_STAGE_UTIL_ERROR);
-              cardWork->_utilReturn = 1;
+            case MC_RESULT_NO_CARD:
+              setStage(cardWork, STAGE_CARD_ERROR);
+              cardWork->_utilReturn = UTIL_GIVEN_UP;
               break;
             }
             break;
           }
-          if (stepResult != 0) {
+          if (stepResult != STEP_RUNNING) {
             SetResetEnable(this, common, 1);
           }
           break;
@@ -1401,37 +1434,37 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         }
         break;
       case CARD_STEP_ASK_FORMAT:
-        if ((common->getMcUtilCtrl()->_slot)->get(slots->_mcSelPoint)->_isConnect != 1) {
+        if (common->getMcUtilCtrl()->_slot->get(slots->_mcSelPoint)->_isConnect != 1) {
           messages->cancel();
-          setStage(cardWork, LOAD_STAGE_UTIL_DONE);
-          cardWork->_utilReturn = 2;
+          setStage(cardWork, STAGE_CARD_DONE);
+          cardWork->_utilReturn = UTIL_CARD_GONE;
         } else {
           int noticeText = -1;
           int questionText = -1;
           switch (common->_kindHard) {
-          case 0:
-            noticeText = TextId(host, 0x1005);
-            questionText = TextId(host, 0x1007);
+          case HARDWARE_PS2:
+            noticeText = TextId(host, CARD_MSG_PS2 + CARD_MSG_ASK_FORMAT);
+            questionText = TextId(host, CARD_MSG_PS2 + CARD_MSG_FORMAT_CHOICE);
             break;
-          case 1:
-            noticeText = TextId(host, 0x2005);
-            questionText = TextId(host, 0x2007);
+          case HARDWARE_GAMECUBE:
+            noticeText = TextId(host, CARD_MSG_GAMECUBE + CARD_MSG_ASK_FORMAT);
+            questionText = TextId(host, CARD_MSG_GAMECUBE + CARD_MSG_FORMAT_CHOICE);
             break;
-          case 2:
-            noticeText = TextId(host, 0x3005);
-            questionText = TextId(host, 0x3007);
+          case HARDWARE_XBOX:
+            noticeText = TextId(host, CARD_MSG_XBOX + CARD_MSG_ASK_FORMAT);
+            questionText = TextId(host, CARD_MSG_XBOX + CARD_MSG_FORMAT_CHOICE);
             break;
           }
           int stepResult = common->stepNoticeQuestion(host->getRamNo(), messages, noticeText, questionText, 1, 3);
           switch (stepResult) {
-          case 0:
+          case STEP_RUNNING:
             break;
-          case 1:
+          case STEP_DONE:
             setStageStep(cardWork, CARD_STEP_FORMAT);
             break;
-          case 2:
-            setStage(cardWork, LOAD_STAGE_UTIL_DONE);
-            cardWork->_utilReturn = 1;
+          case STEP_FAILED:
+            setStage(cardWork, STAGE_CARD_DONE);
+            cardWork->_utilReturn = UTIL_GIVEN_UP;
             break;
           }
         }
@@ -1439,42 +1472,42 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
       case CARD_STEP_FORMAT:
         switch (cardWork->_sysStat2) {
         case 0:
-          messages->requestMessage(HardwareTextId(common, host, 0x1008, 0x2008, 0x3008));
+          messages->requestMessage(cardMessage(host, common->_kindHard, CARD_MSG_FORMATTING));
           SetResetEnable(this, common, 0);
           setStageSubStep(cardWork, cardWork->getSysStat2() + 1);
           break;
         case 1: {
           int stepResult = common->stepFormatMemoryCard(host->getRamNo(), messages, slots->_mcSelPoint, 3);
           switch (stepResult) {
-          case 0:
+          case STEP_RUNNING:
             break;
-          case 1:
-            cardWork->_utilReturn = 4;
-            setStage(cardWork, LOAD_STAGE_UTIL_DONE);
+          case STEP_DONE:
+            cardWork->_utilReturn = UTIL_FORMATTED;
+            setStage(cardWork, STAGE_CARD_DONE);
             break;
-          case 2:
+          case STEP_FAILED:
             switch (common->getMcUtilCtrl()->getResult()) {
-            case 4:
-              setStage(cardWork, LOAD_STAGE_UTIL_ERROR);
-              cardWork->_utilReturn = 2;
+            case MC_RESULT_NOT_FOUND:
+              setStage(cardWork, STAGE_CARD_ERROR);
+              cardWork->_utilReturn = UTIL_CARD_GONE;
               break;
             default:
-            case 3:
-            case 5:
-            case 7:
-            case 6:
-            case 8:
-            case 9:
-            case 10:
+            case MC_RESULT_UNUSABLE:
+            case MC_RESULT_DAMAGED:
+            case MC_RESULT_UNFORMATTED:
+            case MC_RESULT_NOT_READY:
+            case MC_RESULT_BROKEN:
+            case MC_RESULT_NO_SPACE:
+            case MC_RESULT_TOO_MANY_FILES:
             case 11:
-            case 12:
-              cardWork->_utilReturn = 2;
-              setStage(cardWork, LOAD_STAGE_UTIL_ERROR);
+            case MC_RESULT_NO_CARD:
+              cardWork->_utilReturn = UTIL_CARD_GONE;
+              setStage(cardWork, STAGE_CARD_ERROR);
               break;
             }
             break;
           }
-          if (stepResult != 0) {
+          if (stepResult != STEP_RUNNING) {
             SetResetEnable(this, common, 1);
           }
           break;
@@ -1491,14 +1524,14 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           }
         }
         if (slotPlayer == 0) {
-          if (common->getMcUtilCtrl()->getIsUseUtil() != 0) {
+          if (common->getMcUtilCtrl()->getIsUseUtil()) {
             nextStageStep(cardWork);
           }
         } else {
           slotPlayer->_accessPlList->append(host->getRamNo());
           cardWork->_haveSaveData = slotPlayer;
-          setStage(cardWork, LOAD_STAGE_UTIL_DONE);
-          cardWork->_utilReturn = 0;
+          setStage(cardWork, STAGE_CARD_DONE);
+          cardWork->_utilReturn = UTIL_OK;
         }
         break;
       }
@@ -1510,32 +1543,32 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         case 1: {
           int stepResult = common->stepReadMedia(host->getRamNo(), messages, slots->_mcSelPoint, 3);
           switch (stepResult) {
-          case 0:
+          case STEP_RUNNING:
             break;
-          case 1:
-            setStage(cardWork, LOAD_STAGE_UTIL_DONE);
-            cardWork->_utilReturn = 0;
+          case STEP_DONE:
+            setStage(cardWork, STAGE_CARD_DONE);
+            cardWork->_utilReturn = UTIL_OK;
             break;
-          case 2:
+          case STEP_FAILED:
             switch (common->getMcUtilCtrl()->getResult()) {
-            case 7:
+            case MC_RESULT_UNFORMATTED:
               setStageStep(cardWork, CARD_STEP_ASK_FORMAT);
               break;
-            case 9:
-            case 10:
-              setStage(cardWork, LOAD_STAGE_UTIL_ERROR);
-              cardWork->_utilReturn = 1;
+            case MC_RESULT_NO_SPACE:
+            case MC_RESULT_TOO_MANY_FILES:
+              setStage(cardWork, STAGE_CARD_ERROR);
+              cardWork->_utilReturn = UTIL_GIVEN_UP;
               break;
             default:
-            case 3:
-            case 4:
-            case 5:
-            case 6:
-            case 8:
+            case MC_RESULT_UNUSABLE:
+            case MC_RESULT_NOT_FOUND:
+            case MC_RESULT_DAMAGED:
+            case MC_RESULT_NOT_READY:
+            case MC_RESULT_BROKEN:
             case 11:
-            case 12:
-              setStage(cardWork, LOAD_STAGE_UTIL_ERROR);
-              cardWork->_utilReturn = 1;
+            case MC_RESULT_NO_CARD:
+              setStage(cardWork, STAGE_CARD_ERROR);
+              cardWork->_utilReturn = UTIL_GIVEN_UP;
               break;
             }
             break;
@@ -1549,9 +1582,9 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
     break;
   /* Stage 6: after a card utility ends, choose the message-window text from
    * the utility result (mcUtil->_result) and the hardware kind. */
-  case LOAD_STAGE_UTIL_ERROR: {
+  case STAGE_CARD_ERROR: {
     beNDMWLoadSavePlWork *resultWork = common->getFlagWork()->get(host->getRamNo());
-    if (common->_kindHard == 2) {
+    if (common->_kindHard == HARDWARE_XBOX) {
       slots->updateSelection(0, 0);
     }
     switch (resultWork->getSysStat1()) {
@@ -1562,64 +1595,64 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
       case 0: {
         beNDMWMcUtilCtrl *mcUtil = common->getMcUtilCtrl();
         if (mcUtil->_isFormatRun == 1) {
-          if (mcUtil->_result == 0xC) {
+          if (mcUtil->_result == MC_RESULT_NO_CARD) {
             slots->refreshSlotMarks(slots->_mcSelPoint);
           } else {
             slots->refreshSlotMarks(-1);
           }
-          messages->requestPrompt(HardwareTextId(common, host, 0x100E, 0x200E, 0x300E));
-        } else if ((common->getMcUtilCtrl()->_slot)->get(slots->_mcSelPoint)->_isConnect == 1) {
+          messages->requestPrompt(cardMessage(host, common->_kindHard, CARD_MSG_WRITE_FAILED));
+        } else if (common->getMcUtilCtrl()->_slot->get(slots->_mcSelPoint)->_isConnect == 1) {
           int cardResult = common->getMcUtilCtrl()->getResult();
-          if (common->_kindHard != 2) {
-            if (cardResult == 0xC) {
+          if (common->_kindHard != HARDWARE_XBOX) {
+            if (cardResult == MC_RESULT_NO_CARD) {
               slots->refreshSlotMarks(slots->_mcSelPoint);
             } else {
               slots->refreshSlotMarks(-1);
             }
           }
           switch (cardResult) {
-          case 7:
-            messages->requestPrompt(HardwareTextId(common, host, 0x1028, 0x2012, 0x3012));
+          case MC_RESULT_UNFORMATTED:
+            messages->requestPrompt(NoGameDataMessage(host, common->_kindHard));
             break;
-          case 9:
-            messages->requestPrompt(HardwareTextId(common, host, 0x1014, 0x2014, 0x3014));
+          case MC_RESULT_NO_SPACE:
+            messages->requestPrompt(cardMessage(host, common->_kindHard, CARD_MSG_TOO_FULL));
             break;
-          case 10:
-            messages->requestPrompt(HardwareTextId(common, host, 0x1015, 0x2015, 0x3015));
+          case MC_RESULT_TOO_MANY_FILES:
+            messages->requestPrompt(cardMessage(host, common->_kindHard, CARD_MSG_TOO_MANY_FILES));
             break;
-          case 5:
-            messages->requestPrompt(HardwareTextId(common, host, 0x1010, 0x2010, 0x3010));
+          case MC_RESULT_DAMAGED:
+            messages->requestPrompt(cardMessage(host, common->_kindHard, CARD_MSG_DAMAGED));
             break;
-          case 6:
-            messages->requestPrompt(HardwareTextId(common, host, 0x1011, 0x2011, 0x3011));
+          case MC_RESULT_NOT_READY:
+            messages->requestPrompt(cardMessage(host, common->_kindHard, CARD_MSG_NOT_READY));
             break;
-          case 8:
-            messages->requestPrompt(HardwareTextId(common, host, 0x1013, 0x2013, 0x3013));
+          case MC_RESULT_BROKEN:
+            messages->requestPrompt(cardMessage(host, common->_kindHard, CARD_MSG_DATA_DAMAGED));
             break;
-          case 12:
-            messages->requestPrompt(HardwareTextId(common, host, 0x1016, 0x2016, 0x3016));
+          case MC_RESULT_NO_CARD:
+            messages->requestPrompt(cardMessage(host, common->_kindHard, CARD_MSG_NOT_INSERTED));
             break;
-          case 4:
-            messages->requestPrompt(HardwareTextId(common, host, 0x1028, 0x2028, 0x3028));
+          case MC_RESULT_NOT_FOUND:
+            messages->requestPrompt(cardMessage(host, common->_kindHard, CARD_MSG_NO_GAME_FILE));
             break;
-          case 3:
+          case MC_RESULT_UNUSABLE:
           default:
-            messages->requestPrompt(HardwareTextId(common, host, 0x100D, 0x200D, 0x300D));
+            messages->requestPrompt(cardMessage(host, common->_kindHard, CARD_MSG_READ_FAILED));
             break;
           }
         } else {
-          if (common->_kindHard != 2) {
+          if (common->_kindHard != HARDWARE_XBOX) {
             slots->refreshSlotMarks(slots->_mcSelPoint);
           }
-          messages->requestPrompt(HardwareTextId(common, host, 0x1016, 0x2016, 0x3016));
+          messages->requestPrompt(cardMessage(host, common->_kindHard, CARD_MSG_NOT_INSERTED));
         }
         setStageSubStep(resultWork, resultWork->getSysStat2() + 1);
         break;
       }
       case 1:
         if (messages->getIsCtrl() == 0) {
-          resultWork->_utilReturn = 1;
-          setStage(resultWork, LOAD_STAGE_UTIL_DONE);
+          resultWork->_utilReturn = UTIL_GIVEN_UP;
+          setStage(resultWork, STAGE_CARD_DONE);
         }
         break;
       }
@@ -1628,17 +1661,17 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
     break;
   }
   /* Stage 7: put the work records of all four players into stage 8. */
-  case LOAD_STAGE_UTIL_DONE: {
+  case STAGE_CARD_DONE: {
     for (int player = 0; player < 4; player++) {
-      setStage(common->getFlagWork()->get(player), LOAD_STAGE_RESUME);
+      setStage(common->getFlagWork()->get(player), STAGE_RESUME);
     }
     break;
   }
   /* Stage 8: clear the message window, reset this player's stages and hand
    * the pad back to the screens (_isCtrl = 1). */
-  case LOAD_STAGE_RESUME:
+  case STAGE_RESUME:
     messages->endSystemMessage();
-    setStage(common->getFlagWork()->get(host->getRamNo()), LOAD_STAGE_SCREENS);
+    setStage(common->getFlagWork()->get(host->getRamNo()), STAGE_SCREENS);
     common->getFlagWork()->get(host->getRamNo())->setIsCtrl(true);
     break;
   }
@@ -1682,7 +1715,7 @@ void beNDMWLoadIntf2DegiState::drawStatusText() {
             DrawKindName(this, data, 10);
             DrawStats(this, data, 0, 0, 10, 1, 11);
         } else {
-            _textOrder->publishIdLines((_plNo << 16) | 0x10, 0);
+            _textOrder->publishIdLines(playerMessage(_plNo, LOAD_MSG_STATUS_NO_DATA), 0);
         }
     } else {
         beNDMWDegiData *data = ShownDegiData(this, common);
@@ -1691,7 +1724,7 @@ void beNDMWLoadIntf2DegiState::drawStatusText() {
             DrawKindName(this, data, 11);
             DrawStats(this, data, 1, 2, 12, 3, 13);
         } else {
-            _textOrder->publishIdLines((_plNo << 16) | 0x110, 0);
+            _textOrder->publishIdLines(playerMessage(_plNo, LOAD_MSG_CHECK_NO_DATA), 0);
         }
     }
 }
@@ -1705,7 +1738,7 @@ void beNDMWLoadIntf2DegiState::clearStatusText() {
         _textOrder->clearFont("CHRSELFONT05", _plNo, 10);
         _textOrder->clearFont("CHRSELFONT05", _plNo, 1);
         _textOrder->clearFont("CHRSELFONT05", _plNo, 11);
-        _textOrder->publishLineListOnly((_plNo << 16) | 0x10);
+        _textOrder->publishLineListOnly(playerMessage(_plNo, LOAD_MSG_STATUS_NO_DATA));
         return;
     }
     if (_isUseData == 1) {
@@ -1718,7 +1751,7 @@ void beNDMWLoadIntf2DegiState::clearStatusText() {
         _textOrder->clearFont("CHRSELFONT05", _plNo, 13);
         return;
     }
-    _textOrder->publishLineListOnly((_plNo << 16) | 0x110);
+    _textOrder->publishLineListOnly(playerMessage(_plNo, LOAD_MSG_CHECK_NO_DATA));
 }
 
 /* Each request ends with _isEnd set and the state back to idle; Update returns _isEnd. */
@@ -1837,21 +1870,13 @@ enum DataSelMesKind {
     kMesKindPrompt = 0,
     kMesKindInUse = 1
 };
-/* Message-window texts (the player number goes in the high half-word). */
-enum DataSelMessage {
-    kMesSaveSelectArea = 0x503,
-    kMesLoadSelectArea = 0x513,
-    kMesLoadAreaInUse = 0x515
-};
-/* Text lines shown in place of the name of an unused area: one id per area. */
-enum { kTextUnusedAreaName = 0x300 };
 /* The save areas sit in a 2x2 grid: 0 1 over 2 3 (windows A B over C D). */
 enum { kSaveAreaCount = 4, kPlayerCount = 4, kAreaNameLength = 8, kPlayerModelRowCount = 16 };
 /* The two beNDMWLoadIntf2DegiState windows of _statDisp, and what beNDMWLoadIntf2DegiState::_kind
  * shows in them. */
 enum StatusWindow { kUpperStatus = 0, kLowerStatus = 1 };
 enum StatusSource { kStatusSaveArea = 0, kStatusGameUse = 1 };
-/* beNDMWLoadIntf2DataSelIntf__UpdateSelection steps. */
+/* The steps of beNDMWLoadIntf2DataSelIntf::updateSelection. */
 enum SelectionStep {
     kSelectChoose = 0,
     kSelectWaitMove = 1,
@@ -1863,7 +1888,7 @@ enum SelectionStep {
 };
 
 static inline int PlayerTextId(int player, int token) { return (player << 16) | token; }
-static inline int UnusedAreaTextId(int player, int area) { return (player << 16) | kTextUnusedAreaName | area; }
+static inline int UnusedAreaTextId(int player, int area) { return (player << 16) | LOAD_MSG_AREA_1_NO_DATA | area; }
 
 /* _st0.._st3 hold the step of each nesting level of the selector's routines; a routine runs at one
  * level, and storing its step resets every deeper level. */
@@ -2050,21 +2075,21 @@ bool beNDMWLoadIntf2DataSelIntf::openSaveArea(int level) {
             bool isFree = true;
             if (selected->_isUse == 1) CheckDigimonFree(this, common, selected, isFree);
             if (isFree == 1) {
-                RequestPrompt(this, mesWin, kMesKindPrompt, kMesLoadSelectArea);
+                RequestPrompt(this, mesWin, kMesKindPrompt, LOAD_MSG_SELECT_DIGIMON_TO_CALL);
             } else {
-                RequestPrompt(this, mesWin, kMesKindInUse, kMesLoadAreaInUse);
+                RequestPrompt(this, mesWin, kMesKindInUse, LOAD_MSG_DIGIMON_IN_USE);
             }
-            ((StatusWindowOf(statusCtrl, kUpperStatus)))->requestOpen(kStatusSaveArea, _svDataSelPoint);
+            StatusWindowOf(statusCtrl, kUpperStatus)->requestOpen(kStatusSaveArea, _svDataSelPoint);
         } else {
-            RequestPrompt(this, mesWin, kMesKindPrompt, kMesSaveSelectArea);
-            ((StatusWindowOf(statusCtrl, kUpperStatus)))->requestOpen(kStatusGameUse, _plNo);
+            RequestPrompt(this, mesWin, kMesKindPrompt, LOAD_MSG_SELECT_SAVE_AREA);
+            StatusWindowOf(statusCtrl, kUpperStatus)->requestOpen(kStatusGameUse, _plNo);
         }
         _isUpStatWin = 1;
         step++;
         break;
     }
     case 1:
-        if (((StatusWindowOf(statusCtrl, kUpperStatus)))->update() == 1 && models->isOpenQueueEmpty() == 1) {
+        if (StatusWindowOf(statusCtrl, kUpperStatus)->update() == 1 && models->isOpenQueueEmpty() == 1) {
             for (int area = 0; area < kSaveAreaCount; area++) {
                 beNDMWDegiData *data = SaveAreaData(common, _plNo, area);
                 if (data->_isUse == 1) {
@@ -2108,11 +2133,11 @@ bool beNDMWLoadIntf2DataSelIntf::updateSelection(int level) {
         int stick = pad->_lTrg | pad->_lRpt;
         /* matching construct: up as the other three directions is 8 bytes short (24 words as if/else). */
         bool pressedUp = true;
-        if ((stick & kStickUp) == 0 && ((trigger | repeat) & kPadUp) == 0) pressedUp = false;
+        if ((stick & STICK_UP) == 0 && ((trigger | repeat) & PAD_UP) == 0) pressedUp = false;
         moveUp = pressedUp;
-        moveDown = (stick & kStickDown) || ((trigger | repeat) & kPadDown);
-        moveLeft = (stick & kStickLeft) || ((trigger | repeat) & kPadLeft);
-        moveRight = (stick & kStickRight) || ((trigger | repeat) & kPadRight);
+        moveDown = (stick & STICK_DOWN) || ((trigger | repeat) & PAD_DOWN);
+        moveLeft = (stick & STICK_LEFT) || ((trigger | repeat) & PAD_LEFT);
+        moveRight = (stick & STICK_RIGHT) || ((trigger | repeat) & PAD_RIGHT);
     }
     switch (step) {
     case kSelectChoose: {
@@ -2130,10 +2155,10 @@ bool beNDMWLoadIntf2DataSelIntf::updateSelection(int level) {
         }
         if (next != current) {
             _svDataSelPoint = next;
-            if (_kind == kDataSelLoad) ((StatusWindowOf(statusCtrl, kUpperStatus)))->requestChange(kStatusSaveArea, _svDataSelPoint);
+            if (_kind == kDataSelLoad) StatusWindowOf(statusCtrl, kUpperStatus)->requestChange(kStatusSaveArea, _svDataSelPoint);
             PlaySequence(models, _plNo, "j_saveareacursorr", "SQ_MOVE");
             step = kSelectWaitMove;
-        } else if (trigger & kPadCross) {
+        } else if (trigger & PAD_CROSS) {
             if (_kind == kDataSelLoad) {
                 beNDMWDegiData *selected = SaveAreaData(common, _plNo, current);
                 if (selected->_isUse == 1 && IsDigimonFree(this, common, selected) == 1) {
@@ -2148,28 +2173,28 @@ bool beNDMWLoadIntf2DataSelIntf::updateSelection(int level) {
                 _isCancel = 0;
                 step = kSelectConfirm;
             }
-        } else if (trigger & kPadCircle) {
+        } else if (trigger & PAD_CIRCLE) {
             step = kSelectCancel;
             _isCancel = 1;
         }
         if (_kind == kDataSelLoad) {
-            ((StatusWindowOf(statusCtrl, kUpperStatus)))->requestChange(kStatusSaveArea, _svDataSelPoint);
+            StatusWindowOf(statusCtrl, kUpperStatus)->requestChange(kStatusSaveArea, _svDataSelPoint);
             beNDMWDegiData *selected = SaveAreaData(common, _plNo, _svDataSelPoint);
             if (selected->_isUse == 1) {
                 if (IsDigimonFree(this, common, selected) == 1) {
-                    if (_mesKind != kMesKindPrompt) RequestPrompt(this, mesWin, kMesKindPrompt, kMesLoadSelectArea);
+                    if (_mesKind != kMesKindPrompt) RequestPrompt(this, mesWin, kMesKindPrompt, LOAD_MSG_SELECT_DIGIMON_TO_CALL);
                 } else if (_mesKind != kMesKindInUse) {
-                    RequestPrompt(this, mesWin, kMesKindInUse, kMesLoadAreaInUse);
+                    RequestPrompt(this, mesWin, kMesKindInUse, LOAD_MSG_DIGIMON_IN_USE);
                 }
             } else if (_mesKind != kMesKindPrompt) {
-                RequestPrompt(this, mesWin, kMesKindPrompt, kMesLoadSelectArea);
+                RequestPrompt(this, mesWin, kMesKindPrompt, LOAD_MSG_SELECT_DIGIMON_TO_CALL);
             }
         }
         break;
     }
     case kSelectWaitMove:
         if (_kind == kDataSelLoad) {
-            if (((StatusWindowOf(statusCtrl, kUpperStatus)))->update() != 1) break;
+            if (StatusWindowOf(statusCtrl, kUpperStatus)->update() != 1) break;
         }
         if (models->isOpenQueueEmpty() == 1) {
             PlaySequence(models, _plNo, "j_saveareacursorr", g_saveAreaLineSelectSeqs[_svDataSelPoint]);
@@ -2211,10 +2236,10 @@ bool beNDMWLoadIntf2DataSelIntf::closeAll(int level) {
     case 0:
         CloseSaveAreaWindows(this, models, textOrder);
         if (_isUpStatWin == 1) {
-            ((StatusWindowOf(statusCtrl, kUpperStatus)))->requestClose(0);
+            StatusWindowOf(statusCtrl, kUpperStatus)->requestClose(0);
         }
         if (_isDownStatWin == 1) {
-            ((StatusWindowOf(statusCtrl, kLowerStatus)))->requestClose(0);
+            StatusWindowOf(statusCtrl, kLowerStatus)->requestClose(0);
         }
         if (_isSelCur == 1) {
             models->close(_plNo, "j_saveareacursorr", "SQ_CLOSE", 1);
@@ -2223,11 +2248,11 @@ bool beNDMWLoadIntf2DataSelIntf::closeAll(int level) {
         break;
     case 1:
         if (_isUpStatWin == 1) {
-            if (((StatusWindowOf(statusCtrl, kUpperStatus)))->update() != 1) break;
+            if (StatusWindowOf(statusCtrl, kUpperStatus)->update() != 1) break;
             _isUpStatWin = 0;
         }
         if (_isDownStatWin == 1) {
-            if (((StatusWindowOf(statusCtrl, kLowerStatus)))->update() != 1) break;
+            if (StatusWindowOf(statusCtrl, kLowerStatus)->update() != 1) break;
             _isDownStatWin = 0;
         }
         if (models->isCloseQueueEmpty() == 1) {
@@ -2258,12 +2283,12 @@ bool beNDMWLoadIntf2DataSelIntf::showSelectedStatus(int level) {
     case 1:
         if (models->isCloseQueueEmpty() == 1) {
             step++;
-            ((StatusWindowOf(statusCtrl, kLowerStatus)))->requestOpen(kStatusSaveArea, _svDataSelPoint);
+            StatusWindowOf(statusCtrl, kLowerStatus)->requestOpen(kStatusSaveArea, _svDataSelPoint);
             _isDownStatWin = 1;
         }
         break;
     case 2:
-        if (((StatusWindowOf(statusCtrl, kLowerStatus)))->update() == 1) {
+        if (StatusWindowOf(statusCtrl, kLowerStatus)->update() == 1) {
             done = true;
             step++;
         }
@@ -2284,12 +2309,12 @@ bool beNDMWLoadIntf2DataSelIntf::restoreSaveArea(int level) {
     LoadStep(this, level, step);
     switch (step) {
     case 0:
-        ((StatusWindowOf(statusCtrl, kLowerStatus)))->requestClose(0);
+        StatusWindowOf(statusCtrl, kLowerStatus)->requestClose(0);
         _isDownStatWin = 0;
         step++;
         break;
     case 1:
-        if (((StatusWindowOf(statusCtrl, kLowerStatus)))->update() == 1) step++;
+        if (StatusWindowOf(statusCtrl, kLowerStatus)->update() == 1) step++;
         break;
     case 2: {
         for (int area = 0; area < kSaveAreaCount; area++) {
@@ -2329,14 +2354,14 @@ bool beNDMWLoadIntf2DataSelIntf::closeStatusWindows(int level) {
     LoadStep(this, level, step);
     switch (step) {
     case 0:
-        ((StatusWindowOf(statusCtrl, kUpperStatus)))->requestClose(0);
-        ((StatusWindowOf(statusCtrl, kLowerStatus)))->requestClose(0);
+        StatusWindowOf(statusCtrl, kUpperStatus)->requestClose(0);
+        StatusWindowOf(statusCtrl, kLowerStatus)->requestClose(0);
         _isDownStatWin = 0;
         step++;
         _isUpStatWin = 0;
         break;
     case 1:
-        if (((StatusWindowOf(statusCtrl, kUpperStatus)))->update() == 1 && ((StatusWindowOf(statusCtrl, kLowerStatus)))->update() == 1) {
+        if (StatusWindowOf(statusCtrl, kUpperStatus)->update() == 1 && StatusWindowOf(statusCtrl, kLowerStatus)->update() == 1) {
             step++;
         }
         break;
@@ -2365,13 +2390,13 @@ bool beNDMWLoadIntf2DataSelIntf::openSlotSaveArea(int level) {
             OpenSaveAreaWindow(this, models, area, SaveAreaData(common, _plNo, area));
         }
         _isSaveArea = 1;
-        ((StatusWindowOf(statusCtrl, kUpperStatus)))->requestOpen(kStatusGameUse, _plNo);
+        StatusWindowOf(statusCtrl, kUpperStatus)->requestOpen(kStatusGameUse, _plNo);
         _isUpStatWin = 1;
         step++;
         break;
     }
     case 1:
-        if (models->isOpenQueueEmpty() == 1 && ((StatusWindowOf(statusCtrl, kUpperStatus)))->update() == 1) {
+        if (models->isOpenQueueEmpty() == 1 && StatusWindowOf(statusCtrl, kUpperStatus)->update() == 1) {
             step++;
             for (int area = 0; area < kSaveAreaCount; area++) {
                 beNDMWDegiData *data = SaveAreaData(common, _plNo, area);
@@ -2401,7 +2426,7 @@ bool beNDMWLoadIntf2DataSelIntf::openAreaCursor(int level) {
     LoadStep(this, level, step);
     switch (step) {
     case 0:
-        if (_isSelCur == 0) {
+        if (!_isSelCur) {
             switch (_svDataSelPoint) {
             case 0: OpenWindowAtModels(this, models, "j_saveareacursorr", "SQ_AAREAOPEN"); break;
             case 1: OpenWindowAtModels(this, models, "j_saveareacursorr", "SQ_BAREAOPEN"); break;
@@ -2415,8 +2440,8 @@ bool beNDMWLoadIntf2DataSelIntf::openAreaCursor(int level) {
     case 1:
         if (models->isOpenQueueEmpty() == 1) {
             step++;
-            if (_kind == kDataSelLoad) mesWin->requestMessage(PlayerTextId(_plNo, kMesLoadSelectArea));
-            else mesWin->requestMessage(PlayerTextId(_plNo, kMesSaveSelectArea));
+            if (_kind == kDataSelLoad) mesWin->requestMessage(PlayerTextId(_plNo, LOAD_MSG_SELECT_DIGIMON_TO_CALL));
+            else mesWin->requestMessage(PlayerTextId(_plNo, LOAD_MSG_SELECT_SAVE_AREA));
         }
         break;
     case 2:
@@ -2491,7 +2516,7 @@ enum DiffselectKind {
     kDiffselectTwoLines = 0,
     kDiffselectThreeLines = 1
 };
-/* Diffselect::_st0: open the window, let the player choose a line, close the window. */
+/* beNDMWLoadIntf2Diffselect's _st0: open the window, let the player choose a line, close the window. */
 enum DiffselectPhase {
     kDiffselectOpen = 0,
     kDiffselectChoose = 1,
@@ -2499,9 +2524,6 @@ enum DiffselectPhase {
 };
 /* Text ids of the Diffselect windows; the player number goes in the high half. */
 enum DiffselectText {
-    kDiffselectTwoLineText = 0x402,
-    kDiffselectThreeLineText = 0x403,
-    kDiffselectPromptMessage = 0x404
 };
 /* beNDMWLoadIntf2NameSel::_langID: the letter rows, the name length and the language cursor window
  * (j_namecursorjp for Japanese, j_namecursorus otherwise). */
@@ -2510,12 +2532,23 @@ enum NameSelLanguage {
     kNameLangEnglish = 1,
     kNameLangEuropean = 2
 };
+#if VERSION == VERSION_JPN
+static const NameSelLanguage kNameLang = kNameLangJapanese;
+#elif VERSION == VERSION_USA
+static const NameSelLanguage kNameLang = kNameLangEnglish;
+#else
+static const NameSelLanguage kNameLang = kNameLangEuropean;
+#endif
 /* Rows of g_nameEntryLetterRows: Japanese uses rows 0-23, English 0-3, European 24-29. */
 enum NameEntryRow {
     kRowLowerCase = 0,
     kRowHiragana = 4,
     kRowEuropeanFirst = 24,
+#if VERSION >= VERSION_EUR
+    kRowAccented = 25,
+#else
     kRowAccented = 28,
+#endif
     kRowCount = 30
 };
 /* beNDMWLoadIntf2NameSel::_letterState: how a character of the name is drawn (and whether it exists). */
@@ -2597,9 +2630,9 @@ bool beNDMWLoadIntf2Diffselect::update(bool usePad) {
         int repeat = pad->_repeat;
         int stickEdge = pad->_lTrg | pad->_lRpt;
         bool upHeld = true;
-        if ((stickEdge & kStickUp) == 0 && ((trigger | repeat) & kPadUp) == 0) upHeld = false;
-        up = upHeld & 0xff;
-        down = (stickEdge & kStickDown) || ((trigger | repeat) & kPadDown);
+        if ((stickEdge & STICK_UP) == 0 && ((trigger | repeat) & PAD_UP) == 0) upHeld = false;
+        up = upHeld;
+        down = (stickEdge & STICK_DOWN) || ((trigger | repeat) & PAD_DOWN);
     }
     switch (_st0) {
     case kDiffselectOpen:
@@ -2618,10 +2651,10 @@ bool beNDMWLoadIntf2Diffselect::update(bool usePad) {
         case 1:
             if (comMdl->isOpenQueueEmpty() == 1) {
                 switch (_kind) {
-                case kDiffselectTwoLines: textOrder->publishIdLines((_plNo << 16) | kDiffselectTwoLineText, 0); break;
-                case kDiffselectThreeLines: textOrder->publishIdLines((_plNo << 16) | kDiffselectThreeLineText, 0); break;
+                case kDiffselectTwoLines: textOrder->publishIdLines((_plNo << 16) | LOAD_MSG_TWO_DIFFICULTIES, 0); break;
+                case kDiffselectThreeLines: textOrder->publishIdLines((_plNo << 16) | LOAD_MSG_THREE_DIFFICULTIES, 0); break;
                 }
-                mesWin->requestMessage((_plNo << 16) | kDiffselectPromptMessage);
+                mesWin->requestMessage((_plNo << 16) | LOAD_MSG_SELECT_DIFFICULTY);
                 DiffselectNextPhase(this);
             }
             break;
@@ -2660,10 +2693,10 @@ bool beNDMWLoadIntf2Diffselect::update(bool usePad) {
                     }
                     DiffselectNextStep(this);
                 }
-            } else if (trigger & kPadCross) {
+            } else if (trigger & PAD_CROSS) {
                 _result = _selectPoint;
                 DiffselectNextPhase(this);
-            } else if (trigger & kPadCircle) {
+            } else if (trigger & PAD_CIRCLE) {
                 _isCancel = 1;
                 DiffselectNextPhase(this);
             }
@@ -2678,15 +2711,15 @@ bool beNDMWLoadIntf2Diffselect::update(bool usePad) {
         case 0:
             switch (_kind) {
             case kDiffselectTwoLines:
-                textOrder->publishLineListOnly((_plNo << 16) | kDiffselectTwoLineText);
-                if (_isCancel == 0) {
+                textOrder->publishLineListOnly((_plNo << 16) | LOAD_MSG_TWO_DIFFICULTIES);
+                if (!_isCancel) {
                     if (_selectPoint == 0) comMdl->close(_plNo, "j_linewin02", "SQ_LINEON00", 1);
                     else comMdl->close(_plNo, "j_linewin02", "SQ_LINEON01", 1);
                 } else comMdl->close(_plNo, "j_linewin02", "SQ_CANCEL", 1);
                 break;
             case kDiffselectThreeLines:
-                textOrder->publishLineListOnly((_plNo << 16) | kDiffselectThreeLineText);
-                if (_isCancel == 0) {
+                textOrder->publishLineListOnly((_plNo << 16) | LOAD_MSG_THREE_DIFFICULTIES);
+                if (!_isCancel) {
                     switch (_selectPoint) {
                     case 0: comMdl->close(_plNo, "j_linewin03", "SQ_LINEON00", 1); break;
                     case 1: comMdl->close(_plNo, "j_linewin03", "SQ_LINEON01", 1); break;
@@ -2723,7 +2756,7 @@ namespace Bec {
 
 void beNDMWLoadIntf2NameSel::init(bool resetName) {
     int i;
-    _langID = kNameLangEnglish;
+    _langID = kNameLang;
     switch (_langID) {
     case kNameLangJapanese:
         _nameMojiMax = 6; _tateMax = kRowEuropeanFirst; _tateMin = kRowLowerCase;
@@ -2842,8 +2875,8 @@ void beNDMWLoadIntf2NameSel::drawEnteredName(int clear) {
             _textOrder->clearFont("CHRSELFONT12", _ramNo, 5);
             return;
         case 0: {
-            int japaneseSlot = 0;
-            do {
+            int japaneseSlot;
+            for (japaneseSlot = 0; japaneseSlot < 6; japaneseSlot++) {
                 if (_name[japaneseSlot] == 0) break;
                 switch (_letterState[japaneseSlot]) {
                 case kLetterEmpty: break;
@@ -2851,8 +2884,7 @@ void beNDMWLoadIntf2NameSel::drawEnteredName(int clear) {
                 case kLetterChoosing: NameSelShowLetter(this, "CHRSELFONT12", japaneseSlot, _name, japaneseSlot, 1); break;
                 case kLetterEntered: NameSelShowLetter(this, "CHRSELFONT12", japaneseSlot, _name, japaneseSlot, 0); break;
                 }
-                japaneseSlot++;
-            } while (japaneseSlot < 6);
+            }
             for (; japaneseSlot < 6; japaneseSlot++) _textOrder->clearFont("CHRSELFONT12", _ramNo, japaneseSlot);
             return;
         }
@@ -2872,8 +2904,8 @@ void beNDMWLoadIntf2NameSel::drawEnteredName(int clear) {
             _textOrder->clearFont("CHRSELFONT13", _ramNo, 7);
             return;
         case 0: {
-            int slot = 0;
-            do {
+            int slot;
+            for (slot = 0; slot < 8; slot++) {
                 if (_name[slot] == 0) break;
                 switch (_letterState[slot]) {
                 case kLetterEmpty: break;
@@ -2881,8 +2913,7 @@ void beNDMWLoadIntf2NameSel::drawEnteredName(int clear) {
                 case kLetterChoosing: NameSelShowLetter(this, "CHRSELFONT13", slot, _name, slot, 1); break;
                 case kLetterEntered: NameSelShowLetter(this, "CHRSELFONT13", slot, _name, slot, 0); break;
                 }
-                slot++;
-            } while (slot < 8);
+            }
             for (; slot < 8; slot++) _textOrder->clearFont("CHRSELFONT13", _ramNo, slot);
             break;
         }
@@ -3013,7 +3044,7 @@ namespace Bec {
 
 /* One step of the name-entry state machine (_st0 the phase, _st1 the step inside it): open the
  * windows; type (up/down change the row, left/right the column, Cross enters the letter, Circle
- * erases, START finishes); ask whether the name is right (_isQuestion until SetAnswer); close
+ * erases, START finishes); ask whether the name is right (_isQuestion until setAnswer); close
  * everything and set _isEnd (also when Circle erases past the first character). Returns _isEnd. */
 bool beNDMWLoadIntf2NameSel::update(bool usePad) {
     /* matching construct: the order of the pad locals sets their registers (30 words in a plain order) */
@@ -3029,11 +3060,11 @@ bool beNDMWLoadIntf2NameSel::update(bool usePad) {
         int repeat = pad->_repeat;
         int stickEdge = pad->_lTrg | pad->_lRpt;
         bool upHeld = true;
-        if ((stickEdge & kStickUp) == 0 && ((trigger | repeat) & kPadUp) == 0) upHeld = false;
+        if ((stickEdge & STICK_UP) == 0 && ((trigger | repeat) & PAD_UP) == 0) upHeld = false;
         up = upHeld;
-        down = (stickEdge & kStickDown) || ((trigger | repeat) & kPadDown);
-        left = (stickEdge & kStickLeft) || ((trigger | repeat) & kPadLeft);
-        right = (stickEdge & kStickRight) || ((trigger | repeat) & kPadRight);
+        down = (stickEdge & STICK_DOWN) || ((trigger | repeat) & PAD_DOWN);
+        left = (stickEdge & STICK_LEFT) || ((trigger | repeat) & PAD_LEFT);
+        right = (stickEdge & STICK_RIGHT) || ((trigger | repeat) & PAD_RIGHT);
     }
     switch (_st0) {
     case kNameSelOpen:
@@ -3135,7 +3166,7 @@ bool beNDMWLoadIntf2NameSel::update(bool usePad) {
                 drawEnteredName(0);
                 drawColumnLetters(0);
                 drawRowLetters(0);
-            } else if (trigger & kPadCross) {
+            } else if (trigger & PAD_CROSS) {
                 if (_nameCurPos < _nameMojiMax) {
                     _enteredAt[_nameCurPos].tatePoint = _tatePoint;
                     _enteredAt[_nameCurPos].yokoPoint = _yokoPoint;
@@ -3149,7 +3180,7 @@ bool beNDMWLoadIntf2NameSel::update(bool usePad) {
                     NameSelGoToStep(this, kTypingAfterEnter);
                 }
                 drawEnteredName(0);
-            } else if (trigger & kPadCircle) {
+            } else if (trigger & PAD_CIRCLE) {
                 _name[_nameCurPos] = 0;
                 _nameCurPos--;
                 NameSelPlayCursor(this, "SQ_NAMECANCEL", 1);
@@ -3165,7 +3196,7 @@ bool beNDMWLoadIntf2NameSel::update(bool usePad) {
                     NameSelGoToStep(this, kTypingAfterErase);
                 }
                 drawEnteredName(0);
-            } else if (trigger & kPadStart) {
+            } else if (trigger & PAD_START) {
                 if (_nameCurPos > 0) {
                     NameSelPlayCursorAt(this, "SQ_NAMEON0%d", 1);
                     _name[_nameCurPos] = 0;
@@ -3291,37 +3322,18 @@ bool beNDMWLoadIntf2NameSel::update(bool usePad) {
 }
 }
 
-/* beNDMWLoadIntf2SelSlot::_kindHard: which console's memory-card screen this is. Only the PS2
- * screen is built into this executable; the GameCube and Xbox cases do nothing. */
-enum SelSlotHardware {
-    SELSLOT_PS2 = 0,
-    SELSLOT_GAMECUBE = 1,
-    SELSLOT_XBOX = 2
-};
 /* beNDMWLoadIntf2SelSlot::_mode: the two plain card slots, or a multitap in slot 1 (four
  * multitap ports and slot 2). */
 enum SelSlotLayout {
     SLOT_LAYOUT_TWO_SLOTS = 0,
     SLOT_LAYOUT_MULTITAP = 1
 };
-/* beNDMWLoadIntf2SelSlot::_st0: which of Open, UpdateSelection and Close is running. */
+/* beNDMWLoadIntf2SelSlot::_st0: which of open, updateSelection and close is running. */
 enum SelSlotState {
     SELSLOT_OPEN = 0,
     SELSLOT_SELECT = 1,
     SELSLOT_CLOSE = 2
 };
-/* Text-order line tokens of the slot screen. */
-enum SelSlotText {
-    SELSLOT_TEXT_TITLE = 0x100C,
-    SELSLOT_TEXT_NO_CARD = 0x102E,
-    SELSLOT_TEXT_SLOT1 = 0x1100,
-    SELSLOT_TEXT_SLOT2 = 0x1101,
-    SELSLOT_TEXT_SLOT1A = 0x1102,
-    SELSLOT_TEXT_SLOT1B = 0x1103,
-    SELSLOT_TEXT_SLOT1C = 0x1104,
-    SELSLOT_TEXT_SLOT1D = 0x1105
-};
-
 static inline int SlotTextId(beNDMWLoadIntf2SelSlot *self, int token) { return (self->_ramNo << 16) | token; }
 static inline beNDMWLoadIntf2ComMdlCtrl *ModelCtrl(beNDMWLoadIntf2SelSlot *self) { return self->_comMdlCtrl; }
 static inline beNDMWMcSlotList *McSlots(beNDMWLoadCtrl2CommonIntf *common) { return McUtil(common)->_slot.p; }
@@ -3360,10 +3372,10 @@ static inline void ShowNoCardText(beNDMWLoadIntf2SelSlot *self, beNDMWLoadCtrl2C
     beNDMWMcSlotList *slots = McSlots(common);
     if (McSlotAt(slots, entries[self->_selPoint].mcSlot)->_isConnect != 1) {
         self->_mcStat = 0;
-        textOrder->publishIdLines(SlotTextId(self, SELSLOT_TEXT_NO_CARD), 0);
+        textOrder->publishIdLines(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_EMPTY), 0);
     } else {
         self->_mcStat = 1;
-        textOrder->publishLineListOnly(SlotTextId(self, SELSLOT_TEXT_NO_CARD));
+        textOrder->publishLineListOnly(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_EMPTY));
     }
 }
 
@@ -3375,13 +3387,13 @@ static inline void RefreshNoCardText(beNDMWLoadIntf2SelSlot *self, beNDMWLoadCtr
         slots = McSlots(common);
         if (McSlotAt(slots, entries[self->_selPoint].mcSlot)->_isConnect == 1) {
             self->_mcStat = 1;
-            textOrder->publishLineListOnly(SlotTextId(self, SELSLOT_TEXT_NO_CARD));
+            textOrder->publishLineListOnly(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_EMPTY));
         }
     } else {
         slots = McSlots(common);
         if (McSlotAt(slots, entries[self->_selPoint].mcSlot)->_isConnect != 1) {
             self->_mcStat = 0;
-            textOrder->publishIdLines(SlotTextId(self, SELSLOT_TEXT_NO_CARD), 0);
+            textOrder->publishIdLines(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_EMPTY), 0);
         }
     }
 }
@@ -3390,10 +3402,10 @@ static inline void RefreshNoCardText(beNDMWLoadIntf2SelSlot *self, beNDMWLoadCtr
 static inline void ShowTwoSlotName(beNDMWLoadIntf2SelSlot *self, beNDMWLoadIntf2TextOrder *textOrder) {
     switch (self->_selPoint) {
     case 0:
-        textOrder->publishIdLines(SlotTextId(self, SELSLOT_TEXT_SLOT1), 0);
+        textOrder->publishIdLines(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_1), 0);
         break;
     case 1:
-        textOrder->publishIdLines(SlotTextId(self, SELSLOT_TEXT_SLOT2), 0);
+        textOrder->publishIdLines(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_2), 0);
         break;
     }
 }
@@ -3401,19 +3413,19 @@ static inline void ShowTwoSlotName(beNDMWLoadIntf2SelSlot *self, beNDMWLoadIntf2
 static inline void ShowMultitapName(beNDMWLoadIntf2SelSlot *self, beNDMWLoadIntf2TextOrder *textOrder) {
     switch (self->_selPoint) {
     case 0:
-        textOrder->publishIdLines(SlotTextId(self, SELSLOT_TEXT_SLOT1A), 0);
+        textOrder->publishIdLines(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_1A), 0);
         break;
     case 1:
-        textOrder->publishIdLines(SlotTextId(self, SELSLOT_TEXT_SLOT1B), 0);
+        textOrder->publishIdLines(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_1B), 0);
         break;
     case 2:
-        textOrder->publishIdLines(SlotTextId(self, SELSLOT_TEXT_SLOT1C), 0);
+        textOrder->publishIdLines(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_1C), 0);
         break;
     case 3:
-        textOrder->publishIdLines(SlotTextId(self, SELSLOT_TEXT_SLOT1D), 0);
+        textOrder->publishIdLines(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_1D), 0);
         break;
     case 4:
-        textOrder->publishIdLines(SlotTextId(self, SELSLOT_TEXT_SLOT2), 0);
+        textOrder->publishIdLines(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_2), 0);
         break;
     }
 }
@@ -3434,22 +3446,23 @@ void beNDMWLoadIntf2SelSlot::reset() {
     setState(this, 0);
 }
 
+/* Only the PS2 screen is built into this executable: the GameCube and Xbox cases of this class do nothing. */
 void beNDMWLoadIntf2SelSlot::init() {
     beNDMWLoadCtrl2CommonIntf *common = _commonIntf;
     reset();
     _selPoint = 0;
     switch (common->_kindHard) {
-    case SELSLOT_PS2:
+    case HARDWARE_PS2:
         _selMax = 5;
-        _kindHard = SELSLOT_PS2;
+        _kindHard = HARDWARE_PS2;
         break;
-    case SELSLOT_GAMECUBE:
+    case HARDWARE_GAMECUBE:
         _selMax = 2;
-        _kindHard = SELSLOT_GAMECUBE;
+        _kindHard = HARDWARE_GAMECUBE;
         break;
-    case SELSLOT_XBOX:
+    case HARDWARE_XBOX:
         _selMax = 9;
-        _kindHard = SELSLOT_XBOX;
+        _kindHard = HARDWARE_XBOX;
         break;
     }
 }
@@ -3461,14 +3474,14 @@ bool beNDMWLoadIntf2SelSlot::open(int selPoint) {
     beNDMWLoadCtrl2CommonIntf *common = _commonIntf;
     /* matching construct: the PS2 label beside default; without it the function is 8 bytes short */
     switch (_kindHard) {
-    case SELSLOT_PS2:
+    case HARDWARE_PS2:
     default:
         switch (_st1) {
         case 0:
             if (selPoint != -1) {
                 _selPoint = selPoint;
             }
-            if (McUtil(common)->_isMtap == 0) {
+            if (!McUtil(common)->_isMtap) {
                 OpenWindow(this, 1, 0, "j_slotbase", "SQ_OPENPS01", 1);
                 _mode = SLOT_LAYOUT_TWO_SLOTS;
             } else {
@@ -3480,7 +3493,7 @@ bool beNDMWLoadIntf2SelSlot::open(int selPoint) {
             nextStep(this);
             break;
         case 1:
-            if (((ModelCtrl(this)))->isOpenQueueEmpty() == 1) {
+            if (ModelCtrl(this)->isOpenQueueEmpty() == 1) {
                 if (_mode == SLOT_LAYOUT_TWO_SLOTS) {
                     SlotCursorEntry *entries = g_slotModeSelectSeqs;
                     OpenCursor(this, entries);
@@ -3497,7 +3510,7 @@ bool beNDMWLoadIntf2SelSlot::open(int selPoint) {
                         }
                     }
                     beNDMWLoadIntf2TextOrder *textOrder = _textOrder;
-                    textOrder->publishIdLines(SlotTextId(this, SELSLOT_TEXT_TITLE), 0);
+                    textOrder->publishIdLines(SlotTextId(this, CARD_MSG_PS2 | CARD_MSG_SLOT_NAMES), 0);
                     ShowTwoSlotName(this, textOrder);
                     ShowNoCardText(this, common, entries, textOrder);
                     nextStep(this);
@@ -3526,7 +3539,7 @@ bool beNDMWLoadIntf2SelSlot::open(int selPoint) {
                         }
                     }
                     beNDMWLoadIntf2TextOrder *textOrder = _textOrder;
-                    textOrder->publishIdLines(SlotTextId(this, SELSLOT_TEXT_TITLE), 0);
+                    textOrder->publishIdLines(SlotTextId(this, CARD_MSG_PS2 | CARD_MSG_SLOT_NAMES), 0);
                     ShowMultitapName(this, textOrder);
                     ShowNoCardText(this, common, entries, textOrder);
                     nextStep(this);
@@ -3534,15 +3547,15 @@ bool beNDMWLoadIntf2SelSlot::open(int selPoint) {
             }
             break;
         case 2:
-            if (((ModelCtrl(this)))->isOpenQueueEmpty() == 1) {
+            if (ModelCtrl(this)->isOpenQueueEmpty() == 1) {
                 _isOpen = 1;
                 nextState(this);
             }
             break;
         }
         break;
-    case SELSLOT_GAMECUBE:
-    case SELSLOT_XBOX:
+    case HARDWARE_GAMECUBE:
+    case HARDWARE_XBOX:
         break;
     }
     return _isOpen;
@@ -3605,12 +3618,12 @@ bool beNDMWLoadIntf2SelSlot::updateSelection(bool usePad, bool checkDone) {
         int stick = pad->_lTrg | pad->_lRpt;
         /* matching construct: up as the other three directions is 8 bytes short (7 words as if/else) */
         bool upPressed = true;
-        if ((stick & kStickUp) == 0 && ((trigger | repeat) & kPadUp) == 0)
+        if ((stick & STICK_UP) == 0 && ((trigger | repeat) & PAD_UP) == 0)
             upPressed = false;
         up = upPressed;
-        down = ((stick & kStickDown) != 0) || (((trigger | repeat) & kPadDown) != 0);
-        left = ((stick & kStickLeft) != 0) || (((trigger | repeat) & kPadLeft) != 0);
-        right = ((stick & kStickRight) != 0) || (((trigger | repeat) & kPadRight) != 0);
+        down = (stick & STICK_DOWN) != 0 || ((trigger | repeat) & PAD_DOWN) != 0;
+        left = (stick & STICK_LEFT) != 0 || ((trigger | repeat) & PAD_LEFT) != 0;
+        right = (stick & STICK_RIGHT) != 0 || ((trigger | repeat) & PAD_RIGHT) != 0;
     }
     SlotCursorEntry *entries;
     SlotCursorEntry *cursor;
@@ -3689,7 +3702,7 @@ bool beNDMWLoadIntf2SelSlot::updateSelection(bool usePad, bool checkDone) {
                 }
             }
             /* the multitap was pulled out: reopen the screen in the two-slot layout */
-            if (McUtil(common)->_isMtap == 0) {
+            if (!McUtil(common)->_isMtap) {
                 _isReOpenReq = 1;
                 _isSelect = 1;
                 nextState(this);
@@ -3704,14 +3717,14 @@ bool beNDMWLoadIntf2SelSlot::updateSelection(bool usePad, bool checkDone) {
                     MoveCursorTo(this, 0);
                 } else if (down) {
                     MoveCursorTo(this, 1);
-                } else if (trigger & kPadCross) {
+                } else if (trigger & PAD_CROSS) {
                     ConfirmSlot(this, common, entries);
-                } else if (trigger & kPadCircle) {
+                } else if (trigger & PAD_CIRCLE) {
                     CancelSelection(this);
                 }
-            } else if (trigger & kPadCross) {
+            } else if (trigger & PAD_CROSS) {
                 ConfirmSlot(this, common, entries);
-            } else if (trigger & kPadCircle) {
+            } else if (trigger & PAD_CIRCLE) {
                 CancelSelection(this);
             } else if (up) {
                 MoveCursorTo(this, 0);
@@ -3740,7 +3753,7 @@ bool beNDMWLoadIntf2SelSlot::updateSelection(bool usePad, bool checkDone) {
             }
             break;
         case 1:
-            if (((ModelCtrl(this)))->isOpenQueueEmpty() == 1) {
+            if (ModelCtrl(this)->isOpenQueueEmpty() == 1) {
                 PlayCursor(this, entries[_selPoint].sequence, 0);
                 beNDMWLoadIntf2TextOrder *textOrder = _textOrder;
                 if (_mode == SLOT_LAYOUT_TWO_SLOTS) {
@@ -3753,7 +3766,7 @@ bool beNDMWLoadIntf2SelSlot::updateSelection(bool usePad, bool checkDone) {
             }
             break;
         case 2:
-            if (((ModelCtrl(this)))->isOpenQueueEmpty() == 1) {
+            if (ModelCtrl(this)->isOpenQueueEmpty() == 1) {
                 PlayCursor(this, entries[_selPoint].sequence, 0);
                 _isSelect = 1;
                 nextState(this);
@@ -3762,8 +3775,8 @@ bool beNDMWLoadIntf2SelSlot::updateSelection(bool usePad, bool checkDone) {
         }
         break;
     }
-    case SELSLOT_GAMECUBE:
-    case SELSLOT_XBOX:
+    case HARDWARE_GAMECUBE:
+    case HARDWARE_XBOX:
         break;
     }
     return _isSelect;
@@ -3779,9 +3792,9 @@ void beNDMWLoadIntf2SelSlot::publishCursor() {
         else entries = g_slotMarkSelectSeqs;
         break;
     }
-    case SELSLOT_GAMECUBE:
-    case SELSLOT_XBOX:
-        break;  /* the original leaves entries unset for the other consoles' slots */
+    case HARDWARE_GAMECUBE:
+    case HARDWARE_XBOX:
+        break;  /* A bug of the original: entries stays unset for the other consoles' slots. */
     }
     PlayCursor(this, entries[_selPoint].sequence, 0);
 }
@@ -3793,9 +3806,9 @@ static inline void CloseSlotWindows(beNDMWLoadIntf2SelSlot *self) {
     ModelCtrl(self)->close(self->_ramNo, "j_slotcursor", "SQ_CLOSE", 1);
     ModelCtrl(self)->close(self->_ramNo, "j_memoryiconwin", "SQ_CLOSE", 1);
     beNDMWLoadIntf2TextOrder *textOrder = self->_textOrder;
-    textOrder->publishLineListOnly(SlotTextId(self, SELSLOT_TEXT_TITLE));
-    textOrder->publishLineListOnly(SlotTextId(self, SELSLOT_TEXT_SLOT1));
-    textOrder->publishLineListOnly(SlotTextId(self, SELSLOT_TEXT_NO_CARD));
+    textOrder->publishLineListOnly(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_NAMES));
+    textOrder->publishLineListOnly(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_1));
+    textOrder->publishLineListOnly(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_EMPTY));
 }
 
 namespace Gap {
@@ -3805,7 +3818,7 @@ bool beNDMWLoadIntf2SelSlot::close() {
     if (_st0 != SELSLOT_CLOSE) return 0;
     if (_isEnd == 1) return 1;
     switch (_kindHard) {
-    case SELSLOT_PS2:
+    case HARDWARE_PS2:
     default:
         switch (_st1) {
         case 0:
@@ -3846,20 +3859,22 @@ bool beNDMWLoadIntf2SelSlot::close() {
             nextStep(this);
             break;
         case 1:
-            if (((ModelCtrl(this)))->isCloseQueueEmpty() == 1) {
+            if (ModelCtrl(this)->isCloseQueueEmpty() == 1) {
                 _isEnd = 1;
                 nextStep(this);
             }
             break;
         }
         break;
-    case SELSLOT_GAMECUBE:
-    case SELSLOT_XBOX:
+    case HARDWARE_GAMECUBE:
+    case HARDWARE_XBOX:
         break;
     }
     return _isEnd;
 }
 
+/* Shows the mark of every slot with a card, except of the entry `lostEntry` (-1 for none). A bug of the original: the callers
+ * pass the card's number, _mcSelPoint, and with a multitap that is not the entry's: another slot's mark goes out. */
 void beNDMWLoadIntf2SelSlot::refreshSlotMarks(int lostEntry) {
     beNDMWLoadCtrl2CommonIntf *common = _commonIntf;
     SlotCursorEntry *entries;
@@ -3938,8 +3953,8 @@ void beNDMWLoadIntf2SelSlot::refreshSlotMarks(int lostEntry) {
         }
         break;
     }
-    case SELSLOT_GAMECUBE:
-    case SELSLOT_XBOX:
+    case HARDWARE_GAMECUBE:
+    case HARDWARE_XBOX:
         break;
     }
 }
@@ -3948,10 +3963,6 @@ void beNDMWLoadIntf2SelSlot::refreshSlotMarks(int lostEntry) {
 
 #include "dw4/core/igobject_release.h"
 
-extern "C" {
-/* The model position of each interface kind (one per player). */
-
-}
 
 namespace Gap {
 namespace Bec {

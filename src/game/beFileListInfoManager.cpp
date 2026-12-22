@@ -1,7 +1,20 @@
-#include "dw4/support/reflected.h"
-#include "dw4/game/setString.h"
+#include "dw4/core/igNamedObjectInfo.h"
+#include "dw4/core/igResource.h"
+#include "dw4/game/beFileChkObj.h"
+#include "dw4/game/beFileListInfo.h"
+#include "dw4/game/beFileListInfoManager.h"
+#include "dw4/game/beFont.h"
+#include "dw4/game/beLoadingNode.h"
+#include "dw4/game/beLua.h"
+#include "dw4/game/beLuaInfo.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/beSystem.h"
+#include "dw4/insight/igInsightCore.h"
+#include "dw4/scenegraph/igSceneInfo.h"
+#include "dw4/viewer/igViewerSceneInfoManager.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/game/beMemoryPool.h"
+#include "dw4/game/country.h"
 #include "dw4/core/igObject.h"
 #include "dw4/core/igArkCore.h"
 #include "dw4/support/emptyString.h"
@@ -111,9 +124,9 @@ void beFileListInfoManager::update() {
         system->_isActive = 0;
         beFileListInfo *info = (beFileListInfo *)_infoList->get(0);
         if (info->getName() != 0) {
-            setString(_system, &beSystem::_stageName, info->getName());
+            _system->setStageName(info->getName());
         } else {
-            setString(_system, &beSystem::_stageName, "notDefined");
+            _system->setStageName("notDefined");
         }
         igIGBResource->enableAsynchronousLoading();
         {
@@ -122,7 +135,16 @@ void beFileListInfoManager::update() {
             path->removeSub(0, 2);
             path->prepend("ld");
             path->append(".igb");
-            path->prepend("loadingUSA/");
+            switch (g_country) {
+            default:
+            case COUNTRY_JAPAN: path->prepend("loading/"); break;
+            case COUNTRY_USA: path->prepend("loadingUSA/"); break;
+            case COUNTRY_ENGLAND: path->prepend("loadingENG/"); break;
+            case COUNTRY_FRANCE: path->prepend("loadingFRA/"); break;
+            case COUNTRY_GERMANY: path->prepend("loadingGER/"); break;
+            case COUNTRY_ITALY: path->prepend("loadingITA/"); break;
+            case COUNTRY_SPAIN: path->prepend("loadingSPN/"); break;
+            }
             _dirList->append(igIGBResource->load(path->getBuffer()));
         }
         _proc = PROC_LOADING_SCENE;
@@ -140,7 +162,7 @@ void beFileListInfoManager::update() {
         igIGBResource->unload(directory->_name);
         _dirList->removeAll();
         igNamedObjectList *files = ((beFileListInfo *)_infoList->get(0))->_fnames;
-        if (_isReadOnetime == 0) {
+        if (!_isReadOnetime) {
             igStringRef text("BecText.igb");
             _fnames->append(text);
             igStringRef sounds("_common/sbiallse.igb");
@@ -356,7 +378,7 @@ bool beFileListInfoManager::loadNextFile(igStringRefList *fileNames) {
                         _infoList->append(info);
                     }
                 } else {
-                    /* the test reads the new info's own type, so it never holds here */
+                    /* A bug of the original: the test reads the new info's own type, not the list's, so it never holds here. */
                     int readIndex = -1;
                     for (int j = 0; j < _readInfoList->getCount(); j++) {
                         if (igSceneInfo::getClassMeta() == info->getMeta()) {

@@ -1,5 +1,6 @@
 /* CRI CFG: a small table of named integer settings the other CRI libraries read at start-up. */
 #include <string.h>
+#include "dw4/cri/cricfg.h"
 
 typedef struct CriCfgEntry {
     char name[12];
@@ -7,7 +8,7 @@ typedef struct CriCfgEntry {
 } CriCfgEntry;
 
 static char *volatile cricfg_build;
-static CriCfgEntry *cricfg_table;
+static CriCfgEntry *cricfg_table;   /* the aligned part of cricfg_work */
 static int cricfg_count;
 static char cricfg_work[256];
 
@@ -63,11 +64,11 @@ int CRICFG_Write(const char *name, int value)
     CriCfgEntry *entry;
 
     if (cricfg_table == 0) {
-        return -1;
+        return CRICFG_ERR_INIT;
     }
     entry = cricfg_SearchFreeEntry();
     if (entry == 0) {
-        return -2;
+        return CRICFG_ERR_FULL;
     }
     strncpy(entry->name, name, sizeof(entry->name));
     entry->value = value;
@@ -79,11 +80,11 @@ int CRICFG_Read(const char *name, int *value)
     CriCfgEntry *entry;
 
     if (cricfg_table == 0) {
-        return -1;
+        return CRICFG_ERR_INIT;
     }
     entry = cricfg_SearchEntry(name);
     if (entry == 0) {
-        return -3;
+        return CRICFG_ERR_NAME;
     }
     *value = entry->value;
     return 0;

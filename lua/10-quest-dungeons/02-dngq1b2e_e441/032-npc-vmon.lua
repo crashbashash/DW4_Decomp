@@ -11,9 +11,9 @@ if be:DMgetCount() == 0 then
     be:sd("MODELCTRL", playerName, g_messPlayerNo, "SQ_WAIT", 0)
     be:DMchkSD("PLAYER", playerName, g_messPlayerNo, "ISSEQNAME", "SQ_WAIT", "==0")
     be:sd("PLAYER", nil, -1, "OFCTRL")
-    funcOpenMessage("talk", "n_vmon", "uC")
+    funcOpenMessage("talk", "n_vmon", "ブイモン")
     funcOneMessage(mswk61004)
-    funcCloseMessage("talk", "n_vmon", "uC")
+    funcCloseMessage("talk", "n_vmon", "ブイモン")
     be:DMchkSD("MODELCTRL", "n_vmon", g_npcRamNo, "ISSEQNAME", "SQ_WAIT", "==0")
     if be:FLGisOn(115) ~= 1 then
         be:DMsetSD("MODELCTRL", "i_timenm0", 0, "SQ_RESTART")

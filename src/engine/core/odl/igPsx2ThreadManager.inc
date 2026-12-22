@@ -5,7 +5,7 @@ igMetaObject *igPsx2ThreadManager::_Meta;
 
 igMetaObject *igPsx2ThreadManager::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -13,7 +13,7 @@ igMetaObject *igPsx2ThreadManager::getClassTypeSafe()
 void *igPsx2ThreadManager::retrieveVTablePointer()
 {
     igPsx2ThreadManager temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igPsx2ThreadManager::arkRegister()

@@ -5,7 +5,7 @@ igMetaObject *beNDMWLogoInfo::_Meta;
 
 igMetaObject *beNDMWLogoInfo::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -13,7 +13,7 @@ igMetaObject *beNDMWLogoInfo::getClassTypeSafe()
 void *beNDMWLogoInfo::retrieveVTablePointer()
 {
     beNDMWLogoInfo temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWLogoInfo::arkRegister()

@@ -12,9 +12,6 @@
 #include "dw4/lua/lua_game_state.h"
 #include "dw4/core/igMemory.h"
 
-extern "C" {
-}
-
 void *luaM_growaux (lua_State *L, void *block, size_t nelems,
                int inc, size_t size, const char *errormsg, size_t limit) {
   size_t newn = nelems+inc;

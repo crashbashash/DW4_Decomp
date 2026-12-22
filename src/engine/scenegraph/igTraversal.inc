@@ -8,8 +8,8 @@ void igTraversal::registerClass(igMetaObject *meta)
 
 void igTraversal::_registerClass(igTraversalFunctionList *tpl, igMetaObject *meta)
 {
-    if (meta->isOfType(igNode::getClassTypeSafe()) != 0) {
-        if (meta->isOfType(igGroup::getClassTypeSafe()) != 0) {
+    if (meta->isOfType(igNode::getClassTypeSafe())) {
+        if (meta->isOfType(igGroup::getClassTypeSafe())) {
             _setFunction(tpl, meta, igTraverseGroup);
             return;
         }
@@ -74,14 +74,14 @@ void igTraversal::end(igNode *root)
 {
 }
 
-/* Traverses {node} between the pre- and post-traversal hooks. With useScratchPadForTraversal set, the
+/* Traverses {root} between the pre- and post-traversal hooks. With useScratchPadForTraversal set, the
  * outermost traversal runs on a stack at the top of the scratchpad and restores the caller's stack after. */
 void igTraversal::apply(igNode *root)
 {
-    static int depth;
     static long long callerStack;
     static igNode *activeRoot;
     if (g_useScratchPadForTraversal) {
+        static int depth;
         activeRoot = root;
         if (depth == 0) {
             long long *savedStack = &callerStack;
@@ -105,7 +105,7 @@ void igTraversal::apply(igNode *root)
 
 void igTraversal::_setFunction(igTraversalFunctionList *tpl, igMetaObject *meta, igTraversalFunction *func)
 {
-    if (meta->isOfType(igNode::getClassMeta()) != 0) {
+    if (meta->isOfType(igNode::getClassMeta())) {
         int handle = getNodeHandle(meta);
         if (handle < 0) {
             handle = tpl->getCount();

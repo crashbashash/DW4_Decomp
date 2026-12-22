@@ -7,7 +7,7 @@ igMetaObject *igVolume::_Meta;
 
 void Gap::_libIGMath_Init()
 {
-    if (g_MathsLibrary_registered == 0) {
+    if (!g_MathsLibrary_registered) {
         g_MathsLibrary_registered = 1;
         igVectorMorphing::arkRegister();
         igVectorBlending::arkRegister();
@@ -27,7 +27,7 @@ igMetaObject *igVolume::getClassTypeLazy()
 
 igMetaObject *igVolume::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }

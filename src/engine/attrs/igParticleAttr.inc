@@ -7,8 +7,8 @@ void igParticleAttr::apply(igVisualContext *vc) {
             _startTime = vc->_renderingTime;
         }
         long long elapsed = vc->_renderingTime - _startTime;
-        float fraction = __floatdisf(__moddi3(elapsed, 1000000000)) / (float)1000000000;
-        float seconds = __floatdisf(__divdi3(elapsed, 1000000000));
+        float fraction = (float)(elapsed % 1000000000) / 1000000000.0f;
+        float seconds = (float)(elapsed / 1000000000);
         _time = seconds + fraction;
     }
     int status;
@@ -41,7 +41,6 @@ namespace Attrs {
 
 void igParticleAttr::synchronizeDefault(igVisualContext *vc)
 {
-
 }
 }
 }

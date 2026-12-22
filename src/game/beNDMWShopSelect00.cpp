@@ -1,6 +1,22 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beDataBase.h"
+#include "dw4/game/beDataObjInt.h"
+#include "dw4/game/beDataObjList.h"
+#include "dw4/game/beDataObjObjectList.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/ndmw/beNDMWShopSelect00.h"
+#include "dw4/game/ndmw/beNDMWShopSelect01.h"
+#include "dw4/game/ndmw/beNDMWShopSelect02.h"
+#include "dw4/game/ndmw/beNDMWShopSelect03.h"
+#include "dw4/game/ndmw/beNDMWShopSelect11.h"
+#include "dw4/game/ndmw/beNDMWShopSelect34.h"
+#include "dw4/game/ndmw/beNDMWShopSelect52.h"
+#include "dw4/game/ndmw/beNDMWShopSelectA0.h"
+#include "dw4/game/ndmw/beNDMWShopSelectB0.h"
+#include "dw4/game/ndmw/windowMessages.h"
+#include "dw4/game/ndmw/beNDMWWindow.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igInternalStringPool.h"
+#include "dw4/game/ndmw/shopMessages.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -52,22 +68,35 @@ void beNDMWShopSelect00::setup() {
 
 void beNDMWShopSelect01::setup() {
     switch (_entCode) {
-    case 0x48B: case 0x48E: case 0x493: case 0x4E7: case 0x4EA: case 0x4F8: case 0x54B:
-    case 0x614: case 0x678: case 0x6DC: case 0x740: case 0x61A: case 0x5AD: case 0x7AA:
-        _textCloseTypeList->append("STWINFONT29");
-        _textCloseNameList->append("font000");
-        _textCloseTypeList->append("STWINFONT29");
-        _textCloseNameList->append("font001");
+    case SHOP_MSG_XDATA_RAISE_STAT:
+    case SHOP_MSG_XDATA_GO_ON:
+    case SHOP_MSG_CHIP_RAISE:
+    case SHOP_MSG_LAB_USE_TECH:
+    case SHOP_MSG_LAB_USE_TECH_OR_RETURN:
+    case SHOP_MSG_LAB_EQUIP_IN_PANEL:
+    case SHOP_MSG_BANK_ITEM_OR_BIT:
+    case SHOP_MSG_DISK_BUY:
+    case SHOP_MSG_WEAPON_BUY:
+    case SHOP_MSG_ARMOR_BUY:
+    case SHOP_MSG_CHIP_BUY:
+    case SHOP_MSG_SELL:
+    case SHOP_MSG_APPRAISAL_CONFIRM:
+    case SHOP_MSG_JUNK_DONATE:
+        CLOSE_TEXT_LATER(this, "STWINFONT29", "font000");
+        CLOSE_TEXT_LATER(this, "STWINFONT29", "font001");
         runMessageScript("txt_shop.lua", _entCode);
         _selectMax = 2;
         break;
-    case 0x47E: case 0x546: case 0x60E: case 0x672: case 0x6D6: case 0x73A: case 0x79E:
-        _textCloseTypeList->append("STWINFONT29");
-        _textCloseNameList->append("font000");
-        _textCloseTypeList->append("STWINFONT29");
-        _textCloseNameList->append("font001");
-        _textCloseTypeList->append("STWINFONT29");
-        _textCloseNameList->append("font002");
+    case SHOP_MSG_XDATA_MENU:
+    case SHOP_MSG_BANK_MENU:
+    case SHOP_MSG_DISK_MENU:
+    case SHOP_MSG_WEAPON_MENU:
+    case SHOP_MSG_ARMOR_MENU:
+    case SHOP_MSG_CHIP_MENU:
+    case SHOP_MSG_JUNK_MENU:
+        CLOSE_TEXT_LATER(this, "STWINFONT29", "font000");
+        CLOSE_TEXT_LATER(this, "STWINFONT29", "font001");
+        CLOSE_TEXT_LATER(this, "STWINFONT29", "font002");
         runMessageScript("txt_shop.lua", _entCode);
         _selectMax = 3;
         break;
@@ -85,53 +114,44 @@ void beNDMWShopSelect02::setup() {
         PlayerFontTable fonts = g_shopPlayerNameFonts;
         for (int i = 0; i < _playerNoList->getCount(); i++) {
             int playerNo = _playerNoList->get(i);
-            _messenger->selectGroup("GAMERAM");
-            _messenger->appendInt(playerNo);
-            _messenger->dispatchSelected("GETPLAYER");
-            beDataObjList *player = (beDataObjList *)_messenger->getObject(0);
+            beDataObjList *player = getPlayer(this, playerNo);
             player->searchBool("ISUSE");
             igObjectList *names = player->searchObjectList("PLAYERNAME")->_data;
             if (names->getCount() > 0) {
                 igSmartPointer<igObject> name(names->get(0));
                 queueObjectText("TALKFONT01", fonts.fonts[i], name, "LEFT");
             }
-            _messenger->sendNamed("DATABASE", "shinka", 0, "GETDATABASE");
-            beDataBase *digimon = (beDataBase *)_messenger->getObject(0);
+            beDataBase *digimon = openDatabase(this, "shinka");
             queueText("TALKFONT04", fonts.fonts[i],
                 digimon->getRecordString(player->searchInt("DIGIMONNO")->_data, "NAME"), "LEFT");
         }
         _selectMax = _playerNoList->getCount();
         break;
     }
-    case 1262: case 1268: case 2003: case 2005: case 2008:
-        _textCloseTypeList->append("TALKFONT01");
-        _textCloseNameList->append("font01");
-        _textCloseTypeList->append("TALKFONT01");
-        _textCloseNameList->append("font02");
+    case SHOP_MSG_LAB_EQUIP:
+    case SHOP_MSG_LAB_CHANGE:
+    case SHOP_MSG_CARD_SELECT_DIGIMON:
+    case SHOP_MSG_CARD_MENU:
+    case SHOP_MSG_CARD_OPEN_ANOTHER:
+        CLOSE_TEXT_LATER(this, "TALKFONT01", "font01");
+        CLOSE_TEXT_LATER(this, "TALKFONT01", "font02");
         runMessageScript("txt_shop.lua", _entCode);
         _selectMax = 2;
         break;
     case 2: case 3: case 4:
         _selectMax = 4;
-        _textCloseTypeList->append("TALKFONT01");
-        _textCloseNameList->append("font01");
-        _textCloseTypeList->append("TALKFONT01");
-        _textCloseNameList->append("font02");
-        _textCloseTypeList->append("TALKFONT01");
-        _textCloseNameList->append("font03");
-        _textCloseTypeList->append("TALKFONT01");
-        _textCloseNameList->append("font04");
-        runMessageScript("txt_shop.lua", 2030);
+        CLOSE_TEXT_LATER(this, "TALKFONT01", "font01");
+        CLOSE_TEXT_LATER(this, "TALKFONT01", "font02");
+        CLOSE_TEXT_LATER(this, "TALKFONT01", "font03");
+        CLOSE_TEXT_LATER(this, "TALKFONT01", "font04");
+        runMessageScript("txt_shop.lua", SHOP_MSG_LAB_MENU_FOR_TEAM);
         break;
     case 1:
         _selectMax = 3;
-        _textCloseTypeList->append("TALKFONT01");
-        _textCloseNameList->append("font01");
-        _textCloseTypeList->append("TALKFONT01");
-        _textCloseNameList->append("font02");
-        _textCloseTypeList->append("TALKFONT01");
-        _textCloseNameList->append("font03");
-        runMessageScript("txt_shop.lua", 2034);
+        CLOSE_TEXT_LATER(this, "TALKFONT01", "font01");
+        CLOSE_TEXT_LATER(this, "TALKFONT01", "font02");
+        CLOSE_TEXT_LATER(this, "TALKFONT01", "font03");
+        runMessageScript("txt_shop.lua", SHOP_MSG_LAB_MENU_FOR_ONE);
         break;
     }
     _infoName = "i_messcr";
@@ -139,7 +159,7 @@ void beNDMWShopSelect02::setup() {
     _offsetPos[1] = 0;
     _offsetPos[2] = 0;
     _startPoint = 0;
-    if (_entCode == 2003) {
+    if (_entCode == SHOP_MSG_CARD_SELECT_DIGIMON) {
         _isNoCancel = 1;
         return;
     }
@@ -148,8 +168,7 @@ void beNDMWShopSelect02::setup() {
 
 void beNDMWShopSelect03::setup() {
     if (_entCode > 0) {
-        _textCloseTypeList->append("TALKFONT01");
-        _textCloseNameList->append("font00");
+        CLOSE_TEXT_LATER(this, "TALKFONT01", "font00");
         runMessageScript("txt_shop.lua", _entCode);
     }
     _infoName = "i_messky";
@@ -163,29 +182,19 @@ void beNDMWShopSelect03::setup() {
 
 void beNDMWShopSelect11::setup() {
     presentModelAtOrigin("j_shwin", 0, "SQ_XDATASTATUSOPEN", "SQ_CLOSE");
-    _textCloseTypeList->append("STWINFONT29");
-    _textCloseNameList->append("font100");
-    runMessageScript("txt_shop.lua", 0x481);
-    _textCloseTypeList->append("STWINFONT13");
-    _textCloseNameList->append("font000");
-    _textCloseTypeList->append("STWINFONT35");
-    _textCloseNameList->append("font001");
-    runMessageScript("txt_shop.lua", 0x44D);
-    _textCloseTypeList->append("STWINFONT14");
-    _textCloseNameList->append("font000");
-    _textCloseTypeList->append("STWINFONT14");
-    _textCloseNameList->append("font001");
-    _textCloseTypeList->append("STWINFONT14");
-    _textCloseNameList->append("font002");
-    _textCloseTypeList->append("STWINFONT14");
-    _textCloseNameList->append("font003");
-    _textCloseTypeList->append("STWINFONT14");
-    _textCloseNameList->append("font004");
-    _textCloseTypeList->append("STWINFONT14");
-    _textCloseNameList->append("font005");
-    _textCloseTypeList->append("STWINFONT14");
-    _textCloseNameList->append("font006");
-    runMessageScript("txt_shop.lua", 0x44F);
+    CLOSE_TEXT_LATER(this, "STWINFONT29", "font100");
+    runMessageScript("txt_shop.lua", SHOP_MSG_XDATA_SELECT_STAT);
+    CLOSE_TEXT_LATER(this, "STWINFONT13", "font000");
+    CLOSE_TEXT_LATER(this, "STWINFONT35", "font001");
+    runMessageScript("txt_shop.lua", SHOP_MSG_XDATA_TITLES);
+    CLOSE_TEXT_LATER(this, "STWINFONT14", "font000");
+    CLOSE_TEXT_LATER(this, "STWINFONT14", "font001");
+    CLOSE_TEXT_LATER(this, "STWINFONT14", "font002");
+    CLOSE_TEXT_LATER(this, "STWINFONT14", "font003");
+    CLOSE_TEXT_LATER(this, "STWINFONT14", "font004");
+    CLOSE_TEXT_LATER(this, "STWINFONT14", "font005");
+    CLOSE_TEXT_LATER(this, "STWINFONT14", "font006");
+    runMessageScript("txt_shop.lua", SHOP_MSG_XDATA_STAT_NAMES);
     queueText("STWINFONT19", "font000", " ", "RIGHT");
     queueText("STWINFONT19", "font001", " ", "RIGHT");
     queueText("STWINFONT19", "font002", " ", "RIGHT");
@@ -199,7 +208,7 @@ void beNDMWShopSelect11::setup() {
     _messenger->appendBool(0);
     _messenger->dispatchSelected("RECALCPLAYER");
     refreshStatCosts();
-    runMessageScript("txt_shop.lua", _entCode + 0x482);
+    runMessageScript("txt_shop.lua", SHOP_MSG_XDATA_ABOUT_STAT + _entCode);
     _infoName = "i_stcursor01";
     _selectMax = 7;
     _offsetPos[0] = -121.0f;
@@ -217,18 +226,14 @@ void beNDMWShopSelect11::refreshStatCosts() {
     int value;
     const char **property;
 
-    _messenger->selectGroup("GAMERAM");
-    _messenger->appendInt(_playerNo);
-    _messenger->dispatchSelected("GETPLAYER");
-    beDataObjList *player = (beDataObjList *)_messenger->getObject(0);
+    beDataObjList *player = getPlayer(this);
     properties = g_shopStatPropertyNames;
     StatCapTable caps = g_shopStatCaps;
     StatNameTable fonts = g_shopStatValueFonts;
     property = properties.names;
     int *cap = caps.caps;
     const char **font = fonts.names;
-    i = 0;
-    do {
+    for (i = 0; i < 7; i++, property++, cap++, font++) {
         value = player->searchInt(*property)->_data;
         {
             int rest = (value - 45) % 5;
@@ -239,11 +244,7 @@ void beNDMWShopSelect11::refreshStatCosts() {
             else
                 sprintf(text, "%d", cost);
         }
-        _messenger->selectGroup("TEXTCTL");
-        _messenger->appendString("STWINFONT19");
-        _messenger->appendString(*font);
-        _messenger->appendString(text);
-        _messenger->dispatchSelected("TEXTSET");
+        setCellText(this, "STWINFONT19", *font, text);
         _messenger->selectGroup("TEXTCTL");
         _messenger->appendString("STWINFONT14");
         _messenger->appendString(*font);
@@ -257,46 +258,27 @@ void beNDMWShopSelect11::refreshStatCosts() {
         } else {
             _messenger->dispatchSelected("DEFAULTCOLOR");
         }
-        i++; property++; cap++; font++;
-    } while (i < 7);
+    }
 }
 
 void beNDMWShopSelect34::setup() {
     char slot[16];
-    int i = 0;
-    do {
+    for (int i = 0; i < 7; i++) {
         switch (_entCode) {
         case 3:
             sprintf(slot, "font%03d", i);
-            _messenger->selectGroup("TEXTCTL");
-            _messenger->appendString("STWINFONT28");
-            _messenger->appendString(slot);
-            _messenger->appendString("CENTER");
-            _messenger->dispatchSelected("ALIGN");
+            alignCell(this, "STWINFONT28", slot, "CENTER");
             break;
         default:
             sprintf(slot, "font%03d", i);
-            _messenger->selectGroup("TEXTCTL");
-            _messenger->appendString("STWINFONT25");
-            _messenger->appendString(slot);
-            _messenger->appendString("CENTER");
-            _messenger->dispatchSelected("ALIGN");
+            alignCell(this, "STWINFONT25", slot, "CENTER");
             sprintf(slot, "font01%d", i);
-            _messenger->selectGroup("TEXTCTL");
-            _messenger->appendString("STWINFONT25");
-            _messenger->appendString(slot);
-            _messenger->appendString("CENTER");
-            _messenger->dispatchSelected("ALIGN");
+            alignCell(this, "STWINFONT25", slot, "CENTER");
             sprintf(slot, "font02%d", i);
-            _messenger->selectGroup("TEXTCTL");
-            _messenger->appendString("STWINFONT25");
-            _messenger->appendString(slot);
-            _messenger->appendString("CENTER");
-            _messenger->dispatchSelected("ALIGN");
+            alignCell(this, "STWINFONT25", slot, "CENTER");
             break;
         }
-        i++;
-    } while (i < 7);
+    }
     _infoName = "i_stcursor03";
     _selectMax = 7;
     _startPoint = 6;
@@ -334,38 +316,21 @@ void beNDMWShopSelect34::showValueDigits(int mode, int value) {
         slotFormat = "font%03d";
         break;
     }
-    int i = 0;
-    do {
+    for (int i = 0; i < 7; i++) {
         sprintf(slot, slotFormat, i);
-        _messenger->selectGroup("TEXTCTL");
-        _messenger->appendString("STWINFONT25");
-        _messenger->appendString(slot);
-        _messenger->appendString("DISPOFF");
-        _messenger->dispatchSelected("SWITCH");
-        i += 1;
-    } while (i < 7);
+        switchCell(this, "STWINFONT25", slot, "DISPOFF");
+    }
     char digits[12];
     sprintf(digits, "%d", value);
     int length = strlen(digits);
     int pos = length - 1;
     char digit[2];
     digit[1] = 0;
-    if (pos > -1) {
-        do {
+    for (; pos > -1; pos--) {
             sprintf(slot, slotFormat, pos);
-            digit[0] = digits[(length - 1) - pos];
-            _messenger->selectGroup("TEXTCTL");
-            _messenger->appendString("STWINFONT25");
-            _messenger->appendString(slot);
-            _messenger->appendString(digit);
-            _messenger->dispatchSelected("TEXTSET");
-            _messenger->selectGroup("TEXTCTL");
-            _messenger->appendString("STWINFONT25");
-            _messenger->appendString(slot);
-            _messenger->appendString("DISPON");
-            _messenger->dispatchSelected("SWITCH");
-            pos -= 1;
-        } while (pos > -1);
+            digit[0] = digits[length - 1 - pos];
+            setCellText(this, "STWINFONT25", slot, digit);
+            switchCell(this, "STWINFONT25", slot, "DISPON");
     }
 }
 
@@ -381,16 +346,10 @@ void beNDMWShopSelect34::showPaddedDigits(int value, unsigned int digits, const 
     } else {
         type = "STWINFONT25";
     }
-    int i = 0;
-    do {
+    for (int i = 0; i < 7; i++) {
         sprintf(slot, slotFormat, i);
-        _messenger->selectGroup("TEXTCTL");
-        _messenger->appendString(type);
-        _messenger->appendString(slot);
-        _messenger->appendString("DISPOFF");
-        _messenger->dispatchSelected("SWITCH");
-        i++;
-    } while (i < 7);
+        switchCell(this, type, slot, "DISPOFF");
+    }
     switch (digits) {
     case 0: return;
     case 1: sprintf(text, "%d", value); break;
@@ -403,25 +362,14 @@ void beNDMWShopSelect34::showPaddedDigits(int value, unsigned int digits, const 
     default: return;
     }
     int length = strlen(text);
-    i = length - 1;
+    int i = length - 1;
     char digit[2];
     digit[1] = 0;
-    if (i > -1) {
-        do {
+    for (; i > -1; i--) {
             sprintf(slot, slotFormat, i);
-            digit[0] = text[(length - 1) - i];
-            _messenger->selectGroup("TEXTCTL");
-            _messenger->appendString(type);
-            _messenger->appendString(slot);
-            _messenger->appendString(digit);
-            _messenger->dispatchSelected("TEXTSET");
-            _messenger->selectGroup("TEXTCTL");
-            _messenger->appendString(type);
-            _messenger->appendString(slot);
-            _messenger->appendString("DISPON");
-            _messenger->dispatchSelected("SWITCH");
-            i--;
-        } while (i > -1);
+            digit[0] = text[length - 1 - i];
+            setCellText(this, type, slot, digit);
+            switchCell(this, type, slot, "DISPON");
     }
 }
 
@@ -434,11 +382,9 @@ void beNDMWShopSelect52::setup() {
 
 void beNDMWShopSelectA0::setup() {
     presentModelAtOrigin("j_shcardwin", 0, "SQ_OPEN", "SQ_CLOSE");
-    _textCloseTypeList->append("STWINFONT34");
-    _textCloseNameList->append("font000");
-    _textCloseTypeList->append("STWINFONT34");
-    _textCloseNameList->append("font001");
-    runMessageScript("txt_shop.lua", 0x7D1);
+    CLOSE_TEXT_LATER(this, "STWINFONT34", "font000");
+    CLOSE_TEXT_LATER(this, "STWINFONT34", "font001");
+    runMessageScript("txt_shop.lua", SHOP_MSG_CARD_ALBUM_KEYS);
     queueText("STWINFONT33", "font000", " ", "CENTER");
     queueText("STWINFONT33", "font001", " ", "CENTER");
     _infoName = "j_shcardcursor";
@@ -451,13 +397,10 @@ void beNDMWShopSelectA0::setup() {
 }
 
 void beNDMWShopSelectB0::setup() {
-    _textCloseTypeList->append("STWINFONT29");
-    _textCloseNameList->append("font100");
-    _textCloseTypeList->append("STWINFONT29");
-    _textCloseNameList->append("font000");
-    _textCloseTypeList->append("STWINFONT29");
-    _textCloseNameList->append("font001");
-    runMessageScript("txt_shop.lua", 0x625);
+    CLOSE_TEXT_LATER(this, "STWINFONT29", "font100");
+    CLOSE_TEXT_LATER(this, "STWINFONT29", "font000");
+    CLOSE_TEXT_LATER(this, "STWINFONT29", "font001");
+    runMessageScript("txt_shop.lua", SHOP_MSG_WHICH_FOLDER);
     if (getDecideList() != 0) {
         DecideFontPair rowFonts = g_shopDecideFlagFonts;
         for (int i = 0; i < getDecideList()->getCount(); i++) {

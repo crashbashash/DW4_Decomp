@@ -1,4 +1,4 @@
-funcCloseMessage("talk", "n_gekoa", "ÎñØ¢QR", 0, "demo")
+funcCloseMessage("talk", "n_gekoa", "ばんぺいゲコモン", 0, "demo")
 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET")
 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET")
 be:sd("HITLANDMODEL", "hitgekoaz03", 0, "OFFHIT")

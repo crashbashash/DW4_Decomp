@@ -47,14 +47,14 @@ import demangle
 import forkpool
 import exceptions as exception_records
 import units
-import unitcompilers
+import project
 import unitobjects
 import unitprofiles
 from functools import lru_cache
 
 VADDR_BASE, FILE_BASE = 0x100000, 0x80
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ELF_DEFAULT = os.environ.get("DW4_ELF", os.path.join(ROOT, "orig", "SLUS-20836", "SLUS_208.36"))
+ELF_DEFAULT = os.environ.get("DW4_ELF", os.path.join(ROOT, project.ELF))
 MWCC_DEFAULT = os.environ.get(
     "DW4_MWCC", os.path.join(ROOT, "local", "mwcps2", "3.0-011126", "mwccps2.exe"))
 WIBO_DEFAULT = os.environ.get("DW4_WIBO", os.path.join(ROOT, "local", "wibo"))
@@ -96,7 +96,8 @@ BOOTSTRAP_NAME = re.compile(r"(?:^|[^0-9a-fA-F])(0[01][0-9a-fA-F]{6})$")
 # address inside a function body (see `sym_address`).
 FUNCTION_STYLE = re.compile(r"^(?:thunk_)*FUN_")
 DATA_STYLE = re.compile(r"^(?:D|DAT|g|s|GPR|PTR|UNK|FLOAT|DOUBLE|BYTE|WORD|DWORD|QWORD|data|str)_")
-JUMPTABLES = "config/SLUS-20836/jumptables.txt"
+JUMPTABLES = project.table("jumptables.txt")
+SYMBOLS = project.table("symbols.txt")
 
 
 # ---- the section census --------------------------------------------------------
@@ -150,10 +151,10 @@ COMPARED_SECTIONS = {
     ".mdebug.eabi64": "ee-gcc ABI tag: not loaded, no content",
 }
 # The compiler's float and double constants in the retail image, reached through gp.
-LITERAL_POOL = (0x554880, 0x554974)
+LITERAL_POOL = (project.SECTIONS["literal"], project.SECTIONS["literal_end"])
 # The static-initializer table `__init_cpp` walks (`__ctors_start__` up to `__ctors_end__`): one word per
 # compiler unit that constructs global objects, pointing at that unit's `__sinit_<file>`, in link order.
-STATIC_INITIALIZERS = (0x522440, 0x522480)
+STATIC_INITIALIZERS = (project.SECTIONS["ctor"], project.SECTIONS["vtables"])
 LITERAL_SECTIONS = {".lit4": 4, ".lit8": 8}
 # Sections the oracle knows it does not yet compare. None today: every allocated section
 # of every object is compared or fails verification.
@@ -204,41 +205,25 @@ class SymbolError(ValueError):
         self.kind = kind
 
 
-def jumptables_path(symbols="config/SLUS-20836/symbols.txt"):
+def jumptables_path(symbols=SYMBOLS):
     """config/SLUS-20836/jumptables.txt beside the symbol map (so --symbols still works)."""
     cand = os.path.join(os.path.dirname(os.path.abspath(symbols)), "jumptables.txt")
     return cand if os.path.exists(cand) else JUMPTABLES
 
 
-def profile_input_files(unit_flags=None, unit_compilers=None, units=None):
-    """Explicit profile tables and pinned executables required in callers' cache keys.
+def profile_input_files(units=None):
+    """An explicit units table and its pinned executables, for callers' cache keys.
 
-    The per-unit cache key (buildcache.unit_profile_sha) covers the default tables row
-    by row. Alternate tables must additionally cover their compiler files, including
-    ones outside local/mwcps2. Resolve relative paths exactly as the profile loaders
-    do, against the repo.
+    The per-unit cache key (buildcache.unit_profile_sha) covers the default table row
+    by row. Another table must additionally cover its compiler files, including
+    ones outside local/mwcps2. Resolve a relative path exactly as the profile loader
+    does, against the repo.
     """
-    paths = [os.path.abspath(os.path.join(ROOT, p))
-             for p in (unit_flags, unit_compilers, units) if p is not None]
-    if unit_compilers is not None:
-        for executable, _digest in unitcompilers.load(unit_compilers).values():
-            paths.append(os.path.join(ROOT, executable))
-    if units is not None:
-        for executable, _digest in unitprofiles.load(units).compilers.values():
-            paths.append(os.path.join(ROOT, executable))
-    return tuple(sorted(set(paths)))
-
-
-# The categories whose code bytes equal retail (tools/check.py): what a profile has to
-# reproduce for a function to count as compiled by it.
-CODE_REPRODUCED = {"match", "code-only", "name-defect", "inventory-gap"}
-
-
-def code_reproduced(report):
-    """True when a verify report's head says the code bytes equal retail (whatever else is owed)."""
-    head = report.partition("\n")[0]
-    found = re.search(r"\bcat=([\w-]+)", head)
-    return bool(found) and found.group(1) in CODE_REPRODUCED
+    if units is None:
+        return ()
+    return tuple(sorted({os.path.abspath(os.path.join(ROOT, units))}
+                        | {os.path.join(ROOT, executable)
+                           for executable, _digest in unitprofiles.load(units).compilers.values()}))
 
 
 def describe_profile(profile):
@@ -332,7 +317,7 @@ def _function_extents(path):
     return [row[0] for row in rows], rows
 
 
-def code_owner(address, symbols="config/SLUS-20836/symbols.txt"):
+def code_owner(address, symbols=SYMBOLS):
     """(function start, name) of the recorded function whose code holds `address`, or None."""
     starts, rows = function_extents(symbols)
     i = bisect.bisect_right(starts, address) - 1
@@ -351,7 +336,7 @@ _DATA_SYMBOLS = {}
 _STRING_NAMES = {}
 
 
-def data_symbols(symbols="config/SLUS-20836/symbols.txt"):
+def data_symbols(symbols=SYMBOLS):
     """{name: va} for the recovered data names, from the data-names.tsv beside `symbols`.
 
     `function-symbol` rows are left out: those names live in the symbol map, and a row kept after
@@ -380,7 +365,7 @@ def data_symbols(symbols="config/SLUS-20836/symbols.txt"):
     return out
 
 
-def is_string_name(name, symbols="config/SLUS-20836/symbols.txt"):
+def is_string_name(name, symbols=SYMBOLS):
     """True when data-names.tsv records `name` as a string. A string's name has no prefix to mark
     it as data, so its row does: it may never resolve into code."""
     path = os.path.join(ROOT, os.path.dirname(symbols), "data-names.tsv")
@@ -396,7 +381,7 @@ def is_string_name(name, symbols="config/SLUS-20836/symbols.txt"):
     return name in _STRING_NAMES[path]
 
 
-def spelled_address(name, symbols="config/SLUS-20836/symbols.txt"):
+def spelled_address(name, symbols=SYMBOLS):
     """The retail address a name stands for without the symbol map: its data-names.tsv row, else
     the address it carries (`D_0056df30` -> 0x56df30), else None."""
     base = name.split("+")[0].strip()
@@ -958,7 +943,7 @@ def reginfo_gp(path):
 def compiler_runtime_symbols():
     """{name: va} for the MWCC runtime helpers, from config/SLUS-20836/compiler-runtime-symbols.tsv."""
     out = {}
-    with open(os.path.join(ROOT, "config", "SLUS-20836", "compiler-runtime-symbols.tsv")) as fh:
+    with open(os.path.join(ROOT, project.table("compiler-runtime-symbols.tsv"))) as fh:
         for ln in fh:
             if ln.startswith("#") or not ln.strip():
                 continue
@@ -967,7 +952,7 @@ def compiler_runtime_symbols():
     return out
 
 
-def sym_address(name, sym_by_name, symbols="config/SLUS-20836/symbols.txt"):
+def sym_address(name, sym_by_name, symbols=SYMBOLS):
     """Retail address for a relocation's symbol, or None; `SymbolError` when dishonest.
 
     Functions come from the layout; C++ compiler names a unit row binds from compiler-names.tsv
@@ -2104,21 +2089,17 @@ def verify_emitted_object(obj, group, elf, symbols, gp_override=None, verbose=Fa
     return kind == "match", report + "\n".join(reports), result if success else None
 
 
-def duplicate_profiles(group, profile, unit_flags=None, unit_compilers=None, units=None,
-                       symbols="config/SLUS-20836/symbols.txt"):
+def duplicate_profiles(group, profile, units=None, symbols=SYMBOLS):
     """Duplicates built by a different unit profile -> {Profile: [symbol]}.
 
     Retail keeps one copy of a function several units instantiate: the first the
     linker saw. That copy's bytes depend on *its* unit's profile (config/SLUS-20836/units.tsv
-    at the copy's address, or the copy's own provisional override), not on the
-    owner's, so it is compared against a compile of the same source under that
+    at the copy's address), not on the owner's, so it is compared against a compile of the same source under that
     profile.
     """
     result = {}
     for name, address in group.duplicates:
-        own = unitprofiles.resolve(address, FLAGS_DEFAULT, MWCC_DEFAULT, units=units,
-                                   unit_flags=unit_flags, unit_compilers=unit_compilers, symbols=symbols)
-        own = own.override or own.profile
+        own = unitprofiles.resolve(address, FLAGS_DEFAULT, MWCC_DEFAULT, units=units, symbols=symbols).profile
         if not unitprofiles.same_profile(own, profile):
             result.setdefault(own, []).append(name)
     return result
@@ -2126,7 +2107,7 @@ def duplicate_profiles(group, profile, unit_flags=None, unit_compilers=None, uni
 
 def verify_emitted_unit(obj, group, elf, symbols, profile, recompile,
                         gp_override=None, verbose=False, requested=None, jumptables=None,
-                        unit_flags=None, unit_compilers=None, units=None, requested_lines=None):
+                        units=None, requested_lines=None):
     """`verify_emitted_object` plus the exact comparison of profile-deferred duplicates.
 
     `profile` is the unitprofiles.Profile `obj` was compiled with.
@@ -2138,7 +2119,7 @@ def verify_emitted_unit(obj, group, elf, symbols, profile, recompile,
     rejects the whole unit.
     """
     try:
-        profiles = duplicate_profiles(group, profile, unit_flags, unit_compilers, units, symbols)
+        profiles = duplicate_profiles(group, profile, units, symbols)
     except ValueError as error:
         return False, f"emitted object rejected: {error}", None
     deferred = {name for names in profiles.values() for name in names}
@@ -2495,11 +2476,24 @@ def isolate_unit_data(source, obj, records, group, symbols, keep):
 
 
 def compile_error(output):
-    """The compiler's diagnostics on one line. The `File:` line is dropped: it holds a host path."""
+    """The compiler's errors on one line, each behind its file's name; its warnings only when there is no error. Of the
+    `File:` line only the name is kept: the rest can be a host path."""
+    blocks = [b for b in re.split(r"(?m)^(?=### )", output) if b.strip()]
+    errors = [b for b in blocks if re.search(r"(?m)^#\s+Error:", b)]
+    if errors and len(blocks) > 1:
+        named = []
+        for block in errors:
+            place = re.search(r"(?m)^#\s+(?:File|In): .*?([^\\/\s]+)\s*$", block)
+            named.append((place.group(1) + ": " if place else "") + _diagnostics(block))
+        return " || ".join(named)
+    return _diagnostics(output)
+
+
+def _diagnostics(output):
     kept = []
     for line in output.splitlines():
         text = line.lstrip("# ").rstrip()
-        if (line.startswith("###") or text.startswith(("File:", "Errors caused")) or not text.strip("-^ ")
+        if (line.startswith("###") or text.startswith(("File:", "In:", "From:", "Errors caused")) or not text.strip("-^ ")
                 or re.fullmatch(r"(Error|Warning):\s*\^*", text)):
             continue
         kept.append(text)
@@ -2507,12 +2501,12 @@ def compile_error(output):
 
 
 def verify_one(va, source, flags=FLAGS_DEFAULT, elf=ELF_DEFAULT,
-               symbols="config/SLUS-20836/symbols.txt", mwcc=MWCC_DEFAULT, wibo=WIBO_DEFAULT,
+               symbols=SYMBOLS, mwcc=MWCC_DEFAULT, wibo=WIBO_DEFAULT,
                gp_override=None, verbose=False, jumptables=None,
-               unit_flags=None, unit_compilers=None, unit_objects=None, units=None):
+               unit_objects=None, units=None):
     """Verify one candidate against retail. -> (ok: bool, report: str)
 
-    Shared by `main`, `tools/check.py` and `permuter_one.py`, so `make check` is relocation-aware for every function
+    Shared by `main` and `tools/check.py`, so `make check` is relocation-aware for every function
     rather than only for leaf functions.
 
     A `switch` compiles its jump table into `.rodata`, which is placed at the retail
@@ -2524,11 +2518,7 @@ def verify_one(va, source, flags=FLAGS_DEFAULT, elf=ELF_DEFAULT,
 
     The compiler, flags and exception mode are the function's **unit profile**
     (config/SLUS-20836/units.tsv, tools/unitprofiles.py; `units` selects another table, and
-    outside every unit the caller's `flags` and `mwcc` apply). A per-function row in
-    config/SLUS-20836/unit-flags.tsv / config/SLUS-20836/unit-compilers.tsv (`unit_flags`, `unit_compilers`
-    select other tables) is a provisional override: it is compiled only after the
-    unit profile failed to reproduce the code bytes, and a function that matches
-    only that way is reported `cat=foreign-profile` (debt, never a match).
+    outside every unit the caller's `flags` and `mwcc` apply).
     Registered emitted members inherit their owner's profile and verify every body
     in that compiler unit before returning success.
     """
@@ -2541,8 +2531,7 @@ def verify_one(va, source, flags=FLAGS_DEFAULT, elf=ELF_DEFAULT,
     name, size = by_va.get(va, (group and group.source, 0))
     owner = group.owner if group else va
     try:
-        resolution = unitprofiles.resolve(owner, flags, mwcc, units=units, unit_flags=unit_flags,
-                                          unit_compilers=unit_compilers, symbols=symbols)
+        profile = unitprofiles.resolve(owner, flags, mwcc, units=units, symbols=symbols).profile
     except ValueError as error:
         return False, f"compile failed: {error}"
     retail = va_bytes(img, va, size)
@@ -2560,8 +2549,8 @@ def verify_one(va, source, flags=FLAGS_DEFAULT, elf=ELF_DEFAULT,
             # Every member of a compiler unit compiles the same source and verifies the same
             # bodies; only the lines showing a body's words name the member asked about.
             key = (_source_key(source), profile, cmd_flags, group, elf, symbols, gp_override, wibo,
-                   os.path.realpath(env["MWCIncludes"]), jumptables_path(symbols), unit_flags,
-                   unit_compilers, units, unit_objects) if own_tables and not verbose else None
+                   os.path.realpath(env["MWCIncludes"]), jumptables_path(symbols),
+                   units, unit_objects) if own_tables and not verbose else None
             return _unit_result(key, lambda: attempt_unit(profile, cmd_flags))
         obj = compile_candidate(profile, cmd_flags)
         if not isinstance(obj, str):
@@ -2608,26 +2597,10 @@ def verify_one(va, source, flags=FLAGS_DEFAULT, elf=ELF_DEFAULT,
         requested_lines = []
         good, report, _ = verify_emitted_unit(
             obj, group, elf, symbols, profile, recompile, gp_override, verbose, va,
-            jumptables, unit_flags, unit_compilers, units, requested_lines=requested_lines)
+            jumptables, units, requested_lines=requested_lines)
         return good, report, not requested_lines and cc.scratch_dir() not in report and obj not in report
 
-    ok, report = attempt(resolution.profile)
-    if resolution.override is not None and not code_reproduced(report):
-        ok_over, report_over = attempt(resolution.override)
-        if code_reproduced(report_over):
-            return False, foreign_profile_report(report_over, report, resolution)
-        report += ("\n   provisional override (%s) does not reproduce the code bytes either"
-                   % describe_profile(resolution.override))
-    elif resolution.override is not None:
-        head, _, rest = report.partition("\n")
-        report = (head + " override=unused\n   provisional override (%s) is not needed: the unit profile "
-                  "reproduces the code bytes; delete its row(s)" % describe_profile(resolution.override)
-                  + ("\n" + rest if rest else ""))
-    elif resolution.redundant:
-        head, _, rest = report.partition("\n")
-        report = (head + " override=redundant\n   per-function row(s) repeat the unit profile; delete them"
-                  + ("\n" + rest if rest else ""))
-    return ok, report
+    return attempt(profile)
 
 
 # One verification per compiler unit and run: {key: (ok, report)}, and a lock per key so the members
@@ -2668,34 +2641,6 @@ def _unit_result(key, compute):
         ok, report, shared = compute()
         _UNIT_RESULTS[key] = (ok, report) if shared else _NOT_SHARED
         return ok, report
-
-
-def foreign_profile_report(report_over, report_unit, resolution):
-    """The report of a function whose code bytes match only under its provisional override.
-
-    The head is the override compile's (its `exc=`/`orphan=` tokens describe the
-    object the relink will place) with the verdict DIFFER and `cat=foreign-profile`;
-    the first body line names both profiles, then the unit-profile attempt's own
-    lines follow, indented, so the reader sees what the unit's compiler produced.
-    """
-    head, _, rest = report_over.partition("\n")
-    head = "DIFFER" + head[len("MATCH ") if head.startswith("MATCH ") else len("DIFFER"):]
-    head = re.sub(r"\bcat=[\w-]+", "cat=foreign-profile", head)
-    if "cat=" not in head:
-        head += " cat=foreign-profile"
-    head += " override=foreign"
-    unit = resolution.unit.name if resolution.unit is not None else "(no unit: the caller's defaults)"
-    lines = [head,
-             "   foreign-profile: the code bytes are reproduced only under the provisional override (%s); "
-             "under the unit profile of %s (%s) they are not" % (
-                 describe_profile(resolution.override), unit, describe_profile(resolution.profile))]
-    unit_lines = report_unit.splitlines()
-    lines += ["      unit profile: " + ln.strip() for ln in unit_lines[:12]]
-    if len(unit_lines) > 12:
-        lines.append("      unit profile: ... %d more line(s)" % (len(unit_lines) - 12))
-    if rest:
-        lines += rest.splitlines()
-    return "\n".join(lines)
 
 
 def _verify_standalone(obj, va, name, size, retail, img, by_name, symbols, tabs,
@@ -2958,14 +2903,10 @@ def main(argv=None):
     ap.add_argument("source")
     ap.add_argument("--flags", default=FLAGS_DEFAULT)
     ap.add_argument("--elf", default=os.environ.get("DW4_ELF", ELF_DEFAULT))
-    ap.add_argument("--symbols", default="config/SLUS-20836/symbols.txt")
+    ap.add_argument("--symbols", default=SYMBOLS)
     ap.add_argument("--mwcc", default=os.environ.get("DW4_MWCC", MWCC_DEFAULT))
     ap.add_argument("--wibo", default=os.environ.get("DW4_WIBO", WIBO_DEFAULT))
     ap.add_argument("--gp", type=lambda s: int(s, 0), default=None)
-    ap.add_argument("--unit-flags", default=None,
-                    help="per-unit flag override table (default config/SLUS-20836/unit-flags.tsv)")
-    ap.add_argument("--unit-compilers", default=None,
-                    help="content-pinned compiler table (default config/SLUS-20836/unit-compilers.tsv)")
     ap.add_argument("--unit-objects", default=None,
                     help="explicit emitted-body ownership (default config/SLUS-20836/unit-objects.json)")
     ap.add_argument("--units", default=None,
@@ -2988,7 +2929,6 @@ def main(argv=None):
         ok, report = verify_one(va, source, flags=a.flags, elf=a.elf,
                                 symbols=a.symbols, mwcc=a.mwcc, wibo=a.wibo,
                                 gp_override=a.gp, verbose=a.verbose,
-                                unit_flags=a.unit_flags, unit_compilers=a.unit_compilers,
                                 unit_objects=a.unit_objects, units=a.units)
     finally:
         if tmp:

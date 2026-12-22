@@ -1,5 +1,10 @@
+/* SFMPV: the video module of an SFD handle. Its server step reads the video ring start code by start code: headers go to MPV
+ * and give each picture its time, and a picture is either skipped or decoded into one of the handle's frames by Sony's libmpeg
+ * (sfmpvps2.c). The video output module hands the frames to the application in the order of their display times. SFMPVF_
+ * functions keep the frames, sfmpv_ ones the rest. */
 #include "dw4/cri/sfdply.h"
 #include "dw4/cri/mpv.h"
+#include "dw4/cri/mcp.h"
 #include <string.h>
 #include "dw4/cri/mps.h"
 #include "dw4/cri/uty.h"
@@ -7,41 +12,34 @@
 #include "dw4/cri/sfd.h"
 #include "dw4/cri/sfdmods.h"
 
-/* Start-code kinds: the bit MPV_CheckDelim returns for a delimiter, and the masks the searches take. */
-typedef enum SfdDelim {
-    SFD_DLM_SLICE = 0x02,
-    SFD_DLM_PIC = 0x04,
-    SFD_DLM_GOP = 0x08,
-    SFD_DLM_SEQ = 0x40,
-    SFD_DLM_END = 0x80
-} SfdDelim;
+#define PTS_TIMES_1000 90000000 /* the PTS clock, 90 kHz, for frame rates given in 1/1000 */
 
 static int sfmpv_discard_wsiz = 0;
 static int sfmpv_picusr_errcnt = 0;
-static char sfmpv_work[MPV_WORK_SIZE(8)];
-static SfdMpvCond sfmpv_para;
-static SfdMpvWorkBufs sfmpv_rfb_adr_tbl;
-static SfdMpvFrameBufs sfmpv_ta_adr_tbl;
+static char sfmpv_work[MPV_WORK_SIZE(SFD_NHN)];
+static SfdMpvPara sfmpv_para;
+static SfdMpvRfbTbl sfmpv_rfb_adr_tbl;
+static SfdMpvTaTbl sfmpv_ta_adr_tbl;
 static char *sfmpv_picusr_pbuf;
 static int sfmpv_picusr_bufnum;
 static int sfmpv_picusr_buf1siz;
 
 int SFMPV_Init(void);
 int SFMPV_Finish(void);
-void SFMPV_ExecServer(SfdPly *player);
-int SFMPV_Create(SfdPly *player);
-int SFMPV_Destroy(SfdPly *player);
+void SFMPV_ExecServer(SfdPly *hn);
+int SFMPV_Create(SfdPly *hn);
+int SFMPV_Destroy(SfdPly *hn);
 int SFMPV_Standby(void);
 int SFMPV_Start(void);
 int SFMPV_Stop(void);
 int SFMPV_Pause(void);
-void SFMPV_GetWrite(SfdPly *player);
-void SFMPV_AddWrite(SfdPly *player);
-int SFMPV_GetRead(SfdPly *player, SfdFrameInfo **out);
-int SFMPV_AddRead(SfdPly *player, char *body);
-int SFMPV_Seek(SfdPly *player);
+void SFMPV_GetWrite(SfdPly *hn);
+void SFMPV_AddWrite(SfdPly *hn);
+int SFMPV_GetRead(SfdPly *hn, SfdFrameInfo **out);
+int SFMPV_AddRead(SfdPly *hn, char *inf);
+int SFMPV_Seek(SfdPly *hn);
 
-const SfdTrnFn sfmpv_handler[14] = {
+const SfdTrnFn SFD_tr_vd_mpv[14] = {
     SFMPV_Init,
     SFMPV_Finish,
     (SfdTrnFn)SFMPV_ExecServer,
@@ -61,280 +59,290 @@ const SfdTrnFn sfmpv_handler[14] = {
 /* By frame-rate code: the frames of one second, rounded up. */
 static const int sfmpv_fps_round[9] = {0, 24, 24, 25, 30, 30, 50, 60, 60};
 
-/* Drop-frame time codes: the frames of an hour and of ten minutes (each one short), of a minute that drops none and of
- * one that drops some, of the first second after a drop and of any other, the ten minutes, and the numbers dropped. */
+/* The parts of a drop-frame time code, in frames. 29.97 frames per second are counted as 30 by leaving out the numbers of
+ * the first two frames of each minute, except every tenth. A bug of the original: an hour has 107892 frames, ten minutes 17982. */
+enum {
+    DROP_HOUR = 0,
+    DROP_10MIN = 1,
+    DROP_FULL_MIN = 2,       /* a minute with all its numbers */
+    DROP_MIN = 3,
+    DROP_FIRST_SEC = 4,      /* the first second of such a minute, and any other second */
+    DROP_SEC = 5,
+    DROP_10 = 6,
+    DROP_NUM = 7             /* the numbers left out */
+};
 static const int sfmpv_conv_29_97[8] = {107891, 17981, 1800, 1798, 28, 30, 10, 2};
 static const int sfmpv_conv_59_94[8] = {215783, 35963, 3600, 3596, 56, 60, 10, 4};
 
 /* The picture type of each picture_coding_type; the reserved types 5 to 7 read past the end. */
 static const int sfmpv_ptype_tbl[5] = {0, 1, 2, 3, 4};
 
-SfdVfrm *SFMPVF_SearchVfrmData(SfdPly *player, SfdSlot *target);
-char *sfmpv_SearchDelim(SfdBufStat *ring, int mask, SfdDelim *code);
-char *sfmpv_BsearchDelim(SfdBufStat *ring, int mask, SfdDelim *code);
-void sfmpv_PeekPicUsr(SfdSj *source, int *kind, char **data, int *size);
-void sfmpv_InitPicUsr(SfdBufPool *pool);
-void sfmpv_SetFrmInf(SfdPly *player, SfdSlot *slot, SfdFrameInfo **out);
+SfdVfrm *SFMPVF_SearchVfrmData(SfdPly *hn, SfdMpvFrm *target);
+char *sfmpv_SearchDelim(SfdBufStat *ring, int mask, MpvDelim *code);
+char *sfmpv_BsearchDelim(SfdBufStat *ring, int mask, MpvDelim *code);
+void sfmpv_PeekPicUsr(SjObj *sj, int *ptype, char **data, int *size);
+void sfmpv_InitPicUsr(SfdPicUsrPool *pool);
+void sfmpv_SetFrmInf(SfdPly *hn, SfdMpvFrm *frm, SfdFrameInfo **out);
 
-int sfmpv_SetPicUsrBuf(SfdPly *player, char *base, int count, int size);
+int sfmpv_SetPicUsrBuf(SfdPly *hn, char *buf, int num, int size);
 int sfmpv_ChkFatal(void);
-int sfmpv_ExecServerSub(SfdPly *player);
-void sfmpv_SetCondY16(SfdPly *player);
-void sfmpv_DecUsrHdr(SfdPly *player);
-int sfmpv_GetTermDst(SfdPly *player);
-void sfmpv_ChkPrepFlg(SfdPly *player);
-int sfmpv_IsPrepEnd(SfdPly *player);
-int sfmpv_IsPrepFrmEnough(SfdPly *player);
-int sfmpv_IsVbvEnough(SfdPly *player);
-void sfmpv_FixedStartTtu(SfdPly *player);
-void sfmpv_ChkTermFlg(SfdPly *player);
-void sfmpv_SetTermDst(SfdPly *player, int value);
-int sfmpv_DecodeSomePic(SfdPly *player);
-int sfmpv_GetActiveSize(SfdPly *player, int *size, int *code, int *flag);
-int sfmpv_DecodeOneUnit(SfdPly *player, int size, int code, int flag, int *done);
-int sfmpv_ConcatSub(SfdPly *player);
-int sfmpv_CalcVideoTotTime(SfdPly *player);
-int sfmpv_CalcAudioTotTime(SfdPly *player);
-void sfmpv_DiscardSec(SfdPly *player, SfdSj *stream);
-void sfmpv_AddRtotSj(SfdPly *player, int amount);
-int sfmpv_GetTermSrc(SfdPly *player);
-void sfmpv_ReadPtsQue(SfdPly *player, M2vPicAtr *pic, char *pos, long long *time, long long *pts, int newGop);
-long long sfmpv_ComplementPts(SfdTim *timer, SfdPtsComp *comp, M2vPicAtr *pic, SfdItem *entry, int newGop, long long *pts);
+int sfmpv_ExecServerSub(SfdPly *hn);
+void sfmpv_SetCondY16(SfdPly *hn);
+void sfmpv_DecUsrHdr(SfdPly *hn);
+int sfmpv_GetTermDst(SfdPly *hn);
+void sfmpv_ChkPrepFlg(SfdPly *hn);
+int sfmpv_IsPrepEnd(SfdPly *hn);
+int sfmpv_IsPrepFrmEnough(SfdPly *hn);
+int sfmpv_IsVbvEnough(SfdPly *hn);
+void sfmpv_FixedStartTtu(SfdPly *hn);
+void sfmpv_ChkTermFlg(SfdPly *hn);
+void sfmpv_SetTermDst(SfdPly *hn, int value);
+int sfmpv_DecodeSomePic(SfdPly *hn);
+int sfmpv_GetActiveSize(SfdPly *hn, int *size, int *code, int *noCode);
+int sfmpv_DecodeOneUnit(SfdPly *hn, int size, int code, int noCode, int *more);
+int sfmpv_ConcatSub(SfdPly *hn);
+int sfmpv_CalcVideoTotTime(SfdPly *hn);
+int sfmpv_CalcAudioTotTime(SfdPly *hn);
+void sfmpv_DiscardSec(SfdPly *hn, SjObj *sj);
+void sfmpv_AddRtotSj(SfdPly *hn, int amount);
+int sfmpv_GetTermSrc(SfdPly *hn);
+void sfmpv_ReadPtsQue(SfdPly *hn, M2vPicAtr *pic, char *pos, long long *time, long long *pts, int newGop);
+long long sfmpv_ComplementPts(SfdTim *tim, SfdPtsComp *comp, M2vPicAtr *pic, SfdItem *entry, int newGop, long long *pts);
 long long sfmpv_Nfrm2Pts(int count, int rate);
-void sfmpv_SetTcTtu(SfdPly *player, SfdSlot *slot);
+void sfmpv_SetTcTtu(SfdPly *hn, SfdMpvFrm *frm);
 void sfmpv_ReadTcode(M2vPicAtr *pic, SfdTimeCode *out);
-int sfmpv_DetectTcErr(SfdPly *player, M2vPicAtr *pic);
-void sfmpv_DoReformTc(SfdPly *player, M2vPicAtr *pic, long long id, int flag);
+int sfmpv_DetectTcErr(SfdPly *hn, M2vPicAtr *pic);
+void sfmpv_DoReformTc(SfdPly *hn, M2vPicAtr *pic, long long time, int newGop);
 void sfmpv_Pts2Tc(long long pts, int prate, int drop, int tmpref, SfdTimeCode *tc);
 void sfmpv_NextTc(SfdTimeCode *src, SfdTimeCode *dst);
-void sfmpv_SetMpvHd(SfdPly *player, int pts, SfdSjChunk *chunk);
-void sfmpv_SetMvInf(SfdMvInf *geom, int pts, M2vPicAtr *pic, int x);
-int sfmpv_ChkBufSiz(SfdPly *player, SfdMvInf *geom);
-int sfmpv_FirstPicAtr(SfdPly *player, MpvHn *handle, M2vPicAtr *pic, SfdSjChunk *chunk);
-int sfmpv_IsDefect(SfdPly *player, int kind);
-int sfmpv_IsPtypeSkip(SfdPly *player, unsigned int kind);
-void sfmpv_SetSkipTtu(SfdPly *player);
-int sfmpv_IsSeekSkip(SfdPly *player);
-int sfmpv_IsEmptySkip(SfdPly *player, unsigned int type, SfdSjChunk *chunk);
-int sfmpv_IsLate(SfdPly *player, unsigned int type);
-void sfmpv_GetDtime(SfdPly *player, int unused, int *first, int *second);
-void sfmpv_UpdateDefect(SfdPly *player, M2vPicAtr *pic, int kind);
-void sfmpv_SetFrmTime(SfdPly *player, SfdSlot *slot);
-void sfmpv_CopyPicUsr(SfdSjChunk *dst, SfdSjChunk *src);
-void sfmpv_RingAddRead(SfdPly *player, int n);
-int sfmpv_InitInf(SfdPly *player, SfdMpv *mpv);
+void sfmpv_SetMpvHd(SfdPly *hn, int bitRate, SjChunk *chunk);
+void sfmpv_SetMvInf(SfdMvInf *mvInf, int bitRate, M2vPicAtr *pic, int vbvSize);
+int sfmpv_ChkBufSiz(SfdPly *hn, SfdMvInf *mvInf);
+int sfmpv_FirstPicAtr(SfdPly *hn, MpvHn *dec, M2vPicAtr *pic, SjChunk *chunk);
+int sfmpv_IsDefect(SfdPly *hn, int ptype);
+int sfmpv_IsPtypeSkip(SfdPly *hn, unsigned int ptype);
+void sfmpv_SetSkipTtu(SfdPly *hn);
+int sfmpv_IsSeekSkip(SfdPly *hn);
+int sfmpv_IsEmptySkip(SfdPly *hn, unsigned int ptype, SjChunk *chunk);
+int sfmpv_IsLate(SfdPly *hn, unsigned int ptype);
+void sfmpv_GetDtime(SfdPly *hn, int ptype, int *time, int *unit);
+void sfmpv_UpdateDefect(SfdPly *hn, M2vPicAtr *pic, int skipped);
+void sfmpv_SetFrmTime(SfdPly *hn, SfdMpvFrm *frm);
+void sfmpv_CopyPicUsr(SjChunk *dst, SjChunk *src);
+void sfmpv_RingAddRead(SfdPly *hn, int n);
+int sfmpv_InitInf(SfdPly *hn, SfdMpv *mpv);
 int sfmpv_CheckMpvPara(void);
-void sfmpv_InitFrmObj(SfdSlot *slot, int *ids, int count);
+void sfmpv_InitFrmObj(SfdMpvFrm *frm, int *adr, int nfrm);
 void sfmpv_InitPicAtr(M2vPicAtr *info);
 void sfmpv_ErrFn(void *obj, int code);
-int sfmpv_DestroySub(MpvHn *handle);
-int sfmpv_AddReadSub(SfdPly *player, char *body);
-SfdVfrm *sfmpv_Inf2Vfrm(SfdPly *player, char *body);
-int sfmpv_ReprocessShc(SfdPly *player, SfdMpv *mpv, int *ok);
-SfdRecVideo *sfmpv_GetHd(SfdPly *player);
-SfdSlot *SFMPVF_SearchFrmObj(SfdPly *player, char *body);
-int SFMPVF_IsTermDec(SfdPly *player);
-int SFMPVF_GetNumFrm(SfdPly *player);
-void SFMPVF_EndDrawFrm(SfdSlot *slot);
-SfdSlot *SFMPVF_HoldFrm(SfdPly *player, int *out);
-SfdSlot *SFMPVF_AllocFrm(SfdPly *player);
-void SFMPVF_EndRefFrm(SfdSlot *slot);
-int sfmpvf_GetNumReadyFrm(SfdPly *player);
-SfdSlot *sfmpvf_ReferNextFrmReady(SfdPly *player);
-void sfmpvf_SearchStbyFrm(SfdPly *player, SfdSlot **best, SfdSlot **second);
-int sfmpvf_IsChkFirst(SfdSlot *a, SfdSlot *b);
-void sfmpv_UpdateFlowCnt(SfdPly *player);
-int sfmpv_NeedSafeDlmRefresh(SfdBufStat *ring, SfdDelim code, char *dlm);
+int sfmpv_DestroySub(MpvHn *dec);
+int sfmpv_AddReadSub(SfdPly *hn, char *inf);
+SfdVfrm *sfmpv_Inf2Vfrm(SfdPly *hn, char *inf);
+int sfmpv_ReprocessShc(SfdPly *hn, SfdMpv *mpv, int *ok);
+SfdRecVideo *sfmpv_GetHd(SfdPly *hn);
+SfdMpvFrm *SFMPVF_SearchFrmObj(SfdPly *hn, char *inf);
+int SFMPVF_IsTermDec(SfdPly *hn);
+int SFMPVF_GetNumFrm(SfdPly *hn);
+void SFMPVF_EndDrawFrm(SfdMpvFrm *frm);
+SfdMpvFrm *SFMPVF_HoldFrm(SfdPly *hn, int *last);
+SfdMpvFrm *SFMPVF_AllocFrm(SfdPly *hn);
+void SFMPVF_EndRefFrm(SfdMpvFrm *frm);
+int sfmpvf_GetNumReadyFrm(SfdPly *hn);
+SfdMpvFrm *sfmpvf_ReferNextFrmReady(SfdPly *hn);
+void sfmpvf_SearchStbyFrm(SfdPly *hn, SfdMpvFrm **first, SfdMpvFrm **second);
+int sfmpvf_IsChkFirst(SfdMpvFrm *best, SfdMpvFrm *frm);
+void sfmpv_UpdateFlowCnt(SfdPly *hn);
+int sfmpv_NeedSafeDlmRefresh(SfdBufStat *ring, MpvDelim code, char *dlm);
 int sfmpv_CalcDistance(SfdBufStat *ring, char *addr);
-int sfmpv_CheckViBufSiz(SfdPly *player);
-void SFMPVF_TermDec(SfdPly *player);
-SfdMpv *SFMPVF_SetGopStat(SfdPly *player, int value);
-void sfmpv_PeekChnk(SfdPly *player, SfdSjChunk *out);
-void sfmpv_FixedForSeek(SfdPly *player);
-int sfmpv_Concat(SfdPly *player, SfdSj *stream);
-int sfmpv_IsTerm(SfdPly *player, int level, int kind);
-int sfmpv_IsSkip(SfdPly *player, SfdSjChunk *chunk);
-int sfmpv_SkipFrm(SfdPly *player, SfdSj *sj);
-int sfmpv_DecodePicAtr(SfdPly *player, SfdSjChunk *chunk, SfdSj *sj, int code, int *result);
-int sfmpv_DecodeFrm(SfdPly *player, SfdSj *sj);
-int sfmpv_GoDdelim(SfdPly *player, SfdSj *sj, int mask);
-void sfmpv_CalcRepeatField(SfdPly *player, M2vPicAtr *pic, int newGop);
-void sfmpv_ReformTc(SfdPly *player, M2vPicAtr *pic, long long a, int b);
-void sfmpv_SetHeadTtu(SfdPly *player, M2vPicAtr *pic);
-void sfmpv_SetDecTtu(SfdPly *player, M2vPicAtr *pic);
-int sfmpv_SetFrmPara(SfdPly *player, M2vPicAtr *pic, SfdFrmPara *para, SfdSlot **out);
-void sfmpv_GetRefErrCnt(SfdPly *player, SfdMpv *mpv, int *errcnt, int *rcvcnt);
-void sfmpv_SetStartTtu(SfdPly *player);
-void sfmpv_SetFrmTtu(SfdPly *player, SfdSlot *slot);
-void sfmpv_SetFrmPicUsr(SfdPly *player, SfdSlot *slot, void *source);
-void SFMPVF_FreeFrm(SfdSlot *slot);
-void SFMPVF_StbyFrm(SfdSlot *slot);
-void SFMPVF_RefStbyFrm(SfdSlot *slot);
+int sfmpv_CheckViBufSiz(SfdPly *hn);
+void SFMPVF_TermDec(SfdPly *hn);
+SfdMpv *SFMPVF_SetGopStat(SfdPly *hn, int value);
+void sfmpv_PeekChnk(SfdPly *hn, SjChunk *out);
+void sfmpv_FixedForSeek(SfdPly *hn);
+int sfmpv_Concat(SfdPly *hn, SjObj *sj);
+int sfmpv_IsTerm(SfdPly *hn, int size, int code);
+int sfmpv_IsSkip(SfdPly *hn, SjChunk *chunk);
+int sfmpv_SkipFrm(SfdPly *hn, SjObj *sj);
+int sfmpv_DecodePicAtr(SfdPly *hn, SjChunk *chunk, SjObj *sj, int code, int *result);
+int sfmpv_DecodeFrm(SfdPly *hn, SjObj *sj);
+int sfmpv_GoDdelim(SfdPly *hn, SjObj *sj, int mask);
+void sfmpv_CalcRepeatField(SfdPly *hn, M2vPicAtr *pic, int newGop);
+void sfmpv_ReformTc(SfdPly *hn, M2vPicAtr *pic, long long time, int newGop);
+void sfmpv_SetHeadTtu(SfdPly *hn, M2vPicAtr *pic);
+void sfmpv_SetDecTtu(SfdPly *hn, M2vPicAtr *pic);
+int sfmpv_SetFrmPara(SfdPly *hn, M2vPicAtr *pic, SfdFrmPara *para, SfdMpvFrm **out);
+void sfmpv_GetRefErrCnt(SfdPly *hn, SfdMpv *mpv, int *errcnt, int *rcvcnt);
+void sfmpv_SetStartTtu(SfdPly *hn);
+void sfmpv_SetFrmTtu(SfdPly *hn, SfdMpvFrm *frm);
+void sfmpv_SetFrmPicUsr(SfdPly *hn, SfdMpvFrm *frm, void *sj);
+void SFMPVF_FreeFrm(SfdMpvFrm *frm);
+void SFMPVF_StbyFrm(SfdMpvFrm *frm);
+void SFMPVF_RefStbyFrm(SfdMpvFrm *frm);
 
-void SFD_SetMpvPara(SfdMpvCond *cond) {
-    sfmpv_para = *cond;
-    sfmpv_para.rfb_adr = (char *)(((unsigned int)sfmpv_para.rfb_adr + 0x3F) & ~0x3F);
-    sfmpv_para.ta_adr = (char *)(((unsigned int)sfmpv_para.ta_adr + 0x3F) & ~0x3F);
-    memset(&sfmpv_rfb_adr_tbl, 0, 8);
-    memset(&sfmpv_ta_adr_tbl, 0, 0x40);
+void SFD_SetMpvPara(SfdMpvPara *para) {
+    sfmpv_para = *para;
+    sfmpv_para.rfb_adr = (char *)(((unsigned int)sfmpv_para.rfb_adr + 63) & ~63);
+    sfmpv_para.ta_adr = (char *)(((unsigned int)sfmpv_para.ta_adr + 63) & ~63);
+    memset(&sfmpv_rfb_adr_tbl, 0, sizeof(sfmpv_rfb_adr_tbl));
+    memset(&sfmpv_ta_adr_tbl, 0, sizeof(sfmpv_ta_adr_tbl));
 }
 
-void SFD_SetMpvParaTbl(SfdMpvCond *cond, int *work, int *bufs)
+/* The same with the address of every buffer given: rfb the two work areas of the PS2 decoder, ta the nfrm frame buffers. */
+void SFD_SetMpvParaTbl(SfdMpvPara *para, int *rfb, int *ta)
 {
     int i;
-    int count;
-    sfmpv_para = *cond;
+    int nfrm;
+    sfmpv_para = *para;
     sfmpv_para.rfb_adr = 0;
     sfmpv_para.ta_adr = 0;
     for (i = 0; i < 2; i++)
-        sfmpv_rfb_adr_tbl.w[i] = (work[i] + 63) & ~63;
-    count = cond->count;
-    for (i = 0; i < 16; i++) {
-        if (i < count)
-            sfmpv_ta_adr_tbl.w[i] = (bufs[i] + 63) & ~63;
+        sfmpv_rfb_adr_tbl.adr[i] = (rfb[i] + 63) & ~63;
+    nfrm = para->nfrm;
+    for (i = 0; i < SFMPV_NFRM; i++) {
+        if (i < nfrm)
+            sfmpv_ta_adr_tbl.adr[i] = (ta[i] + 63) & ~63;
         else
-            sfmpv_ta_adr_tbl.w[i] = 0;
+            sfmpv_ta_adr_tbl.adr[i] = 0;
     }
 }
 
-void SFD_MakeRfbInfo(SfdMpvCond *cond, SfdPlanes *planes) {
-    int columns = (cond->rfb_width + 15) / 16;
-    int rows;
-    int lumaBlocks = (columns * 16 + 63) / 64;
-    int chromaBlocks;
-    char *base;
-    rows = (cond->rfb_height + 15) / 16;
-    chromaBlocks = (columns * 8 + 63) / 64;
-    base = cond->ta_adr;
-    planes->lumaStride = lumaBlocks << 6;
-    planes->chromaStride = chromaBlocks << 6;
-    planes->base = base;
-    planes->luma = base + ((lumaBlocks * rows) << 10);
-    planes->chroma = planes->luma + ((chromaBlocks * rows) << 9);
+/* The planes of a reference frame: lines of whole 64-byte cache lines, whole macroblocks high. */
+void SFD_MakeRfbInfo(SfdMpvPara *para, SfdPlanes *planes) {
+    int mbWidth = (para->rfb_width + 15) / 16;
+    int mbHeight;
+    int ylines = (mbWidth * 16 + 63) / 64; /* cache lines a line of luma, and of chroma, takes */
+    int clines;
+    char *y;
+    mbHeight = (para->rfb_height + 15) / 16;
+    clines = (mbWidth * 8 + 63) / 64;
+    y = para->ta_adr;
+    planes->ywidth = ylines * 64;
+    planes->cwidth = clines * 64;
+    planes->y = y;
+    planes->cb = y + ylines * mbHeight * (64 * 16);
+    planes->cr = planes->cb + clines * mbHeight * (64 * 8);
 }
 
-void SFD_CalcYccPlane(char *base, int width, int height, SfdPlanes *planes) {
-    int columns = (width + 15) / 16;
-    int rows;
-    int lumaBlocks = (columns * 16 + 63) / 64;
-    int chromaBlocks;
-    rows = (height + 15) / 16;
-    chromaBlocks = (columns * 8 + 63) / 64;
-    planes->lumaStride = lumaBlocks << 6;
-    planes->chromaStride = chromaBlocks << 6;
-    planes->base = base;
-    planes->luma = base + ((lumaBlocks * rows) << 10);
-    planes->chroma = planes->luma + ((chromaBlocks * rows) << 9);
+/* The planes of a frame of SFD_BUFFMT_PLN_YCC420 at buf. */
+void SFD_CalcYccPlane(char *buf, int width, int height, SfdPlanes *planes) {
+    int mbWidth = (width + 15) / 16;
+    int mbHeight;
+    int ylines = (mbWidth * 16 + 63) / 64;
+    int clines;
+    mbHeight = (height + 15) / 16;
+    clines = (mbWidth * 8 + 63) / 64;
+    planes->ywidth = ylines * 64;
+    planes->cwidth = clines * 64;
+    planes->y = buf;
+    planes->cb = buf + ylines * mbHeight * (64 * 16);
+    planes->cr = planes->cb + clines * mbHeight * (64 * 8);
 }
 
-void SFD_SetMpvCond(void *sfd, int mode, int value) {
-    SfdPly *player = sfd;
-    void *h = 0;
-    if (player != 0) {
+/* Sets a condition of the handle's MPV decoder, or the default for new ones without a handle. The one for heights that are no
+ * multiple of 16 (MPV_COND_ADJUST_Y16) cannot be switched on here: it is always set to 0. */
+void SFD_SetMpvCond(void *sfd, int no, int value) {
+    SfdPly *hn = sfd;
+    MpvHn *dec = 0;
+    if (hn != 0) {
         SfdMpv *mpv;
-        if (SFLIB_CheckHn(player) != 0) {
-            sfd_ReportError(0, 0xff000181);
+        if (SFLIB_CheckHn(hn) != 0) {
+            SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_SET_MPV_COND));
             return;
         }
-        mpv = player->trn[2].hn.mpv;
-        h = mpv->handle;
+        mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+        dec = mpv->dec;
     }
-    if (MPV_SetCond(h, mode, mode != 5 ? value : 0) != 0) {
-        sfd_ReportError(player, 0xff000f12);
+    if (MPV_SetCond(dec, no, no != MPV_COND_ADJUST_Y16 ? value : 0) != 0) {
+        SFLIB_SetErr(hn, SFD_ERR_MPV_SETCOND);
         return;
     }
 }
 
 int SFMPV_SaveCond(void *sfd, int *values, unsigned int size) {
-    SfdPly *player = sfd;
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    MpvHn *handle = mpv->handle;
+    SfdPly *hn = sfd;
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    MpvHn *dec = mpv->dec;
     int count;
     int i;
-    if (handle == 0) {
+    if (dec == 0) {
         return 0;
     }
-    count = size / 4 > 16 ? 16 : size / 4;
+    count = size / 4 > MPV_COND_MAX ? MPV_COND_MAX : size / 4;
     for (i = 0; i < count; i++) {
-        MPV_GetCond(handle, i, &values[i]);
+        MPV_GetCond(dec, i, &values[i]);
     }
     return count;
 }
 
 void SFMPV_RestoreCond(void *sfd, int *values, int count) {
-    SfdPly *player = sfd;
-    SfdMpv *mpv;
-    int *value;
-    int index;
-    void *handle;
-    mpv = player->trn[2].hn.mpv;
-    handle = mpv->handle;
-    if (handle != 0) {
-        index = 0;
-        if (count > 0) {
-            value = values;
-            do {
-                MPV_SetCond(handle, index++, *value++);
-            } while (index < count);
+    SfdPly *hn = sfd;
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    MpvHn *dec = mpv->dec;
+    int i;
+    if (dec != 0) {
+        for (i = 0; i < count; i++) {
+            MPV_SetCond(dec, i, values[i]);
         }
     }
 }
 
 int SFD_GetNumFrm(void *sfd, int *out) {
-    SfdPly *player = sfd;
+    SfdPly *hn = sfd;
     *out = 0;
-    if (SFLIB_CheckHn(player) != 0) {
-        return sfd_ReportError(0, 0xFF000182);
+    if (SFLIB_CheckHn(hn) != 0) {
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_GET_NUM_FRM));
     }
-    *out = SFMPVF_GetNumFrm(player);
+    *out = SFMPVF_GetNumFrm(hn);
     return 0;
 }
 
-int SFD_SetVideoUsrSj(SfdPly *player, int index, SfdSj *sj, M2vUsrDatFn fn, void *obj) {
+int SFD_SetVideoUsrSj(SfdPly *hn, int index, SjObj *sj, M2vUsrDatFn fn, void *obj) {
     SfdMpv *mpv;
-    if (SFLIB_CheckHn(player) != 0) {
-        return sfd_ReportError(0, 0xFF000184);
+    if (SFLIB_CheckHn(hn) != 0) {
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_SET_VIDEO_USR_SJ));
     }
-    mpv = player->trn[2].hn.mpv;
-    MPV_SetUsrSj(mpv->handle, index, sj, fn, obj);
+    mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    MPV_SetUsrSj(mpv->dec, index, sj, fn, obj);
     return 0;
 }
 
-void SFD_SetPicUsrBuf(void *sfd, char *base, int count, int size) {
-    SfdPly *player = sfd;
-    if (SFLIB_CheckHn(player) != 0) {
-        sfd_ReportError(0, 0xFF000185);
+void SFD_SetPicUsrBuf(void *sfd, char *buf, int num, int size) {
+    SfdPly *hn = sfd;
+    if (SFLIB_CheckHn(hn) != 0) {
+        SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_SET_PIC_USR_BUF));
         return;
     }
-    sfmpv_SetPicUsrBuf(player, base, count, size);
+    sfmpv_SetPicUsrBuf(hn, buf, num, size);
 }
 
-int sfmpv_SetPicUsrBuf(SfdPly *player, char *base, int count, int size)
+/* Cuts buf into num pieces of size bytes for the user data of the pictures: one for the picture being decoded, one for the last
+ * reference picture and one for each frame. SFD wants two more than that, and does not use them. */
+int sfmpv_SetPicUsrBuf(SfdPly *hn, char *buf, int num, int size)
 {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    SfdBufPool *pool = &mpv->pool;
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    SfdPicUsrPool *pool = &mpv->picusr;
     int i;
-    if (base == 0 || count == 0 || size == 0) {
+    if (buf == 0 || num == 0 || size == 0) {
         sfmpv_InitPicUsr(pool);
         return 0;
     }
-    if (count < player->cre.nfrm + 4)
-        return sfd_ReportError(player, 0xFF000F1D);
-    pool->base = base;
+    if (num < hn->cre.nfrm + 4)
+        return SFLIB_SetErr(hn, SFD_ERR_PICUSR_NUM);
+    pool->buf = buf;
     i = 0;
-    pool->slot[0].data = base;
-    base += size;
-    pool->count = count;
-    count -= 2;
-    pool->slot[1].data = base;
-    base += size;
+    pool->ck[SFMPV_PICUSR_CUR].data = buf;
+    buf += size;
+    pool->num = num;
+    num -= SFMPV_PICUSR_FRM;
+    pool->ck[SFMPV_PICUSR_REF].data = buf;
+    buf += size;
     pool->size = size;
-    pool->slot[0].len = 0;
-    pool->slot[1].len = 0;
-    for (; i < (count < 17 ? count : 16); i++) {
-        pool->slot[i + 2].len = 0;
-        pool->slot[i + 2].data = base;
-        base += size;
+    pool->ck[SFMPV_PICUSR_CUR].len = 0;
+    pool->ck[SFMPV_PICUSR_REF].len = 0;
+    for (; i < (num < SFMPV_NFRM + 1 ? num : SFMPV_NFRM); i++) {
+        pool->ck[SFMPV_PICUSR_FRM + i].len = 0;
+        pool->ck[SFMPV_PICUSR_FRM + i].data = buf;
+        buf += size;
     }
     return 0;
 }
@@ -343,17 +351,16 @@ int SFMPV_Init(void) {
     int result;
     SFMPVP_Init();
     if (sfmpv_ChkFatal() != 0) {
-        /* The EE short-loop workaround pads this empty loop with nops. */
         for (;;) {
         }
     }
-    result = MPV_Init(8, sfmpv_work);
+    result = MPV_Init(SFD_NHN, sfmpv_work);
     if (result != 0) {
-        return sfd_ReportError(0, (result == (int)0xFF03FF05) ? 0xFF000F13 : 0xFF000F01);
+        return SFLIB_SetErr(0, (result == (int)MPV_ERR_CACHE_MODE) ? SFD_ERR_MPV_CACHE_MODE : SFD_ERR_MPV_INIT);
     }
-    memset(&sfmpv_para, 0, 36);
-    memset(&sfmpv_rfb_adr_tbl, 0, 8);
-    memset(&sfmpv_ta_adr_tbl, 0, 64);
+    memset(&sfmpv_para, 0, sizeof(sfmpv_para));
+    memset(&sfmpv_rfb_adr_tbl, 0, sizeof(sfmpv_rfb_adr_tbl));
+    memset(&sfmpv_ta_adr_tbl, 0, sizeof(sfmpv_ta_adr_tbl));
     sfmpv_discard_wsiz = 0;
     return 0;
 }
@@ -367,204 +374,212 @@ int SFMPV_Finish(void) {
     return 0;
 }
 
-void SFMPV_ExecServer(SfdPly *player) {
-    sfmpv_ExecServerSub(player);
+void SFMPV_ExecServer(SfdPly *hn) {
+    sfmpv_ExecServerSub(hn);
 }
 
-int sfmpv_ExecServerSub(SfdPly *player) {
+int sfmpv_ExecServerSub(SfdPly *hn) {
     int status;
     int result;
-    result = SFSET_GetCond(player, 5);
+    result = SFSET_GetCond(hn, SFD_COND_VIDEO);
     if (result != 0) {
-        if (sfmpv_GetTermDst(player) == 1) {
+        if (sfmpv_GetTermDst(hn) == 1) {
             return 0;
         }
-        sfmpv_SetCondY16(player);
-        if (player->stat == 2) {
-            sfmpv_DecUsrHdr(player);
+        sfmpv_SetCondY16(hn);
+        if (hn->stat == SFD_STAT_PREP) {
+            sfmpv_DecUsrHdr(hn);
         }
-        status = sfmpv_DecodeSomePic(player);
-        sfmpv_ChkPrepFlg(player);
-        sfmpv_ChkTermFlg(player);
+        status = sfmpv_DecodeSomePic(hn);
+        sfmpv_ChkPrepFlg(hn);
+        sfmpv_ChkTermFlg(hn);
         result = status;
         return result;
     }
     return result;
 }
 
-void sfmpv_SetCondY16(SfdPly *player) {
-    int value;
-    int mode;
-    if (SFSET_GetCond(player, 28) == 0) {
+/* Has the decoder raise luma below 16 when the CRI header gives colour type 0; without a header nothing changes. */
+void sfmpv_SetCondY16(SfdPly *hn) {
+    int colType;
+    int adjust;
+    if (SFSET_GetCond(hn, SFD_COND_ADJUST_Y16) == 0) {
         return;
     }
-    value = SFHDS_GetColType(player);
-    if (value == 0) {
-        mode = 1;
-    } else if (value > 0) {
-        mode = 0;
-    } else if (value == -1) {
+    colType = SFHDS_GetColType(hn);
+    if (colType == 0) {
+        adjust = 1;
+    } else if (colType > 0) {
+        adjust = 0;
+    } else if (colType == -1) {
         return;
     } else {
-        mode = 0;
+        adjust = 0;
     }
-    SFD_SetMpvCond(player, 5, mode);
+    SFD_SetMpvCond(hn, MPV_COND_ADJUST_Y16, adjust);
 }
 
-void sfmpv_DecUsrHdr(SfdPly *player) {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    MpvHn *handle = mpv->handle;
-    SfdSjChunk seqhd;
-    int result[4];
-    seqhd.data = (char *)SFSET_GetCond(player, 93);
-    seqhd.len = SFSET_GetCond(player, 94);
-    if (seqhd.data != 0 && seqhd.len != 0 && mpv->dlmmask == 192) {
-        if (MPV_DecodePicAtr(handle, &seqhd, result) == 0) {
-            mpv->picstat = 2;
-            mpv->dlmmask = 200;
+/* Starts the decoder with the application's sequence header while the stream has not brought one. */
+void sfmpv_DecUsrHdr(SfdPly *hn) {
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    MpvHn *dec = mpv->dec;
+    SjChunk shc;
+    int used[4];
+    shc.data = (char *)SFSET_GetCond(hn, SFD_COND_SHC_DATA);
+    shc.len = SFSET_GetCond(hn, SFD_COND_SHC_SIZE);
+    if (shc.data != 0 && shc.len != 0 && mpv->dlmmask == MPV_DLM_M_SEQ) {
+        if (MPV_DecodePicAtr(dec, &shc, used) == 0) {
+            mpv->picstat = SFMPV_PICSTAT_WAIT_I;
+            mpv->dlmmask = MPV_DLM_M_GOP;
         }
     }
 }
 
-int sfmpv_GetTermDst(SfdPly *player) {
-    return SFBUF_GetTermFlg(player, player->trn[2].bufOut[0]);
+int sfmpv_GetTermDst(SfdPly *hn) {
+    return SFBUF_GetTermFlg(hn, hn->trn[SFD_TR_VIDEO].bufOut[0]);
 }
 
-void sfmpv_ChkPrepFlg(SfdPly *player) {
-    SfdTrnSlot *streams = &player->trn[2];
-    int target = streams->bufOut[0];
-    int source = streams->bufIn;
-    if (SFBUF_GetPrepFlg(player, target) != 1 && SFBUF_GetPrepFlg(player, source) == 1 && sfmpv_IsPrepEnd(player) != 0) {
-        SFBUF_SetPrepFlg(player, target, 1);
-        sfmpv_FixedStartTtu(player);
+void sfmpv_ChkPrepFlg(SfdPly *hn) {
+    SfdTrnSlot *trn = &hn->trn[SFD_TR_VIDEO];
+    int target = trn->bufOut[0];
+    int source = trn->bufIn;
+    if (SFBUF_GetPrepFlg(hn, target) != 1 && SFBUF_GetPrepFlg(hn, source) == 1 && sfmpv_IsPrepEnd(hn) != 0) {
+        SFBUF_SetPrepFlg(hn, target, 1);
+        sfmpv_FixedStartTtu(hn);
     }
 }
 
-int sfmpv_IsPrepEnd(SfdPly *player) {
-    if ((SFMPVF_IsTermDec(player) != 0) || ((sfmpv_IsPrepFrmEnough(player) != 0) && (sfmpv_IsVbvEnough(player) != 0))) {
+int sfmpv_IsPrepEnd(SfdPly *hn) {
+    if (SFMPVF_IsTermDec(hn) != 0 || (sfmpv_IsPrepFrmEnough(hn) != 0 && sfmpv_IsVbvEnough(hn) != 0)) {
         return 1;
     }
     return 0;
 }
 
-int sfmpv_IsPrepFrmEnough(SfdPly *player) {
-    int limit = player->cond[23];
-    int size = player->cre.nfrm;
-    if (limit == -1) {
-        limit = size;
+int sfmpv_IsPrepFrmEnough(SfdPly *hn) {
+    int need = hn->cond[SFD_COND_PREP_NFRM];
+    int nfrm = hn->cre.nfrm;
+    if (need == -1) {
+        need = nfrm;
     }
-    if (size < limit) {
-        limit = size;
+    if (nfrm < need) {
+        need = nfrm;
     }
-    if (SFMPVF_GetNumFrm(player) < limit) {
+    if (SFMPVF_GetNumFrm(hn) < need) {
         return 0;
     }
     return 1;
 }
 
-int sfmpv_IsVbvEnough(SfdPly *player)
+/* Whether the video ring has held as much as the stream's VBV asks for. Streams of variable bit rate do not ask, and a full
+ * input ring is enough in any case. */
+int sfmpv_IsVbvEnough(SfdPly *hn)
 {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    MpvHn *handle = mpv->handle;
-    SfdHdrInf *hdr = &player->hdr;
-    int value;
-    int idx;
-    if (sfmpv_GetTermSrc(player) == 1)
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    MpvHn *dec = mpv->dec;
+    SfdHdrInf *hdr = &hn->hdr;
+    int bitRate;
+    int input;
+    if (sfmpv_GetTermSrc(hn) == 1)
         return 1;
-    if (hdr->valid != 0 && hdr->video.flag0 == 0)
+    if (hdr->valid != 0 && hdr->video.fixFlg == 0)
         return 1;
-    MPV_GetBitRate(handle, &value);
-    if (value == 0x3FFFF)
+    MPV_GetBitRate(dec, &bitRate);
+    if (bitRate == MPV_BITRATE_VARIABLE)
         return 1;
-    if (SFBUF_GetWTot(player, 1) >= mpv->limit)
+    if (SFBUF_GetWTot(hn, SFD_BUF_VIDEO) >= mpv->vbvsiz)
         return 1;
-    idx = SFTRN_IsSetup(player, 1) == 0;
-    if (SFBUF_GetWTot(player, idx) < SFBUF_GetRingBufSiz(player, idx))
+    input = SFTRN_IsSetup(hn, SFD_TR_SYSTEM) == 0; /* SFD_BUF_SYSTEM or SFD_BUF_VIDEO */
+    if (SFBUF_GetWTot(hn, input) < SFBUF_GetRingBufSiz(hn, input))
         return 0;
     return 1;
 }
 
-void sfmpv_FixedStartTtu(SfdPly *player) {
-    SfdTimeRec *stamp = &player->tim.vofst;
-    if (stamp->time != 0x7FFFFFFF) {
-        stamp->valid = 1;
+void sfmpv_FixedStartTtu(SfdPly *hn) {
+    SfdTimeRec *vofst = &hn->tim.vofst;
+    if (vofst->time != 0x7FFFFFFF) {
+        vofst->valid = 1;
     }
 }
 
-void sfmpv_ChkTermFlg(SfdPly *player) {
-    SfdPlyInf *decode = &player->plyInf;
-    int status = SFMPVF_GetNumFrm(player);
-    if (status == -1 || (SFMPVF_IsTermDec(player) != 0 && status == 1 && decode->frmOut != 0)) {
-        sfmpv_SetTermDst(player, 1);
-        if (decode->numTotalDec == 0) {
-            SFSET_SetCond(player, 5, 0);
+/* The video has ended when the decoder has and at most the frame just handed out is left. */
+void sfmpv_ChkTermFlg(SfdPly *hn) {
+    SfdPlyInf *inf = &hn->plyInf;
+    int nfrm = SFMPVF_GetNumFrm(hn);
+    if (nfrm == -1 || (SFMPVF_IsTermDec(hn) != 0 && nfrm == 1 && inf->frmOut != 0)) {
+        sfmpv_SetTermDst(hn, 1);
+        if (inf->numTotalDec == 0) {
+            SFSET_SetCond(hn, SFD_COND_VIDEO, 0);
         }
     }
 }
 
-void sfmpv_SetTermDst(SfdPly *player, int value) {
-    SFBUF_SetTermFlg(player, player->trn[2].bufOut[0], value);
+void sfmpv_SetTermDst(SfdPly *hn, int value) {
+    SFBUF_SetTermFlg(hn, hn->trn[SFD_TR_VIDEO].bufOut[0], value);
 }
 
-int sfmpv_DecodeSomePic(SfdPly *player) {
-    int a;
-    int b;
-    int c;
+int sfmpv_DecodeSomePic(SfdPly *hn) {
+    int size;
+    int code;
+    int noCode;
     int more;
     int status;
     do {
-        status = sfmpv_GetActiveSize(player, &a, &b, &c);
+        status = sfmpv_GetActiveSize(hn, &size, &code, &noCode);
         if (status != 0) {
             break;
         }
-        status = sfmpv_DecodeOneUnit(player, a, b, c, &more);
+        status = sfmpv_DecodeOneUnit(hn, size, code, noCode, &more);
         if (status != 0) {
             break;
         }
     } while (more != 0);
-    sfmpv_UpdateFlowCnt(player);
+    sfmpv_UpdateFlowCnt(hn);
     return status;
 }
 
-/* Sizes the unit at the video ring's read position: *size bytes up to the next start code, *code the
- * kind of the start code at the read position, and *flag set when the read position holds no start code. */
-int sfmpv_GetActiveSize(SfdPly *player, int *size, int *code, int *flag) {
+/* Sizes the unit at the video ring's read position: *size bytes up to the next start code that ends it, *code the kind of the
+ * start code at the read position. When there is none there, *size is the way to the first and *noCode is set. A size of 4
+ * says that the end of the unit is not in the ring yet. */
+int sfmpv_GetActiveSize(SfdPly *hn, int *size, int *code, int *noCode) {
     SfdBufStat inf;
-    int bufin = player->trn[2].bufIn;
+    int bufin = hn->trn[SFD_TR_VIDEO].bufIn;
     char *p;
-    SfdDelim dcode;
+    MpvDelim dcode;
     char *dlm;
     char *dlmend;
     char *end;
-    SfdDelim found;
+    MpvDelim found;
     int ret;
-    int n;
+    int rest;
 
     *size = 0;
     *code = 0;
-    *flag = 0;
-    ret = SFBUF_RingGetRead(player, bufin, &inf);
+    *noCode = 0;
+    ret = SFBUF_RingGetRead(hn, bufin, &inf);
     if (ret != 0)
         return ret;
     if (inf.ck0.len == 0)
         return 0;
-    p = sfmpv_SearchDelim(&inf, SFD_DLM_END | SFD_DLM_SEQ | SFD_DLM_GOP | SFD_DLM_PIC | SFD_DLM_SLICE, &dcode);
+    p = sfmpv_SearchDelim(&inf, MPV_DLM_M_PIC | MPV_DLM_FIRST_SLICE, &dcode);
     if (p != inf.ck0.data) {
         if (p != 0) {
             *size = sfmpv_CalcDistance(&inf, p);
         } else {
-            n = inf.ck0.len + inf.ck1.len - 3;
-            *size = (n < 0) ? 0 : n;
+            /* the last three bytes can be the start of one */
+            rest = inf.ck0.len + inf.ck1.len - 3;
+            *size = (rest < 0) ? 0 : rest;
         }
         if (*size > 0)
-            *flag = 1;
+            *noCode = 1;
         return 0;
     }
-    *size = 4;
+    *size = 4; /* the start code */
     *code = dcode;
-    if (dcode & SFD_DLM_END)
+    if (dcode & MPV_DLM_END)
         return 0;
-    SFBUF_RingGetDlm(player, bufin, &dlm, &dlmend);
+    /* the ring remembers the last start code in it, so that not every call searches all of it */
+    SFBUF_RingGetDlm(hn, bufin, &dlm, &dlmend);
     if (sfmpv_NeedSafeDlmRefresh(&inf, dcode, dlm)) {
         dlm = 0;
         if (inf.ck1.len == 0)
@@ -573,31 +588,32 @@ int sfmpv_GetActiveSize(SfdPly *player, int *size, int *code, int *flag) {
             end = inf.ck1.data + inf.ck1.len;
         if (dlmend != end) {
             dlmend = end;
-            p = sfmpv_BsearchDelim(&inf, SFD_DLM_END | SFD_DLM_SEQ | SFD_DLM_GOP | SFD_DLM_PIC, &found);
+            p = sfmpv_BsearchDelim(&inf, MPV_DLM_M_PIC, &found);
             dlm = p;
-            SFBUF_RingSetDlm(player, bufin, p, dlmend);
+            SFBUF_RingSetDlm(hn, bufin, p, dlmend);
         }
     }
     if (dlm == 0)
-        return sfmpv_CheckViBufSiz(player);
+        return sfmpv_CheckViBufSiz(hn);
     found = MPV_CheckDelim((unsigned char *)dlm);
+    /* a group header behind a sequence header, or a picture header behind either, does not end the unit: a second must follow */
     switch ((int)found) {
-    case SFD_DLM_GOP:
-        if (dcode & SFD_DLM_SEQ) {
-            p = sfmpv_SearchDelim(&inf, SFD_DLM_GOP, &dcode);
+    case MPV_DLM_GOP:
+        if (dcode & MPV_DLM_SEQ) {
+            p = sfmpv_SearchDelim(&inf, MPV_DLM_GOP, &dcode);
             if (p == 0 || p == dlm)
-                return sfmpv_CheckViBufSiz(player);
+                return sfmpv_CheckViBufSiz(hn);
         }
         break;
-    case SFD_DLM_PIC:
-        if (dcode & (SFD_DLM_SEQ | SFD_DLM_GOP)) {
-            p = sfmpv_SearchDelim(&inf, SFD_DLM_PIC, &dcode);
+    case MPV_DLM_PIC:
+        if (dcode & (MPV_DLM_SEQ | MPV_DLM_GOP)) {
+            p = sfmpv_SearchDelim(&inf, MPV_DLM_PIC, &dcode);
             if (p == 0 || p == dlm)
-                return sfmpv_CheckViBufSiz(player);
+                return sfmpv_CheckViBufSiz(hn);
         }
         break;
-    case SFD_DLM_SEQ:
-    case SFD_DLM_END:
+    case MPV_DLM_SEQ:
+    case MPV_DLM_END:
     default:
         break;
     }
@@ -605,10 +621,13 @@ int sfmpv_GetActiveSize(SfdPly *player, int *size, int *code, int *flag) {
     return 0;
 }
 
-/* Whether the delimiter the ring remembers is no longer a safe next start code (1) or still is (0). */
-int sfmpv_NeedSafeDlmRefresh(SfdBufStat *ring, SfdDelim code, char *dlm) {
-    char tmp[4];
-    int n;
+/* The unit at the read position, which begins with start code `code`, ends at the next start code; `dlm` is where the last
+ * search found that. 1 when it has to be searched for again, 0 when it still holds. It does not when it lies outside the data in
+ * the ring or right at the read position, when no start code is there any more, or when it is a group or picture header that
+ * belongs to this unit still (a header behind a sequence header, for example) and no second one follows. */
+int sfmpv_NeedSafeDlmRefresh(SfdBufStat *ring, MpvDelim code, char *dlm) {
+    char code4[4];
+    int past;
     char *p;
 
     if (dlm == 0)
@@ -619,39 +638,40 @@ int sfmpv_NeedSafeDlmRefresh(SfdBufStat *ring, SfdDelim code, char *dlm) {
         if (dlm - ring->ck0.data < 4)
             return 1;
     }
+    /* fetches the four bytes at dlm; `past` of them can lie in the ring's second part */
     if (dlm >= ring->ck0.data && dlm < ring->ck0.data + ring->ck0.len) {
-        n = dlm + 4 - (ring->ck0.data + ring->ck0.len);
-        if (n > 0) {
-            if (n > ring->ck1.len)
+        past = dlm + 4 - (ring->ck0.data + ring->ck0.len);
+        if (past > 0) {
+            if (past > ring->ck1.len)
                 return 1;
-            memcpy(tmp, dlm, 4 - n);
-            memcpy(tmp + 4 - n, ring->ck1.data, n);
+            memcpy(code4, dlm, 4 - past);
+            memcpy(code4 + 4 - past, ring->ck1.data, past);
         } else {
-            memcpy(tmp, dlm, 4);
+            memcpy(code4, dlm, 4);
         }
     } else if (dlm >= ring->ck1.data && dlm < ring->ck1.data + ring->ck1.len) {
-        n = dlm + 4 - (ring->ck1.data + ring->ck1.len);
-        if (n > 0)
+        past = dlm + 4 - (ring->ck1.data + ring->ck1.len);
+        if (past > 0)
             return 1;
-        memcpy(tmp, dlm, 4);
+        memcpy(code4, dlm, 4);
     } else {
         return 1;
     }
-    switch (MPV_CheckDelim((unsigned char *)tmp)) {
-    case SFD_DLM_SEQ:
-    case SFD_DLM_END:
+    switch (MPV_CheckDelim((unsigned char *)code4)) {
+    case MPV_DLM_SEQ:
+    case MPV_DLM_END:
         break;
-    case SFD_DLM_GOP:
-        if ((code & SFD_DLM_SEQ) == 0)
+    case MPV_DLM_GOP:
+        if ((code & MPV_DLM_SEQ) == 0)
             break;
-        p = sfmpv_SearchDelim(ring, SFD_DLM_GOP, &code);
+        p = sfmpv_SearchDelim(ring, MPV_DLM_GOP, &code);
         if (p == 0 || p == dlm)
             return 1;
         break;
-    case SFD_DLM_PIC:
-        if ((code & (SFD_DLM_SEQ | SFD_DLM_GOP)) == 0)
+    case MPV_DLM_PIC:
+        if ((code & (MPV_DLM_SEQ | MPV_DLM_GOP)) == 0)
             break;
-        p = sfmpv_SearchDelim(ring, SFD_DLM_PIC, &code);
+        p = sfmpv_SearchDelim(ring, MPV_DLM_PIC, &code);
         if (p == 0 || p == dlm)
             return 1;
         break;
@@ -673,24 +693,25 @@ int sfmpv_CalcDistance(SfdBufStat *ring, char *addr) {
     return offset;
 }
 
-int sfmpv_CheckViBufSiz(SfdPly *player) {
-    int index = player->trn[2].bufIn;
-    int total = SFBUF_GetRingBufSiz(player, index);
-    if (total - SFBUF_RingGetDataSiz(player, index) < player->cre.unit) {
-        return sfd_ReportError(player, 0xFF000F1C);
+/* The unit is not complete: that is an error when the ring has no room for more. */
+int sfmpv_CheckViBufSiz(SfdPly *hn) {
+    int index = hn->trn[SFD_TR_VIDEO].bufIn;
+    int total = SFBUF_GetRingBufSiz(hn, index);
+    if (total - SFBUF_RingGetDataSiz(hn, index) < hn->cre.unit) {
+        return SFLIB_SetErr(hn, SFD_ERR_VIDEO_BUF_SMALL);
     }
     return 0;
 }
 
 /* Searches the readable data of the ring (two chunks) for a start code in `mask`, including one that
  * straddles the wrap; returns its address and its kind in *code, or 0. */
-char *sfmpv_SearchDelim(SfdBufStat *ring, int mask, SfdDelim *code) {
-    char tmp[8];
+char *sfmpv_SearchDelim(SfdBufStat *ring, int mask, MpvDelim *code) {
+    char joint[8];
     char *p;
-    int n1;
-    int n2;
+    int tailLen;
+    int headLen;
     int i;
-    int c;
+    int kind;
 
     *code = 0;
     p = MPV_SearchDelim(ring->ck0.data, ring->ck0.len, mask);
@@ -701,15 +722,15 @@ char *sfmpv_SearchDelim(SfdBufStat *ring, int mask, SfdDelim *code) {
     if (ring->ck1.len == 0) {
         return 0;
     }
-    n1 = (ring->ck0.len < 3) ? ring->ck0.len : 3;
-    n2 = (ring->ck1.len < 3) ? ring->ck1.len : 3;
-    memcpy(tmp, ring->ck0.data + ring->ck0.len - n1, n1);
-    memcpy(tmp + n1, ring->ck1.data, n2);
-    for (i = 0; i < n1 + n2 - 3; i++) {
-        c = MPV_CheckDelim(&tmp[i]);
-        if (c & mask) {
-            *code = c;
-            return ring->ck0.data + ring->ck0.len - n1 + i;
+    tailLen = (ring->ck0.len < 3) ? ring->ck0.len : 3;
+    headLen = (ring->ck1.len < 3) ? ring->ck1.len : 3;
+    memcpy(joint, ring->ck0.data + ring->ck0.len - tailLen, tailLen);
+    memcpy(joint + tailLen, ring->ck1.data, headLen);
+    for (i = 0; i < tailLen + headLen - 3; i++) {
+        kind = MPV_CheckDelim(&joint[i]);
+        if (kind & mask) {
+            *code = kind;
+            return ring->ck0.data + ring->ck0.len - tailLen + i;
         }
     }
     p = MPV_SearchDelim(ring->ck1.data, ring->ck1.len, mask);
@@ -721,13 +742,13 @@ char *sfmpv_SearchDelim(SfdBufStat *ring, int mask, SfdDelim *code) {
 }
 
 /* The same search backwards from the end of the readable data. */
-char *sfmpv_BsearchDelim(SfdBufStat *ring, int mask, SfdDelim *code) {
-    char tmp[8];
+char *sfmpv_BsearchDelim(SfdBufStat *ring, int mask, MpvDelim *code) {
+    char joint[8];
     char *p;
-    int n1;
-    int n2;
+    int tailLen;
+    int headLen;
     int i;
-    int c;
+    int kind;
 
     *code = 0;
     if (ring->ck1.len != 0) {
@@ -736,15 +757,15 @@ char *sfmpv_BsearchDelim(SfdBufStat *ring, int mask, SfdDelim *code) {
             *code = MPV_CheckDelim(p);
             return p;
         }
-        n1 = (ring->ck0.len < 3) ? ring->ck0.len : 3;
-        n2 = (ring->ck1.len < 3) ? ring->ck1.len : 3;
-        memcpy(tmp, ring->ck0.data + ring->ck0.len - n1, n1);
-        memcpy(tmp + n1, ring->ck1.data, n2);
-        for (i = 0; i < n1 + n2 - 3; i++) {
-            c = MPV_CheckDelim(&tmp[i]);
-            if (c & mask) {
-                *code = c;
-                return ring->ck0.data + ring->ck0.len - n1 + i;
+        tailLen = (ring->ck0.len < 3) ? ring->ck0.len : 3;
+        headLen = (ring->ck1.len < 3) ? ring->ck1.len : 3;
+        memcpy(joint, ring->ck0.data + ring->ck0.len - tailLen, tailLen);
+        memcpy(joint + tailLen, ring->ck1.data, headLen);
+        for (i = 0; i < tailLen + headLen - 3; i++) {
+            kind = MPV_CheckDelim(&joint[i]);
+            if (kind & mask) {
+                *code = kind;
+                return ring->ck0.data + ring->ck0.len - tailLen + i;
             }
         }
     }
@@ -756,97 +777,105 @@ char *sfmpv_BsearchDelim(SfdBufStat *ring, int mask, SfdDelim *code) {
     return 0;
 }
 
-/* Decodes the start-code-delimited unit at the read position. */
-int sfmpv_DecodeOneUnit(SfdPly *player, int size, int code, int flag, int *done) {
-    SfdPlyInf *decode = &player->plyInf;
-    SfdTrnSlot *streams;
+/* Handles the unit at the read position: `size` bytes from the start code `code` to the next one; noCode when there is no start
+ * code. It does the first of these that applies:
+ * - fewer pictures than needed are in the IPU's ring: waits, or ends the video when no more input comes;
+ * - an end code: goes on to the file that follows, or passes over it, or ends the video;
+ * - the unit is not complete: waits (vidShort);
+ * - a header: reads it;
+ * - the first slice: decodes the picture or skips it;
+ * - anything else: goes on to the next picture's start code.
+ * *more is set when the caller can go on with the next unit at once. */
+int sfmpv_DecodeOneUnit(SfdPly *hn, int size, int code, int noCode, int *more) {
+    SfdPlyInf *inf = &hn->plyInf;
+    SfdTrnSlot *trn;
     SfdMpv *mpv;
     int bufin;
     int ret;
-    SfdSj *sj;
+    SjObj *sj;
     int result;
     int picResult;
-    SfdSjChunk chunk;
+    SjChunk chunk;
 
-    *done = 0;
-    streams = &player->trn[2];
-    bufin = streams->bufIn;
-    mpv = streams->hn.mpv;
-    decode->vidShort = 0;
-    if (SFMPVP_IsPscEnough(player) == 0) {
-        if (sfmpv_GetTermSrc(player) == 1) {
-            SFMPVF_TermDec(player);
+    *more = 0;
+    trn = &hn->trn[SFD_TR_VIDEO];
+    bufin = trn->bufIn;
+    mpv = trn->hn.mpv;
+    inf->vidShort = 0;
+    if (SFMPVP_IsPscEnough(hn) == 0) {
+        if (sfmpv_GetTermSrc(hn) == 1) {
+            SFMPVF_TermDec(hn);
             return 0;
         }
-        decode->vidShort = 1;
-        return sfmpv_CheckViBufSiz(player);
+        inf->vidShort = 1;
+        return sfmpv_CheckViBufSiz(hn);
     }
-    if (mpv->dlmmask != (SFD_DLM_END | SFD_DLM_SEQ | SFD_DLM_GOP | SFD_DLM_PIC) || mpv->dlmwait == 0) {
-        code &= SFD_DLM_END | SFD_DLM_SEQ | SFD_DLM_GOP | SFD_DLM_PIC;
+    /* a first slice counts only when its headers were read */
+    if (mpv->dlmmask != MPV_DLM_M_PIC || mpv->dlmwait == 0) {
+        code &= MPV_DLM_M_PIC;
     }
-    ret = SFBUF_RingGetSj(player, bufin, &sj);
+    ret = SFBUF_RingGetSj(hn, bufin, &sj);
     if (ret != 0) {
         return 0;
     }
     if (sj == 0) {
         return ret;
     }
-    if (code & (SFD_DLM_END | SFD_DLM_SEQ | SFD_DLM_GOP)) {
-        SFMPVF_SetGopStat(player, 1);
+    if (code & MPV_DLM_M_GOP) {
+        SFMPVF_SetGopStat(hn, 1);
     }
-    if (code == SFD_DLM_END) {
-        sfmpv_FixedForSeek(player);
+    if (code == MPV_DLM_END) {
+        sfmpv_FixedForSeek(hn);
     }
-    if (code == SFD_DLM_END && SFCON_IsEndcodeSkip(player) != 0) {
-        if (sfmpv_Concat(player, sj) == 0) {
-            *done = 1;
+    if (code == MPV_DLM_END && SFCON_IsEndcodeSkip(hn) != 0) {
+        if (sfmpv_Concat(hn, sj) == 0) {
+            *more = 1;
         }
-    } else if (code == SFD_DLM_END && SFCON_IsVideoEndcodeSkip(player) != 0) {
-        sfmpv_DiscardSec(player, sj);
-        *done = 1;
-    } else if (flag == 0 && sfmpv_IsTerm(player, size, code)) {
-        SFMPVF_TermDec(player);
-    } else if (flag == 0 && size <= 4) {
-        decode->vidShort = 1;
-    } else if (code & (SFD_DLM_SEQ | SFD_DLM_GOP | SFD_DLM_PIC)) {
-        sfmpv_PeekChnk(player, &chunk);
-        ret = sfmpv_DecodePicAtr(player, &chunk, sj, code, &result);
+    } else if (code == MPV_DLM_END && SFCON_IsVideoEndcodeSkip(hn) != 0) {
+        sfmpv_DiscardSec(hn, sj);
+        *more = 1;
+    } else if (noCode == 0 && sfmpv_IsTerm(hn, size, code)) {
+        SFMPVF_TermDec(hn);
+    } else if (noCode == 0 && size <= 4) {
+        inf->vidShort = 1;
+    } else if (code & (MPV_DLM_SEQ | MPV_DLM_GOP | MPV_DLM_PIC)) {
+        sfmpv_PeekChnk(hn, &chunk);
+        ret = sfmpv_DecodePicAtr(hn, &chunk, sj, code, &result);
         if (ret != 0) {
             return ret;
         }
-        /* held in a local: read from result, it is reloaded after the mpv stores below */
         picResult = result;
         if (picResult == 0) {
             if (code & mpv->dlmmask) {
-                mpv->dlmmask = SFD_DLM_END | SFD_DLM_SEQ | SFD_DLM_GOP | SFD_DLM_PIC;
+                mpv->dlmmask = MPV_DLM_M_PIC;
             }
             mpv->dlmwait = 1;
         }
-        if (code == SFD_DLM_SEQ && picResult == -2) {
-            mpv->dlmmask = SFD_DLM_END | SFD_DLM_SEQ;
+        if (code == MPV_DLM_SEQ && picResult == MPV_ERR_DATA) {
+            mpv->dlmmask = MPV_DLM_M_SEQ;
         }
-        *done = 1;
-    } else if (code & SFD_DLM_SLICE) {
-        sfmpv_PeekChnk(player, &chunk);
-        if (sfmpv_IsSkip(player, &chunk)) {
-            ret = sfmpv_SkipFrm(player, sj);
+        *more = 1;
+    } else if (code & MPV_DLM_FIRST_SLICE) {
+        sfmpv_PeekChnk(hn, &chunk);
+        if (sfmpv_IsSkip(hn, &chunk)) {
+            ret = sfmpv_SkipFrm(hn, sj);
             if (ret == 0) {
-                *done = 1;
+                *more = 1;
             }
         } else {
-            ret = sfmpv_DecodeFrm(player, sj);
+            ret = sfmpv_DecodeFrm(hn, sj);
         }
-    } else if (code != SFD_DLM_END) {
-        if (sfmpv_GoDdelim(player, sj, SFD_DLM_END | SFD_DLM_SEQ | SFD_DLM_GOP | SFD_DLM_PIC) > 0) {
-            *done = 1;
+    } else if (code != MPV_DLM_END) {
+        if (sfmpv_GoDdelim(hn, sj, MPV_DLM_M_PIC) > 0) {
+            *more = 1;
         }
     }
     return ret;
 }
 
-void sfmpv_PeekChnk(SfdPly *player, SfdSjChunk *out) {
+void sfmpv_PeekChnk(SfdPly *hn, SjChunk *out) {
     SfdBufStat info;
-    if (SFBUF_RingGetRead(player, player->trn[2].bufIn, &info) != 0) {
+    if (SFBUF_RingGetRead(hn, hn->trn[SFD_TR_VIDEO].bufIn, &info) != 0) {
         out->data = 0;
         out->len = 0;
     } else {
@@ -855,140 +884,147 @@ void sfmpv_PeekChnk(SfdPly *player, SfdSjChunk *out) {
     }
 }
 
-void sfmpv_FixedForSeek(SfdPly *player) {
-    SfdTimeRec *stamp = &player->tim.tot;
-    SfdTrnSlot *streams = &player->trn[2];
-    int index = streams->bufIn;
-    if (streams->readTot < 0) streams->readTot = SFBUF_GetRTot(player, index) + 4;
-    if (stamp->time < 0) *stamp = player->tim.best;
+/* A sequence end code: notes the size read so far and the movie's length for the seek record. */
+void sfmpv_FixedForSeek(SfdPly *hn) {
+    SfdTimeRec *tot = &hn->tim.tot;
+    SfdTrnSlot *trn = &hn->trn[SFD_TR_VIDEO];
+    int bufin = trn->bufIn;
+    if (trn->readTot < 0) trn->readTot = SFBUF_GetRTot(hn, bufin) + 4;
+    if (tot->time < 0) *tot = hn->tim.furthest;
 }
 
-int sfmpv_Concat(SfdPly *player, SfdSj *stream) {
-    if (sfmpv_ConcatSub(player) == -1) {
+/* The end code of a file that is followed by another: counts its length and starts over for the next. */
+int sfmpv_Concat(SfdPly *hn, SjObj *sj) {
+    if (sfmpv_ConcatSub(hn) == -1) {
         return -1;
     }
-    sfmpv_DiscardSec(player, stream);
+    sfmpv_DiscardSec(hn, sj);
     return 0;
 }
 
-int sfmpv_ConcatSub(SfdPly *player) {
-    SfdTim *timer = &player->tim;
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    int count;
-    if (SFSET_GetCond(player, 6) == 0) {
-        count = sfmpv_CalcVideoTotTime(player);
+int sfmpv_ConcatSub(SfdPly *hn) {
+    SfdTim *tim = &hn->tim;
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    int length;
+    if (SFSET_GetCond(hn, SFD_COND_AUDIO) == 0) {
+        length = sfmpv_CalcVideoTotTime(hn);
     } else {
-        count = sfmpv_CalcAudioTotTime(player);
-        if (count < 0) {
+        length = sfmpv_CalcAudioTotTime(hn);
+        if (length < 0) {
             return -1;
         }
     }
-    if (count > 0) {
-        SFCON_UpdateConcatTime(player, count);
+    if (length > 0) {
+        SFCON_UpdateConcatTime(hn, length);
         mpv->nconcat++;
-        if (SFMPVP_IsSceMpegUsed(player) != 0) {
-            timer->concat_frmcnt = SFMPVP_GetFrameCount(player) + 1;
+        if (SFMPVP_IsSceMpegUsed(hn) != 0) {
+            tim->concat_frmcnt = SFMPVP_GetFrameCount(hn) + 1;
         }
     }
-    SFTIM_InitTtu(&timer->state, 0x7FFFFFFF);
-    SFTIM_InitTtu(&timer->best, -1);
-    mpv->dlmmask = 192;
+    SFTIM_InitTtu(&tim->head, 0x7FFFFFFF);
+    SFTIM_InitTtu(&tim->furthest, -1);
+    mpv->dlmmask = MPV_DLM_M_SEQ;
     return 0;
 }
 
-int sfmpv_CalcVideoTotTime(SfdPly *player) {
-    SfdTimeRec *state = &player->tim.state;
+/* The length of the file just ended, from its first picture to the one after its last. */
+int sfmpv_CalcVideoTotTime(SfdPly *hn) {
+    SfdTimeRec *head = &hn->tim.head;
     SfdTimeCode tc;
-    int position;
-    int size;
-    if (player->tim.best.valid == 0) {
+    int end;
+    int unit;
+    if (hn->tim.furthest.valid == 0) {
         return 0;
     }
-    sfmpv_NextTc(&player->tim.best.tc, &tc);
+    sfmpv_NextTc(&hn->tim.furthest.tc, &tc);
     tc.add = 0;
-    SFTIM_Tc2Time(&tc, &position, &size);
-    return position - state->time;
+    SFTIM_Tc2Time(&tc, &end, &unit);
+    return end - head->time;
 }
 
-int sfmpv_CalcAudioTotTime(SfdPly *player) {
-    SfdTim *timer = &player->tim;
+/* The same from the samples of its audio, which must not drift over many files: the total of all files less what was counted. */
+int sfmpv_CalcAudioTotTime(SfdPly *hn) {
+    SfdTim *tim = &hn->tim;
     int samples;
-    int rate;
+    int sfreq;
     int unit;
-    int t;
+    int time;
 
-    if (player->cre.trnConfig->fns[3] != sfadx_handler) {
+    if (hn->cre.trnConfig->fns[SFD_TR_AUDIO] != SFD_tr_ad_adxt) {
         samples = 0;
-        rate = 44100;
-    } else if (SFCON_ReadTotSmplQue(player, &samples, &rate) == 0) {
+        sfreq = 44100;
+    } else if (SFCON_ReadTotSmplQue(hn, &samples, &sfreq) == 0) {
         return -1;
     }
-    unit = player->tim.state.unit;
-    timer->queue.samples += samples;
-    t = UTY_MulDiv(timer->queue.samples, unit, rate) - timer->tally.total;
-    if (t < 0) {
-        t = 0;
+    unit = hn->tim.head.unit;
+    tim->queue.samples += samples;
+    time = UTY_MulDiv(tim->queue.samples, unit, sfreq) - tim->tally.total;
+    if (time < 0) {
+        time = 0;
     }
-    return t;
+    return time;
 }
 
-void sfmpv_DiscardSec(SfdPly *player, SfdSj *stream) {
-    SfdSjChunk ck;
+/* Takes the sequence end codes at the read position out of the ring. */
+void sfmpv_DiscardSec(SfdPly *hn, SjObj *sj) {
+    SjChunk ck;
     for (;;) {
-        stream->vtbl->getChunk(stream, 1, 4, &ck);
-        if (ck.len != 4 || MPV_CheckDelim((const unsigned char *)ck.data) != 128) {
+        SJ_GetChunk(sj, SJ_LIN_DATA, 4, &ck);
+        if (ck.len != 4 || MPV_CheckDelim((const unsigned char *)ck.data) != MPV_DLM_END) {
             break;
         }
-        stream->vtbl->putChunk(stream, 0, &ck);
-        sfmpv_AddRtotSj(player, 4);
+        SJ_PutChunk(sj, SJ_LIN_FREE, &ck);
+        sfmpv_AddRtotSj(hn, 4);
     }
-    stream->vtbl->ungetChunk(stream, 1, &ck);
+    SJ_UngetChunk(sj, SJ_LIN_DATA, &ck);
 }
 
-void sfmpv_AddRtotSj(SfdPly *player, int amount) {
-    SFBUF_AddRtotSj(player, player->trn[2].bufIn, amount);
-    player->plyInf.vidByte += amount;
+void sfmpv_AddRtotSj(SfdPly *hn, int amount) {
+    SFBUF_AddRtotSj(hn, hn->trn[SFD_TR_VIDEO].bufIn, amount);
+    hn->plyInf.vidByte += amount;
 }
 
-int sfmpv_IsTerm(SfdPly *player, int level, int kind) {
-    if (kind == 128) {
+int sfmpv_IsTerm(SfdPly *hn, int size, int code) {
+    if (code == MPV_DLM_END) {
         return 1;
     }
-    if (level < 5 && sfmpv_GetTermSrc(player) == 1) {
+    if (size <= 4 && sfmpv_GetTermSrc(hn) == 1) {
         return 1;
     }
     return 0;
 }
 
-int sfmpv_GetTermSrc(SfdPly *player) {
-    return SFBUF_GetTermFlg(player, player->trn[2].bufIn);
+int sfmpv_GetTermSrc(SfdPly *hn) {
+    return SFBUF_GetTermFlg(hn, hn->trn[SFD_TR_VIDEO].bufIn);
 }
 
-int sfmpv_ChkMpvErr(SfdPly *player, int status, int n, int code)
+/* Passes a decoder error on. Damaged data (MPV_ERR_DATA, MPV_ERR_DATA_RECOVERED) is no error as long as the decoder got past
+ * it, which the bytes it took say. */
+int sfmpv_ChkMpvErr(SfdPly *hn, int status, int moved, int code)
 {
     switch (status) {
     case 0:
         return 0;
-    case -2:
-        if (n > 0)
+    case MPV_ERR_DATA:
+        if (moved > 0)
             return 0;
-        return sfd_ReportError(player, status);
-    case -3:
-        if (n > 0)
+        return SFLIB_SetErr(hn, status);
+    case MPV_ERR_DATA_RECOVERED:
+        if (moved > 0)
             return 0;
-        return sfd_ReportError(player, status);
+        return SFLIB_SetErr(hn, status);
     default:
-        return sfd_ReportError(player, code);
+        return SFLIB_SetErr(hn, code);
     }
 }
 
-/* decodes the picture header at the delimiter: the picture user data, a size change, the reference
- * order of the picture, the new group of pictures and the picture's time stamp */
-int sfmpv_DecodePicAtr(SfdPly *player, SfdSjChunk *chunk, SfdSj *sj, int code, int *result) {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    MpvHn *handle = mpv->handle;
-    M2vPicAtr *pic = &mpv->pic;
-    SfdBufPool *pool = &mpv->pool;
+/* Decodes the headers at the read position up to the picture's first slice (chunk is the ring's data from there), and works
+ * out the picture's time. *result is not 0 when they are damaged or the picture size has changed. */
+int sfmpv_DecodePicAtr(SfdPly *hn, SjChunk *chunk, SjObj *sj, int code, int *result) {
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    MpvHn *dec = mpv->dec;
+    M2vPicAtr *pic = &mpv->picatr;
+    SfdPicUsrPool *pool = &mpv->picusr;
     long long time;
     long long pts;
     int before;
@@ -997,57 +1033,60 @@ int sfmpv_DecodePicAtr(SfdPly *player, SfdSjChunk *chunk, SfdSj *sj, int code, i
     int seq;
     int last;
     char *pos;
-    int (*seqFn)(void *obj, int width, int height);
-    void *seqObj;
-    void (*hdrFn)(void *obj, char *data, int size);
-    void *hdrObj;
+    int (*sizeFn)(void *obj, int width, int height);
+    void *sizeObj;
+    void (*shcFn)(void *obj, char *data, int size);
+    void *shcObj;
 
-    pool->slot[0].len = 0;
-    MPV_SetPicUsrBuf(handle, pool->slot[0].data, pool->size);
-    before = SJRBF_GetFlowCnt(sj, 0, 1);
-    *result = MPV_DecodePicAtrSj(handle, sj);
-    moved = SJRBF_GetFlowCnt(sj, 0, 1) - before;
-    err = sfmpv_ChkMpvErr(player, *result, moved, 0xFF000F04);
-    sfmpv_AddRtotSj(player, moved);
+    pool->ck[SFMPV_PICUSR_CUR].len = 0;
+    MPV_SetPicUsrBuf(dec, pool->ck[SFMPV_PICUSR_CUR].data, pool->size);
+    before = SJRBF_GetFlowCnt(sj, SJ_LIN_FREE, SJ_FLOW_PUT);
+    *result = MPV_DecodePicAtrSj(dec, sj);
+    moved = SJRBF_GetFlowCnt(sj, SJ_LIN_FREE, SJ_FLOW_PUT) - before;
+    err = sfmpv_ChkMpvErr(hn, *result, moved, SFD_ERR_MPV_DECPICATR);
+    sfmpv_AddRtotSj(hn, moved);
     if (err != 0) {
         return err;
     }
-    if (*result == -2) {
+    if (*result == MPV_ERR_DATA) {
         return 0;
     }
-    *result = MPV_GetPicInf(handle, pic);
+    *result = MPV_GetPicAtr(dec, pic);
     if (*result != 0) {
-        return sfd_ReportError(player, 0xFF000F05);
+        return SFLIB_SetErr(hn, SFD_ERR_MPV_GETPICATR);
     }
-    seq = code & 0x40;
+    seq = code & MPV_DLM_SEQ;
     if (seq) {
-        if (player->mvInf.width > 0
-            && (player->mvInf.width != pic->horizontal_size || player->mvInf.height != pic->vertical_size)) {
-            *result = -2;
+        if (hn->mvInf.width > 0
+            && (hn->mvInf.width != pic->horizontal_size || hn->mvInf.height != pic->vertical_size)) {
+            *result = MPV_ERR_DATA;
             return 0;
         }
-        seqFn = (int (*)(void *, int, int))SFSET_GetCond(player, 95);
-        seqObj = (void *)SFSET_GetCond(player, 95);
-        if (seqFn != 0 && seqFn(seqObj, pic->horizontal_size, pic->vertical_size) != 0) {
-            *result = -2;
+        sizeFn = (int (*)(void *, int, int))SFSET_GetCond(hn, SFD_COND_SEQSIZE_FN);
+        /* A bug of the original: the callback's object is read from the condition of the callback itself, and mwply_SetSeqSizeCbFn
+         * stores it there and then overwrites it */
+        sizeObj = (void *)SFSET_GetCond(hn, SFD_COND_SEQSIZE_FN);
+        if (sizeFn != 0 && sizeFn(sizeObj, pic->horizontal_size, pic->vertical_size) != 0) {
+            *result = MPV_ERR_DATA;
             return 0;
         }
     }
-    if (pic->picture_coding_type == 1) {
+    /* reference pictures and the B pictures between them must come in the order of their temporal references */
+    if (pic->picture_coding_type == M2V_PICTYPE_I) {
         mpv->tmpref_adj = 0;
-    } else if (player->cre.bufFmt == 3 && mpv->second != 0) {
-        last = mpv->second->info.temporal_reference;
-        if (pic->picture_coding_type == 2) {
-            if (pic->temporal_reference < last && last < 512) {
+    } else if (hn->cre.bufFmt == SFD_BUFFMT_PLN_YCC420 && mpv->ref_bwd != 0) {
+        last = mpv->ref_bwd->picatr.temporal_reference;
+        if (pic->picture_coding_type == M2V_PICTYPE_P) {
+            if (pic->temporal_reference < last && last < 512) { /* past 512 the count may have wrapped at 1024 */
                 mpv->tmpref_adj = 1;
             }
-        } else if (pic->picture_coding_type == 3) {
+        } else if (pic->picture_coding_type == M2V_PICTYPE_B) {
             if (pic->temporal_reference >= last) {
                 mpv->tmpref_adj = 1;
             }
         }
     }
-    MPV_GetPicUsr(handle, 0, &pool->slot[0].len);
+    MPV_GetPicUsr(dec, 0, &pool->ck[SFMPV_PICUSR_CUR].len);
     if (mpv->last_ngop != pic->gsc_count) {
         mpv->last_ngop = pic->gsc_count;
         mpv->newgop = 1;
@@ -1055,48 +1094,51 @@ int sfmpv_DecodePicAtr(SfdPly *player, SfdSjChunk *chunk, SfdSj *sj, int code, i
         mpv->newgop = 0;
     }
     if (seq) {
-        hdrFn = (void (*)(void *, char *, int))SFSET_GetCond(player, 77);
-        hdrObj = (void *)SFSET_GetCond(player, 78);
-        if (hdrFn != 0) {
-            pos = MPV_SearchDelim(chunk->data, chunk->len, 1);
+        shcFn = (void (*)(void *, char *, int))SFSET_GetCond(hn, SFD_COND_SHC_FN);
+        shcObj = (void *)SFSET_GetCond(hn, SFD_COND_SHC_OBJ);
+        if (shcFn != 0) {
+            pos = MPV_SearchDelim(chunk->data, chunk->len, MPV_DLM_SLICE);
             if (pos != 0) {
-                hdrFn(hdrObj, chunk->data, pos + 4 - chunk->data);
+                shcFn(shcObj, chunk->data, pos + 4 - chunk->data);
             }
         }
     }
-    pos = MPV_SearchDelim(chunk->data, chunk->len, 4);
-    sfmpv_ReadPtsQue(player, pic, pos, &time, &pts, mpv->newgop);
+    pos = MPV_SearchDelim(chunk->data, chunk->len, MPV_DLM_PIC);
+    sfmpv_ReadPtsQue(hn, pic, pos, &time, &pts, mpv->newgop);
     mpv->pts = pts;
     if ((code & mpv->dlmmask) == 0) {
         return 0;
     }
-    sfmpv_CalcRepeatField(player, pic, mpv->newgop);
-    sfmpv_ReformTc(player, pic, time, mpv->newgop);
-    sfmpv_SetHeadTtu(player, pic);
-    sfmpv_SetDecTtu(player, pic);
-    return sfmpv_FirstPicAtr(player, handle, pic, chunk);
+    sfmpv_CalcRepeatField(hn, pic, mpv->newgop);
+    sfmpv_ReformTc(hn, pic, time, mpv->newgop);
+    sfmpv_SetHeadTtu(hn, pic);
+    sfmpv_SetDecTtu(hn, pic);
+    return sfmpv_FirstPicAtr(hn, dec, pic, chunk);
 }
 
-void sfmpv_ReadPtsQue(SfdPly *player, M2vPicAtr *pic, char *pos, long long *time, long long *pts, int newGop) {
-    SfdTrnSlot *slot = &player->trn[2];
+/* The picture's time by the PTS queued for the data at pos, *time from the stream's first picture and *pts as it is in the
+ * stream; -1 for none. */
+void sfmpv_ReadPtsQue(SfdPly *hn, M2vPicAtr *pic, char *pos, long long *time, long long *pts, int newGop) {
+    SfdTrnSlot *trn = &hn->trn[SFD_TR_VIDEO];
     SfdMpv *mpv;
     int index;
-    SfdItem entry;
+    SfdItem ent;
 
-    mpv = slot->hn.mpv;
-    index = slot->bufIn;
+    mpv = trn->hn.mpv;
+    index = trn->bufIn;
     *time = -1;
     *pts = -1;
     if (pos == 0) {
         return;
     }
-    SFPTS_ReadPtsQue(player, index, (unsigned int)pos, &entry);
-    if (entry.pos < 0) {
+    SFPTS_ReadPtsQue(hn, index, (unsigned int)pos, &ent);
+    if (ent.pos < 0) {
         return;
     }
-    *time = sfmpv_ComplementPts(&player->tim, &mpv->ptscomp, pic, &entry, newGop, pts);
+    *time = sfmpv_ComplementPts(&hn->tim, &mpv->ptscomp, pic, &ent, newGop, pts);
 }
 
+/* Forgets the packet sfmpv_ComplementPts counts from: no entry equals this one. */
 void sfmpv_InitComplementPts(SfdPtsComp *comp) {
     SfdItem *ent = &comp->ptsent;
     comp->tmpref = 0;
@@ -1107,31 +1149,36 @@ void sfmpv_InitComplementPts(SfdPtsComp *comp) {
     ent->addr = 0;
 }
 
-long long sfmpv_ComplementPts(SfdTim *timer, SfdPtsComp *comp, M2vPicAtr *pic, SfdItem *entry, int newGop, long long *pts) {
+/* The picture's time, 90,000 a second, from the entry of the PTS queue. The queue gives the same entry for every picture that
+ * begins in one packet, but its PTS belongs to the first of them: the others are counted on from there by their temporal
+ * reference, which starts at 0 again with each group. comp holds the entry, the first picture's reference (tmpref), the frames
+ * of the groups finished since (ofst) and the furthest reference of this group (max). */
+long long sfmpv_ComplementPts(SfdTim *tim, SfdPtsComp *comp, M2vPicAtr *pic, SfdItem *entry, int newGop, long long *pts) {
     int rate = SFTIM_prate[pic->frame_rate_code];
-    int number = pic->temporal_reference;
-    long long origin;
+    int tmpref = pic->temporal_reference;
+    long long base;
     long long time;
     int distance;
 
-    if (timer->baseTime < 0) {
-        origin = entry->pos - sfmpv_Nfrm2Pts(number, rate);
-        if (origin < 0) {
-            origin = 0;
+    /* the time of the stream's first frame, which the times count from */
+    if (tim->baseTime < 0) {
+        base = entry->pos - sfmpv_Nfrm2Pts(tmpref, rate);
+        if (base < 0) {
+            base = 0;
         }
-        timer->baseTime = origin;
+        tim->baseTime = base;
     }
-    time = entry->pos - timer->baseTime;
+    time = entry->pos - tim->baseTime;
     if (time < 0) {
         time = 0;
     }
-    if (memcmp(&comp->ptsent, entry, 4) != 0) {
+    if (memcmp(&comp->ptsent, entry, 4) != 0) { /* the first picture of a packet */
         int type = pic->picture_coding_type;
 
         comp->ptsent = *entry;
-        comp->tmpref = number;
+        comp->tmpref = tmpref;
         comp->ofst = 0;
-        if (type == 3) {
+        if (type == M2V_PICTYPE_B) {
             comp->max = 1;
         } else {
             comp->max = 0;
@@ -1143,7 +1190,7 @@ long long sfmpv_ComplementPts(SfdTim *timer, SfdPtsComp *comp, M2vPicAtr *pic, S
             comp->max = 0;
             comp->tmpref = 0;
         }
-        distance = number - comp->tmpref;
+        distance = tmpref - comp->tmpref;
         comp->max = (comp->max > distance) ? comp->max : distance;
         time += sfmpv_Nfrm2Pts(comp->ofst + distance, rate);
         if (time < 0) {
@@ -1154,41 +1201,43 @@ long long sfmpv_ComplementPts(SfdTim *timer, SfdPtsComp *comp, M2vPicAtr *pic, S
 }
 
 long long sfmpv_Nfrm2Pts(int count, int rate) {
-    return (long long)count * 90000000 / rate;
+    return (long long)count * PTS_TIMES_1000 / rate;
 }
 
-/* repeat_first_field accounting: the field offset of each picture of the group, kept by temporal reference */
-void sfmpv_CalcRepeatField(SfdPly *player, M2vPicAtr *pic, int newGop) {
-    SfdTim *timer = &player->tim;
-    SfdFieldEntry *fields = timer->fields;
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    SfdSlot *ref;
+/* Pictures of film repeat fields (repeat_first_field), so those after them are shown later than their number says. Keeps for
+ * each temporal reference of the group the fields it repeats and those repeated before it. A B picture that repeats a
+ * field moves the reference picture shown after it, whose time was set before. */
+void sfmpv_CalcRepeatField(SfdPly *hn, M2vPicAtr *pic, int newGop) {
+    SfdTim *tim = &hn->tim;
+    SfdFieldEntry *fields = tim->fields;
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    SfdMpvFrm *ref;
     int i;
     int idx;
-    int t;
+    int skipped;
     int last;
     int cur;
     int j;
 
-    sfmpv_ReadTcode(pic, &timer->tc);
+    sfmpv_ReadTcode(pic, &tim->tc);
     if (newGop != 0) {
         for (i = 0; i < 64; i++) {
             fields[i].repeat = -1;
         }
         fields[0].total = -1;
-    } else if (pic->picture_coding_type == 1 || pic->picture_coding_type == 2) {
-        ref = mpv->second;
+    } else if (pic->picture_coding_type == M2V_PICTYPE_I || pic->picture_coding_type == M2V_PICTYPE_P) {
+        ref = mpv->ref_bwd;
         cur = pic->temporal_reference;
-        last = ref->info.temporal_reference;
+        last = ref->picatr.temporal_reference;
         if (cur < last) {
             cur += 1024;
         }
-        for (t = last + 1; t < cur; t++) {
-            fields[t % 64].repeat = -1;
+        for (skipped = last + 1; skipped < cur; skipped++) {
+            fields[skipped % 64].repeat = -1;
         }
     }
     idx = pic->temporal_reference % 64;
-    fields[idx].repeat = timer->tc.repeat;
+    fields[idx].repeat = tim->tc.repeat;
     if (newGop != 0) {
         fields[idx].total = 0;
     } else if (pic->temporal_reference == 0 && (short)fields[0].total == -1) {
@@ -1202,103 +1251,112 @@ void sfmpv_CalcRepeatField(SfdPly *player, M2vPicAtr *pic, int newGop) {
             }
         }
     }
-    timer->tc.field = fields[idx].total;
-    if (pic->picture_coding_type == 3 && fields[idx].repeat != 0) {
-        j = mpv->second->info.temporal_reference % 64;
+    tim->tc.field = fields[idx].total;
+    if (pic->picture_coding_type == M2V_PICTYPE_B && fields[idx].repeat != 0) {
+        j = mpv->ref_bwd->picatr.temporal_reference % 64;
         fields[j].total = fields[idx].repeat + fields[idx].total;
-        mpv->second->stamp.tc.field = fields[j].total;
-        sfmpv_SetTcTtu(player, mpv->second);
-        sfmpv_SetFrmTime(player, mpv->second);
+        mpv->ref_bwd->ttu.tc.field = fields[j].total;
+        sfmpv_SetTcTtu(hn, mpv->ref_bwd);
+        sfmpv_SetFrmTime(hn, mpv->ref_bwd);
     }
 }
 
-void sfmpv_SetTcTtu(SfdPly *player, SfdSlot *slot) {
-    int t[2];
-    SfdTim *timer;
-    int d;
-    timer = &player->tim;
-    SFTIM_Tc2Time(&slot->stamp.tc, &t[0], &t[1]);
-    d = t[0] - timer->state.time;
-    slot->stamp.valid = 1;
-    slot->stamp.time = d;
-    slot->stamp.unit = t[1];
-    if (d >= timer->best.time) {
-        timer->best = slot->stamp;
+/* The frame's time from its time code (ttu holds the code, the time and its unit), counted from the stream's first picture. The
+ * furthest picture is remembered: later time codes are counted on from it. */
+void sfmpv_SetTcTtu(SfdPly *hn, SfdMpvFrm *frm) {
+    int timeUnit[2];
+    SfdTim *tim;
+    int time;
+    tim = &hn->tim;
+    SFTIM_Tc2Time(&frm->ttu.tc, &timeUnit[0], &timeUnit[1]);
+    time = timeUnit[0] - tim->head.time;
+    frm->ttu.valid = 1;
+    frm->ttu.time = time;
+    frm->ttu.unit = timeUnit[1];
+    if (time >= tim->furthest.time) {
+        tim->furthest = frm->ttu;
     }
 }
 
-void sfmpv_ReformTc(SfdPly *player, M2vPicAtr *pic, long long a, int b) {
-    int enabled = SFSET_GetCond(player, 52);
-    if (enabled == 0) {
-        if (a >= 0 || pic->gsc_count == 0 || pic->repeat_first_field != 0
-            || (b != 0 && sfmpv_DetectTcErr(player, pic) != 0)) {
-            enabled = 1;
-            SFSET_SetCond(player, 52, 1);
+/* Decides whether the stream's own time codes can be used, and makes them anew once they cannot: with a PTS at hand, before
+ * the first group header, with repeated fields, or after a gap. */
+void sfmpv_ReformTc(SfdPly *hn, M2vPicAtr *pic, long long time, int newGop) {
+    int reform = SFSET_GetCond(hn, SFD_COND_REFORM_TC);
+    if (reform == 0) {
+        if (time >= 0 || pic->gsc_count == 0 || pic->repeat_first_field != 0
+            || (newGop != 0 && sfmpv_DetectTcErr(hn, pic) != 0)) {
+            reform = 1;
+            SFSET_SetCond(hn, SFD_COND_REFORM_TC, 1);
         }
     }
-    if (enabled == 1) {
-        sfmpv_DoReformTc(player, pic, a, b);
+    if (reform == 1) {
+        sfmpv_DoReformTc(hn, pic, time, newGop);
     }
 }
 
-int sfmpv_DetectTcErr(SfdPly *player, M2vPicAtr *pic) {
+/* Whether the new group's time code goes back or jumps ahead. */
+int sfmpv_DetectTcErr(SfdPly *hn, M2vPicAtr *pic) {
     SfdTimeCode tc;
     int now;
-    int rate;
-    int start;
-    int span;
-    if (player->tim.best.valid == 0) {
+    int unit;
+    int last;
+    int gap;
+    if (hn->tim.furthest.valid == 0) {
         return 0;
     }
-    tc = player->tim.tc;
-    SFTIM_Tc2Time(&tc, &now, &rate);
-    SFTIM_Tc2Time(&player->tim.best.tc, &start, &rate);
-    span = SFSET_GetCond(player, 53) * rate;
-    if (now <= start) {
+    tc = hn->tim.tc;
+    SFTIM_Tc2Time(&tc, &now, &unit);
+    SFTIM_Tc2Time(&hn->tim.furthest.tc, &last, &unit);
+    gap = SFSET_GetCond(hn, SFD_COND_TC_GAP_SEC) * unit;
+    if (now <= last) {
         return 1;
     }
-    if (now < start + span) {
+    if (now < last + gap) {
         return 0;
     }
     return 1;
 }
 
-void sfmpv_DoReformTc(SfdPly *player, M2vPicAtr *pic, long long id, int flag)
+/* Works out the time code of the picture anew, into tim->tc: at the start of a group from the PTS if there is one, else from the
+ * frame after the furthest picture. Within a group it is the time code of the group. Before any picture it is 0, unless a seek
+ * has set it. */
+void sfmpv_DoReformTc(SfdPly *hn, M2vPicAtr *pic, long long time, int newGop)
 {
-    SfdTim *timer = &player->tim;
-    int b = pic->drop_frame_flag;
-    int a = pic->frame_rate_code;
-    int idx = pic->temporal_reference;
-    if (flag != 0 && id >= 0) {
-        sfmpv_Pts2Tc(id, a, b, idx, &player->tim.tc);
+    SfdTim *tim = &hn->tim;
+    int drop = pic->drop_frame_flag;
+    int prate = pic->frame_rate_code;
+    int tmpref = pic->temporal_reference;
+    if (newGop != 0 && time >= 0) {
+        sfmpv_Pts2Tc(time, prate, drop, tmpref, &hn->tim.tc);
         return;
     }
-    if (timer->best.valid == 0) {
-        if (player->see.rec == 0) {
-            timer->tc.rate = a;
-            timer->tc.drop = 0;
-            timer->tc.hour = 0;
-            timer->tc.minute = 0;
-            timer->tc.second = 0;
-            timer->tc.frame = 0;
+    if (tim->furthest.valid == 0) {
+        if (hn->see.rec == 0) {
+            tim->tc.rate = prate;
+            tim->tc.drop = 0;
+            tim->tc.hour = 0;
+            tim->tc.minute = 0;
+            tim->tc.second = 0;
+            tim->tc.frame = 0;
         }
-    } else if (flag != 0) {
-        sfmpv_NextTc(&timer->best.tc, &timer->tc);
-        timer->fields[0].total = timer->tc.field;
-        timer->fields[idx].total = timer->tc.field;
+    } else if (newGop != 0) {
+        sfmpv_NextTc(&tim->furthest.tc, &tim->tc);
+        tim->fields[0].total = tim->tc.field;
+        tim->fields[tmpref].total = tim->tc.field;
     } else {
-        timer->tc.rate = timer->best.tc.rate;
-        timer->tc.drop = timer->best.tc.drop;
-        timer->tc.hour = timer->best.tc.hour;
-        timer->tc.minute = timer->best.tc.minute;
-        timer->tc.second = timer->best.tc.second;
-        timer->tc.frame = timer->best.tc.frame;
+        tim->tc.rate = tim->furthest.tc.rate;
+        tim->tc.drop = tim->furthest.tc.drop;
+        tim->tc.hour = tim->furthest.tc.hour;
+        tim->tc.minute = tim->furthest.tc.minute;
+        tim->tc.second = tim->furthest.tc.second;
+        tim->tc.frame = tim->furthest.tc.frame;
     }
 }
 
+/* The time code of the first picture of a group from the PTS of the picture with temporal reference tmpref. */
 void sfmpv_Pts2Tc(long long pts, int prate, int drop, int tmpref, SfdTimeCode *tc)
 {
-    int rnd = sfmpv_fps_round[prate];
+    int fps = sfmpv_fps_round[prate];
     int rate = SFTIM_prate[prate];
     const int *tbl;
     int fno;
@@ -1310,7 +1368,7 @@ void sfmpv_Pts2Tc(long long pts, int prate, int drop, int tmpref, SfdTimeCode *t
     int sec_tot;
     int min_tot;
 
-    fno = UTY_MulDivRound64(pts, rate * 2, 90000000);
+    fno = UTY_MulDivRound64(pts, rate * 2, PTS_TIMES_1000); /* fields */
     tc->field = fno & 1;
     fno >>= 1;
     fno -= tmpref;
@@ -1319,31 +1377,31 @@ void sfmpv_Pts2Tc(long long pts, int prate, int drop, int tmpref, SfdTimeCode *t
     tc->drop = drop;
     if (drop != 0 && (rate == 29970 || rate == 59940)) {
         tbl = (rate == 29970) ? sfmpv_conv_29_97 : sfmpv_conv_59_94;
-        hour = fno / tbl[0];
-        fno = fno % tbl[0];
-        ten = fno / tbl[1];
-        fno = fno % tbl[1];
-        if (fno < tbl[2]) {
+        hour = fno / tbl[DROP_HOUR];
+        fno = fno % tbl[DROP_HOUR];
+        ten = fno / tbl[DROP_10MIN];
+        fno = fno % tbl[DROP_10MIN];
+        if (fno < tbl[DROP_FULL_MIN]) {
             min = 0;
-            sec = fno / tbl[5];
-            frm = fno % tbl[5];
+            sec = fno / tbl[DROP_SEC];
+            frm = fno % tbl[DROP_SEC];
         } else {
-            fno -= tbl[2];
-            min = fno / tbl[3] + 1;
-            fno = fno % tbl[3];
-            if (fno < tbl[4]) {
+            fno -= tbl[DROP_FULL_MIN];
+            min = fno / tbl[DROP_MIN] + 1;
+            fno = fno % tbl[DROP_MIN];
+            if (fno < tbl[DROP_FIRST_SEC]) {
                 sec = 0;
-                frm = fno + tbl[7];
+                frm = fno + tbl[DROP_NUM];
             } else {
-                fno -= tbl[4];
-                sec = fno / tbl[5] + 1;
-                frm = fno % tbl[5];
+                fno -= tbl[DROP_FIRST_SEC];
+                sec = fno / tbl[DROP_SEC] + 1;
+                frm = fno % tbl[DROP_SEC];
             }
         }
-        min += tbl[6] * ten;
+        min += tbl[DROP_10] * ten;
     } else {
-        sec_tot = fno / rnd;
-        frm = fno % rnd;
+        sec_tot = fno / fps;
+        frm = fno % fps;
         min_tot = sec_tot / 60;
         sec = sec_tot % 60;
         hour = min_tot / 60;
@@ -1355,17 +1413,18 @@ void sfmpv_Pts2Tc(long long pts, int prate, int drop, int tmpref, SfdTimeCode *t
     tc->frame = frm;
 }
 
+/* The time code of the frame after src, the start of the group behind the furthest picture. */
 void sfmpv_NextTc(SfdTimeCode *src, SfdTimeCode *dst) {
-    int rate;
-    int round;
+    int prate;
+    int fps;
     int fields;
     int frame;
     int hour;
     int minute;
     int second;
 
-    rate = src->rate;
-    round = sfmpv_fps_round[rate];
+    prate = src->rate;
+    fps = sfmpv_fps_round[prate];
     fields = src->repeat + src->field;
     frame = src->frame + src->add + 1;
     frame += fields / 2;
@@ -1373,16 +1432,16 @@ void sfmpv_NextTc(SfdTimeCode *src, SfdTimeCode *dst) {
     hour = src->hour;
     minute = src->minute;
     second = src->second;
-    second += frame / round;
-    frame %= round;
+    second += frame / fps;
+    frame %= fps;
     minute += second / 60;
     second %= 60;
     hour += minute / 60;
     minute %= 60;
     if (src->drop != 0 && second == 0 && minute % 10 != 0 && (frame == 0 || frame == 1)) {
-        frame = 2;
+        frame = 2; /* a number left out in a drop-frame time code */
     }
-    dst->rate = rate;
+    dst->rate = prate;
     dst->drop = src->drop;
     dst->hour = hour;
     dst->minute = minute;
@@ -1391,41 +1450,43 @@ void sfmpv_NextTc(SfdTimeCode *src, SfdTimeCode *dst) {
     dst->field = fields;
 }
 
-void sfmpv_SetHeadTtu(SfdPly *player, M2vPicAtr *pic)
+/* The time of the stream's first picture, without its place in the group. */
+void sfmpv_SetHeadTtu(SfdPly *hn, M2vPicAtr *pic)
 {
-    SfdTimeRec *state = &player->tim.state;
+    SfdTimeRec *head = &hn->tim.head;
     SfdTimeCode tc;
-    int a, b;
-    if (state->valid != 0)
+    int time, unit;
+    if (head->valid != 0)
         return;
-    tc = player->tim.tc;
+    tc = hn->tim.tc;
     tc.add = 0;
-    SFTIM_Tc2Time(&tc, &a, &b);
-    state->tc = tc;
-    state->time = a;
-    state->unit = b;
-    state->valid = 1;
+    SFTIM_Tc2Time(&tc, &time, &unit);
+    head->tc = tc;
+    head->time = time;
+    head->unit = unit;
+    head->valid = 1;
 }
 
-void sfmpv_SetDecTtu(SfdPly *player, M2vPicAtr *pic)
+/* The time of the picture to be decoded, counted from the first. */
+void sfmpv_SetDecTtu(SfdPly *hn, M2vPicAtr *pic)
 {
-    SfdTimeRec *state = &player->tim.state;
+    SfdTimeRec *head = &hn->tim.head;
     SfdTimeCode tc;
-    int a, b;
+    int abs, unit;
     SfdTimeRec *cur;
-    SfdTimeRec *best;
-    int d;
-    tc = player->tim.tc;
-    SFTIM_Tc2Time(&tc, &a, &b);
-    player->tim.cur.tc = tc;
-    cur = &player->tim.cur;
-    best = &player->tim.best;
-    d = a - state->time;
+    SfdTimeRec *furthest;
+    int time;
+    tc = hn->tim.tc;
+    SFTIM_Tc2Time(&tc, &abs, &unit);
+    hn->tim.cur.tc = tc;
+    cur = &hn->tim.cur;
+    furthest = &hn->tim.furthest;
+    time = abs - head->time;
     cur->valid = 1;
-    cur->time = d;
-    cur->unit = b;
-    if (d >= best->time)
-        *best = *cur;
+    cur->time = time;
+    cur->unit = unit;
+    if (time >= furthest->time)
+        *furthest = *cur;
 }
 
 void sfmpv_ReadTcode(M2vPicAtr *pic, SfdTimeCode *out) {
@@ -1440,274 +1501,281 @@ void sfmpv_ReadTcode(M2vPicAtr *pic, SfdTimeCode *out) {
     out->field = 0;
 }
 
-int sfmpv_FirstPicAtr(SfdPly *player, MpvHn *handle, M2vPicAtr *pic, SfdSjChunk *chunk)
+/* After the first picture header: how much to buffer, the movie's information and the seek record. */
+int sfmpv_FirstPicAtr(SfdPly *hn, MpvHn *dec, M2vPicAtr *pic, SjChunk *chunk)
 {
-    SfdMvInf *geom = &player->mvInf;
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    int pts;
-    int x, y, z;
-    int n;
-    if (geom->bitRate != 0)
+    SfdMvInf *mvInf = &hn->mvInf;
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    int bitRate;
+    int vbvSize, vbvDelay, delayBytes;
+    int ringSize;
+    if (mvInf->bitRate != 0)
         return 0;
-    if (MPV_GetBitRate(handle, &pts) != 0)
-        return sfd_ReportError(player, 0xFF000F16);
-    MPV_GetVbvBufSiz(handle, &x, &y, &z);
-    if (SFSET_GetCond(player, 60) == 0)
-        mpv->limit = 0;
+    if (MPV_GetBitRate(dec, &bitRate) != 0)
+        return SFLIB_SetErr(hn, SFD_ERR_MPV_BITRATE);
+    MPV_GetVbvBufSiz(dec, &vbvSize, &vbvDelay, &delayBytes);
+    if (SFSET_GetCond(hn, SFD_COND_PREP_VBV) == 0)
+        mpv->vbvsiz = 0;
     else {
-        n = SFBUF_GetRingBufSiz(player, 1);
-        if (z == -1)
-            z = x;
-        mpv->limit = z < n ? z : n;
+        ringSize = SFBUF_GetRingBufSiz(hn, SFD_BUF_VIDEO);
+        if (delayBytes == -1)
+            delayBytes = vbvSize;
+        mpv->vbvsiz = delayBytes < ringSize ? delayBytes : ringSize;
     }
-    sfmpv_SetMpvHd(player, pts, chunk);
-    sfmpv_SetMvInf(geom, pts, pic, x);
-    return sfmpv_ChkBufSiz(player, geom);
+    sfmpv_SetMpvHd(hn, bitRate, chunk);
+    sfmpv_SetMvInf(mvInf, bitRate, pic, vbvSize);
+    return sfmpv_ChkBufSiz(hn, mvInf);
 }
 
-void sfmpv_SetMpvHd(SfdPly *player, int pts, SfdSjChunk *chunk)
+/* Keeps the sequence header, the byte rate and the first picture's time in the seek record. */
+void sfmpv_SetMpvHd(SfdPly *hn, int bitRate, SjChunk *chunk)
 {
-    SfdRecVideo *picture;
-    SfdUserData *user;
+    SfdRecVideo *rec;
+    SfdUserData *shc;
     int len;
-    SfdTim *timer;
-    picture = sfmpv_GetHd(player);
-    if (picture == 0 || picture->valid != 0)
+    SfdTim *tim;
+    rec = sfmpv_GetHd(hn);
+    if (rec == 0 || rec->valid != 0)
         return;
     len = chunk->len;
-    user = &picture->user;
-    if (len > 512)
-        len = 512;
-    timer = &player->tim;
-    user->size = len;
-    MEM_Copy(user->data, chunk->data, len);
-    if (pts == 0x3FFFF) {
-        picture->time = 0;
-        picture->unit = 0;
+    shc = &rec->shc;
+    if (len > (int)sizeof(shc->data))
+        len = sizeof(shc->data);
+    tim = &hn->tim;
+    shc->size = len;
+    MEM_Copy(shc->data, chunk->data, len);
+    if (bitRate == MPV_BITRATE_VARIABLE) {
+        rec->byteRate = 0;
+        rec->unit = 0;
     } else {
-        picture->unit = 1;
-        picture->time = pts * 50;
+        rec->unit = 1;
+        rec->byteRate = bitRate * 50;
     }
-    picture->stamp = timer->state;
-    picture->valid = 1;
+    rec->stamp = tim->head;
+    rec->valid = 1;
 }
 
-void sfmpv_SetMvInf(SfdMvInf *geom, int pts, M2vPicAtr *pic, int x) {
-    int rate = pic->frame_rate_code;
-    geom->width = pic->horizontal_size;
-    geom->height = pic->vertical_size;
-    geom->mbWidth = pic->mb_width;
-    geom->mbHeight = pic->mb_height;
-    geom->frameRate = rate;
-    geom->bitRate = pts;
-    geom->vbvSize = x;
+void sfmpv_SetMvInf(SfdMvInf *mvInf, int bitRate, M2vPicAtr *pic, int vbvSize) {
+    int prate = pic->frame_rate_code;
+    mvInf->width = pic->horizontal_size;
+    mvInf->height = pic->vertical_size;
+    mvInf->mbWidth = pic->mb_width;
+    mvInf->mbHeight = pic->mb_height;
+    mvInf->frameRate = prate;
+    mvInf->bitRate = bitRate;
+    mvInf->vbvSize = vbvSize;
 }
 
-/* The pictures must fit the frame size the decoder was set up for, and its frame buffers must hold a
- * picture: a macroblock takes 1024 bytes as ARGB8888 output (format 2), 384 as YCC 4:2:0. */
-int sfmpv_ChkBufSiz(SfdPly *player, SfdMvInf *geom) {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    SfdMpvCond *cond = &mpv->cond;
-    int fmt = player->cre.bufFmt;
-    int count = cond->count;
+/* The pictures of a movie must fit the frame size the decoder was set up for, and its frame buffers must hold a picture. Then
+ * the frames are laid out: one after the other in one area (ta_adr), or where the application has put each. */
+int sfmpv_ChkBufSiz(SfdPly *hn, SfdMvInf *mvInf) {
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    SfdMpvPara *para = &mpv->para;
+    int fmt = hn->cre.bufFmt;
+    int nfrm = para->nfrm;
     unsigned int frmsize;
     char *buf;
     int i;
     int mbw, mbh;
     int bufmbw, bufmbh;
 
-    if (cond->max_width * cond->max_height < geom->width * geom->height)
-        return sfd_ReportError(player, 0xFF000F17);
-    mbw = geom->width / 16;
-    mbh = geom->height / 16;
-    frmsize = (fmt == 2 ? mbw * mbh * 1024 : mbw * mbh * 384) + 64;
-    bufmbw = cond->frm_width / 16;
-    bufmbh = cond->frm_height / 16;
-    if ((fmt == 2 ? bufmbw * bufmbh * 1024 : bufmbw * bufmbh * 384) + 64 < frmsize)
-        return sfd_ReportError(player, 0xFF000F18);
-    buf = cond->ta_adr;
+    if (para->max_width * para->max_height < mvInf->width * mvInf->height)
+        return SFLIB_SetErr(hn, SFD_ERR_PIC_SIZE);
+    mbw = mvInf->width / 16;
+    mbh = mvInf->height / 16;
+    frmsize = SFD_FRM_SIZE(fmt, mbw, mbh);
+    bufmbw = para->frm_width / 16;
+    bufmbh = para->frm_height / 16;
+    if (SFD_FRM_SIZE(fmt, bufmbw, bufmbh) < frmsize)
+        return SFLIB_SetErr(hn, SFD_ERR_FRM_SIZE);
+    buf = para->ta_adr;
     if (buf != 0) {
-        for (i = 0; i < count; i++) {
-            mpv->bufs.w[i] = (int)(buf + i * frmsize);
+        for (i = 0; i < nfrm; i++) {
+            mpv->ta.adr[i] = (int)(buf + i * frmsize);
         }
     } else {
-        for (i = 0; i < count; i++) {
+        for (i = 0; i < nfrm; i++) { /* the addresses are there already */
         }
     }
-    mpv->slotCount = count;
-    sfmpv_InitFrmObj(mpv->slots, mpv->bufs.w, count);
+    mpv->nfrm = nfrm;
+    sfmpv_InitFrmObj(mpv->frm, mpv->ta.adr, nfrm);
     return 0;
 }
 
-int sfmpv_IsConcatTimeFix(SfdPly *player) {
-    return player->tim.tally.total >= 0;
+int sfmpv_IsConcatTimeFix(SfdPly *hn) {
+    return hn->tim.tally.total >= 0;
 }
 
-int sfmpv_IsSkip(SfdPly *player, SfdSjChunk *chunk) {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    M2vPicAtr *pic = &mpv->pic;
+/* Whether the picture at the read position is skipped instead of decoded. */
+int sfmpv_IsSkip(SfdPly *hn, SjChunk *chunk) {
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    M2vPicAtr *pic = &mpv->picatr;
     int skip;
-    int busy;
-    unsigned int type;
-    if (SFSET_GetCond(player, 47) == 1)
+    int seekSkip;
+    unsigned int ptype;
+    if (SFSET_GetCond(hn, SFD_COND_HEAD_ANALY) == 1)
         return 1;
-    if (SFSET_GetCond(player, 39) == 1)
+    if (SFSET_GetCond(hn, SFD_COND_NEVER_SKIP) == 1)
         return 0;
     if (pic->second_field != 0)
         return mpv->skipret;
-    type = pic->picture_coding_type;
-    busy = sfmpv_IsSeekSkip(player);
+    ptype = pic->picture_coding_type;
+    seekSkip = sfmpv_IsSeekSkip(hn);
     skip = 1;
-    if (busy == 0 && sfmpv_IsPtypeSkip(player, type) == 0 && sfmpv_IsEmptySkip(player, type, chunk) == 0
-        && sfmpv_IsDefect(player, type) == 0)
-        skip = sfmpv_IsLate(player, type) != 0;
-    sfmpv_UpdateDefect(player, pic, skip);
+    if (seekSkip == 0 && sfmpv_IsPtypeSkip(hn, ptype) == 0 && sfmpv_IsEmptySkip(hn, ptype, chunk) == 0
+        && sfmpv_IsDefect(hn, ptype) == 0)
+        skip = sfmpv_IsLate(hn, ptype) != 0;
+    sfmpv_UpdateDefect(hn, pic, skip);
     return skip;
 }
 
-int sfmpv_IsDefect(SfdPly *player, int kind) {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    unsigned int mode = mpv->picstat;
+/* Whether the picture cannot be decoded because its references are missing. */
+int sfmpv_IsDefect(SfdPly *hn, int ptype) {
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    unsigned int picstat = mpv->picstat;
     int result = 0;
-    switch (mode) {
-    case 4:
+    switch (picstat) {
+    case SFMPV_PICSTAT_ALL:
         break;
-    case 2:
-        if ((unsigned int)(kind - 2) < 2) {
+    case SFMPV_PICSTAT_WAIT_I:
+        if ((unsigned int)(ptype - M2V_PICTYPE_P) < 2) { /* P or B */
             result = 1;
         }
         break;
-    case 3:
-        result = kind == mode;
+    case SFMPV_PICSTAT_WAIT_REF:
+        result = ptype == picstat; /* M2V_PICTYPE_B is 3 too */
         break;
     }
     return result;
 }
 
-void sfmpv_UpdateDefect(SfdPly *player, M2vPicAtr *pic, int kind)
+/* A closed group has all its references; one with a broken link, or a reference picture skipped, has lost them. */
+void sfmpv_UpdateDefect(SfdPly *hn, M2vPicAtr *pic, int skipped)
 {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    MpvHn *handle = mpv->handle;
-    int mode = mpv->picstat;
-    int a, b;
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    MpvHn *dec = mpv->dec;
+    int picstat = mpv->picstat;
+    int closedGop, brokenLink;
     if (mpv->newgop != 0) {
-        MPV_GetLinkFlg(handle, &a, &b);
-        if (a == 1)
-            mode = 5;
+        MPV_GetLinkFlg(dec, &closedGop, &brokenLink);
+        if (closedGop == 1)
+            picstat = SFMPV_PICSTAT_ALL;
         else {
-            if (player->tim.vofst.valid == 0 && SFSET_GetCond(player, 73) == 1)
-                b = 1;
-            if (b == 1)
-                mode = 2;
+            if (hn->tim.vofst.valid == 0 && SFSET_GetCond(hn, SFD_COND_HEAD_BROKEN_LINK) == 1)
+                brokenLink = 1;
+            if (brokenLink == 1)
+                picstat = SFMPV_PICSTAT_WAIT_I;
         }
     }
-    if (kind == 1) {
-        if (pic->picture_coding_type == 1 || pic->picture_coding_type == 2)
-            mode = 2;
-    } else if (mode == 2)
-        mode = 3;
-    else if (mode == 3)
-        mode = 5;
-    mpv->picstat = mode;
+    if (skipped == 1) {
+        if (pic->picture_coding_type == M2V_PICTYPE_I || pic->picture_coding_type == M2V_PICTYPE_P)
+            picstat = SFMPV_PICSTAT_WAIT_I;
+    } else if (picstat == SFMPV_PICSTAT_WAIT_I)
+        picstat = SFMPV_PICSTAT_WAIT_REF;
+    else if (picstat == SFMPV_PICSTAT_WAIT_REF)
+        picstat = SFMPV_PICSTAT_ALL;
+    mpv->picstat = picstat;
 }
 
-int sfmpv_IsSeekSkip(SfdPly *player) {
-    SfdRecSub *link = &player->see.sub;
-    SfdTimeRec *cur = &player->tim.cur;
-    SfdTimeRec *f280 = &player->tim.vofst;
-    if (link->time < 0) {
+/* Whether the picture lies before the time a seek asked for. */
+int sfmpv_IsSeekSkip(SfdPly *hn) {
+    SfdRecSub *seek = &hn->see.sub;
+    SfdTimeRec *cur = &hn->tim.cur;
+    SfdTimeRec *vofst = &hn->tim.vofst;
+    if (seek->time < 0) {
         return 0;
     }
-    if (f280->valid != 0) {
+    if (vofst->valid != 0) {
         return 0;
     }
-    return UTY_CmpTime(link->time, link->unit, cur->time, cur->unit) == 0;
+    return UTY_CmpTime(seek->time, seek->unit, cur->time, cur->unit) == 0;
 }
 
-int sfmpv_IsPtypeSkip(SfdPly *player, unsigned int kind) {
-    int *pending = player->cond;
-    int value;
-    switch (kind) {
-    case 1:
-        value = pending[2];
+int sfmpv_IsPtypeSkip(SfdPly *hn, unsigned int ptype) {
+    int *cond = hn->cond;
+    int decode;
+    switch (ptype) {
+    case M2V_PICTYPE_I:
+        decode = cond[SFD_COND_DEC_IPIC];
         break;
-    case 2:
-        value = pending[3];
+    case M2V_PICTYPE_P:
+        decode = cond[SFD_COND_DEC_PPIC];
         break;
-    case 3:
-        value = pending[4];
+    case M2V_PICTYPE_B:
+        decode = cond[SFD_COND_DEC_BPIC];
         break;
     default:
         return 1;
     }
-    return value == 0;
+    return decode == 0;
 }
 
+/* Whether the picture changes nothing and is skipped for that. */
+int sfmpv_IsEmptySkip(SfdPly *hn, unsigned int ptype, SjChunk *chunk) {
+    SfdPlyInf *inf;
+    SfdMvInf *mvInf;
+    int empty;
 
-int sfmpv_IsEmptySkip(SfdPly *player, unsigned int type, SfdSjChunk *chunk) {
-    SfdPlyInf *dec;
-    SfdMvInf *geom;
-    int r;
-
-    if (SFSET_GetCond(player, 7) != 0) {
+    if (SFSET_GetCond(hn, SFD_COND_DEC_EMPTY_PIC) != 0) {
         return 0;
     }
-    geom = &player->mvInf;
-    dec = &player->plyInf;
-    if (type == 3) {
-        r = MPV_IsEmptyBpic((unsigned char *)chunk->data, chunk->len, geom->mbWidth * geom->mbHeight);
-        if (r != 0) {
-            dec->numSkipEmptyB++;
+    mvInf = &hn->mvInf;
+    inf = &hn->plyInf;
+    if (ptype == M2V_PICTYPE_B) {
+        empty = MPV_IsEmptyBpic((unsigned char *)chunk->data, chunk->len, mvInf->mbWidth * mvInf->mbHeight);
+        if (empty != 0) {
+            inf->numSkipEmptyB++;
         }
-    } else if (type == 2) {
-        r = MPV_IsEmptyPpic((unsigned char *)chunk->data, chunk->len, geom->mbWidth * geom->mbHeight);
-        if (r != 0) {
-            dec->numSkipEmptyP++;
+    } else if (ptype == M2V_PICTYPE_P) {
+        empty = MPV_IsEmptyPpic((unsigned char *)chunk->data, chunk->len, mvInf->mbWidth * mvInf->mbHeight);
+        if (empty != 0) {
+            inf->numSkipEmptyP++;
         }
     } else {
-        r = 0;
+        empty = 0;
     }
-    return r;
+    return empty;
 }
 
-/* Whether the picture would be shown late: the timer's skip hook decides when one is set, otherwise
- * its display time against the current time, within the allowed number of skips. */
-int sfmpv_IsLate(SfdPly *player, unsigned int type) {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    SfdTim *timer = &player->tim;
-    SfdTimeRec *cur = &timer->cur;
-    SfdTimeRec *ofs = &timer->vofst;
+/* Whether the picture would be shown late: the application's skip function decides when one is set, otherwise its display time
+ * against the current time, within the allowed number of skips. The pictures that depend on an I or P picture are lost with it,
+ * so those are measured by the time of the next I picture. */
+int sfmpv_IsLate(SfdPly *hn, unsigned int ptype) {
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    SfdTim *tim = &hn->tim;
+    SfdTimeRec *cur = &tim->cur;
+    SfdTimeRec *vofst = &tim->vofst;
     int time;
     int unit;
     int now;
     int nowUnit;
-    int dnum;
-    int dden;
+    int leadTime;
+    int leadUnit;
 
-    if (ofs->valid == 0) {
+    if (vofst->valid == 0) {
         time = 0;
     } else {
-        time = cur->time - ofs->time + timer->tally.total;
+        time = cur->time - vofst->time + tim->tally.total;
     }
     unit = cur->unit;
-    if (timer->isSkipFn != 0) {
-        return timer->isSkipFn(player, type, time, unit);
+    if (tim->isSkipFn != 0) {
+        return tim->isSkipFn(hn, ptype, time, unit);
     }
-    if (type == 1) {
-        SFTIM_UpdateItime(timer, time);
+    if (ptype == M2V_PICTYPE_I) {
+        SFTIM_UpdateItime(tim, time);
     }
-    if (type == 1 || type == 2) {
-        time = SFTIM_GetNextItime(timer, time);
+    if (ptype == M2V_PICTYPE_I || ptype == M2V_PICTYPE_P) {
+        time = SFTIM_GetNextItime(tim, time);
     }
-    if (SFTIM_GetSpeed(player) <= 1000 && mpv->nskip >= player->cond[38]) {
+    if (SFTIM_GetSpeed(hn) <= SFTIM_SPEED_NORMAL && mpv->nskip >= hn->cond[SFD_COND_MAX_SKIP]) {
         return 0;
     }
-    SFTIM_GetTime(player, &now, &nowUnit);
+    SFTIM_GetTime(hn, &now, &nowUnit);
     if (now < 0) {
         return 0;
     }
-    sfmpv_GetDtime(player, type, &dnum, &dden);
-    time = time - unit * dnum / dden;
+    sfmpv_GetDtime(hn, ptype, &leadTime, &leadUnit);
+    time = time - unit * leadTime / leadUnit;
     if (UTY_CmpTime(now, nowUnit, time, unit) != 0) {
         return 0;
     }
@@ -1715,190 +1783,196 @@ int sfmpv_IsLate(SfdPly *player, unsigned int type) {
     return 1;
 }
 
-void sfmpv_GetDtime(SfdPly *player, int unused, int *first, int *second) {
-    int *pending = player->cond;
-    *second = pending[43];
-    *first = pending[42];
+void sfmpv_GetDtime(SfdPly *hn, int ptype, int *time, int *unit) {
+    int *cond = hn->cond;
+    *unit = cond[SFD_COND_DEC_LEAD_UNIT];
+    *time = cond[SFD_COND_DEC_LEAD_TIME];
 }
 
-int sfmpv_SkipFrm(SfdPly *player, SfdSj *sj)
+int sfmpv_SkipFrm(SfdPly *hn, SjObj *sj)
 {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    MpvHn *handle = mpv->handle;
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    MpvHn *dec = mpv->dec;
     M2vPicAtr *pic;
     int before;
     int status;
-    int used;
+    int moved;
     int ret;
-    sfmpv_SetSkipTtu(player);
-    before = SJRBF_GetFlowCnt(sj, 0, 1);
-    pic = &mpv->pic;
-    status = MPV_SkipFrmSj(handle, sj);
-    used = SJRBF_GetFlowCnt(sj, 0, 1) - before;
-    ret = sfmpv_ChkMpvErr(player, status, used, 0xFF000F07);
-    sfmpv_AddRtotSj(player, used);
+    sfmpv_SetSkipTtu(hn);
+    before = SJRBF_GetFlowCnt(sj, SJ_LIN_FREE, SJ_FLOW_PUT);
+    pic = &mpv->picatr;
+    status = MPV_SkipFrmSj(dec, sj);
+    moved = SJRBF_GetFlowCnt(sj, SJ_LIN_FREE, SJ_FLOW_PUT) - before;
+    ret = sfmpv_ChkMpvErr(hn, status, moved, SFD_ERR_MPV_SKIPFRM);
+    sfmpv_AddRtotSj(hn, moved);
     if (ret != 0)
         return ret;
     if (pic->second_field == 0)
         mpv->skipret = 1;
-    SFPLY_AddSkipPic(player, 1, pic->picture_coding_type);
+    SFPLY_AddSkipPic(hn, 1, pic->picture_coding_type);
     return 0;
 }
 
-void sfmpv_SetSkipTtu(SfdPly *player) {
-    SfdTimeRec *current = &player->tim.cur;
-    SfdTimeRec *latest = &player->tim.latest;
-    if (current->time < player->tim.vofst.time) {
-        *latest = *current;
+void sfmpv_SetSkipTtu(SfdPly *hn) {
+    SfdTimeRec *cur = &hn->tim.cur;
+    SfdTimeRec *vstart = &hn->tim.vstart;
+    if (cur->time < hn->tim.vofst.time) {
+        *vstart = *cur;
     }
 }
 
-int sfmpv_DecodeFrm(SfdPly *player, SfdSj *sj) {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    SfdPlyInf *decode = &player->plyInf;
-    MpvHn *handle = mpv->handle;
-    M2vPicAtr *pic = &mpv->pic;
-    SfdErrInf *err = &player->err;
+/* Decodes the picture at the read position into a frame, or keeps the frame for the second field to come. Without a free
+ * frame it is left for the next call. */
+int sfmpv_DecodeFrm(SfdPly *hn, SjObj *sj) {
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    SfdPlyInf *inf = &hn->plyInf;
+    MpvHn *dec = mpv->dec;
+    M2vPicAtr *pic = &mpv->picatr;
+    SfdErrInf *err = &hn->err;
     int refErrcnt;
     int refRcvcnt;
-    SfdSlot *frm;
+    SfdMpvFrm *frm;
     SfdFrmPara para;
     long long start;
     int before;
     int status;
-    int used;
+    int moved;
     int ret;
-    SfdSlot *slot;
+    SfdMpvFrm *done;
     int rcvcnt;
 
-    if (sfmpv_SetFrmPara(player, pic, &para, &frm) != 0) {
+    if (sfmpv_SetFrmPara(hn, pic, &para, &frm) != 0) {
         return 0;
     }
-    sfmpv_GetRefErrCnt(player, mpv, &refErrcnt, &refRcvcnt);
-    sfmpv_CopyPicUsr(frm->blob, &mpv->pool.slot[0]);
-    sfmpv_SetStartTtu(player);
+    sfmpv_GetRefErrCnt(hn, mpv, &refErrcnt, &refRcvcnt);
+    sfmpv_CopyPicUsr(frm->picusr, &mpv->picusr.ck[SFMPV_PICUSR_CUR]);
+    sfmpv_SetStartTtu(hn);
     start = UTY_GetTmr();
-    before = SJRBF_GetFlowCnt(sj, 0, 1);
-    status = SFMPVP_DecodeFrmSj(handle, sj, &para, player);
-    used = SJRBF_GetFlowCnt(sj, 0, 1) - before;
-    SFTMR_AddTsum(&player->tmr.tsum[pic->picture_coding_type], UTY_GetTmr() - start);
+    before = SJRBF_GetFlowCnt(sj, SJ_LIN_FREE, SJ_FLOW_PUT);
+    status = SFMPVP_DecodeFrmSj(dec, sj, &para, hn);
+    moved = SJRBF_GetFlowCnt(sj, SJ_LIN_FREE, SJ_FLOW_PUT) - before;
+    SFTMR_AddTsum(&hn->tmr.tsum[pic->picture_coding_type], UTY_GetTmr() - start);
     err->errcnt += para.errcnt;
     err->rcvcnt += para.rcvcnt;
-    ret = sfmpv_ChkMpvErr(player, status, used, 0xFF000F06);
-    sfmpv_AddRtotSj(player, used);
+    ret = sfmpv_ChkMpvErr(hn, status, moved, SFD_ERR_MPV_DECFRM);
+    sfmpv_AddRtotSj(hn, moved);
     if (ret != 0) {
         SFMPVF_FreeFrm(frm);
         return ret;
     }
-    if (used > 0) {
-        SFMPVF_SetGopStat(player, 0);
-        sfmpv_SetFrmTtu(player, frm);
-        sfmpv_SetFrmPicUsr(player, frm, sj);
-        /* matching construct: used directly, frm and refRcvcnt are read after the first store */
-        slot = frm;
+    if (moved > 0) {
+        SFMPVF_SetGopStat(hn, 0);
+        sfmpv_SetFrmTtu(hn, frm);
+        sfmpv_SetFrmPicUsr(hn, frm, sj);
+        /* matching construct: used directly, frm and refRcvcnt are read after the first store (natural: 74 words differ) */
+        done = frm;
         rcvcnt = refRcvcnt;
-        slot->concat_cnt = mpv->nconcat;
-        slot->errcnt = para.errcnt + refErrcnt + mpv->tmpref_adj;
-        slot->rcvcnt = para.rcvcnt + rcvcnt;
-        if (pic->picture_structure != 3 && mpv->pendfrm == 0) {
-            mpv->pendfrm = slot;
+        done->concat_cnt = mpv->nconcat;
+        done->errcnt = para.errcnt + refErrcnt + mpv->tmpref_adj;
+        done->rcvcnt = para.rcvcnt + rcvcnt;
+        if (pic->picture_structure != M2V_PICSTRUCT_FRAME && mpv->pendfrm == 0) {
+            mpv->pendfrm = done;
         } else {
             mpv->pendfrm = 0;
         }
         mpv->skipret = 0;
         mpv->dlmwait = 0;
         if (mpv->pendfrm == 0) {
-            if (player->cre.bufFmt == 3 && (pic->picture_coding_type == 1 || pic->picture_coding_type == 2)) {
-                SFMPVF_RefStbyFrm(slot);
+            if (hn->cre.bufFmt == SFD_BUFFMT_PLN_YCC420
+                && (pic->picture_coding_type == M2V_PICTYPE_I || pic->picture_coding_type == M2V_PICTYPE_P)) {
+                SFMPVF_RefStbyFrm(done);
             } else {
-                SFMPVF_StbyFrm(slot);
+                SFMPVF_StbyFrm(done);
             }
-            MPV_GetDctCnt(handle, &decode->rsv[0], &decode->rsv[1]);
+            MPV_GetDctCnt(dec, &inf->dctCnt[0], &inf->dctCnt[1]);
             mpv->nskip = 0;
         }
-        SFPLY_AddDecPic(player, 1, pic->picture_coding_type);
+        SFPLY_AddDecPic(hn, 1, pic->picture_coding_type);
     } else if (mpv->pendfrm == 0) {
         SFMPVF_FreeFrm(frm);
     }
     return 0;
 }
 
-/* takes the frame the picture is decoded into and the reference planes it predicts from */
-int sfmpv_SetFrmPara(SfdPly *player, M2vPicAtr *pic, SfdFrmPara *para, SfdSlot **out) {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    SfdPlyInf *decode = &player->plyInf;
+/* Takes the frame the picture is decoded into, -1 when none is free, and the planes it predicts from: with planar frames the
+ * last two reference frames themselves, else the decoder's two planes in turn. */
+int sfmpv_SetFrmPara(SfdPly *hn, M2vPicAtr *pic, SfdFrmPara *para, SfdMpvFrm **out) {
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    SfdPlyInf *inf = &hn->plyInf;
     SfdPlanes *planes;
-    int columns;
-    int rows;
-    int lumaBlocks;
-    int chromaBlocks;
-    int lumaSize;
-    int chromaSize;
+    int mbWidth;
+    int mbHeight;
+    int ylines;
+    int clines;
+    int ysize;
+    int csize;
 
+    /* the second field of a picture goes into the frame of the first */
     if (mpv->pendfrm != 0) {
         *out = mpv->pendfrm;
     } else {
-        *out = SFMPVF_AllocFrm(player);
+        *out = SFMPVF_AllocFrm(hn);
         if (*out == 0) {
-            decode->noFreeFrm = 1;
+            inf->noFreeFrm = 1;
             return -1;
         }
     }
-    (*out)->info = *pic;
+    (*out)->picatr = *pic;
     (*out)->pts = mpv->pts;
-    if (player->cre.bufFmt == 3) {
-        if ((pic->picture_coding_type == 1 || pic->picture_coding_type == 2) && mpv->pendfrm == 0) {
-            SFMPVF_EndRefFrm(mpv->first);
-            mpv->first = mpv->second;
-            mpv->second = *out;
+    if (hn->cre.bufFmt == SFD_BUFFMT_PLN_YCC420) {
+        if ((pic->picture_coding_type == M2V_PICTYPE_I || pic->picture_coding_type == M2V_PICTYPE_P) && mpv->pendfrm == 0) {
+            SFMPVF_EndRefFrm(mpv->ref_fwd);
+            mpv->ref_fwd = mpv->ref_bwd;
+            mpv->ref_bwd = *out;
         }
-        columns = (pic->horizontal_size + 15) / 16;
-        lumaBlocks = (columns * 16 + 63) / 64;
-        rows = (pic->vertical_size + 15) / 16;
-        chromaBlocks = (columns * 8 + 63) / 64;
-        lumaSize = (lumaBlocks * rows) << 10;
-        chromaSize = (chromaBlocks * rows) << 9;
-        para->ref[0].lumaStride = lumaBlocks << 6;
-        para->ref[0].chromaStride = chromaBlocks << 6;
-        para->ref[0].base = mpv->first->buf;
-        para->ref[0].luma = para->ref[0].base + lumaSize;
-        para->ref[0].chroma = para->ref[0].luma + chromaSize;
-        para->ref[1].lumaStride = lumaBlocks << 6;
-        para->ref[1].chromaStride = chromaBlocks << 6;
-        para->ref[1].base = mpv->second->buf;
-        para->ref[1].luma = para->ref[1].base + lumaSize;
-        para->ref[1].chroma = para->ref[1].luma + chromaSize;
+        /* the planes lie one behind the other, each line filled up to a multiple of 64 bytes */
+        mbWidth = (pic->horizontal_size + 15) / 16;
+        ylines = (mbWidth * 16 + 63) / 64;
+        mbHeight = (pic->vertical_size + 15) / 16;
+        clines = (mbWidth * 8 + 63) / 64;
+        ysize = ylines * mbHeight * (64 * 16);
+        csize = clines * mbHeight * (64 * 8);
+        para->ref[0].ywidth = ylines * 64;
+        para->ref[0].cwidth = clines * 64;
+        para->ref[0].y = mpv->ref_fwd->buf;
+        para->ref[0].cb = para->ref[0].y + ysize;
+        para->ref[0].cr = para->ref[0].cb + csize;
+        para->ref[1].ywidth = ylines * 64;
+        para->ref[1].cwidth = clines * 64;
+        para->ref[1].y = mpv->ref_bwd->buf;
+        para->ref[1].cb = para->ref[1].y + ysize;
+        para->ref[1].cr = para->ref[1].cb + csize;
     } else {
-        if (pic->picture_coding_type == 1 || pic->picture_coding_type == 2) {
+        if (pic->picture_coding_type == M2V_PICTYPE_I || pic->picture_coding_type == M2V_PICTYPE_P) {
             mpv->refidx_fwd ^= 1;
             mpv->refidx_bwd ^= 1;
-            mpv->second = *out;
+            mpv->ref_bwd = *out;
         }
         planes = mpv->planes;
         para->ref[0] = planes[mpv->refidx_fwd];
         para->ref[1] = planes[mpv->refidx_bwd];
     }
     para->dst = (*out)->buf;
-    para->pic = &(*out)->info;
+    para->pic = &(*out)->picatr;
     para->errcnt = 0;
     para->rcvcnt = 0;
-    decode->noFreeFrm = 0;
+    inf->noFreeFrm = 0;
     return 0;
 }
 
 /* the error and recovery counts the picture inherits from the frames it predicts from */
-void sfmpv_GetRefErrCnt(SfdPly *player, SfdMpv *mpv, int *errcnt, int *rcvcnt) {
-    if (player->cre.bufFmt == 3) {
-        switch (mpv->pic.picture_coding_type) {
-        case 1:
+void sfmpv_GetRefErrCnt(SfdPly *hn, SfdMpv *mpv, int *errcnt, int *rcvcnt) {
+    if (hn->cre.bufFmt == SFD_BUFFMT_PLN_YCC420) {
+        switch (mpv->picatr.picture_coding_type) {
+        case M2V_PICTYPE_I:
             break;
-        case 2:
-            *errcnt = mpv->first->errcnt;
-            *rcvcnt = mpv->first->rcvcnt;
+        case M2V_PICTYPE_P:
+            *errcnt = mpv->ref_fwd->errcnt;
+            *rcvcnt = mpv->ref_fwd->rcvcnt;
             return;
-        case 3:
-            *errcnt = mpv->first->errcnt + mpv->second->errcnt;
-            *rcvcnt = mpv->first->rcvcnt + mpv->second->rcvcnt;
+        case M2V_PICTYPE_B:
+            *errcnt = mpv->ref_fwd->errcnt + mpv->ref_bwd->errcnt;
+            *rcvcnt = mpv->ref_fwd->rcvcnt + mpv->ref_bwd->rcvcnt;
             return;
         }
     }
@@ -1906,326 +1980,337 @@ void sfmpv_GetRefErrCnt(SfdPly *player, SfdMpv *mpv, int *errcnt, int *rcvcnt) {
     *rcvcnt = 0;
 }
 
-void sfmpv_SetStartTtu(SfdPly *player)
+/* The time of the first picture decoded, from which playback counts. When B pictures are decoded too, it is its group's
+ * start, since they are shown before the I picture. */
+void sfmpv_SetStartTtu(SfdPly *hn)
 {
-    SfdTimeRec *state2 = &player->tim.vofst;
-    SfdTimeRec *state = &player->tim.state;
+    SfdTimeRec *vofst = &hn->tim.vofst;
+    SfdTimeRec *head = &hn->tim.head;
     SfdTimeCode tc;
-    int a, b;
-    if (state2->valid != 0)
+    int time, unit;
+    if (vofst->valid != 0)
         return;
-    tc = player->tim.cur.tc;
-    if (sfmpv_IsDefect(player, 3) == 0 && sfmpv_IsPtypeSkip(player, 3) == 0)
+    tc = hn->tim.cur.tc;
+    if (sfmpv_IsDefect(hn, M2V_PICTYPE_B) == 0 && sfmpv_IsPtypeSkip(hn, M2V_PICTYPE_B) == 0)
         tc.add = 0;
-    SFTIM_Tc2Time(&tc, &a, &b);
-    state2->tc = tc;
-    state2->time = a - state->time;
-    state2->unit = b;
-    state2->valid = 1;
+    SFTIM_Tc2Time(&tc, &time, &unit);
+    vofst->tc = tc;
+    vofst->time = time - head->time;
+    vofst->unit = unit;
+    vofst->valid = 1;
 }
 
-void sfmpv_SetFrmTtu(SfdPly *player, SfdSlot *slot) {
-    slot->stamp = player->tim.cur;
-    if (SFMPVP_IsSceMpegUsed(player) != 0) {
-        slot->frmcnt = SFMPVP_GetFrameCount(player);
+void sfmpv_SetFrmTtu(SfdPly *hn, SfdMpvFrm *frm) {
+    frm->ttu = hn->tim.cur;
+    if (SFMPVP_IsSceMpegUsed(hn) != 0) {
+        frm->frmcnt = SFMPVP_GetFrameCount(hn);
     }
-    sfmpv_SetFrmTime(player, slot);
+    sfmpv_SetFrmTime(hn, frm);
 }
 
-void sfmpv_SetFrmTime(SfdPly *player, SfdSlot *slot) {
-    SfdTim *timer = &player->tim;
-    SfdTimeRec *in = &slot->stamp;
-    int t;
-    slot->tunit = in->unit;
-    slot->ftime = in->time - player->tim.vofst.time + timer->tally.total;
-    slot->time_per_file = in->time;
-    slot->cat_time = in->time + timer->tally.total;
-    if (SFMPVP_IsSceMpegUsed(player) != 0) {
-        t = UTY_MulDiv(slot->tunit, (slot->frmcnt - timer->concat_frmcnt) * 1000, SFTIM_prate[slot->info.frame_rate_code]);
-        slot->time_per_file = t;
-        slot->ftime = slot->cat_time = t + timer->tally.total;
+/* Sets the times of a decoded frame: within its file (time_per_file), with the length of the files joined before it (cat_time),
+ * and the one it is shown by (ftime), which also counts from the first picture decoded. When Sony's library decodes, its frames
+ * come out in display order, so that their number gives the time. dec_time is the furthest time decoded. */
+void sfmpv_SetFrmTime(SfdPly *hn, SfdMpvFrm *frm) {
+    SfdTim *tim = &hn->tim;
+    SfdTimeRec *ttu = &frm->ttu;
+    int time;
+    frm->tunit = ttu->unit;
+    frm->ftime = ttu->time - hn->tim.vofst.time + tim->tally.total;
+    frm->time_per_file = ttu->time;
+    frm->cat_time = ttu->time + tim->tally.total;
+    if (SFMPVP_IsSceMpegUsed(hn) != 0) { /* frames since this file began, by the frame rate */
+        time = UTY_MulDiv(frm->tunit, (frm->frmcnt - tim->concat_frmcnt) * 1000, SFTIM_prate[frm->picatr.frame_rate_code]);
+        frm->time_per_file = time;
+        frm->ftime = frm->cat_time = time + tim->tally.total;
     }
-    if (timer->dec_time < slot->ftime) {
-        timer->dec_time = slot->ftime;
-        timer->dec_unit = slot->tunit;
+    if (tim->dec_time < frm->ftime) {
+        tim->dec_time = frm->ftime;
+        tim->dec_unit = frm->tunit;
     }
 }
 
-void sfmpv_SetFrmPicUsr(SfdPly *player, SfdSlot *slot, void *source) {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    int kind;
+/* The user data shown with a frame. libmpeg hands the pictures out in display order, not in the order they are read: when a
+ * B picture follows, the frame just decoded is that one and takes its user data; else it is the reference picture before. */
+void sfmpv_SetFrmPicUsr(SfdPly *hn, SfdMpvFrm *frm, void *sj) {
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    int ptype;
     char *data;
     int size;
-    if ((unsigned int)(slot->info.picture_coding_type - 1) < 2) {
-        sfmpv_CopyPicUsr(&mpv->pool.slot[1], slot->blob);
+    if ((unsigned int)(frm->picatr.picture_coding_type - M2V_PICTYPE_I) < 2) { /* I or P */
+        sfmpv_CopyPicUsr(&mpv->picusr.ck[SFMPV_PICUSR_REF], frm->picusr);
     }
-    sfmpv_PeekPicUsr(source, &kind, &data, &size);
-    if (kind == 3) {
-        memcpy(slot->blob->data, data, size);
-        slot->blob->len = size;
+    sfmpv_PeekPicUsr(sj, &ptype, &data, &size);
+    if (ptype == M2V_PICTYPE_B) {
+        memcpy(frm->picusr->data, data, size);
+        frm->picusr->len = size;
     } else {
-        sfmpv_CopyPicUsr(slot->blob, &mpv->pool.slot[1]);
+        sfmpv_CopyPicUsr(frm->picusr, &mpv->picusr.ck[SFMPV_PICUSR_REF]);
     }
 }
 
-void sfmpv_PeekPicUsr(SfdSj *source, int *kind, char **data, int *size) {
-    SfdSjChunk chunk;
-    char *seq;
-    char *pic;
-    char *ext;
+/* The type of the next picture in the ring, and for a B picture the user data in front of its first slice. Takes nothing
+ * from the ring. */
+void sfmpv_PeekPicUsr(SjObj *sj, int *ptype, char **data, int *size) {
+    SjChunk chunk;
+    char *hdr;
+    char *usr;
+    char *slice;
     int rest;
 
-    *kind = 0;
+    *ptype = 0;
     *data = 0;
     *size = 0;
-    source->vtbl->getChunk(source, 1, 0x7FFFFFFF, &chunk);
-    seq = MPV_SearchDelim(chunk.data, chunk.len, 204);
-    if (seq == 0) {
+    SJ_GetChunk(sj, SJ_LIN_DATA, SJCK_LEN_MAX, &chunk);
+    hdr = MPV_SearchDelim(chunk.data, chunk.len, MPV_DLM_M_PIC);
+    if (hdr == 0) {
         sfmpv_picusr_errcnt++;
     } else {
-        if ((MPV_CheckDelim(seq) & 4) != 0) {
-            if (chunk.len < seq - chunk.data + 6) {
+        if ((MPV_CheckDelim(hdr) & MPV_DLM_PIC) != 0) {
+            if (chunk.len < hdr - chunk.data + 6) {
                 sfmpv_picusr_errcnt++;
             } else {
-                *kind = sfmpv_ptype_tbl[(seq[5] >> 3) & 7];
-                if (*kind == 3) {
-                    rest = chunk.data - seq + chunk.len;
-                    pic = MPV_SearchDelim(seq, rest, 34);
-                    if (pic != 0 && (MPV_CheckDelim(pic) & 0x20) != 0) {
-                        ext = MPV_SearchDelim(seq, rest, 2);
-                        if (ext == 0) {
+                *ptype = sfmpv_ptype_tbl[(hdr[5] >> 3) & 7]; /* picture_coding_type, behind the temporal reference */
+                if (*ptype == M2V_PICTYPE_B) {
+                    rest = chunk.data - hdr + chunk.len;
+                    usr = MPV_SearchDelim(hdr, rest, MPV_DLM_USR | MPV_DLM_FIRST_SLICE);
+                    if (usr != 0 && (MPV_CheckDelim(usr) & MPV_DLM_USR) != 0) {
+                        slice = MPV_SearchDelim(hdr, rest, MPV_DLM_FIRST_SLICE);
+                        if (slice == 0) {
                             sfmpv_picusr_errcnt++;
                         } else {
-                            *data = pic;
-                            *size = ext - pic;
+                            *data = usr;
+                            *size = slice - usr;
                         }
                     }
                 }
             }
         }
     }
-    source->vtbl->ungetChunk(source, 1, &chunk);
+    SJ_UngetChunk(sj, SJ_LIN_DATA, &chunk);
 }
 
-void sfmpv_CopyPicUsr(SfdSjChunk *dst, SfdSjChunk *src) {
+void sfmpv_CopyPicUsr(SjChunk *dst, SjChunk *src) {
     memcpy(dst->data, src->data, src->len);
     dst->len = src->len;
 }
 
-int sfmpv_GoDdelim(SfdPly *player, SfdSj *sj, int mask)
+/* Moves the read position to the next start code in mask, or past everything that cannot begin one. Zero bytes in front of a
+ * start code are padding; anything else counts as skipped. */
+int sfmpv_GoDdelim(SfdPly *hn, SjObj *sj, int mask)
 {
-    SfdBufStat area;
-    SfdDelim code;
+    SfdBufStat inf;
+    MpvDelim code;
     char *p;
     int n;
     int i;
-    int found;
+    int notZero;
     int c;
-    if (SFBUF_RingGetRead(player, player->trn[2].bufIn, &area) != 0)
+    if (SFBUF_RingGetRead(hn, hn->trn[SFD_TR_VIDEO].bufIn, &inf) != 0)
         return 0;
-    if (area.ck0.len == 0)
+    if (inf.ck0.len == 0)
         return 0;
-    p = sfmpv_SearchDelim(&area, mask, &code);
+    p = sfmpv_SearchDelim(&inf, mask, &code);
     if (p == 0) {
-        n = area.ck0.len + area.ck1.len - 3;
+        n = inf.ck0.len + inf.ck1.len - 3;
         if (n < 0)
             n = 0;
-    } else if (p >= area.ck0.data && p < area.ck0.data + area.ck0.len)
-        n = p - area.ck0.data;
-    else if (p >= area.ck1.data && p < area.ck1.data + area.ck1.len)
-        n = p - area.ck1.data + area.ck0.len;
+    } else if (p >= inf.ck0.data && p < inf.ck0.data + inf.ck0.len)
+        n = p - inf.ck0.data;
+    else if (p >= inf.ck1.data && p < inf.ck1.data + inf.ck1.len)
+        n = p - inf.ck1.data + inf.ck0.len;
     else
         n = 0;
-    sfmpv_RingAddRead(player, n);
-    found = 0;
+    sfmpv_RingAddRead(hn, n);
+    notZero = 0;
     for (i = 0; i < (n < 4 ? n : 3); i++) {
-        if (i < area.ck0.len)
-            c = area.ck0.data[i];
+        if (i < inf.ck0.len)
+            c = inf.ck0.data[i];
         else
-            c = area.ck1.data[i - area.ck0.len];
+            c = inf.ck1.data[i - inf.ck0.len];
         if (c != 0) {
-            found = 1;
+            notZero = 1;
             break;
         }
     }
-    if (found)
-        player->plyInf.vidSkip += n;
-    player->plyInf.vidByte += n;
+    if (notZero)
+        hn->plyInf.vidSkip += n;
+    hn->plyInf.vidByte += n;
     return n;
 }
 
-void sfmpv_RingAddRead(SfdPly *player, int n)
+void sfmpv_RingAddRead(SfdPly *hn, int n)
 {
-    if (SFBUF_RingAddRead(player, player->trn[2].bufIn, n) != 0) {
+    if (SFBUF_RingAddRead(hn, hn->trn[SFD_TR_VIDEO].bufIn, n) != 0) {
         return;
     }
 }
 
-void sfmpv_UpdateFlowCnt(SfdPly *player) {
-    SfdSj *entry;
-    int a;
-    int b;
-    SFBUF_RingGetSj(player, player->trn[2].bufIn, &entry);
-    if (entry != 0) {
-        sfbuf_GetSjPos(entry, &a, &b);
-        player->plyInf.vidFlow = sfbuf_MergeTotal(player->plyInf.vidFlow, a);
+void sfmpv_UpdateFlowCnt(SfdPly *hn) {
+    SjObj *sj;
+    int wtot;
+    int rtot;
+    SFBUF_RingGetSj(hn, hn->trn[SFD_TR_VIDEO].bufIn, &sj);
+    if (sj != 0) {
+        sfbuf_GetSjPos(sj, &wtot, &rtot);
+        hn->plyInf.vidFlow = sfbuf_MergeTotal(hn->plyInf.vidFlow, wtot);
     }
 }
 
-int SFMPV_Create(SfdPly *player)
+int SFMPV_Create(SfdPly *hn)
 {
-    SfdMpv *mpv = &player->mpv;
-    void *dec;
+    SfdMpv *mpv = &hn->mpv;
+    MpvHn *dec;
     int ret;
-    ret = SFSET_GetCond(player, 5);
+    ret = SFSET_GetCond(hn, SFD_COND_VIDEO);
     if (ret == 0)
         return ret;
-    player->trn[2].hn.mpv = mpv;
-    ret = sfmpv_InitInf(player, mpv);
+    hn->trn[SFD_TR_VIDEO].hn.mpv = mpv;
+    ret = sfmpv_InitInf(hn, mpv);
     if (ret != 0)
         return ret;
-    SFMPVP_Create(player);
+    SFMPVP_Create(hn);
     dec = MPV_Create();
     if (dec == 0)
-        return sfd_ReportError(0, 0xFF000F0A);
-    if (MPV_EntryErrFunc(dec, sfmpv_ErrFn, player) != 0) {
+        return SFLIB_SetErr(0, SFD_ERR_MPV_CREATE);
+    if (MPV_SetErrFunc(dec, sfmpv_ErrFn, hn) != 0) {
         sfmpv_DestroySub(dec);
-        return sfd_ReportError(0, 0xFF000F0B);
+        return SFLIB_SetErr(0, SFD_ERR_MPV_SETERRFN);
     }
-    MPV_SetCond(dec, 1, SFSET_GetCond(player, 0));
-    MPV_SetCond(dec, 2, SFSET_GetCond(player, 1));
-    MPV_SetCond(dec, 6, player->cre.bufFmt);
-    mpv->handle = dec;
+    MPV_SetCond(dec, MPV_COND_RECOVER, SFSET_GetCond(hn, SFD_COND_DEC_RECOVER));
+    MPV_SetCond(dec, 2, SFSET_GetCond(hn, SFD_COND_DEC_COND2));
+    MPV_SetCond(dec, MPV_COND_BUFFMT, hn->cre.bufFmt);
+    mpv->dec = dec;
     if (SFPLY_GetResetFlg() != 0)
-        sfmpv_SetPicUsrBuf(player, sfmpv_picusr_pbuf, sfmpv_picusr_bufnum, sfmpv_picusr_buf1siz);
+        sfmpv_SetPicUsrBuf(hn, sfmpv_picusr_pbuf, sfmpv_picusr_bufnum, sfmpv_picusr_buf1siz);
     return 0;
 }
 
-int sfmpv_InitInf(SfdPly *player, SfdMpv *mpv) {
+int sfmpv_InitInf(SfdPly *hn, SfdMpv *mpv) {
     int i;
 
     if (sfmpv_CheckMpvPara() != 0) {
-        return sfd_ReportError(0, 0xFF000F15);
+        return SFLIB_SetErr(0, SFD_ERR_MPV_PARA);
     }
-    mpv->cond = sfmpv_para;
-    mpv->work = sfmpv_rfb_adr_tbl;
-    mpv->bufs = sfmpv_ta_adr_tbl;
-    mpv->picstat = 5;
-    mpv->dlmmask = 192;
+    mpv->para = sfmpv_para;
+    mpv->rfb = sfmpv_rfb_adr_tbl;
+    mpv->ta = sfmpv_ta_adr_tbl;
+    mpv->picstat = SFMPV_PICSTAT_ALL;
+    mpv->dlmmask = MPV_DLM_M_SEQ;
     mpv->refidx_bwd = 1;
-    mpv->handle = 0;
-    mpv->current = 0;
+    mpv->dec = 0;
+    mpv->curfrm = 0;
     mpv->refidx_fwd = 0;
     mpv->termflg = 0;
     mpv->gopstat = 0;
-    mpv->first = 0;
-    mpv->second = 0;
+    mpv->ref_fwd = 0;
+    mpv->ref_bwd = 0;
     mpv->pendfrm = 0;
     mpv->skipret = 0;
     mpv->dlmwait = 0;
     mpv->tmpref_adj = 0;
-    sfmpv_InitFrmObj(mpv->slots, mpv->bufs.w, 16);
+    sfmpv_InitFrmObj(mpv->frm, mpv->ta.adr, SFMPV_NFRM);
     mpv->nskip = 0;
     mpv->nconcat = 0;
-    sfmpv_InitPicAtr(&mpv->pic);
+    sfmpv_InitPicAtr(&mpv->picatr);
     mpv->last_ngop = -1;
     mpv->newgop = 0;
-    mpv->limit = 0x7FFFFFFF;
+    mpv->vbvsiz = 0x7FFFFFFF;
     sfmpv_InitComplementPts(&mpv->ptscomp);
-    sfmpv_InitPicUsr(&mpv->pool);
-    for (i = 15; i >= 0; i--) {
-        mpv->slots[i].blob = &mpv->pool.slot[i + 2];
+    sfmpv_InitPicUsr(&mpv->picusr);
+    for (i = 0; i < SFMPV_NFRM; i++) {
+        mpv->frm[i].picusr = &mpv->picusr.ck[SFMPV_PICUSR_FRM + i];
     }
     return 0;
 }
 
+/* Whether SFD_SetMpvPara or SFD_SetMpvParaTbl gave all the buffers: 0, else -1. */
 int sfmpv_CheckMpvPara(void) {
     int i;
-    if ((unsigned)(sfmpv_para.count - 1) >= 16) {
-fail:
+    if ((unsigned)(sfmpv_para.nfrm - 1) >= SFMPV_NFRM) {
         return -1;
     }
     if (sfmpv_para.rfb_adr == 0 || sfmpv_para.ta_adr == 0) {
         for (i = 0; i < 2; i++) {
-            if (sfmpv_rfb_adr_tbl.w[i] == 0) goto fail;
+            if (sfmpv_rfb_adr_tbl.adr[i] == 0) return -1;
         }
-        for (i = 0; i < sfmpv_para.count; i++) {
-            if (sfmpv_ta_adr_tbl.w[i] == 0) goto fail;
+        for (i = 0; i < sfmpv_para.nfrm; i++) {
+            if (sfmpv_ta_adr_tbl.adr[i] == 0) return -1;
         }
     }
     return 0;
 }
 
-void sfmpv_InitFrmObj(SfdSlot *slot, int *ids, int count) {
-    if (count > 0) {
-        int *id = ids;
-        int remaining = count;
-        do {
-            slot->state = 0;
-            slot->refs = 0;
-            SFTIM_InitTtu(&slot->stamp, 0);
-            slot->buf = (void *)*id++;
-            slot->ftime = 0;
-            slot->tunit = 1;
-            slot->errcnt = 0;
-            slot->rcvcnt = 0;
-            slot->concat_cnt = 0;
-            slot->time_per_file = 0;
-            slot->cat_time = 0;
-            sfmpv_InitPicAtr(&slot->info);
-            slot->frmcnt = 0;
-            slot++;
-        } while (--remaining != 0);
+void sfmpv_InitFrmObj(SfdMpvFrm *frm, int *adr, int nfrm) {
+    int i;
+    for (i = 0; i < nfrm; i++) {
+        frm->stat = SFMPV_FRM_FREE;
+        frm->lock = 0;
+        SFTIM_InitTtu(&frm->ttu, 0);
+        frm->buf = (void *)adr[i];
+        frm->ftime = 0;
+        frm->tunit = 1;
+        frm->errcnt = 0;
+        frm->rcvcnt = 0;
+        frm->concat_cnt = 0;
+        frm->time_per_file = 0;
+        frm->cat_time = 0;
+        sfmpv_InitPicAtr(&frm->picatr);
+        frm->frmcnt = 0;
+        frm++;
     }
 }
 
 void sfmpv_InitPicAtr(M2vPicAtr *info) {
-    UTY_MemsetDword(info, -1, 32);
+    UTY_MemsetDword(info, -1, sizeof(M2vPicAtr) / 4);
 }
 
-void sfmpv_InitPicUsr(SfdBufPool *pool) {
+void sfmpv_InitPicUsr(SfdPicUsrPool *pool) {
     int i;
-    pool->base = 0;
-    pool->count = 0;
+    pool->buf = 0;
+    pool->num = 0;
     pool->size = 0;
-    pool->slot[0].data = 0;
-    pool->slot[0].len = 0;
-    pool->slot[1].data = 0;
-    pool->slot[1].len = 0;
-    for (i = 0; i < 16; i++) {
-        pool->slot[i + 2].data = 0;
-        pool->slot[i + 2].len = 0;
+    pool->ck[SFMPV_PICUSR_CUR].data = 0;
+    pool->ck[SFMPV_PICUSR_CUR].len = 0;
+    pool->ck[SFMPV_PICUSR_REF].data = 0;
+    pool->ck[SFMPV_PICUSR_REF].len = 0;
+    for (i = 0; i < SFMPV_NFRM; i++) {
+        pool->ck[SFMPV_PICUSR_FRM + i].data = 0;
+        pool->ck[SFMPV_PICUSR_FRM + i].len = 0;
     }
 }
 
+/* Damaged data is counted, not an error of the handle. */
 void sfmpv_ErrFn(void *obj, int code) {
-    SfdPly *player = obj;
-    if (code < -3 || (code >= -1 && code != 0)) {
-        sfd_ReportError(player, code);
+    SfdPly *hn = obj;
+    if (code < MPV_ERR_DATA_RECOVERED || (code > MPV_ERR_DATA && code != 0)) {
+        SFLIB_SetErr(hn, code);
     }
 }
 
-int SFMPV_Destroy(SfdPly *player)
+/* Destroys the video module of a handle. The buffers the application gave go back into the variables SFD_SetMpvParaTbl and the
+ * like fill, so that a handle made next, as in a reset, gets the same. */
+int SFMPV_Destroy(SfdPly *hn)
 {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    void *dec = mpv->handle;
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    MpvHn *dec = mpv->dec;
     if (dec == 0)
         return 0;
-    sfmpv_para = mpv->cond;
-    sfmpv_rfb_adr_tbl = mpv->work;
-    sfmpv_ta_adr_tbl = mpv->bufs;
-    sfmpv_picusr_pbuf = mpv->pool.base;
-    sfmpv_picusr_bufnum = mpv->pool.count;
-    sfmpv_picusr_buf1siz = mpv->pool.size;
-    SFMPVP_Destroy(player);
+    sfmpv_para = mpv->para;
+    sfmpv_rfb_adr_tbl = mpv->rfb;
+    sfmpv_ta_adr_tbl = mpv->ta;
+    sfmpv_picusr_pbuf = mpv->picusr.buf;
+    sfmpv_picusr_bufnum = mpv->picusr.num;
+    sfmpv_picusr_buf1siz = mpv->picusr.size;
+    SFMPVP_Destroy(hn);
     if (sfmpv_DestroySub(dec) != 0)
-        return sfd_ReportError(player, 0xFF000F0C);
-    mpv->handle = 0;
+        return SFLIB_SetErr(hn, SFD_ERR_MPV_DESTROY);
+    mpv->dec = 0;
     return 0;
 }
 
-int sfmpv_DestroySub(MpvHn *handle) {
-    return MPV_Destroy(handle);
+int sfmpv_DestroySub(MpvHn *dec) {
+    return MPV_Destroy(dec);
 }
 
 int SFMPV_Standby(void) {
@@ -2244,67 +2329,66 @@ int SFMPV_Pause(void) {
     return 0;
 }
 
-void SFMPV_GetWrite(SfdPly *player) {
-    sfd_ReportError(player, 0xFF000F0D);
+void SFMPV_GetWrite(SfdPly *hn) {
+    SFLIB_SetErr(hn, SFD_ERR_MPV_NO_WRITE);
 }
 
-void SFMPV_AddWrite(SfdPly *player) {
-    sfd_ReportError(player, 0xFF000F0D);
+void SFMPV_AddWrite(SfdPly *hn) {
+    SFLIB_SetErr(hn, SFD_ERR_MPV_NO_WRITE);
 }
 
-int SFMPV_GetRead(SfdPly *player, SfdFrameInfo **out) {
-    int buf[4];
-    SfdTim *timer = &player->tim;
-    SfdSlot *slot;
-    if (SFMPVF_GetNumFrm(player) == -1) {
+int SFMPV_GetRead(SfdPly *hn, SfdFrameInfo **out) {
+    int last[4];
+    SfdTim *tim = &hn->tim;
+    SfdMpvFrm *frm;
+    if (SFMPVF_GetNumFrm(hn) == -1) {
         *out = 0;
         return 0;
     }
-    slot = SFMPVF_HoldFrm(player, buf);
-    if (slot == 0) {
+    frm = SFMPVF_HoldFrm(hn, last);
+    if (frm == 0) {
         *out = 0;
         return 0;
     }
-    sfmpv_SetFrmInf(player, slot, out);
-    timer->base = (*out)->time;
-    timer->base_frames = (*out)->unit;
+    sfmpv_SetFrmInf(hn, frm, out);
+    tim->out_time = (*out)->time;
+    tim->out_unit = (*out)->unit;
     return 0;
 }
 
-/* fills the frame information handed to the application from the frame's slot and marks its record
- * in use */
-void sfmpv_SetFrmInf(SfdPly *player, SfdSlot *slot, SfdFrameInfo **out) {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    M2vPicAtr *pic = &slot->info;
-    SfdVfrm *record;
+/* Fills the information handed out with a frame. */
+void sfmpv_SetFrmInf(SfdPly *hn, SfdMpvFrm *frm, SfdFrameInfo **out) {
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    M2vPicAtr *pic = &frm->picatr;
+    SfdVfrm *vfrm;
 
-    record = SFMPVF_SearchVfrmData(player, slot);
-    *out = &record->inf;
-    record->used = 1;
-    mpv->current = slot;
+    vfrm = SFMPVF_SearchVfrmData(hn, frm);
+    *out = &vfrm->inf;
+    vfrm->used = 1;
+    mpv->curfrm = frm;
     (*out)->width = pic->horizontal_size;
     (*out)->height = pic->vertical_size;
     (*out)->x_mb = pic->mb_width;
     (*out)->y_mb = pic->mb_height;
     (*out)->picType = pic->picture_coding_type;
-    (*out)->time = slot->ftime;
-    (*out)->unit = slot->tunit;
-    (*out)->bufFmt = player->cre.bufFmt;
-    (*out)->buf = slot->buf;
-    (*out)->errcnt = slot->errcnt;
-    (*out)->rcvcnt = slot->rcvcnt;
-    (*out)->concat_cnt = slot->concat_cnt;
-    (*out)->time_per_file = slot->time_per_file;
-    (*out)->cat_time = slot->cat_time;
-    (*out)->picUsr = slot->blob;
+    (*out)->time = frm->ftime;
+    (*out)->unit = frm->tunit;
+    (*out)->bufFmt = hn->cre.bufFmt;
+    (*out)->buf = frm->buf;
+    (*out)->errcnt = frm->errcnt;
+    (*out)->rcvcnt = frm->rcvcnt;
+    (*out)->concat_cnt = frm->concat_cnt;
+    (*out)->time_per_file = frm->time_per_file;
+    (*out)->cat_time = frm->cat_time;
+    (*out)->picUsr = frm->picusr;
     (*out)->chromaPosH = pic->chroma_pos_h;
     (*out)->chromaPosV = pic->chroma_pos_v;
-    if (pic->chroma_pos_h == 0) {
-        (*out)->tail.detail.strmType = 2;
+    if (pic->chroma_pos_h == M2V_CHROMAPOS_COSITED) {
+        (*out)->tail.detail.strmType = MPV_STRM_MPEG2;
     } else {
-        (*out)->tail.detail.strmType = 1;
+        (*out)->tail.detail.strmType = MPV_STRM_MPEG1;
     }
-    (*out)->tail.detail.pts = slot->pts;
+    (*out)->tail.detail.pts = frm->pts;
     (*out)->tail.detail.picture_structure = pic->picture_structure;
     (*out)->tail.detail.chroma_format = pic->chroma_format;
     (*out)->tail.detail.bit_rate = pic->bit_rate;
@@ -2328,294 +2412,292 @@ void sfmpv_SetFrmInf(SfdPly *player, SfdSlot *slot, SfdFrameInfo **out) {
     (*out)->tail.detail.matrix_coefficients = pic->matrix_coefficients;
 }
 
-int SFMPV_AddRead(SfdPly *player, char *body) {
-    char guard[16];
+/* The application gives back the frame it got from SFMPV_GetRead; the decoder may use it again. The lock keeps the server out. */
+int SFMPV_AddRead(SfdPly *hn, char *inf) {
+    int cs;
     int result;
-    sfd_Lock(guard);
-    result = sfmpv_AddReadSub(player, body);
-    sfd_Unlock(guard);
+    SFLIB_LockCs(&cs);
+    result = sfmpv_AddReadSub(hn, inf);
+    SFLIB_UnlockCs(&cs);
     return result;
 }
 
-int sfmpv_AddReadSub(SfdPly *player, char *body) {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    SfdVfrm *record = sfmpv_Inf2Vfrm(player, body);
-    SfdSlot *found;
-    SfdSlot *current;
-    if (record->used != 1) {
-        return sfd_ReportError(player, 0xFF000F0E);
+int sfmpv_AddReadSub(SfdPly *hn, char *inf) {
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    SfdVfrm *vfrm = sfmpv_Inf2Vfrm(hn, inf);
+    SfdMpvFrm *frm;
+    SfdMpvFrm *curfrm;
+    if (vfrm->used != 1) {
+        return SFLIB_SetErr(hn, SFD_ERR_FRM_NOT_OUT);
     }
-    found = SFMPVF_SearchFrmObj(player, body);
-    current = mpv->current;
-    if (current != found) {
-        return sfd_ReportError(player, 0xFF000F0F);
+    frm = SFMPVF_SearchFrmObj(hn, inf);
+    curfrm = mpv->curfrm;
+    if (curfrm != frm) {
+        return SFLIB_SetErr(hn, SFD_ERR_FRM_NOT_CURRENT);
     }
-    record->used = 0;
-    SFMPVF_EndDrawFrm(current);
+    vfrm->used = 0;
+    SFMPVF_EndDrawFrm(curfrm);
     return 0;
 }
 
-SfdVfrm *sfmpv_Inf2Vfrm(SfdPly *player, char *body) {
-    return (SfdVfrm *)(body - offsetof(SfdVfrm, inf));
+SfdVfrm *sfmpv_Inf2Vfrm(SfdPly *hn, char *inf) {
+    return (SfdVfrm *)(inf - offsetof(SfdVfrm, inf));
 }
 
-int SFMPV_Seek(SfdPly *player) {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    int flag[4];
-    int ready;
+/* The sequence header kept in the seek record lets decoding start at a group; the time goes on from the first picture's. */
+int SFMPV_Seek(SfdPly *hn) {
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    int hasShc[4];
+    int ok;
     int status;
-    status = sfmpv_ReprocessShc(player, mpv, flag);
+    status = sfmpv_ReprocessShc(hn, mpv, hasShc);
     if (status != 0) {
         return status;
     }
-    ready = flag[0];
-    mpv->picstat = 2;
-    if (ready == 0 || SFSET_GetCond(player, 48) == 0) {
-        mpv->dlmmask = 192;
+    ok = hasShc[0];
+    mpv->picstat = SFMPV_PICSTAT_WAIT_I;
+    if (ok == 0 || SFSET_GetCond(hn, SFD_COND_SEEK_KEEP_SHC) == 0) {
+        mpv->dlmmask = MPV_DLM_M_SEQ;
     } else {
-        mpv->dlmmask = 200;
+        mpv->dlmmask = MPV_DLM_M_GOP;
     }
     return 0;
 }
 
-int sfmpv_ReprocessShc(SfdPly *player, SfdMpv *mpv, int *ok)
+/* After a seek: decodes the sequence header that the first playback kept in the seek record, since the new position has none.
+ * *ok says whether there was one. */
+int sfmpv_ReprocessShc(SfdPly *hn, SfdMpv *mpv, int *ok)
 {
-    SfdRecVideo *picture;
-    SfdSjChunk chunk;
-    SfdUserData *user;
-    int out[4];
+    SfdRecVideo *rec;
+    SjChunk chunk;
+    SfdUserData *shc;
+    int used[4];
     *ok = 0;
-    picture = sfmpv_GetHd(player);
-    if (picture == 0)
+    rec = sfmpv_GetHd(hn);
+    if (rec == 0)
         return 0;
-    if (picture->valid == 0)
+    if (rec->valid == 0)
         return 0;
-    player->tim.state = picture->stamp;
-    user = &picture->user;
-    chunk.data = user->data;
-    chunk.len = user->size;
-    if (MPV_DecodePicAtr(mpv->handle, &chunk, out) != 0)
-        return sfd_ReportError(player, 0xFF000F1B);
+    hn->tim.head = rec->stamp;
+    shc = &rec->shc;
+    chunk.data = shc->data;
+    chunk.len = shc->size;
+    if (MPV_DecodePicAtr(mpv->dec, &chunk, used) != 0)
+        return SFLIB_SetErr(hn, SFD_ERR_SEEK_SHC);
     *ok = 1;
     return 0;
 }
 
-SfdRecVideo *sfmpv_GetHd(SfdPly *player) {
-    SfdRec *work = player->see.rec;
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    if (work == 0) {
+/* The video part of the seek vfrm; it describes the first file of a concatenated stream only. */
+SfdRecVideo *sfmpv_GetHd(SfdPly *hn) {
+    SfdRec *rec = hn->see.rec;
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    if (rec == 0) {
         return 0;
     }
     if (mpv->nconcat > 0) {
         return 0;
     }
-    return &work->video;
+    return &rec->video;
 }
 
-void SFD_LockFrm(SfdPly *player, char *body) {
-    SfdSlot *slot;
-    if (SFLIB_CheckHn(player) != 0) {
-        sfd_ReportError(0, 0xFF000188);
+void SFD_LockFrm(SfdPly *hn, char *inf) {
+    SfdMpvFrm *frm;
+    if (SFLIB_CheckHn(hn) != 0) {
+        SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_LOCK_FRM));
         return;
     }
-    slot = SFMPVF_SearchFrmObj(player, body);
-    if (slot == 0) {
-        sfd_ReportError(player, 0xFF000F30);
+    frm = SFMPVF_SearchFrmObj(hn, inf);
+    if (frm == 0) {
+        SFLIB_SetErr(hn, SFD_ERR_LOCK_FRM);
     } else {
-        slot->refs++;
+        frm->lock++;
     }
-    player->plyInf.lockCnt++;
+    hn->plyInf.lockCnt++;
 }
 
-void SFD_UnlockFrm(SfdPly *player, char *body) {
-    SfdSlot *slot;
-    int count;
-    if (SFLIB_CheckHn(player) != 0) {
-        sfd_ReportError(0, 0xFF000189);
+void SFD_UnlockFrm(SfdPly *hn, char *inf) {
+    SfdMpvFrm *frm;
+    int lock;
+    if (SFLIB_CheckHn(hn) != 0) {
+        SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_UNLOCK_FRM));
     } else {
-        slot = SFMPVF_SearchFrmObj(player, body);
-        if (slot == 0) {
-            sfd_ReportError(player, 0xFF000F31);
+        frm = SFMPVF_SearchFrmObj(hn, inf);
+        if (frm == 0) {
+            SFLIB_SetErr(hn, SFD_ERR_UNLOCK_FRM);
         } else {
-            count = slot->refs - 1;
-            slot->refs = count < 0 ? 0 : count;
+            lock = frm->lock - 1;
+            frm->lock = lock < 0 ? 0 : lock;
         }
-        player->plyInf.lockCnt--;
+        hn->plyInf.lockCnt--;
     }
 }
 
-SfdSlot *SFMPVF_SearchFrmObj(SfdPly *player, char *body) {
-    SfdVfrm *record = player->vfrm;
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    SfdSlot *slot = mpv->slots;
+SfdMpvFrm *SFMPVF_SearchFrmObj(SfdPly *hn, char *inf) {
+    SfdVfrm *vfrm = hn->vfrm;
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    SfdMpvFrm *frm = mpv->frm;
     int i;
-    for (i = 0; i < 16; i++) {
-        if ((char *)&record->inf == body) {
-            return slot;
+    for (i = 0; i < SFMPV_NFRM; i++) {
+        if ((char *)&vfrm->inf == inf) {
+            return frm;
         }
-        record++;
-        slot++;
+        vfrm++;
+        frm++;
     }
     return 0;
 }
 
-SfdVfrm *SFMPVF_SearchVfrmData(SfdPly *player, SfdSlot *target) {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
-    int i = 0;
-    int count = mpv->slotCount;
-    SfdSlot *slot = mpv->slots;
-    SfdVfrm *record;
-    if (count > 0) {
-        record = player->vfrm;
-        do {
-            /* matching construct: the candidate is taken before the advance */
-            SfdVfrm *found = record;
-            record++;
-            if (slot == target) {
-                return found;
-            }
-            i++;
-            slot++;
-        } while (i < count);
+SfdVfrm *SFMPVF_SearchVfrmData(SfdPly *hn, SfdMpvFrm *target) {
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    int i;
+    int nfrm = mpv->nfrm;
+    SfdMpvFrm *frm = mpv->frm;
+    for (i = 0; i < nfrm; i++) {
+        if (frm == target) {
+            return &hn->vfrm[i];
+        }
+        frm++;
     }
     return 0;
 }
 
-void SFMPVF_TermDec(SfdPly *player) {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
+void SFMPVF_TermDec(SfdPly *hn) {
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
     mpv->termflg = 1;
 }
 
-int SFMPVF_IsTermDec(SfdPly *player) {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
+int SFMPVF_IsTermDec(SfdPly *hn) {
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
     return mpv->termflg;
 }
 
-SfdMpv *SFMPVF_SetGopStat(SfdPly *player, int value) {
-    SfdMpv *mpv = player->trn[2].hn.mpv;
+SfdMpv *SFMPVF_SetGopStat(SfdPly *hn, int value) {
+    SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
     mpv->gopstat = value;
     return mpv;
 }
 
-int SFMPVF_GetNumFrm(SfdPly *player) {
-    char guard[16];
+int SFMPVF_GetNumFrm(SfdPly *hn) {
+    int cs;
     SfdMpv *mpv;
-    SfdSlot *slot;
+    SfdMpvFrm *frm;
     int count;
     int i;
     int n;
-    sfd_Lock(guard);
-    mpv = player->trn[2].hn.mpv;
+    SFLIB_LockCs(&cs);
+    mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
     count = 0;
-    slot = mpv->slots;
-    n = mpv->slotCount;
+    frm = mpv->frm;
+    n = mpv->nfrm;
     for (i = 0; i < n; i++) {
-        if (slot->state == 2 || slot->state == 4) {
+        if (frm->stat == SFMPV_FRM_STBY || frm->stat == SFMPV_FRM_REF) {
             count++;
         }
-        slot++;
+        frm++;
     }
     if (mpv->termflg == 1 && count == 0) {
         count = -1;
     }
-    sfd_Unlock(guard);
+    SFLIB_UnlockCs(&cs);
     return count;
 }
 
-SfdSlot *SFMPVF_AllocFrm(SfdPly *player) {
-    char guard[16];
+SfdMpvFrm *SFMPVF_AllocFrm(SfdPly *hn) {
+    int cs;
     SfdMpv *mpv;
-    SfdSlot *slot;
+    SfdMpvFrm *frm;
     int i;
     int n;
-    sfd_Lock(guard);
-    mpv = player->trn[2].hn.mpv;
-    n = mpv->slotCount;
-    slot = mpv->slots;
-    for (i = 0; i < n; i++, slot++) {
-        if (*(long long *)slot == 0) {
-            slot->state = 1;
+    SFLIB_LockCs(&cs);
+    mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    n = mpv->nfrm;
+    frm = mpv->frm;
+    for (i = 0; i < n; i++, frm++) {
+        if (*(long long *)frm == 0) { /* stat and lock both */
+            frm->stat = SFMPV_FRM_ALLOC;
             break;
         }
     }
     if (i == n) {
-        slot = 0;
+        frm = 0;
     }
-    sfd_Unlock(guard);
-    return slot;
+    SFLIB_UnlockCs(&cs);
+    return frm;
 }
 
-void SFMPVF_FreeFrm(SfdSlot *slot) {
-    if (slot != 0) {
-        slot->state = 0;
-    }
-}
-
-void SFMPVF_StbyFrm(SfdSlot *slot) {
-    if (slot != 0) {
-        slot->state = 2;
+void SFMPVF_FreeFrm(SfdMpvFrm *frm) {
+    if (frm != 0) {
+        frm->stat = SFMPV_FRM_FREE;
     }
 }
 
-void SFMPVF_RefStbyFrm(SfdSlot *slot) {
-    if (slot != 0) {
-        slot->state = 4;
+void SFMPVF_StbyFrm(SfdMpvFrm *frm) {
+    if (frm != 0) {
+        frm->stat = SFMPV_FRM_STBY;
     }
 }
 
-void SFMPVF_EndDrawFrm(SfdSlot *slot) {
-    if (slot != 0) {
-        if (slot->state == 4) {
-            slot->state = 3;
+void SFMPVF_RefStbyFrm(SfdMpvFrm *frm) {
+    if (frm != 0) {
+        frm->stat = SFMPV_FRM_REF;
+    }
+}
+
+void SFMPVF_EndDrawFrm(SfdMpvFrm *frm) {
+    if (frm != 0) {
+        if (frm->stat == SFMPV_FRM_REF) {
+            frm->stat = SFMPV_FRM_DRAWN;
         } else {
-            slot->state = 0;
+            frm->stat = SFMPV_FRM_FREE;
         }
     }
 }
 
-void SFMPVF_EndRefFrm(SfdSlot *slot) {
-    if (slot != 0) {
-        if (slot->state == 4) {
-            slot->state = 2;
+void SFMPVF_EndRefFrm(SfdMpvFrm *frm) {
+    if (frm != 0) {
+        if (frm->stat == SFMPV_FRM_REF) {
+            frm->stat = SFMPV_FRM_STBY;
         } else {
-            slot->state = 0;
+            frm->stat = SFMPV_FRM_FREE;
         }
     }
 }
 
-SfdSlot *SFMPVF_HoldFrm(SfdPly *player, int *out) {
-    int c;
-    SfdSlot *best = 0;
-    int n = 0;
+/* The waiting frame with the earliest display time; *last is 1 when no other will follow. */
+SfdMpvFrm *SFMPVF_HoldFrm(SfdPly *hn, int *last) {
+    int cs;
+    SfdMpvFrm *best = 0;
+    int waiting = 0;
     SfdMpv *mpv;
-    SfdSlot *slot;
-    int i, cnt;
-    sfd_Lock(&c);
-    mpv = player->trn[2].hn.mpv;
-    cnt = mpv->slotCount;
-    slot = mpv->slots;
-    *out = 0;
-    for (i = 0; i < cnt; i++, slot++) {
-        if (slot->state == 2 || slot->state == 4) {
-            if (sfmpvf_IsChkFirst(best, slot) != 0) best = slot;
-            n++;
+    SfdMpvFrm *frm;
+    int i, nfrm;
+    SFLIB_LockCs(&cs);
+    mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    nfrm = mpv->nfrm;
+    frm = mpv->frm;
+    *last = 0;
+    for (i = 0; i < nfrm; i++, frm++) {
+        if (frm->stat == SFMPV_FRM_STBY || frm->stat == SFMPV_FRM_REF) {
+            if (sfmpvf_IsChkFirst(best, frm) != 0) best = frm;
+            waiting++;
         }
     }
-    if (n == 1 && mpv->termflg != 0) *out = n;
-    sfd_Unlock(&c);
+    if (waiting == 1 && mpv->termflg != 0) *last = waiting;
+    SFLIB_UnlockCs(&cs);
     return best;
 }
 
 void SFD_GetNextPicUsr(void *sfd, char **data, int *size) {
-    SfdPly *player = sfd;
-    SfdSlot *slot = sfmpvf_ReferNextFrmReady(player);
-    SfdSjChunk *chunk;
-    if (slot == 0) {
+    SfdPly *hn = sfd;
+    SfdMpvFrm *frm = sfmpvf_ReferNextFrmReady(hn);
+    SjChunk *chunk;
+    if (frm == 0) {
         *data = 0;
         *size = 0;
         return;
     }
-    chunk = slot->blob;
+    chunk = frm->picusr;
     if (chunk == 0) {
         *data = 0;
         *size = 0;
@@ -2626,106 +2708,111 @@ void SFD_GetNextPicUsr(void *sfd, char **data, int *size) {
 }
 
 int SFD_GetNumRemainFrm(void *sfd) {
-    SfdPly *player = sfd;
+    SfdPly *hn = sfd;
     int refused;
     int count;
-    refused = SFLIB_CheckHn(player);
+    refused = SFLIB_CheckHn(hn);
     if (refused != 0) {
-        sfd_ReportError(0, 0xFF000187);
+        SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_GET_NUM_REMAIN_FRM));
         return 0;
     }
-    count = sfmpvf_GetNumReadyFrm(player);
-    if (player->plyInf.frmOut == 1 && count > 0) {
+    count = sfmpvf_GetNumReadyFrm(hn);
+    if (hn->plyInf.frmOut == 1 && count > 0) {
         count--;
     }
     return count;
 }
 
-int sfmpvf_GetNumReadyFrm(SfdPly *player) {
-    int c;
-    SfdSlot *p, *q;
-    int k, r;
-    sfd_Lock(&c);
-    sfmpvf_SearchStbyFrm(player, &p, &q);
-    if (player->stat != 4) q = 0;
-    k = SFSET_GetCond(player, 15);
-    if (p != 0 && (k == 0 || SFTIM_IsGetFrmTimeTunit(player, p->ftime, p->tunit) != 0)) {
-        if (q != 0 && (k == 0 || SFTIM_IsGetFrmTimeTunit(player, q->ftime, q->tunit) != 0)) {
-            r = 2;
+/* How many of the next two frames can be taken now: 0, 1 or 2. */
+int sfmpvf_GetNumReadyFrm(SfdPly *hn) {
+    int cs;
+    SfdMpvFrm *first, *second;
+    int syncMode, num;
+    SFLIB_LockCs(&cs);
+    sfmpvf_SearchStbyFrm(hn, &first, &second);
+    if (hn->stat != SFD_STAT_PLAY) second = 0;
+    syncMode = SFSET_GetCond(hn, SFD_COND_SYNCMODE);
+    if (first != 0 && (syncMode == SFD_SYNCMODE_NONE || SFTIM_IsGetFrmTimeTunit(hn, first->ftime, first->tunit) != 0)) {
+        if (second != 0
+            && (syncMode == SFD_SYNCMODE_NONE || SFTIM_IsGetFrmTimeTunit(hn, second->ftime, second->tunit) != 0)) {
+            num = 2;
         } else {
-            r = 1;
+            num = 1;
         }
     } else {
-        r = 0;
+        num = 0;
     }
-    sfd_Unlock(&c);
-    return r;
+    SFLIB_UnlockCs(&cs);
+    return num;
 }
 
 int SFD_IsNextFrmReady(void *sfd) {
-    SfdPly *player = sfd;
-    if (SFLIB_CheckHn(player) != 0) {
-        sfd_ReportError(0, 0xFF000183);
+    SfdPly *hn = sfd;
+    if (SFLIB_CheckHn(hn) != 0) {
+        SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_IS_NEXT_FRM_READY));
         return 0;
     }
-    return sfmpvf_ReferNextFrmReady(player) != 0;
+    return sfmpvf_ReferNextFrmReady(hn) != 0;
 }
 
-SfdSlot *sfmpvf_ReferNextFrmReady(SfdPly *player) {
-    int guard;
-    SfdSlot *best;
-    SfdSlot *second;
-    sfd_Lock(&guard);
-    if (player->stat != 4) {
+/* The frame after the one displayed, when its time has come. */
+SfdMpvFrm *sfmpvf_ReferNextFrmReady(SfdPly *hn) {
+    int cs;
+    SfdMpvFrm *first;
+    SfdMpvFrm *second;
+    SFLIB_LockCs(&cs);
+    if (hn->stat != SFD_STAT_PLAY) {
         second = 0;
     } else {
-        sfmpvf_SearchStbyFrm(player, &best, &second);
-        if (second != 0 && SFSET_GetCond(player, 15) != 0) {
-            if (SFTIM_IsGetFrmTimeTunit(player, second->ftime, second->tunit) == 0) {
+        sfmpvf_SearchStbyFrm(hn, &first, &second);
+        if (second != 0 && SFSET_GetCond(hn, SFD_COND_SYNCMODE) != SFD_SYNCMODE_NONE) {
+            if (SFTIM_IsGetFrmTimeTunit(hn, second->ftime, second->tunit) == 0) {
                 second = 0;
             }
         }
     }
-    sfd_Unlock(&guard);
+    SFLIB_UnlockCs(&cs);
     return second;
 }
 
-void sfmpvf_SearchStbyFrm(SfdPly *player, SfdSlot **best, SfdSlot **second) {
+/* The two waiting frames with the earliest display times. */
+void sfmpvf_SearchStbyFrm(SfdPly *hn, SfdMpvFrm **first, SfdMpvFrm **second) {
     SfdMpv *mpv;
-    SfdSlot *slot;
-    int held = 0;
+    SfdMpvFrm *frm;
+    int waiting = 0;
     int i;
-    int n;
-    mpv = player->trn[2].hn.mpv;
-    *best = 0;
+    int nfrm;
+    mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
+    *first = 0;
     *second = 0;
-    n = mpv->slotCount;
-    slot = mpv->slots;
-    for (i = 0; i < n; i++) {
-        if (slot->state == 2 || slot->state == 4) {
-            held++;
-            if (sfmpvf_IsChkFirst(*best, slot) != 0) {
-                *second = *best;
-                *best = slot;
-            } else if (sfmpvf_IsChkFirst(*second, slot) != 0) {
-                *second = slot;
+    nfrm = mpv->nfrm;
+    frm = mpv->frm;
+    for (i = 0; i < nfrm; i++) {
+        if (frm->stat == SFMPV_FRM_STBY || frm->stat == SFMPV_FRM_REF) {
+            waiting++;
+            if (sfmpvf_IsChkFirst(*first, frm) != 0) {
+                *second = *first;
+                *first = frm;
+            } else if (sfmpvf_IsChkFirst(*second, frm) != 0) {
+                *second = frm;
             }
         }
-        slot++;
+        frm++;
     }
-    if (held <= 0) {
-        *best = 0;
+    if (waiting <= 0) {
+        *first = 0;
         *second = 0;
-    } else if (held == 1) {
+    } else if (waiting == 1) {
         *second = 0;
     }
 }
 
-int sfmpvf_IsChkFirst(SfdSlot *a, SfdSlot *b) {
+/* Whether frm is displayed before best (0 for none yet). */
+int sfmpvf_IsChkFirst(SfdMpvFrm *best, SfdMpvFrm *frm) {
     int result;
     result = 1;
-    if (a != 0) {
-        result = a->ftime > b->ftime;
+    if (best != 0) {
+        result = best->ftime > frm->ftime;
     }
     return result;
 }

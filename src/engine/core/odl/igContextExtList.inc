@@ -12,7 +12,7 @@ igMetaObject *igContextExtList::getClassTypeLazy()
 
 igMetaObject *igContextExtList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igContextExtList::getClassTypeSafe()
 void *igContextExtList::retrieveVTablePointer()
 {
     igContextExtList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igContextExtList::arkRegister()

@@ -8,6 +8,14 @@
 
 namespace Gap {
 namespace Utils {
+/* How an animation goes on after its last key. */
+enum IG_UTILS_PLAY_MODE {
+    IG_UTILS_PLAY_MODE_REPEAT,
+    IG_UTILS_PLAY_MODE_CLAMP,
+    IG_UTILS_PLAY_MODE_BOUNCE,
+    IG_UTILS_PLAY_MODE_LOOP,
+    IG_UTILS_PLAY_MODE_BOUNCEONCE
+};
 
 /* A vector from its text, by a sscanf format; without one the values may stand in any brackets
  * (alchemy-kit_202309 igUtils/igUtils.h). */
@@ -34,8 +42,16 @@ bool igGetRegistryValue(igRegistry *reg, int sectionHandle, const char *valueNam
                         const igVec4f &defaultVal, bool createValue = false);
 }
 }
-using Gap::Utils::igConvertString;
-using Gap::Utils::igConvertToString;
-using Gap::Utils::igGetRegistryValue;
+
+/* The other libraries and the game write the names bare. */
+namespace Gap {
+using namespace Utils;
+}
+using namespace Gap::Utils;
+
+/* The bits a nanosecond time loses on its way to a float. */
+#define IG_UTILS_LONG_TIME_PRECISION_DROP 18
+/* What is left counts units of so many seconds. */
+#define IG_UTILS_LONG_TIME_DROPPED_UNIT ((1 << IG_UTILS_LONG_TIME_PRECISION_DROP) * 1e-9f)
 
 #endif

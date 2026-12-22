@@ -6,36 +6,36 @@ void igPsx2VisualContext::initializeState() {
     setStackSize(IG_GFX_MATRIX_STACK_MODELVIEW, 4);
     setStackSize(IG_GFX_MATRIX_STACK_TEXTURE_0, 4);
     setViewport(0, 0, _iDisplayWidth, _iDisplayHeight, 0.0f, 1.0f);
-    resetToDefault(-1);
+    resetToDefault(IG_GFX_DEFAULT_STATE_ALL);
     setMatrixOptimizationState(1);
 }
 
-void igPsx2VisualContext::resetToDefault(int which) {
+void igPsx2VisualContext::resetToDefault(IG_GFX_DEFAULT_STATE which) {
     igVisualContext::resetToDefault(which);
-    if (which & 4) {
+    if (which & IG_GFX_DEFAULT_STATE_TEXTURE) {
         setTextureFuncAndColorComponent(getTextureStageFunc(0), 1);
     }
-    if (which & 0x40) {
+    if (which & IG_GFX_DEFAULT_STATE_MODES) {
         igDecalExt *decalExt = (igDecalExt *)getExt("igDecalExt");
         if (decalExt != 0) {
             decalExt->setDecalOffset(0);
         }
     }
-    if (which & 2) {
+    if (which & IG_GFX_DEFAULT_STATE_MATERIAL) {
         setMaterialSlot(0);
     }
-    if (which & 0x20) {
+    if (which & IG_GFX_DEFAULT_STATE_RENDER_MODE) {
         setRenderSides(2);
     }
     igMatrix44f identity;
     identity.makeIdentity();
-    setMatrixPsx2(14, identity.mat[0]);
+    setMatrixPsx2(MATRIX_STACK_TEXGEN, identity.mat[0]);
     setRenderListMode(0);
     float colorScale[4];
     colorScale[3] = 1.0f;
-    colorScale[0] = 0.501960754f;
-    colorScale[1] = 0.501960754f;
-    colorScale[2] = 0.501960754f;
+    colorScale[0] = P2_NEUTRAL_COLOUR_SCALE;
+    colorScale[1] = P2_NEUTRAL_COLOUR_SCALE;
+    colorScale[2] = P2_NEUTRAL_COLOUR_SCALE;
     setColorScalerValue(colorScale);
     setColorScalerState(1);
     setColorClampState(1);
@@ -68,7 +68,7 @@ bool igPsx2VisualContext::getNormalizeNormalsState() const {
 }
 
 void igPsx2VisualContext::setVertexBlendingState(bool enable) {
-    if (g_igPsx2DisableExt_vertexBlendingDisabled != 0) {
+    if (g_igPsx2DisableExt_vertexBlendingDisabled) {
         enable = false;
     }
     if (_bVertexBlendingEnabled == enable) {
@@ -82,7 +82,7 @@ bool igPsx2VisualContext::getVertexBlendingState() const {
 }
 
 void igPsx2VisualContext::setBlendingState(bool enable) {
-    if (g_igPsx2DisableExt_blendingDisabled != 0) {
+    if (g_igPsx2DisableExt_blendingDisabled) {
         enable = 0;
     }
     if (_bBlendingEnabled == (enable & 0xFF)) {
@@ -90,10 +90,10 @@ void igPsx2VisualContext::setBlendingState(bool enable) {
     }
     _bBlendingEnabled = enable;
     if (_bBlendingEnabled != 0) {
-        p2EnableCapability(2);
+        p2EnableCapability(P2_CAP_ALPHA_BLEND);
         return;
     }
-    p2DisableCapability(2);
+    p2DisableCapability(P2_CAP_ALPHA_BLEND);
 }
 
 bool igPsx2VisualContext::getBlendingState() const {
@@ -138,7 +138,6 @@ void igPsx2VisualContext::setBlendingSourceDestination(IG_GFX_BLENDING_FUNCTION 
 
 void igPsx2VisualContext::setBlendingStageFunc(IG_GFX_BLENDING_FUNCTION source, IG_GFX_BLENDING_FUNCTION destination, unsigned char blendConstant, int stage) {
     int index;
-    int j;
     if (stage < 15) {
         index = stage;
     } else {
@@ -158,21 +157,14 @@ void igPsx2VisualContext::setBlendingStageFunc(IG_GFX_BLENDING_FUNCTION source, 
     _blendSrcMode[index] = source;
     _blendDestMode[index] = destination;
     _blendConst[index] = blendConstant & 0xFF;
-    if (index > 1) {
-        j = index - 1;
-    } else {
-        j = 0;
-    }
-    p2CurrentProgram = index;
-    p2CurrentGsRegisters = p2GsRegisterSets + j;
+    p2SelectProgram(index);
     applyBlendEquation(index);
-    p2CurrentProgram = 0;
-    p2CurrentGsRegisters = p2GsRegisterSets;
+    p2SelectProgram(0);
 }
 
 /* Sets the GS blend equation of a stage from the stage's blend functions and constant. */
 void igPsx2VisualContext::applyBlendEquation(int stage) {
-    int a = 2, b = 2, c = 2, d = 0, fix = -1;
+    int a = BLEND_ZERO, b = BLEND_ZERO, c = BLEND_FIX, d = BLEND_CS, fix = NO_EQUATION;
 
     Psx2BlendEquation *table = g_blendEquationTables[_blendSrcMode[stage]];
     if (table != 0) {
@@ -182,32 +174,33 @@ void igPsx2VisualContext::applyBlendEquation(int stage) {
         b = equation->b;
         c = equation->c;
         d = equation->d;
-        if (fix == -2) {
+        if (fix == FIX_IS_CONSTANT) {
             fix = _blendConst[stage];
         }
     }
-    if (fix == -1) {
-        a = 2;
-        d = 0;
-        b = 2;
-        c = 2;
-        fix = 0x80;
+    /* a pair of functions the GS has no equation for: the source alone, with 128 as 1 */
+    if (fix == NO_EQUATION) {
+        a = BLEND_ZERO;
+        d = BLEND_CS;
+        b = BLEND_ZERO;
+        c = BLEND_FIX;
+        fix = 128;
     }
     p2SetBlendEquation(a, b, c, d, fix);
 }
 
 void igPsx2VisualContext::setAlphaTestState(bool enb)
 {
-    if (g_igPsx2DisableExt_alphaTestDisabled != 0)
+    if (g_igPsx2DisableExt_alphaTestDisabled)
         enb = 0;
     if (_alphaEnable == enb)
         redundantCount(IG_GFX_STATISTIC_REDUNDANT_ALPHA_ENABLE) += 1;
     _alphaEnable = enb;
     if (enb) {
-        p2EnableCapability(3);
+        p2EnableCapability(P2_CAP_ALPHA_TEST);
         updateAlphaTest();
     } else {
-        p2DisableCapability(3);
+        p2DisableCapability(P2_CAP_ALPHA_TEST);
     }
 }
 
@@ -247,7 +240,7 @@ void igPsx2VisualContext::updateAlphaTest() {
 }
 
 void igPsx2VisualContext::setMatrixOptimizationState(bool enable) {
-    if (g_igPsx2DisableExt_matrixOptimizationDisabled != 0) {
+    if (g_igPsx2DisableExt_matrixOptimizationDisabled) {
         enable = 0;
     }
     int state = enable & 0xFF;
@@ -268,7 +261,7 @@ bool igPsx2VisualContext::getMatrixOptimizationState()
 }
 
 void igPsx2VisualContext::setViewportClippingState(bool enable) {
-    if (g_igPsx2DisableExt_clippingDisabled != 0) enable = 0;
+    if (g_igPsx2DisableExt_clippingDisabled) enable = 0;
     if (_clippingEnable == enable) g_redundantClippingCount += 1;
     _clippingEnable = enable;
     if (enable == 1) p2EnableCapability(P2_CAP_VIEWPORT_CLIPPING);
@@ -279,7 +272,7 @@ bool igPsx2VisualContext::getViewportClippingState() const {
     return _clippingEnable;
 }
 
-void igPsx2VisualContext::setClippingType(int type) {
+void igPsx2VisualContext::setClippingType(IG_GFX_CLIPPING_TYPE_PSX2 type) {
     if (type == IG_GFX_CLIPPING_TYPE_GUARDBAND_PSX2) {
         p2EnableCapability(P2_CAP_GUARD_BAND_CLIPPING);
         return;
@@ -308,10 +301,10 @@ void igPsx2VisualContext::setShadingMode(IG_GFX_SHADING_MODE mode) {
     }
     _shadingMode = mode;
     if (g_p2ShadingModes[mode] == 1) {
-        p2DisableCapability(0x11);
+        p2DisableCapability(P2_CAP_SMOOTH_SHADING);
         return;
     }
-    p2EnableCapability(0x11);
+    p2EnableCapability(P2_CAP_SMOOTH_SHADING);
 }
 
 IG_GFX_SHADING_MODE igPsx2VisualContext::getShadingMode() const {
@@ -319,7 +312,7 @@ IG_GFX_SHADING_MODE igPsx2VisualContext::getShadingMode() const {
 }
 
 void igPsx2VisualContext::setCullFaceState(bool enable) {
-    if (g_igPsx2DisableExt_cullFaceDisabled != 0) {
+    if (g_igPsx2DisableExt_cullFaceDisabled) {
         enable = false;
     }
     if (_cullFaceEnable == enable) {
@@ -338,8 +331,8 @@ bool igPsx2VisualContext::getCullFaceState() const {
 }
 
 void igPsx2VisualContext::setCullFaceMode(IG_GFX_CULL_FACE_MODE m) {
-    int previousMode = _cullFaceMode;
-    if ((previousMode != m) && (_cullFaceEnable != 0)) {
+    IG_GFX_CULL_FACE_MODE previousMode = _cullFaceMode;
+    if (previousMode != m && _cullFaceEnable) {
         p2DisableCapability(g_p2CullFaceCapabilities[previousMode]);
         p2EnableCapability(g_p2CullFaceCapabilities[m]);
     }
@@ -354,7 +347,7 @@ IG_GFX_CULL_FACE_MODE igPsx2VisualContext::getCullFaceMode() const {
 }
 
 void igPsx2VisualContext::setDepthTestState(bool enable) {
-    if (g_igPsx2DisableExt_depthTestDisabled != 0) {
+    if (g_igPsx2DisableExt_depthTestDisabled) {
         enable = false;
     }
     if (_depthTestEnable == enable) {
@@ -363,11 +356,11 @@ void igPsx2VisualContext::setDepthTestState(bool enable) {
     if (_depthTestEnable != enable) {
         _depthTestEnable = enable;
         if (enable) {
-            p2EnableCapability(0);
+            p2EnableCapability(P2_CAP_DEPTH_TEST);
             updateDepthFunction();
             return;
         }
-        p2DisableCapability(0);
+        p2DisableCapability(P2_CAP_DEPTH_TEST);
     }
 }
 
@@ -375,12 +368,13 @@ bool igPsx2VisualContext::getDepthTestState() const {
     return _depthTestEnable;
 }
 
-void igPsx2VisualContext::setDepthTestFunction(int func) {
+void igPsx2VisualContext::setDepthTestFunction(IG_GFX_DEPTH_TEST_FUNCTION func) {
     if (_depthTestFunc == func) {
         redundantCount(IG_GFX_STATISTIC_REDUNDANT_DEPTH_TEST_FUNCTION) += 1;
     }
     _depthTestFunc = func;
     updateDepthFunction();
+    /* as setClearDepth */
     if (_depthTestFunc & 4) {
         _uiClearDepth = (unsigned)(2147483648.0f * _clearDepth);
     } else {
@@ -388,7 +382,7 @@ void igPsx2VisualContext::setDepthTestFunction(int func) {
     }
 }
 
-int igPsx2VisualContext::getDepthTestFunction() const {
+IG_GFX_DEPTH_TEST_FUNCTION igPsx2VisualContext::getDepthTestFunction() const {
     return _depthTestFunc;
 }
 
@@ -417,10 +411,10 @@ void igPsx2VisualContext::setStencilState(bool enable) {
         redundantCount(IG_GFX_STATISTIC_REDUNDANT_STENCIL_STATE) += 1;
     }
     _stencilState = enable;
-    if (enable && (_stencilFunc != 7)) {
-        p2EnableCapability(4);
+    if (enable && (_stencilFunc != IG_GFX_STENCIL_FUNCTION_ALWAYS)) {
+        p2EnableCapability(P2_CAP_DESTINATION_ALPHA_TEST);
     } else {
-        p2DisableCapability(4);
+        p2DisableCapability(P2_CAP_DESTINATION_ALPHA_TEST);
     }
 }
 
@@ -442,19 +436,19 @@ unsigned igPsx2VisualContext::getStencilRefVal() const {
 
 void igPsx2VisualContext::setStencilFunc(IG_GFX_STENCIL_FUNCTION stenFunc) {
     switch (stenFunc) {
-    case 0:
-    case 1:
-    case 2:
-    case 3:
-    case 4:
-    case 5:
-    case 6:
-        if ((_stencilState != 0) && (p2IsCapabilityEnabled(4) == 0)) {
-            p2EnableCapability(4);
+    case IG_GFX_STENCIL_FUNCTION_NEVER:
+    case IG_GFX_STENCIL_FUNCTION_LESS:
+    case IG_GFX_STENCIL_FUNCTION_EQUAL:
+    case IG_GFX_STENCIL_FUNCTION_LEQUAL:
+    case IG_GFX_STENCIL_FUNCTION_GREATER:
+    case IG_GFX_STENCIL_FUNCTION_NOTEQUAL:
+    case IG_GFX_STENCIL_FUNCTION_GEQUAL:
+        if (_stencilState && !p2IsCapabilityEnabled(P2_CAP_DESTINATION_ALPHA_TEST)) {
+            p2EnableCapability(P2_CAP_DESTINATION_ALPHA_TEST);
         }
         break;
-    case 7:
-        p2DisableCapability(4);
+    case IG_GFX_STENCIL_FUNCTION_ALWAYS:
+        p2DisableCapability(P2_CAP_DESTINATION_ALPHA_TEST);
         break;
     }
     if (_stencilFunc == stenFunc) {
@@ -493,12 +487,12 @@ void igPsx2VisualContext::setRenderMode(IG_GFX_RENDER_MODE mode) {
         redundantCount(IG_GFX_STATISTIC_REDUNDANT_RENDER_MODE) += 1;
     }
     _renderMode = mode;
-    if (mode == 0) {
-        p2SetPolygonMode(2);
-    } else if (mode == 1) {
-        p2SetPolygonMode(1);
-    } else if (mode == 2) {
-        p2SetPolygonMode(0);
+    if (mode == IG_GFX_RENDER_MODE_FILL) {
+        p2SetPolygonMode(P2_POLYGON_FILL);
+    } else if (mode == IG_GFX_RENDER_MODE_LINES) {
+        p2SetPolygonMode(P2_POLYGON_LINES);
+    } else if (mode == IG_GFX_RENDER_MODE_POINTS) {
+        p2SetPolygonMode(P2_POLYGON_POINTS);
     }
 }
 
@@ -514,7 +508,7 @@ void igPsx2VisualContext::setRenderSides(int renderSides) {
 }
 
 void igPsx2VisualContext::setFogState(bool enable) {
-    if (g_igPsx2DisableExt_fogDisabled != 0) {
+    if (g_igPsx2DisableExt_fogDisabled) {
         enable = false;
     }
     if (_fogEnable == enable) {
@@ -537,7 +531,7 @@ void igPsx2VisualContext::setFogDensity(float density) {
         redundantCount(IG_GFX_STATISTIC_REDUNDANT_FOG_DENSITY) += 1;
     }
     _fogDensity = density;
-    int mode = _fogMode;
+    IG_GFX_FOG_MODE mode = _fogMode;
     p2SetFog(g_p2FogModes[mode], mode, _fogNear, _fogFar, _fogDensity, 1.0f, 0.0f, 0.0f);
 }
 
@@ -562,7 +556,7 @@ void igPsx2VisualContext::setFogColor(const igVec4f &color) {
         redundantCount(IG_GFX_STATISTIC_REDUNDANT_FOG_COLOR) += 1;
     }
     _fogColor = color;
-    p2SetFogColour((color)[0], (color)[1], (color)[2]);
+    p2SetFogColour(color[0], color[1], color[2]);
 }
 
 void igPsx2VisualContext::getFogColor(igVec4f &color) const {
@@ -577,7 +571,7 @@ void igPsx2VisualContext::setFogNear(float fogNear) {
         redundantCount(IG_GFX_STATISTIC_REDUNDANT_FOG_NEAR) += 1;
     }
     _fogNear = fogNear;
-    int mode = _fogMode;
+    IG_GFX_FOG_MODE mode = _fogMode;
     p2SetFog(g_p2FogModes[mode], mode, _fogNear, _fogFar, _fogDensity, 1.0f, 0.0f, 0.0f);
 }
 
@@ -590,7 +584,7 @@ void igPsx2VisualContext::setFogFar(float fogFar) {
         redundantCount(IG_GFX_STATISTIC_REDUNDANT_FOG_FAR) += 1;
     }
     _fogFar = fogFar;
-    int mode = _fogMode;
+    IG_GFX_FOG_MODE mode = _fogMode;
     p2SetFog(g_p2FogModes[mode], mode, _fogNear, _fogFar, _fogDensity, 1.0f, 0.0f, 0.0f);
 }
 
@@ -695,9 +689,9 @@ void igPsx2VisualContext::setDitherState(bool enable) {
     }
     _ditherState = enable;
     if (enable) {
-        p2EnableCapability(0xB);
+        p2EnableCapability(P2_CAP_DITHER);
     } else {
-        p2DisableCapability(0xB);
+        p2DisableCapability(P2_CAP_DITHER);
     }
 }
 

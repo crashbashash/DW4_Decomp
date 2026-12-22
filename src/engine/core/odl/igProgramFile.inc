@@ -7,7 +7,7 @@ igMetaField *igProgramFile::k_file;
 
 igMetaObject *igProgramFile::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -15,7 +15,7 @@ igMetaObject *igProgramFile::getClassTypeSafe()
 void *igProgramFile::retrieveVTablePointer()
 {
     igProgramFile temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igProgramFile::arkRegister()

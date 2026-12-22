@@ -1,3 +1,5 @@
+#include "dw4/game/beModelCtrlInfoRamData.h"
+#include "dw4/game/ndmw/beNDMWMdlPBullet.h"
 #include "dw4/game/beBaseInfoDataList.h"
 #include <string.h>
 

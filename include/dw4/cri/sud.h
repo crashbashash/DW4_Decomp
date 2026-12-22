@@ -1,4 +1,4 @@
-/* CRI SUD: the Sofdec picture user data (the text block SFX reads its frame type and tags from). */
+/* CRI SUD: the record of CRI's encoder in the picture user data. */
 #ifndef DW4_CRI_SUD_H
 #define DW4_CRI_SUD_H
 
@@ -14,6 +14,6 @@ int SUD_AnalyExtVal0(char *header, int size);
 int SUD_AnalyExtVal1(char *header, int size);
 int SUD_AnalyExtVal2(char *header, int size);
 int SUD_AnalyExtVal3(char *header, int size);
-void SUD_SearchSudDat(char *text, int length, char **found, int *value);
+void SUD_SearchSudDat(char *text, int length, char **sud, int *size);
 
 #endif

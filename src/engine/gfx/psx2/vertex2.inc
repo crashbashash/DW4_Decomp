@@ -89,7 +89,7 @@ bool igPsx2VertexStream::configure(igSmartPointer<igVertexDataList> vertexDataLi
     _renderListHandle = 0;
     vc->setIndexArray(indexArray);
     vc->setPrimLengthArray(primLengthArray);
-    igVertexData *colorData = vertexDataList->findVertexData(IG_VERTEX_COMPONENT_COLOR);
+    igVertexData *colorData = vertexDataList->findVertexData(igVertexData::IG_VERTEX_COMPONENT_COLOR);
     if (colorData != 0 && _scaleAlphaState) {
         int index = vertexDataList->find(colorData, 0);
         igUnsignedIntList *colors = 0;
@@ -104,7 +104,7 @@ bool igPsx2VertexStream::configure(igSmartPointer<igVertexDataList> vertexDataLi
         scaleAlpha(igSmartPointer<igUnsignedIntList>(colors), scaled, 128);
         igSmartPointer<igVertexData> replacement = igVertexData::_instantiateRefFromPool(getMemoryPool());
         ::setVertexDataList(replacement, scaled);
-        replacement->_componentType = IG_VERTEX_COMPONENT_COLOR;
+        replacement->_componentType = igVertexData::IG_VERTEX_COMPONENT_COLOR;
         vertexDataList->append(replacement);
         ((igObjectList *)vertexDataList.p)->remove(index);
     }
@@ -116,11 +116,12 @@ bool igPsx2VertexStream::configure(igSmartPointer<igVertexDataList> vertexDataLi
     if (blendState == BLEND_STATE_RECOMPILE || blendState == BLEND_STATE_SOFTWARE) {
         return false;
     }
+    /* a list with copies of the vertices, or with references to the arrays, which can then still be written */
     int mode = _accessMode == IG_VERTEX_ACCESS_READ_WRITE ? 2 : 1;
-    igVertexData *positions = vertexDataList->findVertexData(IG_VERTEX_COMPONENT_POSITION);
+    igVertexData *positions = vertexDataList->findVertexData(igVertexData::IG_VERTEX_COMPONENT_POSITION);
     unsigned int vertexCount = ((_primitive & IG_GFX_DRAW_DRAWMULTIPLE) && primLengthArray != 0) ? primLengthArray->_numStrips : ((igDataList *)componentList(positions))->_count / positions->_componentSize;
     unsigned int blendIndexSize = 0;
-    igVertexData *blendIndices = vertexDataList->findVertexData(IG_VERTEX_COMPONENT_INDEX);
+    igVertexData *blendIndices = vertexDataList->findVertexData(igVertexData::IG_VERTEX_COMPONENT_INDEX);
     if (blendIndices != 0) {
         if (isListOf(componentList(blendIndices), igUnsignedCharList::getClassMeta())) {
             blendIndexSize = blendIndices->_componentSize;
@@ -166,11 +167,10 @@ IG_GFX_PIXEL_PIPELINE_MODE igPsx2VisualContext::getPixelPipelineMode() const {
  * alphaRange 0x80 halves it, 0xFF doubles it back, anything else leaves the colour as it is. */
 static inline unsigned int rescaleColorAlpha(unsigned int color, int alphaRange) {
     if (alphaRange == 0x80) {
-        return (color & 0xFFFFFF) | (((color >> 1) & 0x7F000000) + (color & 0x01000000));
+        return halveColorAlpha(color);
     }
     if (alphaRange == 0xFF) {
-        unsigned int carry = (color & 0x80000000) >> 7;
-        return (color & 0xFFFFFF) | (carry + (((color & 0xFF000000) - carry) * 2));
+        return doubleColorAlpha(color);
     }
     return color;
 }
@@ -227,7 +227,7 @@ void igPsx2VertexStream::reset()
 
 void igPsx2VertexStream::waitForSync()
 {
-    p2WaitDmaSequence(1, _syncSequence);
+    p2WaitDmaSequence(P2_DMA_VIF1, _syncSequence);
 }
 }
 }

@@ -26,7 +26,7 @@ igMetaObject *igActor::getClassTypeLazy()
 
 igMetaObject *igActor::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -34,7 +34,7 @@ igMetaObject *igActor::getClassTypeSafe()
 void *igActor::retrieveVTablePointer()
 {
     igActor temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igActor::arkRegister()

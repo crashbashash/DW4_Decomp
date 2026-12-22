@@ -1,3 +1,5 @@
+/* SFCRE: what kind of file a buffer begins with, and the values a handle for it is created with (SFD_AnalyCreInf, for MWSFD). It
+ * knows system streams, and MPEG video, ADX and MPEG audio on their own. */
 #include "dw4/cri/sfdply.h"
 #include "dw4/cri/mps.h"
 #include "dw4/cri/mcp.h"
@@ -6,7 +8,7 @@
 #include "dw4/cri/sfd.h"
 #include "dw4/cri/sfdmods.h"
 
-/* The fields of an MPEG audio frame header. */
+/* The fields of an MPEG audio frame header (ISO/IEC 11172-3, 2.4.1.3). */
 typedef struct SfdMpaHdr {
     unsigned char layer;
     unsigned char protection;
@@ -22,24 +24,24 @@ typedef struct SfdMpaHdr {
 } SfdMpaHdr;
 
 /* frames per second x 1000, by the sequence header's frame_rate_code */
-static const int sfana_frame_rates[10] = {0, 23976, 24000, 25000, 29970, 30000, 50000, 59940, 60000, 0};
+static const int sfcre_mpv_picrate[10] = {0, 23976, 24000, 25000, 29970, 30000, 50000, 59940, 60000, 0};
 /* channels, by the audio frame header's mode */
-static const int sfana_mpa_nch[4] = {2, 2, 2, 1};
+static const int sfcre_aau_ch[4] = {2, 2, 2, 1};
 /* Hz, by the sampling frequency index */
-static const int sfana_mpa_sfreqs[4] = {44100, 48000, 32000, 0};
+static const int sfcre_aau_freq[4] = {44100, 48000, 32000, 0};
 /* kbit/s, by the header's layer field (0 reserved, 1 layer III, 2 layer II, 3 layer I) and bitrate index */
-static const int sfana_mpa_bitrates[4][16] = {
+static const int sfcre_aau_bitrate[4][16] = {
     {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1},
     {-1, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, -1},
     {-1, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384, -1},
     {-1, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448, -1}
 };
 /* samples per frame, by the layer field */
-static const int sfana_mpa_frame_samples[4] = {-1, 1152, 1152, 384};
+static const int sfcre_aau_const_siz[4] = {-1, 1152, 1152, 384};
 
-static SfdMpaHdr sfana_mpa_hdr = {0};
-static unsigned char sfana_adx_buf[2048];
-static SfdHdrInf sfana_hdr;
+static SfdMpaHdr sfcre_aauhdr = {0};
+static unsigned char sfcre_tmpbuf[2048];
+static SfdHdrInf sfcre_fhd;
 
 int sfcre_AnalyCreInf(unsigned char *buf, int size, SfdAnaInf *inf);
 void sfcre_SetDflCreInf(SfdAnaInf *inf);
@@ -54,15 +56,17 @@ unsigned char *sfcre_SearchMpsDelim(unsigned char *p, int size, int kind);
 unsigned char *sfcre_GetPketData(unsigned char *pes, int size);
 int sfcre_AnalyAdx(unsigned char *buf, int size, SfdAnaInf *inf);
 int sfcre_AnalyAdxAlign4(unsigned char *buf, int size, SfdAnaInf *inf);
-int sfana_ChkMpa(unsigned char *buf, int size, SfdAnaInf *inf);
+int sfcre_AnalyMpa(unsigned char *buf, int size, SfdAnaInf *inf);
 unsigned char *sfcre_SerachMpaAau(SfdMpaHdr *hdr, unsigned char *p, int size);
 void sfcre_ReadAauHdr(SfdMpaHdr *hdr, unsigned char *p);
 int sfcre_AnalyMpv(unsigned char *buf, int size, SfdAnaInf *inf);
 
+/* Finds out from the first `size` bytes of a file what it is: `found` when it is anything known, isAv when a decoder for its
+ * video or audio is known too. */
 void SFD_AnalyCreInf(unsigned char *buf, int size, SfdAnaInf *inf) {
-    char guard[16];
+    int cs;
 
-    sfd_Lock(guard);
+    SFLIB_LockCs(&cs);
     sfcre_AnalyCreInf(buf, size, inf);
     if (inf->video != 0 || inf->audio != 0 || inf->packSize == -1) {
         inf->found = 1;
@@ -70,7 +74,7 @@ void SFD_AnalyCreInf(unsigned char *buf, int size, SfdAnaInf *inf) {
     if (inf->video != 0 || inf->audio != 0) {
         inf->isAv = 1;
     }
-    sfd_Unlock(guard);
+    SFLIB_UnlockCs(&cs);
 }
 
 int sfcre_AnalyCreInf(unsigned char *buf, int size, SfdAnaInf *inf) {
@@ -93,7 +97,7 @@ int sfcre_AnalyCreInf(unsigned char *buf, int size, SfdAnaInf *inf) {
     if (found != 0) {
         return found;
     }
-    found = sfana_ChkMpa(buf, size, inf);
+    found = sfcre_AnalyMpa(buf, size, inf);
     if (found != 0) {
         return found;
     }
@@ -136,7 +140,7 @@ int sfcre_AnalyMps(unsigned char *buf, int size, SfdAnaInf *inf) {
     if (muxRate > 0) {
         inf->bps = muxRate * 50;
     }
-    inf->system = (void *)sfmps_handler;
+    inf->system = (void *)SFD_tr_sd_mps;
     sfcre_AnalySfh(buf, size, inf);
     sfcre_AnalyAudio(buf, size, inf);
     sfcre_AnalyMpv(buf, size, inf);
@@ -186,7 +190,7 @@ void sfcre_AnalyMuxRate(unsigned char *pack, int size, int *muxRate) {
 
     mps = MPS_Create();
     if (mps != 0) {
-        MPS_DecodeChunk(mps, pack, size, &consumed, &flags);
+        MPS_DecHd(mps, pack, size, &consumed, &flags);
         if (flags & MPS_SC_PACK) {
             MPS_GetPackHd(mps, &hd);
             MPS_Destroy(mps);
@@ -211,14 +215,14 @@ void sfcre_AnalySfh(unsigned char *buf, int size, SfdAnaInf *inf) {
             return;
         }
     }
-    hdr = &sfana_hdr;
+    hdr = &sfcre_fhd;
     hdr->valid = 0;
     sfcre_ProcessHdr(buf, size, hdr);
     if (hdr->valid == 0) {
         return;
     }
-    if (hdr->muxRate > 0) {
-        inf->bps = hdr->muxRate;
+    if (hdr->byteRate > 0) {
+        inf->bps = hdr->byteRate;
     }
     if (hdr->video.width > 0) {
         inf->width = hdr->video.width;
@@ -228,12 +232,12 @@ void sfcre_AnalySfh(unsigned char *buf, int size, SfdAnaInf *inf) {
     }
     if (hdr->video.frameRate > 0) {
         inf->frameRate = hdr->video.frameRate;
-        inf->video = sfmpv_handler;
+        inf->video = SFD_tr_vd_mpv;
     }
 }
 
 void sfcre_ProcessHdr(unsigned char *p, int size, SfdHdrInf *hdr) {
-    int n = size < 2049 ? size : 2048;
+    int n = size <= (int)sizeof(hdr->data) ? size : sizeof(hdr->data);
 
     MEM_Copy(hdr->data, p, n);
     hdr->size = n;
@@ -253,7 +257,7 @@ void sfcre_AnalyAudio(unsigned char *buf, int size, SfdAnaInf *inf) {
         if (pes == 0) {
             break;
         }
-        if ((unsigned char)(pes[3] + 64) < 32) {
+        if (pes[3] >= MPS_STMID_AUDIO && pes[3] < MPS_STMID_VIDEO) {
             data = sfcre_GetPketData(pes, end - pes);
             n = packSize;
             if (end - data < n) {
@@ -262,7 +266,7 @@ void sfcre_AnalyAudio(unsigned char *buf, int size, SfdAnaInf *inf) {
             if (sfcre_AnalyAdx(data, n, inf) != 0) {
                 break;
             }
-            if (sfana_ChkMpa(data, n, inf) != 0) {
+            if (sfcre_AnalyMpa(data, n, inf) != 0) {
                 break;
             }
         }
@@ -274,7 +278,7 @@ void sfcre_AnalyAudio(unsigned char *buf, int size, SfdAnaInf *inf) {
 
 unsigned char *sfcre_SearchMpsDelim(unsigned char *p, int size, int kind) {
     while (size >= 4) {
-        if (MPS_GetStartCodeKind(p) == kind) {
+        if (MPS_CheckDelim(p) == kind) {
             return p;
         }
         size--;
@@ -292,7 +296,7 @@ unsigned char *sfcre_GetPketData(unsigned char *pes, int size) {
     if (mps == 0) {
         return pes + (size < 7 ? size : 6);
     }
-    MPS_DecodeChunk(mps, pes, size, &consumed, &flags);
+    MPS_DecHd(mps, pes, size, &consumed, &flags);
     MPS_Destroy(mps);
     return pes + consumed;
 }
@@ -314,15 +318,15 @@ int sfcre_AnalyAdxAlign4(unsigned char *buf, int size, SfdAnaInf *inf) {
     unsigned char *p;
     int hdrSize;
 
-    if (size > 2048) {
-        size = 2048;
+    if (size > (int)sizeof(sfcre_tmpbuf)) {
+        size = sizeof(sfcre_tmpbuf);
     }
-    memcpy(sfana_adx_buf, buf, size);
-    p = sfana_adx_buf;
+    memcpy(sfcre_tmpbuf, buf, size);
+    p = sfcre_tmpbuf;
     for (; size > 0; size -= 4, p += 4) {
         if (SFADXT_IsHeader(p, size, &hdrSize) != 0) {
-            inf->audio = sfadx_handler;
-            inf->nch = p[7];
+            inf->audio = SFD_tr_ad_adxt;
+            inf->nch = p[7]; /* the ADX header's fields */
             inf->sfreq = (p[8] << 24) | (p[9] << 16) | (p[10] << 8) | p[11];
             return 1;
         }
@@ -337,7 +341,7 @@ int SFCRE_AnalyMpaBitrate(unsigned char *p, int size) {
     if (sfcre_SerachMpaAau(&hdr, p, size) == 0) {
         return -1;
     }
-    kbps = sfana_mpa_bitrates[hdr.layer][hdr.bitrate];
+    kbps = sfcre_aau_bitrate[hdr.layer][hdr.bitrate];
     if (kbps == -1) {
         return -1;
     }
@@ -351,24 +355,24 @@ int SFCRE_AnalyAauSiz(unsigned char *p, int size) {
     if (sfcre_SerachMpaAau(&hdr, p, size) == 0) {
         return -1;
     }
-    kbps = sfana_mpa_bitrates[hdr.layer][hdr.bitrate];
+    kbps = sfcre_aau_bitrate[hdr.layer][hdr.bitrate];
     if (kbps == -1) {
         return -1;
     }
-    return sfana_mpa_frame_samples[hdr.layer] * kbps * 1000 / (sfana_mpa_sfreqs[hdr.sfreq] * 8);
+    return sfcre_aau_const_siz[hdr.layer] * kbps * 1000 / (sfcre_aau_freq[hdr.sfreq] * 8);
 }
 
-/* MPEG audio has no handler in this build: a match only records the header. */
-int sfana_ChkMpa(unsigned char *buf, int size, SfdAnaInf *inf) {
+/* The library has no module for MPEG audio: inf->audio stays 0. */
+int sfcre_AnalyMpa(unsigned char *buf, int size, SfdAnaInf *inf) {
     SfdMpaHdr hdr;
 
     if (sfcre_SerachMpaAau(&hdr, buf, size) == 0) {
         return 0;
     }
     inf->audio = 0;
-    inf->nch = sfana_mpa_nch[hdr.mode];
-    inf->sfreq = sfana_mpa_sfreqs[hdr.sfreq];
-    sfana_mpa_hdr = hdr;
+    inf->nch = sfcre_aau_ch[hdr.mode];
+    inf->sfreq = sfcre_aau_freq[hdr.sfreq];
+    sfcre_aauhdr = hdr;
     return 1;
 }
 
@@ -402,14 +406,14 @@ void sfcre_ReadAauHdr(SfdMpaHdr *hdr, unsigned char *p) {
     hdr->emphasis = b3 & 3;
 }
 
-/* The first sequence header with a valid frame rate gives the picture size, bit rate and VBV size. */
+/* The first sequence header (ISO/IEC 11172-2, 2.4.2.3) with valid values gives the picture size, rates and VBV size. */
 int sfcre_AnalyMpv(unsigned char *buf, int size, SfdAnaInf *inf) {
     unsigned char *seq;
     unsigned char b4, b5, b6, b7, b8, b9, b10, b11;
     int used;
 
     while (size > 0) {
-        seq = MPV_SearchDelim(buf, size, 64);
+        seq = MPV_SearchDelim(buf, size, MPV_DLM_SEQ);
         if (seq == 0) {
             return 0;
         }
@@ -432,15 +436,15 @@ int sfcre_AnalyMpv(unsigned char *buf, int size, SfdAnaInf *inf) {
         if (b7 < 1 || b7 > 8) {
             continue;
         }
-        if ((b10 >> 5) & 1) {
+        if ((b10 >> 5) & 1) { /* the marker bit */
             inf->width = (b4 << 4) | (b5 >> 4);
             inf->height = ((b5 & 0xF) << 8) | b6;
-            if (inf->bps == 0) {
+            if (inf->bps == 0) { /* bytes per second, from units of 400 bits */
                 inf->bps = ((b8 << 10) | (b9 << 2) | (b10 >> 6)) * 50;
             }
-            inf->frameRate = sfana_frame_rates[b7];
-            inf->video = sfmpv_handler;
-            inf->vbvSize = (((b10 & 0x1F) << 5) | (b11 >> 3)) << 11;
+            inf->frameRate = sfcre_mpv_picrate[b7];
+            inf->video = SFD_tr_vd_mpv;
+            inf->vbvSize = (((b10 & 0x1F) << 5) | (b11 >> 3)) * 2048;
             break;
         }
     }

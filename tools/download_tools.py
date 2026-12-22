@@ -28,6 +28,8 @@ import sys
 import tarfile
 import urllib.request
 
+import project
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 COMPILERS = "https://github.com/decompme/compilers/releases/download/compilers/"
 WIBO = ("https://github.com/decompals/wibo/releases/download/1.2.0/wibo-x86_64", "local/wibo",
@@ -55,10 +57,11 @@ LUAC = LUA_DIR + "/bin/luac"
 def pinned():
     """{id: (repository-relative executable, sha256)} from config/SLUS-20836/units.tsv."""
     out = {}
-    for line in open(os.path.join(ROOT, "config", "SLUS-20836", "units.tsv")):
+    for line in open(os.path.join(ROOT, project.table("units.tsv"))):
         if line.startswith("@compiler\t"):
             _tag, ident, path, digest = line.rstrip("\n").split("\t")[:4]
-            out[ident] = (path, digest)
+            if not path.startswith("tools/"):  # the VU1 assembler is a program of this repository
+                out[ident] = (path, digest)
     return out
 
 
@@ -124,7 +127,9 @@ def install_luac(force):
     built = subprocess.run(["make"], cwd=os.path.join(ROOT, LUA_DIR), capture_output=True, text=True)
     if built.returncode or not os.path.exists(dest):
         print(f"luac: make in {LUA_DIR} failed:\n{built.stdout}{built.stderr}", file=sys.stderr)
-        return False
+        print("luac: not built. Only `make lua-roundtrip` needs it; it is compiled here, with gcc. Everything else is ready.",
+              file=sys.stderr)
+        return True
     print(f"luac: {LUAC} built from the verified Lua 4.0.1 tarball")
     return True
 
@@ -156,6 +161,8 @@ def main(argv=None):
             continue
         ok = install(ident, path, digest, args.force) and ok
     ok = install_luac(args.force) and ok
+    print("Next: put your disc image (.iso) in orig/SLUS-20836/ and run make check." if ok else
+          "Not everything is installed; the lines above say what is missing.")
     return 0 if ok else 1
 
 

@@ -1,7 +1,13 @@
-#ifndef DW4_IGSHADER_H
-#define DW4_IGSHADER_H
+#ifndef DW4_SCENEGRAPH_IGSHADER_H
+#define DW4_SCENEGRAPH_IGSHADER_H
 
-#include "dw4/support/reflected.h"
+#include "dw4/support/gap_classes.h"
+#include "dw4/attrs/igAttrListList.h"
+#include "dw4/attrs/igModelViewMatrixAttrList.h"
+#include "dw4/core/igBitMask.h"
+#include "dw4/core/igSmartPointer.h"
+#include "dw4/scenegraph/igGroup.h"
+#include "dw4/scenegraph/igSg.h"
 #include "dw4/maths/igMatrix44f.h"
 
 namespace Gap {

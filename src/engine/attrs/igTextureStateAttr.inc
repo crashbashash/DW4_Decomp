@@ -25,8 +25,6 @@ void igTextureStateAttr::synchronizeDefault(igVisualContext *vc)
     setState(vc->getTextureStageState(_unitID));
 }
 
-/* Setter for the reflected bool field _enabled. */
-
 void igTextureStateAttr::setState(bool enb)
 {
     _enabled = enb;

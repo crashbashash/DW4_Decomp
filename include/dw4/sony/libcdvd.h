@@ -4,12 +4,10 @@
 #ifndef DW4_SONY_LIBCDVD_H
 #define DW4_SONY_LIBCDVD_H
 
+#include "dw4/sony/eeregs.h"
 #include "dw4/sony/sif.h"
 #include "dw4/sony/libkernl.h"
 #include "dw4/sony/libcdvd_calls.h"
-
-#define UNCACHED(p) ((void *)((unsigned int)(p) | 0x20000000))
-#define UNCACHED_WORD(p) (*(int *)UNCACHED(p))
 
 typedef void (*CdCallback)(int reason);
 typedef void (*CdPowerOffCallback)(void *data);
@@ -39,6 +37,13 @@ typedef struct {
 #define SCECdINIT 0x00
 #define SCECdINoD 0x01
 #define SCECdEXIT 0x05
+
+/* what sceCdDiskReady and sceCdNcmdDiskReady answer when the drive cannot take a command */
+#define SCECdNotReady 6
+
+/* _sceCd_ee_read_mode: what sceCdRead leaves to its caller */
+#define CD_READ_NO_READY_CHECK 1
+#define CD_READ_NO_WRITEBACK 2
 
 /* Callback reasons: the command in flight (sceCdCbfunc_num), which the IOP reports back when it ends. */
 #define SCECdFuncRead 1
@@ -74,6 +79,7 @@ typedef struct {
 /* the RPC functions of the S-command server */
 #define CD_SCMD_GET_ERROR 4
 #define CD_SCMD_BREAK 22
+#define CD_SCMD_MMODE 34
 
 /* The command numbers callers pass to _sceCd_*_prechk, kept to report which command holds the channel. */
 #define CD_PRECHK_NCMD_DISK_READY 2
@@ -102,7 +108,6 @@ extern int _sceCd_scmdrdata[264];
 extern int _sceCd_scmdsdata[258];
 extern int _sceCd_rcmdrdata[64];
 extern sceSifClientData _sceCd_cd_scmd;
-
 
 int sceCdSync(int mode);
 int sceCdSyncS(int mode);

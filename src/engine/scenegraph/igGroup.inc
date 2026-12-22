@@ -1,31 +1,32 @@
 namespace Gap {
 namespace Sg {
 
+/* A child's parent list names the group once for each place the child has in it. */
 void igGroup::postFileRead()
 {
     igNode::postFileRead();
-    int n = getChildCount();
-    for (int i = 0; i < n; i++) {
+    int childCount = getChildCount();
+    for (int i = 0; i < childCount; i++) {
         igNode *child = _childList->get(i);
         if (child != 0) {
             int j;
-            int have = 0;
-            for (j = 0; j < n; j++) {
+            int places = 0;
+            for (j = 0; j < childCount; j++) {
                 if (_childList->get(j) == child) {
-                    have++;
+                    places++;
                 }
             }
-            int want = 0;
+            int links = 0;
             int parentCount = child->_parentList->getCount();
             for (j = 0; j < parentCount; j++) {
                 if (child->_parentList->get(j) == this) {
-                    want++;
+                    links++;
                 }
             }
-            for (j = want; j < have; j++) {
+            for (j = links; j < places; j++) {
                 child->addParent(this);
             }
-            for (; have < want; have++) {
+            for (; places < links; places++) {
                 child->removeParent(this);
             }
         }
@@ -97,8 +98,7 @@ int igGroup::removeChild(igNode *child)
 
 void igGroup::removeFlagsUp(unsigned int flags)
 {
-    /* matching construct: the order of the declarations, and the parameter reused as the parent counter; with loop
-     * variables of their own and locals declared at first use, notInherent takes t1 for a2 */
+    /* matching construct: the three locals on top, in this order; declared at first use they take other registers */
     int childFlags;
     int i;
     igNodeList *children;
@@ -109,18 +109,14 @@ void igGroup::removeFlagsUp(unsigned int flags)
     if (flags != 0) {
         children = _childList;
         childFlags = 0;
-        i = 0;
-        while (i < (children != 0 ? children->getCount() : 0)) {
+        for (i = 0; i < (children != 0 ? children->getCount() : 0); i++) {
             childFlags |= children->get(i)->getFlags();
-            i++;
         }
         unsigned int clear = notInherent & (mask & (flags & ~childFlags));
         if (clear != 0) {
             setFlags(clear, false);
-            flags = 0;
-            while ((int)flags < getParentCount()) {
-                ((igGroup *)getParent(flags))->removeFlagsUp(clear);
-                flags++;
+            for (i = 0; i < getParentCount(); i++) {
+                ((igGroup *)getParent(i))->removeFlagsUp(clear);
             }
         }
     }

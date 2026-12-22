@@ -2,7 +2,7 @@
 #define DW4_LUA_LIBRARY_H
 
 #include "dw4/lua/lua.h"
-#include "dw4/support/reflected.h"
+#include "dw4/lua/igLuaState.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igArkCore.h"
 #include "dw4/lua/igLuaGlue.h"

@@ -7,7 +7,7 @@ igMetaField *beNumVerData::k_verDataList;
 
 igMetaObject *beNumVerData::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -15,7 +15,7 @@ igMetaObject *beNumVerData::getClassTypeSafe()
 void *beNumVerData::retrieveVTablePointer()
 {
     beNumVerData temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNumVerData::arkRegister()

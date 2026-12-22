@@ -4,4 +4,4 @@
 0x002bf380	igMemoryRefMetaField_Clone	engine
 0x002cac20	igIntList_InitFields	engine
 0x002ff800	igObject_AllocateRawStorageDefault	engine
-0x00300c60	igObject_CloneViaMetadata	engine
+0x00300c60	igObject_CreateCopy	engine

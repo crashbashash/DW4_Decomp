@@ -14,9 +14,9 @@ python3 tools/progress.py --debt-baseline --allow-increase "<reason>"   # record
 ```
 
 `--debt-check` prints at most a few lines and ends with `debt: OK` or `debt: N counter(s)
-rose`; the oracle runner runs it next to the byte oracle. `PROGRESS.md` §Debt shows the
-baseline against the current value of every counter, and `docs/progress.json` carries the
-same numbers under `debt`. A `data/check-categories.tsv` from another tree state is one line
+rose`; the oracle runner runs it next to the byte oracle. `docs/progress.json` has the baseline
+and the current value of every counter under `debt`; [PROGRESS](../../PROGRESS.md#what-is-left) shows the ones that
+are not 0 and that no ruling has settled. A `data/check-categories.tsv` from another tree state is one line
 naming the table and how it differs, telling to run `tools/check.py` (`make check`) to refresh
 it; the counters it gives are then not checked (the check fails), the others are.
 
@@ -39,26 +39,25 @@ as zero.
 | `asm_body.functions` / `.bytes` | content of `src/` (an `asm` definition under `#pragma optimization_level 0`) | functions kept as an `asm` body: retail instructions kept as source, not recovered C, and in no matched figure |
 | `inline_asm.other` | `tools/inline_asm.py`, over `src/` and `include/dw4/` | `asm` statements inside C without an approval. `sync` and `ei` are not counted: C cannot spell them and the owner has approved them all. A statement passes the byte check whether or not C could produce the same bytes, so `tools/inline_asm.py --test <source>` has to show its function fails without it. A statement stops counting once every function it reaches has a current row in `config/source-approvals.tsv`, an oracle file only the owner approves; a statement reaching one function without a row still counts |
 | `unmatched.functions` / `.bytes` | `config/SLUS-20836/symbols.txt` minus the definitions in `src/` | functions with no definition in `src/`: none |
-| `struct.a`, `struct.b`, `struct.c` | `scripts/check_struct_conflicts.py` (imported, not re-implemented) | report groups: (a) the same view name with clashing layouts across units, (b) a receiver view disagreeing with the reflected class (a member function's receiver is its class; a view named for a reflected class that declares members in `reflected.h` is that class, compared with it in (b) wherever it is and never in (a)), (c) an offset-named member (`fNN`) whose number is not its offset; a member whose name a source gives (`config/sourced-member-names.tsv`, e.g. the CRI SDK's `d0`/`d1`) is not offset-named |
+| `struct.a`, `struct.b`, `struct.c` | `scripts/check_struct_conflicts.py` (imported, not re-implemented) | report groups: (a) the same view name with clashing layouts across units, (b) a receiver view disagreeing with the reflected class (a member function's receiver is its class; a view named for a reflected class that declares members in its header is that class, compared with it in (b) wherever it is and never in (a)), (c) an offset-named member (`fNN`) whose number is not its offset; a member whose name a source gives (`config/sourced-member-names.tsv`, e.g. the CRI SDK's `d0`/`d1`) is not offset-named |
 | `m2c_idiom.units` | the matched units' source, comments and strings blanked, asm bodies and stock `src/third_party/` excluded | files still carrying decompiler spellings: `temp_*`, `var_*`, or an `argN` identifier |
 | `fun_dat_refs` | the matched units' source, comments and strings blanked, asm bodies excluded | occurrences of `FUN_<va>` / `DAT_<va>` identifiers (prototypes and calls), minus every occurrence of the name of each `FUN_` function the file defines (its definition and, in a C++ unit, its `extern "C"` prototype) |
-| `foreign_profile.functions`, `foreign_profile.bytes` | `data/check-categories.tsv` | functions whose code bytes match only under a provisional per-function override (compiler, flags or exception mode) that differs from their translation unit's profile in `config/SLUS-20836/units.tsv`; never counted as `match` (see [build profiles](build-profiles.md)) |
 | `orphan.bytes` | `data/check-categories.tsv` | exception-metadata orphan bytes: the `extra` + `differ` code-only bytes |
 | `link.retail_data.bytes` | `data/check-data.tsv`, `config/SLUS-20836/layout.txt` | data bytes no unit defines or emits and no placement rule explains; `make link` refuses to copy them from retail. `tools/linkgen.py` prints the same number as `data from retail` |
 | `link.undefined_zeroed.bytes` | `data/check-data.tsv` | bytes of the `.bss` behind the linked section that neither a unit's zeroed data nor the alignment between two such data covers |
 | `profile_split.units` / `.bytes` | `config/SLUS-20836/units.tsv` by `config/SLUS-20836/regions.tsv` | units whose compiler, optimisation level, `-sdatathreshold` or `-inline` setting differs from the most common profile of their library. A library was one build, so each such unit is one whose members still match only elsewhere. The static initialisers are exempt: they are collected from every library; so is a unit of owner-approved assembly sources, which is assembled, not compiled, and one that holds data only |
-| `opt_pragma.statements` | `src/` | `#pragma` lines that change the code or data b52 emits: the optimiser (`optimization_level`, `optimize_for_size`, `peephole`, `global_optimizer`, every `opt_*` switch b52 accepts), inlining (`auto_inline`, `dont_inline`, `always_inline`, `inline_depth`, `inline_bottom_up`, `defer_codegen`, `inline_intrinsics`), the MIPS back end (`schedule`, `conditional_move`, `tailcall`, `far_call`, `interrupt`, …) and data placement and types (`pool_strings`, `dont_reuse_strings`, `explicit_zero_data`, `reverse_bitfields`, `unsigned_char`, `enumsalwaysint`, …); the list is `OPT_PRAGMAS` in `tools/progress.py`, the effects are in [MWCC pragmas](mwcc-pragmas.md). Not counted: `push`, `pop`, `cplusplus`, the runtime's `exception_*`, names b52 ignores (`scheduling`, `opt_peephole`), and `readonly_strings` between `push` and `pop`, which the rule allows ([understanding shapes](understanding-shapes.md#types-and-values)); outside a closed `push`/`pop` it counts. They change the compiler for one function, which is a flag change written in the source; owner rule 2026-11-08: a rise needs the owner, as for `inline_asm` |
+| `opt_pragma.statements` | `src/` | `#pragma` lines that change the code or data b52 emits: the optimiser (`optimization_level`, `optimize_for_size`, `peephole`, `global_optimizer`, every `opt_*` switch b52 accepts), inlining (`auto_inline`, `dont_inline`, `always_inline`, `inline_depth`, `inline_bottom_up`, `defer_codegen`, `inline_intrinsics`), the MIPS back end (`schedule`, `conditional_move`, `tailcall`, `far_call`, `interrupt`, …) and data placement and types (`pool_strings`, `dont_reuse_strings`, `explicit_zero_data`, `reverse_bitfields`, `unsigned_char`, `enumsalwaysint`, …); the list is `OPT_PRAGMAS` in `tools/progress.py`, the effects are in [MWCC pragmas](mwcc-pragmas.md). Not counted: `push`, `pop`, `cplusplus`, the runtime's `exception_*`, names b52 ignores (`scheduling`, `opt_peephole`), and `readonly_strings` between `push` and `pop`, which the rule allows ([what the compilers react to](understanding-shapes.md#masks-extensions-and-constants-b52)); outside a closed `push`/`pop` it counts. They change the compiler for one function, which is a flag change written in the source; owner rule 2026-11-08: a rise needs the owner, as for `inline_asm` |
 | `decl.local_externs` | `src/`, `include/` (`tools/declarations.py`) | declarations, in a unit's own text, of a symbol another unit defines ([declarations](#declarations)) |
 | `decl.varargs` | `src/`, `include/` | prototypes that leave out the parameters a symbol has: `(...)` or a C `()` |
 | `decl.type_conflicts` | `src/`, `include/` | declarations whose type differs from the symbol's C definition |
 | `decl.header_conflicts` | `src/`, `include/` | symbols declared in two or more headers that disagree on the type |
 | `decl.named_placeholders` | `src/`, `include/`, `config/SLUS-20836/symbols.txt`, `data-names.tsv` | `FUN_<va>`/`DAT_<va>` identifiers for an address that already has a recovered name |
 | `decl.member_conflicts` | `src/`, `include/` | members defined out of their class (`T Class::name(...) {`, `T Class::datum;`) that no declaration in a body of the class states the same way ([declarations](#declarations)) |
-| `free_methods.functions` / `.bytes` | `config/SLUS-20836/symbols.txt`, `src/`, `include/dw4/support/reflected.h`, `config/SLUS-20836/unit-objects.json` | functions of C++ units written as `<Class>_<Method>` free functions with C linkage, for a class reflection names, where the original most likely had member functions; a function whose whole-file row gives it a compiler name that demangles to a member (`tools/demangle.py`) is defined as that member and does not count |
+| `free_methods.functions` / `.bytes` | `config/SLUS-20836/symbols.txt`, `src/`, the class headers, `config/SLUS-20836/unit-objects.json` | functions of C++ units written as `<Class>_<Method>` free functions with C linkage, for a class reflection names, where the original most likely had member functions; a function whose whole-file row gives it a compiler name that demangles to a member (`tools/demangle.py`) is defined as that member and does not count |
 | `vfunc_slots.functions` | `config/SLUS-20836/symbols.txt`, `src/` | virtual methods known only by their slot (`Gap__<Lib>__<Class>__vfunc_N`) |
 | `virtual_views.types` / `.slots` | `src/`, `include/dw4/` | stand-in classes for virtual dispatch (`…DispatchView`, `DW4VC_*`) and their placeholder slots (`virtual void d21();`, `vX(...)`), where the original declared the real classes |
 | `boilerplate.functions` | `src/`, `include/dw4/` | reflection plumbing written out as function definitions (`<Class>_GetMetaObject`, `_Register`, `_EnsureRegistered`, `_InitFields`, `_GetVTable`, `_GetMeta`, …), which the kit generates with its declare/define macros |
-| `reflected.untyped_refs` | `include/dw4/support/reflected.h` | object-reference fields typed `int` instead of a typed reference |
+| `reflected.untyped_refs` | the class headers | object-reference fields typed `int` instead of a typed reference |
 | `layout.tail_fragments` | `src/` | `.inc` fragments named `_tail` after how the work was split, not after the original's files ([fragments](emitted-functions.md#the-fragments-of-a-library)) |
 | `matching_constructs` | `src/` | `matching construct` comments: shapes chosen from the compiler's output, not from evidence of the original |
 | `views.local`, `members.offset_named`, `strings.externs` | `src/`, `include/dw4/` | local `…View` structs, `fNN` members, and strings declared as `text_…` externs instead of literals |
@@ -68,15 +67,26 @@ job from matching ([matched and readable](../../CLAUDE.md#matched-and-readable))
 and may rise without a recorded reason, so a byte-matching change is never refused for them. So may the
 free-method and source-accuracy counters, which measure how far the matched code is from the original's form
 (member functions, class declarations, the kit's macros, typed references, per-class files): the current
-conventions add to them until the owner rules on new ones. Stock `src/third_party/` and `reflected.h` itself
+conventions add to them until the owner rules on new ones. Stock `src/third_party/` and the generated class declarations
 (except for `reflected.untyped_refs`) are not counted.
 
 ## The readability gate
 
 `make readable-check` (`tools/readable.py`) refuses a tree in which more matched functions fail the readability test than
 `config/readable-baseline.tsv` records. It stops source that still makes the right bytes but has gone back to reaching fields by number, or to
-names and types that say nothing. The tests are `READABLE_CHECKS` in `tools/progress.py`; [the progress report](../../PROGRESS.md#readable) lists them with
-the functions failing each.
+names and types that say nothing. The tests are `READABLE_CHECKS` in `tools/progress.py`; `--list` names the functions failing each:
+
+| Test | A function passes when |
+| --- | --- |
+| `name` | it has a name, not `FUN_<address>` or the number of a virtual slot |
+| `addresses` | no name in it holds an address |
+| `types` | its types have real names, not `S`, `Obj` or `Info176` |
+| `placed` | it stands in its class's or module's file |
+| `references` | what it calls and reads is named |
+| `idioms` | nothing is left of a decompiler: `temp_*`, `var_*`, `argN`, `sp5C` |
+| `fields` | fields are reached by name, not by `f24`, a cast with an offset or `((int *)x)[6]` |
+| `virtuals` | virtual functions are called by name |
+| `declarations` | what it uses is declared once, in a header, with its real type |
 
 ```sh
 make readable-check                                        # the gate; its line is the last one
@@ -145,8 +155,7 @@ definitions are the reference for the code that calls into it.
   with each other, has nothing to compare against and is not counted here. A difference found that way is
   checked again as the compiler reads both sides, in each unit that defines the symbol (the declaration in
   those of them that include it, else in the units that do): the object-like macros defined before each
-  line expanded (a newlib `RARG` parameter macro), and a typedef the tree gives two meanings (libgcc's
-  `FLO_type`, double in one unit and float in another) read as that unit defines it. It counts only when
+  line expanded (a parameter macro), and a typedef the tree gives two meanings read as that unit defines it. It counts only when
   the two still differ. A function-like macro, one that is `#undef`-ed, and one defined under a condition
   the tool cannot decide (anything but an include guard, `#if 0`/`#if 1` or `__cplusplus`) are not
   expanded. The C `()` check of `decl.varargs` reads the definition the same way.
@@ -168,7 +177,7 @@ definitions are the reference for the code that calls into it.
   qualifying their names, and types normalised as for the C symbols, namespace qualifiers aside. A definition
   whose class has no body in the tree is not judged. The compiler refuses a definition its own unit declares
   otherwise, so what this finds is a class declared differently in two places; a member's home is its class
-  body (`reflected.h`, written from `config/class-members.tsv`).
+  body (its header).
 
 The README's Readable column applies the same rules per function (the `declarations` check): a function
 fails when a symbol its body uses (a call or a read, not a member after `.`, `->` or `::`) is declared,
@@ -187,7 +196,7 @@ exception metadata is reproduced, a rename
 may expose a struct clash the report had not seen. The ratchet does not forbid that; it
 forbids it *happening silently*. `--debt-baseline` refuses to record a higher value unless
 `--allow-increase "<reason>"` is given, and then the reason is stored next to the value
-(`{"value": N, "reason": "..."}`) and shown in `PROGRESS.md`'s Debt table, so the increase
+(`{"value": N, "reason": "..."}`) and in `docs/progress.json`, so the increase
 is a reviewed decision with its justification in the diff, not a drift.
 
 Why read-only inputs: the gate has to run in a hook and in CI, neither of which has the

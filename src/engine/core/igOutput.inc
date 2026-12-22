@@ -38,10 +38,9 @@ bool igOutput::_PrintfForStdOut = true;
 
 void igOutput::toStandardOutVaList(const char *format, va_list ap) {
     char buffer[4096];
-    int length;
 
     if (_StdOut != 0 && _FileForStdOut) {
-        length = vsnprintf(buffer, sizeof(buffer), format, ap);
+        int length = vsnprintf(buffer, sizeof(buffer), format, ap);
         if (length < 0 || length >= (int)sizeof(buffer)) {
             buffer[sizeof(buffer) - 1] = 0;
             length = sizeof(buffer);
@@ -66,10 +65,9 @@ bool igOutput::_FprintfForStdErr = true;
 
 void igOutput::toStandardErrorVaList(const char *format, va_list ap) {
     char buffer[4096];
-    int length;
 
     if (_StdErr != 0 && _FileForStdErr) {
-        length = vsnprintf(buffer, sizeof(buffer), format, ap);
+        int length = vsnprintf(buffer, sizeof(buffer), format, ap);
         if (length < 0 || length >= (int)sizeof(buffer)) {
             buffer[sizeof(buffer) - 1] = 0;
             length = sizeof(buffer);

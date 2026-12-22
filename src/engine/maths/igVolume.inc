@@ -56,7 +56,7 @@ void igVolume::registerClass(igMetaObject *meta)
     if (index >= classCount) {
         return;
     }
-    (root->getChild(index))->_id = index;
+    root->getChild(index)->_id = index;
     _rayIntersectionFunctions->setCount(classCount);
     _rayIntersectionFunctions->set(index, igVolumeIntersectRay);
     _extendByRayFunctions->setCount(classCount);

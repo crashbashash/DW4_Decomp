@@ -17,7 +17,7 @@ igMetaObject *beNDMWWindowList::getClassTypeLazy()
 
 igMetaObject *beNDMWWindowList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -25,7 +25,7 @@ igMetaObject *beNDMWWindowList::getClassTypeSafe()
 void *beNDMWWindowList::retrieveVTablePointer()
 {
     beNDMWWindowList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWWindowList::arkRegister()

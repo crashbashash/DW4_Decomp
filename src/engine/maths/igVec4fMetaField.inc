@@ -21,11 +21,9 @@ igStringRef igVec4fMetaField::getStringFromMemory(const void *srcMem, igDirector
     return igStringRef(buffer);
 }
 
-/* igMetaField slot +0x64 (GetSize): the byte size of one field value. A Vec4f is four 32-bit
- * floats, 16 bytes. The field constructor stores this result as the field's `_size` (+0x14). */
 unsigned short igVec4fMetaField::computeSize()
 {
-    return 0x10;
+    return sizeof(igVec4f);
 }
 
 void igVec4fMetaField::setDefault(const igVec4f &def)

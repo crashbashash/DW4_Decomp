@@ -68,7 +68,7 @@ igMetaObject *igVertexStream::getClassTypeLazy()
 
 igMetaObject *igVertexStream::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -76,7 +76,7 @@ igMetaObject *igVertexStream::getClassTypeSafe()
 void *igVertexStream::retrieveVTablePointer()
 {
     igVertexStream temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igVertexStream::arkRegister()

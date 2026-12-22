@@ -18,7 +18,7 @@ igMetaObject *igPsx2ScissorExt::getClassTypeLazy() {
 
 igMetaObject *igPsx2ScissorExt::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -26,7 +26,7 @@ igMetaObject *igPsx2ScissorExt::getClassTypeSafe()
 void *igPsx2ScissorExt::retrieveVTablePointer()
 {
     igPsx2ScissorExt temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igPsx2ScissorExt::arkRegister()

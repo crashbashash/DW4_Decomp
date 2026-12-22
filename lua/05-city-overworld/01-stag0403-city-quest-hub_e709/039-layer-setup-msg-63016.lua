@@ -141,11 +141,7 @@ if be:FLGisOn(6) == 0 and be:FLGisOn(86) == 0 then
     be:sd("GENERATER", nil, -1, "START", "GENE-65b")
     be:sd("GENERATER", nil, -1, "START", "GENE-71b")
     be:sd("GENERATER", nil, -1, "START", "GENE-79b")
-else
-    if be:FLGisOn(6) ~= 1 then
-        if be:FLGisOn(86) == 1 then
-        end
-    end
+elseif be:FLGisOn(6) == 1 or be:FLGisOn(86) == 1 then
     be:sd("GENERATER", nil, -1, "START", "GENE-26")
     be:sd("GENERATER", nil, -1, "START", "GENE-34")
     be:sd("GENERATER", nil, -1, "START", "GENE-39")

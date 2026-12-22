@@ -20,7 +20,7 @@ igMetaObject *beTextureCtrl::getClassTypeLazy()
 
 igMetaObject *beTextureCtrl::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -28,7 +28,7 @@ igMetaObject *beTextureCtrl::getClassTypeSafe()
 void *beTextureCtrl::retrieveVTablePointer()
 {
     beTextureCtrl temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 }

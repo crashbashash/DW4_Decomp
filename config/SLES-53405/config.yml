@@ -1,0 +1,32 @@
+# Digimon World 4 (Europe) — build configuration, read by tools/project.py; see docs/build-system.md. Its tables with
+# addresses are written by tools/versiontables.py from the USA version's (config/SLUS-20836/) into build/SLES-53405/config/.
+name: Digimon World 4 (Europe)
+boot_file: SLES_534.05
+# The retail executable (private, gitignored); hash is its SHA-1.
+object: orig/SLES-53405/SLES_534.05
+hash: 39ac42de94a5e42395173785a8b0f545fb0d3fe8
+# The merged load image the relink reproduces; build.sha1 pins its bytes.
+image:
+  start: 0x100000
+  file_offset: 0x80
+  size: 0x455900
+# Where each part of the retail link starts.
+sections:
+  code_end: 0x467e70  # the compiled code ends; padding up to the microcode
+  microcode: 0x467e80  # the VU1 programs
+  data: 0x482900
+  rodata: 0x4d2900
+  init: 0x520b00  # the static initializers' code
+  ctor: 0x523240  # the table __init_cpp walks
+  vtables: 0x523280
+  exception: 0x5438e0
+  exceptix: 0x547db0
+  exceptix_end: 0x555660  # the word the linker script writes behind the index
+  literal: 0x555680  # the float and double pool
+  literal_end: 0x555774
+  sdata: 0x555780
+  sbss: 0x555900  # the end of the file image
+  bss: 0x555d00
+  end: 0x58e080  # the end of memory, behind the common symbols
+source: src
+build: build

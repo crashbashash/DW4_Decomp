@@ -7,10 +7,7 @@
 #include "dw4/p2/p2texture.h"
 #include "dw4/core/igMemory.h"
 #include "dw4/sony/libkernl.h"
-
-#define P2_HEAP_TEMPORARY 9
-#define P2_HEAP_DMA_BUFFER 22
-#define P2_HEAP_DRIVER 25
+#include "dw4/core/igMemoryPoolHandles.h"
 
 /* records per block, by kind */
 int p2ImageBlockSize = 32;
@@ -109,7 +106,7 @@ void p2SetPoolSize(int type, int size) {
  * (memory) for p2FreePool. */
 template <class T>
 static inline void p2GrowSharedFreeList(T **freeList, const int &blockSize) {
-    T *block = (T *)Memory_AllocateAligned16(blockSize * sizeof(T), P2_HEAP_DRIVER);
+    T *block = (T *)Memory_AllocateAligned16(blockSize * sizeof(T), kIGMemoryPoolHandleHandlesID);
     T *record = block;
     T *head = 0;
     for (int i = 0; i < blockSize; i++) {
@@ -125,6 +122,9 @@ static inline void p2GrowSharedFreeList(T **freeList, const int &blockSize) {
     EIntr();
 }
 
+/* A packet's soft limit, in quadwords; nothing reads it. */
+#define P2_DMA_SOFT_LIMIT_QWC 0x600
+
 /* Allocates a block of records of one kind and links it onto the kind's free list, *freeList. The first
  * record of a block keeps the block's allocation (memory) for p2FreePool. The DMA kinds instead build a
  * ring of packets and splice it into the channel's ring behind the current packet; a channel whose pool
@@ -133,22 +133,20 @@ static inline void p2GrowSharedFreeList(T **freeList, const int &blockSize) {
 void p2GrowPool(int type, void *freeList) {
     /* matching construct: every case shares i and memory; with locals of its own the packet ring takes other registers for
      * its table offsets */
-    int i;
     void *memory;
+    int i;
 
     switch (type) {
     case P2_POOL_MULTIPASS:
-        memory = Memory_AllocateAligned16(p2MultiPassBlockSize * 16, P2_HEAP_DRIVER);
+        memory = Memory_AllocateAligned16(p2MultiPassBlockSize * sizeof(__int128), kIGMemoryPoolHandleHandlesID);
         *(void **)freeList = memory;
         p2MultiPassRecords += p2MultiPassBlockSize;
         return;
     case P2_POOL_DISPLAY_LIST: {
-        p2DisplayList *block;
         p2DisplayList *list;
-        p2DisplayList *head;
 
-        block = (p2DisplayList *)Memory_AllocateAligned16(p2DisplayListBlockSize * sizeof(p2DisplayList), P2_HEAP_DRIVER);
-        head = *(p2DisplayList **)freeList;
+        p2DisplayList *block = (p2DisplayList *)Memory_AllocateAligned16(p2DisplayListBlockSize * sizeof(p2DisplayList), kIGMemoryPoolHandleHandlesID);
+        p2DisplayList *head = *(p2DisplayList **)freeList;
         list = block;
         for (i = 0; i < p2DisplayListBlockSize; i++) {
             list->memory = 0;
@@ -162,12 +160,10 @@ void p2GrowPool(int type, void *freeList) {
         return;
     }
     case P2_POOL_STATE_CACHE: {
-        p2StateCacheEntry *block;
         p2StateCacheEntry *entry;
-        p2StateCacheEntry *head;
 
-        block = (p2StateCacheEntry *)Memory_AllocateAligned16(p2StateCacheBlockSize * sizeof(p2StateCacheEntry), P2_HEAP_DRIVER);
-        head = *(p2StateCacheEntry **)freeList;
+        p2StateCacheEntry *block = (p2StateCacheEntry *)Memory_AllocateAligned16(p2StateCacheBlockSize * sizeof(p2StateCacheEntry), kIGMemoryPoolHandleHandlesID);
+        p2StateCacheEntry *head = *(p2StateCacheEntry **)freeList;
         entry = block;
         for (i = 0; i < p2StateCacheBlockSize; i++) {
             entry->memory = 0;
@@ -182,12 +178,10 @@ void p2GrowPool(int type, void *freeList) {
         return;
     }
     case P2_POOL_IMAGE: {
-        p2Image *block;
         p2Image *image;
-        p2Image *head;
 
-        block = (p2Image *)Memory_AllocateAligned16(p2ImageBlockSize * sizeof(p2Image), P2_HEAP_DRIVER);
-        head = *(p2Image **)freeList;
+        p2Image *block = (p2Image *)Memory_AllocateAligned16(p2ImageBlockSize * sizeof(p2Image), kIGMemoryPoolHandleHandlesID);
+        p2Image *head = *(p2Image **)freeList;
         image = block;
         for (i = 0; i < p2ImageBlockSize; i++) {
             image->memory = 0;
@@ -201,12 +195,10 @@ void p2GrowPool(int type, void *freeList) {
         return;
     }
     case P2_POOL_TEXTURE: {
-        P2Texture *block;
         P2Texture *texture;
-        P2Texture *head;
 
-        block = (P2Texture *)Memory_AllocateAligned16(p2TextureBlockSize * sizeof(P2Texture), P2_HEAP_DRIVER);
-        head = *(P2Texture **)freeList;
+        P2Texture *block = (P2Texture *)Memory_AllocateAligned16(p2TextureBlockSize * sizeof(P2Texture), kIGMemoryPoolHandleHandlesID);
+        P2Texture *head = *(P2Texture **)freeList;
         texture = block;
         for (i = 0; i < p2TextureBlockSize; i++) {
             texture->memory = 0;
@@ -235,12 +227,10 @@ void p2GrowPool(int type, void *freeList) {
         p2GrowSharedFreeList((p2FinishFunc **)freeList, p2FinishBlockSize);
         p2FinishRecords += p2FinishBlockSize;
         return;
+    /* the three packet pools have the numbers of their DMA channels */
     case P2_POOL_DMA_BUFFER_VIF0:
     case P2_POOL_DMA_BUFFER_VIF1:
     case P2_POOL_DMA_BUFFER_GIF: {
-        p2DmaPacket *packet;
-        p2DmaPacket *current;
-
         if (type == P2_DMA_VIF1) {
             if (p2DmaPoolGrownVif1 != 0 && p2DmaPoolFixedVif1 != 0) {
                 return;
@@ -253,13 +243,13 @@ void p2GrowPool(int type, void *freeList) {
             }
             p2DmaPoolGrownGif = 1;
         }
-        memory = Memory_AllocateAligned16(p2DmaPacketCount[type] * sizeof(p2DmaPacket), P2_HEAP_DMA_BUFFER);
+        memory = Memory_AllocateAligned16(p2DmaPacketCount[type] * sizeof(p2DmaPacket), kIGMemoryPoolHandleDMAID);
         if (memory == 0) {
             return;
         }
-        packet = (p2DmaPacket *)memory;
+        p2DmaPacket *packet = (p2DmaPacket *)memory;
         for (i = 0; i < p2DmaPacketCount[type]; i++) {
-            p2InitDmaPacket(packet, p2DmaPacketSizes[type].size, p2DmaPacketSizes[type].reserve, 0x600);
+            p2InitDmaPacket(packet, p2DmaPacketSizes[type].size, p2DmaPacketSizes[type].reserve, P2_DMA_SOFT_LIMIT_QWC);
             if (i == 0) {
                 packet->blockHead = 1;
             }
@@ -267,7 +257,7 @@ void p2GrowPool(int type, void *freeList) {
             packet++;
         }
         DIntr();
-        current = *(p2DmaPacket **)freeList;
+        p2DmaPacket *current = *(p2DmaPacket **)freeList;
         if (current == 0) {
             packet[-1].next = (p2DmaPacket *)memory;
             *(p2DmaPacket **)freeList = (p2DmaPacket *)memory;
@@ -329,7 +319,7 @@ void p2FixDmaPacketPool(int channel) {
 /* Releases the blocks a kind's records came from: gathers them from the free list first, into a temporary array. */
 template <class T>
 static inline void p2FreePoolBlocks(T *record, int records) {
-    void **blocks = (void **)Memory_AllocateAligned16(records * 4, P2_HEAP_TEMPORARY);
+    void **blocks = (void **)Memory_AllocateAligned16(records * 4, kIGMemoryPoolHandleTemporaryID);
     int count = 0;
     if (blocks != 0) {
         while (record != 0) {
@@ -341,9 +331,9 @@ static inline void p2FreePoolBlocks(T *record, int records) {
         }
     }
     for (int i = 0; i < count; i++) {
-        Memory_FreeToSelector(blocks[i], P2_HEAP_DRIVER);
+        Memory_FreeToSelector(blocks[i], kIGMemoryPoolHandleHandlesID);
     }
-    Memory_FreeToSelector(blocks, P2_HEAP_TEMPORARY);
+    Memory_FreeToSelector(blocks, kIGMemoryPoolHandleTemporaryID);
 }
 
 /* Releases every block of a kind. The block allocations are gathered first, from the first record of
@@ -351,38 +341,33 @@ static inline void p2FreePoolBlocks(T *record, int records) {
 void p2FreePool(unsigned int type, int unused) {
     switch (type) {
     case P2_POOL_STATE_CACHE: {
-        p2StateCacheEntry *entry;
         void **blocks;
         int count;
-        int bucket;
         void *memory;
-        void *data;
         void *freeMemory;
-        p2StateCacheEntry *free;
-        int i;
 
-        blocks = (void **)Memory_AllocateAligned16(p2StateCacheRecords * 4, P2_HEAP_TEMPORARY);
+        blocks = (void **)Memory_AllocateAligned16(p2StateCacheRecords * 4, kIGMemoryPoolHandleTemporaryID);
         count = 0;
         if (blocks != 0) {
-            bucket = 0;
+            int bucket = 0;
             do {
-                entry = p2StateCache[bucket];
+                p2StateCacheEntry *entry = p2StateCache[bucket];
                 while (entry != 0) {
                     memory = entry->memory;
                     if (memory != 0) {
                         blocks[count] = memory;
                         count++;
                     }
-                    data = entry->packet;
+                    void *data = entry->packet;
                     if (data != 0 && entry->ownsPacket != 0) {
-                        Memory_FreeToSelector(data, P2_HEAP_DRIVER);
+                        Memory_FreeToSelector(data, kIGMemoryPoolHandleHandlesID);
                         entry->packet = 0;
                     }
                     entry = entry->next;
                 }
                 bucket++;
             } while (bucket < P2_STATE_CACHE_BUCKETS);
-            free = p2FreeStateCacheEntries;
+            p2StateCacheEntry *free = p2FreeStateCacheEntries;
             while (free != 0) {
                 freeMemory = free->memory;
                 if (freeMemory != 0) {
@@ -392,10 +377,10 @@ void p2FreePool(unsigned int type, int unused) {
                 free = free->next;
             }
         }
-        for (i = 0; i < count; i++) {
-            Memory_FreeToSelector(blocks[i], P2_HEAP_DRIVER);
+        for (int i = 0; i < count; i++) {
+            Memory_FreeToSelector(blocks[i], kIGMemoryPoolHandleHandlesID);
         }
-        Memory_FreeToSelector(blocks, P2_HEAP_TEMPORARY);
+        Memory_FreeToSelector(blocks, kIGMemoryPoolHandleTemporaryID);
         return;
     }
     case P2_POOL_DISPLAY_LIST:

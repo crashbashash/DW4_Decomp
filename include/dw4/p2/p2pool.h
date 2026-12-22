@@ -5,8 +5,8 @@
  * them onto it; the first record of each block keeps the block's allocation so that p2FreePool can
  * release every block of a kind at shutdown. The size setting of a kind is the number of records a
  * block holds; the DMA buffer kinds instead set each channel's packet count and packet size. */
-#ifndef DW4_P2POOL_H
-#define DW4_P2POOL_H
+#ifndef DW4_P2_P2POOL_H
+#define DW4_P2_P2POOL_H
 
 #include "dw4/p2/p2dma.h"
 

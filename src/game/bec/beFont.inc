@@ -28,7 +28,7 @@ igMetaObject *beFont::getClassTypeLazy()
 
 igMetaObject *beFont::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -36,7 +36,7 @@ igMetaObject *beFont::getClassTypeSafe()
 void *beFont::retrieveVTablePointer()
 {
     beFont temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 }

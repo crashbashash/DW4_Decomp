@@ -12,7 +12,7 @@ igMetaObject *beSaveIntfComMdlDataList::getClassTypeLazy()
 
 igMetaObject *beSaveIntfComMdlDataList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *beSaveIntfComMdlDataList::getClassTypeSafe()
 void *beSaveIntfComMdlDataList::retrieveVTablePointer()
 {
     beSaveIntfComMdlDataList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beSaveIntfComMdlDataList::arkRegister()

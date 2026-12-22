@@ -188,71 +188,71 @@ funcOpenMessage = function(arg_0, arg_1, arg_2)
         be:DMsetSD("MODELCTRL", "i_" .. g_talk .. "wn", 0, "GENERATE", "SQ_OPENL")
         be:DMsetSD("MODELCTRL", arg_1 .. "ic", 0, "GENERATE", "SQ_OPENL")
         be:DMsetSD("TEXTCTL", nil, -1, "COLOR", "TALKFONT03/font00/V<0.9,0.9,0.47>")
-        if arg_2 == "fWt" then
+        if arg_2 == "デジルフ" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC001)
-        elseif arg_2 == "Xe[^XEX^bt" then
+        elseif arg_2 == "ステータス・スタッフ" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC002)
-        elseif arg_2 == "goloX^bt" then
+        elseif arg_2 == "ＨＰ＆ＭＰスタッフ" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC003)
-        elseif arg_2 == "A[}E{[hEX^bt" then
+        elseif arg_2 == "アーマ・ボード・スタッフ" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC004)
-        elseif arg_2 == "AreBE`bvEX^bt" then
+        elseif arg_2 == "アビリティ・チップ・スタッフ" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC005)
-        elseif arg_2 == "«Ùñp[^EX^bt" then
+        elseif arg_2 == "きほんパラメータ・スタッフ" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC006)
-        elseif arg_2 == "wf[^eCRE¿X^bt" then
+        elseif arg_2 == "Ｘデータ＆テイコウちスタッフ" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC007)
-        elseif arg_2 == "»¤ÑX^bt" then
+        elseif arg_2 == "そうびスタッフ" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC008)
-        elseif arg_2 == "AreB»¤ÑX^bt" then
+        elseif arg_2 == "アビリティそうびスタッフ" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC009)
-        elseif arg_2 == "loUEX^bt" then
+        elseif arg_2 == "ＭＰワザ・スタッフ" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC010)
-        elseif arg_2 == "loUp[^EX^bt" then
+        elseif arg_2 == "ＭＰワザ＆パラメータ・スタッフ" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC011)
-        elseif arg_2 == "Z[u[hEX^bt" then
+        elseif arg_2 == "セーブ＆ロード・スタッフ" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC013)
-        elseif arg_2 == "Q[gEX^bt" then
+        elseif arg_2 == "ゲート・スタッフ" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC014)
-        elseif arg_2 == "tH_EX^bt" then
+        elseif arg_2 == "フォルダ・スタッフ" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC015)
-        elseif arg_2 == "EF|EjbgEX^bt" then
+        elseif arg_2 == "ウェポン・ユニット・スタッフ" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC016)
-        elseif arg_2 == "ACREX^bt" then
+        elseif arg_2 == "アイコン・スタッフ" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC017)
-        elseif arg_2 == "xgoloX^bt" then
+        elseif arg_2 == "レベル＆ＨＰ＆ＭＰスタッフ" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC018)
-        elseif arg_2 == "fW{EX^bt" then
+        elseif arg_2 == "デジラボ・スタッフ" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC019)
-        elseif arg_2 == "µñ©UEX^bt" then
+        elseif arg_2 == "しんかワザ・スタッフ" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC020)
-        elseif arg_2 == "ogVXeEX^bt" then
+        elseif arg_2 == "バトルシステム・スタッフ" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC021)
-        elseif arg_2 == "XLVXeEX^bt" then
+        elseif arg_2 == "スキルシステム・スタッフ" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC022)
-        elseif arg_2 == "It@j" then
+        elseif arg_2 == "オファニモン" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC023)
-        elseif arg_2 == "ZtB" then
+        elseif arg_2 == "セラフィモン" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC024)
-        elseif arg_2 == "I" then
+        elseif arg_2 == "レオモン" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC025)
-        elseif arg_2 == "^Ge" then
+        elseif arg_2 == "メタルエテモン" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC026)
-        elseif arg_2 == "vX}" then
+        elseif arg_2 == "プリンスマメモン" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC027)
-        elseif arg_2 == "AO" then
+        elseif arg_2 == "アグモン" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC028)
-        elseif arg_2 == "uC" then
+        elseif arg_2 == "ブイモン" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC029)
-        elseif arg_2 == "M" then
+        elseif arg_2 == "ギルモン" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC030)
-        elseif arg_2 == "h" then
+        elseif arg_2 == "ドルモン" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC031)
-        elseif arg_2 == "[K" then
+        elseif arg_2 == "ワーガルルモン" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC032)
-        elseif arg_2 == "BLEH[OC" then
+        elseif arg_2 == "BLウォーグレイモン" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC033)
-        elseif arg_2 == "ÎñØ¢QR" then
+        elseif arg_2 == "ばんぺいゲコモン" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC034)
         end
         be:DMchkSD("MODELCTRL", "i_" .. g_talk .. "wn", 0, "ISRUN", "==0")
@@ -302,20 +302,31 @@ funcChoiceMessage = function(...)
         be:DMsetSD("TEXTCTL", nil, -1, "SWITCH", "TALKFONT0" .. local_2 .. "/font0" .. i .. "/CLR")
     end
 end
-funcCloseMessage = function(arg_0, arg_1, arg_2, arg_3, arg_4)
+funcCloseMessage = function(arg_0, infoName, arg_2, ramNo, arg_4)
     if g_talk == "talk" then
         be:DMsetSD("MODELCTRL", "i_bgclear", 0, "SQ_ERAS", 10)
         be:DMsetSD("MODELCTRL", "i_" .. g_talk .. "wn", 0, "SQ_CLOSEL")
-        be:DMsetSD("MODELCTRL", arg_1 .. "ic", 0, "SQ_CLOSEL")
+        be:DMsetSD("MODELCTRL", infoName .. "ic", 0, "SQ_CLOSEL")
         be:DMsetSD("TEXTCTL", nil, -1, "SWITCH", "TALKFONT03/font00/CLR")
     else
         be:DMsetSD("MODELCTRL", "i_" .. g_talk .. "wn", 0, "SQ_CLOSE")
     end
-    if arg_1 ~= "demo" and arg_2 ~= "demo" and arg_3 ~= "demo" and arg_4 ~= "demo" then
-        if arg_4 == "noturn" then
+    if infoName == "demo" or arg_2 == "demo" or ramNo == "demo" or arg_4 == "demo" or arg_4 == "noturn" then
+        be:DMchkSD("MODELCTRL", "i_" .. arg_0 .. "wn", 0, "ISRUN", "!=0")
+    else
+        be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
+        be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
+        be:DMchkSD("MODELCTRL", "i_" .. arg_0 .. "wn", 0, "ISRUN", "!=0")
+        be:DMsetSD("PLAYER", nil, -1, "ONCTRL")
+        be:DMsetSD("ENEMY", nil, -1, "ONCTRL")
+    end
+    if infoName and arg_4 ~= "noturn" then
+        if ramNo then
+            be:DMsetSD("MODELCTRL", infoName, ramNo, "SQ_WAIT")
+        elseif g_npcRamNo then
+            be:DMsetSD("MODELCTRL", infoName, g_npcRamNo, "SQ_WAIT")
         end
     end
-    be:DMchkSD("MODELCTRL", "i_" .. arg_0 .. "wn", 0, "ISRUN", "!=0")
 end
 funcOpenDigimonInfoWin = function(text, text2, text3, text4, sendTime)
     be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/CLR", 10)
@@ -410,6 +421,7 @@ funcHealGate = function(arg_0, infoName, ramNo)
                         be:DMsetSD("GAMERAM", nil, 0, "ADDMP", "I<" .. playerIndex .. ">/I<" .. maxMp .. ">/I<1>")
                         be:DMsetSD("PLAYER", nil, playerIndex, "ONCTRL", 30)
                         be:DMrun()
+                    else
                     end
                 elseif arg_0 == "HP" then
                     if hp ~= maxHp then
@@ -426,6 +438,7 @@ funcHealGate = function(arg_0, infoName, ramNo)
                     be:DMsetSD("GAMERAM", nil, 0, "ADDMP", "I<" .. playerIndex .. ">/I<" .. maxMp .. ">/I<1>")
                     be:DMsetSD("PLAYER", nil, playerIndex, "ONCTRL", 30)
                     be:DMrun()
+                else
                 end
             elseif be:MATgetPlayerMatStat(playerIndex) == 3 then
                 count2 = count2 + 1

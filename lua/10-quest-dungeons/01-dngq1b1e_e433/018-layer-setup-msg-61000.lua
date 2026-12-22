@@ -182,7 +182,7 @@ elseif be:SYSgetDifficulty() == 2 then
         be:sd("HITLANDMODEL", "doorwall05", 0, "OFFHIT")
     end
 else
-    be:MsgBox("G[FïÕxªzèOÅ·B")
+    be:MsgBox("エラー：難易度が想定外です。")
 end
 be:sd("MODELCTRL", "i_fadewn01", 0, "GENERATE", "SQ_BLOUT00")
 funcPlayerStatusGenerate()

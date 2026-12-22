@@ -1,23 +1,25 @@
-/* MWSST: the player's SST input. A caller-supplied table of input callbacks feeds an SJ ring that
- * MWSST_Create builds over a work buffer and binds to the SFD player as the video stream
- * 0xC0 + stmNo; the functions here call through that table for the player's input. */
+/* MWSST: another audio player in place of ADXT. The application gives a table of functions (mwsfd_SetInputCbTbl); MWSST_Create makes
+ * the player and a ring, into which SFD puts one audio stream of the movie. No table is given in this game. */
 #include "dw4/cri/mwply.h"
 #include "dw4/cri/sj.h"
 #include "dw4/cri/cri_mwsfd.h"
+#include "dw4/cri/mps.h"
+#include "dw4/cri/sfd.h"
 
+/* the functions of the audio player; create returns its handle, start gives it the ring it plays */
 typedef struct MwsfdInputCbTbl {
     void (*init)(void);                                        /* 0 */
     void (*finish)(void);                                      /* 4 */
-    int (*calcWork)(int *size0, int *size1, int *size2);       /* 8 */
+    int (*calcWork)(int *hnSize, int *ringSize, int *ringXSize);       /* 8 */
     int (*create)(char *work, int size);                       /* 12 */
     void (*destroy)(int hn);                                   /* 16 */
-    void (*start)(int hn, SfdSj *sj);                          /* 20 */
+    void (*start)(int hn, SjObj *sj);                          /* 20 */
     void (*stop)(int hn);                                      /* 24 */
     int (*getStat)(int hn);                                    /* 28 */
-    void (*func32)(int hn, int a, int b);                      /* 32 */
+    void (*getTime)(int hn, int *ncount, int *tscale);                      /* 32 */
     void (*pause)(int hn, int sw);                             /* 36 */
-    void (*func40)(int hn, int arg);                           /* 40 */
-    int (*func44)(int hn);                                     /* 44 */
+    void (*setOutVol)(int hn, int vol);                           /* 40 */
+    int (*getOutVol)(int hn);                                     /* 44 */
 } MwsfdInputCbTbl;
 
 /* the installed table and how many times its init ran */
@@ -26,53 +28,50 @@ typedef struct MwsfdInputCb {
     int nInit;
 } MwsfdInputCb;
 
-static MwsfdInputCb mwsfd_input_cb_tbl = {0};
-
-
-void SFD_SetStmObject(void *sfd, int stmId, SfdSj *sj, int a3, int t0);
+static MwsfdInputCb mwsstmng = {0};
 
 MwsfdInputCb *mwsst_GetCb(void);
 MwsfdInputCbTbl *mwsst_GetCbTbl(void);
 int mwsst_IsActive(MwsfdSst *sst);
 void mwsst_ChangeStm(MwsfdPly *ply, int stmNo);
-int mwsst_GetWorkSizes(int *size0, int *size1, int *size2);
-int mwsst_GetWorkSizesLarge(int *size0, int *size1, int *size2);
+int mwsst_GetWorkSizes(int *hnSize, int *ringSize, int *ringXSize);
+int mwsst_GetWorkSizesLarge(int *hnSize, int *ringSize, int *ringXSize);
 
 int MWSST_CalcWork(void)
 {
-    int size0, size1, size2;
+    int hnSize, ringSize, ringXSize;
 
-    return mwsst_GetWorkSizes(&size0, &size1, &size2);
+    return mwsst_GetWorkSizes(&hnSize, &ringSize, &ringXSize);
 }
 
 int MWSST_CalcWorkAlt(void)
 {
-    int size0, size1, size2;
+    int hnSize, ringSize, ringXSize;
 
-    return mwsst_GetWorkSizes(&size0, &size1, &size2);
+    return mwsst_GetWorkSizes(&hnSize, &ringSize, &ringXSize);
 }
 
 int MWSST_CalcWorkLarge(void)
 {
-    int size0, size1, size2;
+    int hnSize, ringSize, ringXSize;
 
-    return mwsst_GetWorkSizesLarge(&size0, &size1, &size2);
+    return mwsst_GetWorkSizesLarge(&hnSize, &ringSize, &ringXSize);
 }
 
-int mwsst_GetWorkSizes(int *size0, int *size1, int *size2)
+int mwsst_GetWorkSizes(int *hnSize, int *ringSize, int *ringXSize)
 {
-    *size0 = 0x249E4;
-    *size1 = 0x9C40;
-    *size2 = 0x800;
-    return *size0 + *size1 + *size2;
+    *hnSize = 0x249E4;
+    *ringSize = 0x9C40;
+    *ringXSize = 0x800;
+    return *hnSize + *ringSize + *ringXSize;
 }
 
-int mwsst_GetWorkSizesLarge(int *size0, int *size1, int *size2)
+int mwsst_GetWorkSizesLarge(int *hnSize, int *ringSize, int *ringXSize)
 {
-    *size0 = 0x6952C;
-    *size1 = 0x13C68;
-    *size2 = 0x2000;
-    return *size0 + *size1 + *size2;
+    *hnSize = 0x6952C;
+    *ringSize = 0x13C68;
+    *ringXSize = 0x2000;
+    return *hnSize + *ringSize + *ringXSize;
 }
 
 void MWSST_SetStmNo(MwsfdPly *ply, int stmNo)
@@ -80,19 +79,19 @@ void MWSST_SetStmNo(MwsfdPly *ply, int stmNo)
     mwsst_ChangeStm(ply, stmNo);
 }
 
-/* moves the SST's SJ from the SFD stream it feeds to stream 0xC0 + stmNo */
+/* Another audio stream goes into the ring. */
 void mwsst_ChangeStm(MwsfdPly *ply, int stmNo)
 {
     MwsfdSst *sst = &ply->sst;
     void *sfd = ply->sfd;
-    SfdSj *sj = sst->sj;
+    SjObj *sj = sst->sj;
 
-    SFD_SetStmObject(sfd, sst->stmNo + 0xC0, 0, 0, 0);
-    SFD_SetStmObject(sfd, stmNo + 0xC0, sj, 0, 0);
+    SFD_SetElementOutSj(sfd, sst->stmNo + MPS_STMID_AUDIO, 0, 0, 0);
+    SFD_SetElementOutSj(sfd, stmNo + MPS_STMID_AUDIO, sj, 0, 0);
     sst->stmNo = stmNo;
 }
 
-SfdSj *mwply_GetInputSj(MwsfdPly *ply)
+SjObj *mwply_GetInputSj(MwsfdPly *ply)
 {
     return ply->sst.sj;
 }
@@ -102,7 +101,6 @@ int mwply_GetInputExtHn(MwsfdPly *ply)
     return ply->sst.extHn;
 }
 
-/* runs the table's init on the first call only */
 void mwsst_Init(void)
 {
     MwsfdInputCb *cb = mwsst_GetCb();
@@ -116,7 +114,6 @@ void mwsst_Init(void)
     }
 }
 
-/* runs the table's finish when the last init is undone */
 void mwsst_Finish(void)
 {
     MwsfdInputCb *cb = mwsst_GetCb();
@@ -127,13 +124,13 @@ void mwsst_Finish(void)
     }
 }
 
-int mwsst_CalcWork(int *size0, int *size1, int *size2)
+int mwsst_CalcWork(int *hnSize, int *ringSize, int *ringXSize)
 {
     MwsfdInputCbTbl *tbl = mwsst_GetCbTbl();
     int total = 0;
 
     if (tbl != 0 && tbl->calcWork != 0) {
-        total = tbl->calcWork(size0, size1, size2);
+        total = tbl->calcWork(hnSize, ringSize, ringXSize);
     }
     return total;
 }
@@ -158,13 +155,14 @@ void mwsst_DestroyExt(int hn)
     }
 }
 
-void mwsst_Start(MwsfdSst *sst)
+/* Starts the application's audio player, if there is one, on the ring its stream is put into. */
+void MWSST_StartSj(MwsfdSst *sst)
 {
     MwsfdInputCbTbl *tbl;
 
     if (mwsst_IsActive(sst) == 1) {
         int hn;
-        SfdSj *sj;
+        SjObj *sj;
 
         tbl = mwsst_GetCbTbl();
         hn = sst->extHn;
@@ -175,7 +173,7 @@ void mwsst_Start(MwsfdSst *sst)
     }
 }
 
-void mwsst_Stop(MwsfdSst *sst)
+void MWSST_Stop(MwsfdSst *sst)
 {
     MwsfdInputCbTbl *tbl;
 
@@ -190,7 +188,7 @@ void mwsst_Stop(MwsfdSst *sst)
     }
 }
 
-int mwsst_GetStat(MwsfdSst *sst)
+int MWSST_GetStat(MwsfdSst *sst)
 {
     MwsfdInputCbTbl *tbl;
     int hn;
@@ -207,7 +205,7 @@ int mwsst_GetStat(MwsfdSst *sst)
     return stat;
 }
 
-void mwsst_Call32(MwsfdSst *sst, int a, int b)
+void MWSST_GetTime(MwsfdSst *sst, int *ncount, int *tscale)
 {
     MwsfdInputCbTbl *tbl;
     int hn;
@@ -215,13 +213,13 @@ void mwsst_Call32(MwsfdSst *sst, int a, int b)
     if (mwsst_IsActive(sst) == 1) {
         tbl = mwsst_GetCbTbl();
         hn = sst->extHn;
-        if (tbl != 0 && tbl->func32 != 0) {
-            tbl->func32(hn, a, b);
+        if (tbl != 0 && tbl->getTime != 0) {
+            tbl->getTime(hn, ncount, tscale);
         }
     }
 }
 
-void mwsst_Pause(MwsfdSst *sst, int sw)
+void MWSST_Pause(MwsfdSst *sst, int sw)
 {
     MwsfdInputCbTbl *tbl;
 
@@ -236,7 +234,7 @@ void mwsst_Pause(MwsfdSst *sst, int sw)
     }
 }
 
-void mwsst_Call40(MwsfdSst *sst, int arg)
+void MWSST_SetOutVol(MwsfdSst *sst, int vol)
 {
     MwsfdInputCbTbl *tbl;
 
@@ -245,41 +243,39 @@ void mwsst_Call40(MwsfdSst *sst, int arg)
 
         tbl = mwsst_GetCbTbl();
         hn = sst->extHn;
-        if (tbl != 0 && tbl->func40 != 0) {
-            tbl->func40(hn, arg);
+        if (tbl != 0 && tbl->setOutVol != 0) {
+            tbl->setOutVol(hn, vol);
         }
     }
 }
 
-int mwsst_Call44(MwsfdSst *sst)
+int MWSST_GetOutVol(MwsfdSst *sst)
 {
     MwsfdInputCbTbl *tbl;
     int hn;
-    int result = 0;
+    int vol = 0;
 
     if (mwsst_IsActive(sst) != 1) {
         return 0;
     }
     tbl = mwsst_GetCbTbl();
     hn = sst->extHn;
-    if (tbl != 0 && tbl->func44 != 0) {
-        result = tbl->func44(hn);
+    if (tbl != 0 && tbl->getOutVol != 0) {
+        vol = tbl->getOutVol(hn);
     }
-    return result;
+    return vol;
 }
 
-/* builds the SST input on the work buffer: the external input's work first, then the SJ ring over
- * the rest, and binds the ring to the SFD as video stream 0xC0 + stmNo. Returns the external
- * input handle, 0 when the table is not installed or a step fails. */
+/* The work is for the player, the ring's part after it. Returns the player's handle, 0 for a failure. */
 int MWSST_Create(MwsfdPly *ply, char *work, int size, int stmNo)
 {
     MwsfdSst *sst = &ply->sst;
     void *sfd;
-    int extSize;
+    int hnSize;
     int ringSize;
     int ringXSize;
     int hn;
-    SfdSj *sj;
+    SjObj *sj;
 
     if (mwsst_GetCbTbl() == 0) {
         return 0;
@@ -289,35 +285,35 @@ int MWSST_Create(MwsfdPly *ply, char *work, int size, int stmNo)
     sst->workSize = size;
     sst->work = work;
     sst->stmNo = stmNo;
-    if (size < mwsst_CalcWork(&extSize, &ringSize, &ringXSize)) {
+    if (size < mwsst_CalcWork(&hnSize, &ringSize, &ringXSize)) {
         MWSFSVM_Error("E303111: MWSST_Create: worksize is short.");
         return 0;
     }
-    sj = SJRBF_Create(work + extSize, ringSize, ringXSize);
+    sj = SJRBF_Create(work + hnSize, ringSize, ringXSize);
     if (sj == 0) {
         MWSFSVM_Error("E303112: MWSST_Create: can't create SJ.");
         return 0;
     }
     sst->sj = sj;
-    hn = mwsst_CreateExt(work, extSize);
+    hn = mwsst_CreateExt(work, hnSize);
     if (hn == 0) {
         MWSFSVM_Error("E303112: MWSST_Create: can't create corehn.");
         return 0;
     }
     sst->extHn = hn;
     sst->created = 1;
-    SFD_SetStmObject(sfd, stmNo + 0xC0, sj, 0, 0);
+    SFD_SetElementOutSj(sfd, stmNo + MPS_STMID_AUDIO, sj, 0, 0);
     return hn;
 }
 
-/* stops the external input, resets the SJ and binds it to the SFD stream again; as retail does,
- * the external handle is what is passed for the input to stop */
-void MWSST_Restart(MwsfdPly *ply)
+/* For the next file: stops the audio player, empties its ring and has SFD fill it again. A bug of the original: here and in
+ * MWSST_Destroy MWSST_Stop is given the player's own handle, not the MwsfdSst. */
+void MWSST_Reset(MwsfdPly *ply)
 {
     MwsfdSst *sst = &ply->sst;
     void *sfd = ply->sfd;
     int hn;
-    SfdSj *sj;
+    SjObj *sj;
     int stmNo;
 
     mwsst_GetCbTbl();
@@ -328,16 +324,18 @@ void MWSST_Restart(MwsfdPly *ply)
         return;
     }
     if (hn != 0) {
-        mwsst_Stop((MwsfdSst *)hn);
+        MWSST_Stop((MwsfdSst *)hn);
     }
-    sj->vtbl->reset(sj);
-    SFD_SetStmObject(sfd, stmNo + 0xC0, sj, 0, 0);
+    SJ_Reset(sj);
+    SFD_SetElementOutSj(sfd, stmNo + MPS_STMID_AUDIO, sj, 0, 0);
 }
 
+/* Stops and destroys the audio player with its ring, once no server works on it any more. `hn` is the application's handle, 0
+ * when none was made. */
 void MWSST_Destroy(MwsfdSst *sst)
 {
     int hn;
-    SfdSj *sj;
+    SjObj *sj;
 
     if (mwsst_IsActive(sst) == 1) {
         mwsst_GetCbTbl();
@@ -345,10 +343,10 @@ void MWSST_Destroy(MwsfdSst *sst)
         sj = sst->sj;
         if (hn != 0) {
             MWSFSVM_GotoIdleBorder();
-            mwsst_Stop((MwsfdSst *)hn);
+            MWSST_Stop((MwsfdSst *)hn);
             sst->created = 0;
             mwsst_DestroyExt(hn);
-            sj->vtbl->destroy(sj);
+            SJ_Destroy(sj);
             sst->extHn = 0;
             mwsst_Finish();
         }
@@ -357,17 +355,17 @@ void MWSST_Destroy(MwsfdSst *sst)
 
 MwsfdInputCb *mwsst_GetCb(void)
 {
-    return &mwsfd_input_cb_tbl;
+    return &mwsstmng;
 }
 
 MwsfdInputCbTbl *mwsst_GetCbTbl(void)
 {
-    return mwsfd_input_cb_tbl.tbl;
+    return mwsstmng.tbl;
 }
 
 void mwsfd_SetInputCbTbl(MwsfdInputCbTbl *tbl)
 {
-    mwsfd_input_cb_tbl.tbl = tbl;
+    mwsstmng.tbl = tbl;
 }
 
 int mwsst_IsActive(MwsfdSst *sst)

@@ -110,6 +110,7 @@ else
                     be:DMsetSD("STAGECTL", nil, -1, "NEXTSTAGE", "stagML12", 120)
                     be:DMrun()
                 end
+            else
             end
         elseif playerIndex == 0 then
         elseif playerIndex == 1 then

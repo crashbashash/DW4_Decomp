@@ -5,11 +5,11 @@
 
 #include "dw4/cri/sfd.h"
 
-extern const SfdTrnFn sfsup_handler[];
-extern const SfdTrnFn sfmps_handler[];
-extern const SfdTrnFn sfmpv_handler[];
-extern const SfdTrnFn sfvom_handler[];
-extern const SfdTrnFn sfaoap_handler[];
-extern const SfdTrnFn sfuo_handler[];
+extern const SfdTrnFn SFD_tr_in_mem[];
+extern const SfdTrnFn SFD_tr_sd_mps[];
+extern const SfdTrnFn SFD_tr_vd_mpv[];
+extern const SfdTrnFn SFD_tr_vo_manu[];
+extern const SfdTrnFn SFD_tr_ao_auto_p[];
+extern const SfdTrnFn SFD_tr_uo[];
 
 #endif

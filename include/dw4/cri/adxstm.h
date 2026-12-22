@@ -12,8 +12,11 @@ extern "C" {
 #define ADXSTM_MAX_OBJ 40
 #define ADXSTM_SCT_LEN 2048
 #define ADXSTM_NO_MAXSCT 0xFFFFF
-/* The sector count a file is bound with when its length is taken from the file itself. */
-#define ADXSTM_FSIZE_UNKNOWN 0x7ffff800
+#define ADXSTM_RT_NSCT 256          /* ADXSTM_Create gives buffers from here on a real-time handle */
+#define ADXSTM_NSCT_ALL 0xFFFFF     /* a range up to the end of the file */
+#define ADXSTM_NO_EOS 0x7fffffff    /* no end-of-stream callback */
+/* The size of a stream bound with ADXSTM_NSCT_ALL, until the file is opened. */
+#define ADXSTM_FSIZE_UNKNOWN (ADXSTM_NSCT_ALL * ADXSTM_SCT_LEN)
 
 enum AdxStmStat {
     ADXSTM_STAT_STOP = 1,
@@ -26,30 +29,30 @@ typedef struct AdxStmObj {
     signed char used;
     signed char stat;           /* AdxStmStat */
     signed char rdflg;          /* a cvFs read is in flight */
-    signed char rtrycnt;        /* failed reads in a row */
-    SfdSj *sj;
-    CvFsHandle *fd;
-    int fofst;                  /* first sector of the range */
+    signed char errcnt;         /* failed reads in a row */
+    SjObj *sj;
+    CvFsHandle *fp;
+    int stpos;                  /* first sector of the range */
     int fsize;                  /* bytes */
-    int fsctsz;                 /* sectors */
-    int maxrdsz;                /* free SJ bytes taken by one read */
-    int minrdsz;                /* a read starts once the SJ holds fewer bytes */
-    int rdsct;                  /* sectors of the read in flight */
-    SfdSjChunk rdck;            /* the SJ chunk the read fills */
-    int reqrdsct;               /* sector limit of one read */
-    int eos;                    /* sector that fires the end-of-stream callback */
-    int rdbyte;                 /* bytes read since the start */
+    int fsct;                   /* sectors */
+    int maxsize;                /* free SJ bytes taken by one read */
+    int minsize;                /* a read starts once the SJ holds fewer bytes */
+    int reqsct;                 /* sectors of the read in flight */
+    SjChunk reqck;              /* the SJ chunk the read fills */
+    int rdsct;                  /* sector limit of one read */
+    int esct;                   /* sector that fires the end-of-stream callback */
+    int tbyte;                  /* bytes read since the start */
     void (*eosfunc)(void *obj);
     void *eosobj;
-    int buflen;                 /* SJ capacity */
-    signed char pause;
+    int bsize;                  /* SJ capacity */
+    signed char pauseflg;
     signed char open_req;
     signed char close_req;
     signed char start_req;      /* a start not yet seen by the server */
     signed char stop_req;
     signed char opened;
     signed char nrmlflg;        /* taken from the normal handles, not the real-time ones */
-    char f75[5];                /* never touched */
+    char rsv[5];
     const char *fname;
     void *dir;
     int curpos;                 /* next sector to read */
@@ -61,9 +64,9 @@ void ADXSTMF_SetRtimNum(int num);
 int ADXSTM_Init(void);
 void ADXSTM_Reset(void);
 void ADXSTM_Finish(void);
-AdxStmObj *ADXSTMF_CreateCvfs(CvFsHandle *fd, int fofst, int fsize, SfdSj *sj);
-AdxStmObj *ADXSTMF_CreateCvfsRt(CvFsHandle *fd, int fofst, int fsize, SfdSj *sj);
-AdxStmObj *ADXSTM_Create(SfdSj *sj, int maxsct);
+AdxStmObj *ADXSTMF_CreateCvfs(CvFsHandle *fd, int fofst, int fsize, SjObj *sj);
+AdxStmObj *ADXSTMF_CreateCvfsRt(CvFsHandle *fd, int fofst, int fsize, SjObj *sj);
+AdxStmObj *ADXSTM_Create(SjObj *sj, int maxsct);
 void ADXSTM_Destroy(AdxStmObj *stm);
 void ADXSTM_BindFileNw(AdxStmObj *stm, const char *fname, void *dir, int ofst, int nsct);
 void ADXSTM_BindFile(AdxStmObj *stm, const char *fname, void *dir, int ofst, int nsct);
@@ -82,7 +85,7 @@ void ADXSTM_SetEos(AdxStmObj *stm, int eos);
 void ADXSTM_ExecServer(void);
 int ADXSTM_GetCurSct(AdxStmObj *stm, int *nsct);
 int ADXSTM_GetBufSize(AdxStmObj *stm, int *min, int *max);
-SfdSj *ADXSTM_GetSj(AdxStmObj *stm);
+SjObj *ADXSTM_GetSj(AdxStmObj *stm);
 int ADXSTM_SetBufSize(AdxStmObj *stm, int min, int max);
 int ADXSTM_SetReqRdSize(AdxStmObj *stm, int nsct);
 void ADXSTM_EntryErrFunc(AdxStmObj *stm, int prio);
@@ -94,7 +97,7 @@ void ADXSTM_GetCvdfsStat(AdxStmObj *stm, int *stat);
 int ADXSTM_GetFad(AdxStmObj *stm, int *fad);
 int ADXSTM_GetFsizeSct(const char *fname, int *nsct);
 int ADXSTM_GetFsizeByte(const char *fname, int *nbyte);
-void ADXSTM_SetSj(AdxStmObj *stm, SfdSj *sj);
+void ADXSTM_SetSj(AdxStmObj *stm, SjObj *sj);
 void ADXSTM_SetRdSct(AdxStmObj *stm, int nsct);
 void ADXSTM_SetOfst(AdxStmObj *stm, int ofst);
 void ADXT_SetNumRetry(int num);

@@ -14,7 +14,7 @@ igMetaEnum *igMetaEnum::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igMetaEnum::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -22,7 +22,7 @@ igMetaObject *igMetaEnum::getClassTypeSafe()
 void *igMetaEnum::retrieveVTablePointer()
 {
     igMetaEnum temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igMetaEnum::arkRegister()

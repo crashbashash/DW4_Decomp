@@ -49,12 +49,14 @@ import struct
 import sys
 from functools import lru_cache
 
-VADDR_BASE, FILE_BASE = 0x100000, 0x80
+import project
+
+VADDR_BASE, FILE_BASE = project.IMAGE["start"], project.IMAGE["file_offset"]
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-ELF_DEFAULT = os.environ.get("DW4_ELF", os.path.join(ROOT, "orig", "SLUS-20836", "SLUS_208.36"))
-SYMBOLS_DEFAULT = os.path.join(ROOT, "config", "SLUS-20836", "symbols.txt")
-CONFIG_DEFAULT = os.path.join(ROOT, "config", "SLUS-20836", "exceptions.txt")
+ELF_DEFAULT = os.environ.get("DW4_ELF", os.path.join(ROOT, project.ELF))
+SYMBOLS_DEFAULT = os.path.join(ROOT, project.table("symbols.txt"))
+CONFIG_DEFAULT = os.path.join(ROOT, project.table("exceptions.txt"))
 RECORD = 12
 MIN_ANCHORS = 4             # symbol-backed records a run needs to count
 MAX_CODE = 0x100000         # no function is a megabyte

@@ -6,7 +6,7 @@ igMetaField *igPsx2DisableExt::k_context;
 
 igMetaObject *igPsx2DisableExt::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -14,7 +14,7 @@ igMetaObject *igPsx2DisableExt::getClassTypeSafe()
 void *igPsx2DisableExt::retrieveVTablePointer()
 {
     igPsx2DisableExt temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igPsx2DisableExt::arkRegister()

@@ -41,8 +41,9 @@ import os
 import re
 import sys
 
+import project
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GAME = "SLUS-20836"
 KEYWORDS = set("""auto break case char const continue default do double else enum extern float for goto if
 inline int long register restrict return short signed sizeof static struct switch typedef union unsigned
 void volatile while class public private protected virtual template typename this new delete operator
@@ -67,7 +68,7 @@ def load_tools(repo):
 
 def load_symbols(repo):
     rows = []
-    with open(os.path.join(repo, "config", GAME, "symbols.txt")) as fh:
+    with open(os.path.join(repo, project.table("symbols.txt"))) as fh:
         for line in fh:
             if line.startswith("#") or not line.strip():
                 continue
@@ -78,7 +79,7 @@ def load_symbols(repo):
 
 def load_categories(repo):
     out = {}
-    path = os.path.join(repo, "data", "check-categories.tsv")
+    path = os.path.join(repo, project.data("check-categories.tsv"))
     if os.path.exists(path):
         with open(path) as fh:
             for line in fh:
@@ -416,7 +417,7 @@ REF_MAX_BYTES = 4 << 20
 def find_asm(repo, name, va):
     """Path of the generated asm file holding the function at `va`: asm/<name>.s, else the file under asm/
     whose header comment gives that address; None when asm/ is absent or has no such file."""
-    adir = os.path.join(repo, "asm")
+    adir = os.path.join(repo, project.asm_dir())
     if not os.path.isdir(adir):
         return None
     path = os.path.join(adir, name + ".s")
@@ -512,7 +513,7 @@ def tail_sections(md, repo, tname, tghidra, tva, tsize, by_va, symbols, declared
         with open(apath, errors="replace") as fh:
             md("".join(l for l in fh if ASM_INSN.search(l) or re.match(r"\S+:\s*$", l)).rstrip("\n"))
         md("```")
-    elif not os.path.isdir(os.path.join(repo, "asm")):
+    elif not os.path.isdir(os.path.join(repo, project.asm_dir())):
         md("none: `asm/` is absent (generate it with `tools/split.py`)")
     else:
         md("none: no file under `asm/` holds 0x%08x" % tva)
@@ -592,15 +593,15 @@ def main(argv=None):
             vas = set(notes_for.member_names(q).values())
             target = by_va.get(vas.pop()) if len(vas) == 1 else None
     if target is None:
-        sys.exit("pack: no symbol, compiler name or single member %s in config/%s (symbols.txt, unit-objects.json, "
-                 "compiler-names.tsv)" % (q, GAME))
+        sys.exit("pack: no symbol, compiler name or single member %s in %s (symbols.txt, unit-objects.json, "
+                 "compiler-names.tsv)" % (q, project.tables_dir()))
     tva, tsize, tname, tghidra = target
     out_dir = out_dir or os.path.join(repo, "build", "packs", tname)
 
     table = unitprofiles.load()
     unit = unitprofiles.unit_for(tva, table)
     group = unitobjects.group_for(tva)
-    index = units.scan("src", symbols="config/%s/symbols.txt" % GAME)
+    index = units.scan("src", symbols=project.table("symbols.txt"))
 
     # the unit's source: the target's own, else the file defining the nearest placed symbol of its unit
     path = index.get(tname)
@@ -618,8 +619,8 @@ def main(argv=None):
        % (tname, " (`%s`)" % tghidra if tghidra else "", tva, tsize, tsize, status_of(tva, cats)))
     if unit:
         exe = table.compilers.get(unit.compiler, ("?",))[0]
-        md("- unit row: `%s` 0x%08x-0x%08x, compiler `%s` (`%s`), exceptions %s, status %s"
-           % (unit.name, unit.lo, unit.hi, unit.compiler, exe, unit.exceptions, unit.status))
+        md("- unit row: `%s` 0x%08x-0x%08x, compiler `%s` (`%s`), exceptions %s"
+           % (unit.name, unit.lo, unit.hi, unit.compiler, exe, unit.exceptions))
         md("- profile flags: `%s`" % unit.flags)
         if unit.source and unit.source != "whole file":
             md("- unit note: %s" % unit.source)

@@ -1,3 +1,6 @@
+/* 1 / 255 with the last place cut off: two steps below the nearest float. */
+#define UNIT_PER_BYTE 0.003921568f
+
 namespace Gap {
 namespace Gfx {
 
@@ -9,7 +12,7 @@ void igPsx2VertexArray1_1::initDefaults()
 void igPsx2VertexArray1_1::releaseDefaults()
 {
     if (_usageFlags & IG_GFX_USAGE_UPDATE_AFTER_DRAW) {
-        p2WaitDmaSequence(1, _lSequence);
+        p2WaitDmaSequence(P2_DMA_VIF1, _lSequence);
     }
     if (_vdata != 0) {
         freeAbstractVertexArrayMemory();
@@ -36,7 +39,7 @@ unsigned int igPsx2VertexArray1_1::configure(const igVertexFormat &vertexFormat,
     _vtype = 0;
     _usageFlags = usageFlags;
     _vdata = (void **)getMemoryPool()->calloc(VERTEX_STREAM_COUNT, sizeof(void *));
-    total += 20 * sizeof(void *);
+    total += VERTEX_STREAM_COUNT * sizeof(void *);
     total += allocateAbstractVertexArrayMemory();
     if (vertexFormat.getBlendWeightCount() > 0) {
         allocateBlendedVertexLists();
@@ -64,13 +67,13 @@ void igPsx2VertexArray1_1::freeBlendedVertexLists()
     int i = 0;
     if (_pBlendedVertsList != 0) {
         for (; i < _pBlendedVertsList->getCount(); i++) {
-            Gap::Core::igMemory::igFree((Gap::igMemoryRef)(_pBlendedVertsList->get(i)));
+            Gap::Core::igMemory::igFree((Gap::igMemoryRef)_pBlendedVertsList->get(i));
         }
     }
     i = 0;
     if (_pBlendedNormsList != 0) {
         for (; i < _pBlendedNormsList->getCount(); i++) {
-            Gap::Core::igMemory::igFree((Gap::igMemoryRef)(_pBlendedNormsList->get(i)));
+            Gap::Core::igMemory::igFree((Gap::igMemoryRef)_pBlendedNormsList->get(i));
         }
     }
     _pBlendedVertsList.clear();
@@ -111,7 +114,7 @@ const igVec3f *igPsx2VertexArray1_1::getNormal(unsigned int idx) const
 
 void igPsx2VertexArray1_1::setColor(unsigned int idx, unsigned int abgr)
 {
-    ((unsigned int *)_vdata[VERTEX_STREAM_COLOR])[idx] = (abgr & 0xFFFFFF) | (((abgr >> 1) & 0x7F000000) + (abgr & 0x01000000));
+    ((unsigned int *)_vdata[VERTEX_STREAM_COLOR])[idx] = halveColorAlpha(abgr);
 }
 
 void igPsx2VertexArray1_1::setColor(unsigned int idx, const igVec4f &rgba)
@@ -125,40 +128,39 @@ void igPsx2VertexArray1_1::setColor(unsigned int idx, const igVec4f &rgba)
     float r = rgba.vec[0];
     g = rgba.vec[1];
     b = rgba.vec[2];
-    if (!(a <= 1.0f)) {
+    if (a > 1.0f) {
         scale = 127.9f;
     }
     unsigned int alpha = (unsigned int)(scale * a) << 24;
     unsigned int blue = (unsigned int)(255.0f * b) << 16;
     unsigned int green = (unsigned int)(255.0f * g) << 8;
     unsigned int red = (unsigned int)(255.0f * r);
-    ((unsigned int *)_vdata[VERTEX_STREAM_COLOR])[idx] = ((alpha | blue) | green) | red;
+    ((unsigned int *)_vdata[VERTEX_STREAM_COLOR])[idx] = alpha | blue | green | red;
 }
 
 unsigned int igPsx2VertexArray1_1::getColor(unsigned int idx) const
 {
-    int abgr = ((int *)_vdata[VERTEX_STREAM_COLOR])[idx];
-    unsigned int half = (abgr & 0x80000000) >> 7;
-    return (abgr & 0xFFFFFF) | (half + (((abgr & 0xFF000000) - half) * 2));
+    return doubleColorAlpha(((unsigned int *)_vdata[VERTEX_STREAM_COLOR])[idx]);
 }
 
+/* The colour as fractions. The array has the GS's alpha, where 128 is 1. */
 void igPsx2VertexArray1_1::getColor(unsigned int idx, igVec4f &rgba) const
 {
     unsigned int abgr = ((unsigned int *)_vdata[VERTEX_STREAM_COLOR])[idx];
 
     unsigned int channel = abgr >> 24;
-    float scale = (channel > 128) ? 0.007843138f : 0.0078125f;
+    float scale = channel > 128 ? (1.0f / 127.5f) : (1.0f / 128.0f);
     float value = (float)(channel & 0xFF);
     rgba[3] = value * scale;
     channel = (abgr >> 16) & 0xFF;
     value = (float)channel;
-    rgba[2] = 0.003921568f * value;
+    rgba[2] = UNIT_PER_BYTE * value;
     channel = (abgr >> 8) & 0xFF;
     value = (float)channel;
-    rgba[1] = 0.003921568f * value;
+    rgba[1] = UNIT_PER_BYTE * value;
     channel = abgr & 0xFF;
     value = (float)channel;
-    rgba[0] = 0.003921568f * value;
+    rgba[0] = UNIT_PER_BYTE * value;
 }
 
 /* Texture coordinate set `which` is stream 11 + which, one igVec2f per vertex. */
@@ -181,31 +183,34 @@ const igVec2f *igPsx2VertexArray1_1::getTextureCoord(unsigned int which, unsigne
     return (igVec2f *)_vdata[stream] + idx;
 }
 
+/* Sets a sprite's angle, taken into one turn. What is kept is the angle itself in the first quarter, a turn minus the angle in
+ * the two quarters behind it, and the angle minus a turn in the last. */
 void igPsx2VertexArray1_1::setPointSpriteRadian(unsigned int idx, float radian)
 {
-    float angle = fmodf(radian, 6.2831855f);
+    float angle = fmodf(radian, 2.0f * IGPIf);
 
-    if (_dpflt(fptodp(angle), 0.0) != 0) {
-        angle += 6.2831855f;
+    if (angle < 0.0) {
+        angle += (2.0f * IGPIf);
     }
-    if (!(radian < 0.0f) && radian <= 1.5707964f) {
+    if (radian >= 0.0f && radian <= 0.5f * IGPIf) {
         ((float *)_vdata[VERTEX_STREAM_SPRITE_RADIAN])[idx] = angle;
-    } else if (!(radian <= 1.5707964f) && radian <= 4.712389f) {
-        ((float *)_vdata[VERTEX_STREAM_SPRITE_RADIAN])[idx] = 4.712389f - (angle - 1.5707964f);
+    } else if (radian > 0.5f * IGPIf && radian <= 1.5f * IGPIf) {
+        ((float *)_vdata[VERTEX_STREAM_SPRITE_RADIAN])[idx] = 1.5f * IGPIf - (angle - 0.5f * IGPIf);
     } else {
-        ((float *)_vdata[VERTEX_STREAM_SPRITE_RADIAN])[idx] = angle - 6.2831855f;
+        ((float *)_vdata[VERTEX_STREAM_SPRITE_RADIAN])[idx] = angle - (2.0f * IGPIf);
     }
 }
 
+/* The way back, 0 to one turn: the middle quarters are turned round again, a negative angle gets its turn. */
 float igPsx2VertexArray1_1::getPointSpriteRadian(unsigned int idx) const
 {
     float radian = ((float *)_vdata[VERTEX_STREAM_SPRITE_RADIAN])[idx];
 
-    if (!(radian <= 1.5707964f) && (radian <= 4.712389f)) {
-        return 4.712389f - (radian - 1.5707964f);
+    if (radian > 0.5f * IGPIf && radian <= 1.5f * IGPIf) {
+        return 1.5f * IGPIf - (radian - 0.5f * IGPIf);
     }
     if (radian < 0.0f) {
-        radian += 6.2831855f;
+        radian += (2.0f * IGPIf);
     }
     return radian;
 }
@@ -267,6 +272,7 @@ void igPsx2VertexArray1_1::getEditableComponent(igComponentEditInfo *componentIn
         componentInfo->_stride = getVertexFormat().getPointSpriteCoordCount() * 4;
         break;
     case IG_GFX_POINT_SPRITE_RADIAN:
+        /* A bug of the original: this gives out the sizes. */
         componentInfo->_componentData = (char *)((float *)_vdata[VERTEX_STREAM_SPRITE_SIZE] + startIndex(componentInfo));
         componentInfo->_stride = 4;
         break;
@@ -281,7 +287,7 @@ void igPsx2VertexArray1_1::getEditableComponent(igComponentEditInfo *componentIn
     }
     componentInfo->_reserved = 0;
     if (_usageFlags & IG_GFX_USAGE_UPDATE_AFTER_DRAW) {
-        p2WaitDmaSequence(1, _lSequence);
+        p2WaitDmaSequence(P2_DMA_VIF1, _lSequence);
     }
 }
 
@@ -290,22 +296,20 @@ void igPsx2VertexArray1_1::commitComponentEdits(const igComponentEditInfo &compo
 
 }
 
+/* Turns the array from the PS2's form into the one every platform has, before it is written to a file: waits until its last
+ * draw has been transferred, drops the lists for blending and gives the colours their full alpha back. */
 void igPsx2VertexArray1_1::makeAbstract(igMetaObject *meta)
 {
     unsigned int i;
-    unsigned int *color;
-    unsigned int abgr;
 
     if (_usageFlags & IG_GFX_USAGE_UPDATE_AFTER_DRAW) {
-        p2WaitDmaSequence(1, _lSequence);
+        p2WaitDmaSequence(P2_DMA_VIF1, _lSequence);
     }
     freeBlendedVertexLists();
     if (_vertexFormat.hasVertexColors()) {
-        color = (unsigned int *)_vdata[VERTEX_STREAM_COLOR];
+        unsigned int *color = (unsigned int *)_vdata[VERTEX_STREAM_COLOR];
         for (i = 0; i < _numVerts; i++) {
-            abgr = *color;
-            unsigned int half = (abgr & 0x80000000) >> 7;
-            *color = (abgr & 0xffffff) | (half + (((abgr & 0xff000000) - half) * 2));
+            *color = doubleColorAlpha(*color);
             color++;
         }
     }
@@ -324,8 +328,7 @@ void igPsx2VertexArray1_1::makeConcrete(igMetaObject *meta)
     if (_vertexFormat.hasVertexColors()) {
         color = (unsigned int *)_vdata[VERTEX_STREAM_COLOR];
         for (i = 0; i < _numVerts; i++) {
-            unsigned int abgr = *color;
-            *color = (abgr & 0xFFFFFF) | (((abgr >> 1) & 0x7F000000) + (abgr & 0x01000000));
+            *color = halveColorAlpha(*color);
             color += 1;
         }
     }

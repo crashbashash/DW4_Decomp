@@ -4,27 +4,12 @@ A matching decompilation of *Digimon World 4* for the PS2 (USA, `SLUS-20836`): r
 rebuilds the retail executable byte for byte.
 
 <!-- progress:start -->
-| Region | Size | Matched |
-| --- | ---: | ---: |
-| Game | 1107 KB | 100.0 % |
-| Alchemy engine | 1573 KB | 100.0 % |
-| Lua 4.0.1 interpreter | 70 KB | 100.0 % |
-| CRI ADX | 140 KB | 100.0 % |
-| CRI Sofdec | 209 KB | 100.0 % |
-| libpng and zlib | 90 KB | 100.0 % |
-| Sony SDK | 97 KB | 100.0 % |
-| newlib | 84 KB | 100.0 % |
-| libgcc | 11 KB | 100.0 % |
-| Metrowerks runtime | 10 KB | 100.0 % |
-| **Total** | **3391 KB** | **100.0 %** |
-
-The table is the code. Of the data, 83.6 % is written or emitted by the source and 16.4 % is the alignment between it.
-The full figures, and what is left to do, are in [PROGRESS.md](PROGRESS.md).
+Matched with the original: **100.0 %** of the 20,576 functions and **100.0 %** of the 3,472,700 bytes of code. 20,576 functions pass the test for readable source.
+What is left to do, and the other versions: [PROGRESS.md](PROGRESS.md).
 <!-- progress:end -->
 
-This is the complete game in source: every function is here in C++ or C (a few library routines in assembly), compiles with the original
-compilers to the original bytes, and links back into an identical executable. All data comes from the source too: the link copies nothing from your
-own executable, which the build compares its result with. The work that is left is making the source read well.
+The whole program is here in source, code and data: the link copies nothing from your own executable, the build only compares its result with
+it. To change a rule of the game and play the result, use `make mod` ([changing the game](docs/changing-the-game.md)).
 
 The build makes `build/SLUS-20836/main.bin`, the game as it lies in memory (4,541,184 bytes, SHA-1 `ffad4dab663cb290190bdfa34a8016d616a1652a`).
 
@@ -36,6 +21,9 @@ The build makes `build/SLUS-20836/main.bin`, the game as it lies in memory (4,54
 | what happens when it starts | [engine boot](docs/engine/engine-boot.md) beside [`src/game/GameMain.cpp`](src/game/GameMain.cpp) |
 | how a game rule works: damage, drops, saves, enemies | [game data and mechanics](docs/systems/README.md) |
 | what the scripts do | [`lua/`](lua), and [the functions the game gives them](docs/engine/script-engine-lua.md) |
+| how a picture is drawn | [drawing](docs/engine/drawing.md) |
+| how to read the game's files | [the .igb format](docs/engine/igbinary-format.md) |
+| what a port has to replace | [the platform boundary](docs/engine/platform-boundary.md) |
 | how the classes are written | [the classes](docs/engine/classes.md) |
 | anything else | the [documentation index](docs/README.md) |
 
@@ -52,7 +40,7 @@ Ubuntu:
 ```sh
 sudo dpkg --add-architecture i386
 sudo apt update
-sudo apt install -y binutils-mipsel-linux-gnu make git python3 libc6:i386
+sudo apt install -y binutils-mipsel-linux-gnu gcc make git python3 libc6:i386
 ```
 
 Fedora has no `mipsel-linux-gnu` binutils package (`mips64-linux-gnu` won't work), so build it from source:
@@ -88,7 +76,7 @@ cd DW4_Decomp
 python3 tools/download_tools.py
 ```
 
-**3. Add your disc image** to `orig/SLUS-20836/` (any file name ending in `.iso`).
+**3. Add your disc image** to `orig/SLUS-20836/` (any file name ending in `.iso`; an unchanged dump of the USA release).
 
 **4. Build and check.**
 
@@ -97,7 +85,9 @@ make check       # compile every source file and compare each function with reta
 make link        # relink the executable and compare it with retail
 ```
 
-`make check` should report `0 mismatch`, and `make link` should end with `BYTE-IDENTICAL`.
+The first `make check` compiles everything: a minute or two on 16 free cores, ten and more on a small or busy machine. It says little
+meanwhile. At the end the `cover :` line says how many functions `match byte-for-byte`; a function that doesn't is listed with `!!`.
+`make link` should say `BYTE-IDENTICAL`. Later runs only compile what changed.
 
 ### Docker
 
@@ -145,14 +135,13 @@ Nothing from the game is committed. These folders are generated or ignored:
 | `orig/SLUS-20836/` | your disc image and the extracted executable |
 | `asm/` | the retail code as assembly, one file per function, generated from your executable (`make asm`) |
 | `../local/extracted/` | the extracted disc files the analysis scripts read (`python3 tools/extract_iso.py <iso> --out ../local/extracted`) |
-| `ghidra-projects/` | the Ghidra project, if you use one |
 
 ### Make targets
 
 ```sh
 make                      # build and compare (same as make check)
 make link                 # relink the executable and compare it with retail
-make verify VA=0x39fc30 SRC=src/game/beSwitchCtrl.cpp      # one source file, by the address of its first function
+make verify SRC=src/game/beSwitchCtrl.cpp      # one source file; shows the instructions that differ and the lines they come from
 make asm                  # regenerate asm/
 make iso                  # a disc image with the built executable
 ```
@@ -183,6 +172,8 @@ in the game ([source layout](src/README.md)).
 
 Names come from the game's own class information and strings, from the public headers of the engine, or describe what the code does
 ([naming](docs/engine/naming.md)). `PROGRESS.md`, `lua/` and most of `data/` are generated: change what they are built from.
+For programs that read the game's class data, `data/classes.tsv` lists every registered class with its base, size and header, and
+`data/class-fields.tsv` its fields with offset, type, array length and enum.
 
 More: [documentation](docs/README.md), [tools](tools/README.md), [analysis scripts](scripts/README.md), [testing](testing/README.md).
 

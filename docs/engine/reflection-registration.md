@@ -12,7 +12,7 @@ description is used for afterwards is in [objects and metadata](objects-and-meta
 | `parentRegisterFunc`, `parentMetaFunc` | the parent's registration and its metaobject |
 | `metaFunc` | the class's own metaobject |
 | `name`, `size` | the name, and the size of an instance |
-| `vtable` | makes a temporary object and returns its vtable pointer ([vtable accessors](getvtable-fold.md)) |
+| `vtable` | makes a temporary object and returns its vtable pointer ([its form](toolchain.md#telling-builds-apart)) |
 | `initializeFunc` | adds the fields |
 | `userFunc` | one function to run after the registration, only the first time |
 | `defFuncs` | a list, ended by zero, of functions to run after the registration |

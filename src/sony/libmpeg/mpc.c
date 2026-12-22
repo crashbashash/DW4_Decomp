@@ -1,32 +1,11 @@
-/* libmpeg mpc: macroblock decoding (slices, macroblock modes, motion vectors) and the IPU bit reader. */
+/* mpc.c - macroblock decoding (libmpeg.a mpc.o): slices, macroblock modes, motion vectors, motion compensation, and the
+ * bit reader on the image processing unit. Sony adapted slices, modes and vectors from mpeg2decode 1.2 (getpic.c and
+ * motion.c of the MPEG Software Simulation Group, 1996), which the names follow; section numbers are those of the
+ * MPEG-2 standard, ISO/IEC 13818-2. */
+#include "dw4/sony/asm_line.h"
+#include "dw4/sony/eeregs.h"
 #include "dw4/sony/libmpeg.h"
 #include "dw4/sony/libkernl.h"
-
-#define IPU_CMD (*(volatile unsigned int *)0x10002000)
-#define IPU_CMD64 (*(volatile long long *)0x10002000)
-#define IPU_CTRL (*(volatile unsigned int *)0x10002010)
-#define IPU_BP (*(volatile unsigned int *)0x10002020)
-#define IPU_TOP64 (*(long long *)0x10002030)
-#define D3_CHCR (*(volatile unsigned int *)0x1000b000)
-#define D3_QWC (*(volatile unsigned int *)0x1000b020)
-#define D4_CHCR (*(volatile unsigned int *)0x1000b400)
-#define D4_QWC (*(volatile unsigned int *)0x1000b420)
-#define D9_CHCR (*(volatile unsigned int *)0x1000d400)
-#define D_ENABLER (*(volatile unsigned int *)0x1000f520)
-#define D_ENABLEW (*(volatile unsigned int *)0x1000f590)
-
-#define IPU_CTRL_BUSY 0x80000000
-#define IPU_CTRL_ECD 0x4000
-#define IPU_CTRL_RST 0x40000000
-#define IPU_CTRL_MP1_SHIFT 23
-#define IPU_CTRL_PCT_SHIFT 24
-#define D_ENABLE_CPND 0x10000
-#define D_CHCR_STR 0x100
-
-#define IPU_BCLR 0x00000000
-#define IPU_BDEC 0x20000000
-#define IPU_VDEC 0x30000000
-#define IPU_FDEC 0x40000000
 
 /* VDEC tables */
 #define VDEC_MBAI 0
@@ -34,29 +13,46 @@
 #define VDEC_MOTION_CODE 2
 #define VDEC_DMVECTOR 3
 
-#define MB_INTRA 1
-#define MB_PATTERN 2
-#define MB_MOTION_BACKWARD 4
-#define MB_MOTION_FORWARD 8
-#define MB_QUANT 0x10
+/* macroblock_type */
+#define MACROBLOCK_INTRA 1
+#define MACROBLOCK_PATTERN 2
+#define MACROBLOCK_MOTION_BACKWARD 4
+#define MACROBLOCK_MOTION_FORWARD 8
+#define MACROBLOCK_QUANT 0x10
 
-#define I_TYPE 1
-#define P_TYPE 2
-#define B_TYPE 3
-
+/* frame_motion_type and field_motion_type */
 #define MC_FIELD 1
 #define MC_FRAME 2
 #define MC_16X8 2
 #define MC_DMV 3
 
+/* mv_format */
+#define MV_FIELD 0
+#define MV_FRAME 1
+
+/* what the VDEC table of address increments gives beside 1 to 33 */
 #define MBAI_STUFFING 34
 #define MBAI_ESCAPE 35
 #define MPEG1_STUFFING_CODE 15
 
+/* polls of a busy IPU before the program is asked for more of the stream */
 #define POLLS_PER_NODATA 5000
 
+/* slice_start_code runs over these */
+#define SLICE_START_CODE_MIN 0x101
+#define SLICE_START_CODE_MAX 0x1af
+
+/* _slice0's answers */
+enum {
+    SLICE_PICTURE_DONE,
+    SLICE_RESYNC, /* an error: go on at the next slice */
+    SLICE_GIVE_UP, /* an error: go on at the next picture */
+    SLICE_ENDED, /* before the picture's last macroblock */
+    SLICE_ABORTED
+};
+
 void _getAllRefs(_sceMpegDecoder *dec, int x, int y, int macroblock_type, int motion_type, int PMV[2][2][2],
-                 int mv_field_sel[2][2], int dmvector[2]);
+                 int motion_vertical_field_select[2][2], int dmvector[2]);
 void _getRef0(_sceMpegDecoder *dec, _sceMpegPicture *ref, int refParity, int dstParity, int dstRow, int rows, int x,
               int y, int mvx, int mvy, int fieldMode, int average);
 void _doMC(_sceMpegDecoder *dec, int buffer);
@@ -64,10 +60,11 @@ int _waitBdec(_sceMpegDecoder *dec);
 int _ipuVdec(_sceMpegDecoder *dec, int table);
 void _motionVector(_sceMpegDecoder *dec, int *PMV, int *dmvector, int h_r_size, int v_r_size, int dmv, int mvscale,
                    int full_pel_vector);
-
 void _dualPrimeVector(_sceMpegDecoder *dec, int DMV[][2], int *dmvector, int mvx, int mvy);
 
-/* Whether an IPU command leaves IPU_TOP stale, by command number: the cached bits must be refetched. */
+/* The motion-compensation kernels, Sony's assembly (LINE: asm_line.h). _rix_ builds the 16 x 16 luma block and _ri0_
+ * the two 8 x 8 chroma blocks. The three digits are flags: average with the prediction already there, half a sample
+ * to the right, half a sample down. */
 static void _rix_000(_sceMpegMcFetch *fetch);
 static void _ri0_000(_sceMpegMcFetch *fetch);
 static void _rix_001(_sceMpegMcFetch *fetch);
@@ -87,10 +84,23 @@ static void _ri0_111(_sceMpegMcFetch *fetch);
 static void _copyAddRefImage(unsigned char *dst, short *src, short *pred);
 static void _copyRefImage(unsigned char *dst, short *src);
 
+/* by those flags as a number */
 static _sceMpegMcKernel _rix[8] = {_rix_000, _rix_001, _rix_010, _rix_011, _rix_100, _rix_101, _rix_110, _rix_111};
 static _sceMpegMcKernel _ri0[8] = {_ri0_000, _ri0_001, _ri0_010, _ri0_011, _ri0_100, _ri0_101, _ri0_110, _ri0_111};
 
-static int _invalidatesBits[10] = {1, 1, 0, 0, 0, 1, 1, 1, 1, 1};
+/* Whether an IPU command leaves the cached bits stale, by command number */
+static int _invalidatesBits[10] = {
+    1, /* BCLR */
+    1, /* IDEC */
+    0, /* BDEC */
+    0, /* VDEC */
+    0, /* FDEC */
+    1, /* SETIQ */
+    1, /* SETVQ */
+    1, /* CSC */
+    1, /* PACK */
+    1, /* SETTH */
+};
 
 /* Stops the IPU's DMA channels and resets it when the stream is aborted. */
 #define ABORT_IPU()                                         \
@@ -120,13 +130,12 @@ static int _invalidatesBits[10] = {1, 1, 0, 0, 0, 1, 1, 1, 1, 1};
         }                                                                                \
     }
 
-
 /* Places the decoded macroblock: starts motion compensation for a predicted one and points its buffer at
    its spot in the picture being decoded. */
 int _motionCompensation(_sceMpegDecoder *dec, int MBA, int MBAinc, int macroblock_type, int motion_type,
-                        int PMV[2][2][2], int mv_field_sel[2][2], int dmvector[2])
+                        int PMV[2][2][2], int motion_vertical_field_select[2][2], int dmvector[2])
 {
-    int intra = macroblock_type & MB_INTRA;
+    int intra = macroblock_type & MACROBLOCK_INTRA;
     int bx = MBA % dec->mb_width;
     int by = MBA / dec->mb_width;
     int x = bx * 16;
@@ -134,22 +143,22 @@ int _motionCompensation(_sceMpegDecoder *dec, int MBA, int MBAinc, int macrobloc
     _sceMpegPicture *picture;
 
     if (intra) {
-        while ((D9_CHCR >> 8) & 1)
+        while (D_CHCR_RUNNING(D9_CHCR))
             ;
         dec->spr[dec->mb_buffer].predicted = 0;
     } else {
-        if ((unsigned int)(motion_type - 1) >= 3) {
+        if (motion_type < MC_FIELD || motion_type > MC_DMV) {
             _sceMpegError1(dec, "Invalid modion type -- ignored(%d)", motion_type);
             dec->error = 1;
             return 0;
         }
-        _getAllRefs(dec, x, y, macroblock_type, motion_type, PMV, mv_field_sel, dmvector);
-        while ((D9_CHCR >> 8) & 1)
+        _getAllRefs(dec, x, y, macroblock_type, motion_type, PMV, motion_vertical_field_select, dmvector);
+        while (D_CHCR_RUNNING(D9_CHCR))
             ;
         _dmaRefImage(dec);
         dec->spr[dec->mb_buffer].predicted = 1;
     }
-    if (MBAinc == 1 && (macroblock_type & MB_PATTERN)) {
+    if (MBAinc == 1 && (macroblock_type & MACROBLOCK_PATTERN)) {
         dec->spr[dec->mb_buffer].skipped = MBAinc;
     } else {
         dec->spr[dec->mb_buffer].skipped = 0;
@@ -157,109 +166,135 @@ int _motionCompensation(_sceMpegDecoder *dec, int MBA, int MBAinc, int macrobloc
     dec->spr[dec->mb_buffer].intra = intra;
     if (dec->picture_structure == MPEG_FRAME_PICTURE) {
         dec->spr[dec->mb_buffer].dest =
-            dec->slots[0].decode->base + (bx * dec->slots[0].decode->mb_height + by) * 384;
+            dec->slots[SLOT_FRAME].decode->base + (bx * dec->slots[SLOT_FRAME].decode->mb_height + by) * MB_BYTES;
     } else {
-        picture = dec->picture_structure == MPEG_BOTTOM_FIELD ? dec->slots[2].decode : dec->slots[1].decode;
-        dec->spr[dec->mb_buffer].dest = picture->base + (bx * picture->mb_height + by) * 384;
+        picture = dec->picture_structure == MPEG_BOTTOM_FIELD ? dec->slots[SLOT_BOTTOM].decode
+            : dec->slots[SLOT_TOP].decode;
+        dec->spr[dec->mb_buffer].dest = picture->base + (bx * picture->mb_height + by) * MB_BYTES;
     }
     return 1;
 }
 
-/* Fetches the reference blocks a predicted macroblock is built from: forward, then backward averaged with it. */
+/* Works out what a predicted macroblock is built from: which reference picture or field each prediction reads and
+ * where, forward first, then backward averaged with it. */
 void _getAllRefs(_sceMpegDecoder *dec, int x, int y, int macroblock_type, int motion_type, int PMV[2][2][2],
-                      int mv_field_sel[2][2], int dmvector[2])
+                 int motion_vertical_field_select[2][2], int dmvector[2])
 {
     int bottom;
-    int dstParity = 1;
+    /* matching construct: 1 where a field picture reads the previous frame, and then the backward prediction's field
+     * mode; as two variables the function is a word shorter */
+    int flag = 1;
     int average = 0;
     int DMV[2][2];
     _sceMpegPicture *refs[2][2];
 
     dec->spr[dec->mb_buffer].pred_count = 0;
-    if ((macroblock_type & MB_MOTION_FORWARD) || dec->picture_coding_type == P_TYPE) {
+    if ((macroblock_type & MACROBLOCK_MOTION_FORWARD) || dec->picture_coding_type == P_TYPE) {
         if (dec->picture_structure == MPEG_FRAME_PICTURE) {
-            if (motion_type == MC_FRAME || !(macroblock_type & MB_MOTION_FORWARD)) {
-                _getRef0(dec, dec->slots[0].ref_image, 0, 0, 0, 16, x, y, PMV[0][0][0], PMV[0][0][1], 0, 0);
+            if (motion_type == MC_FRAME || !(macroblock_type & MACROBLOCK_MOTION_FORWARD)) {
+                _getRef0(dec, dec->slots[SLOT_FRAME].ref_image, 0, 0, 0, 16, x, y, PMV[0][0][0], PMV[0][0][1], 0, 0);
             } else if (motion_type == MC_FIELD) {
-                _getRef0(dec, dec->slots[0].ref_image, mv_field_sel[0][0], 0, 0, 8, x, y, PMV[0][0][0],
-             PMV[0][0][1] >> 1, MC_FIELD, 0);
-                _getRef0(dec, dec->slots[0].ref_image, mv_field_sel[1][0], 1, 0, 8, x, y, PMV[1][0][0],
-             PMV[1][0][1] >> 1, MC_FIELD, 0);
+                _getRef0(dec, dec->slots[SLOT_FRAME].ref_image, motion_vertical_field_select[0][0], 0, 0, 8, x, y,
+                         PMV[0][0][0], PMV[0][0][1] >> 1, 1, 0);
+                _getRef0(dec, dec->slots[SLOT_FRAME].ref_image, motion_vertical_field_select[1][0], 1, 0, 8, x, y,
+                         PMV[1][0][0], PMV[1][0][1] >> 1, 1, 0);
             } else if (motion_type == MC_DMV) {
                 _dualPrimeVector(dec, DMV, dmvector, PMV[0][0][0], PMV[0][0][1] >> 1);
-                _getRef0(dec, dec->slots[0].ref_image, 0, 0, 0, 8, x, y, PMV[0][0][0], PMV[0][0][1] >> 1, 1, 0);
-                _getRef0(dec, dec->slots[0].ref_image, 1, 0, 0, 8, x, y, DMV[0][0], DMV[0][1], 1, 1);
-                _getRef0(dec, dec->slots[0].ref_image, 1, 1, 0, 8, x, y, PMV[0][0][0], PMV[0][0][1] >> 1, 1, 0);
-                _getRef0(dec, dec->slots[0].ref_image, 0, 1, 0, 8, x, y, DMV[1][0], DMV[1][1], 1, 1);
+                _getRef0(dec, dec->slots[SLOT_FRAME].ref_image, 0, 0, 0, 8, x, y, PMV[0][0][0], PMV[0][0][1] >> 1, 1,
+                         0);
+                _getRef0(dec, dec->slots[SLOT_FRAME].ref_image, 1, 0, 0, 8, x, y, DMV[0][0], DMV[0][1], 1, 1);
+                _getRef0(dec, dec->slots[SLOT_FRAME].ref_image, 1, 1, 0, 8, x, y, PMV[0][0][0], PMV[0][0][1] >> 1, 1,
+                         0);
+                _getRef0(dec, dec->slots[SLOT_FRAME].ref_image, 0, 1, 0, 8, x, y, DMV[1][0], DMV[1][1], 1, 1);
             } else {
                 _sceMpegError1(dec, "(a) invalid motion_type(%d)-0", motion_type);
             }
         } else {
-            refs[0][0] = dec->slots[1].ref_image;
-            refs[0][1] = dec->slots[2].ref_image;
-            refs[1][0] = dec->slots[1].prev_image;
-            refs[1][1] = dec->slots[2].prev_image;
+            refs[0][0] = dec->slots[SLOT_TOP].ref_image;
+            refs[0][1] = dec->slots[SLOT_BOTTOM].ref_image;
+            refs[1][0] = dec->slots[SLOT_TOP].prev_image;
+            refs[1][1] = dec->slots[SLOT_BOTTOM].prev_image;
             bottom = dec->picture_structure == MPEG_BOTTOM_FIELD;
-            if (dec->picture_coding_type == P_TYPE && dec->second_field && bottom != mv_field_sel[0][0]) {
-                dstParity = 1;
+            if (dec->picture_coding_type == P_TYPE && dec->second_field
+                && bottom != motion_vertical_field_select[0][0]) {
+                flag = 1;
             } else {
-                dstParity = 0;
+                flag = 0;
             }
-            if (motion_type == MC_FIELD || !(macroblock_type & MB_MOTION_FORWARD)) {
-                _getRef0(dec, refs[dstParity][mv_field_sel[0][0]], 0, 0, 0, 16, x, y, PMV[0][0][0], PMV[0][0][1], 0,
-             0);
+            if (motion_type == MC_FIELD || !(macroblock_type & MACROBLOCK_MOTION_FORWARD)) {
+                _getRef0(dec, refs[flag][motion_vertical_field_select[0][0]], 0, 0, 0, 16, x, y, PMV[0][0][0],
+                         PMV[0][0][1], 0, 0);
             } else if (motion_type == MC_16X8) {
-                _getRef0(dec, refs[dstParity][mv_field_sel[0][0]], 0, 0, 0, 8, x, y, PMV[0][0][0], PMV[0][0][1], 0,
-             0);
-                if (dec->picture_coding_type == P_TYPE && dec->second_field && bottom != mv_field_sel[1][0]) {
-                    dstParity = 1;
+                _getRef0(dec, refs[flag][motion_vertical_field_select[0][0]], 0, 0, 0, 8, x, y, PMV[0][0][0],
+                         PMV[0][0][1], 0, 0);
+                if (dec->picture_coding_type == P_TYPE && dec->second_field
+                    && bottom != motion_vertical_field_select[1][0]) {
+                    flag = 1;
                 } else {
-                    dstParity = 0;
+                    flag = 0;
                 }
-                _getRef0(dec, refs[dstParity][mv_field_sel[1][0]], 0, 0, 8, 8, x, y, PMV[1][0][0], PMV[1][0][1], 0,
-             0);
+                _getRef0(dec, refs[flag][motion_vertical_field_select[1][0]], 0, 0, 8, 8, x, y, PMV[1][0][0],
+                         PMV[1][0][1], 0, 0);
             } else if (motion_type == MC_DMV) {
                 if (dec->second_field) {
-                    dstParity = 1;
+                    flag = 1;
                 } else {
-                    dstParity = 0;
+                    flag = 0;
                 }
                 _dualPrimeVector(dec, DMV, dmvector, PMV[0][0][0], PMV[0][0][1]);
                 _getRef0(dec, refs[0][bottom], 0, 0, 0, 16, x, y, PMV[0][0][0], PMV[0][0][1], 0, 0);
-                _getRef0(dec, refs[dstParity][!bottom], 0, 0, 0, 16, x, y, DMV[0][0], DMV[0][1], 0, 1);
+                _getRef0(dec, refs[flag][!bottom], 0, 0, 0, 16, x, y, DMV[0][0], DMV[0][1], 0, 1);
             } else {
                 _sceMpegError1(dec, "(b) invalid motion_type(%d)-1", motion_type);
             }
         }
         average = 1;
     }
-    if (macroblock_type & MB_MOTION_BACKWARD) {
+    if (macroblock_type & MACROBLOCK_MOTION_BACKWARD) {
         if (dec->picture_structure == MPEG_FRAME_PICTURE) {
-            dstParity = 1;
+            flag = 1;
             if (motion_type == MC_FRAME) {
-                _getRef0(dec, dec->slots[0].prev_image, 0, 0, 0, 16, x, y, PMV[0][1][0], PMV[0][1][1], 0, average);
+                _getRef0(dec, dec->slots[SLOT_FRAME].prev_image, 0, 0, 0, 16, x, y, PMV[0][1][0], PMV[0][1][1], 0,
+                         average);
             } else {
-                _getRef0(dec, dec->slots[0].prev_image, mv_field_sel[0][1], 0, 0, 8, x, y, PMV[0][1][0],
-             PMV[0][1][1] >> 1, dstParity, average);
-                _getRef0(dec, dec->slots[0].prev_image, mv_field_sel[1][1], 1, 0, 8, x, y, PMV[1][1][0],
-             PMV[1][1][1] >> 1, dstParity, average);
+                _getRef0(dec, dec->slots[SLOT_FRAME].prev_image, motion_vertical_field_select[0][1], 0, 0, 8, x, y,
+                         PMV[0][1][0], PMV[0][1][1] >> 1, flag, average);
+                _getRef0(dec, dec->slots[SLOT_FRAME].prev_image, motion_vertical_field_select[1][1], 1, 0, 8, x, y,
+                         PMV[1][1][0], PMV[1][1][1] >> 1, flag, average);
             }
         } else if (motion_type == MC_FIELD) {
-            _getRef0(dec, mv_field_sel[0][1] ? dec->slots[2].prev_image : dec->slots[1].prev_image, 0, 0, 0, 16, x, y,
-                     PMV[0][1][0], PMV[0][1][1], 0, average);
+            _getRef0(dec,
+                     motion_vertical_field_select[0][1] ? dec->slots[SLOT_BOTTOM].prev_image
+                                                        : dec->slots[SLOT_TOP].prev_image,
+                     0, 0, 0, 16, x, y, PMV[0][1][0], PMV[0][1][1], 0, average);
         } else if (motion_type == MC_16X8) {
-            _getRef0(dec, mv_field_sel[0][1] ? dec->slots[2].prev_image : dec->slots[1].prev_image, 0, 0, 0, 8, x, y,
-                     PMV[0][1][0], PMV[0][1][1], 0, average);
-            _getRef0(dec, mv_field_sel[1][1] ? dec->slots[2].prev_image : dec->slots[1].prev_image, 0, 0, 8, 8, x, y,
-                     PMV[1][1][0], PMV[1][1][1], 0, average);
+            _getRef0(dec,
+                     motion_vertical_field_select[0][1] ? dec->slots[SLOT_BOTTOM].prev_image
+                                                        : dec->slots[SLOT_TOP].prev_image,
+                     0, 0, 0, 8, x, y, PMV[0][1][0], PMV[0][1][1], 0, average);
+            _getRef0(dec,
+                     motion_vertical_field_select[1][1] ? dec->slots[SLOT_BOTTOM].prev_image
+                                                        : dec->slots[SLOT_TOP].prev_image,
+                     0, 0, 8, 8, x, y, PMV[1][1][0], PMV[1][1][1], 0, average);
         } else {
             _sceMpegError1(dec, "(c) invalid motion_type(%d)-2", motion_type);
         }
     }
 }
 
-/* Sets up the luma and chroma fetches of one prediction from `ref` and picks their kernels: the block the vector
-   lands in, the rows taken from it and from the row below, and where in the work area they go. */
+/* the pixels of a macroblock's Y part */
+#define LUMA_PIXELS (16 * 16)
+
+/* Sets up one prediction: `rows` rows of 16 pixels of `ref`, as far from the macroblock's place (x, y) as the motion
+ * vector (mvx, mvy), in half pixels, says. The rows begin dstRow rows down in the macroblock. With fieldMode the
+ * reference is one field of a frame, every second row from refParity on; dstParity is the field the prediction goes
+ * to. `average` mixes it with the prediction that is there already.
+ *
+ * Pictures are stored macroblock by macroblock, down the columns. A prediction touches up to four of them, which are
+ * fetched into the scratchpad: the one the vector lands in, the one below it, and the same two of the column to the
+ * right. The kernels need the row to start with in the left and in the right column, and how many rows lie in the
+ * upper macroblock and how many below. A vector that ends in a half (hx, hy) averages a pixel with the next one,
+ * right or below; hy takes one row more. Then the same for the colours, which are half as wide and high. */
 void _getRef0(_sceMpegDecoder *dec, _sceMpegPicture *ref, int refParity, int dstParity, int dstRow, int rows,
               int x, int y, int mvx, int mvy, int fieldMode, int average)
 {
@@ -285,6 +320,7 @@ void _getRef0(_sceMpegDecoder *dec, _sceMpegPicture *ref, int refParity, int dst
     int crow;
     int crows;
 
+    /* luma: the pixel the vector points at, and the macroblock it lies in */
     work = dec->mc_work;
     n = dec->spr[dec->mb_buffer].pred_count;
     luma = &dec->spr[dec->mb_buffer].luma[n];
@@ -303,6 +339,7 @@ void _getRef0(_sceMpegDecoder *dec, _sceMpegPicture *ref, int refParity, int dst
     luma->column = lx - (lbx << 4);
     luma->dst = (short *)(work + ((dstParity + dstRow) << 5));
     ry = ly - (lby << 4);
+    /* do the rows end in this macroblock? With hy the kernel reads one more than it writes. */
     if (hy) {
         if (ry + (rows << fieldMode) >= 16) {
             luma->rows = (16 >> fieldMode) - (ry >> fieldMode) - 1;
@@ -320,12 +357,13 @@ void _getRef0(_sceMpegDecoder *dec, _sceMpegPicture *ref, int refParity, int dst
             luma->rows_below = 0;
         }
     }
-    buffer = (unsigned char *)dec->spr[dec->mb_buffer].src + n * 1536;
+    /* the four macroblocks in the scratchpad: the left column's two, then the right column's */
+    buffer = (unsigned char *)dec->spr[dec->mb_buffer].src + n * MC_FETCH_BYTES;
     luma->left = buffer + ry * 16;
-    luma->right = buffer + (ry * 16 + 768);
+    luma->right = buffer + (ry * 16 + 2 * MB_BYTES);
     luma->pitch = 16 << fieldMode;
     mode = (average << 2) | (hx << 1) | hy;
-    /* The chroma fetch reuses the luma coordinates, half-sample flags and (for the row) ly. */
+    /* chroma: half the vector, half the size. lx, ly, hx and hy are used again, now for the colours. */
     cmvy = mvy / 2;
     crows = rows >> 1;
     cmvx = mvx / 2;
@@ -342,7 +380,7 @@ void _getRef0(_sceMpegDecoder *dec, _sceMpegPicture *ref, int refParity, int dst
     hx = cmvx & 1;
     hy = cmvy & 1;
     chroma->column = lx - (cbx << 3);
-    chroma->dst = (short *)(work + 512 + ((dstParity + crow) << 4));
+    chroma->dst = (short *)(work + LUMA_PIXELS * sizeof(short) + ((dstParity + crow) << 4));
     if (hy) {
         if (ly + (crows << fieldMode) >= 8) {
             chroma->rows = (8 >> fieldMode) - (ly >> fieldMode) - 1;
@@ -360,12 +398,14 @@ void _getRef0(_sceMpegDecoder *dec, _sceMpegPicture *ref, int refParity, int dst
             chroma->rows_below = 0;
         }
     }
-    cbuffer = buffer + ((cbx - lbx) * 2 + (cby - lby)) * 384;
-    chroma->left = cbuffer + (ly * 8 + 256);
-    chroma->right = cbuffer + (ly * 8 + 1024);
+    /* rounding may put the colours into another of the four macroblocks than the luma */
+    cbuffer = buffer + ((cbx - lbx) * 2 + (cby - lby)) * MB_BYTES;
+    chroma->left = cbuffer + (ly * 8 + CHROMA_OFFSET);
+    chroma->right = cbuffer + (ly * 8 + 2 * MB_BYTES + CHROMA_OFFSET);
     chroma->pitch = 8 << fieldMode;
-    dec->spr[dec->mb_buffer].block[n] = (unsigned char *)ref->base + block * 384;
-    dec->spr[dec->mb_buffer].block_right[n] = (unsigned char *)ref->base + (block + ref->mb_height) * 384;
+    /* what is to be fetched, and the kernels for it */
+    dec->spr[dec->mb_buffer].block[n] = (unsigned char *)ref->base + block * MB_BYTES;
+    dec->spr[dec->mb_buffer].block_right[n] = (unsigned char *)ref->base + (block + ref->mb_height) * MB_BYTES;
     dec->spr[dec->mb_buffer].luma_kernel[n] = _rix[mode];
     dec->spr[dec->mb_buffer].chroma_kernel[n] = _ri0[(average << 2) | (hx << 1) | hy];
     dec->spr[dec->mb_buffer].pred_count++;
@@ -395,1010 +435,1392 @@ void _doMC(_sceMpegDecoder *dec, int buffer)
     }
 }
 
+/* offsets in a _sceMpegMcFetch */
+#define FETCH_DST 0
+#define FETCH_COLUMN 4
+#define FETCH_ROWS 8
+#define FETCH_ROWS_BELOW 12
+#define FETCH_PITCH 16
+#define FETCH_LEFT 20
+#define FETCH_RIGHT 24
+/* A macroblock holds 256 bytes of Y, 64 of Cb and 64 of Cr. From the end of one part to the same part of the macroblock
+ * below; and from Cb to Cr, in the picture and in the prediction, whose pixels are 16 bits wide. */
+#define LUMA_TO_BELOW 128
+#define CHROMA_TO_BELOW 320
+#define CB_TO_CR 64
+#define CB_TO_CR_OUT 128
+
+/* the registers all sixteen use alike */
+#define fetchArgs $4 /* the _sceMpegMcFetch */
+#define left      $5 /* the row in the left macroblock */
+#define right     $6 /* the row in the one to its right */
+#define rows      $7 /* rows still to do in this block */
+#define column    $13 /* where the prediction starts in the row, 0 to 15 (chroma 0 to 7) */
+#define out       $14 /* the prediction, 16 bits a pixel */
+
+/* Luma: the pixels as they are. */
 static void _rix_000(_sceMpegMcFetch *fetch)
 {
+#define pitch      $12
+#define outPitch   $11
+#define firstBlock $15  /* -1, then 0 for the block below */
+#define leftPart   $8
+#define rightPart  $9
+#define pixels     $10
+#define low        $8
+#define high       $9
+#define more       $10
     __asm__(
-        ".set noreorder\n"
-        "lw $5,20($4)\n"
-        "lw $6,24($4)\n"
-        "lw $7,8($4)\n"
-        "lw $14,0($4)\n"
-        "lw $13,4($4)\n"
-        "lw $12,16($4)\n"
-        "sll $11,$12,0x1\n"
-        "li $15,-1\n"
-        "mtsab $13,0\n"
-        "1:\n"
-        "lq $8,0($5)\n"
-        "addi $7,$7,-1\n"
-        "lq $9,0($6)\n"
-        "addu $5,$5,$12\n"
-        "qfsrv $10,$9,$8\n"
-        "pextlb $8,$0,$10\n"
-        "pextub $9,$0,$10\n"
-        "sq $8,0($14)\n"
-        "addu $6,$6,$12\n"
-        "sq $9,16($14)\n"
-        "bgtz $7,1b\n"
-        "addu $14,$14,$11\n"
-        "addiu $5,$5,128\n"
-        "addiu $6,$6,128\n"
-        "lw $7,12($4)\n"
-        "and $10,$15,$7\n"
-        "bne $10,$0,1b\n"
-        "daddu $15,$0,$0\n"
-        ".set reorder\n"
+        LINE(.set noreorder)
+        LINE(lw left, FETCH_LEFT(fetchArgs))
+        LINE(lw right, FETCH_RIGHT(fetchArgs))
+        LINE(lw rows, FETCH_ROWS(fetchArgs))
+        LINE(lw out, FETCH_DST(fetchArgs))
+        LINE(lw column, FETCH_COLUMN(fetchArgs))
+        LINE(lw pitch, FETCH_PITCH(fetchArgs))
+        LINE(sll outPitch, pitch, 1)
+        LINE(li firstBlock, -1)
+        LINE(mtsab column, 0)                                           /* qfsrv shifts by the column */
+        LINE($Lrix_000_row:)
+        LINE(lq leftPart, 0(left))
+        LINE(addi rows, rows, -1)
+        LINE(lq rightPart, 0(right))
+        LINE(addu left, left, pitch)
+        LINE(qfsrv pixels, rightPart, leftPart)                         /* the row from the column on */
+        LINE(pextlb low, $0, pixels)                                    /* to halfwords */
+        LINE(pextub high, $0, pixels)
+        LINE(sq low, 0(out))
+        LINE(addu right, right, pitch)
+        LINE(sq high, 16(out))
+        LINE(bgtz rows, $Lrix_000_row)
+        LINE(  addu out, out, outPitch)
+        LINE(addiu left, left, LUMA_TO_BELOW)
+        LINE(addiu right, right, LUMA_TO_BELOW)
+        LINE(lw rows, FETCH_ROWS_BELOW(fetchArgs))
+        LINE(and more, firstBlock, rows)
+        LINE(bne more, $0, $Lrix_000_row)                               /* the rows that lie in the block below */
+        LINE(  daddu firstBlock, $0, $0)
+        LINE(.set reorder)
     );
+#include "mpc_names_end.inc"
 }
 
+/* Chroma: the pixels as they are. */
 static void _ri0_000(_sceMpegMcFetch *fetch)
 {
+#define pitch      $12
+#define outPitch   $11
+#define firstPlane $24  /* -1 for Cb, then 0 for Cr */
+#define firstBlock $15  /* -1, then 0 for the block below */
+#define leftPart   $8
+#define rightPart  $9
+#define both       $8
+#define pixels     $9
+#define row        $8
+#define more       $10
     __asm__(
-        ".set noreorder\n"
-        "lw $5,20($4)\n"
-        "lw $6,24($4)\n"
-        "lw $14,0($4)\n"
-        "lw $13,4($4)\n"
-        "lw $12,16($4)\n"
-        "sll $11,$12,0x1\n"
-        "mtsab $13,0\n"
-        "addiu $24,$0,-1\n"
-        "1:\n"
-        "lw $7,8($4)\n"
-        "li $15,-1\n"
-        "2:\n"
-        "ld $8,0($5)\n"
-        "ld $9,0($6)\n"
-        "pcpyld $8,$9,$8\n"
-        "qfsrv $9,$8,$8\n"
-        "pextlb $8,$0,$9\n"
-        "sq $8,0($14)\n"
-        "addi $7,$7,-1\n"
-        "addu $5,$5,$12\n"
-        "addu $14,$14,$11\n"
-        "bgtz $7,2b\n"
-        "addu $6,$6,$12\n"
-        "addiu $5,$5,320\n"
-        "addiu $6,$6,320\n"
-        "lw $7,12($4)\n"
-        "and $10,$15,$7\n"
-        "bne $10,$0,2b\n"
-        "daddu $15,$0,$0\n"
-        "lw $5,20($4)\n"
-        "lw $6,24($4)\n"
-        "lw $14,0($4)\n"
-        "addiu $5,$5,64\n"
-        "addiu $6,$6,64\n"
-        "addiu $14,$14,128\n"
-        "bne $24,$0,1b\n"
-        "daddu $24,$0,$0\n"
-        ".set reorder\n"
+        LINE(.set noreorder)
+        LINE(lw left, FETCH_LEFT(fetchArgs))
+        LINE(lw right, FETCH_RIGHT(fetchArgs))
+        LINE(lw out, FETCH_DST(fetchArgs))
+        LINE(lw column, FETCH_COLUMN(fetchArgs))
+        LINE(lw pitch, FETCH_PITCH(fetchArgs))
+        LINE(sll outPitch, pitch, 1)
+        LINE(mtsab column, 0)                                           /* qfsrv shifts by the column */
+        LINE(addiu firstPlane, $0, -1)
+        LINE($Lri0_000_plane:)
+        LINE(lw rows, FETCH_ROWS(fetchArgs))
+        LINE(li firstBlock, -1)
+        LINE($Lri0_000_row:)
+        LINE(ld leftPart, 0(left))
+        LINE(ld rightPart, 0(right))
+        LINE(pcpyld both, rightPart, leftPart)
+        LINE(qfsrv pixels, both, both)                                  /* the row from the column on */
+        LINE(pextlb row, $0, pixels)                                    /* to halfwords */
+        LINE(sq row, 0(out))
+        LINE(addi rows, rows, -1)
+        LINE(addu left, left, pitch)
+        LINE(addu out, out, outPitch)
+        LINE(bgtz rows, $Lri0_000_row)
+        LINE(  addu right, right, pitch)
+        LINE(addiu left, left, CHROMA_TO_BELOW)
+        LINE(addiu right, right, CHROMA_TO_BELOW)
+        LINE(lw rows, FETCH_ROWS_BELOW(fetchArgs))
+        LINE(and more, firstBlock, rows)
+        LINE(bne more, $0, $Lri0_000_row)                               /* the rows that lie in the block below */
+        LINE(  daddu firstBlock, $0, $0)
+        LINE(lw left, FETCH_LEFT(fetchArgs))
+        LINE(lw right, FETCH_RIGHT(fetchArgs))
+        LINE(lw out, FETCH_DST(fetchArgs))
+        LINE(addiu left, left, CB_TO_CR)
+        LINE(addiu right, right, CB_TO_CR)
+        LINE(addiu out, out, CB_TO_CR_OUT)
+        LINE(bne firstPlane, $0, $Lri0_000_plane)                       /* the same for Cr */
+        LINE(  daddu firstPlane, $0, $0)
+        LINE(.set reorder)
     );
+#include "mpc_names_end.inc"
 }
 
+/* Luma: (a + b + 1) / 2 of each pixel and the one below it. */
 static void _rix_001(_sceMpegMcFetch *fetch)
 {
+#define rounding       $25  /* half of the divisor, in each halfword */
+#define pitch          $24
+#define leftPartAbove  $8
+#define outPitch       $12
+#define rightPartAbove $9
+#define pixelsAbove    $10
+#define aboveLow       $8
+#define firstBlock     $11  /* -1, then 0 for the block below */
+#define aboveHigh      $9
+#define leftPart       $10
+#define rightPart      $15
+#define pixels         $2
+#define low            $10
+#define high           $15
+#define sumLow         $2
+#define sumHigh        $3
+#define more           $10
     __asm__(
-        ".set noreorder\n"
-        "pnor $25,$0,$0\n"
-        "psrlh $25,$25,0xf\n"
-        "lw $5,20($4)\n"
-        "lw $6,24($4)\n"
-        "lw $7,8($4)\n"
-        "lw $14,0($4)\n"
-        "lw $13,4($4)\n"
-        "lw $24,16($4)\n"
-        "lq $8,0($5)\n"
-        "sll $12,$24,0x1\n"
-        "lq $9,0($6)\n"
-        "mtsab $13,0\n"
-        "qfsrv $10,$9,$8\n"
-        "pextlb $8,$0,$10\n"
-        "addiu $11,$0,-1\n"
-        "beq $7,$0,2f\n"
-        "pextub $9,$0,$10\n"
-        "1:\n"
-        "addu $5,$5,$24\n"
-        "addu $6,$6,$24\n"
-        "lq $10,0($5)\n"
-        "lq $15,0($6)\n"
-        "qfsrv $2,$15,$10\n"
-        "pextlb $10,$0,$2\n"
-        "addi $7,$7,-1\n"
-        "pextub $15,$0,$2\n"
-        "paddh $2,$8,$10\n"
-        "paddh $3,$9,$15\n"
-        "por $8,$10,$0\n"
-        "por $9,$15,$0\n"
-        "paddh $2,$2,$25\n"
-        "paddh $3,$3,$25\n"
-        "psrlh $2,$2,0x1\n"
-        "psrlh $3,$3,0x1\n"
-        "sq $2,0($14)\n"
-        "sq $3,16($14)\n"
-        "bgtz $7,1b\n"
-        "addu $14,$14,$12\n"
-        "2:\n"
-        "addiu $5,$5,128\n"
-        "addiu $6,$6,128\n"
-        "lw $7,12($4)\n"
-        "and $10,$11,$7\n"
-        "bne $10,$0,1b\n"
-        "daddu $11,$0,$0\n"
-        ".set reorder\n"
+        LINE(.set noreorder)
+        LINE(pnor rounding, $0, $0)
+        LINE(psrlh rounding, rounding, 15)                              /* a 1 in each halfword */
+        LINE(lw left, FETCH_LEFT(fetchArgs))
+        LINE(lw right, FETCH_RIGHT(fetchArgs))
+        LINE(lw rows, FETCH_ROWS(fetchArgs))
+        LINE(lw out, FETCH_DST(fetchArgs))
+        LINE(lw column, FETCH_COLUMN(fetchArgs))
+        LINE(lw pitch, FETCH_PITCH(fetchArgs))
+        LINE(lq leftPartAbove, 0(left))
+        LINE(sll outPitch, pitch, 1)
+        LINE(lq rightPartAbove, 0(right))
+        LINE(mtsab column, 0)                                           /* qfsrv shifts by the column */
+        LINE(qfsrv pixelsAbove, rightPartAbove, leftPartAbove)          /* the row from the column on */
+        LINE(pextlb aboveLow, $0, pixelsAbove)                          /* to halfwords */
+        LINE(addiu firstBlock, $0, -1)
+        LINE(beq rows, $0, $Lrix_001_below)                             /* no rows in this block */
+        LINE(  pextub aboveHigh, $0, pixelsAbove)
+        LINE($Lrix_001_row:)
+        LINE(addu left, left, pitch)
+        LINE(addu right, right, pitch)
+        LINE(lq leftPart, 0(left))
+        LINE(lq rightPart, 0(right))
+        LINE(qfsrv pixels, rightPart, leftPart)                         /* the row from the column on */
+        LINE(pextlb low, $0, pixels)                                    /* to halfwords */
+        LINE(addi rows, rows, -1)
+        LINE(pextub high, $0, pixels)
+        LINE(paddh sumLow, aboveLow, low)                               /* and the same of the row above */
+        LINE(paddh sumHigh, aboveHigh, high)
+        LINE(por aboveLow, low, $0)                                     /* for the row below */
+        LINE(por aboveHigh, high, $0)
+        LINE(paddh sumLow, sumLow, rounding)
+        LINE(paddh sumHigh, sumHigh, rounding)
+        LINE(psrlh sumLow, sumLow, 1)
+        LINE(psrlh sumHigh, sumHigh, 1)
+        LINE(sq sumLow, 0(out))
+        LINE(sq sumHigh, 16(out))
+        LINE(bgtz rows, $Lrix_001_row)
+        LINE(  addu out, out, outPitch)
+        LINE($Lrix_001_below:)
+        LINE(addiu left, left, LUMA_TO_BELOW)
+        LINE(addiu right, right, LUMA_TO_BELOW)
+        LINE(lw rows, FETCH_ROWS_BELOW(fetchArgs))
+        LINE(and more, firstBlock, rows)
+        LINE(bne more, $0, $Lrix_001_row)                               /* the rows that lie in the block below */
+        LINE(  daddu firstBlock, $0, $0)
+        LINE(.set reorder)
     );
+#include "mpc_names_end.inc"
 }
 
+/* Chroma: (a + b + 1) / 2 of each pixel and the one below it. */
 static void _ri0_001(_sceMpegMcFetch *fetch)
 {
+#define rounding       $25  /* half of the divisor, in each halfword */
+#define pitch          $12
+#define todo           $11  /* bit 0: Cr is to come; bit 15: the block below is */
+#define outPitch       $24
+#define leftPartAbove  $8
+#define rightPartAbove $9
+#define bothAbove      $8
+#define pixelsAbove    $8
+#define above          $15
+#define leftPart       $8
+#define rightPart      $9
+#define both           $8
+#define pixels         $8
+#define row            $10
+#define sum            $9
+#define rounded        $10
+#define more           $10
     __asm__(
-        ".set noreorder\n"
-        "pnor $25,$0,$0\n"
-        "psrlh $25,$25,0xf\n"
-        "lw $5,20($4)\n"
-        "lw $6,24($4)\n"
-        "lw $14,0($4)\n"
-        "lw $13,4($4)\n"
-        "lw $12,16($4)\n"
-        "addiu $11,$0,1\n"
-        "sll $24,$12,0x1\n"
-        "mtsab $13,0\n"
-        "1:\n"
-        "lw $7,8($4)\n"
-        "ld $8,0($5)\n"
-        "ld $9,0($6)\n"
-        "pcpyld $8,$9,$8\n"
-        "qfsrv $8,$8,$8\n"
-        "ori $11,$11,0x8000\n"
-        "beq $7,$0,3f\n"
-        "pextlb $15,$0,$8\n"
-        "2:\n"
-        "addu $5,$5,$12\n"
-        "addu $6,$6,$12\n"
-        "ld $8,0($5)\n"
-        "ld $9,0($6)\n"
-        "pcpyld $8,$9,$8\n"
-        "qfsrv $8,$8,$8\n"
-        "pextlb $10,$0,$8\n"
-        "addi $7,$7,-1\n"
-        "paddh $9,$10,$15\n"
-        "por $15,$10,$0\n"
-        "paddh $10,$9,$25\n"
-        "psrlh $10,$10,0x1\n"
-        "sq $10,0($14)\n"
-        "bgtz $7,2b\n"
-        "addu $14,$14,$24\n"
-        "3:\n"
-        "psrah $10,$11,0xf\n"
-        "addiu $5,$5,320\n"
-        "lw $7,12($4)\n"
-        "addiu $6,$6,320\n"
-        "and $10,$10,$7\n"
-        "bne $10,$0,2b\n"
-        "andi $11,$11,0x7fff\n"
-        "lw $5,20($4)\n"
-        "lw $6,24($4)\n"
-        "lw $14,0($4)\n"
-        "addiu $5,$5,64\n"
-        "addiu $6,$6,64\n"
-        "addiu $14,$14,128\n"
-        "andi $10,$11,0x1\n"
-        "bne $10,$0,1b\n"
-        "andi $11,$11,0xfffe\n"
-        ".set reorder\n"
+        LINE(.set noreorder)
+        LINE(pnor rounding, $0, $0)
+        LINE(psrlh rounding, rounding, 15)                              /* a 1 in each halfword */
+        LINE(lw left, FETCH_LEFT(fetchArgs))
+        LINE(lw right, FETCH_RIGHT(fetchArgs))
+        LINE(lw out, FETCH_DST(fetchArgs))
+        LINE(lw column, FETCH_COLUMN(fetchArgs))
+        LINE(lw pitch, FETCH_PITCH(fetchArgs))
+        LINE(addiu todo, $0, 1)                                         /* bit 0: Cr is to come */
+        LINE(sll outPitch, pitch, 1)
+        LINE(mtsab column, 0)                                           /* qfsrv shifts by the column */
+        LINE($Lri0_001_plane:)
+        LINE(lw rows, FETCH_ROWS(fetchArgs))
+        LINE(ld leftPartAbove, 0(left))
+        LINE(ld rightPartAbove, 0(right))
+        LINE(pcpyld bothAbove, rightPartAbove, leftPartAbove)
+        LINE(qfsrv pixelsAbove, bothAbove, bothAbove)                   /* the row from the column on */
+        LINE(ori todo, todo, 0x8000)                                    /* bit 15: the block below is to come */
+        LINE(beq rows, $0, $Lri0_001_below)                             /* no rows in this block */
+        LINE(  pextlb above, $0, pixelsAbove)                           /* to halfwords */
+        LINE($Lri0_001_row:)
+        LINE(addu left, left, pitch)
+        LINE(addu right, right, pitch)
+        LINE(ld leftPart, 0(left))
+        LINE(ld rightPart, 0(right))
+        LINE(pcpyld both, rightPart, leftPart)
+        LINE(qfsrv pixels, both, both)                                  /* the row from the column on */
+        LINE(pextlb row, $0, pixels)                                    /* to halfwords */
+        LINE(addi rows, rows, -1)
+        LINE(paddh sum, row, above)                                     /* and the same of the row above */
+        LINE(por above, row, $0)                                        /* for the row below */
+        LINE(paddh rounded, sum, rounding)
+        LINE(psrlh rounded, rounded, 1)
+        LINE(sq rounded, 0(out))
+        LINE(bgtz rows, $Lri0_001_row)
+        LINE(  addu out, out, outPitch)
+        LINE($Lri0_001_below:)
+        LINE(psrah more, todo, 15)
+        LINE(addiu left, left, CHROMA_TO_BELOW)
+        LINE(lw rows, FETCH_ROWS_BELOW(fetchArgs))
+        LINE(addiu right, right, CHROMA_TO_BELOW)
+        LINE(and more, more, rows)
+        LINE(bne more, $0, $Lri0_001_row)                               /* the rows that lie in the block below */
+        LINE(  andi todo, todo, 0x7fff)
+        LINE(lw left, FETCH_LEFT(fetchArgs))
+        LINE(lw right, FETCH_RIGHT(fetchArgs))
+        LINE(lw out, FETCH_DST(fetchArgs))
+        LINE(addiu left, left, CB_TO_CR)
+        LINE(addiu right, right, CB_TO_CR)
+        LINE(addiu out, out, CB_TO_CR_OUT)
+        LINE(andi more, todo, 1)
+        LINE(bne more, $0, $Lri0_001_plane)                             /* the same for Cr */
+        LINE(  andi todo, todo, 0xfffe)
+        LINE(.set reorder)
     );
+#include "mpc_names_end.inc"
 }
 
+/* Luma: (a + b + 1) / 2 of each pixel and the one to its right. */
 static void _rix_010(_sceMpegMcFetch *fetch)
 {
+#define rounding   $25  /* half of the divisor, in each halfword */
+#define one        $24
+#define pitch      $9
+#define outPitch   $8
+#define firstBlock $11  /* -1, then 0 for the block below */
+#define leftPart   $10
+#define rightPart  $15
+#define pixels     $2
+#define wrapped    $3
+#define low        $10
+#define high       $15
+#define next       $3
+#define nextLow    $2
+#define nextHigh   $3
+#define sumLow     $2
+#define sumHigh    $3
+#define more       $12
     __asm__(
-        ".set noreorder\n"
-        "pnor $25,$0,$0\n"
-        "psrlh $25,$25,0xf\n"
-        "lw $5,20($4)\n"
-        "lw $6,24($4)\n"
-        "lw $7,8($4)\n"
-        "lw $14,0($4)\n"
-        "lw $13,4($4)\n"
-        "addiu $24,$0,1\n"
-        "lw $9,16($4)\n"
-        "sll $8,$9,0x1\n"
-        "addiu $11,$0,-1\n"
-        "1:\n"
-        "lq $10,0($5)\n"
-        "lq $15,0($6)\n"
-        "mtsab $13,0\n"
-        "qfsrv $2,$15,$10\n"
-        "qfsrv $3,$10,$15\n"
-        "pextlb $10,$0,$2\n"
-        "addi $7,$7,-1\n"
-        "pextub $15,$0,$2\n"
-        "mtsab $24,0\n"
-        "qfsrv $3,$3,$2\n"
-        "pextlb $2,$0,$3\n"
-        "pextub $3,$0,$3\n"
-        "paddh $10,$10,$2\n"
-        "paddh $15,$15,$3\n"
-        "paddh $2,$10,$25\n"
-        "paddh $3,$15,$25\n"
-        "psrlh $2,$2,0x1\n"
-        "psrlh $3,$3,0x1\n"
-        "sq $2,0($14)\n"
-        "sq $3,16($14)\n"
-        "addu $5,$5,$9\n"
-        "addu $6,$6,$9\n"
-        "bgtz $7,1b\n"
-        "addu $14,$14,$8\n"
-        "addiu $5,$5,128\n"
-        "addiu $6,$6,128\n"
-        "lw $7,12($4)\n"
-        "and $12,$11,$7\n"
-        "bne $12,$0,1b\n"
-        "daddu $11,$0,$0\n"
-        ".set reorder\n"
+        LINE(.set noreorder)
+        LINE(pnor rounding, $0, $0)
+        LINE(psrlh rounding, rounding, 15)                              /* a 1 in each halfword */
+        LINE(lw left, FETCH_LEFT(fetchArgs))
+        LINE(lw right, FETCH_RIGHT(fetchArgs))
+        LINE(lw rows, FETCH_ROWS(fetchArgs))
+        LINE(lw out, FETCH_DST(fetchArgs))
+        LINE(lw column, FETCH_COLUMN(fetchArgs))
+        LINE(addiu one, $0, 1)
+        LINE(lw pitch, FETCH_PITCH(fetchArgs))
+        LINE(sll outPitch, pitch, 1)
+        LINE(addiu firstBlock, $0, -1)
+        LINE($Lrix_010_row:)
+        LINE(lq leftPart, 0(left))
+        LINE(lq rightPart, 0(right))
+        LINE(mtsab column, 0)                                           /* qfsrv shifts by the column */
+        LINE(qfsrv pixels, rightPart, leftPart)                         /* the row from the column on */
+        LINE(qfsrv wrapped, leftPart, rightPart)                        /* and what follows it */
+        LINE(pextlb low, $0, pixels)                                    /* to halfwords */
+        LINE(addi rows, rows, -1)
+        LINE(pextub high, $0, pixels)
+        LINE(mtsab one, 0)                                              /* and now by one pixel */
+        LINE(qfsrv next, wrapped, pixels)                               /* the same, one pixel to the right */
+        LINE(pextlb nextLow, $0, next)                                  /* to halfwords */
+        LINE(pextub nextHigh, $0, next)
+        LINE(paddh low, low, nextLow)                                   /* each pixel and the next */
+        LINE(paddh high, high, nextHigh)
+        LINE(paddh sumLow, low, rounding)
+        LINE(paddh sumHigh, high, rounding)
+        LINE(psrlh sumLow, sumLow, 1)
+        LINE(psrlh sumHigh, sumHigh, 1)
+        LINE(sq sumLow, 0(out))
+        LINE(sq sumHigh, 16(out))
+        LINE(addu left, left, pitch)
+        LINE(addu right, right, pitch)
+        LINE(bgtz rows, $Lrix_010_row)
+        LINE(  addu out, out, outPitch)
+        LINE(addiu left, left, LUMA_TO_BELOW)
+        LINE(addiu right, right, LUMA_TO_BELOW)
+        LINE(lw rows, FETCH_ROWS_BELOW(fetchArgs))
+        LINE(and more, firstBlock, rows)
+        LINE(bne more, $0, $Lrix_010_row)                               /* the rows that lie in the block below */
+        LINE(  daddu firstBlock, $0, $0)
+        LINE(.set reorder)
     );
+#include "mpc_names_end.inc"
 }
 
+/* Chroma: (a + b + 1) / 2 of each pixel and the one to its right. */
 static void _ri0_010(_sceMpegMcFetch *fetch)
 {
+#define rounding   $25  /* half of the divisor, in each halfword */
+#define one        $24
+#define firstPlane $12  /* -1 for Cb, then 0 for Cr */
+#define pitch      $3
+#define outPitch   $2
+#define firstBlock $11  /* -1, then 0 for the block below */
+#define leftPart   $8
+#define rightPart  $9
+#define both       $8
+#define pixels     $8
+#define row        $9
+#define next       $10
+#define nextRow    $8
+#define sum        $10
+#define more       $10
     __asm__(
-        ".set noreorder\n"
-        "pnor $25,$0,$0\n"
-        "psrlh $25,$25,0xf\n"
-        "lw $5,20($4)\n"
-        "lw $6,24($4)\n"
-        "lw $14,0($4)\n"
-        "lw $13,4($4)\n"
-        "addiu $24,$0,1\n"
-        "addiu $12,$0,-1\n"
-        "lw $3,16($4)\n"
-        "sll $2,$3,0x1\n"
-        "1:\n"
-        "lw $7,8($4)\n"
-        "addiu $11,$0,-1\n"
-        "2:\n"
-        "ld $8,0($5)\n"
-        "ld $9,0($6)\n"
-        "pcpyld $8,$9,$8\n"
-        "mtsab $13,0\n"
-        "qfsrv $8,$8,$8\n"
-        "pextlb $9,$0,$8\n"
-        "addi $7,$7,-1\n"
-        "addu $5,$5,$3\n"
-        "addu $6,$6,$3\n"
-        "mtsab $24,0\n"
-        "qfsrv $10,$0,$8\n"
-        "pextlb $8,$0,$10\n"
-        "paddh $10,$9,$8\n"
-        "paddh $10,$10,$25\n"
-        "psrlh $10,$10,0x1\n"
-        "sq $10,0($14)\n"
-        "bgtz $7,2b\n"
-        "addu $14,$14,$2\n"
-        "addiu $5,$5,320\n"
-        "addiu $6,$6,320\n"
-        "lw $7,12($4)\n"
-        "and $10,$11,$7\n"
-        "bne $10,$0,2b\n"
-        "daddu $11,$0,$0\n"
-        "lw $5,20($4)\n"
-        "lw $6,24($4)\n"
-        "lw $14,0($4)\n"
-        "addiu $5,$5,64\n"
-        "addiu $6,$6,64\n"
-        "addiu $14,$14,128\n"
-        "bne $12,$0,1b\n"
-        "daddu $12,$0,$0\n"
-        ".set reorder\n"
+        LINE(.set noreorder)
+        LINE(pnor rounding, $0, $0)
+        LINE(psrlh rounding, rounding, 15)                              /* a 1 in each halfword */
+        LINE(lw left, FETCH_LEFT(fetchArgs))
+        LINE(lw right, FETCH_RIGHT(fetchArgs))
+        LINE(lw out, FETCH_DST(fetchArgs))
+        LINE(lw column, FETCH_COLUMN(fetchArgs))
+        LINE(addiu one, $0, 1)
+        LINE(addiu firstPlane, $0, -1)
+        LINE(lw pitch, FETCH_PITCH(fetchArgs))
+        LINE(sll outPitch, pitch, 1)
+        LINE($Lri0_010_plane:)
+        LINE(lw rows, FETCH_ROWS(fetchArgs))
+        LINE(addiu firstBlock, $0, -1)
+        LINE($Lri0_010_row:)
+        LINE(ld leftPart, 0(left))
+        LINE(ld rightPart, 0(right))
+        LINE(pcpyld both, rightPart, leftPart)
+        LINE(mtsab column, 0)                                           /* qfsrv shifts by the column */
+        LINE(qfsrv pixels, both, both)                                  /* the row from the column on */
+        LINE(pextlb row, $0, pixels)                                    /* to halfwords */
+        LINE(addi rows, rows, -1)
+        LINE(addu left, left, pitch)
+        LINE(addu right, right, pitch)
+        LINE(mtsab one, 0)                                              /* and now by one pixel */
+        LINE(qfsrv next, $0, pixels)                                    /* the same, one pixel to the right */
+        LINE(pextlb nextRow, $0, next)                                  /* to halfwords */
+        LINE(paddh sum, row, nextRow)                                   /* each pixel and the next */
+        LINE(paddh sum, sum, rounding)
+        LINE(psrlh sum, sum, 1)
+        LINE(sq sum, 0(out))
+        LINE(bgtz rows, $Lri0_010_row)
+        LINE(  addu out, out, outPitch)
+        LINE(addiu left, left, CHROMA_TO_BELOW)
+        LINE(addiu right, right, CHROMA_TO_BELOW)
+        LINE(lw rows, FETCH_ROWS_BELOW(fetchArgs))
+        LINE(and more, firstBlock, rows)
+        LINE(bne more, $0, $Lri0_010_row)                               /* the rows that lie in the block below */
+        LINE(  daddu firstBlock, $0, $0)
+        LINE(lw left, FETCH_LEFT(fetchArgs))
+        LINE(lw right, FETCH_RIGHT(fetchArgs))
+        LINE(lw out, FETCH_DST(fetchArgs))
+        LINE(addiu left, left, CB_TO_CR)
+        LINE(addiu right, right, CB_TO_CR)
+        LINE(addiu out, out, CB_TO_CR_OUT)
+        LINE(bne firstPlane, $0, $Lri0_010_plane)                       /* the same for Cr */
+        LINE(  daddu firstPlane, $0, $0)
+        LINE(.set reorder)
     );
+#include "mpc_names_end.inc"
 }
 
+/* Luma: (a + b + c + d + 2) / 4 of each square of four pixels. */
 static void _rix_011(_sceMpegMcFetch *fetch)
 {
+#define rounding       $25  /* half of the divisor, in each halfword */
+#define pitch          $12
+#define one            $24
+#define leftPartAbove  $8
+#define rightPartAbove $9
+#define pixelsAbove    $10
+#define wrappedAbove   $15
+#define aboveLow       $8
+#define aboveHigh      $9
+#define firstBlock     $11  /* -1, then 0 for the block below */
+#define nextAbove      $15
+#define nextAboveLow   $10
+#define nextAboveHigh  $15
+#define leftPart       $10
+#define rightPart      $15
+#define pixels         $2
+#define wrapped        $3
+#define low            $10
+#define high           $15
+#define next           $3
+#define nextLow        $2
+#define nextHigh       $3
+#define sumLow         $2
+#define sumHigh        $3
+#define outPitch       $10
+#define more           $10
     __asm__(
-        ".set noreorder\n"
-        "pnor $25,$0,$0\n"
-        "psrlh $25,$25,0xf\n"
-        "psllh $25,$25,0x1\n"
-        "lw $5,20($4)\n"
-        "lw $6,24($4)\n"
-        "lw $7,8($4)\n"
-        "lw $14,0($4)\n"
-        "lw $13,4($4)\n"
-        "lw $12,16($4)\n"
-        "addiu $24,$0,1\n"
-        "lq $8,0($5)\n"
-        "lq $9,0($6)\n"
-        "mtsab $13,0\n"
-        "qfsrv $10,$9,$8\n"
-        "qfsrv $15,$8,$9\n"
-        "pextlb $8,$0,$10\n"
-        "pextub $9,$0,$10\n"
-        "addiu $11,$0,-1\n"
-        "mtsab $24,0\n"
-        "qfsrv $15,$15,$10\n"
-        "pextlb $10,$0,$15\n"
-        "pextub $15,$0,$15\n"
-        "paddh $8,$8,$10\n"
-        "beq $7,$0,2f\n"
-        "paddh $9,$9,$15\n"
-        "1:\n"
-        "addu $5,$5,$12\n"
-        "addu $6,$6,$12\n"
-        "lq $10,0($5)\n"
-        "lq $15,0($6)\n"
-        "mtsab $13,0\n"
-        "qfsrv $2,$15,$10\n"
-        "qfsrv $3,$10,$15\n"
-        "pextlb $10,$0,$2\n"
-        "addi $7,$7,-1\n"
-        "pextub $15,$0,$2\n"
-        "mtsab $24,0\n"
-        "qfsrv $3,$3,$2\n"
-        "pextlb $2,$0,$3\n"
-        "pextub $3,$0,$3\n"
-        "paddh $10,$10,$2\n"
-        "paddh $15,$15,$3\n"
-        "paddh $2,$8,$10\n"
-        "paddh $3,$9,$15\n"
-        "por $8,$10,$0\n"
-        "por $9,$15,$0\n"
-        "paddh $2,$2,$25\n"
-        "paddh $3,$3,$25\n"
-        "psrlh $2,$2,0x2\n"
-        "psrlh $3,$3,0x2\n"
-        "sq $2,0($14)\n"
-        "sll $10,$12,0x1\n"
-        "sq $3,16($14)\n"
-        "bgtz $7,1b\n"
-        "addu $14,$14,$10\n"
-        "2:\n"
-        "addiu $5,$5,128\n"
-        "addiu $6,$6,128\n"
-        "lw $7,12($4)\n"
-        "and $10,$11,$7\n"
-        "bne $10,$0,1b\n"
-        "daddu $11,$0,$0\n"
-        ".set reorder\n"
+        LINE(.set noreorder)
+        LINE(pnor rounding, $0, $0)
+        LINE(psrlh rounding, rounding, 15)                              /* a 1 in each halfword */
+        LINE(psllh rounding, rounding, 1)                               /* a 2 in each */
+        LINE(lw left, FETCH_LEFT(fetchArgs))
+        LINE(lw right, FETCH_RIGHT(fetchArgs))
+        LINE(lw rows, FETCH_ROWS(fetchArgs))
+        LINE(lw out, FETCH_DST(fetchArgs))
+        LINE(lw column, FETCH_COLUMN(fetchArgs))
+        LINE(lw pitch, FETCH_PITCH(fetchArgs))
+        LINE(addiu one, $0, 1)
+        LINE(lq leftPartAbove, 0(left))
+        LINE(lq rightPartAbove, 0(right))
+        LINE(mtsab column, 0)                                           /* qfsrv shifts by the column */
+        LINE(qfsrv pixelsAbove, rightPartAbove, leftPartAbove)          /* the row from the column on */
+        LINE(qfsrv wrappedAbove, leftPartAbove, rightPartAbove)         /* and what follows it */
+        LINE(pextlb aboveLow, $0, pixelsAbove)                          /* to halfwords */
+        LINE(pextub aboveHigh, $0, pixelsAbove)
+        LINE(addiu firstBlock, $0, -1)
+        LINE(mtsab one, 0)                                              /* and now by one pixel */
+        LINE(qfsrv nextAbove, wrappedAbove, pixelsAbove)                /* the same, one pixel to the right */
+        LINE(pextlb nextAboveLow, $0, nextAbove)                        /* to halfwords */
+        LINE(pextub nextAboveHigh, $0, nextAbove)
+        LINE(paddh aboveLow, aboveLow, nextAboveLow)                    /* each pixel and the next */
+        LINE(beq rows, $0, $Lrix_011_below)                             /* no rows in this block */
+        LINE(  paddh aboveHigh, aboveHigh, nextAboveHigh)
+        LINE($Lrix_011_row:)
+        LINE(addu left, left, pitch)
+        LINE(addu right, right, pitch)
+        LINE(lq leftPart, 0(left))
+        LINE(lq rightPart, 0(right))
+        LINE(mtsab column, 0)                                           /* qfsrv shifts by the column */
+        LINE(qfsrv pixels, rightPart, leftPart)                         /* the row from the column on */
+        LINE(qfsrv wrapped, leftPart, rightPart)                        /* and what follows it */
+        LINE(pextlb low, $0, pixels)                                    /* to halfwords */
+        LINE(addi rows, rows, -1)
+        LINE(pextub high, $0, pixels)
+        LINE(mtsab one, 0)                                              /* and now by one pixel */
+        LINE(qfsrv next, wrapped, pixels)                               /* the same, one pixel to the right */
+        LINE(pextlb nextLow, $0, next)                                  /* to halfwords */
+        LINE(pextub nextHigh, $0, next)
+        LINE(paddh low, low, nextLow)                                   /* each pixel and the next */
+        LINE(paddh high, high, nextHigh)
+        LINE(paddh sumLow, aboveLow, low)                               /* and the same of the row above */
+        LINE(paddh sumHigh, aboveHigh, high)
+        LINE(por aboveLow, low, $0)                                     /* for the row below */
+        LINE(por aboveHigh, high, $0)
+        LINE(paddh sumLow, sumLow, rounding)
+        LINE(paddh sumHigh, sumHigh, rounding)
+        LINE(psrlh sumLow, sumLow, 2)
+        LINE(psrlh sumHigh, sumHigh, 2)
+        LINE(sq sumLow, 0(out))
+        LINE(sll outPitch, pitch, 1)
+        LINE(sq sumHigh, 16(out))
+        LINE(bgtz rows, $Lrix_011_row)
+        LINE(  addu out, out, outPitch)
+        LINE($Lrix_011_below:)
+        LINE(addiu left, left, LUMA_TO_BELOW)
+        LINE(addiu right, right, LUMA_TO_BELOW)
+        LINE(lw rows, FETCH_ROWS_BELOW(fetchArgs))
+        LINE(and more, firstBlock, rows)
+        LINE(bne more, $0, $Lrix_011_row)                               /* the rows that lie in the block below */
+        LINE(  daddu firstBlock, $0, $0)
+        LINE(.set reorder)
     );
+#include "mpc_names_end.inc"
 }
 
+/* Chroma: (a + b + c + d + 2) / 4 of each square of four pixels. */
 static void _ri0_011(_sceMpegMcFetch *fetch)
 {
+#define rounding       $25  /* half of the divisor, in each halfword */
+#define pitch          $12
+#define one            $24
+#define todo           $11  /* bit 0: Cr is to come; bit 15: the block below is */
+#define leftPartAbove  $8
+#define rightPartAbove $9
+#define bothAbove      $8
+#define pixelsAbove    $8
+#define rowAbove       $9
+#define nextAbove      $10
+#define nextAboveRow   $8
+#define above          $15
+#define leftPart       $8
+#define rightPart      $9
+#define both           $8
+#define pixels         $8
+#define row            $9
+#define next           $10
+#define nextRow        $8
+#define pair           $10
+#define sum            $9
+#define rounded        $10
+#define outPitch       $8
+#define more           $10
     __asm__(
-        ".set noreorder\n"
-        "pnor $25,$0,$0\n"
-        "psrlh $25,$25,0xf\n"
-        "psllh $25,$25,0x1\n"
-        "lw $5,20($4)\n"
-        "lw $6,24($4)\n"
-        "lw $14,0($4)\n"
-        "lw $13,4($4)\n"
-        "lw $12,16($4)\n"
-        "addiu $24,$0,1\n"
-        "addiu $11,$0,1\n"
-        "1:\n"
-        "lw $7,8($4)\n"
-        "ld $8,0($5)\n"
-        "ld $9,0($6)\n"
-        "pcpyld $8,$9,$8\n"
-        "mtsab $13,0\n"
-        "qfsrv $8,$8,$8\n"
-        "pextlb $9,$0,$8\n"
-        "addu $5,$5,$12\n"
-        "ori $11,$11,0x8000\n"
-        "mtsab $24,0\n"
-        "qfsrv $10,$0,$8\n"
-        "pextlb $8,$0,$10\n"
-        "beq $7,$0,3f\n"
-        "paddh $15,$9,$8\n"
-        "2:\n"
-        "addu $6,$6,$12\n"
-        "ld $8,0($5)\n"
-        "ld $9,0($6)\n"
-        "pcpyld $8,$9,$8\n"
-        "mtsab $13,0\n"
-        "qfsrv $8,$8,$8\n"
-        "pextlb $9,$0,$8\n"
-        "addi $7,$7,-1\n"
-        "addu $5,$5,$12\n"
-        "mtsab $24,0\n"
-        "qfsrv $10,$0,$8\n"
-        "pextlb $8,$0,$10\n"
-        "paddh $10,$9,$8\n"
-        "paddh $9,$10,$15\n"
-        "por $15,$10,$0\n"
-        "paddh $10,$9,$25\n"
-        "sll $8,$12,0x1\n"
-        "psrlh $10,$10,0x2\n"
-        "sq $10,0($14)\n"
-        "bgtz $7,2b\n"
-        "addu $14,$14,$8\n"
-        "3:\n"
-        "psrah $10,$11,0xf\n"
-        "addiu $5,$5,320\n"
-        "lw $7,12($4)\n"
-        "addiu $6,$6,320\n"
-        "and $10,$10,$7\n"
-        "bne $10,$0,2b\n"
-        "andi $11,$11,0x7fff\n"
-        "lw $5,20($4)\n"
-        "lw $6,24($4)\n"
-        "lw $14,0($4)\n"
-        "addiu $5,$5,64\n"
-        "addiu $6,$6,64\n"
-        "addiu $14,$14,128\n"
-        "andi $10,$11,0x1\n"
-        "bne $10,$0,1b\n"
-        "andi $11,$11,0xfffe\n"
-        ".set reorder\n"
+        LINE(.set noreorder)
+        LINE(pnor rounding, $0, $0)
+        LINE(psrlh rounding, rounding, 15)                              /* a 1 in each halfword */
+        LINE(psllh rounding, rounding, 1)                               /* a 2 in each */
+        LINE(lw left, FETCH_LEFT(fetchArgs))
+        LINE(lw right, FETCH_RIGHT(fetchArgs))
+        LINE(lw out, FETCH_DST(fetchArgs))
+        LINE(lw column, FETCH_COLUMN(fetchArgs))
+        LINE(lw pitch, FETCH_PITCH(fetchArgs))
+        LINE(addiu one, $0, 1)
+        LINE(addiu todo, $0, 1)                                         /* bit 0: Cr is to come */
+        LINE($Lri0_011_plane:)
+        LINE(lw rows, FETCH_ROWS(fetchArgs))
+        LINE(ld leftPartAbove, 0(left))
+        LINE(ld rightPartAbove, 0(right))
+        LINE(pcpyld bothAbove, rightPartAbove, leftPartAbove)
+        LINE(mtsab column, 0)                                           /* qfsrv shifts by the column */
+        LINE(qfsrv pixelsAbove, bothAbove, bothAbove)                   /* the row from the column on */
+        LINE(pextlb rowAbove, $0, pixelsAbove)                          /* to halfwords */
+        LINE(addu left, left, pitch)
+        LINE(ori todo, todo, 0x8000)                                    /* bit 15: the block below is to come */
+        LINE(mtsab one, 0)                                              /* and now by one pixel */
+        LINE(qfsrv nextAbove, $0, pixelsAbove)                          /* the same, one pixel to the right */
+        LINE(pextlb nextAboveRow, $0, nextAbove)                        /* to halfwords */
+        LINE(beq rows, $0, $Lri0_011_below)                             /* no rows in this block */
+        LINE(  paddh above, rowAbove, nextAboveRow)                     /* each pixel and the next */
+        LINE($Lri0_011_row:)
+        LINE(addu right, right, pitch)
+        LINE(ld leftPart, 0(left))
+        LINE(ld rightPart, 0(right))
+        LINE(pcpyld both, rightPart, leftPart)
+        LINE(mtsab column, 0)                                           /* qfsrv shifts by the column */
+        LINE(qfsrv pixels, both, both)                                  /* the row from the column on */
+        LINE(pextlb row, $0, pixels)                                    /* to halfwords */
+        LINE(addi rows, rows, -1)
+        LINE(addu left, left, pitch)
+        LINE(mtsab one, 0)                                              /* and now by one pixel */
+        LINE(qfsrv next, $0, pixels)                                    /* the same, one pixel to the right */
+        LINE(pextlb nextRow, $0, next)                                  /* to halfwords */
+        LINE(paddh pair, row, nextRow)                                  /* each pixel and the next */
+        LINE(paddh sum, pair, above)                                    /* and the same of the row above */
+        LINE(por above, pair, $0)                                       /* for the row below */
+        LINE(paddh rounded, sum, rounding)
+        LINE(sll outPitch, pitch, 1)
+        LINE(psrlh rounded, rounded, 2)
+        LINE(sq rounded, 0(out))
+        LINE(bgtz rows, $Lri0_011_row)
+        LINE(  addu out, out, outPitch)
+        LINE($Lri0_011_below:)
+        LINE(psrah more, todo, 15)
+        LINE(addiu left, left, CHROMA_TO_BELOW)
+        LINE(lw rows, FETCH_ROWS_BELOW(fetchArgs))
+        LINE(addiu right, right, CHROMA_TO_BELOW)
+        LINE(and more, more, rows)
+        LINE(bne more, $0, $Lri0_011_row)                               /* the rows that lie in the block below */
+        LINE(  andi todo, todo, 0x7fff)
+        LINE(lw left, FETCH_LEFT(fetchArgs))
+        LINE(lw right, FETCH_RIGHT(fetchArgs))
+        LINE(lw out, FETCH_DST(fetchArgs))
+        LINE(addiu left, left, CB_TO_CR)
+        LINE(addiu right, right, CB_TO_CR)
+        LINE(addiu out, out, CB_TO_CR_OUT)
+        LINE(andi more, todo, 1)
+        LINE(bne more, $0, $Lri0_011_plane)                             /* the same for Cr */
+        LINE(  andi todo, todo, 0xfffe)
+        LINE(.set reorder)
     );
+#include "mpc_names_end.inc"
 }
 
+/* Luma: the pixels as they are, then (p + that + 1) / 2 with the prediction p. */
 static void _rix_100(_sceMpegMcFetch *fetch)
 {
+#define pitch      $9
+#define outPitch   $8
+#define firstBlock $11  /* -1, then 0 for the block below */
+#define leftPart   $10
+#define rightPart  $15
+#define pixels     $2
+#define low        $10
+#define high       $15
+#define oldLow     $2
+#define oldHigh    $3
+#define sumLow     $2
+#define sumHigh    $3
+#define rounding   $25  /* half of the divisor, in each halfword */
+#define rounded    $10
+#define more       $12
     __asm__(
-        ".set noreorder\n"
-        "lw $5,20($4)\n"
-        "lw $6,24($4)\n"
-        "lw $7,8($4)\n"
-        "lw $14,0($4)\n"
-        "lw $13,4($4)\n"
-        "lw $9,16($4)\n"
-        "sll $8,$9,0x1\n"
-        "addiu $11,$0,-1\n"
-        "mtsab $13,0\n"
-        "1:\n"
-        "lq $10,0($5)\n"
-        "lq $15,0($6)\n"
-        "qfsrv $2,$15,$10\n"
-        "pextlb $10,$0,$2\n"
-        "pextub $15,$0,$2\n"
-        "lq $2,0($14)\n"
-        "lq $3,16($14)\n"
-        "paddh $2,$2,$10\n"
-        "paddh $3,$3,$15\n"
-        "pnor $25,$0,$0\n"
-        "psrlh $25,$25,0xf\n"
-        "paddh $10,$2,$25\n"
-        "psrlh $2,$10,0x1\n"
-        "paddh $10,$3,$25\n"
-        "psrlh $3,$10,0x1\n"
-        "sq $2,0($14)\n"
-        "sq $3,16($14)\n"
-        "addi $7,$7,-1\n"
-        "addu $5,$5,$9\n"
-        "addu $14,$14,$8\n"
-        "bgtz $7,1b\n"
-        "addu $6,$6,$9\n"
-        "addiu $5,$5,128\n"
-        "addiu $6,$6,128\n"
-        "lw $7,12($4)\n"
-        "and $12,$11,$7\n"
-        "bne $12,$0,1b\n"
-        "daddu $11,$0,$0\n"
-        ".set reorder\n"
+        LINE(.set noreorder)
+        LINE(lw left, FETCH_LEFT(fetchArgs))
+        LINE(lw right, FETCH_RIGHT(fetchArgs))
+        LINE(lw rows, FETCH_ROWS(fetchArgs))
+        LINE(lw out, FETCH_DST(fetchArgs))
+        LINE(lw column, FETCH_COLUMN(fetchArgs))
+        LINE(lw pitch, FETCH_PITCH(fetchArgs))
+        LINE(sll outPitch, pitch, 1)
+        LINE(addiu firstBlock, $0, -1)
+        LINE(mtsab column, 0)                                           /* qfsrv shifts by the column */
+        LINE($Lrix_100_row:)
+        LINE(lq leftPart, 0(left))
+        LINE(lq rightPart, 0(right))
+        LINE(qfsrv pixels, rightPart, leftPart)                         /* the row from the column on */
+        LINE(pextlb low, $0, pixels)                                    /* to halfwords */
+        LINE(pextub high, $0, pixels)
+        LINE(lq oldLow, 0(out))                                         /* the prediction that is there */
+        LINE(lq oldHigh, 16(out))
+        LINE(paddh sumLow, oldLow, low)
+        LINE(paddh sumHigh, oldHigh, high)
+        LINE(pnor rounding, $0, $0)
+        LINE(psrlh rounding, rounding, 15)                              /* a 1 in each halfword */
+        LINE(paddh rounded, sumLow, rounding)
+        LINE(psrlh sumLow, rounded, 1)
+        LINE(paddh rounded, sumHigh, rounding)
+        LINE(psrlh sumHigh, rounded, 1)
+        LINE(sq sumLow, 0(out))
+        LINE(sq sumHigh, 16(out))
+        LINE(addi rows, rows, -1)
+        LINE(addu left, left, pitch)
+        LINE(addu out, out, outPitch)
+        LINE(bgtz rows, $Lrix_100_row)
+        LINE(  addu right, right, pitch)
+        LINE(addiu left, left, LUMA_TO_BELOW)
+        LINE(addiu right, right, LUMA_TO_BELOW)
+        LINE(lw rows, FETCH_ROWS_BELOW(fetchArgs))
+        LINE(and more, firstBlock, rows)
+        LINE(bne more, $0, $Lrix_100_row)                               /* the rows that lie in the block below */
+        LINE(  daddu firstBlock, $0, $0)
+        LINE(.set reorder)
     );
+#include "mpc_names_end.inc"
 }
 
+/* Chroma: the pixels as they are, then (p + that + 1) / 2 with the prediction p. */
 static void _ri0_100(_sceMpegMcFetch *fetch)
 {
+#define firstPlane $12  /* -1 for Cb, then 0 for Cr */
+#define pitch      $3
+#define outPitch   $2
+#define firstBlock $11  /* -1, then 0 for the block below */
+#define leftPart   $8
+#define rightPart  $9
+#define both       $8
+#define pixels     $8
+#define row        $9
+#define old        $8
+#define sum        $10
+#define carry      $9
+#define more       $10
     __asm__(
-        ".set noreorder\n"
-        "lw $5,20($4)\n"
-        "lw $6,24($4)\n"
-        "lw $14,0($4)\n"
-        "lw $13,4($4)\n"
-        "addiu $12,$0,-1\n"
-        "lw $3,16($4)\n"
-        "sll $2,$3,0x1\n"
-        "mtsab $13,0\n"
-        "1:\n"
-        "lw $7,8($4)\n"
-        "addiu $11,$0,-1\n"
-        "2:\n"
-        "ld $8,0($5)\n"
-        "ld $9,0($6)\n"
-        "pcpyld $8,$9,$8\n"
-        "qfsrv $8,$8,$8\n"
-        "pextlb $9,$0,$8\n"
-        "addi $7,$7,-1\n"
-        "addu $5,$5,$3\n"
-        "addu $6,$6,$3\n"
-        "lq $8,0($14)\n"
-        "paddh $10,$9,$8\n"
-        "pcgth $9,$10,$0\n"
-        "psrlh $9,$9,0xf\n"
-        "paddh $10,$10,$9\n"
-        "psrlh $10,$10,0x1\n"
-        "sq $10,0($14)\n"
-        "bgtz $7,2b\n"
-        "addu $14,$14,$2\n"
-        "addiu $5,$5,320\n"
-        "addiu $6,$6,320\n"
-        "lw $7,12($4)\n"
-        "and $10,$11,$7\n"
-        "bne $10,$0,2b\n"
-        "daddu $11,$0,$0\n"
-        "lw $5,20($4)\n"
-        "lw $6,24($4)\n"
-        "lw $14,0($4)\n"
-        "addiu $5,$5,64\n"
-        "addiu $6,$6,64\n"
-        "addiu $14,$14,128\n"
-        "bne $12,$0,1b\n"
-        "daddu $12,$0,$0\n"
-        ".set reorder\n"
+        LINE(.set noreorder)
+        LINE(lw left, FETCH_LEFT(fetchArgs))
+        LINE(lw right, FETCH_RIGHT(fetchArgs))
+        LINE(lw out, FETCH_DST(fetchArgs))
+        LINE(lw column, FETCH_COLUMN(fetchArgs))
+        LINE(addiu firstPlane, $0, -1)
+        LINE(lw pitch, FETCH_PITCH(fetchArgs))
+        LINE(sll outPitch, pitch, 1)
+        LINE(mtsab column, 0)                                           /* qfsrv shifts by the column */
+        LINE($Lri0_100_plane:)
+        LINE(lw rows, FETCH_ROWS(fetchArgs))
+        LINE(addiu firstBlock, $0, -1)
+        LINE($Lri0_100_row:)
+        LINE(ld leftPart, 0(left))
+        LINE(ld rightPart, 0(right))
+        LINE(pcpyld both, rightPart, leftPart)
+        LINE(qfsrv pixels, both, both)                                  /* the row from the column on */
+        LINE(pextlb row, $0, pixels)                                    /* to halfwords */
+        LINE(addi rows, rows, -1)
+        LINE(addu left, left, pitch)
+        LINE(addu right, right, pitch)
+        LINE(lq old, 0(out))                                            /* the prediction that is there */
+        LINE(paddh sum, row, old)
+        LINE(pcgth carry, sum, $0)
+        LINE(psrlh carry, carry, 15)                                    /* 1 where the sum is more than 0 */
+        LINE(paddh sum, sum, carry)
+        LINE(psrlh sum, sum, 1)
+        LINE(sq sum, 0(out))
+        LINE(bgtz rows, $Lri0_100_row)
+        LINE(  addu out, out, outPitch)
+        LINE(addiu left, left, CHROMA_TO_BELOW)
+        LINE(addiu right, right, CHROMA_TO_BELOW)
+        LINE(lw rows, FETCH_ROWS_BELOW(fetchArgs))
+        LINE(and more, firstBlock, rows)
+        LINE(bne more, $0, $Lri0_100_row)                               /* the rows that lie in the block below */
+        LINE(  daddu firstBlock, $0, $0)
+        LINE(lw left, FETCH_LEFT(fetchArgs))
+        LINE(lw right, FETCH_RIGHT(fetchArgs))
+        LINE(lw out, FETCH_DST(fetchArgs))
+        LINE(addiu left, left, CB_TO_CR)
+        LINE(addiu right, right, CB_TO_CR)
+        LINE(addiu out, out, CB_TO_CR_OUT)
+        LINE(bne firstPlane, $0, $Lri0_100_plane)                       /* the same for Cr */
+        LINE(  daddu firstPlane, $0, $0)
+        LINE(.set reorder)
     );
+#include "mpc_names_end.inc"
 }
 
+/* Luma: (a + b + 1) / 2 of each pixel and the one below it, then (p + that + 1) / 2 with the prediction p. */
 static void _rix_101(_sceMpegMcFetch *fetch)
 {
+#define rounding       $25  /* half of the divisor, in each halfword */
+#define pitch          $12
+#define leftPartAbove  $8
+#define rightPartAbove $9
+#define pixelsAbove    $10
+#define outPitch       $24
+#define aboveLow       $8
+#define firstBlock     $11  /* -1, then 0 for the block below */
+#define aboveHigh      $9
+#define leftPart       $10
+#define rightPart      $15
+#define pixels         $2
+#define low            $10
+#define high           $15
+#define sumLow         $2
+#define sumHigh        $3
+#define oldLow         $10
+#define oldHigh        $15
+#define rounded        $10
+#define carry          $10
+#define more           $10
     __asm__(
-        ".set noreorder\n"
-        "pnor $25,$0,$0\n"
-        "psrlh $25,$25,0xf\n"
-        "lw $5,20($4)\n"
-        "lw $6,24($4)\n"
-        "lw $7,8($4)\n"
-        "lw $14,0($4)\n"
-        "lw $13,4($4)\n"
-        "lw $12,16($4)\n"
-        "lq $8,0($5)\n"
-        "lq $9,0($6)\n"
-        "mtsab $13,0\n"
-        "qfsrv $10,$9,$8\n"
-        "sll $24,$12,0x1\n"
-        "pextlb $8,$0,$10\n"
-        "addiu $11,$0,-1\n"
-        "beq $7,$0,2f\n"
-        "pextub $9,$0,$10\n"
-        "1:\n"
-        "addu $5,$5,$12\n"
-        "addu $6,$6,$12\n"
-        "lq $10,0($5)\n"
-        "lq $15,0($6)\n"
-        "qfsrv $2,$15,$10\n"
-        "pextlb $10,$0,$2\n"
-        "addi $7,$7,-1\n"
-        "pextub $15,$0,$2\n"
-        "paddh $2,$8,$10\n"
-        "paddh $3,$9,$15\n"
-        "por $8,$10,$0\n"
-        "por $9,$15,$0\n"
-        "paddh $2,$2,$25\n"
-        "paddh $3,$3,$25\n"
-        "psrlh $2,$2,0x1\n"
-        "psrlh $3,$3,0x1\n"
-        "lq $10,0($14)\n"
-        "lq $15,16($14)\n"
-        "paddh $2,$2,$10\n"
-        "paddh $3,$3,$15\n"
-        "paddh $10,$2,$25\n"
-        "psrlh $2,$10,0x1\n"
-        "pcgth $10,$3,$0\n"
-        "psrlh $10,$10,0xf\n"
-        "paddh $10,$3,$10\n"
-        "psrlh $3,$10,0x1\n"
-        "sq $2,0($14)\n"
-        "sq $3,16($14)\n"
-        "bgtz $7,1b\n"
-        "addu $14,$14,$24\n"
-        "2:\n"
-        "addiu $5,$5,128\n"
-        "addiu $6,$6,128\n"
-        "lw $7,12($4)\n"
-        "and $10,$11,$7\n"
-        "bne $10,$0,1b\n"
-        "daddu $11,$0,$0\n"
-        ".set reorder\n"
+        LINE(.set noreorder)
+        LINE(pnor rounding, $0, $0)
+        LINE(psrlh rounding, rounding, 15)                              /* a 1 in each halfword */
+        LINE(lw left, FETCH_LEFT(fetchArgs))
+        LINE(lw right, FETCH_RIGHT(fetchArgs))
+        LINE(lw rows, FETCH_ROWS(fetchArgs))
+        LINE(lw out, FETCH_DST(fetchArgs))
+        LINE(lw column, FETCH_COLUMN(fetchArgs))
+        LINE(lw pitch, FETCH_PITCH(fetchArgs))
+        LINE(lq leftPartAbove, 0(left))
+        LINE(lq rightPartAbove, 0(right))
+        LINE(mtsab column, 0)                                           /* qfsrv shifts by the column */
+        LINE(qfsrv pixelsAbove, rightPartAbove, leftPartAbove)          /* the row from the column on */
+        LINE(sll outPitch, pitch, 1)
+        LINE(pextlb aboveLow, $0, pixelsAbove)                          /* to halfwords */
+        LINE(addiu firstBlock, $0, -1)
+        LINE(beq rows, $0, $Lrix_101_below)                             /* no rows in this block */
+        LINE(  pextub aboveHigh, $0, pixelsAbove)
+        LINE($Lrix_101_row:)
+        LINE(addu left, left, pitch)
+        LINE(addu right, right, pitch)
+        LINE(lq leftPart, 0(left))
+        LINE(lq rightPart, 0(right))
+        LINE(qfsrv pixels, rightPart, leftPart)                         /* the row from the column on */
+        LINE(pextlb low, $0, pixels)                                    /* to halfwords */
+        LINE(addi rows, rows, -1)
+        LINE(pextub high, $0, pixels)
+        LINE(paddh sumLow, aboveLow, low)                               /* and the same of the row above */
+        LINE(paddh sumHigh, aboveHigh, high)
+        LINE(por aboveLow, low, $0)                                     /* for the row below */
+        LINE(por aboveHigh, high, $0)
+        LINE(paddh sumLow, sumLow, rounding)
+        LINE(paddh sumHigh, sumHigh, rounding)
+        LINE(psrlh sumLow, sumLow, 1)
+        LINE(psrlh sumHigh, sumHigh, 1)
+        LINE(lq oldLow, 0(out))                                         /* the prediction that is there */
+        LINE(lq oldHigh, 16(out))
+        LINE(paddh sumLow, sumLow, oldLow)
+        LINE(paddh sumHigh, sumHigh, oldHigh)
+        LINE(paddh rounded, sumLow, rounding)
+        LINE(psrlh sumLow, rounded, 1)
+        LINE(pcgth carry, sumHigh, $0)
+        LINE(psrlh carry, carry, 15)                                    /* 1 where the sum is more than 0 */
+        LINE(paddh rounded, sumHigh, carry)
+        LINE(psrlh sumHigh, rounded, 1)
+        LINE(sq sumLow, 0(out))
+        LINE(sq sumHigh, 16(out))
+        LINE(bgtz rows, $Lrix_101_row)
+        LINE(  addu out, out, outPitch)
+        LINE($Lrix_101_below:)
+        LINE(addiu left, left, LUMA_TO_BELOW)
+        LINE(addiu right, right, LUMA_TO_BELOW)
+        LINE(lw rows, FETCH_ROWS_BELOW(fetchArgs))
+        LINE(and more, firstBlock, rows)
+        LINE(bne more, $0, $Lrix_101_row)                               /* the rows that lie in the block below */
+        LINE(  daddu firstBlock, $0, $0)
+        LINE(.set reorder)
     );
+#include "mpc_names_end.inc"
 }
 
+/* Chroma: (a + b + 1) / 2 of each pixel and the one below it, then (p + that + 1) / 2 with the prediction p. */
 static void _ri0_101(_sceMpegMcFetch *fetch)
 {
+#define rounding       $25  /* half of the divisor, in each halfword */
+#define pitch          $12
+#define todo           $11  /* bit 0: Cr is to come; bit 15: the block below is */
+#define outPitch       $24
+#define leftPartAbove  $8
+#define rightPartAbove $9
+#define bothAbove      $8
+#define pixelsAbove    $8
+#define above          $15
+#define leftPart       $8
+#define rightPart      $9
+#define both           $8
+#define pixels         $8
+#define row            $10
+#define sum            $9
+#define rounded        $10
+#define old            $8
+#define carry          $9
+#define more           $10
     __asm__(
-        ".set noreorder\n"
-        "pnor $25,$0,$0\n"
-        "psrlh $25,$25,0xf\n"
-        "lw $5,20($4)\n"
-        "lw $6,24($4)\n"
-        "lw $14,0($4)\n"
-        "lw $13,4($4)\n"
-        "lw $12,16($4)\n"
-        "addiu $11,$0,1\n"
-        "sll $24,$12,0x1\n"
-        "mtsab $13,0\n"
-        "1:\n"
-        "lw $7,8($4)\n"
-        "ld $8,0($5)\n"
-        "ld $9,0($6)\n"
-        "pcpyld $8,$9,$8\n"
-        "qfsrv $8,$8,$8\n"
-        "ori $11,$11,0x8000\n"
-        "beq $7,$0,3f\n"
-        "pextlb $15,$0,$8\n"
-        "2:\n"
-        "addu $5,$5,$12\n"
-        "addu $6,$6,$12\n"
-        "ld $8,0($5)\n"
-        "ld $9,0($6)\n"
-        "pcpyld $8,$9,$8\n"
-        "qfsrv $8,$8,$8\n"
-        "pextlb $10,$0,$8\n"
-        "addi $7,$7,-1\n"
-        "paddh $9,$10,$15\n"
-        "por $15,$10,$0\n"
-        "paddh $10,$9,$25\n"
-        "psrlh $10,$10,0x1\n"
-        "lq $8,0($14)\n"
-        "paddh $10,$10,$8\n"
-        "pcgth $9,$10,$0\n"
-        "psrlh $9,$9,0xf\n"
-        "paddh $10,$10,$9\n"
-        "psrlh $10,$10,0x1\n"
-        "sq $10,0($14)\n"
-        "bgtz $7,2b\n"
-        "addu $14,$14,$24\n"
-        "3:\n"
-        "psrah $10,$11,0xf\n"
-        "addiu $5,$5,320\n"
-        "lw $7,12($4)\n"
-        "addiu $6,$6,320\n"
-        "and $10,$10,$7\n"
-        "bne $10,$0,2b\n"
-        "andi $11,$11,0x7fff\n"
-        "lw $5,20($4)\n"
-        "lw $6,24($4)\n"
-        "lw $14,0($4)\n"
-        "addiu $5,$5,64\n"
-        "addiu $6,$6,64\n"
-        "addiu $14,$14,128\n"
-        "andi $10,$11,0x1\n"
-        "bne $10,$0,1b\n"
-        "andi $11,$11,0xfffe\n"
-        ".set reorder\n"
+        LINE(.set noreorder)
+        LINE(pnor rounding, $0, $0)
+        LINE(psrlh rounding, rounding, 15)                              /* a 1 in each halfword */
+        LINE(lw left, FETCH_LEFT(fetchArgs))
+        LINE(lw right, FETCH_RIGHT(fetchArgs))
+        LINE(lw out, FETCH_DST(fetchArgs))
+        LINE(lw column, FETCH_COLUMN(fetchArgs))
+        LINE(lw pitch, FETCH_PITCH(fetchArgs))
+        LINE(addiu todo, $0, 1)                                         /* bit 0: Cr is to come */
+        LINE(sll outPitch, pitch, 1)
+        LINE(mtsab column, 0)                                           /* qfsrv shifts by the column */
+        LINE($Lri0_101_plane:)
+        LINE(lw rows, FETCH_ROWS(fetchArgs))
+        LINE(ld leftPartAbove, 0(left))
+        LINE(ld rightPartAbove, 0(right))
+        LINE(pcpyld bothAbove, rightPartAbove, leftPartAbove)
+        LINE(qfsrv pixelsAbove, bothAbove, bothAbove)                   /* the row from the column on */
+        LINE(ori todo, todo, 0x8000)                                    /* bit 15: the block below is to come */
+        LINE(beq rows, $0, $Lri0_101_below)                             /* no rows in this block */
+        LINE(  pextlb above, $0, pixelsAbove)                           /* to halfwords */
+        LINE($Lri0_101_row:)
+        LINE(addu left, left, pitch)
+        LINE(addu right, right, pitch)
+        LINE(ld leftPart, 0(left))
+        LINE(ld rightPart, 0(right))
+        LINE(pcpyld both, rightPart, leftPart)
+        LINE(qfsrv pixels, both, both)                                  /* the row from the column on */
+        LINE(pextlb row, $0, pixels)                                    /* to halfwords */
+        LINE(addi rows, rows, -1)
+        LINE(paddh sum, row, above)                                     /* and the same of the row above */
+        LINE(por above, row, $0)                                        /* for the row below */
+        LINE(paddh rounded, sum, rounding)
+        LINE(psrlh rounded, rounded, 1)
+        LINE(lq old, 0(out))                                            /* the prediction that is there */
+        LINE(paddh rounded, rounded, old)
+        LINE(pcgth carry, rounded, $0)
+        LINE(psrlh carry, carry, 15)                                    /* 1 where the sum is more than 0 */
+        LINE(paddh rounded, rounded, carry)
+        LINE(psrlh rounded, rounded, 1)
+        LINE(sq rounded, 0(out))
+        LINE(bgtz rows, $Lri0_101_row)
+        LINE(  addu out, out, outPitch)
+        LINE($Lri0_101_below:)
+        LINE(psrah more, todo, 15)
+        LINE(addiu left, left, CHROMA_TO_BELOW)
+        LINE(lw rows, FETCH_ROWS_BELOW(fetchArgs))
+        LINE(addiu right, right, CHROMA_TO_BELOW)
+        LINE(and more, more, rows)
+        LINE(bne more, $0, $Lri0_101_row)                               /* the rows that lie in the block below */
+        LINE(  andi todo, todo, 0x7fff)
+        LINE(lw left, FETCH_LEFT(fetchArgs))
+        LINE(lw right, FETCH_RIGHT(fetchArgs))
+        LINE(lw out, FETCH_DST(fetchArgs))
+        LINE(addiu left, left, CB_TO_CR)
+        LINE(addiu right, right, CB_TO_CR)
+        LINE(addiu out, out, CB_TO_CR_OUT)
+        LINE(andi more, todo, 1)
+        LINE(bne more, $0, $Lri0_101_plane)                             /* the same for Cr */
+        LINE(  andi todo, todo, 0xfffe)
+        LINE(.set reorder)
     );
+#include "mpc_names_end.inc"
 }
 
+/* Luma: (a + b + 1) / 2 of each pixel and the one to its right, then (p + that + 1) / 2 with the prediction p. */
 static void _rix_110(_sceMpegMcFetch *fetch)
 {
+#define rounding   $25  /* half of the divisor, in each halfword */
+#define one        $24
+#define pitch      $9
+#define outPitch   $8
+#define firstBlock $11  /* -1, then 0 for the block below */
+#define leftPart   $10
+#define rightPart  $15
+#define pixels     $2
+#define wrapped    $3
+#define low        $10
+#define high       $15
+#define next       $3
+#define nextLow    $2
+#define nextHigh   $3
+#define sumLow     $2
+#define sumHigh    $3
+#define oldLow     $10
+#define oldHigh    $15
+#define rounded    $10
+#define carry      $10
+#define more       $12
     __asm__(
-        ".set noreorder\n"
-        "pnor $25,$0,$0\n"
-        "psrlh $25,$25,0xf\n"
-        "lw $5,20($4)\n"
-        "lw $6,24($4)\n"
-        "lw $7,8($4)\n"
-        "lw $14,0($4)\n"
-        "lw $13,4($4)\n"
-        "addiu $24,$0,1\n"
-        "lw $9,16($4)\n"
-        "sll $8,$9,0x1\n"
-        "addiu $11,$0,-1\n"
-        "1:\n"
-        "lq $10,0($5)\n"
-        "lq $15,0($6)\n"
-        "mtsab $13,0\n"
-        "qfsrv $2,$15,$10\n"
-        "qfsrv $3,$10,$15\n"
-        "pextlb $10,$0,$2\n"
-        "addi $7,$7,-1\n"
-        "pextub $15,$0,$2\n"
-        "mtsab $24,0\n"
-        "qfsrv $3,$3,$2\n"
-        "pextlb $2,$0,$3\n"
-        "pextub $3,$0,$3\n"
-        "paddh $10,$10,$2\n"
-        "paddh $15,$15,$3\n"
-        "paddh $2,$10,$25\n"
-        "paddh $3,$15,$25\n"
-        "psrlh $2,$2,0x1\n"
-        "psrlh $3,$3,0x1\n"
-        "lq $10,0($14)\n"
-        "lq $15,16($14)\n"
-        "paddh $2,$2,$10\n"
-        "paddh $3,$3,$15\n"
-        "paddh $10,$2,$25\n"
-        "psrlh $2,$10,0x1\n"
-        "pcgth $10,$3,$0\n"
-        "psrlh $10,$10,0xf\n"
-        "paddh $10,$3,$10\n"
-        "psrlh $3,$10,0x1\n"
-        "sq $2,0($14)\n"
-        "sq $3,16($14)\n"
-        "addu $5,$5,$9\n"
-        "addu $6,$6,$9\n"
-        "bgtz $7,1b\n"
-        "addu $14,$14,$8\n"
-        "addiu $5,$5,128\n"
-        "addiu $6,$6,128\n"
-        "lw $7,12($4)\n"
-        "and $12,$11,$7\n"
-        "bne $12,$0,1b\n"
-        "daddu $11,$0,$0\n"
-        ".set reorder\n"
+        LINE(.set noreorder)
+        LINE(pnor rounding, $0, $0)
+        LINE(psrlh rounding, rounding, 15)                              /* a 1 in each halfword */
+        LINE(lw left, FETCH_LEFT(fetchArgs))
+        LINE(lw right, FETCH_RIGHT(fetchArgs))
+        LINE(lw rows, FETCH_ROWS(fetchArgs))
+        LINE(lw out, FETCH_DST(fetchArgs))
+        LINE(lw column, FETCH_COLUMN(fetchArgs))
+        LINE(addiu one, $0, 1)
+        LINE(lw pitch, FETCH_PITCH(fetchArgs))
+        LINE(sll outPitch, pitch, 1)
+        LINE(addiu firstBlock, $0, -1)
+        LINE($Lrix_110_row:)
+        LINE(lq leftPart, 0(left))
+        LINE(lq rightPart, 0(right))
+        LINE(mtsab column, 0)                                           /* qfsrv shifts by the column */
+        LINE(qfsrv pixels, rightPart, leftPart)                         /* the row from the column on */
+        LINE(qfsrv wrapped, leftPart, rightPart)                        /* and what follows it */
+        LINE(pextlb low, $0, pixels)                                    /* to halfwords */
+        LINE(addi rows, rows, -1)
+        LINE(pextub high, $0, pixels)
+        LINE(mtsab one, 0)                                              /* and now by one pixel */
+        LINE(qfsrv next, wrapped, pixels)                               /* the same, one pixel to the right */
+        LINE(pextlb nextLow, $0, next)                                  /* to halfwords */
+        LINE(pextub nextHigh, $0, next)
+        LINE(paddh low, low, nextLow)                                   /* each pixel and the next */
+        LINE(paddh high, high, nextHigh)
+        LINE(paddh sumLow, low, rounding)
+        LINE(paddh sumHigh, high, rounding)
+        LINE(psrlh sumLow, sumLow, 1)
+        LINE(psrlh sumHigh, sumHigh, 1)
+        LINE(lq oldLow, 0(out))                                         /* the prediction that is there */
+        LINE(lq oldHigh, 16(out))
+        LINE(paddh sumLow, sumLow, oldLow)
+        LINE(paddh sumHigh, sumHigh, oldHigh)
+        LINE(paddh rounded, sumLow, rounding)
+        LINE(psrlh sumLow, rounded, 1)
+        LINE(pcgth carry, sumHigh, $0)
+        LINE(psrlh carry, carry, 15)                                    /* 1 where the sum is more than 0 */
+        LINE(paddh rounded, sumHigh, carry)
+        LINE(psrlh sumHigh, rounded, 1)
+        LINE(sq sumLow, 0(out))
+        LINE(sq sumHigh, 16(out))
+        LINE(addu left, left, pitch)
+        LINE(addu right, right, pitch)
+        LINE(bgtz rows, $Lrix_110_row)
+        LINE(  addu out, out, outPitch)
+        LINE(addiu left, left, LUMA_TO_BELOW)
+        LINE(addiu right, right, LUMA_TO_BELOW)
+        LINE(lw rows, FETCH_ROWS_BELOW(fetchArgs))
+        LINE(and more, firstBlock, rows)
+        LINE(bne more, $0, $Lrix_110_row)                               /* the rows that lie in the block below */
+        LINE(  daddu firstBlock, $0, $0)
+        LINE(.set reorder)
     );
+#include "mpc_names_end.inc"
 }
 
+/* Chroma: (a + b + 1) / 2 of each pixel and the one to its right, then (p + that + 1) / 2 with the prediction p. */
 static void _ri0_110(_sceMpegMcFetch *fetch)
 {
+#define rounding   $25  /* half of the divisor, in each halfword */
+#define one        $24
+#define firstPlane $12  /* -1 for Cb, then 0 for Cr */
+#define pitch      $3
+#define outPitch   $2
+#define firstBlock $11  /* -1, then 0 for the block below */
+#define leftPart   $8
+#define rightPart  $9
+#define both       $8
+#define pixels     $8
+#define row        $9
+#define next       $10
+#define nextRow    $8
+#define sum        $10
+#define old        $8
+#define carry      $9
+#define more       $10
     __asm__(
-        ".set noreorder\n"
-        "pnor $25,$0,$0\n"
-        "psrlh $25,$25,0xf\n"
-        "lw $5,20($4)\n"
-        "lw $6,24($4)\n"
-        "lw $14,0($4)\n"
-        "lw $13,4($4)\n"
-        "addiu $24,$0,1\n"
-        "addiu $12,$0,-1\n"
-        "lw $3,16($4)\n"
-        "sll $2,$3,0x1\n"
-        "1:\n"
-        "lw $7,8($4)\n"
-        "addiu $11,$0,-1\n"
-        "2:\n"
-        "ld $8,0($5)\n"
-        "ld $9,0($6)\n"
-        "pcpyld $8,$9,$8\n"
-        "mtsab $13,0\n"
-        "qfsrv $8,$8,$8\n"
-        "pextlb $9,$0,$8\n"
-        "addi $7,$7,-1\n"
-        "addu $5,$5,$3\n"
-        "addu $6,$6,$3\n"
-        "mtsab $24,0\n"
-        "qfsrv $10,$0,$8\n"
-        "pextlb $8,$0,$10\n"
-        "paddh $10,$9,$8\n"
-        "paddh $10,$10,$25\n"
-        "psrlh $10,$10,0x1\n"
-        "lq $8,0($14)\n"
-        "paddh $10,$10,$8\n"
-        "pcgth $9,$10,$0\n"
-        "psrlh $9,$9,0xf\n"
-        "paddh $10,$10,$9\n"
-        "psrlh $10,$10,0x1\n"
-        "sq $10,0($14)\n"
-        "bgtz $7,2b\n"
-        "addu $14,$14,$2\n"
-        "addiu $5,$5,320\n"
-        "addiu $6,$6,320\n"
-        "lw $7,12($4)\n"
-        "and $10,$11,$7\n"
-        "bne $10,$0,2b\n"
-        "daddu $11,$0,$0\n"
-        "lw $5,20($4)\n"
-        "lw $6,24($4)\n"
-        "lw $14,0($4)\n"
-        "addiu $5,$5,64\n"
-        "addiu $6,$6,64\n"
-        "addiu $14,$14,128\n"
-        "bne $12,$0,1b\n"
-        "daddu $12,$0,$0\n"
-        ".set reorder\n"
+        LINE(.set noreorder)
+        LINE(pnor rounding, $0, $0)
+        LINE(psrlh rounding, rounding, 15)                              /* a 1 in each halfword */
+        LINE(lw left, FETCH_LEFT(fetchArgs))
+        LINE(lw right, FETCH_RIGHT(fetchArgs))
+        LINE(lw out, FETCH_DST(fetchArgs))
+        LINE(lw column, FETCH_COLUMN(fetchArgs))
+        LINE(addiu one, $0, 1)
+        LINE(addiu firstPlane, $0, -1)
+        LINE(lw pitch, FETCH_PITCH(fetchArgs))
+        LINE(sll outPitch, pitch, 1)
+        LINE($Lri0_110_plane:)
+        LINE(lw rows, FETCH_ROWS(fetchArgs))
+        LINE(addiu firstBlock, $0, -1)
+        LINE($Lri0_110_row:)
+        LINE(ld leftPart, 0(left))
+        LINE(ld rightPart, 0(right))
+        LINE(pcpyld both, rightPart, leftPart)
+        LINE(mtsab column, 0)                                           /* qfsrv shifts by the column */
+        LINE(qfsrv pixels, both, both)                                  /* the row from the column on */
+        LINE(pextlb row, $0, pixels)                                    /* to halfwords */
+        LINE(addi rows, rows, -1)
+        LINE(addu left, left, pitch)
+        LINE(addu right, right, pitch)
+        LINE(mtsab one, 0)                                              /* and now by one pixel */
+        LINE(qfsrv next, $0, pixels)                                    /* the same, one pixel to the right */
+        LINE(pextlb nextRow, $0, next)                                  /* to halfwords */
+        LINE(paddh sum, row, nextRow)                                   /* each pixel and the next */
+        LINE(paddh sum, sum, rounding)
+        LINE(psrlh sum, sum, 1)
+        LINE(lq old, 0(out))                                            /* the prediction that is there */
+        LINE(paddh sum, sum, old)
+        LINE(pcgth carry, sum, $0)
+        LINE(psrlh carry, carry, 15)                                    /* 1 where the sum is more than 0 */
+        LINE(paddh sum, sum, carry)
+        LINE(psrlh sum, sum, 1)
+        LINE(sq sum, 0(out))
+        LINE(bgtz rows, $Lri0_110_row)
+        LINE(  addu out, out, outPitch)
+        LINE(addiu left, left, CHROMA_TO_BELOW)
+        LINE(addiu right, right, CHROMA_TO_BELOW)
+        LINE(lw rows, FETCH_ROWS_BELOW(fetchArgs))
+        LINE(and more, firstBlock, rows)
+        LINE(bne more, $0, $Lri0_110_row)                               /* the rows that lie in the block below */
+        LINE(  daddu firstBlock, $0, $0)
+        LINE(lw left, FETCH_LEFT(fetchArgs))
+        LINE(lw right, FETCH_RIGHT(fetchArgs))
+        LINE(lw out, FETCH_DST(fetchArgs))
+        LINE(addiu left, left, CB_TO_CR)
+        LINE(addiu right, right, CB_TO_CR)
+        LINE(addiu out, out, CB_TO_CR_OUT)
+        LINE(bne firstPlane, $0, $Lri0_110_plane)                       /* the same for Cr */
+        LINE(  daddu firstPlane, $0, $0)
+        LINE(.set reorder)
     );
+#include "mpc_names_end.inc"
 }
 
+/* Luma: (a + b + c + d + 2) / 4 of each square of four pixels, then (p + that + 1) / 2 with the prediction p. */
 static void _rix_111(_sceMpegMcFetch *fetch)
 {
+#define rounding       $25  /* half of the divisor, in each halfword */
+#define pitch          $24
+#define one            $12
+#define leftPartAbove  $8
+#define rightPartAbove $9
+#define pixelsAbove    $10
+#define wrappedAbove   $15
+#define aboveLow       $8
+#define aboveHigh      $9
+#define firstBlock     $11  /* -1, then 0 for the block below */
+#define nextAbove      $15
+#define nextAboveLow   $10
+#define nextAboveHigh  $15
+#define leftPart       $10
+#define rightPart      $15
+#define pixels         $2
+#define wrapped        $3
+#define low            $10
+#define high           $15
+#define next           $3
+#define nextLow        $2
+#define nextHigh       $3
+#define sumLow         $2
+#define sumHigh        $3
+#define oldLow         $10
+#define oldHigh        $15
+#define rounded        $10
+#define outPitch       $10
+#define more           $10
     __asm__(
-        ".set noreorder\n"
-        "pnor $25,$0,$0\n"
-        "psrlh $25,$25,0xf\n"
-        "psllh $25,$25,0x1\n"
-        "lw $5,20($4)\n"
-        "lw $6,24($4)\n"
-        "lw $7,8($4)\n"
-        "lw $14,0($4)\n"
-        "lw $13,4($4)\n"
-        "lw $24,16($4)\n"
-        "addiu $12,$0,1\n"
-        "lq $8,0($5)\n"
-        "lq $9,0($6)\n"
-        "mtsab $13,0\n"
-        "qfsrv $10,$9,$8\n"
-        "qfsrv $15,$8,$9\n"
-        "pextlb $8,$0,$10\n"
-        "pextub $9,$0,$10\n"
-        "addiu $11,$0,-1\n"
-        "mtsab $12,0\n"
-        "qfsrv $15,$15,$10\n"
-        "pextlb $10,$0,$15\n"
-        "pextub $15,$0,$15\n"
-        "paddh $8,$8,$10\n"
-        "beq $7,$0,2f\n"
-        "paddh $9,$9,$15\n"
-        "1:\n"
-        "addu $5,$5,$24\n"
-        "addu $6,$6,$24\n"
-        "lq $10,0($5)\n"
-        "lq $15,0($6)\n"
-        "mtsab $13,0\n"
-        "qfsrv $2,$15,$10\n"
-        "qfsrv $3,$10,$15\n"
-        "pextlb $10,$0,$2\n"
-        "addi $7,$7,-1\n"
-        "pextub $15,$0,$2\n"
-        "mtsab $12,0\n"
-        "qfsrv $3,$3,$2\n"
-        "pextlb $2,$0,$3\n"
-        "pextub $3,$0,$3\n"
-        "paddh $10,$10,$2\n"
-        "paddh $15,$15,$3\n"
-        "paddh $2,$8,$10\n"
-        "paddh $3,$9,$15\n"
-        "por $8,$10,$0\n"
-        "por $9,$15,$0\n"
-        "paddh $2,$2,$25\n"
-        "paddh $3,$3,$25\n"
-        "psrlh $2,$2,0x2\n"
-        "psrlh $3,$3,0x2\n"
-        "lq $10,0($14)\n"
-        "lq $15,16($14)\n"
-        "paddh $2,$2,$10\n"
-        "paddh $3,$3,$15\n"
-        "pnor $25,$0,$0\n"
-        "psrlh $25,$25,0xf\n"
-        "paddh $10,$2,$25\n"
-        "psrlh $2,$10,0x1\n"
-        "paddh $10,$3,$25\n"
-        "psrlh $3,$10,0x1\n"
-        "sq $2,0($14)\n"
-        "sll $10,$24,0x1\n"
-        "sq $3,16($14)\n"
-        "bgtz $7,1b\n"
-        "addu $14,$14,$10\n"
-        "2:\n"
-        "addiu $5,$5,128\n"
-        "addiu $6,$6,128\n"
-        "lw $7,12($4)\n"
-        "and $10,$11,$7\n"
-        "bne $10,$0,1b\n"
-        "daddu $11,$0,$0\n"
-        ".set reorder\n"
+        LINE(.set noreorder)
+        LINE(pnor rounding, $0, $0)
+        LINE(psrlh rounding, rounding, 15)                              /* a 1 in each halfword */
+        LINE(psllh rounding, rounding, 1)                               /* a 2 in each */
+        LINE(lw left, FETCH_LEFT(fetchArgs))
+        LINE(lw right, FETCH_RIGHT(fetchArgs))
+        LINE(lw rows, FETCH_ROWS(fetchArgs))
+        LINE(lw out, FETCH_DST(fetchArgs))
+        LINE(lw column, FETCH_COLUMN(fetchArgs))
+        LINE(lw pitch, FETCH_PITCH(fetchArgs))
+        LINE(addiu one, $0, 1)
+        LINE(lq leftPartAbove, 0(left))
+        LINE(lq rightPartAbove, 0(right))
+        LINE(mtsab column, 0)                                           /* qfsrv shifts by the column */
+        LINE(qfsrv pixelsAbove, rightPartAbove, leftPartAbove)          /* the row from the column on */
+        LINE(qfsrv wrappedAbove, leftPartAbove, rightPartAbove)         /* and what follows it */
+        LINE(pextlb aboveLow, $0, pixelsAbove)                          /* to halfwords */
+        LINE(pextub aboveHigh, $0, pixelsAbove)
+        LINE(addiu firstBlock, $0, -1)
+        LINE(mtsab one, 0)                                              /* and now by one pixel */
+        LINE(qfsrv nextAbove, wrappedAbove, pixelsAbove)                /* the same, one pixel to the right */
+        LINE(pextlb nextAboveLow, $0, nextAbove)                        /* to halfwords */
+        LINE(pextub nextAboveHigh, $0, nextAbove)
+        LINE(paddh aboveLow, aboveLow, nextAboveLow)                    /* each pixel and the next */
+        LINE(beq rows, $0, $Lrix_111_below)                             /* no rows in this block */
+        LINE(  paddh aboveHigh, aboveHigh, nextAboveHigh)
+        LINE($Lrix_111_row:)
+        LINE(addu left, left, pitch)
+        LINE(addu right, right, pitch)
+        LINE(lq leftPart, 0(left))
+        LINE(lq rightPart, 0(right))
+        LINE(mtsab column, 0)                                           /* qfsrv shifts by the column */
+        LINE(qfsrv pixels, rightPart, leftPart)                         /* the row from the column on */
+        LINE(qfsrv wrapped, leftPart, rightPart)                        /* and what follows it */
+        LINE(pextlb low, $0, pixels)                                    /* to halfwords */
+        LINE(addi rows, rows, -1)
+        LINE(pextub high, $0, pixels)
+        LINE(mtsab one, 0)                                              /* and now by one pixel */
+        LINE(qfsrv next, wrapped, pixels)                               /* the same, one pixel to the right */
+        LINE(pextlb nextLow, $0, next)                                  /* to halfwords */
+        LINE(pextub nextHigh, $0, next)
+        LINE(paddh low, low, nextLow)                                   /* each pixel and the next */
+        LINE(paddh high, high, nextHigh)
+        LINE(paddh sumLow, aboveLow, low)                               /* and the same of the row above */
+        LINE(paddh sumHigh, aboveHigh, high)
+        LINE(por aboveLow, low, $0)                                     /* for the row below */
+        LINE(por aboveHigh, high, $0)
+        LINE(paddh sumLow, sumLow, rounding)
+        LINE(paddh sumHigh, sumHigh, rounding)
+        LINE(psrlh sumLow, sumLow, 2)
+        LINE(psrlh sumHigh, sumHigh, 2)
+        LINE(lq oldLow, 0(out))                                         /* the prediction that is there */
+        LINE(lq oldHigh, 16(out))
+        LINE(paddh sumLow, sumLow, oldLow)
+        LINE(paddh sumHigh, sumHigh, oldHigh)
+        LINE(pnor rounding, $0, $0)
+        LINE(psrlh rounding, rounding, 15)                              /* a 1 in each halfword */
+        LINE(paddh rounded, sumLow, rounding)
+        LINE(psrlh sumLow, rounded, 1)
+        LINE(paddh rounded, sumHigh, rounding)
+        LINE(psrlh sumHigh, rounded, 1)
+        LINE(sq sumLow, 0(out))
+        LINE(sll outPitch, pitch, 1)
+        LINE(sq sumHigh, 16(out))
+        LINE(bgtz rows, $Lrix_111_row)
+        LINE(  addu out, out, outPitch)
+        LINE($Lrix_111_below:)
+        LINE(addiu left, left, LUMA_TO_BELOW)
+        LINE(addiu right, right, LUMA_TO_BELOW)
+        LINE(lw rows, FETCH_ROWS_BELOW(fetchArgs))
+        LINE(and more, firstBlock, rows)
+        LINE(bne more, $0, $Lrix_111_row)                               /* the rows that lie in the block below */
+        LINE(  daddu firstBlock, $0, $0)
+        LINE(.set reorder)
     );
+#include "mpc_names_end.inc"
 }
 
+/* Chroma: (a + b + c + d + 2) / 4 of each square of four pixels, then (p + that + 1) / 2 with the prediction p. */
 static void _ri0_111(_sceMpegMcFetch *fetch)
 {
+#define rounding       $25  /* half of the divisor, in each halfword */
+#define pitch          $12
+#define one            $24
+#define todo           $11  /* bit 0: Cr is to come; bit 15: the block below is */
+#define leftPartAbove  $8
+#define rightPartAbove $9
+#define bothAbove      $8
+#define pixelsAbove    $8
+#define rowAbove       $9
+#define nextAbove      $10
+#define nextAboveRow   $8
+#define above          $15
+#define leftPart       $8
+#define rightPart      $9
+#define both           $8
+#define pixels         $8
+#define row            $9
+#define next           $10
+#define nextRow        $8
+#define pair           $10
+#define sum            $9
+#define rounded        $10
+#define old            $8
+#define carry          $9
+#define outPitch       $8
+#define more           $10
     __asm__(
-        ".set noreorder\n"
-        "pnor $25,$0,$0\n"
-        "psrlh $25,$25,0xf\n"
-        "psllh $25,$25,0x1\n"
-        "lw $5,20($4)\n"
-        "lw $6,24($4)\n"
-        "lw $14,0($4)\n"
-        "lw $13,4($4)\n"
-        "lw $12,16($4)\n"
-        "addiu $24,$0,1\n"
-        "addiu $11,$0,1\n"
-        "1:\n"
-        "lw $7,8($4)\n"
-        "ld $8,0($5)\n"
-        "ld $9,0($6)\n"
-        "pcpyld $8,$9,$8\n"
-        "mtsab $13,0\n"
-        "qfsrv $8,$8,$8\n"
-        "pextlb $9,$0,$8\n"
-        "addu $5,$5,$12\n"
-        "ori $11,$11,0x8000\n"
-        "mtsab $24,0\n"
-        "qfsrv $10,$0,$8\n"
-        "pextlb $8,$0,$10\n"
-        "beq $7,$0,3f\n"
-        "paddh $15,$9,$8\n"
-        "2:\n"
-        "addu $6,$6,$12\n"
-        "ld $8,0($5)\n"
-        "ld $9,0($6)\n"
-        "pcpyld $8,$9,$8\n"
-        "mtsab $13,0\n"
-        "qfsrv $8,$8,$8\n"
-        "pextlb $9,$0,$8\n"
-        "addi $7,$7,-1\n"
-        "addu $5,$5,$12\n"
-        "mtsab $24,0\n"
-        "qfsrv $10,$0,$8\n"
-        "pextlb $8,$0,$10\n"
-        "paddh $10,$9,$8\n"
-        "paddh $9,$10,$15\n"
-        "por $15,$10,$0\n"
-        "paddh $10,$9,$25\n"
-        "psrlh $10,$10,0x2\n"
-        "lq $8,0($14)\n"
-        "paddh $10,$10,$8\n"
-        "pcgth $9,$10,$0\n"
-        "psrlh $9,$9,0xf\n"
-        "paddh $10,$10,$9\n"
-        "sll $8,$12,0x1\n"
-        "psrlh $10,$10,0x1\n"
-        "sq $10,0($14)\n"
-        "bgtz $7,2b\n"
-        "addu $14,$14,$8\n"
-        "3:\n"
-        "psrah $10,$11,0xf\n"
-        "addiu $5,$5,320\n"
-        "lw $7,12($4)\n"
-        "addiu $6,$6,320\n"
-        "and $10,$10,$7\n"
-        "bne $10,$0,2b\n"
-        "andi $11,$11,0x7fff\n"
-        "lw $5,20($4)\n"
-        "lw $6,24($4)\n"
-        "lw $14,0($4)\n"
-        "addiu $5,$5,64\n"
-        "addiu $6,$6,64\n"
-        "addiu $14,$14,128\n"
-        "andi $10,$11,0x1\n"
-        "bne $10,$0,1b\n"
-        "andi $11,$11,0xfffe\n"
-        ".set reorder\n"
+        LINE(.set noreorder)
+        LINE(pnor rounding, $0, $0)
+        LINE(psrlh rounding, rounding, 15)                              /* a 1 in each halfword */
+        LINE(psllh rounding, rounding, 1)                               /* a 2 in each */
+        LINE(lw left, FETCH_LEFT(fetchArgs))
+        LINE(lw right, FETCH_RIGHT(fetchArgs))
+        LINE(lw out, FETCH_DST(fetchArgs))
+        LINE(lw column, FETCH_COLUMN(fetchArgs))
+        LINE(lw pitch, FETCH_PITCH(fetchArgs))
+        LINE(addiu one, $0, 1)
+        LINE(addiu todo, $0, 1)                                         /* bit 0: Cr is to come */
+        LINE($Lri0_111_plane:)
+        LINE(lw rows, FETCH_ROWS(fetchArgs))
+        LINE(ld leftPartAbove, 0(left))
+        LINE(ld rightPartAbove, 0(right))
+        LINE(pcpyld bothAbove, rightPartAbove, leftPartAbove)
+        LINE(mtsab column, 0)                                           /* qfsrv shifts by the column */
+        LINE(qfsrv pixelsAbove, bothAbove, bothAbove)                   /* the row from the column on */
+        LINE(pextlb rowAbove, $0, pixelsAbove)                          /* to halfwords */
+        LINE(addu left, left, pitch)
+        LINE(ori todo, todo, 0x8000)                                    /* bit 15: the block below is to come */
+        LINE(mtsab one, 0)                                              /* and now by one pixel */
+        LINE(qfsrv nextAbove, $0, pixelsAbove)                          /* the same, one pixel to the right */
+        LINE(pextlb nextAboveRow, $0, nextAbove)                        /* to halfwords */
+        LINE(beq rows, $0, $Lri0_111_below)                             /* no rows in this block */
+        LINE(  paddh above, rowAbove, nextAboveRow)                     /* each pixel and the next */
+        LINE($Lri0_111_row:)
+        LINE(addu right, right, pitch)
+        LINE(ld leftPart, 0(left))
+        LINE(ld rightPart, 0(right))
+        LINE(pcpyld both, rightPart, leftPart)
+        LINE(mtsab column, 0)                                           /* qfsrv shifts by the column */
+        LINE(qfsrv pixels, both, both)                                  /* the row from the column on */
+        LINE(pextlb row, $0, pixels)                                    /* to halfwords */
+        LINE(addi rows, rows, -1)
+        LINE(addu left, left, pitch)
+        LINE(mtsab one, 0)                                              /* and now by one pixel */
+        LINE(qfsrv next, $0, pixels)                                    /* the same, one pixel to the right */
+        LINE(pextlb nextRow, $0, next)                                  /* to halfwords */
+        LINE(paddh pair, row, nextRow)                                  /* each pixel and the next */
+        LINE(paddh sum, pair, above)                                    /* and the same of the row above */
+        LINE(por above, pair, $0)                                       /* for the row below */
+        LINE(paddh rounded, sum, rounding)
+        LINE(psrlh rounded, rounded, 2)
+        LINE(lq old, 0(out))                                            /* the prediction that is there */
+        LINE(paddh rounded, rounded, old)
+        LINE(pcgth carry, rounded, $0)
+        LINE(psrlh carry, carry, 15)                                    /* 1 where the sum is more than 0 */
+        LINE(paddh rounded, rounded, carry)
+        LINE(sll outPitch, pitch, 1)
+        LINE(psrlh rounded, rounded, 1)
+        LINE(sq rounded, 0(out))
+        LINE(bgtz rows, $Lri0_111_row)
+        LINE(  addu out, out, outPitch)
+        LINE($Lri0_111_below:)
+        LINE(psrah more, todo, 15)
+        LINE(addiu left, left, CHROMA_TO_BELOW)
+        LINE(lw rows, FETCH_ROWS_BELOW(fetchArgs))
+        LINE(addiu right, right, CHROMA_TO_BELOW)
+        LINE(and more, more, rows)
+        LINE(bne more, $0, $Lri0_111_row)                               /* the rows that lie in the block below */
+        LINE(  andi todo, todo, 0x7fff)
+        LINE(lw left, FETCH_LEFT(fetchArgs))
+        LINE(lw right, FETCH_RIGHT(fetchArgs))
+        LINE(lw out, FETCH_DST(fetchArgs))
+        LINE(addiu left, left, CB_TO_CR)
+        LINE(addiu right, right, CB_TO_CR)
+        LINE(addiu out, out, CB_TO_CR_OUT)
+        LINE(andi more, todo, 1)
+        LINE(bne more, $0, $Lri0_111_plane)                             /* the same for Cr */
+        LINE(  andi todo, todo, 0xfffe)
+        LINE(.set reorder)
     );
+#include "mpc_names_end.inc"
 }
 
+#undef fetchArgs
+#undef left
+#undef right
+#undef rows
+#undef column
+#undef out
+
+/* A macroblock's 384 pixels: dst = min(max(src + pred, 0), 255), sixteen at a time. */
 static void _copyAddRefImage(unsigned char *dst, short *src, short *pred)
 {
+#define dstArgs   $4
+#define srcArgs   $5
+#define predArgs  $6
+#define left      $12 /* turns still to do */
+#define address   $10
+#define limit     $11 /* 255 in each halfword */
+#define pixels0   $8
+#define pixels1   $9
+#define pred0     $13
+#define pred1     $2
+#define bytes     $10
     __asm__(
-        ".set noreorder\n"
-        "addiu $12,$0,24\n"
-        "lui $10,%hi(_maxval)\n"
-        "addiu $10,$10,%lo(_maxval)\n"
-        "lq $11,0($10)\n"
-        "1:\n"
-        "lq $8,0($5)\n"
-        "addi $12,$12,-1\n"
-        "lq $13,0($6)\n"
-        "addiu $4,$4,16\n"
-        "lq $9,16($5)\n"
-        "paddh $8,$8,$13\n"
-        "lq $2,16($6)\n"
-        "pminh $8,$8,$11\n"
-        "paddh $9,$9,$2\n"
-        "pmaxh $8,$8,$0\n"
-        "pminh $9,$9,$11\n"
-        "addiu $5,$5,32\n"
-        "pmaxh $9,$9,$0\n"
-        "addiu $6,$6,32\n"
-        "ppacb $10,$9,$8\n"
-        "bne $12,$0,1b\n"
-        "sq $10,-16($4)\n"
-        ".set reorder\n"
+        LINE(.set noreorder)
+        LINE(addiu left, $0, 24)
+        LINE(lui address, %hi(_maxval))
+        LINE(addiu address, address, %lo(_maxval))
+        LINE(lq limit, 0(address))
+        LINE($LcopyAdd_next:)
+        LINE(lq pixels0, 0(srcArgs))
+        LINE(addi left, left, -1)
+        LINE(lq pred0, 0(predArgs))
+        LINE(addiu dstArgs, dstArgs, 16)
+        LINE(lq pixels1, 16(srcArgs))
+        LINE(paddh pixels0, pixels0, pred0)
+        LINE(lq pred1, 16(predArgs))
+        LINE(pminh pixels0, pixels0, limit)
+        LINE(paddh pixels1, pixels1, pred1)
+        LINE(pmaxh pixels0, pixels0, $0)
+        LINE(pminh pixels1, pixels1, limit)
+        LINE(addiu srcArgs, srcArgs, 32)
+        LINE(pmaxh pixels1, pixels1, $0)
+        LINE(addiu predArgs, predArgs, 32)
+        LINE(ppacb bytes, pixels1, pixels0)
+        LINE(bne left, $0, $LcopyAdd_next)
+        LINE(  sq bytes, -16(dstArgs))
+        LINE(.set reorder)
     );
+#undef predArgs
+#undef pred0
+#undef pred1
 }
 
+/* The same without a prediction: dst = min(max(src, 0), 255). The limit of both stands behind it. */
 static void _copyRefImage(unsigned char *dst, short *src)
 {
     __asm__(
-        ".set noreorder\n"
-        "addiu $12,$0,24\n"
-        "lui $10,%hi(_maxval)\n"
-        "addiu $10,$10,%lo(_maxval)\n"
-        "lq $11,0($10)\n"
-        "1:\n"
-        "lq $8,0($5)\n"
-        "addi $12,$12,-1\n"
-        "pminh $8,$8,$11\n"
-        "lq $9,16($5)\n"
-        "pmaxh $8,$8,$0\n"
-        "pminh $9,$9,$11\n"
-        "addiu $5,$5,32\n"
-        "pmaxh $9,$9,$0\n"
-        "addiu $4,$4,16\n"
-        "ppacb $10,$9,$8\n"
-        "bne $12,$0,1b\n"
-        "sq $10,-16($4)\n"
-        "nop\n"
-        "nop\n"
-        "_maxval:\n"
-        ".word 0x00ff00ff\n"
-        ".word 0x00ff00ff\n"
-        ".word 0x00ff00ff\n"
-        ".word 0x00ff00ff\n"
-        ".set reorder\n"
+        LINE(.set noreorder)
+        LINE(addiu left, $0, 24)
+        LINE(lui address, %hi(_maxval))
+        LINE(addiu address, address, %lo(_maxval))
+        LINE(lq limit, 0(address))
+        LINE($Lcopy_next:)
+        LINE(lq pixels0, 0(srcArgs))
+        LINE(addi left, left, -1)
+        LINE(pminh pixels0, pixels0, limit)
+        LINE(lq pixels1, 16(srcArgs))
+        LINE(pmaxh pixels0, pixels0, $0)
+        LINE(pminh pixels1, pixels1, limit)
+        LINE(addiu srcArgs, srcArgs, 32)
+        LINE(pmaxh pixels1, pixels1, $0)
+        LINE(addiu dstArgs, dstArgs, 16)
+        LINE(ppacb bytes, pixels1, pixels0)
+        LINE(bne left, $0, $Lcopy_next)
+        LINE(  sq bytes, -16(dstArgs))
+        LINE(nop)
+        LINE(nop)
+        LINE(_maxval:)
+        LINE(.word 0x00ff00ff)
+        LINE(.word 0x00ff00ff)
+        LINE(.word 0x00ff00ff)
+        LINE(.word 0x00ff00ff)
+        LINE(.set reorder)
     );
+#undef dstArgs
+#undef srcArgs
+#undef left
+#undef address
+#undef limit
+#undef pixels0
+#undef pixels1
+#undef bytes
 }
 
 void _ipuSetMpeg1(int mpeg1)
@@ -1460,7 +1882,9 @@ static int _getDmvector(_sceMpegDecoder *dec)
     return dmvector;
 }
 
-/* Dual-prime: the vectors to the opposite-parity fields from the transmitted one and the differential. */
+/* Dual prime (7.6.3.6): the vectors to the fields of the other parity, from the one in the stream and the difference.
+ * The last term corrects for half a line between the fields. In a frame picture DMV[0] predicts the top field and
+ * DMV[1] the bottom field. */
 void _dualPrimeVector(_sceMpegDecoder *dec, int DMV[][2], int *dmvector, int mvx, int mvy)
 {
     if (dec->picture_structure == MPEG_FRAME_PICTURE) {
@@ -1537,67 +1961,60 @@ int _pictureData(_sceMpegDecoder *dec)
     }
     do {
         ret = _slice0(dec, MBAmax);
-    } while (ret == 1 || ret == 3);
+    } while (ret == SLICE_RESYNC || ret == SLICE_ENDED);
     _sceMpegWaitIpuIdle(dec);
     if (!_waitBdec(dec)) {
         if (dec->abort) {
-            return 4;
+            return SLICE_ABORTED;
         }
-        ret = 2;
+        ret = SLICE_GIVE_UP;
     }
-    while ((D9_CHCR >> 8) & 1)
+    while (D_CHCR_RUNNING(D9_CHCR))
         ;
-    if (ret == 0) {
+    if (ret == SLICE_PICTURE_DONE) {
         _doMC(dec, dec->mb_buffer == 0);
     }
-    if (ret == 1 || ret == 2) {
+    if (ret == SLICE_RESYNC || ret == SLICE_GIVE_UP) {
         _sceMpegError(dec, "= Skip to the next picture =");
     }
-    return ret == 0;
+    return ret == SLICE_PICTURE_DONE;
 }
 
-/* The slice header up to the first macroblock: its address and a cleared set of motion predictors. */
+/* The slice header up to the first macroblock: its address and a cleared set of motion predictors. Returns 0 or the
+ * SLICE_* answer that ends the slice. */
 int _sliceA0(_sceMpegDecoder *dec, int MBAmax, int *MBA, int *MBAinc, int PMV[2][2][2])
 {
     int slice_vertical_position_extension;
     unsigned int code;
-    int increment;
 
     dec->error = 0;
     _nextStartCode(dec);
     code = _ipuShowBits(dec, 32);
-    if (code - 0x101 >= 0xaf) {
+    if (code < SLICE_START_CODE_MIN || code > SLICE_START_CODE_MAX) {
         _sceMpegError1(dec, "slice_start_code(0x%08x) out of range", code);
-        return 2;
+        return SLICE_GIVE_UP;
     }
     _ipuFlushBits(dec, 32);
     slice_vertical_position_extension = _sliceHeader(dec);
-    increment = _getMacroblockAddressIncrement(dec);
-    *MBAinc = increment;
+    *MBAinc = _getMacroblockAddressIncrement(dec);
     if (dec->error) {
         _sceMpegError(dec, "_sliceA0(): error happens");
-        return 1;
+        return SLICE_RESYNC;
     }
-    *MBA = (((slice_vertical_position_extension << 7) + (code & 0xff) - 1) * dec->mb_width + increment) - 1;
-    *MBAinc = 1;
+    *MBA = (((slice_vertical_position_extension << 7) + (code & 0xff) - 1) * dec->mb_width + *MBAinc) - 1;
+    *MBAinc = 1; /* the first macroblock of a slice is never skipped */
     dec->dc_reset = 1;
-    PMV[1][0][1] = 0;
-    PMV[1][0][0] = 0;
-    PMV[0][0][1] = 0;
-    PMV[0][0][0] = 0;
-    PMV[1][1][1] = 0;
-    PMV[1][1][0] = 0;
-    PMV[0][1][1] = 0;
-    PMV[0][1][0] = 0;
+    PMV[0][0][0] = PMV[0][0][1] = PMV[1][0][0] = PMV[1][0][1] = 0;
+    PMV[0][1][0] = PMV[0][1][1] = PMV[1][1][0] = PMV[1][1][1] = 0;
     return 0;
 }
 
-int _skipMB0(_sceMpegDecoder *dec, int PMV[2][2][2], int *motion_type, int mv_field_sel[2][2], int *macroblock_type);
+int _skipMB0(_sceMpegDecoder *dec, int PMV[2][2][2], int *motion_type, int motion_vertical_field_select[2][2],
+             int *macroblock_type);
 int _decMB0(_sceMpegDecoder *dec, int *macroblock_type, int *motion_type, int *dct_type, int PMV[2][2][2],
-            int mv_field_sel[2][2], int dmvector[2]);
+            int motion_vertical_field_select[2][2], int dmvector[2]);
 
-/* One slice. 0: picture complete; 1: resynchronise at the next slice; 2: give up on the picture;
-   3: the slice ended early; 4: aborted. */
+/* Decodes one slice; returns a SLICE_* answer. */
 int _slice0(_sceMpegDecoder *dec, int MBAmax)
 {
     int PMV[2][2][2];
@@ -1615,45 +2032,47 @@ int _slice0(_sceMpegDecoder *dec, int MBAmax)
 
     for (;;) {
         if (MBA >= MBAmax)
-            return 0;
+            return SLICE_PICTURE_DONE;
 
         dec->spr[dec->mb_buffer].empty = 0;
         if (!_waitBdec(dec))
-            return dec->abort == 0 ? 2 : 4;
+            return dec->abort == 0 ? SLICE_GIVE_UP : SLICE_ABORTED;
 
         if (MBAinc == 0) {
             if (!_ipuShowBits(dec, 23) || dec->error) {
                 dec->error = 0;
-                return 3;
+                return SLICE_ENDED;
             } else {
                 MBAinc = _getMacroblockAddressIncrement(dec);
-                if (dec->error)
-                    goto resync;
+                if (dec->error) {
+                    dec->error = 0;
+                    return SLICE_RESYNC;
+                }
             }
         }
 
         if (MBA >= MBAmax) {
             _sceMpegError(dec, "Too many macroblocks in picture");
-            return 2;
+            return SLICE_GIVE_UP;
         }
 
         if (MBAinc == 1) {
             if (!_decMB0(dec, &macroblock_type, &motion_type, &dct_type, PMV, motion_vertical_field_select,
                          dmvector)) {
-resync:
                 dec->error = 0;
-                return 1;
+                return SLICE_RESYNC;
             }
         } else {
-            if (!_skipMB0(dec, PMV, &motion_type, motion_vertical_field_select, &macroblock_type))
-                goto fail;
+            if (!_skipMB0(dec, PMV, &motion_type, motion_vertical_field_select, &macroblock_type)) {
+                dec->error = 0;
+                return SLICE_GIVE_UP;
+            }
         }
 
         if (!_motionCompensation(dec, MBA, MBAinc, macroblock_type, motion_type, PMV, motion_vertical_field_select,
                                  dmvector)) {
-fail:
             dec->error = 0;
-            return 2;
+            return SLICE_GIVE_UP;
         }
 
         if (MBA)
@@ -1664,37 +2083,37 @@ fail:
     }
 }
 
-/* A skipped macroblock: no coefficients, and the prediction carries over (reset in P pictures). */
-int _skipMB0(_sceMpegDecoder *dec, int PMV[2][2][2], int *motion_type, int mv_field_sel[2][2], int *macroblock_type)
+/* A skipped macroblock (7.6.6): no coefficients, and the prediction carries over (reset in P pictures). */
+int _skipMB0(_sceMpegDecoder *dec, int PMV[2][2][2], int *motion_type, int motion_vertical_field_select[2][2],
+             int *macroblock_type)
 {
     int ok = 1;
 
     dec->spr[dec->mb_buffer].empty = 1;
     dec->dc_reset = 1;
     if (dec->picture_coding_type == P_TYPE) {
-        PMV[1][0][1] = 0;
-        PMV[1][0][0] = 0;
-        PMV[0][0][1] = 0;
-        PMV[0][0][0] = 0;
+        PMV[0][0][0] = PMV[0][0][1] = PMV[1][0][0] = PMV[1][0][1] = 0;
     }
     if (dec->picture_structure == MPEG_FRAME_PICTURE) {
         *motion_type = MC_FRAME;
     } else {
         *motion_type = MC_FIELD;
-        mv_field_sel[0][0] = mv_field_sel[0][1] = dec->picture_structure == MPEG_BOTTOM_FIELD;
+        motion_vertical_field_select[0][0] = motion_vertical_field_select[0][1] =
+            dec->picture_structure == MPEG_BOTTOM_FIELD;
     }
     if (dec->picture_coding_type == I_TYPE) {
         _sceMpegError(dec, "skiped macroblock in I picure is not allowed");
         ok = 0;
     }
-    *macroblock_type &= ~MB_INTRA;
+    *macroblock_type &= ~MACROBLOCK_INTRA;
     return ok;
 }
 
-void _motionVectors(_sceMpegDecoder *dec, int PMV[2][2][2], int *dmvector, int mv_field_sel[2][2], int s,
+void _motionVectors(_sceMpegDecoder *dec, int PMV[2][2][2], int *dmvector, int motion_vertical_field_select[2][2],
+                    int s,
                     int motion_vector_count, int mv_format, int h_r_size, int v_r_size, int dmv, int mvscale);
 
-/* The macroblock modes and motion vectors, then the IPU's BDEC of its coefficients. */
+/* The macroblock modes (6.3.17.1) and motion vectors, then the IPU's BDEC of its coefficients. */
 int _decMB0(_sceMpegDecoder *dec, int *pmacroblock_type, int *pmotion_type, int *pdct_type, int PMV[2][2][2],
             int motion_vertical_field_select[2][2], int *dmvector)
 {
@@ -1709,34 +2128,35 @@ int _decMB0(_sceMpegDecoder *dec, int *pmacroblock_type, int *pmotion_type, int 
         return 0;
     }
 
-    if (macroblock_type & (MB_MOTION_FORWARD | MB_MOTION_BACKWARD)) {
+    if (macroblock_type & (MACROBLOCK_MOTION_FORWARD | MACROBLOCK_MOTION_BACKWARD)) {
         if (dec->picture_structure == MPEG_FRAME_PICTURE && dec->frame_pred_frame_dct)
             *pmotion_type = MC_FRAME;
         else
             *pmotion_type = _ipuGetBits(dec, 2);
-    } else if ((macroblock_type & MB_INTRA) && dec->concealment_motion_vectors) {
+    } else if ((macroblock_type & MACROBLOCK_INTRA) && dec->concealment_motion_vectors) {
         *pmotion_type = (dec->picture_structure == MPEG_FRAME_PICTURE) ? MC_FRAME : MC_FIELD;
     }
 
     if (dec->picture_structure == MPEG_FRAME_PICTURE) {
         motion_vector_count = (*pmotion_type == MC_FIELD) ? 2 : 1;
-        mv_format = (*pmotion_type == MC_FRAME);
+        mv_format = (*pmotion_type == MC_FRAME) ? MV_FRAME : MV_FIELD;
     } else {
-        mv_format = 0;
+        mv_format = MV_FIELD;
         motion_vector_count = (*pmotion_type == MC_16X8) ? 2 : 1;
     }
     dmv = (*pmotion_type == MC_DMV);
-    mvscale = (mv_format == 0 && dec->picture_structure == MPEG_FRAME_PICTURE);
+    mvscale = (mv_format == MV_FIELD && dec->picture_structure == MPEG_FRAME_PICTURE);
     dct_type = (dec->picture_structure == MPEG_FRAME_PICTURE) && (!dec->frame_pred_frame_dct)
-                       && (*pmacroblock_type & (MB_INTRA | MB_PATTERN))
+                       && (*pmacroblock_type & (MACROBLOCK_INTRA | MACROBLOCK_PATTERN))
                    ? _ipuGetBits(dec, 1)
                    : 0;
     *pdct_type = dct_type;
 
-    if (*pmacroblock_type & MB_QUANT)
+    if (*pmacroblock_type & MACROBLOCK_QUANT)
         dec->quantiser_scale_code = _ipuGetBits(dec, 5);
 
-    if ((*pmacroblock_type & MB_MOTION_FORWARD) || ((*pmacroblock_type & MB_INTRA) && dec->concealment_motion_vectors)) {
+    if ((*pmacroblock_type & MACROBLOCK_MOTION_FORWARD)
+        || ((*pmacroblock_type & MACROBLOCK_INTRA) && dec->concealment_motion_vectors)) {
         if (dec->mpeg2)
             _motionVectors(dec, PMV, dmvector, motion_vertical_field_select, 0, motion_vector_count, mv_format,
                            dec->f_code[0][0] - 1, dec->f_code[0][1] - 1, dmv, mvscale);
@@ -1747,7 +2167,7 @@ int _decMB0(_sceMpegDecoder *dec, int *pmacroblock_type, int *pmotion_type, int 
     if (dec->error)
         return 0;
 
-    if (*pmacroblock_type & MB_MOTION_BACKWARD) {
+    if (*pmacroblock_type & MACROBLOCK_MOTION_BACKWARD) {
         if (dec->mpeg2)
             _motionVectors(dec, PMV, dmvector, motion_vertical_field_select, 1, motion_vector_count, mv_format,
                            dec->f_code[1][0] - 1, dec->f_code[1][1] - 1, 0, mvscale);
@@ -1758,13 +2178,13 @@ int _decMB0(_sceMpegDecoder *dec, int *pmacroblock_type, int *pmotion_type, int 
     if (dec->error)
         return 0;
 
-    if ((*pmacroblock_type & MB_INTRA) && dec->concealment_motion_vectors)
+    if ((*pmacroblock_type & MACROBLOCK_INTRA) && dec->concealment_motion_vectors)
         _ipuFlushBits(dec, 1); /* marker bit */
 
-    if (*pmacroblock_type & (MB_INTRA | MB_PATTERN)) {
-        _sprClear(dec->spr[dec->mb_buffer].dst, 0x300);
+    if (*pmacroblock_type & (MACROBLOCK_INTRA | MACROBLOCK_PATTERN)) {
+        _sprClear(dec->spr[dec->mb_buffer].dst, MB_COEFFICIENT_BYTES);
         _sceMpegWaitIpuIdle(dec);
-        _ipuCommand(dec, IPU_BDEC | ((*pmacroblock_type & MB_INTRA) << 27) | (dec->dc_reset << 26)
+        _ipuCommand(dec, IPU_BDEC | ((*pmacroblock_type & MACROBLOCK_INTRA) << 27) | (dec->dc_reset << 26)
                              | (*pdct_type << 25) | (dec->quantiser_scale_code << 16));
     } else {
         dec->spr[dec->mb_buffer].empty = 1;
@@ -1773,15 +2193,16 @@ int _decMB0(_sceMpegDecoder *dec, int *pmacroblock_type, int *pmotion_type, int 
     if (dec->error)
         return 0;
 
-    if (!(*pmacroblock_type & MB_INTRA))
+    if (!(*pmacroblock_type & MACROBLOCK_INTRA))
         dec->dc_reset = 1;
 
-    if ((*pmacroblock_type & MB_INTRA) && !dec->concealment_motion_vectors) {
+    if ((*pmacroblock_type & MACROBLOCK_INTRA) && !dec->concealment_motion_vectors) {
         PMV[0][0][0] = PMV[0][0][1] = PMV[1][0][0] = PMV[1][0][1] = 0;
         PMV[0][1][0] = PMV[0][1][1] = PMV[1][1][0] = PMV[1][1][1] = 0;
     }
 
-    if (dec->picture_coding_type == P_TYPE && !(*pmacroblock_type & (MB_MOTION_FORWARD | MB_INTRA))) {
+    /* a macroblock of a P picture without a vector is predicted with a zero one (7.6.3.5) */
+    if (dec->picture_coding_type == P_TYPE && !(*pmacroblock_type & (MACROBLOCK_MOTION_FORWARD | MACROBLOCK_INTRA))) {
         PMV[0][0][0] = PMV[0][0][1] = PMV[1][0][0] = PMV[1][0][1] = 0;
         if (dec->picture_structure == MPEG_FRAME_PICTURE)
             *pmotion_type = MC_FRAME;
@@ -1793,7 +2214,7 @@ int _decMB0(_sceMpegDecoder *dec, int *pmacroblock_type, int *pmotion_type, int 
     return 1;
 }
 
-/* Adds a decoded motion_code/residual to a predictor, wrapping into its f_code range. */
+/* Adds a decoded vector component to its predictor and wraps it into the range of its f_code (7.6.3.1). */
 static void _decodeMotionVector(int *pred, int r_size, int motion_code, int motion_residual, int full_pel_vector)
 {
     int lim, vec;
@@ -1813,20 +2234,23 @@ static void _decodeMotionVector(int *pred, int r_size, int motion_code, int moti
     *pred = full_pel_vector ? (vec << 1) : vec;
 }
 
-void _motionVectors(_sceMpegDecoder *dec, int PMV[2][2][2], int *dmvector, int mv_field_sel[2][2], int s,
+/* One macroblock's vectors in one direction, `s`: 0 forward, 1 backward (6.2.5.2). PMV is indexed by first and second
+ * vector, direction, and horizontal and vertical. */
+void _motionVectors(_sceMpegDecoder *dec, int PMV[2][2][2], int *dmvector, int motion_vertical_field_select[2][2],
+                    int s,
                     int motion_vector_count, int mv_format, int h_r_size, int v_r_size, int dmv, int mvscale)
 {
     if (motion_vector_count == 1) {
-        if (mv_format == 0 && !dmv) {
-            mv_field_sel[1][s] = mv_field_sel[0][s] = _ipuGetBits(dec, 1);
+        if (mv_format == MV_FIELD && !dmv) {
+            motion_vertical_field_select[1][s] = motion_vertical_field_select[0][s] = _ipuGetBits(dec, 1);
         }
         _motionVector(dec, PMV[0][s], dmvector, h_r_size, v_r_size, dmv, mvscale, 0);
         PMV[1][s][0] = PMV[0][s][0];
         PMV[1][s][1] = PMV[0][s][1];
     } else {
-        mv_field_sel[0][s] = _ipuGetBits(dec, 1);
+        motion_vertical_field_select[0][s] = _ipuGetBits(dec, 1);
         _motionVector(dec, PMV[0][s], dmvector, h_r_size, v_r_size, dmv, mvscale, 0);
-        mv_field_sel[1][s] = _ipuGetBits(dec, 1);
+        motion_vertical_field_select[1][s] = _ipuGetBits(dec, 1);
         _motionVector(dec, PMV[1][s], dmvector, h_r_size, v_r_size, dmv, mvscale, 0);
     }
 }

@@ -1,10 +1,15 @@
-#include "dw4/support/reflected.h"
+#include "dw4/viewer/igCameraMode.h"
+#include "dw4/viewer/igFlyMode.h"
+#include "dw4/viewer/igPickMode.h"
+#include "dw4/viewer/igRotateMode.h"
+#include "dw4/viewer/igViewModel.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/maths/igMath.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/scenegraph/igHit.h"
+#include "dw4/support/version.h"
 
 namespace Gap {
 namespace Viewer {
@@ -98,7 +103,7 @@ void igCameraMode::start()
         model->notifyAllViews(igNotifyEvent(igViewModel::k_hfov));
         model->_farPlane = farPlane;
         model->notifyAllViews(igNotifyEvent(igViewModel::k_farPlane));
-        model->_nearPlane = (nearPlane == 0.0f) ? farPlane / 1000.0f : nearPlane;
+        model->_nearPlane = nearPlane == 0.0f ? farPlane / 1000.0f : nearPlane;
         model->notifyAllViews(igNotifyEvent(igViewModel::k_nearPlane));
     }
 }
@@ -279,9 +284,9 @@ void igFlyMode::stop()
 
 void igRotateMode::keyEvent(Display::igKey::KEY_VALUES key, bool status)
 {
-    if (_maya && ((key == Display::igKey::LEFT_ALT) || (key == Display::igKey::RIGHT_ALT)))
+    if (_maya && (key == Display::igKey::LEFT_ALT || key == Display::igKey::RIGHT_ALT))
         _active = status;
-    if ((key == Display::igKey::LEFT_SHIFT) || (key == Display::igKey::RIGHT_SHIFT)) {
+    if (key == Display::igKey::LEFT_SHIFT || key == Display::igKey::RIGHT_SHIFT) {
         _constraint = status;
         _constraintAxis = NONE;
     }
@@ -383,8 +388,12 @@ void igRotateMode::start()
     _distance = vec.length();
 }
 
+#if VERSION >= VERSION_EUR
+static inline void turn(igMatrix44f &matrix, float radians, const igVec3f &axis)
+#else
 /* The angle is taken by reference: a field is read again after the test for 0. */
 static inline void turn(igMatrix44f &matrix, const float &radians, const igVec3f &axis)
+#endif
 {
     matrix.postRotationRadians(radians, axis);
 }

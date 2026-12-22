@@ -2,10 +2,10 @@
 #
 # `make check` is the oracle, but it needs the retail ELF and the proprietary compiler, so CI
 # cannot verify anything. What it *can* do is count: `tools/progress.py` reads config/SLUS-20836/symbols.txt
-# (committed) and src/ (committed) and writes PROGRESS.md, docs/progress.json and the one-line
+# (committed) and src/ (committed) and writes PROGRESS.md, docs/progress.json and the
 # block at the top of README.md. Every file in src/ was written only after tools/verify.py proved
-# it byte-identical to retail, so the counts are a record of verification — see the "How these
-# numbers are produced" section of PROGRESS.md.
+# it byte-identical to retail, so the counts are a record of verification
+# (docs/engine/progress-metrics.md).
 #
 # The commit it makes is pushed with the default GITHUB_TOKEN, which does not trigger further
 # workflow runs, so this cannot loop; `[skip ci]` is belt and braces.

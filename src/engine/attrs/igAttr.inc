@@ -1,7 +1,6 @@
 namespace Gap {
 namespace Attrs {
 
-/* Registers nothing in this build. */
 void igAttr::userRegister()
 {
 }

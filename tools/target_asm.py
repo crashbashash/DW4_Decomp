@@ -26,6 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
+import project
 import retailasm
 import unitobjects
 import verify
@@ -149,8 +150,8 @@ def function_asm(name, symbols, elf, base=None):
 
 
 def write(out, names, symbols=None, elf=None, base=None):
-    symbols = symbols or os.path.join(ROOT, "config", "SLUS-20836", "symbols.txt")
-    elf = elf or os.environ.get("DW4_ELF", os.path.join(ROOT, "orig", "SLUS-20836", "SLUS_208.36"))
+    symbols = symbols or os.path.join(ROOT, project.table("symbols.txt"))
+    elf = elf or os.environ.get("DW4_ELF", os.path.join(ROOT, project.ELF))
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     with open(out, "w") as fh:
         fh.write(PRELUDE)

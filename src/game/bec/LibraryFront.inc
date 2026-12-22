@@ -309,7 +309,7 @@ bool g_BecLibrary_registered;
 
 void Gap::_libBec_Init()
 {
-    if (g_BecLibrary_registered == 0) {
+    if (!g_BecLibrary_registered) {
         g_BecLibrary_registered = 1;
     }
 }

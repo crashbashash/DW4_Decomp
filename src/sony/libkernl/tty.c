@@ -1,7 +1,7 @@
 /* tty.c - libkernl's console over DECI2: sceTtyWrite sends a TTYP packet to the host and polls until
  * the handler reports it written; the handler queues what the host types, and sceTtyRead takes it out
  * a line at a time. */
-
+#include "dw4/sony/eeregs.h"
 #include "dw4/sony/libkernl.h"
 
 typedef unsigned int u_int;
@@ -17,12 +17,11 @@ typedef unsigned char u_char;
 
 #define PROTO_TTYP 0x210
 
+/* bytes before a packet's text */
+#define TTY_HEADER_SIZE (sizeof(sceDeci2Hdr) + sizeof(u_int))
 #define TTY_BUFSZ 320
 #define TTY_MAX_DATA 256
 #define TTY_QUEUE_SIZE 256
-
-/* KSEG1: the buffers are read and written by DMA, so the CPU reaches them uncached */
-#define UNCACHED(p) ((u_char *)((u_int)(p) | 0x20000000))
 
 typedef struct {
     unsigned short len;
@@ -50,7 +49,7 @@ typedef struct {
 
 /* the state shared with the DECI2 handler */
 typedef struct {
-    volatile int s;
+    volatile int s; /* the DECI2 socket */
     volatile u_int wlen;
     volatile u_int rlen;
     volatile int writing;
@@ -116,7 +115,7 @@ void sceTtyHandler(int event, int param, TtyInfo *ti)
             ti->rlen += param;
         } else {
             packet = (TtyPacket *)ti->rptr;
-            for (param = sizeof(sceDeci2Hdr) + sizeof(u_int); param < packet->hdr.len; param++) {
+            for (param = TTY_HEADER_SIZE; param < packet->hdr.len; param++) {
                 *ti->queue->wp = ti->rptr[param];
                 QueuePeekWriteDone(ti->queue);
             }
@@ -172,7 +171,7 @@ int sceTtyWrite(const char *buf, int n)
             break;
         }
     }
-    tinfo.wlen = sizeof(sceDeci2Hdr) + sizeof(u_int) + datalen;
+    tinfo.wlen = TTY_HEADER_SIZE + datalen;
     packet->hdr.len = tinfo.wlen;
     if (sceDeci2ReqSend(tinfo.s, packet->hdr.destination) < 0) {
         tinfo.writing = 0;

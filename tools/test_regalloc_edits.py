@@ -91,8 +91,8 @@ class NeighbourSearch(unittest.TestCase):
         self.assertEqual(full[0], [("renumber each", (((44, 36), (45, 38), (46, 40)), -1))])
 
     def test_the_permuted_ids_take_the_neighbours(self):
-        near = ra.neighbours(self.adj, self.cost, INVOLVED)[:4]
-        self.assertEqual(near[:3], [44, 45, 46])
+        near = ra.neighbours(self.adj, self.cost, INVOLVED)[:3]
+        self.assertEqual(near, [44, 45, 46])
         pool = sorted(INVOLVED + near)
         sols, _total = ra.search(self.adj, self.cost, WANT, pool)
         best = ra.rank_orders(sols, pool, {32})[0]

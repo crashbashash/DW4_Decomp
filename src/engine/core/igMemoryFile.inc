@@ -1,6 +1,5 @@
 namespace Gap {
 namespace Core {
-
 void igMemoryFile::userRegister()
 {
     _entryList = igMemoryFileEntryList::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
@@ -28,12 +27,10 @@ void igMemoryFile::setMemoryFile(const char *filename, const void *pFileBuffer, 
 
 void igMemoryFile::getMemoryFile(const char *filename, const void *&pOutBuffer, int &iBufferSize)
 {
-    igMemoryFileEntry *entry;
-
     pOutBuffer = 0;
     iBufferSize = 0;
     if (_entryList != 0) {
-        entry = _entryList->search((igStringMetaField *)igNamedObject::k_name, filename);
+        igMemoryFileEntry *entry = _entryList->search((igStringMetaField *)igNamedObject::k_name, filename);
         if (entry != 0) {
             pOutBuffer = entry->getBuffer();
             iBufferSize = entry->getSize();
@@ -46,7 +43,7 @@ igResult igMemoryFile::open(OpenMode mode)
     const void *buffer;
     int size;
 
-    if (_bIsOpen != 0) {
+    if (_bIsOpen) {
         return g_resultSuccess;
     }
     if (mode == kDefaultOpenMode) {
@@ -102,25 +99,23 @@ void igMemoryFile::fclose()
 
 int igMemoryFile::fread(void *ptr, int size, int nElts)
 {
-    int n;
-    int pos;
-    int left;
+    int bytes;
 
-    if (_bIsOpen == 0) {
+    if (!_bIsOpen) {
         return -1;
     }
-    pos = _iSeekPosition;
-    n = size * nElts;
-    left = _iBufferSize - pos;
-    if (left < n) {
-        n = left;
+    int pos = _iSeekPosition;
+    bytes = size * nElts;
+    int left = _iBufferSize - pos;
+    if (left < bytes) {
+        bytes = left;
     }
-    if (n <= 0) {
+    if (bytes <= 0) {
         return 0;
     }
-    memcpy(ptr, _buffer + pos, n);
-    _iSeekPosition += n;
-    return n / size;
+    memcpy(ptr, _buffer + pos, bytes);
+    _iSeekPosition += bytes;
+    return bytes / size;
 }
 
 /* A memory file is only read: what writes answers -1. */
@@ -146,19 +141,16 @@ int igMemoryFile::fflush()
 
 int igMemoryFile::fgetc()
 {
-    int position;
-    char r;
-
-    if (_bIsOpen == 0) {
+    if (!_bIsOpen) {
         return -1;
     }
-    position = _iSeekPosition;
-    if ((_iBufferSize - position) <= 0) {
-        return -1;
+    int position = _iSeekPosition;
+    if (_iBufferSize - position <= 0) {
+        return -1;    /* the end */
     }
-    r = ((const char *)_buffer)[position];
+    char character = ((const char *)_buffer)[position];
     _iSeekPosition = position + 1;
-    return r;
+    return character;
 }
 
 int igMemoryFile::fputc(int c)
@@ -178,7 +170,6 @@ int igMemoryFile::fputs(const char *s)
 
 int igMemoryFile::fseek(int offset, int whence)
 {
-    int t;
     switch (whence) {
     case 0:
         _iSeekPosition = offset;
@@ -190,9 +181,9 @@ int igMemoryFile::fseek(int offset, int whence)
         _iSeekPosition = _iBufferSize + offset;
         break;
     }
-    t = _iSeekPosition;
-    if (t < 0) return -1;
-    return -(_iBufferSize < t);
+    int position = _iSeekPosition;
+    if (position < 0) return -1;
+    return -(_iBufferSize < position);
 }
 
 int igMemoryFile::ftell()

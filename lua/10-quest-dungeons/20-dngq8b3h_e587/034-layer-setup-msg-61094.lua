@@ -172,14 +172,12 @@ else
     be:sd("MODELCTRL", "g_dbutton1", 5, "SQ_POWERON")
     be:sd("MODELCTRL", "g_dbarrierw9", 0, "SQ_POWERON")
 end
-if be:FLGisOn(241) ~= 1 then
-    if be:FLGisOn(242) == 1 then
-    end
+if be:FLGisOn(241) == 1 or be:FLGisOn(242) == 1 then
+    be:sd("MODELCTRL", "g_dbarrierp", 10, "SQ_POWERON")
+    be:sd("MODELCTRL", "g_dbarrierp", 11, "SQ_POWERON")
+    be:sd("MODELCTRL", "g_dbarrierp", 12, "SQ_POWERON")
+    be:sd("MODELCTRL", "g_dbarrierp", 13, "SQ_POWERON")
 end
-be:sd("MODELCTRL", "g_dbarrierp", 10, "SQ_POWERON")
-be:sd("MODELCTRL", "g_dbarrierp", 11, "SQ_POWERON")
-be:sd("MODELCTRL", "g_dbarrierp", 12, "SQ_POWERON")
-be:sd("MODELCTRL", "g_dbarrierp", 13, "SQ_POWERON")
 if be:FLGisOn(243) == 1 then
     be:sd("MODELCTRL", "g_dbutton1", 6, "SQ_SILENTON")
     be:sd("MODELCTRL", "g_d4door", 8, "SQ_SILENTON", 1)

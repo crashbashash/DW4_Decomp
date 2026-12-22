@@ -8,7 +8,7 @@ igMetaField *igBlendMatrixSelect::k_skeletonInverseTransform;
 
 igMetaObject *igBlendMatrixSelect::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -16,7 +16,7 @@ igMetaObject *igBlendMatrixSelect::getClassTypeSafe()
 void *igBlendMatrixSelect::retrieveVTablePointer()
 {
     igBlendMatrixSelect temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igBlendMatrixSelect::arkRegister()

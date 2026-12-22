@@ -12,7 +12,7 @@ igMetaObject *beFontGeomAttrPairList::getClassTypeLazy()
 
 igMetaObject *beFontGeomAttrPairList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *beFontGeomAttrPairList::getClassTypeSafe()
 void *beFontGeomAttrPairList::retrieveVTablePointer()
 {
     beFontGeomAttrPairList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beFontGeomAttrPairList::arkRegister()

@@ -78,9 +78,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 import asmsources  # noqa: E402
+import kpatch  # noqa: E402
+import project  # noqa: E402
 import check_struct_conflicts as csc  # noqa: E402
+import reflectedclasses  # noqa: E402
 import split  # noqa: E402  (tools/split.py — load_names/sanitize are the name rules)
-import srctree  # noqa: E402
 
 
 def current(symbols):
@@ -102,7 +104,7 @@ def plan(names, cur):
     for va in sorted(names):
         nm, mod = names[va]
         if va not in cur:
-            errors.append("0x%08x is not in config/SLUS-20836/symbols.txt" % va)
+            errors.append("0x%08x is not in %s" % (va, project.table("symbols.txt")))
             continue
         new, old = split.sanitize(nm), cur[va]
         if new == old:
@@ -433,13 +435,28 @@ def _line(text, pos):
     return text.count("\n", 0, pos) + 1
 
 
+def unit_paths(src):
+    """{filename without its extension: path} of every unit under `src`, in a fixed order; without the dot-named
+    one-function splits tools/units.py writes and the kernel patches' sources (tools/kpatch.py)."""
+    out = {}
+    for root, dirs, files in os.walk(src):
+        if kpatch.is_patch_source(root):
+            dirs[:] = []
+            continue
+        dirs.sort()
+        for filename in sorted(files):
+            if filename.endswith((".c", ".cpp")) and not filename.startswith("dw4u_"):
+                out[os.path.splitext(filename)[0]] = os.path.join(root, filename)
+    return out
+
+
 def source_paths(src, include):
     """Every source, header and fragment the batch rewrites."""
     return sorted(os.path.join(root, filename)
                   for top in (src, include) if os.path.isdir(top)
                   for root, _, files in os.walk(top)
                   for filename in files
-                  if filename.endswith(srctree.EXTS + (asmsources.EXT, ".h", ".inc"))
+                  if filename.endswith((".c", ".cpp", asmsources.EXT, ".h", ".inc"))
                   and not filename.startswith("dw4u_"))
 
 
@@ -719,17 +736,22 @@ def _member_scope(clean, pos, defs):
     return None
 
 
+def class_headers(tree):
+    """The headers, relative to `tree`, that declare the reflected classes."""
+    return {os.path.relpath(name, tree) for name in reflectedclasses.headers(os.path.join(tree, reflectedclasses.INCLUDE))}
+
+
 class Classes:
     """The bases of the classes the tree's headers declare (C++ view)."""
 
     def __init__(self, index):
         self.bases = {}
-        reflected = os.path.join("include", "dw4", "support", "reflected.h")
+        reflected = class_headers(index.root)
         for rel, code in index._cxx.items():
             if not rel.endswith((".h", ".hpp")) or ("class " not in code and "struct " not in code):
                 continue
             for kind, name, base, body, _line in csc.bodies(csc.strip_comments(code)):
-                if name in self.bases and rel != reflected:
+                if name in self.bases and rel not in reflected:
                     continue                                  # the reflected class wins over a view of its name
                 view = csc.parse_view(kind, name, base, body, {}, {}, rel, 0)
                 self.bases[name] = [b.split("::")[-1] for b in view.base]
@@ -818,21 +840,6 @@ def rename_member_sources(paths, renames, derives, rel=os.path.relpath):
     return out, errors
 
 
-def rename_member_table(text, renames):
-    """config/class-members.tsv with each renamed member's declaration renamed -> (text, count)."""
-    lines, count = [], 0
-    for line in text.splitlines(True):
-        cols = line.split("\t", 1)
-        if not line.startswith("#") and len(cols) == 2:
-            for r in renames:
-                if cols[0].strip() == r.cls:
-                    new, n = re.subn(r"(?<![\w~.>:])%s(?=\s*[(;\[=])" % re.escape(r.old), r.new, cols[1])
-                    cols[1], count = new, count + n
-            line = "\t".join(cols)
-        lines.append(line)
-    return "".join(lines), count
-
-
 def rename_member_rows(data, renames):
     """Re-key every unit-objects.json name that is a renamed member's compiler name -> [(old key, new key)]."""
     from demangle import demangle, mangle
@@ -881,34 +888,27 @@ def main_members(a, tree):
         return 2
     index = declarations.Index(tree, approvals={})
     classes = Classes(index)
-    table_path = os.path.join(tree, "config", "class-members.tsv")
-    table = open(table_path).read() if os.path.exists(table_path) else ""
-    others = class_member_names(table, index)
+    others = class_member_names(index)
     for r in renames:
         r.ambiguous = any(cls != r.cls and r.old in names for cls, names in others.items())
-    # reflected.h is generated from class-members.tsv: its class bodies follow the table
-    generated = os.path.join(tree, "include", "dw4", "support", "reflected.h")
-    paths = [p for p in source_paths(a.src, os.path.join(tree, "include")) if os.path.abspath(p) != generated]
+    paths = list(source_paths(a.src, os.path.join(tree, "include")))
     texts, errs = rename_member_sources(paths, renames, classes.derives, rel=lambda p: os.path.relpath(p, tree))
     errors += errs
-    new_table, declared = rename_member_table(table, renames)
     for r in renames:
-        in_table = rename_member_table(table, [r])[1]
         in_body = any(re.search(r"(?<![\w~.>:])%s\s*[(;\[=]" % re.escape(r.old), clean[s:e])
                       for p in paths if r.cls in index.texts.get(os.path.relpath(p, tree), "")
                       for clean in [index._cxx.get(os.path.relpath(p, tree), "")]
                       for s, e in _class_bodies(clean, r.cls))
-        if not in_table and not in_body:
-            errors.append("%s::%s is declared by no class-members.tsv row and no class body (an object macro's "
-                          "member, such as _Meta, is renamed in the macro): nothing renamed" % (r.cls, r.old))
+        if not in_body:
+            errors.append("%s::%s is declared in no class body (an object macro's member, such as _Meta, is renamed "
+                          "in the macro): nothing renamed" % (r.cls, r.old))
     unit_objects = a.unit_objects or os.path.join(os.path.dirname(os.path.abspath(a.symbols)), "unit-objects.json")
     data = json.load(open(unit_objects)) if os.path.exists(unit_objects) else {}
     keys = rename_member_rows(data, renames)
     for r in renames:
         print("  %s::%s -> %s::%s%s" % (r.cls, r.old, r.cls, r.new, " (another class has a member %s)" % r.old
                                         if r.ambiguous else ""))
-    print("%d source files to rewrite, %d class-members.tsv declarations, %d unit-objects.json keys"
-          % (len(texts), declared, len(keys)))
+    print("%d source files to rewrite, %d unit-objects.json keys" % (len(texts), len(keys)))
     for path in sorted(texts):
         print("  " + os.path.relpath(path, tree))
     for old, new in keys:
@@ -923,8 +923,6 @@ def main_members(a, tree):
         return 0
     for path, text in texts.items():
         open(path, "w", errors="surrogateescape").write(text)
-    if declared:
-        open(table_path, "w").write(new_table)
     if keys:
         with open(unit_objects, "w") as fh:
             fh.write(json.dumps(data, indent=2) + "\n")
@@ -933,18 +931,15 @@ def main_members(a, tree):
             r = subprocess.run([sys.executable, names_tool, "--write"], cwd=tree)
             if r.returncode:
                 return r.returncode
-    print("next:%s `make check` (must be green) and `make link` (must be byte-identical)"
-          % (" `python3 scripts/gen_type_headers.py` (class-members.tsv changed);" if declared else ""))
+    print("next: python3 tools/split.py --symbols --symbols-only   (the member's name in the last column of symbols.txt)\n"
+          "      python3 tools/check.py --changed-since main       (the units that use it)\n"
+          "      make link                                         (byte-identical)")
     return 0
 
 
-def class_member_names(table, index):
-    """{class: {member names}} the class-members.tsv rows and the class bodies of the tree declare."""
+def class_member_names(index):
+    """{class: {member names}} the class bodies of the tree declare."""
     out = {}
-    for line in table.splitlines():
-        cols = line.split("\t", 1)
-        if not line.startswith("#") and len(cols) == 2:
-            out.setdefault(cols[0].strip(), set()).update(re.findall(r"(~?[A-Za-z_]\w*)\s*(?=[(;\[=])", cols[1]))
     import declarations
     macros = declarations.function_macros(index.texts.values())
     for rel, code in index._cxx.items():
@@ -959,12 +954,12 @@ def class_member_names(table, index):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--names", default="config/SLUS-20836/names")
-    ap.add_argument("--symbols", default="config/SLUS-20836/symbols.txt")
+    ap.add_argument("--names", default=project.table("names"))
+    ap.add_argument("--symbols", default=project.table("symbols.txt"))
     ap.add_argument("--unit-objects",
                     help="default: unit-objects.json beside --symbols")
     ap.add_argument("--src", default="src")
-    ap.add_argument("--asm", default="asm")
+    ap.add_argument("--asm", default=project.asm_dir())
     ap.add_argument("--apply", action="store_true", help="commit (default: dry run)")
     ap.add_argument("--no-regen", action="store_true",
                     help="do not re-run tools/split.py after the move")
@@ -979,7 +974,7 @@ def main(argv=None):
                     help="PATH already uses the batch's new names (repeatable)")
     ap.add_argument("--member", nargs=2, action="append", metavar=("CLASS::OLD", "NEW"),
                     help="rename a member of a class instead of applying the overlays (repeatable): its "
-                         "declaration in config/class-members.tsv and its class bodies, its definitions, calls and "
+                         "declaration in the class's header, its definitions, calls and "
                          "qualified uses, and its compiler name in unit-objects.json")
     a = ap.parse_args(argv)
     if a.member:
@@ -1019,7 +1014,7 @@ def main(argv=None):
 
     # one-function units move to their module folder under the new name; a file that
     # already carries its new name (a swap applied by hand) only changes folder
-    idx = srctree.index(a.src)
+    idx = unit_paths(a.src)
     moves = []
     for va, old, new, mod in renames:
         path = idx.get(old)

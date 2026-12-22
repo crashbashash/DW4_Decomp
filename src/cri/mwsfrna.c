@@ -1,9 +1,7 @@
-/* MWSFRNA: the MWSFD player's audio output. The output volume and pan of the movie's sound, passed
- * to SFD. */
+/* MWSFRNA: the volume and pan of a player's sound, passed on to SFD. */
 #include "dw4/cri/mwply.h"
 #include "dw4/cri/cri_mwsfd.h"
 #include "dw4/cri/sfd.h"
-
 
 void MWSFRNA_SetOutVol(MwsfdPly *ply, int vol)
 {

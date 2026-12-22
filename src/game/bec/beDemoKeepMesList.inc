@@ -12,7 +12,7 @@ igMetaObject *beDemoKeepMesList::getClassTypeLazy()
 
 igMetaObject *beDemoKeepMesList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *beDemoKeepMesList::getClassTypeSafe()
 void *beDemoKeepMesList::retrieveVTablePointer()
 {
     beDemoKeepMesList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beDemoKeepMesList::arkRegister()

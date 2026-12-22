@@ -1,6 +1,5 @@
 namespace Gap {
 namespace Core {
-
 /* The new instance arrives with one reference; the pointer takes its own and drops that one. */
 igSmartPointer<igObject> igMetaObject::createInstanceRef() const
 {
@@ -147,7 +146,7 @@ int igMetaObject::getInstanceCount(bool includeDerived) const
 {
     int count = _instanceCount;
     if (includeDerived) {
-        if (_children != 0) {
+        if (_children != 0)  {
             int i;
             int childCount = _children->_count;
             for (i = 0; i < childCount; i++) {
@@ -214,35 +213,28 @@ void igMetaObject::setMetaFieldBasicPropertiesAndValidateAll(const char **names,
     }
 }
 
+/* Finishes the class's description once its fields are known. Fields added at run time get their places: they lie in
+ * front of the object, so their offsets go down from 0. Fields that are not the parent class's own are marked as this
+ * class's, with their index not counting run-time fields. Then the alignment and the size of the part in front are set
+ * and the functions waiting for the class are called. */
 void igMetaObject::validate()
 {
-    int offset;
-    int minAlignment;
-    unsigned short alignment;
-    int i;
-    igMetaField *field;
-    int count;
-    int runTimeCount;
-    int end;
-    unsigned short maxAlignment;
-    int maxEnd;
-    bool ownField;
-    count = getMetaFieldCount();
-    offset = 0;
-    maxEnd = 0;
-    minAlignment = 4;
-    runTimeCount = 0;
-    maxAlignment = 4;
-    for (i = 0; i < count; i++) {
-        field = getIndexedMetaField(i);
-        alignment = field->computeRequiredAlignment();
+    int count = getMetaFieldCount();
+    int runTimeOffset = 0;
+    int maxEnd = 0; /* where the last field ends; not used */
+    int memberAlignment = 4;
+    int runTimeCount = 0;
+    unsigned short maxAlignment = 4;
+    for (int i = 0; i < count; i++) {
+        igMetaField *field = getIndexedMetaField(i);
+        unsigned short alignment = field->computeRequiredAlignment();
         if (maxAlignment < alignment) maxAlignment = alignment;
-        if (field->_isRunTime != 0) {
+        if (field->_isRunTime) {
             runTimeCount++;
-            offset = ~(alignment - 1) & (offset - field->_size);
-            field->_offset = offset;
+            runTimeOffset = ~(alignment - 1) & (runTimeOffset - field->_size);
+            field->_offset = runTimeOffset;
         } else {
-            ownField = 0;
+            bool ownField = 0;
             if (_parent == 0 || _parent->getMetaFieldCount() <= i) {
                 ownField = 1;
             } else if (_parent->getIndexedMetaField(i) != field) {
@@ -252,13 +244,15 @@ void igMetaObject::validate()
                 field->_internalIndex = i - runTimeCount;
                 field->_parentMetaObject = this;
             }
-            minAlignment = (alignment < minAlignment) ? minAlignment : alignment;
+            memberAlignment = alignment < memberAlignment ? memberAlignment : alignment;
         }
-        end = field->_offset; end += field->_size;
+        int end = field->_offset;
+        end += field->_size;
         if (maxEnd < end) maxEnd = end;
     }
     _requiredAlignment = maxAlignment;
-    if (_sizeofSize != -1) _runTimeSize = -(offset & ~(minAlignment - 1));
+    /* rounded, so that the object behind the run-time fields keeps its alignment */
+    if (_sizeofSize != -1) _runTimeSize = -(runTimeOffset & ~(memberAlignment - 1));
     setValid();
     ArkCore->callClassRegistrationFunctions(this);
 }
@@ -374,15 +368,15 @@ void igMetaObject::validateWithChildren()
 
 int igMetaObject::appendUniqueMetaObjectToListWithParents(igMetaObjectList *moList, igMetaObject *mo)
 {
-    int i = moList->find(mo, 0);
-    if (i != -1) {
-        return i;
+    int index = moList->find(mo, 0);
+    if (index != -1) {
+        return index;
     }
-    int n = moList->getCount();
-    while (i == -1 && mo != 0) {
-        moList->insert(n, mo);
+    int count = moList->getCount();
+    while (index == -1 && mo != 0) {
+        moList->insert(count, mo);
         mo = mo->_parent;
-        i = moList->find(mo, 0);
+        index = moList->find(mo, 0);
     }
     return moList->_count - 1;
 }
@@ -391,7 +385,7 @@ int igMetaObject::getRegularFieldCount()
 {
     int count = 0;
     for (int i = 0; i < getMetaFieldCount(); i++) {
-        if (getIndexedMetaField(i)->_isRunTime == 0) {
+        if (!getIndexedMetaField(i)->_isRunTime) {
             count++;
         }
     }
@@ -411,7 +405,7 @@ void igMetaObject::appendToArkCore()
 igResult igMetaObject::moveVTable(igMemoryPool *pool)
 {
     if (_vTablePointer == 0) return g_resultFailure;
-    if (_abstractState != 0) return g_resultFailure;
+    if (_abstractState) return g_resultFailure;
     if (pool == 0) pool = igMemoryPool::getCurrentMemoryPool();
     int *end;
     int *start = (int *)_vTablePointer;
@@ -452,7 +446,7 @@ __internalFunctionList *igArkRegister(bool abstract, igMetaObject **metaObjectPt
     __internalFunctionList *functions;
     bool firstRegistration;
     if (*metaObjectPtr == 0) {
-        char annotation[256];
+        char annotation[256];    /* for the allocation's record, which this build leaves out */
         strcpy(annotation, "igMetaObject: ");
         if (name != 0) {
             strcat(annotation, name);
@@ -485,9 +479,8 @@ __internalFunctionList *igArkRegister(bool abstract, igMetaObject **metaObjectPt
                 meta->setInitialized();
                 meta->appendToArkCore();
                 meta->release();
-                igArkCore *core = ArkCore;
-                if (core->getMoveVTablesToScratchPad() != 0 && core->getScratchPadMemoryPool() != 0 &&
-                    core->getClassNamesToVTableCache() != 0 && core->getClassNamesToVTableCache()->find(name) != -1) {
+                if (ArkCore->getMoveVTablesToScratchPad() != 0 && ArkCore->getScratchPadMemoryPool() != 0 &&
+                    ArkCore->getClassNamesToVTableCache() != 0 && ArkCore->getClassNamesToVTableCache()->find(name) != -1) {
                     meta->moveVTable(ArkCore->getScratchPadMemoryPool());
                 }
             }

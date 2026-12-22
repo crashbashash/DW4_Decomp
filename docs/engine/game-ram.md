@@ -1,7 +1,7 @@
 # Game RAM: `beNDMWGameRam`
 
 `Gap::Bec::beNDMWGameRam`, a `beBaseInfoManager` (messenger name `GAMERAM`) holds the run-time game state: one common data list
-shared by all players and one player data list per player (four). Each list is a list of named
+shared by all players and one player data list per player (four). The flags, key items and counters of the common list are the first player's own. Each list is a list of named
 data objects (`beDataObjInt`, `beDataObjIntList`, …) built from a static layout. The save file stores the `BASE_*` arrays of these lists ([save format](../systems/save-format.md)).
 
 ## Members
@@ -11,7 +11,7 @@ data objects (`beDataObjInt`, `beDataObjIntList`, …) built from a static layou
 | Member | Does |
 |---|---|
 | `beNDMWGameRam::buildDataList` | appends one named data object per layout row to a list |
-| `beNDMWGameRam::resetPlayer` | rebuilds a player's data list (player 0 also rebuilds the common list): `BASE_LEVEL` 1, `BASE_SKILL` 1, twelve disks, `BASE_FLAG[960]` set |
+| `beNDMWGameRam::resetPlayer` | rebuilds a player's data list (player 0 also rebuilds the common list): `BASE_LEVEL` 1, `BASE_SKILL` 1, twelve disks, `BASE_FLAG[960]` set ([what it does](../systems/dev-stage-debug-menu.md)) |
 | `beNDMWGameRam::begin` | creates the two list holders and resets the four players |
 | `beNDMWGameRam::end` | empties both lists |
 | `beNDMWGameRam::prepare` | releases the eight cached database objects |
@@ -32,9 +32,9 @@ data objects (`beDataObjInt`, `beDataObjIntList`, …) built from a static layou
 | `beNDMWGameRam::calcMaxPoints` | `MHP` or `MMP` of a species from its `*_INI`/`*_GROW` columns and the level band, at most 99,999 |
 | `beNDMWGameRam::calcAttribute` | one of `STR`, `AC`, `INT`, `MND`, `DEX` the same way, at most 9,999 |
 | `beNDMWGameRam::recomputeStats` | every derived stat of a player, optionally with equipment, chip and skill modifiers |
-| `beNDMWGameRam::findTechniqueRow` | WAZALIST base number to its database row |
-| `beNDMWGameRam::collectNearbyNonzeroHp` | group members within radius 30 whose HP is nonzero |
-| `beNDMWGameRam::onMessage` | message handler; see the [combat dispatcher](../systems/combat-dispatcher.md) |
+| `beNDMWGameRam::findTechniqueRow` | the row of a technique, by its base number in `WAZALIST`. A technique the player does not have leaves the caller's variable as it was, and no caller tests for that |
+| `beNDMWGameRam::collectNearbyNonzeroHp` | the members of a group nearer than 30 to a point whose HP are not 0 |
+| `beNDMWGameRam::onMessage` | answers the [messages](#messages) |
 
 ## Reading and writing a value
 
@@ -49,6 +49,31 @@ All eight run the same search and only cast its result. A name that does not exi
 callers test neither. The list is searched from its start each time, one text comparison after the other.
 
 Setting a value changes nothing else. `recomputeStats` works the derived values out again.
+
+## Messages
+
+`beNDMWGameRam::onMessage` answers what is sent to `GAMERAM`:
+
+| Message | Does |
+| --- | --- |
+| `GETCOMMON`, `GETPLAYER`, `GETPLAYER1` to `GETPLAYER4` | hands over a list |
+| `GAMEDATAINIT` | an empty player |
+| `GAMESTART`, `GAMEREMOVE` | a player joins, leaves |
+| `BASE2CURRENT`, `CURRENT2BASE` | takes the values of a form, puts them back |
+| `RECALCPLAYER` | works the derived values out |
+| `ADDHP`, `ADDMP` | adds to HP or MP, with or without the healing effect |
+| `CTRLPLAYER` | sets or adds experience, asks for HP and MP |
+| `CTRLITEM` | gives, takes and asks for devices, disks, key items (`FLAG`) and bits |
+| `WEAPONEQUIPCHECK`, `WEAPONEQUIPSTRONG` | whether a weapon can be used; takes the strongest in hand |
+| `FIGHTCALC` | the 22 [rules of a fight](../systems/combat-damage.md) |
+| `BKCHIPBITEXP` | puts the bits and experience of a fallen player into his [backup chip](../systems/combat-damage.md#what-a-kill-and-a-death-bring) |
+| `DEADRESTART` | fills the HP and MP of all who play |
+| `DISPFIGHTDATA` | a switch from development |
+
+### If you change `onMessage`
+
+It is the largest function of the game, 41,864 bytes, and most of it is `FIGHTCALC`. A change in one rule can move registers in all the others: `this` stays in `s4` only as long as no case keeps too many values alive at once. When the function no longer matches and the instructions of your rule are right, look there:
+`tools/dispatcher/regalloc_trace.py` shows the compiler's choice and which case is to blame ([register allocation](register-allocation.md)). Because of its size the compiler does not put a function called by an inline function in place there.
 
 ## Data layouts
 
@@ -67,5 +92,4 @@ attributes. The column names come from `g_attributeInitialFields` and `g_attribu
 
 ## Open questions
 
-- `resetPlayer` sets `BASE_FLAG[960]` on every reset; what the flag means is not known.
 - `getInfoMeta` returns 0, although the class has an info class, `beNDMWGameRamInfo`.

@@ -20,7 +20,7 @@ igSymbolTable *igSymbolTable::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igSymbolTable::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -28,7 +28,7 @@ igMetaObject *igSymbolTable::getClassTypeSafe()
 void *igSymbolTable::retrieveVTablePointer()
 {
     igSymbolTable temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igSymbolTable::arkRegister()

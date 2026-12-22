@@ -12,4 +12,3 @@ void igPixelPipelineModeAttr::synchronizeDefault(igVisualContext *vc)
 }
 }
 }
-

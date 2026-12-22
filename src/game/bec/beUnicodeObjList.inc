@@ -12,7 +12,7 @@ igMetaObject *beUnicodeObjList::getClassTypeLazy()
 
 igMetaObject *beUnicodeObjList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *beUnicodeObjList::getClassTypeSafe()
 void *beUnicodeObjList::retrieveVTablePointer()
 {
     beUnicodeObjList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beUnicodeObjList::arkRegister()

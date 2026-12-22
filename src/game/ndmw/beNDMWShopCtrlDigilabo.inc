@@ -18,7 +18,7 @@ beNDMWShopCtrlDigilabo *beNDMWShopCtrlDigilabo::_instantiateFromPool(igMemoryPoo
 
 igMetaObject *beNDMWShopCtrlDigilabo::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -26,7 +26,7 @@ igMetaObject *beNDMWShopCtrlDigilabo::getClassTypeSafe()
 void *beNDMWShopCtrlDigilabo::retrieveVTablePointer()
 {
     beNDMWShopCtrlDigilabo temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWShopCtrlDigilabo::arkRegister()

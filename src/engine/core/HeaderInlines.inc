@@ -13,7 +13,7 @@ bool igStackMemoryPool::usesAlchemyRawMemory()
 
 bool igStackMemoryPool::usesRawMemory() const
 {
-    return 1;
+    return true;
 }
 
 igResult igStackMemoryPool::setMaxSize(long long bytes)
@@ -23,7 +23,7 @@ igResult igStackMemoryPool::setMaxSize(long long bytes)
 
 bool igStackMemoryPool::implementsGetMemorySize() const
 {
-    return 1;
+    return true;
 }
 
 void igMallocMemoryPool::releaseDefaults()
@@ -34,12 +34,11 @@ void igMallocMemoryPool::releaseDefaults()
 
 void igMallocMemoryPool::reset()
 {
-
 }
 
 void igMallocMemoryPool::deactivate()
 {
-    _isActive = 0;
+    _isActive = false;
 }
 
 igResult igMallocMemoryPool::setRawMemoryForPool(void *rawMemory, long long bytes, bool isAlchemyMemory)
@@ -49,7 +48,7 @@ igResult igMallocMemoryPool::setRawMemoryForPool(void *rawMemory, long long byte
 
 bool igMallocMemoryPool::usesAlchemyRawMemory()
 {
-    return 0;
+    return false;
 }
 
 void *igMallocMemoryPool::getRawMemoryForPool() const
@@ -59,12 +58,12 @@ void *igMallocMemoryPool::getRawMemoryForPool() const
 
 bool igMallocMemoryPool::usesRawMemory() const
 {
-    return 0;
+    return false;
 }
 
 bool igAliasMemoryPool::implementsGetMemorySize() const
 {
-    return 1;
+    return true;
 }
 }
 }

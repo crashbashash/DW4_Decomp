@@ -27,7 +27,7 @@ unsigned int igVertexArray2Helper::configure(const igVertexFormat &vertexFormat,
         list.p->setCount(vertexCount);
         recreateVertexData(vertexData, getMemoryPool());
         setVertexDataList(vertexData, list);
-        vertexData->_componentType = IG_VERTEX_COMPONENT_POSITION;
+        vertexData->_componentType = igVertexData::IG_VERTEX_COMPONENT_POSITION;
         array->getObjectList()->append(vertexData);
     }
     if (vertexFormat.hasNormals()) {
@@ -35,7 +35,7 @@ unsigned int igVertexArray2Helper::configure(const igVertexFormat &vertexFormat,
         list.p->setCount(vertexCount);
         recreateVertexData(vertexData, getMemoryPool());
         setVertexDataList(vertexData, list);
-        vertexData->_componentType = IG_VERTEX_COMPONENT_NORMAL;
+        vertexData->_componentType = igVertexData::IG_VERTEX_COMPONENT_NORMAL;
         array->getObjectList()->append(vertexData);
     }
     if (vertexFormat.hasVertexColors()) {
@@ -43,7 +43,7 @@ unsigned int igVertexArray2Helper::configure(const igVertexFormat &vertexFormat,
         list.p->setCount(vertexCount);
         recreateVertexData(vertexData, getMemoryPool());
         setVertexDataList(vertexData, list);
-        vertexData->_componentType = IG_VERTEX_COMPONENT_COLOR;
+        vertexData->_componentType = igVertexData::IG_VERTEX_COMPONENT_COLOR;
         array->getObjectList()->append(vertexData);
     }
     if (vertexFormat.getTextureCoordCount() != 0) {
@@ -52,7 +52,7 @@ unsigned int igVertexArray2Helper::configure(const igVertexFormat &vertexFormat,
             list.p->setCount(vertexCount);
             recreateVertexData(vertexData, getMemoryPool());
             setVertexDataList(vertexData, list);
-            vertexData->_componentType = IG_VERTEX_COMPONENT_TEXCOORD;
+            vertexData->_componentType = igVertexData::IG_VERTEX_COMPONENT_TEXCOORD;
             vertexData->_componentIndex = index;
             array->getObjectList()->append(vertexData);
         }
@@ -62,7 +62,7 @@ unsigned int igVertexArray2Helper::configure(const igVertexFormat &vertexFormat,
         list->setCount(vertexCount * vertexFormat.getBlendWeightCount());
         recreateVertexData(vertexData, getMemoryPool());
         setVertexDataList(vertexData, list);
-        vertexData->_componentType = IG_VERTEX_COMPONENT_WEIGHT;
+        vertexData->_componentType = igVertexData::IG_VERTEX_COMPONENT_WEIGHT;
         vertexData->_componentSize = vertexFormat.getBlendWeightCount();
         array->getObjectList()->append(vertexData);
     }
@@ -71,7 +71,7 @@ unsigned int igVertexArray2Helper::configure(const igVertexFormat &vertexFormat,
         list->setCount(vertexCount * vertexFormat.getBlendIndexCount());
         recreateVertexData(vertexData, getMemoryPool());
         setVertexDataList(vertexData, list);
-        vertexData->_componentType = IG_VERTEX_COMPONENT_INDEX;
+        vertexData->_componentType = igVertexData::IG_VERTEX_COMPONENT_INDEX;
         vertexData->_componentSize = vertexFormat.getBlendIndexCount();
         array->getObjectList()->append(vertexData);
     }
@@ -79,7 +79,7 @@ unsigned int igVertexArray2Helper::configure(const igVertexFormat &vertexFormat,
     if (coordCount) {
         int sizeCount = coordCount;
         recreateVertexData(vertexData, getMemoryPool());
-        vertexData->_componentType = IG_VERTEX_COMPONENT_SIZE;
+        vertexData->_componentType = igVertexData::IG_VERTEX_COMPONENT_SIZE;
         if (sizeCount == 1) {
             igSmartPointer<igFloatList> list = igFloatList::_instantiateRefFromPool(getMemoryPool());
             list->setCount(vertexCount);
@@ -96,7 +96,7 @@ unsigned int igVertexArray2Helper::configure(const igVertexFormat &vertexFormat,
         list.p->setCount(vertexCount);
         recreateVertexData(vertexData, getMemoryPool());
         setVertexDataList(vertexData, list);
-        vertexData->_componentType = IG_VERTEX_COMPONENT_BINORMAL;
+        vertexData->_componentType = igVertexData::IG_VERTEX_COMPONENT_BINORMAL;
         array->getObjectList()->append(vertexData);
     }
     if (vertexFormat.hasTangents()) {
@@ -104,7 +104,7 @@ unsigned int igVertexArray2Helper::configure(const igVertexFormat &vertexFormat,
         list.p->setCount(vertexCount);
         recreateVertexData(vertexData, getMemoryPool());
         setVertexDataList(vertexData, list);
-        vertexData->_componentType = IG_VERTEX_COMPONENT_TANGENT;
+        vertexData->_componentType = igVertexData::IG_VERTEX_COMPONENT_TANGENT;
         array->getObjectList()->append(vertexData);
     }
     return vertexCount;
@@ -146,79 +146,79 @@ unsigned int igVertexArray2Helper::getUsageFlags() const
 
 void igVertexArray2Helper::setPosition(unsigned int idx, const igVec3f &pos)
 {
-    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_POSITION)->_data);
+    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_POSITION)->_data);
     list->set(idx, pos);
 }
 
 void igVertexArray2Helper::getPosition(unsigned int idx, igVec3f &pos) const
 {
-    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_POSITION)->_data);
+    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_POSITION)->_data);
     pos = list->get(idx);
 }
 
 const igVec3f * igVertexArray2Helper::getPosition(unsigned int idx) const
 {
-    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_POSITION)->_data);
+    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_POSITION)->_data);
     return &list->get(idx);
 }
 
 void igVertexArray2Helper::setNormal(unsigned int idx, const igVec3f &normal)
 {
-    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_NORMAL)->_data);
+    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_NORMAL)->_data);
     list->set(idx, normal);
 }
 
 void igVertexArray2Helper::getNormal(unsigned int idx, igVec3f &normal) const
 {
-    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_NORMAL)->_data);
+    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_NORMAL)->_data);
     normal = list->get(idx);
 }
 
 const igVec3f * igVertexArray2Helper::getNormal(unsigned int idx) const
 {
-    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_NORMAL)->_data);
+    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_NORMAL)->_data);
     return &list->get(idx);
 }
 
 void igVertexArray2Helper::setBinormal(unsigned int idx, const igVec3f &binormal)
 {
-    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_BINORMAL)->_data);
+    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_BINORMAL)->_data);
     list->set(idx, binormal);
 }
 
 void igVertexArray2Helper::getBinormal(unsigned int idx, igVec3f &binormal) const
 {
-    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_BINORMAL)->_data);
+    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_BINORMAL)->_data);
     binormal = list->get(idx);
 }
 
 const igVec3f * igVertexArray2Helper::getBinormal(unsigned int idx) const
 {
-    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_BINORMAL)->_data);
+    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_BINORMAL)->_data);
     return &list->get(idx);
 }
 
 void igVertexArray2Helper::setTangent(unsigned int idx, const igVec3f &tangent)
 {
-    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_TANGENT)->_data);
+    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_TANGENT)->_data);
     list->set(idx, tangent);
 }
 
 void igVertexArray2Helper::getTangent(unsigned int idx, igVec3f &tangent) const
 {
-    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_TANGENT)->_data);
+    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_TANGENT)->_data);
     tangent = list->get(idx);
 }
 
 const igVec3f * igVertexArray2Helper::getTangent(unsigned int idx) const
 {
-    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_TANGENT)->_data);
+    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_TANGENT)->_data);
     return &list->get(idx);
 }
 
 void igVertexArray2Helper::setColor(unsigned int idx, unsigned int abgr)
 {
-    igVertexData *vertexData = _vertexArray->findVertexData(IG_VERTEX_COMPONENT_COLOR);
+    igVertexData *vertexData = _vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_COLOR);
     if (igUnsignedIntList::getClassMeta() == vertexData->_data->getMeta()) {
         ((igUnsignedIntList *)vertexData->_data.p)->set(idx, abgr);
     } else if (igVec4ucList::getClassMeta() == vertexData->_data->getMeta()) {
@@ -228,7 +228,7 @@ void igVertexArray2Helper::setColor(unsigned int idx, unsigned int abgr)
 
 void igVertexArray2Helper::setColor(unsigned int idx, const igVec4f &rgba)
 {
-    igVertexData *vertexData = _vertexArray->findVertexData(IG_VERTEX_COMPONENT_COLOR);
+    igVertexData *vertexData = _vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_COLOR);
     if (igUnsignedIntList::getClassMeta() == vertexData->_data->getMeta()) {
         igUnsignedIntList *list = (igUnsignedIntList *)vertexData->_data.p;
         list->set(idx, rgba.packColor());
@@ -241,7 +241,7 @@ void igVertexArray2Helper::setColor(unsigned int idx, const igVec4f &rgba)
 
 unsigned int igVertexArray2Helper::getColor(unsigned int idx) const
 {
-    igVertexData *vertexData = _vertexArray->findVertexData(IG_VERTEX_COMPONENT_COLOR);
+    igVertexData *vertexData = _vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_COLOR);
     if (igUnsignedIntList::getClassMeta() == vertexData->_data->getMeta()) {
         return ((igUnsignedIntList *)vertexData->_data.p)->get(idx);
     }
@@ -253,7 +253,7 @@ unsigned int igVertexArray2Helper::getColor(unsigned int idx) const
 
 void igVertexArray2Helper::getColor(unsigned int idx, igVec4f &rgba) const
 {
-    igVertexData *vertexData = _vertexArray->findVertexData(IG_VERTEX_COMPONENT_COLOR);
+    igVertexData *vertexData = _vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_COLOR);
     if (igUnsignedIntList::getClassMeta() == vertexData->_data->getMeta()) {
         rgba.unpackColor(IG_MATH_COLORSPACE_FORMAT_RGBA, ((igUnsignedIntList *)vertexData->_data.p)->get(idx));
         return;
@@ -265,7 +265,7 @@ void igVertexArray2Helper::getColor(unsigned int idx, igVec4f &rgba) const
 
 void igVertexArray2Helper::setWeight(unsigned int which, unsigned int idx, float weight)
 {
-    igVertexData *vertexData = _vertexArray->findVertexData(IG_VERTEX_COMPONENT_WEIGHT);
+    igVertexData *vertexData = _vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_WEIGHT);
     if (igFloatList::getClassMeta() == vertexData->_data->getMeta()) {
         igFloatList *list = (igFloatList *)vertexData->_data.p;
         list->set(which + idx * vertexData->_componentSize, weight);
@@ -292,7 +292,7 @@ void igVertexArray2Helper::setWeight(unsigned int which, unsigned int idx, float
 
 float igVertexArray2Helper::getWeight(unsigned int which, unsigned int idx) const
 {
-    igVertexData *vertexData = _vertexArray->findVertexData(IG_VERTEX_COMPONENT_WEIGHT);
+    igVertexData *vertexData = _vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_WEIGHT);
     if (igFloatList::getClassMeta() == vertexData->_data->getMeta()) {
         return ((igFloatList *)vertexData->_data.p)->get(which + idx * vertexData->_componentSize);
     }
@@ -313,7 +313,7 @@ float igVertexArray2Helper::getWeight(unsigned int which, unsigned int idx) cons
 
 void igVertexArray2Helper::setBlendMatrixIndex(unsigned int which, unsigned int vertexIndex, unsigned char matrixIndex)
 {
-    igVertexData *vertexData = _vertexArray->findVertexData(IG_VERTEX_COMPONENT_INDEX);
+    igVertexData *vertexData = _vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_INDEX);
     if (igUnsignedCharList::getClassMeta() == vertexData->_data->getMeta()) {
         igUnsignedCharList *list = (igUnsignedCharList *)vertexData->_data.p;
         list->set(which + vertexIndex * vertexData->_componentSize, matrixIndex);
@@ -332,7 +332,7 @@ void igVertexArray2Helper::setBlendMatrixIndex(unsigned int which, unsigned int 
 
 unsigned char igVertexArray2Helper::getBlendMatrixIndex(unsigned int which, unsigned int idx) const
 {
-    igVertexData *vertexData = _vertexArray->findVertexData(IG_VERTEX_COMPONENT_INDEX);
+    igVertexData *vertexData = _vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_INDEX);
     if (igUnsignedCharList::getClassMeta() == vertexData->_data->getMeta()) {
         return ((igUnsignedCharList *)vertexData->_data.p)->get(which + idx * vertexData->_componentSize);
     }
@@ -349,54 +349,54 @@ unsigned char igVertexArray2Helper::getBlendMatrixIndex(unsigned int which, unsi
 
 void igVertexArray2Helper::setTextureCoord(unsigned int which, unsigned int idx, const igVec2f &coord)
 {
-    igVec2fList *list = igVec2fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_TEXCOORD, which)->_data);
+    igVec2fList *list = igVec2fList::dynamicCast(_vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_TEXCOORD, which)->_data);
     list->set(idx, coord);
 }
 
 void igVertexArray2Helper::getTextureCoord(unsigned int which, unsigned int idx, igVec2f &coord) const
 {
-    igVec2fList *list = igVec2fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_TEXCOORD, which)->_data);
+    igVec2fList *list = igVec2fList::dynamicCast(_vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_TEXCOORD, which)->_data);
     coord = list->get(idx);
 }
 
 const igVec2f * igVertexArray2Helper::getTextureCoord(unsigned int which, unsigned int idx) const
 {
-    igVec2fList *list = igVec2fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_TEXCOORD, which)->_data);
+    igVec2fList *list = igVec2fList::dynamicCast(_vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_TEXCOORD, which)->_data);
     return &list->get(idx);
 }
 
 void igVertexArray2Helper::setPointSpriteSize(unsigned int idx, float size)
 {
-    igFloatList *list = igFloatList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_SIZE)->_data);
+    igFloatList *list = igFloatList::dynamicCast(_vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_SIZE)->_data);
     list->set(idx, size);
 }
 
 float igVertexArray2Helper::getPointSpriteSize(unsigned int idx) const
 {
-    igFloatList *list = igFloatList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_SIZE)->_data);
+    igFloatList *list = igFloatList::dynamicCast(_vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_SIZE)->_data);
     return list->get(idx);
 }
 
 void igVertexArray2Helper::setPointSpriteSize(unsigned int idx, igVec2f &size)
 {
-    igVec2fList *list = igVec2fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_SIZE)->_data);
+    igVec2fList *list = igVec2fList::dynamicCast(_vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_SIZE)->_data);
     list->set(idx, size);
 }
 
 void igVertexArray2Helper::getPointSpriteSize(unsigned int idx, igVec2f &size) const
 {
-    igVec2fList *list = igVec2fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_SIZE)->_data);
+    igVec2fList *list = igVec2fList::dynamicCast(_vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_SIZE)->_data);
     size = list->get(idx);
 }
 
 unsigned int igVertexArray2Helper::getWeightCount()
 {
-    return getWeightCount(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_WEIGHT));
+    return getWeightCount(_vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_WEIGHT));
 }
 
 unsigned int igVertexArray2Helper::getIndexCount()
 {
-    return getIndexCount(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_INDEX));
+    return getIndexCount(_vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_INDEX));
 }
 
 void igVertexArray2Helper::copyVertex(const unsigned int destIndex, const igVertexArray *sourceVertexArray, const unsigned int sourceIndex, const igVertexFormat &fieldMask)
@@ -455,14 +455,14 @@ unsigned int igVertexArray2Helper::reconfigure(const igVertexFormat &vertexForma
 
 void igVertexArray2Helper::getVertexFormat(igVertexFormat *vertexFormat)
 {
-    igVertexData *positions = _vertexArray->findVertexData(IG_VERTEX_COMPONENT_POSITION);
-    igVertexData *normals = _vertexArray->findVertexData(IG_VERTEX_COMPONENT_NORMAL);
-    igVertexData *colors = _vertexArray->findVertexData(IG_VERTEX_COMPONENT_COLOR);
-    igVertexData *weights = _vertexArray->findVertexData(IG_VERTEX_COMPONENT_WEIGHT);
-    igVertexData *indices = _vertexArray->findVertexData(IG_VERTEX_COMPONENT_INDEX);
-    igVertexData *tangents = _vertexArray->findVertexData(IG_VERTEX_COMPONENT_TANGENT);
-    igVertexData *binormals = _vertexArray->findVertexData(IG_VERTEX_COMPONENT_BINORMAL);
-    igVertexData *sizes = _vertexArray->findVertexData(IG_VERTEX_COMPONENT_SIZE);
+    igVertexData *positions = _vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_POSITION);
+    igVertexData *normals = _vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_NORMAL);
+    igVertexData *colors = _vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_COLOR);
+    igVertexData *weights = _vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_WEIGHT);
+    igVertexData *indices = _vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_INDEX);
+    igVertexData *tangents = _vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_TANGENT);
+    igVertexData *binormals = _vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_BINORMAL);
+    igVertexData *sizes = _vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_SIZE);
     if (positions != 0) {
         vertexFormat->setHasPositions(true);
     }
@@ -495,7 +495,7 @@ void igVertexArray2Helper::getVertexFormat(igVertexFormat *vertexFormat)
         vertexFormat->setPointSpriteCoordCount(list != 0 ? 1 : 2);
     }
     unsigned int textureCoordCount = 0;
-    while (_vertexArray->findVertexData(IG_VERTEX_COMPONENT_TEXCOORD, textureCoordCount) != 0) {
+    while (_vertexArray->findVertexData(igVertexData::IG_VERTEX_COMPONENT_TEXCOORD, textureCoordCount) != 0) {
         textureCoordCount++;
     }
     vertexFormat->setTextureCoordCount(textureCoordCount);
@@ -536,7 +536,7 @@ unsigned int igVertexArray2Helper::getIndexCount(const igVertexData *indexVertex
     return 0;
 }
 
-void igVertexArray2Helper::getMinValue(IG_VERTEX_COMPONENT_TYPE type, float &minNum, int index)
+void igVertexArray2Helper::getMinValue(igVertexData::IG_VERTEX_COMPONENT_TYPE type, float &minNum, int index)
 {
     igVertexData *vertexData = _vertexArray->findVertexData(type, index);
     igFloatList *scalars;
@@ -560,10 +560,10 @@ void igVertexArray2Helper::getMinValue(IG_VERTEX_COMPONENT_TYPE type, float &min
         quads = 0;
     }
     switch (type) {
-    case IG_VERTEX_COMPONENT_POSITION:
-    case IG_VERTEX_COMPONENT_NORMAL:
-    case IG_VERTEX_COMPONENT_BINORMAL:
-    case IG_VERTEX_COMPONENT_TANGENT:
+    case igVertexData::IG_VERTEX_COMPONENT_POSITION:
+    case igVertexData::IG_VERTEX_COMPONENT_NORMAL:
+    case igVertexData::IG_VERTEX_COMPONENT_BINORMAL:
+    case igVertexData::IG_VERTEX_COMPONENT_TANGENT:
         if (triples != 0) {
             x = 1e23f; y = 1e23f; z = 1e23f;
             count = vertexData->_data->_count;
@@ -573,11 +573,11 @@ void igVertexArray2Helper::getMinValue(IG_VERTEX_COMPONENT_TYPE type, float &min
                 if (y > vec[1]) y = vec[1];
                 if (z > vec[2]) z = vec[2];
             }
-            minNum = (x < y) ? x : y;
-            minNum = (minNum < z) ? minNum : z;
+            minNum = x < y ? x : y;
+            minNum = minNum < z ? minNum : z;
         }
         break;
-    case IG_VERTEX_COMPONENT_TEXCOORD:
+    case igVertexData::IG_VERTEX_COMPONENT_TEXCOORD:
         if (pairs != 0) {
             float x = 1e23f, y = 1e23f;
             count = vertexData->_data->_count;
@@ -586,16 +586,16 @@ void igVertexArray2Helper::getMinValue(IG_VERTEX_COMPONENT_TYPE type, float &min
                 if (x > vec[0]) x = vec[0];
                 if (y > vec[1]) y = vec[1];
             }
-            minNum = (x < y) ? x : y;
+            minNum = x < y ? x : y;
         }
         break;
-    case IG_VERTEX_COMPONENT_WEIGHT:
-    case IG_VERTEX_COMPONENT_SIZE:
+    case igVertexData::IG_VERTEX_COMPONENT_WEIGHT:
+    case igVertexData::IG_VERTEX_COMPONENT_SIZE:
         if (scalars != 0) {
             float lowest = 1e23f;
             count = vertexData->_data->_count;
             for (i = 0; i < count; i++) {
-                lowest = (lowest < scalars->get(i)) ? lowest : scalars->get(i);
+                lowest = lowest < scalars->get(i) ? lowest : scalars->get(i);
             }
             minNum = lowest;
         } else if (pairs != 0) {
@@ -606,7 +606,7 @@ void igVertexArray2Helper::getMinValue(IG_VERTEX_COMPONENT_TYPE type, float &min
                 if (x > vec[0]) x = vec[0];
                 if (y > vec[1]) y = vec[1];
             }
-            minNum = (x < y) ? x : y;
+            minNum = x < y ? x : y;
         } else if (triples != 0) {
             x = 1e23f; y = 1e23f; z = 1e23f;
             count = vertexData->_data->_count;
@@ -616,8 +616,8 @@ void igVertexArray2Helper::getMinValue(IG_VERTEX_COMPONENT_TYPE type, float &min
                 if (y > vec[1]) y = vec[1];
                 if (z > vec[2]) z = vec[2];
             }
-            minNum = (x < y) ? x : y;
-            minNum = (minNum < z) ? minNum : z;
+            minNum = x < y ? x : y;
+            minNum = minNum < z ? minNum : z;
         } else if (quads != 0) {
             float x = 1e23f, y = 1e23f, z = 1e23f, w = 1e23f;
             count = vertexData->_data->_count;
@@ -628,15 +628,15 @@ void igVertexArray2Helper::getMinValue(IG_VERTEX_COMPONENT_TYPE type, float &min
                 if (z > vec[2]) z = vec[2];
                 if (w > vec[3]) w = vec[3];
             }
-            minNum = (x < y) ? x : y;
-            minNum = (minNum < z) ? minNum : z;
-            minNum = (minNum < w) ? minNum : w;
+            minNum = x < y ? x : y;
+            minNum = minNum < z ? minNum : z;
+            minNum = minNum < w ? minNum : w;
         }
         break;
     }
 }
 
-void igVertexArray2Helper::getMaxValue(IG_VERTEX_COMPONENT_TYPE type, float &maxNum, int index)
+void igVertexArray2Helper::getMaxValue(igVertexData::IG_VERTEX_COMPONENT_TYPE type, float &maxNum, int index)
 {
     igVertexData *vertexData = _vertexArray->findVertexData(type, index);
     igFloatList *scalars;
@@ -660,10 +660,10 @@ void igVertexArray2Helper::getMaxValue(IG_VERTEX_COMPONENT_TYPE type, float &max
         quads = 0;
     }
     switch (type) {
-    case IG_VERTEX_COMPONENT_POSITION:
-    case IG_VERTEX_COMPONENT_NORMAL:
-    case IG_VERTEX_COMPONENT_BINORMAL:
-    case IG_VERTEX_COMPONENT_TANGENT:
+    case igVertexData::IG_VERTEX_COMPONENT_POSITION:
+    case igVertexData::IG_VERTEX_COMPONENT_NORMAL:
+    case igVertexData::IG_VERTEX_COMPONENT_BINORMAL:
+    case igVertexData::IG_VERTEX_COMPONENT_TANGENT:
         if (triples != 0) {
             x = -1e23f; y = -1e23f; z = -1e23f;
             count = vertexData->_data->_count;
@@ -673,11 +673,11 @@ void igVertexArray2Helper::getMaxValue(IG_VERTEX_COMPONENT_TYPE type, float &max
                 if (y < vec[1]) y = vec[1];
                 if (z < vec[2]) z = vec[2];
             }
-            maxNum = (x > y) ? x : y;
-            maxNum = (maxNum > z) ? maxNum : z;
+            maxNum = x > y ? x : y;
+            maxNum = maxNum > z ? maxNum : z;
         }
         break;
-    case IG_VERTEX_COMPONENT_TEXCOORD:
+    case igVertexData::IG_VERTEX_COMPONENT_TEXCOORD:
         if (pairs != 0) {
             float x = -1e23f, y = -1e23f;
             count = vertexData->_data->_count;
@@ -686,16 +686,16 @@ void igVertexArray2Helper::getMaxValue(IG_VERTEX_COMPONENT_TYPE type, float &max
                 if (x < vec[0]) x = vec[0];
                 if (y < vec[1]) y = vec[1];
             }
-            maxNum = (x > y) ? x : y;
+            maxNum = x > y ? x : y;
         }
         break;
-    case IG_VERTEX_COMPONENT_WEIGHT:
-    case IG_VERTEX_COMPONENT_SIZE:
+    case igVertexData::IG_VERTEX_COMPONENT_WEIGHT:
+    case igVertexData::IG_VERTEX_COMPONENT_SIZE:
         if (scalars != 0) {
             float highest = -1e23f;
             count = vertexData->_data->_count;
             for (i = 0; i < count; i++) {
-                highest = (highest > scalars->get(i)) ? highest : scalars->get(i);
+                highest = highest > scalars->get(i) ? highest : scalars->get(i);
             }
             maxNum = highest;
         } else if (pairs != 0) {
@@ -706,7 +706,7 @@ void igVertexArray2Helper::getMaxValue(IG_VERTEX_COMPONENT_TYPE type, float &max
                 if (x < vec[0]) x = vec[0];
                 if (y < vec[1]) y = vec[1];
             }
-            maxNum = (x > y) ? x : y;
+            maxNum = x > y ? x : y;
         } else if (triples != 0) {
             x = -1e23f; y = -1e23f; z = -1e23f;
             count = vertexData->_data->_count;
@@ -716,8 +716,8 @@ void igVertexArray2Helper::getMaxValue(IG_VERTEX_COMPONENT_TYPE type, float &max
                 if (y < vec[1]) y = vec[1];
                 if (z < vec[2]) z = vec[2];
             }
-            maxNum = (x > y) ? x : y;
-            maxNum = (maxNum > z) ? maxNum : z;
+            maxNum = x > y ? x : y;
+            maxNum = maxNum > z ? maxNum : z;
         } else if (quads != 0) {
             float x = -1e23f, y = -1e23f, z = -1e23f, w = -1e23f;
             count = vertexData->_data->_count;
@@ -728,9 +728,9 @@ void igVertexArray2Helper::getMaxValue(IG_VERTEX_COMPONENT_TYPE type, float &max
                 if (z < vec[2]) z = vec[2];
                 if (w < vec[3]) w = vec[3];
             }
-            maxNum = (x > y) ? x : y;
-            maxNum = (maxNum > z) ? maxNum : z;
-            maxNum = (maxNum > w) ? maxNum : w;
+            maxNum = x > y ? x : y;
+            maxNum = maxNum > z ? maxNum : z;
+            maxNum = maxNum > w ? maxNum : w;
         }
         break;
     }
@@ -805,7 +805,7 @@ static inline float quantizeMagnitude(float x) { return x < 0.0f ? -x : x; }
 /* Replaces one float vertex-data list (scalar, 2-, 3- or 4-component) by a list of `byteCount`-wide fixed-point
  * values with `fraction` fraction bits, and returns the largest error the quantisation made (-1 when the vertex
  * data does not exist). */
-float igVertexArray2Helper::compressVertexData(IG_VERTEX_COMPONENT_TYPE type, int byteCount, bool useFixedPoint, bool isSigned, int fraction, int index)
+float igVertexArray2Helper::compressVertexData(igVertexData::IG_VERTEX_COMPONENT_TYPE type, int byteCount, bool useFixedPoint, bool isSigned, int fraction, int index)
 {
     int i;
     int j;

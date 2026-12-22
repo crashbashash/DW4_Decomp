@@ -90,8 +90,7 @@ Paths are repository-relative, and commands run from the repository root.
   [README](src/third_party/README.md)); `asm/` the retail split, generated from your executable and never
   committed (`make asm`; `make check` writes it when it is missing or stale); `include/dw4/<library>/` shared headers,
   one folder per library mirroring `src/` (`core/`, `game/`, `game/ndmw/`, `p2/`, `movie/`, `cri/`, `sony/`, ...; a header lives in the
-  folder of the library whose unit defines its subject, and `support/` holds the project-wide utilities no single library owns;
-  `support/reflected.h` is generated); `tools/` build and matching tools ([README](tools/README.md)); `scripts/`
+  folder of the library whose unit defines its subject, and `support/` holds the project-wide utilities no single library owns); `tools/` build and matching tools ([README](tools/README.md)); `scripts/`
   analysis; `data/` recovered data; `lua/` the game's Lua scripts decompiled and filed by stage
   (`scripts/lua_tree.py` resolves a pack entry and chunk to its file); `docs/` the documentation
   ([index](docs/README.md), whose Conventions cover how documents are written).
@@ -116,7 +115,7 @@ scratch; what lands is both matched and readable.
   one `config/<GAMEID>/units.tsv` row and one `unit-objects.json` row with `whole_file`, measured by
   `tools/whole_file_rows.py`, never typed), in retail address order, and the whole unit must verify. A
   function in a range not yet folded is never banked as a new one-function file: fold the range into its
-  file first (the file's extent from its strings, data and same-file calls, `scripts/same_file_calls.py`), then join the function. Compiling
+  file first (the file's extent from its strings, data and same-file calls), then join the function. Compiling
   whole decides code under both compilers, so a candidate that matches alone can differ inside its file and
   one that misses alone can match there ([whole-file units](docs/engine/emitted-functions.md#whole-file-units)):
   `tools/check.py --function` on a one-function candidate is a drafting aid, and the verdict is the
@@ -125,18 +124,16 @@ scratch; what lands is both matched and readable.
   unit, or joining held-out functions to one, makes the touched code readable in the same change: the unit
   is the scope, with one header and one set of types.
 - **A function that resists matching is understood before it is searched.** When the obvious spellings
-  fail, read the function and its unit first: real types from `include/dw4/support/reflected.h`, what each value
+  fail, read the function and its unit first: real types from the class's header (`include/dw4/<library>/<Class>.h`), what each value
   is for, names from evidence, the same virtual slot in sibling classes, and the GameCube and Xbox builds.
-  Only then run a permuter or a variant search. A spelling whose only reason is the bytes (a temporary
+  Only then vary the spelling, one meaning at a time. A spelling whose only reason is the bytes (a temporary
   that holds a stack slot, a one-element array that holds a register, a directive that ends a scheduling
   block, a class shaped to dodge the inliner) needs a reason in the code's own terms before it is proposed.
-  [Understanding a resisting shape](docs/engine/understanding-shapes.md) gives the procedure, the instruments
-  (the compiler's IR dump, gdb tracing, the register-allocator tracer, other builds, SDK archives) and the
-  causes found so far.
+  [What the compilers react to](docs/engine/understanding-shapes.md) lists the causes found so far by what one sees,
+  and the tools that look into the compiler (its own report, gdb tracing, the register-allocator tracer, other builds).
 - **One translation unit, one profile.** Every method of a class, and every function of a folded unit,
-  verifies under the same compiler and flags. A per-function row that disagrees with its siblings is
-  provisional: note it in the topic's open questions, re-attempt under the sibling profile, and count it
-  separately until resolved. Never pin a profile to make one function pass while its unit says otherwise.
+  verifies under the same compiler and flags. There are no settings for a single function: one that matches
+  only under other flags has the wrong source, or its unit the wrong border.
 - **Exception metadata is part of the match.** C++ cleanup scopes are RAII holder classes whose destructor
   copies `config/<GAMEID>/unit-objects.json` names (`emitted`, `duplicates`, `externals`, `exceptions`, and
   `stripped` for an out-of-line destructor copy the retail linker dead-stripped);
@@ -163,11 +160,10 @@ scratch; what lands is both matched and readable.
 **Matched** is one condition: the function verifies byte-identical as a member of its whole-file unit,
 compiled under that **translation unit's profile** in `config/SLUS-20836/units.tsv` (compiler, flags,
 exception mode; [build profiles](docs/engine/build-profiles.md)), including the C++ exception metadata. A
-function that matches only under a per-function override in `config/SLUS-20836/unit-flags.tsv` /
-`unit-compilers.tsv` is `foreign-profile` debt, not a match, and one using inline `asm` or `volatile` without
-an owner approval is `unapproved` debt.
+function using inline `asm` or `volatile` without
+an owner approval is `unapproved` debt, not a match.
 
-**Readable** is the second condition, measured by PROGRESS.md's Readable section and debt counters, and every
+**Readable** is the second condition, measured by `make readable-check` and the debt counters, and every
 landing meets it.
 A function is readable when all of these hold:
 
@@ -179,7 +175,7 @@ A function is readable when all of these hold:
    classes alike; a type also needs a real name, not a placeholder such as `S`, `Obj` or `Info176`.
    Strings are named by their text, with no prefix.
 3. No decompiler idioms (`temp_*`, `var_*`, `argN`, stack-offset locals such as `sp5C`) and no raw offset casts where
-   `include/dw4/support/reflected.h` names the field; real structs, enums and control flow; offset members are
+   the class's header names the field; real structs, enums and control flow; offset members are
    decimal `fNN` and temporary, with one shared definition per class under `include/dw4/<library>/<Module>.h`. A comment appears
    only when it is necessary, for what the code cannot say, and it stands alone: no pointer to another
    document or tool, and no account of how the code was recovered.
@@ -226,7 +222,7 @@ Changes to `config/<GAMEID>/extent-overrides.tsv` or `data/function-extents.json
 a regenerated `config/<GAMEID>/symbols.txt` are reviewed in the commit message with before/after counts
 (functions, laid-out bytes, truncated units) and how the denominator changed. Regenerate, never hand-edit:
 `config/<GAMEID>/{symbols,layout,jumptables,syscalls}.txt`, `data/`, `lua/`, flag tables and progress blocks
-(`scripts/sync_data.sh`, `make progress`). Update topic documents, generated views and prose in the same
+(`make progress`). Update topic documents, generated views and prose in the same
 commit.
 
 ### Tools and limits
@@ -236,18 +232,17 @@ commit.
 - `make check`/`make link` already run in parallel.
 - `make objdiff` is a diff aid ([build system](docs/build-system.md)); `tools/check.py` and
   `tools/linkcheck.py` are the oracle.
-- Callers and callees of retail functions: grep `asm/` and `src/` for the symbol, or the Ghidra xref scripts
-  (`scripts/dump_xrefs.py`, `scripts/xrefs_multi.py`).
+- Callers and callees of retail functions: grep `asm/` and `src/` for the symbol, or an analysed Ghidra project.
 
 ## Delegated work
 
 Sub-agents draft; the integrator verifies and promotes. A sub-agent report lists, per function: address,
 symbol, candidate path (in its scratch directory), the exact `tools/check.py --function` (or `tools/verify.py`)
 command with flags, compiler path and SHA-256, the candidate source's SHA-256, the verifier's last line, and
-any `config/<GAMEID>/unit-*` rows the match needs. The integrator re-runs that command before promoting
+any `config/<GAMEID>/unit-objects.json` row the match needs. The integrator re-runs that command before promoting
 anything and treats an unreproduced claim as unmatched. Brief sub-agents with what matched and readable mean;
 they never run full builds and never write into the repository. An agent briefed on a resisting shape is
-pointed at [understanding a resisting shape](docs/engine/understanding-shapes.md), with the earlier agent's
+pointed at [what the compilers react to](docs/engine/understanding-shapes.md), with the earlier agent's
 report.
 
 A matching agent works each function the same way:
@@ -257,8 +252,7 @@ A matching agent works each function the same way:
   and open note it shows, and do not retry a refuted spelling without a new reason. Then look the difference up:
   `python3 tools/levers.py --symptom "<the difference in machine terms>"` lists the known causes sharing it.
 - **Working one function:** read its context pack (`python3 tools/pack.py --function <name>`) rather than whole unity
-  files; for functions of 1 KB or more, record drafts on the region board (`python3 tools/region_board.py --unit-va <va>
-  --function <name> --cand <unit file> --record <label>`) and start from it. Verification is always the whole-unit
+  files. Verification is always the whole-unit
   `tools/check.py`.
 - **Fix the difference in order:** control flow and call order, then load and store order, then instruction
   selection, then registers, then the frame. A later kind often moves when an earlier one is fixed.

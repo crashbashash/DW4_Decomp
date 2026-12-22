@@ -1,9 +1,7 @@
 namespace Gap {
 namespace Core {
-
 void igExternalDirEntry::readSetup(igIGBFile *igb)
 {
-    int answer;
     _externalFilePath = (const char *)igb->_basePath;
     resolve((igResolveFunction *)igb->_userLoadFunction);
     if (_ref == 0) {
@@ -19,33 +17,27 @@ void igExternalDirEntry::setDirectoryName(const char *dirName)
 
 void igExternalDirEntry::setRef(void *refParam)
 {
-    igObject *old;
     igObject::ref((igObject *)refParam);
-    old = (igObject *)_ref;
-    igObject::release(old);
+    igObject::release((igObject *)_ref);
     _ref = refParam;
 }
 
 bool igExternalDirEntry::load(igResolveFunction *userFunction)
 {
     igSmartPointer<igIGBFile> stream = igIGBFile::_instantiateRefFromPool(getMemoryPool());
-    char *s1;
-    int len;
-    int c;
-    char *buf;
     stream->setUserLoadFunction((void *)userFunction);
     stream->readFile(_directoryName.p);
     if (stream->_count == 0) {
-        s1 = _directoryName.p;
-        len = strlen(_externalFilePath.p);
-        len = len + strlen(s1);
-        c = strlen("/");
-        buf = (char *)malloc(c + len + 1);
-        strcpy(buf, _externalFilePath.p);
-        strcat(buf, "/");
-        strcat(buf, _directoryName.p);
-        stream->readFile(buf);
-        free(buf);
+        char *directoryName = _directoryName.p;
+        int length = strlen(_externalFilePath.p);
+        length = length + strlen(directoryName);
+        int separatorLength = strlen("/");
+        char *filePath = (char *)malloc(separatorLength + length + 1);
+        strcpy(filePath, _externalFilePath.p);
+        strcat(filePath, "/");
+        strcat(filePath, _directoryName.p);
+        stream->readFile(filePath);
+        free(filePath);
     }
     setRef(stream->findRefByEntryName(_entryName.p));
     if (_ref == 0) {
@@ -54,16 +46,15 @@ bool igExternalDirEntry::load(igResolveFunction *userFunction)
     return _ref != 0;
 }
 
-/* Resolve the entry through the resource manager's directory of its name, creating and registering
+/* Resolves the entry through the resource manager's directory of its name, creating and registering
  * that directory if it is missing. When the directory cannot resolve it, the entry loads its file and
- * then calls `loadFunction`; a resolved entry is cloned into the directory so later lookups find it. */
+ * then calls `userFunction`; a resolved entry is cloned into the directory so later lookups find it. */
 bool igExternalDirEntry::resolve(igResolveFunction *userFunction)
 {
-    igMemoryPool *pool;
     igResource *resource = ArkCore->getResource();
     igSmartPointer<igDirectory> directory = resource->getDirectory(_directoryName.p);
     if (directory.get() == 0) {
-        pool = getMemoryPool();
+        igMemoryPool *pool = getMemoryPool();
         directory = igDirectory::_instantiateRefFromPool(pool);
         directory->setDirectoryName(_directoryName.p);
         resource->appendDirectory(directory);
@@ -75,7 +66,7 @@ bool igExternalDirEntry::resolve(igResolveFunction *userFunction)
         igSmartPointer<igDirEntry> entry((igDirEntry *)createCopy(kDeepCopy));
         entry->release();
         entry->setName(_entryName.p);
-        entry->_refType = 0;
+        entry->_refType = kObjectRef;
         entry->setRef(_ref);
         entry->_index = directory->_count;
         directory->append(entry);
@@ -87,8 +78,8 @@ bool igExternalDirEntry::resolve(igResolveFunction *userFunction)
 void igExternalDirEntry::initDefaults()
 {
     igDirEntry::initDefaults();
-    _resolveMethod = 2;
-    _refType = 0;
+    _resolveMethod = kGlobal;
+    _refType = kObjectRef;
 }
 
 void igExternalDirEntry::releaseDefaults()

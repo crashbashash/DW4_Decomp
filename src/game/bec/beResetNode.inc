@@ -7,7 +7,7 @@ igMetaField *beResetNode::k_isResetRotAndScale;
 
 igMetaObject *beResetNode::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -15,7 +15,7 @@ igMetaObject *beResetNode::getClassTypeSafe()
 void *beResetNode::retrieveVTablePointer()
 {
     beResetNode temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beResetNode::arkRegister()

@@ -1,4 +1,7 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/bePoint01.h"
+#include "dw4/game/bePoint01Info.h"
+#include "dw4/scenegraph/igTransform.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/support/emptyString.h"
 #include "dw4/maths/igMatrix44f.h"
@@ -23,6 +26,8 @@ void bePoint01::onAddRam(beBaseInfoRam *ram)
 void bePoint01::updateRam(beBaseInfoRam *ram)
 {
 }
+
+/* Answers the matrix of a generation point's child; the first point's when the number is past the end. */
 void bePoint01::getMatrix(bePoint01Info *info, int pointIndex, int childIndex) {
     beGroupKeepList *points = info->_dataList_;
     if (points->getCount() - 1 < pointIndex) {

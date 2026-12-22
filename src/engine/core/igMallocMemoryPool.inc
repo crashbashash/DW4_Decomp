@@ -2,14 +2,13 @@
 
 namespace Gap {
 namespace Core {
-
 igResult igMallocMemoryPool::configureFromInfo(igMemoryPoolInfo *memoryPoolInfo)
 {
     igResult result;
     result = igMemoryPool::configureFromInfo(memoryPoolInfo);
     const char *messages = memoryPoolInfo->getReleaseMessages();
     if (messages != 0) {
-        int level = _messageLevel;
+        MessageLevel level = _messageLevel;
         if (strstr(messages, "NoMessages") != 0) {
             level = kNoMessages;
         } else if (strstr(messages, "ErrorMessages") != 0) {
@@ -166,28 +165,26 @@ void *igMallocMemoryPool::mallocAligned(unsigned int size, unsigned short alignm
 void *igMallocMemoryPool::calloc(int elementCount, int elementSize)
 {
     int total = elementCount * elementSize;
-    void *p = memoryOperation(0, total, _alignment);
-    if (p != 0) {
+    void *mem = memoryOperation(0, total, _alignment);
+    if (mem != 0) {
         if (total != 0) {
             if (isFillMemory() || !isZeroMemory()) {
-                memset(p, 0, total);
+                memset(mem, 0, total);
             }
         }
     }
-    return p;
+    return mem;
 }
 
 void *igMallocMemoryPool::callocAligned(int elementCount, int elementSize, unsigned short alignment)
 {
     int bytes;
-    void *block;
-    int options;
 
     bytes = elementCount * elementSize;
-    block = memoryOperation(0, bytes, alignment);
+    void *block = memoryOperation(0, bytes, alignment);
     if (block != 0) {
         if (bytes != 0) {
-            options = _poolOptionFlags;
+            int options = _poolOptionFlags;
             if (hasPoolOption(options, kFillMemory) || !hasPoolOption(options, kZeroMemory)) {
                 memset(block, 0, bytes);
             }
@@ -211,13 +208,11 @@ void *igMallocMemoryPool::reallocAligned(void *ptr, unsigned int newSize, unsign
 igResult igMallocMemoryPool::gangAlloc(int n, unsigned int *size, void **array)
 {
     int guard = 0;
-    char *block;
-    unsigned total;
     unsigned i;
     if (isUseSentinels()) {
         guard = 12;
     }
-    total = guard + 4;
+    unsigned total = guard + 4;
     if (_alignment > 8) {
         unsigned short *alignments = (unsigned short *)malloc((unsigned short)n * 2);
         for (i = 0; i < (unsigned short)n; i++) {
@@ -227,27 +222,22 @@ igResult igMallocMemoryPool::gangAlloc(int n, unsigned int *size, void **array)
         free(alignments);
         return result;
     }
-    {
-        for (i = 0; i < (unsigned short)n; i++) {
-            unsigned blockSize = guard + size[i];
-            unsigned overhead;
-            unsigned chunk;
-            overhead = headerBytesFor(blockSize, (unsigned)_poolIndex >> 1);
-            chunk = (blockSize + overhead + 3) & ~3;
-            if (chunk < 4) {
-                chunk = 4;
-            }
-            /* A member's size with its record, set in two steps: the variable then has a register
-             * of its own, as in retail. */
-            unsigned entry;
-            entry = chunk + 12;
-            entry = roundUp8(entry);
-            total += entry;
+    for (i = 0; i < (unsigned short)n; i++) {
+        unsigned blockSize = guard + size[i];
+        unsigned overhead = headerBytesFor(blockSize, (unsigned)_poolIndex >> 1);
+        unsigned chunk = (blockSize + overhead + 3) & ~3;
+        if (chunk < 4) {
+            chunk = 4;
         }
+        /* A member's size with its record, set in two steps: the variable then has a register
+         * of its own, as in retail. */
+        unsigned entry = chunk + 12;
+        entry = roundUp8(entry);
+        total += entry;
     }
-    block = 0;
+    char *block = 0;
     for (;;) {
-        if ((total + (int)_localNetAllocated) <= _maxSize) {
+        if (total + (int)_localNetAllocated <= _maxSize) {
             block = (char *)malloc(total);
             if (block != 0) {
                 /* The write position is declared ahead of `first`, which lives on the stack. */
@@ -257,10 +247,10 @@ igResult igMallocMemoryPool::gangAlloc(int n, unsigned int *size, void **array)
                 _localAllocationCount += (unsigned short)n;
                 _localNetAllocationCount += (unsigned short)n;
                 block += 4;
-            if (_localNetAllocationCountHigh < _localNetAllocationCount) {
+                if (_localNetAllocationCountHigh < _localNetAllocationCount) {
                     _localNetAllocationCountHigh = _localNetAllocationCount;
                 }
-                    *(unsigned *)block = total;
+                *(unsigned *)block = total;
                 first = (GangRecord *)(block + 4);
                 cursor = block + 12;
                 first->offset = 0;
@@ -298,14 +288,15 @@ igResult igMallocMemoryPool::gangAlloc(int n, unsigned int *size, void **array)
             }
             break;
         }
-        if (allocationFailure(total, 1) == 0) {
+        if (allocationFailure(total, kAllocationFailureMaxSizeExceeded) == 0) {
             if (isAssertOnMaxSizeReached()) {
                 if (testMessageLevel(kErrorMessages)) {
-                    if ((total + (int)_localNetAllocated) > _maxSize && testMessageLevel(kErrorMessages)) {
+                    if (total + (int)_localNetAllocated > _maxSize && testMessageLevel(kErrorMessages)) {
                         igReportError("igMallocMemoryPool(E98): Maximum memory size limit of %d bytes reached.  %d bytes already allocated.", (int)_maxSize, (int)_localNetAllocated);
                     }
                 }
             } else if (testMessageLevel(kNotifications)) {
+                /* A bug of the original: it prints the address of the sizes, not the request's size */
                 igReportNotice("igMallocMemoryPool[%d](E100) - refused request of %d bytes\nPool has already allocated %u bytes of maximum %u bytes\n", _poolIndex, size, (int)_localNetAllocated, (int)_maxSize);
             }
             break;
@@ -330,8 +321,9 @@ void igMallocMemoryPool::gangFree(unsigned int n, void **array)
     GangRecord *record = gangRecord(mem2chunk(*array));
     _localFreeCount += record->count;
     _localNetAllocationCount -= n;
-    /* matching construct: one subtraction from an address, one from a pointer; both on pointers are one instruction less */
-    free((unsigned int *)((int)record - 4) - 1);
+    unsigned int *total = (unsigned int *)record - 1;
+    /* matching construct: subtracted from the address; from the pointer it is one instruction less */
+    free((void *)((int)total - 4));
 }
 
 void igMallocMemoryPool::userResetFields(bool resetPersistent)
@@ -356,7 +348,7 @@ void igMallocMemoryPool::bootstrapInit()
     _instanceCount++;
     _allocationLock = 0;
     _messageLevel = kErrorMessages;
-    _poolOptionFlags = 12;
+    _poolOptionFlags = kZeroMemory | kAutoLock;
 }
 
 igMallocMemoryPool::igMallocMemoryPool()
@@ -388,30 +380,25 @@ void *igMallocMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sh
     int newBytes;
     int total;
     bool moved;
-    int oldHeadBytes;
-    int oldSize;
-    int oldBytes;
-    int sentinelBytes;
     int oldSentinelBytes;
     int headBytes;
-    igArenaChunk *h;
+    igArenaChunk *chunk;
     char *result;
-    char *fresh;
-    igArenaChunk *newHeader;
 
-    oldSize = 0;
-    oldBytes = 0;
-    oldHeadBytes = 0;
-    sentinelBytes = 0;
+    int oldSize = 0;
+    int oldBytes = 0;
+    int oldHeadBytes = 0;
+    int sentinelBytes = 0;
     oldSentinelBytes = 0;
     headBytes = 0;
-    h = 0;
+    chunk = 0;
     moved = false;
+    /* A bug of the original: the wrong test; the message calls the freeing of a block "an allocation" */
     if (isAssertOnMemoryOperation()) {
         if (testMessageLevel(kWarningMessages)) {
-            igReportWarning("igMallocMemoryPool(E110): Assert-on-memory-operation is in effect and %s was requested.", (newSize == -1 && oldMem == 0) ?"a deallocation" :"an allocation");
+            igReportWarning("igMallocMemoryPool(E110): Assert-on-memory-operation is in effect and %s was requested.", (newSize == -1 && oldMem == 0) ? "a deallocation" : "an allocation");
         }
-        if (allocationFailure(newSize, 4) == 0) {
+        if (allocationFailure(newSize, kAllocationFailureMemoryOperationInhibited) == 0) {
             return 0;
         }
     }
@@ -438,10 +425,10 @@ void *igMallocMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sh
                         int offset = ((SentinelHead *)oldMem)[-1].offset;
                         oldMem = (char *)oldMem - offset;
                         oldSentinelBytes = offset + 4;
-                        h = mem2chunk(oldMem);
-                        unsigned tail = *tailSentinel(h);
+                        chunk = mem2chunk(oldMem);
+                        unsigned tail = *tailSentinel(chunk);
                         if (tail != TAIL_SENTINEL && testMessageLevel(kErrorMessages)) {
-                            igReportError("igMallocMemoryPool::free(E88): Bad tail sentinel.  Address 0x%x, expected 0x%x, got 0x%x.", (char *)oldMem + 8, TAIL_SENTINEL, tail);
+                            igReportError("igMallocMemoryPool::free(E88): Bad tail sentinel.  Address 0x%x, expected 0x%x, got 0x%x.", (SentinelHead *)oldMem + 1, TAIL_SENTINEL, tail);
                         }
                     } else if (testMessageLevel(kErrorMessages)) {
                         igReportError("igMallocMemoryPool::free(E89): Bad head sentinel.  Address 0x%x, expected 0x%x, got 0x%x.", oldMem, HEAD_SENTINEL, head);
@@ -450,35 +437,35 @@ void *igMallocMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sh
                     int offset = ((SentinelHead *)oldMem)[-1].offset;
                     if (offset > 0x100010) {
                         if (testMessageLevel(kErrorMessages)) {
-                            igReportError("igMallocMemoryPool::free(E107): Bad head sentinel off.  Offset 0x%x.", (char *)oldMem + 8, offset);
+                            igReportError("igMallocMemoryPool::free(E107): Bad head sentinel off.  Offset 0x%x.", (SentinelHead *)oldMem + 1, offset);
                         }
                         unlock();
                         return 0;
                     }
                     oldMem = (char *)oldMem - offset;
                     oldSentinelBytes = offset + 4;
-                    h = mem2chunk(oldMem);
-                    unsigned tail = *tailSentinel(h);
+                    chunk = mem2chunk(oldMem);
+                    unsigned tail = *tailSentinel(chunk);
                     if (tail != TAIL_SENTINEL && testMessageLevel(kErrorMessages)) {
-                        igReportError("igMallocMemoryPool::free(E108): Bad tail sentinel.  Address 0x%x, expected 0x%x, got 0x%x.", (char *)oldMem + 8, TAIL_SENTINEL, tail);
+                        igReportError("igMallocMemoryPool::free(E108): Bad tail sentinel.  Address 0x%x, expected 0x%x, got 0x%x.", (SentinelHead *)oldMem + 1, TAIL_SENTINEL, tail);
                     }
                 } else {
-                    h = mem2chunk(oldMem);
+                    chunk = mem2chunk(oldMem);
                 }
             } else {
                 unlock();
                 return 0;
             }
-            if (h != 0) {
-                oldSize = h->getSize() - oldSentinelBytes;
-                oldBytes = chunksize(h);
-                if (_poolIndex != h->getMemoryPoolIndex() && testMessageLevel(kErrorMessages)) {
-                    igReportError("igMallocMemoryPool::free(E112): Attempt to free user block 0x%08x from pool[%d] with pool[%d].", oldMem, h->getMemoryPoolIndex(), _poolIndex);
+            if (chunk != 0) {
+                oldSize = chunk->getSize() - oldSentinelBytes;
+                oldBytes = chunksize(chunk);
+                if (_poolIndex != chunk->getMemoryPoolIndex() && testMessageLevel(kErrorMessages)) {
+                    igReportError("igMallocMemoryPool::free(E112): Attempt to free user block 0x%08x from pool[%d] with pool[%d].", oldMem, chunk->getMemoryPoolIndex(), _poolIndex);
                 }
                 if (isFillMemory()) {
-                    memset(oldMem, 0xFD, h->getSize());
+                    memset(oldMem, 0xFD, chunk->getSize());
                 }
-                if (h->gangMember) {
+                if (chunk->gangMember) {
                     GangRecord *record = gangRecord(mem2chunk(oldMem));
                     GangRecord *first = record;
                     unsigned short offset = record->offset;
@@ -504,12 +491,13 @@ void *igMallocMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sh
                     igMalloc_free(oldMem);
                 }
             } else if (testMessageLevel(kNotifications)) {
+                /* A bug of the original: the address printed is the pool's index */
                 igReportNotice("igMallocMemoryPool::free(E90) - Invalid memory block 0x%x.\n", _poolIndex, oldMem);
             }
             break;
         }
         if ((unsigned int)(newSize + (int)_localNetAllocated) > _maxSize) {
-            if (allocationFailure(newSize, 1) != 0) {
+            if (allocationFailure(newSize, kAllocationFailureMaxSizeExceeded) != 0) {
                 continue;
             }
             if (isAssertOnMaxSizeReached()) {
@@ -525,20 +513,21 @@ void *igMallocMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sh
             break;
         }
         total = newSize + sentinelBytes;
+        char *fresh;
         if (oldMem != 0) {
             if (sentinelBytes != 0) {
                 if (((SentinelHead *)oldMem)[-1].mark == HEAD_SENTINEL) {
                     oldHeadBytes = ((SentinelHead *)oldMem)[-1].offset;
                     oldMem = (char *)oldMem - oldHeadBytes;
                     oldSentinelBytes = oldHeadBytes + 4;
-                    h = mem2chunk(oldMem);
-                    unsigned tail = *tailSentinel(h);
+                    chunk = mem2chunk(oldMem);
+                    unsigned tail = *tailSentinel(chunk);
                     if (tail != TAIL_SENTINEL && testMessageLevel(kErrorMessages)) {
                         igReportError("igMallocMemoryPool::realloc(E92): Bad tail sentinel.  Address 0x%x, expected 0x%x, got 0x%x.", (char *)oldMem + oldHeadBytes, TAIL_SENTINEL, tail);
                     }
                 } else {
-                    h = mem2chunk(oldMem);
-                    if (getMemoryPoolByIndex(h->getMemoryPoolIndex()) != this) {
+                    chunk = mem2chunk(oldMem);
+                    if (getMemoryPoolByIndex(chunk->getMemoryPoolIndex()) != this) {
                         if (testMessageLevel(kErrorMessages)) {
                             igReportError("igMallocMemoryPool::realloc(E109): Invalid memory block header.  Address 0x%x.", oldMem);
                         }
@@ -547,14 +536,14 @@ void *igMallocMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sh
                     }
                 }
             } else {
-                h = mem2chunk(oldMem);
+                chunk = mem2chunk(oldMem);
             }
-            if (_poolIndex != h->getMemoryPoolIndex() && testMessageLevel(kErrorMessages)) {
-                igReportError("igMallocMemoryPool::free(E113): Attempt to free user block 0x%08x from pool[%d] with pool[%d].", oldMem, h->getMemoryPoolIndex(), _poolIndex);
+            if (_poolIndex != chunk->getMemoryPoolIndex() && testMessageLevel(kErrorMessages)) {
+                igReportError("igMallocMemoryPool::free(E113): Attempt to free user block 0x%08x from pool[%d] with pool[%d].", oldMem, chunk->getMemoryPoolIndex(), _poolIndex);
             }
-            oldSize = h->getSize() - oldSentinelBytes;
-            oldBytes = chunksize(h);
-            if (alignment <= 8 && oldSentinelBytes == sentinelBytes && (unsigned)oldMem % alignment == 0 && !h->aligned) {
+            oldSize = chunk->getSize() - oldSentinelBytes;
+            oldBytes = chunksize(chunk);
+            if (alignment <= 8 && oldSentinelBytes == sentinelBytes && (unsigned)oldMem % alignment == 0 && !chunk->aligned) {
                 fresh = (char *)igMalloc_realloc(oldMem, total);
             } else {
                 fresh = (char *)igMalloc_memalign(alignment, total);
@@ -568,7 +557,7 @@ void *igMallocMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sh
             }
         }
         if (fresh != 0) {
-            newHeader = mem2chunk(fresh);
+            igArenaChunk *newHeader = mem2chunk(fresh);
             newBytes = chunksize(newHeader);
             if (testMessageLevel(kErrorMessages)) {
                 if (total != newHeader->getSize() && testMessageLevel(kErrorMessages)) {
@@ -586,7 +575,7 @@ void *igMallocMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sh
                 if (moved) {
                     memcpy(fresh + headBytes, (char *)oldMem + oldHeadBytes, oldSize > newSize ? newSize : oldSize);
                     if (isFillMemory()) {
-                        memset(oldMem, 0xFD, h->getSize());
+                        memset(oldMem, 0xFD, chunk->getSize());
                     }
                     if (_updateStatistics) {
                         updateUserStatistics(oldSize, oldBytes, 0);
@@ -657,7 +646,7 @@ void igMallocMemoryPool::displayPoolStatistics(const char *label)
     if (ArkCore->getMetaEnums() != 0) {
         name = igMetaEnum_GetValueName(buf, 64, _messageLevel, getMessageLevelMetaEnum());
     } else {
-        name = ((char *)"");
+        name = (char *)"";
     }
     {
         long long netCountHigh = _localNetAllocationCountHigh;
@@ -724,11 +713,9 @@ void igMallocMemoryPool::setMemoryPoolIndex(int index)
 igResult igMallocMemoryPool::setContainingMemoryPool(const void *mem, igMemoryPool *pool)
 {
     int targetIndex = pool->getMemoryPoolIndex();
-    igArenaChunk *chunk;
-    int index;
     if (canHoldPoolIndex(targetIndex)) {
-        chunk = mem2chunk(mem);
-        index = pool->getMemoryPoolIndex() >> 1;
+        igArenaChunk *chunk = mem2chunk(mem);
+        int index = pool->getMemoryPoolIndex() >> 1;
         chunk->poolLow = index;
         if (chunk->extended == 1) {
             chunk->poolHigh = index >> 5;
@@ -749,11 +736,10 @@ bool igMallocMemoryPool::isReassignable(igMemoryPool *pool)
 
 int igMallocMemoryPool::getMemoryBlockMemoryPoolIndex(const void *mem)
 {
-    igArenaChunk *chunk;
     if (mem == 0) {
         return -1;
     }
-    chunk = mem2chunk(mem);
+    igArenaChunk *chunk = mem2chunk(mem);
     if (chunk == 0) {
         return -1;
     }
@@ -778,21 +764,21 @@ void *igMallocMemoryPool::igMalloc_malloc(unsigned int size)
         block = (char *)igSystemMemoryManager->systemMalloc(total + 4);
     }
     if (block != 0) {
-        igArenaChunk *h = (igArenaChunk *)(block + 4);
-        initBlockHeader(this, h, size, 0, false, false);
-        return chunk2mem(h);
+        igArenaChunk *chunk = (igArenaChunk *)(block + 4);
+        initBlockHeader(this, chunk, size, 0, false, false);
+        return chunk2mem(chunk);
     }
     return 0;
 }
 
 void igMallocMemoryPool::igMalloc_free(void *mem)
 {
-    igArenaChunk *h = mem2chunk(mem);
-    unsigned int size = chunksize(h);
-    if (h->aligned != 0) {
-        int off = *(unsigned short *)((char *)h - 2);
-        char *base = (char *)h - off;
-        size = size + ((char *)h - base);
+    igArenaChunk *chunk = mem2chunk(mem);
+    unsigned int size = chunksize(chunk);
+    if (chunk->aligned != 0) {
+        int off = *(unsigned short *)((char *)chunk - 2);
+        char *base = (char *)chunk - off;
+        size = size + ((char *)chunk - base);
         if (isPhysicalAllocator()) {
             igSystemMemoryManager->systemFreePhysical(base, size);
         } else if (isPageAllocator()) {
@@ -801,7 +787,7 @@ void igMallocMemoryPool::igMalloc_free(void *mem)
             igSystemMemoryManager->systemFree(base);
         }
     } else {
-        char *base = (char *)h - 4;
+        char *base = (char *)chunk - 4;
         if (isPhysicalAllocator()) {
             igSystemMemoryManager->systemFreePhysical(base, size + 4);
         } else if (isPageAllocator()) {
@@ -814,34 +800,29 @@ void igMallocMemoryPool::igMalloc_free(void *mem)
 
 void *igMallocMemoryPool::igMalloc_realloc(void *mem, unsigned int newSize)
 {
-    igArenaChunk *h;
-    char *base;
     char *block;
     unsigned int kept;
-    unsigned int total;
     unsigned int newOverhead;
-    unsigned int allocationSize;
-    unsigned int oldOverhead;
-    h = mem2chunk(mem);
-    if (h->extended == 0) {
-        kept = h->size;
+    igArenaChunk *chunk = mem2chunk(mem);
+    if (chunk->extended == 0) {
+        kept = chunk->size;
     } else {
-        kept = h->size + (h->sizeHigh << 19);
+        kept = chunk->size + (chunk->sizeHigh << 19);
     }
-    total = chunksize(h);
-    oldOverhead = chunkHeaderBytes(h);
+    unsigned int total = chunksize(chunk);
+    unsigned int oldOverhead = chunkHeaderBytes(chunk);
     unsigned int pool = (unsigned int)_poolIndex >> 1;
     if (newSize >= 0x80000 || pool >= 32) {
         newOverhead = 12;
     } else {
         newOverhead = 4;
     }
-    base = (char *)h - 4;
-    allocationSize = newSize + (newOverhead + 4);
+    char *base = (char *)chunk - 4;
+    unsigned int allocationSize = newSize + (newOverhead + 4);
     if (newOverhead + 4 < oldOverhead + 4) {
         allocationSize += oldOverhead - newOverhead;
     }
-    if (h->aligned != 0) {
+    if (chunk->aligned != 0) {
         void *moved = igMalloc_malloc(newSize);
         if (moved != 0) {
             memcpy(moved, mem, kept < newSize ? kept : newSize);
@@ -862,25 +843,21 @@ void *igMallocMemoryPool::igMalloc_realloc(void *mem, unsigned int newSize)
     if (newOverhead + 4 != oldOverhead + 4) {
         memmove(block + (newOverhead + 4), block + (oldOverhead + 4), kept < newSize ? kept : newSize);
     }
-    h = (igArenaChunk *)(block + 4);
-    initChunk(h, (unsigned int)_poolIndex >> 1, newSize, 0, false, false, false);
-    return chunk2mem(h);
+    chunk = (igArenaChunk *)(block + 4);
+    initChunk(chunk, (unsigned int)_poolIndex >> 1, newSize, 0, false, false, false);
+    return chunk2mem(chunk);
 }
 
 void *igMallocMemoryPool::igMalloc_memalign(unsigned int alignment, unsigned int size)
 {
-    unsigned int overhead;
-    unsigned int total;
     char *block;
-    char *p;
-    igArenaChunk *h;
     unsigned int minimum = _alignment;
     alignment = minimum < alignment ? alignment : minimum;
     if (alignment <= 3) {
         alignment = 4;
     }
-    total = size + alignment;
-    overhead = headerBytesFor(size, (unsigned int)_poolIndex >> 1);
+    unsigned int total = size + alignment;
+    unsigned int overhead = headerBytesFor(size, (unsigned int)_poolIndex >> 1);
     total += overhead;
     if (isPhysicalAllocator()) {
         block = (char *)igSystemMemoryManager->systemMallocPhysical(total);
@@ -892,14 +869,14 @@ void *igMallocMemoryPool::igMalloc_memalign(unsigned int alignment, unsigned int
     if (block == 0) {
         return 0;
     }
-    p = (char *)((unsigned int)(block + alignment) & ~(alignment - 1)) - overhead;
-    if (!(p > block)) {
-        p += alignment;
+    char *start = (char *)((unsigned int)(block + alignment) & ~(alignment - 1)) - overhead;
+    if (!(start > block)) {
+        start += alignment;
     }
-    ((short *)p)[-1] = p - block;
-    h = (igArenaChunk *)p;
-    initChunk(h, getMemoryPoolIndex() >> 1, size, 0, alignment != 0, false, false);
-    return chunk2mem(h);
+    ((short *)start)[-1] = start - block;
+    igArenaChunk *chunk = (igArenaChunk *)start;
+    initChunk(chunk, getMemoryPoolIndex() >> 1, size, 0, alignment != 0, false, false);
+    return chunk2mem(chunk);
 }
 }
 }

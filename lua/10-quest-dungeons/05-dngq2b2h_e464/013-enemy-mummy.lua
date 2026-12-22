@@ -68,7 +68,7 @@ elseif be:MDLisCallName("gen") == 1 then
             elseif be:SYSgetDifficulty() == 2 then
                 be:sd("MODELCTRL", "e_mummy", ramNo, "GENERATE", "SQ_NENTR/I<124>/I<2738>/" .. be:MDLgetPosStr(0, 0, 0) .. "/" .. be:MDLgetRotStr(0, 0, 0))
             end
-        else
+            break
         end
     end
 elseif be:MDLisCallName("mck") == 1 then
@@ -100,7 +100,7 @@ elseif be:MDLisCallName("magic") == 1 then
         if be:MDLisLive("e_mummy", ramNo) == 1 and g_magic == 1 and g_switch == 0 then
             g_switch = 1
             be:sd("MODELCTRL", "e_pharaoh", be:MDLgetRamNo(), "SQ_MAGC", 0)
-        else
+            break
         end
     end
 elseif be:MDLisCallName("reset") == 1 and g_magic == 1 and g_switch == 1 then

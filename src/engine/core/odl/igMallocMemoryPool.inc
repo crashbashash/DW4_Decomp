@@ -25,7 +25,7 @@ void igMallocMemoryPool::initDefaults()
 
 igObject *igMallocMemoryPool::createCopy(CopyMethod copyMethod) const
 {
-    if (ArkCore->_isBootstrapped != 0) {
+    if (ArkCore->_isBootstrapped) {
         arkRegister();
         return igObject::createCopy(copyMethod);
     }
@@ -46,7 +46,7 @@ igMetaField *igMallocMemoryPool::k_poolOptionFlags;
 
 igMetaObject *igMallocMemoryPool::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -54,7 +54,7 @@ igMetaObject *igMallocMemoryPool::getClassTypeSafe()
 void *igMallocMemoryPool::retrieveVTablePointer()
 {
     igMallocMemoryPool temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igMallocMemoryPool::arkRegister()
@@ -122,7 +122,7 @@ void igMallocMemoryPool::arkRegisterInitialize()
     }
     {
         igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 9);
-        metaField->setDefault((int)_defaultPoolOptionFlags);
+        metaField->setDefault(_defaultPoolOptionFlags);
     }
     metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
     _Meta->_writeProxy = igMemoryPool::getClassMetaSafe;

@@ -1,5 +1,5 @@
-#ifndef DW4_IGINPUTENUMS_H
-#define DW4_IGINPUTENUMS_H
+#ifndef DW4_WINDOWINPUT_IGINPUTENUMS_H
+#define DW4_WINDOWINPUT_IGINPUTENUMS_H
 
 #ifdef __cplusplus
 namespace Gap {

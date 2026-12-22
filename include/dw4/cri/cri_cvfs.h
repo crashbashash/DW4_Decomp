@@ -1,6 +1,7 @@
-/* CRI cvFs: the file-system layer that routes ADX file access to registered devices. */
-#ifndef DW4_CRI_CVFS_H
-#define DW4_CRI_CVFS_H
+/* CRI cvFs: the file-system layer that routes ADX file access to registered devices, by the "NAME:" a path begins with
+ * or to the default device: DVCI (the disc), HTCI (the host) and MFCI (memory). Positions and sizes are in sectors. */
+#ifndef DW4_CRI_CRI_CVFS_H
+#define DW4_CRI_CRI_CVFS_H
 
 #ifdef __cplusplus
 extern "C" {
@@ -11,10 +12,23 @@ extern "C" {
 #define CVFS_DEV_NAME_SIZE 12
 #define CVFS_DEF_DEV_SIZE 9
 #define CVFS_PATH_SIZE 304
+#define CVFS_SCT_LEN 2048
 
-#define CVFS_STAT_ERROR 3
+/* What cvFsGetStat says of a file's last read or write. */
+enum CvFsStat {
+    CVFS_STAT_STOP = 0,
+    CVFS_STAT_COMPLETE = 1,
+    CVFS_STAT_TRANSFER = 2,
+    CVFS_STAT_ERROR = 3
+};
 
-/* Requests a device answers through its opt_fn1 slot. */
+/* The access cvFsOpen asks for, and the origins cvFsSeek takes. */
+#define CVFS_OPEN_RD 0
+#define CVFS_SEEK_SET 0
+#define CVFS_SEEK_CUR 1
+#define CVFS_SEEK_END 2
+
+/* Requests a device answers through its OptFn1 slot; the 64-bit sizes come in halves. */
 enum CvFsOptCode {
     CVFS_OPT_SET_CUR_VOLUME = 1,
     CVFS_OPT_ADD_VOLUME = 2,
@@ -33,59 +47,59 @@ enum CvFsOptCode {
     CVFS_OPT_FILE_SIZE_BY_HNDL = 300
 };
 
-typedef void (*CvFsErrFn)(void *obj, const char *msg, int code);
+/* hn is the device's handle the error is about, or 0. */
+typedef void (*CvFsErrFn)(void *obj, const char *msg, void *hn);
 
-/* The slot types of a device's interface table. A device file handle travels as an int (CvFsHandle.fd);
- * a device whose functions take its own handle or callback type converts them to these types. */
+/* The slot types of a device's interface table. fd is the device's own handle, whose type its functions name. */
 typedef void (*CvFsEntryErrFuncFn)(CvFsErrFn func, void *obj);
 typedef int (*CvFsPathFn)(const char *path);
 typedef int (*CvFsGetFreeSizeFn)(void);
-typedef int (*CvFsOpenFn)(const char *fname, void *atr, int rw);
-typedef void (*CvFsFdFn)(int fd);
-typedef int (*CvFsFdIntFn)(int fd);
-typedef int (*CvFsSeekFn)(int fd, int offset, int origin);
-typedef int (*CvFsXferFn)(int fd, int nsct, void *buf);
-typedef void (*CvFsSetSctLenFn)(int fd, int len);
+typedef void *(*CvFsOpenFn)(const char *fname, void *atr, int rw);
+typedef void (*CvFsFdFn)(void *fd);
+typedef int (*CvFsFdIntFn)(void *fd);
+typedef int (*CvFsSeekFn)(void *fd, int offset, int origin);
+typedef int (*CvFsXferFn)(void *fd, int nsct, void *buf);
+typedef void (*CvFsSetSctLenFn)(void *fd, int len);
 typedef int (*CvFsGetNumFilesFn)(void);
 typedef int (*CvFsLoadDirInfoFn)(const char *path, void *work, int nfile);
 typedef int (*CvFsGetFileSizeExFn)(const char *path, int arg);
-typedef int (*CvFsOptFn2)(int fd, int code, int arg);
+typedef int (*CvFsOptFn2)(void *fd, int code, int arg);
 
 /* A device's interface table. */
 typedef struct CvFsVtbl {
-    void (*exec_server)(void);
-    CvFsEntryErrFuncFn entry_err_func;
-    CvFsPathFn get_file_size;
-    CvFsGetFreeSizeFn get_free_size;
-    CvFsOpenFn open;
-    CvFsFdFn close;
-    CvFsSeekFn seek;
-    CvFsFdIntFn tell;
-    CvFsXferFn req_rd;
-    CvFsXferFn req_wr;
-    CvFsFdFn stop_tr;
-    CvFsFdIntFn get_stat;
-    CvFsFdIntFn get_sct_len;
-    CvFsSetSctLenFn set_sct_len;
-    CvFsFdIntFn get_num_tr;
-    CvFsPathFn change_dir;
-    CvFsPathFn is_exist_file;
-    CvFsGetNumFilesFn get_num_files;
-    CvFsLoadDirInfoFn load_dir_info;
-    CvFsFdIntFn get_max_byte_rate;
-    CvFsPathFn make_dir;
-    CvFsPathFn remove_dir;
-    CvFsPathFn delete_file;
-    CvFsGetFileSizeExFn get_file_size_ex;
+    void (*ExecServer)(void);
+    CvFsEntryErrFuncFn EntryErrFunc;
+    CvFsPathFn GetFileSize;
+    CvFsGetFreeSizeFn GetFreeSize;
+    CvFsOpenFn Open;
+    CvFsFdFn Close;
+    CvFsSeekFn Seek;
+    CvFsFdIntFn Tell;
+    CvFsXferFn ReqRd;
+    CvFsXferFn ReqWr;
+    CvFsFdFn StopTr;
+    CvFsFdIntFn GetStat;
+    CvFsFdIntFn GetSctLen;
+    CvFsSetSctLenFn SetSctLen;
+    CvFsFdIntFn GetNumTr;
+    CvFsPathFn ChangeDir;
+    CvFsPathFn IsExistFile;
+    CvFsGetNumFilesFn GetNumFiles;
+    CvFsLoadDirInfoFn LoadDirInfo;
+    CvFsFdIntFn GetMaxByteRate;
+    CvFsPathFn MakeDir;
+    CvFsPathFn RemoveDir;
+    CvFsPathFn DeleteFile;
+    CvFsGetFileSizeExFn GetFileSizeEx;
     /* The request entry: its first argument is a handle, a CvFsOptPrm or a path depending on the
      * code, so it has no prototype (as in CRI's SDK). */
-    int (*opt_fn1)();
-    CvFsOptFn2 opt_fn2;
+    int (*OptFn1)();
+    CvFsOptFn2 OptFn2;
 } CvFsVtbl;
 
 typedef struct CvFsHandle {
     CvFsVtbl *vtbl;
-    int fd;
+    void *fd;
 } CvFsHandle;
 
 typedef struct CvFsDevice {
@@ -93,13 +107,19 @@ typedef struct CvFsDevice {
     char name[CVFS_DEV_NAME_SIZE];
 } CvFsDevice;
 
-/* The block the volume requests pass to opt_fn1 (CRI's CVS_FS_OPTPRM): image handle, volume name,
- * option. */
+/* What the entries of a CvFsOptPrm hold. */
+enum CvFsOptPrmNo {
+    CVFS_OPTPRM_IMAGE = 0,      /* handle of the image file */
+    CVFS_OPTPRM_VOLUME = 1,     /* name of the volume, or of the device for the number of files */
+    CVFS_OPTPRM_ARG = 2         /* an option number, or where the volume's information goes */
+};
+
+/* The block the volume requests pass to OptFn1 (CRI's CVS_FS_OPTPRM). */
 typedef struct CvFsOptPrm {
-    void *prm[5];
+    void *prm[5];           /* CvFsOptPrmNo */
 } CvFsOptPrm;
 
-void cvFsCallUsrErrFn(void *obj, const char *msg, int code);
+void cvFsCallUsrErrFn(void *obj, const char *msg, void *hn);
 void cvFsError(const char *msg);
 void cvFsInit(void);
 void cvFsFinish(void);

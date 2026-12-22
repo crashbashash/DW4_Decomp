@@ -73,13 +73,11 @@ if local_4 > 0 then
         for i = local_4, local_4 + 3 do
             be:DMsetSD("GENERATER", nil, -1, "START", format("GBOX-E%02d", i))
         end
-    end
-    if be:SYSgetDifficulty() == 1 then
+    elseif be:SYSgetDifficulty() == 1 then
         for i = local_4, local_4 + 3 do
             be:DMsetSD("GENERATER", nil, -1, "START", format("GBOX-H%02d", i))
         end
-    end
-    if be:SYSgetDifficulty() == 2 then
+    elseif be:SYSgetDifficulty() == 2 then
         for i = local_4, local_4 + 3 do
             be:DMsetSD("GENERATER", nil, -1, "START", format("GBOX-V%02d", i))
         end

@@ -4,7 +4,8 @@
 #include "dw4/sony/sif.h"
 #include "dw4/sony/sifdev.h"
 
-/* the IOP heap server's RPC functions */
+/* the IOP heap server's RPC id and functions */
+#define IH_SERVER 0x80000003
 #define IH_ALLOC_HEAP 1
 #define IH_FREE 2
 #define IH_LOAD_HEAP 3
@@ -22,9 +23,6 @@ typedef struct {
     char path[IH_PATH_MAX];
 } IhLoadRequest;
 
-/* the IOP heap server's RPC id */
-#define IH_SERVER 0x80000003
-
 /* negative until sceSifInitIopHeap has bound the server */
 static int _bind = -1;
 static sceSifClientData cd;
@@ -35,7 +33,6 @@ static IhLoadRequest _lih_data __attribute__((aligned(64)));
 /* Binds the IOP heap server, retrying until it is registered; negative when the bind fails. */
 int sceSifInitIopHeap(void)
 {
-    int i;
 
     while (1) {
         if (sceSifBindRpc(&cd, IH_SERVER, 0) < 0) {
@@ -45,9 +42,7 @@ int sceSifInitIopHeap(void)
             _bind = 0;
             break;
         }
-        i = 0x100000;
-        while (i--)
-            ;
+        waitBeforeRetry();
     }
     return 0;
 }
@@ -112,7 +107,7 @@ int sceSifLoadIopHeap(const char *path, void *addr)
     }
     _lih_data.addr = addr;
     _lih_data.path[IH_PATH_MAX - 1] = 0;
-    if (sceSifCallRpc(&cd, IH_LOAD_HEAP, 0, &_lih_data, i + 5, rdata, 4, 0, 0) < 0) {
+    if (sceSifCallRpc(&cd, IH_LOAD_HEAP, 0, &_lih_data, sizeof(void *) + i + 1, rdata, 4, 0, 0) < 0) {
         return -1;
     }
     return rdata[0];

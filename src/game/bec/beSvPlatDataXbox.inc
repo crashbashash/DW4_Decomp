@@ -10,7 +10,7 @@ igMetaField *beSvPlatDataXbox::k_dataOffSet;
 
 igMetaObject *beSvPlatDataXbox::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -18,7 +18,7 @@ igMetaObject *beSvPlatDataXbox::getClassTypeSafe()
 void *beSvPlatDataXbox::retrieveVTablePointer()
 {
     beSvPlatDataXbox temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beSvPlatDataXbox::arkRegister()

@@ -6,7 +6,6 @@ void igDepthStateAttr::synchronizeDefault(igVisualContext *vc)
     setState(vc->getDepthTestState());
 }
 
-/* Setter for the attribute's reflected _enabled flag. */
 void igDepthStateAttr::setState(bool enabled)
 {
     _enabled = enabled;

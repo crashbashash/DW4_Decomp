@@ -1,5 +1,5 @@
-#ifndef DW4_IGVEC3UC_H
-#define DW4_IGVEC3UC_H
+#ifndef DW4_MATHS_IGVEC3UC_H
+#define DW4_MATHS_IGVEC3UC_H
 
 #ifdef __cplusplus
 /* Alchemy's three-byte vector: an array of three unsigned chars (Alchemy 5.0 kit, igMath/igVec3uc.h), the element of

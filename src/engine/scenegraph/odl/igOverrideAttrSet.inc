@@ -12,7 +12,7 @@ igMetaObject *igOverrideAttrSet::getClassTypeLazy() {
 
 igMetaObject *igOverrideAttrSet::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igOverrideAttrSet::getClassTypeSafe()
 void *igOverrideAttrSet::retrieveVTablePointer()
 {
     igOverrideAttrSet temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igOverrideAttrSet::arkRegister()

@@ -1,19 +1,30 @@
-local local_0 = function(arg_0, arg_1, arg_2, arg_3, arg_4)
+local local_0 = function(arg_0, infoName, arg_2, ramNo, arg_4)
     if g_talk == "talk" then
-        if arg_1 and arg_4 ~= "noturn" then
+        if infoName and arg_4 ~= "noturn" then
             be:DMsetSD("MODELCTRL", "i_bgclear", 0, "SQ_ERAS", 10)
         end
         be:DMsetSD("MODELCTRL", "i_" .. g_talk .. "wn", 0, "SQ_CLOSEL")
-        be:DMsetSD("MODELCTRL", arg_1 .. "ic", 0, "SQ_CLOSEL")
+        be:DMsetSD("MODELCTRL", infoName .. "ic", 0, "SQ_CLOSEL")
         be:DMsetSD("TEXTCTL", nil, -1, "SWITCH", "TALKFONT03/font00/CLR")
     else
         be:DMsetSD("MODELCTRL", "i_" .. g_talk .. "wn", 0, "SQ_CLOSE")
     end
-    if arg_1 ~= "demo" and arg_2 ~= "demo" and arg_3 ~= "demo" and arg_4 ~= "demo" then
-        if arg_4 == "noturn" then
+    if infoName == "demo" or arg_2 == "demo" or ramNo == "demo" or arg_4 == "demo" or arg_4 == "noturn" then
+        be:DMchkSD("MODELCTRL", "i_" .. arg_0 .. "wn", 0, "ISRUN", "!=0")
+    else
+        be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
+        be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
+        be:DMchkSD("MODELCTRL", "i_" .. arg_0 .. "wn", 0, "ISRUN", "!=0")
+        be:DMsetSD("PLAYER", nil, -1, "ONCTRL")
+        be:DMsetSD("ENEMY", nil, -1, "ONCTRL")
+    end
+    if infoName and arg_4 ~= "noturn" then
+        if ramNo then
+            be:DMsetSD("MODELCTRL", infoName, ramNo, "SQ_WAIT")
+        else
+            be:DMsetSD("MODELCTRL", infoName, g_npcRamNo, "SQ_WAIT")
         end
     end
-    be:DMchkSD("MODELCTRL", "i_" .. arg_0 .. "wn", 0, "ISRUN", "!=0")
 end
 mswk25362 = "TALKFONT02/font00/I<576>"
 mswk25363 = "TALKFONT02/font00/I<577>"
@@ -33,13 +44,13 @@ if be:SYSgetPlayerName(g_messPlayerNo) == "p_agumon" then
         be:SYSctlShinka("SETSHINKA", g_messPlayerNo, 3)
         funcOneMessage(mswk25362)
         funcOneMessage(mswk25363)
-        local_0("talk", "n_digilff", "fWt", 1, "noturn")
+        local_0("talk", "n_digilff", "デジルフ", 1, "noturn")
         funcOpenMessage("mess")
         funcOneMessage(mswk25368)
-        local_0("mess", "n_digilff", "fWt", 1, "noturn")
-        funcOpenMessage("talk", "n_digilff", "fWt", 1)
+        local_0("mess", "n_digilff", "デジルフ", 1, "noturn")
+        funcOpenMessage("talk", "n_digilff", "デジルフ", 1)
         funcOneMessage(mswk25364)
-        local_0("talk", "n_digilff", "fWt", 1)
+        local_0("talk", "n_digilff", "デジルフ", 1)
         be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
         be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
         be:DMrun()
@@ -52,13 +63,13 @@ elseif be:SYSgetPlayerName(g_messPlayerNo) == "p_vmon" then
         be:SYSctlShinka("SETSHINKA", g_messPlayerNo, 2)
         funcOneMessage(mswk25362)
         funcOneMessage(mswk25363)
-        local_0("talk", "n_digilff", "fWt", 1, "noturn")
+        local_0("talk", "n_digilff", "デジルフ", 1, "noturn")
         funcOpenMessage("mess")
         funcOneMessage(mswk25367)
-        local_0("mess", "n_digilff", "fWt", 1, "noturn")
-        funcOpenMessage("talk", "n_digilff", "fWt", 1)
+        local_0("mess", "n_digilff", "デジルフ", 1, "noturn")
+        funcOpenMessage("talk", "n_digilff", "デジルフ", 1)
         funcOneMessage(mswk25364)
-        local_0("talk", "n_digilff", "fWt", 1)
+        local_0("talk", "n_digilff", "デジルフ", 1)
         be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
         be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
         be:DMrun()
@@ -71,13 +82,13 @@ elseif be:SYSgetPlayerName(g_messPlayerNo) == "p_girumon" then
         be:SYSctlShinka("SETSHINKA", g_messPlayerNo, 0)
         funcOneMessage(mswk25362)
         funcOneMessage(mswk25363)
-        local_0("talk", "n_digilff", "fWt", 1, "noturn")
+        local_0("talk", "n_digilff", "デジルフ", 1, "noturn")
         funcOpenMessage("mess")
         funcOneMessage(mswk25365)
-        local_0("mess", "n_digilff", "fWt", 1, "noturn")
-        funcOpenMessage("talk", "n_digilff", "fWt", 1)
+        local_0("mess", "n_digilff", "デジルフ", 1, "noturn")
+        funcOpenMessage("talk", "n_digilff", "デジルフ", 1)
         funcOneMessage(mswk25364)
-        local_0("talk", "n_digilff", "fWt", 1)
+        local_0("talk", "n_digilff", "デジルフ", 1)
         be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
         be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
         be:DMrun()
@@ -90,13 +101,13 @@ elseif be:SYSgetPlayerName(g_messPlayerNo) == "p_dorumon" then
         be:SYSctlShinka("SETSHINKA", g_messPlayerNo, 1)
         funcOneMessage(mswk25362)
         funcOneMessage(mswk25363)
-        local_0("talk", "n_digilff", "fWt", 1, "noturn")
+        local_0("talk", "n_digilff", "デジルフ", 1, "noturn")
         funcOpenMessage("mess")
         funcOneMessage(mswk25366)
-        local_0("mess", "n_digilff", "fWt", 1, "noturn")
-        funcOpenMessage("talk", "n_digilff", "fWt", 1)
+        local_0("mess", "n_digilff", "デジルフ", 1, "noturn")
+        funcOpenMessage("talk", "n_digilff", "デジルフ", 1)
         funcOneMessage(mswk25364)
-        local_0("talk", "n_digilff", "fWt", 1)
+        local_0("talk", "n_digilff", "デジルフ", 1)
         be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
         be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
         be:DMrun()

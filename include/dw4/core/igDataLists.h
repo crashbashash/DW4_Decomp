@@ -1,5 +1,5 @@
-#ifndef DW4_IGDATALISTS_H
-#define DW4_IGDATALISTS_H
+#ifndef DW4_CORE_IGDATALISTS_H
+#define DW4_CORE_IGDATALISTS_H
 
 #include "dw4/support/gap_classes.h"
 #include "dw4/core/igTDataList.h"

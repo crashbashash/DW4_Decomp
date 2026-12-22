@@ -1,4 +1,6 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beCameraMode.h"
+#include "dw4/insight/igInsightCore.h"
+#include "dw4/viewer/igViewModel.h"
 #include "dw4/maths/igMatrix44f.h"
 
 namespace Gap {
@@ -19,7 +21,7 @@ void beCameraMode::start() {
         model->notifyAllViews(igNotifyEvent(igViewModel::k_hfov));
         model->_farPlane = farPlane;
         model->notifyAllViews(igNotifyEvent(igViewModel::k_farPlane));
-        model->_nearPlane = (nearPlane == 0.0f) ? farPlane / 1000.0f : nearPlane;
+        model->_nearPlane = nearPlane == 0.0f ? farPlane / 1000.0f : nearPlane;
         model->notifyAllViews(igNotifyEvent(igViewModel::k_nearPlane));
     }
 }
@@ -61,6 +63,7 @@ void beCameraMode::transform(float deltaTime) {
 namespace Gap {
 namespace Viewer {
 
+/* The events a view mode ignores unless it overrides them. */
 void igViewMode::keyEvent(Display::igKey::KEY_VALUES key, bool status)
 {
 }

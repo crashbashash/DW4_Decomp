@@ -1,7 +1,11 @@
-#include "dw4/support/reflected.h"
+#include "dw4/core/igStringObj.h"
+#include "dw4/game/beDBManager.h"
+#include "dw4/game/beDBManagerInfo.h"
+#include "dw4/game/beDataObjList.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/core/igNamedObject.h"
-#include "dw4/support/emptyString.h"
 
 namespace Gap {
 namespace Bec {
@@ -83,8 +87,7 @@ bool beDataBase::getRecordBool(int record, const char *key) {
 /* The text of the string cell for (record, key), unchecked in the same way. */
 const char *beDataBase::getRecordString(int record, const char *key) {
     int index = findRecordValueIndex(record, key, _stringOffsetList);
-    char *text = ((igStringObj *)_stringData->get(index))->_buffer;
-    return text != 0 ? text : emptyString;
+    return _stringData->get(index)->getName();
 }
 
 /* Number of records: the cells of the first type that has columns, divided by the number of those columns. */

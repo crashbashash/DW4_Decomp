@@ -40,3 +40,7 @@ GETNAMELIST, GETLAYERNODE, INFO (0..5). A layer is addressed by the name of a ch
 - **INFO**: no action.
 
 Every message but a failed ORDER or a short SWITCH, REMOVE or GETLAYERNODE returns 1.
+
+## Switches
+
+`beSwitchCtrl` ([source](../../src/game/beSwitchCtrl.cpp)) shows or hides all children of one `igSwitch`, the `_switchNode` of its info. It listens under `SWITCHCTRL` and knows two messages: `ALLON` and `ALLOF`. The stages' scripts send `be:sd("SWITCHCTRL", nil, -1, "ALLON")` when a stage is set up; none sends `ALLOF`.

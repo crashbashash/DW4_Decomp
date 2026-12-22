@@ -9,8 +9,8 @@ igMetaObject *igCompiledGraph::_Meta;
 void igCompiledGraph::appendDisplayList(igDisplayListAttr *displayList)
 {
     int i;
-    int n = displayList->_contents->getCount();
-    for (i = 0; i < n; i++) {
+    int count = displayList->_contents->getCount();
+    for (i = 0; i < count; i++) {
         igAttr *attr = displayList->_contents->get(i);
         if (attr->isOfType(igDisplayListAttr::getClassMeta())) {
             appendDisplayList((igDisplayListAttr *)attr);
@@ -81,15 +81,15 @@ void igCompiledGraph::shareDefaultAttrs(igCompileTraversal *traversal)
 void igCompiledGraph::recordMatrixSlots(igCompileTraversal *traversal)
 {
     int i;
-    int j;
-    int n = traversal->_mvmList->getCount();
-    for (i = 0; i < n; i++) {
+    int slot;
+    int matrixCount = traversal->_mvmList->getCount();
+    for (i = 0; i < matrixCount; i++) {
         igModelViewMatrixAttr *matrix = traversal->_mvmList->get(i);
-        j = _attributes->find(matrix);
-        while (j != -1) {
+        slot = _attributes->find(matrix);
+        while (slot != -1) {
             _matrixIndices->append(i);
-            _matrixSlots->append((igAttr **)_attributes->getArray() + j);
-            j = _attributes->find(matrix, j + 1);
+            _matrixSlots->append((igAttr **)_attributes->getArray() + slot);
+            slot = _attributes->find(matrix, slot + 1);
         }
     }
 }
@@ -111,9 +111,9 @@ int igCompiledGraph::buildBlendPalettes(igCompileTraversal *traversal)
             palette->release();
             record->_fwdPtr = (igAttr *)(_attributes->getArray() + i);
             _attributes->set(i, palette);
-            unsigned int n = ((igVertexBlendMatrixListAttr *)attr)->getMatrixCount();
-            setMatrixCount(palette, n);
-            for (int j = 0; j < (int)n; j++) {
+            unsigned int matrixCount = ((igVertexBlendMatrixListAttr *)attr)->getMatrixCount();
+            setMatrixCount(palette, matrixCount);
+            for (int j = 0; j < (int)matrixCount; j++) {
                 int index = traversal->_moList->find(((igVertexBlendMatrixListAttr *)attr)->getMatrixPointer(j));
                 if (index == -1) {
                     index = 0;
@@ -171,24 +171,24 @@ int igCompiledGraph::compile(igVisualContext *vc)
         return _status = NOTHING_COMPILED;
     }
     int i;
-    int n = traversal->_mvmList->getCount();
-    for (i = 0; i < n; i++) {
+    int listCount = traversal->_mvmList->getCount();
+    for (i = 0; i < listCount; i++) {
         _mvmList->append(traversal->_mvmList->get(i));
     }
-    n = traversal->_xformInfoList->getCount();
-    for (i = 0; i < n; i++) {
+    listCount = traversal->_xformInfoList->getCount();
+    for (i = 0; i < listCount; i++) {
         _xformInfoList->append(traversal->_xformInfoList->get(i));
     }
     _moCount = traversal->_moList->getCount();
-    if (g_compileKeepBound != 0 && traversal->_bound != 0 && _bound == 0) {
+    if (g_compileKeepBound && traversal->_bound != 0 && _bound == 0) {
         igAABox *box = igAABox::_instantiateFromPool(traversal->getMemoryPool());
         box->_min = traversal->_bound->_min;
         box->_max = traversal->_bound->_max;
         _bound = box;
         box->release();
     }
-    n = traversal->_environmentShader2List->getCount();
-    for (i = 0; i < n; i++) {
+    listCount = traversal->_environmentShader2List->getCount();
+    for (i = 0; i < listCount; i++) {
         _environmentShader2List->append(traversal->_environmentShader2List->get(i));
     }
     shareDefaultAttrs(traversal);
@@ -206,10 +206,10 @@ int igCompiledGraph::compile(igVisualContext *vc)
 
 static inline void multiplyInPlace(igMatrix44f &product, const igMatrix44f &a, const igMatrix44f &b)
 {
-    float *p = product.mat[0];
-    const float *x = a.mat[0];
-    const float *y = b.mat[0];
-    MultiplyMatrices(p, x, y);
+    float *out = product.mat[0];
+    const float *left = a.mat[0];
+    const float *right = b.mat[0];
+    MultiplyMatrices(out, left, right);
 }
 
 static inline int hasFree(const igObjectPool *pool) {
@@ -226,10 +226,8 @@ static inline igObject *nextPooled(igObjectPool *pool, void *create) {
     return ((igObject **)pool->_data)[index];
 }
 
-/* matching construct: these helpers, and the lists' arrays read without their getters in update(), stand for the kit's
- * inlines (the attribute stack's getTop and getTopOrDefault, the pools' allocate, the lists' get, the matrix object's
- * getMatrix). With those update() has the same instructions, but 121 of its 929 words use other registers, in every
- * order of its locals tried (1,450). */
+/* matching construct: these stand for the engine's own inlines (getTop, getTopOrDefault, allocate, get, getMatrix), and
+ * update() reads the lists' arrays without their getters: with those 121 of its 929 words use other registers. */
 static inline int isZero(int count) { return count == 0; }
 
 static inline igAttr *entryOf(const igAttrStack *stack, int index) { return ((igAttr **)stack->_data)[index]; }
@@ -274,7 +272,7 @@ static inline void setBlendMatrixCount(igBlendMatricesAttr *attr, unsigned int c
  * attributes in the slots that share them, and gives the graph fresh model-view and blend matrices, from the bone
  * palette when one is pushed and from the graph's own transforms otherwise. Returns the graph's status, 0 when it
  * can be drawn compiled.
- * Byte-only order: the function-level locals are declared in the order their stack slots and saved registers take. */
+ * matching construct: the locals on top, in the order of their stack slots and registers. */
 int igCompiledGraph::update(igCommonTraversal *traversal)
 {
     int mvmCount;
@@ -283,7 +281,6 @@ int igCompiledGraph::update(igCommonTraversal *traversal)
     igModelViewMatrixAttr *local;
     int i;
     int slot;
-    igNonRefCountedMatrixObjectList *objects;
 
     if (getStatus() != COMPILED) {
         return _status;
@@ -323,7 +320,7 @@ int igCompiledGraph::update(igCommonTraversal *traversal)
     mvmCount = _mvmList->getCount();
     slot = 0;
     if (bones == 0) {
-        objects = traversal->_matrixObjectList;
+        igNonRefCountedMatrixObjectList *objects = traversal->_matrixObjectList;
         objects->_count = 0;
         igMatrixObjectPool *objectPool = traversal->_matrixObjectPool;
         int objectCount = _moCount;

@@ -5,8 +5,10 @@ import collections
 import os
 import re
 
+import project
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEFAULT_PATH = os.path.join(ROOT, "config", "SLUS-20836", "regions.tsv")
+DEFAULT_PATH = os.path.join(ROOT, project.table("regions.tsv"))
 Region = collections.namedtuple("Region", "lo hi id label group build namespace anchor confidence evidence")
 _CACHE = {}
 

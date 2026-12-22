@@ -25,12 +25,14 @@ Tree builder: `scripts/build_lua_tree.py` (index: [lua-tree-layout](lua-tree-lay
   `nargs = top - A - 1` (args are everything above the function).
 - `OP_PUSHSELF`: pops the receiver, pushes `[method, receiver]`.
 - **Jump target = `pc + 1 + s`**, stock Lua 4.0.1, with no extra increment. Original bytecode executes on the stock VM.
-- Opcodes 38/39 are the **stock pop variants** (`JMPT` = jump-if-truthy-pop,
-  `JMPF` = jump-if-falsy-pop), used for `if x` / `if not x` conditions.
-  `JMPONT`/`JMPONF` (40/41) are **never emitted**, so the scripts contain **no
-  `and`/`or` short-circuit**.
-- `a and b` is compiled as **nested `if`s sharing one else target**; the
-  decompiler flattens these into `a and b and c`.
+- A condition is a row of tests, each a jump that takes its operands off the stack: a comparison jumps when it
+  holds, `JMPT` (38) and `JMPF` (39) when a value is true or false. `a and b` jumps past the body as soon as one
+  fails, `a or b` into the body as soon as one holds; mixed conditions also jump from one test to a later one.
+  `JMPONT`/`JMPONF` (40/41), which keep the value for `x = a or b`, never occur.
+- **Jumps are threaded.** A jump to a place where the compiler is about to write a `JMP` goes straight to where that
+  `JMP` goes. So an `if` or a `for` at the end of a `then` part leaves by a jump past the `else`.
+- `break` takes the loop's slots off the stack (`POP n`), jumps, and puts them back (`PUSHNIL n`) for the
+  statements behind it, which never run.
 - Local-variable names and line info are **stripped** (`nlocvars == 0`).
   The decompiler runs each prototype twice: the first pass records how every
   local binding is used, `scripts/lua_names.py` names it from that use
@@ -38,8 +40,9 @@ Tree builder: `scripts/build_lua_tree.py` (index: [lua-tree-layout](lua-tree-lay
   docstring and [lua-tree-layout](lua-tree-layout.md#local-names)), and the
   second pass renders with those names. A local with no qualifying use stays
   `local_N` (closure params `arg_N`, a vararg function's table `arg`).
-- Numeric-for loops use normal step 1. The old decoded step 0 was the
-  signed-bias error, not a game-specific sentinel.
+- **The signed bias is 33,554,431** (`2^25 - 1`). A tool that takes `2^25` gets every whole number in `PUSHINT` and
+  `ADDI` one too low, while jumps still seem right. A sign of it: loops from 99 with step 0 instead of 100 with step 1.
+  Numbers kept as constants and digits in texts are not affected.
 
 ## How the source is rebuilt
 
@@ -56,13 +59,12 @@ Tree builder: `scripts/build_lua_tree.py` (index: [lua-tree-layout](lua-tree-lay
   parameters is Lua 4's `arg` table.
 - `OP_RETURN U` returns the values from slot `U` up; the slots below are the
   function's locals, so a bare early `return` prints as `return`.
-- Two conditions join with `and` only when the second is a pure expression
-  jumping to the same target; a statement or declaration between them keeps
-  the nested `if`.
-- Lua threads a jump to the end of a block straight to that block's exit. A
-  conditional or `else` jump past the end of the enclosing block therefore
-  means "to the end of this block", which keeps an `if` that ends a `then`
-  part inside it rather than swallowing the outer `else`.
+- Tests with nothing but their own operands between them become one condition, the longest whose jumps all fit:
+  to the body, past it, or to the start of a later test. `if a then if b then` without an `else` compiles to the
+  same code as `a and b` and prints as that.
+- The end of a block stands for two places, its own and the target of a `JMP` right behind it. A jump that leaves
+  its block for any other place, or belongs to no statement, is an error, not a guess.
+- Strings are the game's Shift-JIS, written as the signs they stand for. Bytes that are no Shift-JIS are written `\ddd`.
 - Table constructors print their list part and record part separated by `;`
   (`SETLIST B` and `SETMAP U` consume `B` items and `U` pairs).
 
@@ -78,11 +80,8 @@ a disassembly diff. The `luac` is built by `tools/download_tools.py` at `local/l
 from the upstream tarball, verified against the SHA-256 in
 [`src/third_party/README.md`](../../src/third_party/README.md).
 
-The check fails when the exact count falls below `config/lua-roundtrip-baseline.json`, so a
-decompiler change may not lose an exact chunk; after a change that raises it, record the new count
-with `--update-baseline` and commit the file. It is not part of `make check`: it reads the script
-pack, not the executable. Chunks that are not exact recompile to different control flow, so the
-original bytecode stays the authority there.
+The check fails unless every chunk is exact, and names those that are not. It is not part of `make check`: it reads
+the script pack, not the executable.
 
 ## Script-API recap (the `be:` object)
 
@@ -115,11 +114,8 @@ triggers); a few are large level-init scripts (the `funcStartLayerSet`,
 
 ## Notes / known quirks
 
-- `python3 scripts/verify_lua_decode.py --afs <NDMW.AFS>` checks the 5,291 chunks' fixtures,
-  all 81,856 branch targets and 2,805 numeric loops, and generated-source agreement.
-  Numeric loops pair by their back edge, including nested loops and threaded
-  empty-loop branches. Source reconstruction remains best-effort; execute
-  original bytecode. See the [numeric documentation audit](lua-numeric-audit.md).
+- Every script compiles to the game's own bytecode, so what it says is what the game does. What it cannot show is what
+  the compiler drops: comments, names of locals, and which of two spellings with the same code was used.
 - Inferred local names are readability aids, not the original names; `local_N`
   is a local no naming rule covers.
 - The enemy/item stats are not in these scripts. See

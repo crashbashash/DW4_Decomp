@@ -111,6 +111,8 @@ void igAABox::transform(const igMatrix44f &matrix)
     }
 }
 
+/* Jim Arvo's test (Graphics Gems, "A Simple Method for Box-Sphere Intersection Testing"): the squared distance from the
+ * centre to the nearest point of the box, axis by axis. */
 bool igAABox::igAABoxIntersectSphere(const igVolume *aaBoxVol, const igVolume *sphereVol)
 {
     const igAABox *box = (const igAABox *)aaBoxVol;

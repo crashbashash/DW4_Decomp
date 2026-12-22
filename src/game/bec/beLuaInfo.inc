@@ -6,7 +6,7 @@ igMetaField *beLuaInfo::k_dataList;
 
 igMetaObject *beLuaInfo::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -14,7 +14,7 @@ igMetaObject *beLuaInfo::getClassTypeSafe()
 void *beLuaInfo::retrieveVTablePointer()
 {
     beLuaInfo temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 }

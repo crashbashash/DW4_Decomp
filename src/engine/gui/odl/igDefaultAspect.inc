@@ -13,7 +13,7 @@ igMetaObject *igDefaultAspect::getClassTypeLazy()
 
 igMetaObject *igDefaultAspect::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *igDefaultAspect::getClassTypeSafe()
 void *igDefaultAspect::retrieveVTablePointer()
 {
     igDefaultAspect temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igDefaultAspect::arkRegister()

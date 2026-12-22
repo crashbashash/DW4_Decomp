@@ -7,6 +7,10 @@
 extern "C" {
 #endif
 
+/* sceCdMmode's argument: the disc in the drive. */
+#define SCECdCD 1
+#define SCECdDVD 2
+
 int sceCdInit(int init_mode);
 int sceCdMmode(int media);
 

@@ -6,7 +6,7 @@ igVec4ucMetaField *igVec4ucMetaField::_MetaField;
 
 igMetaObject *igVec4ucMetaField::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -14,7 +14,7 @@ igMetaObject *igVec4ucMetaField::getClassTypeSafe()
 void *igVec4ucMetaField::retrieveVTablePointer()
 {
     igVec4ucMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igVec4ucMetaField::arkRegister()

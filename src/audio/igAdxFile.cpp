@@ -1,4 +1,7 @@
-#include "dw4/support/reflected.h"
+#include "dw4/audio/igAdxAfsFileList.h"
+#include "dw4/audio/igAdxFile.h"
+#include "dw4/core/igNonRefCountedThreadList.h"
+#include "dw4/core/igThreadManager.h"
 #include <string.h>
 #include "dw4/audio/igAdx.h"
 #include "dw4/core/igMemory.h"
@@ -8,10 +11,8 @@
 #include "dw4/core/igResult.h"
 #include "dw4/core/igThread.h"
 #include "dw4/cri/cri_adxf.h"
+#include "dw4/cri/cri_adxt.h"
 #include "dw4/cri/sndf.h"
-
-/* ADXF_Seek's origins. */
-enum { ADXF_SEEK_SET, ADXF_SEEK_CUR, ADXF_SEEK_END };
 
 namespace Gap {
 
@@ -32,7 +33,7 @@ void igAdxFile::userResetFields(bool resetPersistent)
 {
     igObject::userResetFields(resetPersistent);
     _pBufferPtr = _pBuffer;
-    _bBufferFilled = 0;
+    _bBufferFilled = false;
     _iBufferPos = 0;
     _adxf = 0;
 }
@@ -41,8 +42,8 @@ void igAdxFile::userInstantiate(bool fromPersistentObject)
 {
     igObject::userInstantiate(fromPersistentObject);
     getMeta()->getInstanceCount(true);
-    _pBuffer = (char *)Gap::Core::igMemory::igMallocAlignedFromPool(_iBufferSize, 0x40, getMemoryPool());
-    /* matching construct: hand search — the failed-allocation return folds into the epilogue, leaving the reload of
+    _pBuffer = (char *)Core::igMemory::igMallocAlignedFromPool(_iBufferSize, 0x40, getMemoryPool());
+    /* matching construct: the failed-allocation return folds into the epilogue, leaving the reload of
        _pBuffer; the GameCube build keeps the same compare with no branch after it */
     if (_pBuffer == 0) {
         return;
@@ -52,11 +53,11 @@ void igAdxFile::userInstantiate(bool fromPersistentObject)
 void igAdxFile::userDeallocateFields()
 {
     if (_pBuffer != 0) {
-        Gap::Core::igMemory::igFreeToPool(_pBuffer, getMemoryPool());
+        Core::igMemory::igFreeToPool(_pBuffer, getMemoryPool());
         _pBufferPtr = 0;
     }
     if (_pTmpBuffer != 0) {
-        Gap::Core::igMemory::igFreeToPool(_pTmpBuffer, getMemoryPool());
+        Core::igMemory::igFreeToPool(_pTmpBuffer, getMemoryPool());
     }
 }
 
@@ -77,9 +78,9 @@ int igAdxFile::waitForReadEnd()
         if (_bUseAsync && _bUseAlchemyAsync) {
             igThreadManager::getThreadManager()->_threadList->get(0)->internalSleep(_lSleepTime);
         } else {
-            Gap::igAdx::execVsync();
+            igAdx::execVsync();
         }
-        Gap::igAdx::execServer(0);
+        igAdx::execServer(0);
     }
     return ADXF_STAT_READEND;
 }
@@ -98,7 +99,7 @@ igResult igAdxFile::open(OpenMode mode)
 {
     char fileName[256];
 
-    if (g_adxIopReady == 0) {
+    if (!g_adxIopReady) {
         return g_resultFailure;
     }
     if (_bIsOpen) {
@@ -126,7 +127,7 @@ igResult igAdxFile::open(OpenMode mode)
         return g_resultFailure;
     case kReadBinary:
     open:
-        index = Gap::igAdx::findAfsFile(_fileName.p);
+        index = igAdx::findAfsFile(_fileName.p);
         if (index != -1) {
             igAdxAfsFile *entry = g_adxAfsFileList->get(index);
             _adxf = ADXF_OpenAfs(entry->_ptNumber, entry->_fileNumber);
@@ -137,14 +138,14 @@ igResult igAdxFile::open(OpenMode mode)
         if (_adxf == 0) {
             return g_resultFailure;
         }
-        _bIsOpen = 1;
+        _bIsOpen = true;
         return g_resultSuccess;
     }
 }
 
 void igAdxFile::close()
 {
-    _bBufferFilled = 0;
+    _bBufferFilled = false;
     _iBufferPos = 0;
     if (_adxf != 0) {
         ADXF_Close(_adxf);
@@ -177,7 +178,7 @@ int igAdxFile::fread(void *ptr, int size, int count)
     int total = size * count;
     int sectors;
     int position;
-    if (_bUseBuffer == 0) {
+    if (!_bUseBuffer) {
         sectors = total / _iSectorSize;
         if (total % _iSectorSize != 0) {
             sectors += 1;
@@ -190,12 +191,12 @@ int igAdxFile::fread(void *ptr, int size, int count)
             }
             ADXF_ReadNw(_adxf, sectors, dest);
         }
-        if (_bUseAsync == 0 || _bUseAlchemyAsync != 0) {
+        if (!_bUseAsync || _bUseAlchemyAsync) {
             waitForReadEnd();
         }
         return count;
     }
-    if (_bBufferFilled == 0) {
+    if (!_bBufferFilled) {
         sectors = _iBufferSize / _iSectorSize;
         position = ADXF_Tell(_adxf);
         if (position < ADXF_GetFsizeSct(_adxf)) {
@@ -205,11 +206,11 @@ int igAdxFile::fread(void *ptr, int size, int count)
             }
             ADXF_ReadNw(_adxf, sectors, _pBuffer);
         }
-        if (_bUseAsync == 0 || _bUseAlchemyAsync != 0) {
+        if (!_bUseAsync || _bUseAlchemyAsync) {
             waitForReadEnd();
         }
         _iBufferPos = 0;
-        _bBufferFilled = 1;
+        _bBufferFilled = true;
     }
     int remaining = _iBufferSize - _iBufferPos;
     if (total < remaining) {
@@ -217,12 +218,12 @@ int igAdxFile::fread(void *ptr, int size, int count)
         memcpy(dest, _pBufferPtr, total);
         _iBufferPos = _iBufferPos + total;
         if (_iBufferPos > _iBufferSize - 1) {
-            _bBufferFilled = 0;
+            _bBufferFilled = false;
         }
         return count;
     }
     if (_pTmpBuffer == 0) {
-        _pTmpBuffer = (char *)Gap::Core::igMemory::igMallocAlignedFromPool(_iBufferSize, 0x40, getMemoryPool());
+        _pTmpBuffer = (char *)Core::igMemory::igMallocAlignedFromPool(_iBufferSize, 0x40, getMemoryPool());
         if (_pTmpBuffer == 0) {
             return 0;
         }
@@ -241,7 +242,7 @@ int igAdxFile::fread(void *ptr, int size, int count)
             } else {
                 IG_PRINTF(("igAdxFile::3 read cancel\n"));
             }
-            if (_bUseAsync == 0 || _bUseAlchemyAsync != 0) {
+            if (!_bUseAsync || _bUseAlchemyAsync) {
                 waitForReadEnd();
             }
             if (_iBufferPos < _iBufferSize - 1) {
@@ -309,7 +310,7 @@ int igAdxFile::fputs(const char *s)
 int igAdxFile::fseek(int offset, int whence)
 {
     int sector = offset / _iSectorSize;
-    _bBufferFilled = 0;
+    _bBufferFilled = false;
     int end;
     switch (whence) {
     case ADXF_SEEK_SET:
@@ -342,7 +343,7 @@ int igAdxFile::ungetc(int c)
 int igAdxFile::getFileSize()
 {
     if (_bIsOpen) {
-        return ADXF_GetFsizeSct(_adxf) * 0x800 + 0x800;
+        return ADXF_GetFsizeSct(_adxf) * ADXT_SCT_LEN + ADXT_SCT_LEN;
     }
     return 0;
 }

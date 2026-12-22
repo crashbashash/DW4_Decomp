@@ -6,13 +6,56 @@
 
 typedef struct MwsfdPly MwsfdPly;
 
-/* the player's function table (mwply_vtbl); CRI's mwPly* calls on a handle go through it */
+/* The kinds of file (MwsfdCreInf.type). */
+enum {
+    MWSFD_FTYPE_NON = 0,
+    MWSFD_FTYPE_SFD = 1,           /* a system stream with video and audio */
+    MWSFD_FTYPE_MPV = 2,           /* MPEG video alone; this version refuses it */
+    MWSFD_FTYPE_VONLYSFD = 3       /* a system stream with video only */
+};
+
+/* How the movie is put over the picture behind it (MwsfdCreInf.compoMode, mwPlyFxSetCompoMode), and what a CRI header says of a
+ * movie. */
+enum {
+    MWSFD_COMPO_AUTO = 0,          /* what the movie's header says */
+    MWSFD_COMPO_OPAQ = 0x11,       /* opaque */
+    MWSFD_COMPO_ALPHFULL = 0x21,   /* the lower half of the picture is the alpha */
+    MWSFD_COMPO_ALPHLUMI = 0x31,   /* luminance key */
+    MWSFD_COMPO_ALPH3 = 0x41,      /* three levels of alpha, */
+    MWSFD_COMPO_ALPH3_110 = 0x51,  /* the two ways a header tells of them */
+    MWSFD_COMPO_ALPH3_211 = 0x61,
+    MWSFD_COMPO_Z = 0x101          /* the lower half is a depth */
+};
+
+/* The format of the frames handed out (MwsfdCreInf.bufFmt, MwsfdFrm.buffmt). */
+enum {
+    MWSFD_BUFFMT_DEFAULT = 0,
+    MWSFD_BUFFMT_MB_YCC420 = 1,    /* macroblocks, YCC 4:2:0 */
+    MWSFD_BUFFMT_MB_ARGB8888 = 2,  /* macroblocks, 32-bit RGB */
+    MWSFD_BUFFMT_PLN_YCC420 = 3    /* planes, YCC 4:2:0 */
+};
+
+/* MwsfdFrm.ptype */
+enum {
+    MWSFD_PTYPE_I = 1,
+    MWSFD_PTYPE_P = 2,
+    MWSFD_PTYPE_B = 3,
+    MWSFD_PTYPE_D = 4
+};
+
+/* mwPlySetFrmSync */
+enum {
+    MWSFD_FRMSYNC_TIME = 0,        /* frames that are late are passed over */
+    MWSFD_FRMSYNC_NONE = 1
+};
+
+/* the player's function table (mwsfd_if); CRI's mwPly* calls on a handle go through it */
 typedef struct MwsfdPlyVtbl {
     void *reserved0[3];
-    void (*vsyncProc)(void);                                  /* 12: mwsfsvr_VsyncProc */
-    int (*execSvrHndl)(MwsfdPly *ply);                        /* 16: mwPlyExecSvrHndl */
+    void (*vsyncProc)(void);                                  /* 12: mwSfdVsync */
+    int (*execSvrHndl)(MwsfdPly *ply);                        /* 16: mwSfdExecSvrHndl */
     void (*destroy)(MwsfdPly *ply);                           /* 20: mwSfdDestroy */
-    void (*startFname)(MwsfdPly *ply, char *fname);           /* 24: mwPlyStartFname */
+    void (*startFname)(MwsfdPly *ply, char *fname);           /* 24: mwSfdStartFname */
     void (*stop)(MwsfdPly *ply);                              /* 28: mwSfdStop */
     int (*getStat)(MwsfdPly *ply);                            /* 32: mwSfdGetStat */
     void (*getTime)(MwsfdPly *ply, int *count, int *unit);    /* 36: mwSfdGetTime */
@@ -21,36 +64,36 @@ typedef struct MwsfdPlyVtbl {
     int (*getOutVol)(MwsfdPly *ply);                          /* 48: mwSfdGetOutVol */
     void (*setOutPan)(MwsfdPly *ply, int channel, int pan);   /* 52: mwSfdSetOutPan */
     int (*getOutPan)(MwsfdPly *ply, int channel);             /* 56: mwSfdGetOutPan */
-    void (*setSj)(MwsfdPly *ply, SfdSj *sj);                  /* 60: mwSfdStartSj; given the input SJ before a file start */
+    void (*setSj)(MwsfdPly *ply, SjObj *sj);                  /* 60: mwSfdStartSj */
     void (*startMem)(MwsfdPly *ply, char *buf, int size);     /* 64: mwSfdStartMem */
 } MwsfdPlyVtbl;
 
-/* the creation parameters (mwPlyCreateSofdec's cprm), copied into the handle */
+/* the creation parameters (mwPlyCreateSofdec), copied into the handle */
 typedef struct MwsfdCreInf {
-    int type;        /* 0 */
-    int maxBps;      /* 4: scaled into the input byte rate, capped by inputBufSize */
+    int type;        /* 0: MWSFD_FTYPE_* */
+    int maxBps;      /* 4: bits per second, from which the input buffer is sized */
     int maxWidth;    /* 8 */
     int maxHeight;   /* 12 */
     int nfrmPoolWk;  /* 16: frames in the work pool */
-    int nfrm;        /* 20: input size multiplier, at least 1 */
+    int maxStm;      /* 20: files read at the same time; the input buffer grows by it */
     char *work;      /* 24: the player's malloc pool; 0 needs malloc functions */
     int workSize;    /* 28 */
-    int addInfMode;  /* 32: 0 or 0x101 enables the additional-information stream */
-    int bufFmt;      /* 36: below 3 */
-    int rsv[2];      /* 40: reserved, 0 (crimwsfd.h MwsfdCrePrm) */
+    int compoMode;   /* 32: MWSFD_COMPO_*; _AUTO and _Z take the additional-information stream */
+    int bufFmt;      /* 36: MWSFD_BUFFMT_*, not _PLN_YCC420 */
+    int rsv[2];      /* 40: 0 */
 } MwsfdCreInf;
 
-/* what mwPlyGetHdrInf reports about a stream header; valid is 0 for anything but a Sofdec stream */
+/* what mwPlyGetHdrInf reports about the start of a file; valid is 0 for one that cannot be played */
 typedef struct MwsfdHdrInf {
     int valid;
-    int type;     /* mwsfcre_DecideFtypeByHdrInf */
+    int type;        /* MWSFD_FTYPE_* */
     int width;
     int height;
-    int rate;
-    int frmnum;      /* 20: total video frames (mwsffrm_AnalyTotalFrm), -1 when no header parses */
-    int compoMode;   /* 24: mwply_GetPicCompoMode */
-    int muxKind2;    /* 28: mwply_GetMuxKind2 */
-    int muxKind1;    /* 32: mwply_GetMuxKind1 */
+    int rate;        /* frames per second times 1000 */
+    int frmnum;      /* 20: all video frames; this and the next three from the CRI header */
+    int compoMode;   /* 24 */
+    int numVid;      /* 28: video streams */
+    int numAud;      /* 32: audio streams */
     int audioFreq;   /* 36 */
     int audioNch;    /* 40: audio channels */
 } MwsfdHdrInf;
@@ -63,12 +106,19 @@ typedef struct MwsfdMemPool {
     int used;
 } MwsfdMemPool;
 
+/* The siting of the chroma samples (M2vChromaPos). */
 typedef enum MwsfdChromaPos {
-    MWSFD_CHROMA_POS_0,
-    MWSFD_CHROMA_POS_1
+    MWSFD_CHROMAPOS_COSITED = 0,
+    MWSFD_CHROMAPOS_CENTRE = 1
 } MwsfdChromaPos;
 
-/* The transparence key of the luminance alpha. */
+/* MwsfdFrm.frmType */
+enum {
+    MWSFD_FRMTYPE_PROG = 0,
+    MWSFD_FRMTYPE_FIELD = 2        /* interlaced, or a frame that holds a single field */
+};
+
+/* What the luminance key makes transparent. */
 typedef enum MwsfdLumiKey {
     MWSFD_LUMIKEY_BLACK = 0,
     MWSFD_LUMIKEY_WHITE = 1,
@@ -81,29 +131,27 @@ typedef struct MwsfdFrmTail {
     long long w[7];
 } MwsfdFrmTail;
 
-/* The frame mwPlyGetCurFrm hands out. Its first 64 bytes are the public MwsfdFrmObj of CRI's
- * crimwsfd.h, member for member; the picture user data, the frame type and the picture details
- * follow. */
+/* The frame mwPlyGetCurFrm hands out. */
 typedef struct MwsfdFrm {
     unsigned char *bufadr;    /* 0: the decoder's output buffer */
-    int buffmt;               /* 4: its format (MwsfdBufFmt) */
+    int buffmt;               /* 4: MWSFD_BUFFMT_* */
     int width;                /* 8 */
     int height;               /* 12 */
-    int x_mb;                 /* 16 */
+    int x_mb;                 /* 16: the size in macroblocks */
     int y_mb;                 /* 20 */
-    int ptype;                /* 24: the picture type (MwsfdPtype) */
+    int ptype;                /* 24: MWSFD_PTYPE_* */
     int fps;                  /* 28: frames per second times 1000 */
-    int fno;                  /* 32 */
+    int fno;                  /* 32: the number of the frame, and its time */
     int time;                 /* 36 */
     int tunit;                /* 40 */
-    int concat_cnt;           /* 44 */
+    int concat_cnt;           /* 44: files joined before this one; number and time within it */
     int fno_per_file;         /* 48 */
     int time_per_file;        /* 52 */
-    int errcnt;               /* 56 */
+    int errcnt;               /* 56: data errors in the picture, and those recovered from */
     int rcvcnt;               /* 60 */
     char *usrdat;             /* 64: the picture user data without its 4-byte header */
     int usrdatlen;            /* 68 */
-    int frmType;              /* 72: mwsffrm_DecideFrmType */
+    int frmType;              /* 72: MWSFD_FRMTYPE_* */
     char pad76[4];
     MwsfdFrmTail tail;        /* 80 */
 } MwsfdFrm;
@@ -120,14 +168,15 @@ typedef struct MwsfdPicInf {
     int rsv;                       /* 28: cleared when the information is taken, read nowhere */
 } MwsfdPicInf;
 
-/* one entry of the per-picture log ring (8 entries, slot = position % 8) */
-typedef struct MwsfdPicLog {
-    int valid;          /* 0: set once the entry holds a picture */
-    int picNo;          /* 4 */
-    int itemTypeThree;  /* 8: mwply_IsPicItemType3 of the picture */
-    int hdrInfo;        /* 12: header info word, -1 when absent */
-    int compoMode;      /* 16: composition mode, 17 by default */
-} MwsfdPicLog;
+/* What the CRI header of one of the joined files says. */
+#define MWSFD_NSFH 8
+typedef struct MwsfdSfhInf {
+    int valid;          /* 0 */
+    int no;             /* 4: the number of the file */
+    int ccs;            /* 8: mwsffrm_AnalyCcs */
+    int maxfrm;         /* 12: its video frames, -1 when not told */
+    int compoMode;      /* 16: MWSFD_COMPO_* */
+} MwsfdSfhInf;
 
 /* a picture user buffer: (nfrmPoolWk + 4) units of `unit` bytes */
 typedef struct MwsfdPicUsrBuf {
@@ -148,17 +197,17 @@ typedef struct MwsfdAddInf {
     int size;   /* 8 */
 } MwsfdAddInf;
 
-/* the MWSST input: an SJ ring over a work buffer fed by the input callback table */
+/* MWSST (mwsfsst.c): an audio player besides ADXT, given by a table of functions, and the ring it plays from */
 typedef struct MwsfdSst {
     int created;            /* 0: 1 once MWSST_Create succeeded */
     char *work;             /* 4 */
     int workSize;           /* 8 */
-    SfdSj *sj;              /* 12: SJRBF over work */
-    int stmNo;              /* 16: video stream number; SFD_SetStmObject id = 0xC0 + stmNo */
-    int extHn;              /* 20: handle from the callback table's create */
+    SjObj *sj;              /* 12: SJRBF over work */
+    int stmNo;              /* 16: the audio stream it takes */
+    int extHn;              /* 20: the audio player's handle */
 } MwsfdSst;
 
-/* the player's state (crimwsfd.h MwsfdStat, mwPlyGetStat) */
+/* the player's state (mwPlyGetStat) */
 typedef enum MwsfdStat {
     MWSFD_STAT_STOP = 0,
     MWSFD_STAT_PREP = 1,
@@ -172,45 +221,45 @@ struct MwsfdPly {
     volatile int used;                       /* 4 */
     MwsfdStat stat;                 /* 8 */
     MwsfdCreInf cre;                /* 12 */
-    int rsvMade;                    /* 60: set to 1 when the player is made; nothing reads it (RE4 leaves it unnamed, x3c) */
+    int rsvMade;                    /* 60: set to 1 when the player is made; nothing reads it */
     void *sfd;                      /* 64: the SFD player handle */
     void *stm;                      /* 68: the MWSTM (ADXSTM) file stream */
     void *adxt;                     /* 72: the ADXT handle, mwPlyGetAdxtHn */
     struct LscObj *lsc;             /* 76: the link stream controller of seamless playback */
-    int compoSet;                   /* 80 */
-    int compoMode;                  /* 84 */
-    int frmSync;                    /* 88: mwPlySetFrmSync */
-    int sjbSize;                    /* 92: the input buffer size mwsfcre_CalcMpvWorkSizes gives (RE4 x5c; medium, from the value stored) */
+    int compoSet;                   /* 80: the composition mode asked for, */
+    int compoMode;                  /* 84: and the one in use */
+    int frmSync;                    /* 88: MWSFD_FRMSYNC_* */
+    int sjbSize;                    /* 92: the input buffer size the MPV work calculation gives */
     int waitingSvr;                 /* 96: set while a caller waits for the server */
     int svrBusy;                    /* 100: set by the server around a pass */
     int inSfdExec;                  /* 104: set by the server around its SFD execution */
     int execFlg;                    /* 108: the server pass's used-state */
-    int rsvMade2;                   /* 112: set to 1 when the player is made; nothing reads it (RE4 x70) */
+    int rsvMade2;                   /* 112: the same */
     signed char linkReq;            /* 116: mwPlyLinkStm's switch */
     signed char linkPrev;           /* 117: set on a 1 -> 0 link switch: a term is pending */
     signed char pause;              /* 118: the pause switch, re-applied on start */
     char pad119;
     int nEntry;                     /* 120: files entered by mwPlyEntryFname, cleared by mwSfdStop */
     struct SfdFrameInfo *curFrm;          /* 124: the frame held by mwPlyGetCurFrm */
-    int limit;                      /* 128 */
-    int count;                      /* 132 */
-    int numSkipDisp;                /* 136 */
+    int frmGot;                     /* 128: frames handed out */
+    int frmRel;                     /* 132: and given back */
+    int numSkipDisp;                /* 136: frames passed over for being late */
     MwsfdPicInf pic;                /* 140 */
     void *sfx;                      /* 172 */
     char *sfxWork;                  /* 176 */
     int sfxWorkSize;                /* 180 */
-    int picCount;                   /* 184 */
-    int logPos;                     /* 188 */
-    int logWrite;                   /* 192 */
-    MwsfdPicLog log[8];             /* 196 */
-    MwsfdPicUsrBuf sysPicUsrBuf;    /* 356: carved from the buffer given to mwPlySetSysPicUsrBuf */
+    int sfhCnt;                     /* 184: CRI headers met: one for each joined file */
+    int sfhNo;                      /* 188: the file the last frame was from */
+    int sfhWr;                      /* 192 */
+    MwsfdSfhInf sfhInf[MWSFD_NSFH]; /* 196: by the file's number, modulo */
+    MwsfdPicUsrBuf sysPicUsrBuf;    /* 356: carved from the buffer given to mwsfcre_SetupPicUsrDat */
     MwsfdPicUsrBuf attPicUsrBuf;    /* 368: the one given to mwPlyAttachPicUsrBuf */
     MwsfdPicUsrBuf *picUsrBuf;      /* 380: the one in use */
     char *udbuf;                    /* 384 */
     int udbufsize;                  /* 388 */
     char *ud;                       /* 392: the current picture's user data */
     int udsize;                     /* 396 */
-    SfdSj *addInfSj;               /* 400 */
+    SjObj *addInfSj;               /* 400 */
     char *addInfBase;               /* 404 */
     int addInfSize;                 /* 408 */
     MwsfdUsrBuf usrBuf;             /* 412 */
@@ -219,19 +268,19 @@ struct MwsfdPly {
     char *fname;                    /* 440 */
     int fnameMax;                   /* 444: capacity of fname */
     int stmReq;                     /* 448: a file read is still to be started on stm */
-    void *stmDir;                   /* 452 */
+    void *stmDir;                   /* 452: the range of the file to read */
     int stmOfst;                    /* 456 */
     int stmNsct;                    /* 460 */
-    SfdSj *sj;                      /* 464: the SJ the SFD reads from */
-    SfdSj *defSj;                   /* 468: the player's own input SJ, mwPlyGetInputSj */
+    SjObj *sj;                      /* 464: the SJ the SFD reads from */
+    SjObj *defSj;                   /* 468: the player's own input SJ, mwPlyGetInputSj */
     char *inputBuf;                 /* 472: the input ring buffer */
     int inputBufSize;               /* 476 */
     int inputXSize;                 /* 480 */
-    int srcType;                    /* 484: SfdSupplyKind of a caller's SJ (2) */
+    int srcType;                    /* 484: SFD_SUPPLY_USR */
     char *srcBuf;                   /* 488: the caller's SJ: buffer address, size and extra size, all 0 */
     int srcSize;                    /* 492 */
     int srcXSize;                   /* 496 */
-    SfdSj *memSj;                   /* 500: the SJ made over mwSfdStartMem's buffer */
+    SjObj *memSj;                   /* 500: the SJ made over mwSfdStartMem's buffer */
     char *memBuf;                   /* 504 */
     int memSize;                    /* 508 */
     MwsfdMemPool pool;              /* 512 */

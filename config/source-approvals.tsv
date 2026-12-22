@@ -6,11 +6,6 @@
 # (the symbol is the declared one, not a function); approved copies are not declaration debt.
 # `volatile-member` approves the `volatile` members a type declares, its count how many; the symbol is the type.
 # kind	symbol	count	evidence (docs/engine/source-approvals.md)
-asm	__divdi3	1	#umul_ppmm
-asm	__moddi3	1	#umul_ppmm
-asm	__udivdi3	1	#umul_ppmm
-asm	__umoddi3	1	#umul_ppmm
-asm	__muldi3	1	#umul_ppmm
 asm	sceGsResetPath	2	#sony-vu-and-gp-asm
 asm	sceSdRemote	2	#sony-vu-and-gp-asm
 volatile	sceGsResetGraph	1	#sony-hardware-registers
@@ -31,11 +26,11 @@ volatile	_ipuFlushBits	2	#sony-hardware-registers
 volatile	_ipuGetBits	2	#sony-hardware-registers
 volatile	_nextStartCode	1	#sony-hardware-registers
 volatile	_pictureCodingExtension	1	#sony-hardware-registers
-volatile	_cpr8	11	#sony-hardware-registers
+volatile	_cpr8	8	#sony-hardware-registers
 volatile	_sprClear	3	#sony-hardware-registers
-volatile	_doCSC	6	#sony-hardware-registers
-volatile	sceMpegInit	8	#sony-hardware-registers
-volatile	_clearEach	11	#sony-hardware-registers
+volatile	_doCSC	4	#sony-hardware-registers
+volatile	sceMpegInit	6	#sony-hardware-registers
+volatile	_clearEach	9	#sony-hardware-registers
 volatile	_loadQuantMatrix	4	#sony-hardware-registers
 volatile	setD3_CHCR	3	#sony-hardware-registers
 volatile	setD4_CHCR_libipu	3	#sony-hardware-registers
@@ -50,7 +45,7 @@ volatile	setD4_CHCR	3	#sony-hardware-registers
 volatile	viBufDelete	3	#sony-hardware-registers
 volatile	viBufReset	3	#sony-hardware-registers
 volatile	viBufAddDMA	2	#sony-hardware-registers
-volatile	viBufRestartDMA	4	#sony-hardware-registers
+volatile	viBufRestartDMA	7	#sony-hardware-registers
 volatile	sceIpuStopDMA	9	#sony-hardware-registers
 volatile	sceIpuRestartDMA	7	#sony-hardware-registers
 volatile	sceIpuSync	1	#sony-hardware-registers
@@ -93,7 +88,7 @@ volatile	SVM_Init	1	#svm-lock-counts
 volatile	SVM_Finish	1	#svm-lock-counts
 volatile	SVM_GetLockType	1	#svm-lock-counts
 volatile	SRD_SetLockHost	1	#srd-server-words
-volatile	viBufStopDMA	1	#sony-hardware-registers
+volatile	viBufStopDMA	9	#sony-hardware-registers
 volatile	srd_reset_obj	1	#build-string-reads
 volatile	dvCiGetInterface	1	#build-string-reads
 volatile	htCiGetInterface	1	#build-string-reads
@@ -142,8 +137,8 @@ asm	setup_exit	1	#sony-libkernl-cop0-and-syscall
 asm	setup_alarm	1	#sony-libkernl-cop0-and-syscall
 asm	_sceIDC	4	#sony-libkernl-cop0-and-syscall
 asm	_sceSDC	4	#sony-libkernl-cop0-and-syscall
-asm	sbrk	5	#sony-libkernl-cop0-and-syscall
-volatile	sbrk	6	#sony-libkernl-cop0-and-syscall
+asm	sbrk	4	#sony-libkernl-cop0-and-syscall
+volatile	sbrk	1	#sony-libkernl-cop0-and-syscall
 asm-function	__ptmf_scall	1	#metrowerks-runtime-asm-functions
 asm-function	__TransferControl	1	#metrowerks-runtime-asm-functions
 asm	sceMpegAddCallback	1	#sony-gp-and-syscall-asm
@@ -268,7 +263,7 @@ volatile	adxm_delete_usridle_thrd	3	#adxm-thread-flags
 volatile	ADXPS2_SleepMainThrd	1	#adxm-thread-flags
 volatile	ADXPS2_WakeupMainThrd	2	#adxm-thread-flags
 volatile	adxm_vsync_proc	7	#adxm-thread-flags
-volatile	adxm_fs_proc	6	#adxm-thread-flags
+volatile	adxm_fs_proc	5	#adxm-thread-flags
 volatile	adxm_mwidle_thrd	7	#adxm-thread-flags
 volatile	adxm_usrvsync_proc	3	#adxm-thread-flags
 volatile	adxm_usridle_thrd	4	#adxm-thread-flags
@@ -368,7 +363,7 @@ volatile	iGetTimerCount	1	#sony-timer-state
 volatile	_sceTimerAlarmInit	1	#sony-alarm-id
 asm	DIntr	2	#sony-libkernl-cop0-and-syscall
 volatile	DIntr	1	#sony-libkernl-cop0-and-syscall
-volatile	mwsfsvr_VsyncProc	1	#mwsfsvr-vsync-count
+volatile	mwSfdVsync	1	#mwsfsvr-vsync-count
 volatile	UTY_InitTmr	8	#sud-timer
 volatile	UTY_GetTmr	7	#sud-timer
 volatile	sceTtyHandler	5	#sony-interrupt-shared-state
@@ -413,6 +408,4 @@ volatile-member	SfxHn	1	#sfx-handle-used-flag
 volatile-member	SfxZHn	1	#sfx-handle-used-flag
 volatile-member	SfxaHn	1	#sfx-handle-used-flag
 local-decl	adxt_vsync_cnt	3	#local-decl-vsync-counts
-local-decl	mwsfsvr_vsync_cnt2	1	#local-decl-vsync-counts
-local-decl	_ctype_	2	#local-decl-libc-types
-local-decl	fprintf	1	#local-decl-libc-types
+local-decl	mwg_vcnt	1	#local-decl-vsync-counts

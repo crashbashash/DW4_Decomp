@@ -18,7 +18,7 @@ igObjectDirEntry *igObjectDirEntry::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igObjectDirEntry::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -26,7 +26,7 @@ igMetaObject *igObjectDirEntry::getClassTypeSafe()
 void *igObjectDirEntry::retrieveVTablePointer()
 {
     igObjectDirEntry temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igObjectDirEntry::arkRegister()

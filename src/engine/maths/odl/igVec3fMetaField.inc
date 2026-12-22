@@ -12,7 +12,7 @@ igVec3fMetaField *igVec3fMetaField::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igVec3fMetaField::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igVec3fMetaField::getClassTypeSafe()
 void *igVec3fMetaField::retrieveVTablePointer()
 {
     igVec3fMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igVec3fMetaField::arkRegister()

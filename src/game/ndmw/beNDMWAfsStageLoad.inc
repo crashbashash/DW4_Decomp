@@ -7,7 +7,7 @@ igMetaField *beNDMWAfsStageLoad::k_stage;
 
 igMetaObject *beNDMWAfsStageLoad::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -15,7 +15,7 @@ igMetaObject *beNDMWAfsStageLoad::getClassTypeSafe()
 void *beNDMWAfsStageLoad::retrieveVTablePointer()
 {
     beNDMWAfsStageLoad temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWAfsStageLoad::arkRegister()

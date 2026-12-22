@@ -1,5 +1,6 @@
 /* deci2.c - libkernl's DECI2 calls: each packs its arguments into a block and passes it, with the
  * function's number, to the kernel's Deci2Call. */
+#include "dw4/sony/eeregs.h"
 #include "dw4/sony/libkernl.h"
 
 #define DECI2_OPEN 1
@@ -15,12 +16,9 @@
 #define DECI2_EX_LOCK -8
 #define DECI2_EX_UNLOCK -9
 
-/* uncached alias of KSEG0 */
-#define UNCACHED 0x20000000
-
 int Deci2Call(int call, int *args);
 
-/* the kernel's DECI2 work area, read through the uncached alias */
+/* the kernel's DECI2 work area, which it uses past the data cache */
 static char userarea[36];
 
 int sceDeci2Open(unsigned short protocol, void *opt, void (*handler)(int event, int param, void *opt))
@@ -29,7 +27,7 @@ int sceDeci2Open(unsigned short protocol, void *opt, void (*handler)(int event, 
     args[0] = protocol;
     args[1] = (int)opt;
     args[2] = (int)handler;
-    args[3] = (int)userarea | UNCACHED;
+    args[3] = (int)UNCACHED(userarea);
     return Deci2Call(DECI2_OPEN, args);
 }
 

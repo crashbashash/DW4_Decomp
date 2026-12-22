@@ -22,7 +22,7 @@ igMetaObject *igVertexArray::getClassTypeLazy()
 
 igMetaObject *igVertexArray::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -63,7 +63,7 @@ void igVertexArray::arkRegisterInitialize()
     {
         igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->_memType = igMemoryRefMetaField::getMetaField();
-        metaField->_deepCopyMethod = 0;
+        metaField->_deepCopyMethod = igMetaField::kCopyByValue;
     }
     metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
     _Meta->_abstractProxy = igPsx2VertexArray1_1::getClassMetaSafe;

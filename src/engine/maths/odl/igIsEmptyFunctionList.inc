@@ -11,7 +11,7 @@ igIsEmptyFunctionList *igIsEmptyFunctionList::_instantiateFromPool(igMemoryPool 
 
 igMetaObject *igIsEmptyFunctionList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -19,7 +19,7 @@ igMetaObject *igIsEmptyFunctionList::getClassTypeSafe()
 void *igIsEmptyFunctionList::retrieveVTablePointer()
 {
     igIsEmptyFunctionList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igIsEmptyFunctionList::arkRegister()

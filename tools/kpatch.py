@@ -2,7 +2,7 @@
 """kpatch.py — build libkernl's kernel patches from source.
 
 Four libkernl files carry code the kernel runs: each copies a byte array into kernel memory and installs
-system calls that point into it (docs/engine/sony-libkernl-sys.md#the-kernel-patches). The array is a
+system calls that point into it (docs/engine/sony.md#the-kernel-patches). The array is a
 program of its own, linked to run where it is copied, so its bytes are rebuilt from the patch's own
 sources under src/sony/libkernl/kpatch/ rather than committed. config/SLUS-20836/kernel-patches.tsv lists
 each patch:
@@ -42,13 +42,14 @@ import sys
 from collections import namedtuple
 from functools import lru_cache
 
+import project
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-GAMEID = "SLUS-20836"
-TABLE = os.path.join(ROOT, "config", GAMEID, "kernel-patches.tsv")
+TABLE = os.path.join(ROOT, project.table("kernel-patches.tsv"))
 LINK_SCRIPT = os.path.join(ROOT, "config", "kernel-patch.ld")
 PATCH_DIR = os.path.join(ROOT, "src", "sony", "libkernl", "kpatch")
-OUT_DIR = os.path.join(ROOT, "build", GAMEID, "kpatch")
+OUT_DIR = os.path.join(ROOT, "build", project.VERSION, "kpatch")
 LD = "mipsel-linux-gnu-ld"
 OBJCOPY = "mipsel-linux-gnu-objcopy"
 
@@ -227,7 +228,7 @@ def include_dir_for(source):
 def _data_addresses(names):
     """{name: retail address} of the arrays among config/SLUS-20836/data-names.tsv's rows."""
     out = {}
-    with open(os.path.join(ROOT, "config", GAMEID, "data-names.tsv")) as fh:
+    with open(os.path.join(ROOT, project.table("data-names.tsv"))) as fh:
         for line in fh:
             fields = line.rstrip("\n").split("\t")
             if len(fields) >= 2 and fields[1] in names and not line.startswith("#"):
@@ -235,7 +236,7 @@ def _data_addresses(names):
     return out
 
 
-def status(check_data=os.path.join(ROOT, "data", "check-data.tsv")):
+def status(check_data=os.path.join(ROOT, project.data("check-data.tsv"))):
     """[(patch, matched, waiting)] for every row. `matched`: the patch builds from its sources and its
     array lies inside data `make check` compared equal to retail (data/check-data.tsv, as the data
     figures read it). `waiting`: the reasons a matched patch still awaits the owner's approval, a

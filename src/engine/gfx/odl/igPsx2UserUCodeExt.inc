@@ -9,7 +9,7 @@ igMetaField *igPsx2UserUCodeExt::k_bCompiling;
 
 igMetaObject *igPsx2UserUCodeExt::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -17,7 +17,7 @@ igMetaObject *igPsx2UserUCodeExt::getClassTypeSafe()
 void *igPsx2UserUCodeExt::retrieveVTablePointer()
 {
     igPsx2UserUCodeExt temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igPsx2UserUCodeExt::arkRegister()

@@ -12,7 +12,7 @@ igMetaObject *beWaterMoveDataList::getClassTypeLazy()
 
 igMetaObject *beWaterMoveDataList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *beWaterMoveDataList::getClassTypeSafe()
 void *beWaterMoveDataList::retrieveVTablePointer()
 {
     beWaterMoveDataList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beWaterMoveDataList::arkRegister()

@@ -1,7 +1,7 @@
 namespace Gap {
 namespace Collision {
 
-/* Ritter's bounding sphere: the farthest apart of the vertex pairs extreme in x, in y and in z gives a first
+/* Jack Ritter's bounding sphere (Graphics Gems, "An Efficient Bounding Sphere"): the farthest apart of the vertex pairs extreme in x, in y and in z gives a first
  * sphere, which a second pass over the vertices grows to take in each vertex still outside it. */
 igSmartPointer<igSphere> igBoundingSphereMaker::createBoundingSphere(igGeometry *geometry) {
     igSmartPointer<igSphere> sphere = igSphere::_instantiateRef();

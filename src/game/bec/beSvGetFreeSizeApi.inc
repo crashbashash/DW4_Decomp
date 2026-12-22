@@ -14,7 +14,7 @@ beSvGetFreeSizeApi *beSvGetFreeSizeApi::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *beSvGetFreeSizeApi::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -22,7 +22,7 @@ igMetaObject *beSvGetFreeSizeApi::getClassTypeSafe()
 void *beSvGetFreeSizeApi::retrieveVTablePointer()
 {
     beSvGetFreeSizeApi temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beSvGetFreeSizeApi::arkRegister()

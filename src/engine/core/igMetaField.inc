@@ -1,13 +1,9 @@
 namespace Gap {
 namespace Core {
-
 igMetaField::igMetaField(bool boot) : igObject(boot) {
     new (this, 0) igMetaField;
 }
 
-/* A fresh field descriptor: every member cleared, the type index -1, persistent, and the comparison
- * selectors 0, 1 and 2. The name is assigned the interned empty string: the shared pool is created
- * on first use, and the previous name (none yet) has its reference dropped. */
 igMetaField::igMetaField() {
     _offset=0;
     _isRunTime=0;
@@ -19,10 +15,10 @@ igMetaField::igMetaField() {
     _fieldName=(const char *)0;
     _parentMetaObject=0;
     _invarianceFunction=0;
-    _resetMethod=0;
-    _shallowCopyMethod=0;
-    _deepCopyMethod=0;
-    _constructCopyMethod=0;
+    _resetMethod = kResetByValue;
+    _shallowCopyMethod = kCopyByValue;
+    _deepCopyMethod = kCopyByValue;
+    _constructCopyMethod = kCopyByValue;
     _isAlikeExactlyMethod=0;
     _isAlikeDeepMethod=1;
     _isAlikeShallowMethod=2;
@@ -54,9 +50,7 @@ igMetaField::igMetaField(const igMetaField &other) : igObject(other) {
 }
 
 void igMetaField::__bootstrapDestruct() {
-    igMemoryRef storage;
-
-    storage = _default;
+    igMemoryRef storage = _default;
     if (storage != 0) {
         igObject_FreeStorage(this, storage);
     }
@@ -86,12 +80,13 @@ void igMetaField::setBasicProperties(const char *fieldName, igMetaField **extern
     initDefaultMemory();
 }
 
-void igMetaField::initDefaultMemory(){
+void igMetaField::initDefaultMemory() {
     _size=computeSize();
-    if(_default==0)_default=(igMemoryRef)calloc((int)_size, 1);
-    else {
-        int size=_size;
-        if((int)_default->getSize()<size){
+    if (_default == 0) {
+        _default = (igMemoryRef)calloc((int)_size, 1);
+    } else {
+        int size = _size;
+        if ((int)_default->getSize() < size) {
             igObject_FreeStorage(this, _default);
             _default=(igMemoryRef)calloc((int)_size, 1);
         }
@@ -111,9 +106,9 @@ void igMetaField::setFieldName(igStringRef name) {
 
 void igMetaField::reset(igObject *src){
     switch(_resetMethod){
-    case 0: resetByValue(src); break;
-    case 3: resetByNoReset(src); break;
-    case 2: resetByReference(src); break;
+    case kResetByValue: resetByValue(src); break;
+    case kResetByNoReset: resetByNoReset(src); break;
+    case kResetByReference: resetByReference(src); break;
     }
 }
 
@@ -142,18 +137,21 @@ igMetaField *igMetaField::getGenericMetaField() const {
     return _MetaField;
 }
 
-void igMetaField::validate(){
-    igMetaField *type=getGenericMetaField();
-    if(type!=0)_typeIndex=type->_internalIndex;
-    else _typeIndex=-1;
+void igMetaField::validate() {
+    igMetaField *type = getGenericMetaField();
+    if (type != 0) {
+        _typeIndex = type->_internalIndex;
+    } else {
+        _typeIndex = -1;
+    }
     _size=computeSize();
     setDefaultMemory(0);
-    if(_externalEnumStorage!=0)*_externalEnumStorage=this;
+    if (_externalEnumStorage != 0) {
+        *_externalEnumStorage = this;
+    }
 }
 
-/* Rounds size up to a multiple of the field's alignment: (size + a - 1) & ~(a - 1). Reusing the
- * mask local for its complement (m = ~m) orders the temporaries so the nor lands in v0 and the sum
- * in v1. */
+/* The next address the field may lie at. */
 igRawRef igMetaField::align(igRawRef rawPtr)
 {
     int mask = computeRequiredAlignment() - 1;
@@ -161,14 +159,14 @@ igRawRef igMetaField::align(igRawRef rawPtr)
     return (igRawRef)(~mask & (int)end);
 }
 
-int igMetaField::writeToMemory(const igObject *obj, void *dst, igDirectory *dir, bool endianSwap){
+int igMetaField::writeToMemory(const igObject *obj, void *dst, igDirectory *dir, bool endianSwap) {
     if(_persistent==0)return 0;
-    return (writeRawFieldMemory(getReadableMemory(obj),dst,dir,endianSwap)+3)&~3;
+    return (writeRawFieldMemory(getReadableMemory(obj), dst, dir, endianSwap) + 3) & ~3;
 }
 
 int igMetaField::readFromMemoryVersion3(igObject *obj, const void *src, igDirectory *dir, bool endianSwap) {
     int size = readRawFieldMemory(getWritableMemory(obj), (const char *)src + 4, dir, endianSwap) + 4;
-    return (size + 3) & -4;
+    return (size + 3) & ~3;
 }
 
 int igMetaField::readFromMemory(igObject *obj, const void *src, igDirectory *dir, bool endianSwap) {
@@ -192,7 +190,7 @@ int igMetaField::writeRawFieldMemory(const void *fieldMem, void *dstMem, igDirec
 }
 
 int igMetaField::getIoSize(const igObject *obj) const {
-    if (_persistent == 0 || _isRunTime != 0) {
+    if (!_persistent || _isRunTime) {
         return 0;
     }
     return (_size + 3) & ~3;
@@ -256,44 +254,38 @@ int igMetaField::computeTypeSize() {
 igStringRef igMetaField::convertMemoryToString(const void *mem, int num, igDirectory *dir, const char *hdr, int fieldIndent)
 {
     int i;
-    igStringRef *list;
-    int total;
-    int cnt;
-    char *buf;
-    char *p;
 
-    list = (igStringRef *)malloc(num * 4);
-    total = 0;
-    cnt = 0;
+    igStringRef *parts = (igStringRef *)malloc(num * sizeof(igStringRef));
+    int length = 0;
+    int partCount = 0;
     for (i = 0; i < num; i++) {
         igStringRef part = getStringFromMemory(mem, dir);
         if (part.p != 0) {
-            list[cnt++] = part;
-            total += strlen(part.p);
+            parts[partCount++] = part;
+            length += strlen(part.p);
             mem = (const char *)mem + computeTypeSize();
         }
     }
-    buf = (char *)malloc(total + 1);
-    p = buf;
-    for (i = 0; i < cnt; i++) {
-        p += sprintf(p, "%s", list[i].p);
+    char *text = (char *)malloc(length + 1);
+    char *cursor = text;
+    for (i = 0; i < partCount; i++) {
+        cursor += sprintf(cursor, "%s", parts[i].p);
     }
-    *p = 0;
-    igStringRef result(buf);
-    free(list);
-    free(buf);
+    *cursor = 0;
+    igStringRef result(text);
+    free(parts);
+    free(text);
     return result;
 }
 
 int igMetaField::convertStringToMemory(const char *val, void *mem, int num, igDirectory *dir) {
-    int consumed;
     const char *cursor = val;
     char *element = (char *)mem;
     int i = 0;
     for (; i < num; i++) {
-        consumed = setMemoryByString(element, cursor, dir);
+        int consumed = setMemoryByString(element, cursor, dir);
         if (consumed != 0) {
-            cursor = consumed + cursor;
+            cursor += consumed;
             element += computeTypeSize();
         } else {
             return 0;
@@ -327,13 +319,13 @@ int igMetaField::addToDirectory(igObject *obj, igDirectory *dir) {
 
 bool igMetaField::isAlike(const igObject *obj1, const igObject *obj2, int method) const {
     switch (method) {
-    case 0:
+    case kIsAlikeCompareExactly:
         return isAlikeCompareExactly(obj1, obj2);
-    case 1:
+    case kIsAlikeCompareDeep:
         return isAlikeCompareDeep(obj1, obj2);
-    case 2:
+    case kIsAlikeCompareShallow:
         return isAlikeCompareShallow(obj1, obj2);
-    case 3:
+    case kIsAlikeCompareNoCompare:
         return isAlikeCompareNoCompare(obj1, obj2);
     default:
         return 0;
@@ -353,17 +345,13 @@ bool igMetaField::isAlikeShallow(const igObject *obj1, const igObject *obj2) con
 }
 
 bool igMetaField::isAlikeCompareExactly(const igObject *obj1, const igObject *obj2) const {
-    const unsigned char *p1;
-    const unsigned char *p2;
-    int n;
-    int i;
-    int offset;
-    offset = _offset;
-    n = _size;
-    p1 = (const unsigned char *)obj1 + offset;
-    p2 = (const unsigned char *)obj2 + offset;
-    for (i = 0; i < n; i++) {
-        if (p1[i] != p2[i]) {
+    const unsigned char *firstBytes;
+    int offset = _offset;
+    int size = _size;
+    firstBytes = (const unsigned char *)obj1 + offset;
+    const unsigned char *secondBytes = (const unsigned char *)obj2 + offset;
+    for (int i = 0; i < size; i++) {
+        if (firstBytes[i] != secondBytes[i]) {
             return 0;
         }
     }
@@ -412,7 +400,6 @@ char emptyIndent;
 
 namespace Gap {
 namespace Core {
-
 void igMetaField::print(const igObject *src, unsigned int deep, const char *indent) {
     igStringRef text = getStringFromMemory(getReadableMemory(src), 0);
     if (indent == 0) indent = &emptyIndent;
@@ -433,21 +420,18 @@ void igMetaField::endianSwapMemory(void *fieldMem, int nFieldElts) const {
     int i;
     int j;
     int half;
-    int lo;
+    int first;
     int last;
-    unsigned char *a;
-    unsigned char *b;
-    unsigned char t;
     if (size != 1) {
         for (i = 0, half = size >> 1; i < nFieldElts; i++) {
-            lo = i * size;
+            first = i * size;
             last = (i + 1) * size - 1;
             for (j = 0; j < half; j++) {
-                a = (unsigned char *)fieldMem + (j + lo);
-                b = (unsigned char *)fieldMem + (last - j);
-                t = *a;
-                *a = *b;
-                *b = t;
+                unsigned char *low = (unsigned char *)fieldMem + (j + first);
+                unsigned char *high = (unsigned char *)fieldMem + (last - j);
+                unsigned char swapped = *low;
+                *low = *high;
+                *high = swapped;
             }
         }
     }
@@ -463,8 +447,7 @@ void igMetaField::postRead() {
     initDefaultMemory();
 }
 
-/* Whether constructing a field's value already resets it: a plain field's does not (a reference field
- * answers with its declared `_construct`). */
+/* Whether constructing a field's value already resets it. */
 bool igMetaField::constructPerformsReset() const {
     return 0;
 }
@@ -476,7 +459,6 @@ char *g_metaFieldScopeSeparator = "::";
 
 namespace Gap {
 namespace Core {
-
 char *igMetaField::getMangledName(igMemoryPool *pool) const {
     char *mangled = 0;
     if (this != 0 && pool != 0) {

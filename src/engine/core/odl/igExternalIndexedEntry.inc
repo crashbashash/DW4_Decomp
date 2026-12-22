@@ -11,7 +11,7 @@ igMetaField *igExternalIndexedEntry::k_objectTypeIndex;
 
 igMetaObject *igExternalIndexedEntry::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -19,7 +19,7 @@ igMetaObject *igExternalIndexedEntry::getClassTypeSafe()
 void *igExternalIndexedEntry::retrieveVTablePointer()
 {
     igExternalIndexedEntry temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igExternalIndexedEntry::arkRegister()

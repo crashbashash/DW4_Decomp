@@ -1,0 +1,43 @@
+#ifndef DW4_BASE_IGOPTINTERFACE_H
+#define DW4_BASE_IGOPTINTERFACE_H
+
+#include "dw4/base/igInterface.h"
+#include "dw4/base/igFileInfo.h"
+#include "dw4/core/igInfoList.h"
+#include "dw4/core/igMetaObjectList.h"
+#include "dw4/core/igObjectMacros.h"
+#include "dw4/core/igSmartPointer.h"
+#include "dw4/core/igStringRef.h"
+
+namespace Gap {
+namespace Opt {
+/* 48 bytes */
+class igOptInterface : public igInterface {
+public:
+    igSmartPointer<igMetaObjectList> _optimizationList; /* +32 */
+    igStringRef _filePath;                         /* +36 */
+    igSmartPointer<igFileInfo> _file;              /* +40 */
+    igSmartPointer<igInfoList> _disabledInfos;     /* +44 */
+    IG_OBJECT_DEFINE(igOptInterface)
+private:
+    static igMetaField *k_optimizationList;
+public:
+    static igMetaField *k_filePath;
+    static igMetaField *k_file;
+    static igMetaField *k_disabledInfos;
+    virtual void setOptStatus(int current, int total);
+    virtual void getOptStatus(int &current, int &total);
+    virtual bool getOptCancelState();
+    virtual void setOptCancelState(bool cancel);
+    virtual void setOptStatusTitle(const char *title);
+    virtual igStringRef getOptStatusTitle();
+protected:
+    virtual void initDefaults();
+public:
+    virtual void userResetFields(bool resetPersistent);
+    virtual void releaseDefaults();
+};
+}
+}
+
+#endif

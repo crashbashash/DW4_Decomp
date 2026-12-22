@@ -6,7 +6,8 @@ bool igAutoLoadRegistry()
 }
 }
 
-const char *const g_registrySectionNames[11] = {
+enum { STANDARD_SECTIONS = 11 };
+const char *const g_registrySectionNames[STANDARD_SECTIONS] = {
     "APPS",
     "AUDIO",
     "CORE",
@@ -25,6 +26,7 @@ static inline void appendValueText(igStringObj *string, const char *text) {
     string->insertBefore((char *)text, length, strlen(text));
 }
 
+enum { kMaxIncludeDepth = 12 };
 int g_registryIncludeDepth;
 
 namespace Gap {
@@ -37,16 +39,15 @@ static inline igFile *openPath(igRegistry *self, const igStringObjRef &path) {
 
 void igRegistry::initDefaults() {
     igObject::initDefaults();
-    _valueTable->setCount(0x100);
+    _valueTable->setCount(256);
 }
 
 bool igRegistry::load(const char *registryFile, const char *path) {
-    igFile *found;
     igStringRef fileName(registryFile);
     if (fileName.p == 0 || strlen(fileName.p) == 0) {
         fileName = "alchemy.ini";
     }
-    found = _registryFile->fopen(fileName.p, "r");
+    igFile *found = _registryFile->fopen(fileName.p, "r");
     if (found == 0) {
         if (path == 0 || strlen(path) == 0) {
             path = ArkCore->getAlchemyPath();
@@ -92,24 +93,22 @@ bool igRegistry::merge(igRegistry *sourceRegistry, bool replaceDuplicates) {
 /* The index of section `name`: the standard sections first, then the registry's own, added at the
  * end when `create` is set; -1 when it is missing. */
 int igRegistry::findSection(const char *sectionName, bool create) {
-    int n;
-    int i;
-    for (i = 0; i < 11; i++) {
+    for (int i = 0; i < STANDARD_SECTIONS; i++) {
         if (igStrcasecmp(sectionName, g_registrySectionNames[i]) == 0) {
             return i;
         }
     }
-    n = _additionalSectionNames->_count;
-    for (i = 0; i < n; i++) {
+    int count = _additionalSectionNames->_count;
+    for (int i = 0; i < count; i++) {
         if (igStrcasecmp(sectionName, _additionalSectionNames->get(i)->getBuffer()) == 0) {
-            return i + 11;
+            return i + STANDARD_SECTIONS;
         }
     }
     if (create) {
         igStringObjRef section = igStringObj::_instantiateRefFromPool(getMemoryPool());
-        (section.get())->set(sectionName);
+        section->set(sectionName);
         _additionalSectionNames->append(section);
-        return n + 11;
+        return count + STANDARD_SECTIONS;
     }
     return -1;
 }
@@ -237,7 +236,7 @@ bool igRegistry::getValue(int sectionHandle, const char *valueName, bool &boolVa
                           bool createValue) {
     bool found = false;
     igRegistryValue *value = findValue(sectionHandle, valueName, false);
-    if (value != 0 && value->_value->asBool(*(bool *)&boolVal)) {
+    if (value != 0 && value->_value->asBool(boolVal)) {
         found = true;
     }
     if (!found) {
@@ -255,49 +254,59 @@ bool igRegistry::getValue(int sectionHandle, const char *valueName, bool &boolVa
  * and or-ed together. Leading text that matches `format` up to its `%s` is skipped, and the rest of
  * `format` ends the value. False when part of it is not understood. */
 static bool parseEnumFlags(const char *text, unsigned int *value, const igMetaEnum *metaEnum, const char *format) {
-    const char *s;
-    const char *end;
-    bool ok;
-    const char *found;
-    const char *token;
-    int length;
     char name[256];
-    int flag;
-    s = text;
-    end = text + strlen(text);
+    const char *cursor = text;
+    const char *end = text + strlen(text);
     *value = 0;
-    ok = true;
-    while (*s && (_ctype_[*s + 1] & 8)) s++;
-    while (*s && *format && *s == *format) {
-        s++;
+    bool ok = true;
+    while (*cursor && isspace(*cursor)) {
+        cursor++;
+    }
+    while (*cursor && *format && *cursor == *format) {
+        cursor++;
         format++;
     }
     if (*format == '%') {
         format++;
-        if (*format == 's') format++;
+        if (*format == 's') {
+            format++;
+        }
     }
     if (*format != 0) {
-        found = strstr(s, format);
-        if (found != 0) end = found;
-        else ok = false;
-    }
-    if ((_ctype_ + 1)[*s] & 4) {
-        if (strncmp(text,"0x", 2) == 0) {
-            if (sscanf(text,"0x%x", value) == 1) return true;
+        const char *found = strstr(cursor, format);
+        if (found != 0) {
+            end = found;
         } else {
-            if (sscanf(text, "%d", value) == 1) return true;
+            ok = false;
+        }
+    }
+    if (isdigit(*cursor)) {
+        if (strncmp(text, "0x", 2) == 0) {
+            if (sscanf(text, "0x%x", value) == 1) {
+                return true;
+            }
+        } else {
+            if (sscanf(text, "%d", value) == 1) {
+                return true;
+            }
         }
     } else {
-        while (*s && s < end) {
-            while (*s && (_ctype_[*s + 1] & 8)) s++;
-            token = s;
-            while (*s && !(_ctype_[*s + 1] & 8) && s < end) s++;
-            length = s - token;
+        while (*cursor && cursor < end) {
+            while (*cursor && isspace(*cursor)) {
+                cursor++;
+            }
+            const char *token = cursor;
+            while (*cursor && !isspace(*cursor) && cursor < end) {
+                cursor++;
+            }
+            int length = cursor - token;
             if (*token != 0) {
-                if (length > 255) length = 255;
+                if (length > 255) {
+                    length = 255;
+                }
                 strncpy(name, token, length);
                 name[length] = 0;
-                flag = 0;
+                int flag = 0;
                 if (metaEnum->getEnumValue(name, flag) == g_resultSuccess) {
                     *value |= flag;
                 } else {
@@ -310,55 +319,49 @@ static bool parseEnumFlags(const char *text, unsigned int *value, const igMetaEn
 }
 
 static inline bool sameChar(int a, int b) { return (char)a == (char)b; }
-static inline int isSpaceChar(char c) { return _ctype_[c + 1] & 8; }
 
 /* Parse a single enum value the same way: a number, or one value name. */
 static bool parseEnumValue(const char *text, int *value, const igMetaEnum *metaEnum, const char *format) {
     char name[260];
-    const char *end;
-    int length;
-    const char *token;
-    const char *f;
-    const char *s;
-    f = format;
-    s = text;
-    end = text + strlen(text);
-    while (!(!*s) && isSpaceChar(*s)) {
-        s++;
+    const char *formatCursor = format;
+    const char *cursor = text;
+    const char *end = text + strlen(text);
+    while (*cursor && isspace(*cursor)) {
+        cursor++;
     }
-    while (!(!*s) && *f != 0 && sameChar(*s, *f)) {
-        s++;
-        f++;
+    while (*cursor && *formatCursor != 0 && sameChar(*cursor, *formatCursor)) {
+        cursor++;
+        formatCursor++;
     }
-    if (*f == '%') {
-        f++;
-        if (*f == 's') {
-            f++;
+    if (*formatCursor == '%') {
+        formatCursor++;
+        if (*formatCursor == 's') {
+            formatCursor++;
         }
     }
-    if (*f != 0) {
-        const char *found = strstr(s, f);
+    if (*formatCursor != 0) {
+        const char *found = strstr(cursor, formatCursor);
         if (found != 0) {
             end = found;
         } else {
             return false;
         }
     }
-    if ((_ctype_ + 1)[*s] & 4) {
-        if (strncmp(text,"0x", 2) == 0) {
-            if (sscanf(text,"0x%x", value) == 1) {
+    if (isdigit(*cursor)) {
+        if (strncmp(text, "0x", 2) == 0) {
+            if (sscanf(text, "0x%x", value) == 1) {
                 return true;
             }
         } else if (sscanf(text, "%d", value) == 1) {
             return true;
         }
     } else {
-        token = s;
-        while (!(!*s) && !isSpaceChar(*s) && s < end) {
-            s++;
+        const char *token = cursor;
+        while (*cursor && !isspace(*cursor) && cursor < end) {
+            cursor++;
         }
         if (*token != 0) {
-            length = s - token;
+            int length = cursor - token;
             if (length > 255) {
                 length = 255;
             }
@@ -414,7 +417,9 @@ int igRegistry::getRawValueCount() const {
 
 bool igRegistry::setValue(int sectionHandle, const char *valueName, int intVal) {
     igRegistryValue *value = findValue(sectionHandle, valueName, true);
-    if (value == 0) return false;
+    if (value == 0) {
+        return false;
+    }
     value->_value->formatInt(intVal, "%d");
     return true;
 }
@@ -430,7 +435,9 @@ bool igRegistry::setValue(int sectionHandle, const char *valueName, float floatV
 
 bool igRegistry::setValue(int sectionHandle, const char *valueName, const char *strVal) {
     igRegistryValue *value = findValue(sectionHandle, valueName, true);
-    if (value == 0) return false;
+    if (value == 0) {
+        return false;
+    }
     value->_value->set(strVal);
     return true;
 }
@@ -440,7 +447,7 @@ bool igRegistry::setValue(int sectionHandle, const char *valueName, bool boolVal
     if (value == 0) {
         return false;
     }
-    value->_value->formatBool(boolVal, 0);
+    value->_value->formatBool(boolVal, false);
     return true;
 }
 
@@ -452,31 +459,26 @@ void igRegistry::reset() {
 /* Read registry text: `[section]` lines open a section, `key = value` lines set values (only new ones
  * unless `replaceDuplicates`), and `#` lines are directives. */
 void igRegistry::parseRegistry(igFile *file, bool replaceDuplicates) {
-    char equals;
-    bool showQueries;
-    int lineNum;
     char line[4096];
     char key[4096];
     char value[4096];
-    int fields;
-    int section;
-    igRegistry *config;
 
-    lineNum = 0;
-    section = -1;
+    int lineNum = 0;
+    int section = -1;
     while (readLine(file, line, &lineNum)) {
-        if (sscanf(line," %c ", value) <= 0) {
+        char equals;
+        if (sscanf(line, " %c ", value) <= 0) {
             continue;
         }
         if (value[0] == '#') {
             preProcessLine(file, line, lineNum, replaceDuplicates);
             continue;
         }
-        if (sscanf(line," [ %[_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789./\\-] ]", value) == 1) {
+        if (sscanf(line, " [ %[_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789./\\-] ]", value) == 1) {
             section = findSection(value, true);
             continue;
         }
-        fields = sscanf(line," %[_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789./\\-] %c %[^\r\n]", key, &equals, value);
+        int fields = sscanf(line, " %[_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789./\\-] %c %[^\r\n]", key, &equals, value);
         if (fields <= 0 || fields == 1) {
             continue;
         }
@@ -491,53 +493,76 @@ void igRegistry::parseRegistry(igFile *file, bool replaceDuplicates) {
         }
         setValue(section, key, (const char *)value);
     }
-    config = ArkCore->getRegistry();
-    showQueries = _showQueries;
+    igRegistry *config = ArkCore->getRegistry();
+    bool showQueries = _showQueries;
     config->getValue(igRegistry::SECTION_CORE, "showRegistryQueries", showQueries, showQueries, false);
     _showQueries = showQueries;
-    if (_showQueries != 0 && config == this) {
+    if (_showQueries && config == this) {
         config->getValue(igRegistry::SECTION_CORE, "showRegistryQueries", showQueries, showQueries, false);
     }
 }
 
+/* What a line's buffer holds, its end included. */
+enum { kLineBufferSize = 4096 };
+
+/* Reads a line without its leading blanks and its comment, which `;` or two slashes start. A backslash at the end joins the
+ * next line. False at the end of the file. */
 bool igRegistry::readLine(igFile *file, char *buffer, int *lineNum) {
-    int c = file->fgetc();
-    int prev = 0;
+    int character = file->fgetc();
+    int previous = 0;
     bool comment = false;
-    int n = 0;
-    bool ret = false;
-    bool lead = true;
-    while (c != -1 && c != 0) {
-        while (lead) {
-            if (c == 0x20 || c == 9) { prev = c; c = file->fgetc(); }
-            else lead = false;
+    int length = 0;
+    bool hasLine = false;
+    bool skippingSpace = true;
+    while (character != -1 && character != 0) {
+        while (skippingSpace) {
+            if (character == ' ' || character == '\t') {
+                previous = character;
+                character = file->fgetc();
+            } else {
+                skippingSpace = false;
+            }
         }
-        if (c == 13) { c = file->fgetc(); continue; }
-        if (c != 10) {
+        if (character == '\r') {
+            character = file->fgetc();
+            continue;
+        }
+        if (character != '\n') {
             if (!comment) {
-                if (c == 0x3B) comment = true;
-                else if (c == 0x2F && prev == 0x2F) { n -= 1; comment = true; }
-                else {
-                    if (n < 0xFFF) buffer[n] = c;
-                    n += 1;
+                if (character == ';') {
+                    comment = true;
+                } else if (character == '/' && previous == '/') {
+                    length -= 1; /* the first slash */
+                    comment = true;
+                } else {
+                    if (length < kLineBufferSize - 1) {
+                        buffer[length] = character;
+                    }
+                    length += 1;
                 }
             }
         } else {
-            if (prev != 0x5C) break;
-            lead = true;
+            if (previous != '\\') {
+                break;
+            }
+            skippingSpace = true;
             *lineNum += 1;
-            if (!comment) n -= 1;
+            if (!comment) {
+                length -= 1; /* the backslash */
+            }
         }
-        prev = c;
-        c = file->fgetc();
+        previous = character;
+        character = file->fgetc();
     }
-    if (n > 0 || c != -1) {
-        ret = true;
+    if (length > 0 || character != -1) {
+        hasLine = true;
         *lineNum += 1;
     }
-    if (n >= 0x1000) n = 0xFFF;
-    buffer[n] = 0;
-    return ret;
+    if (length >= kLineBufferSize) {
+        length = kLineBufferSize - 1;
+    }
+    buffer[length] = 0;
+    return hasLine;
 }
 
 igRegistryValue *igRegistry::findValue(int sectionHandle, const char *valueName, bool create) {
@@ -547,7 +572,7 @@ igRegistryValue *igRegistry::findValue(int sectionHandle, const char *valueName,
     for (; i < _valueTable->getCount(); i++) {
         value = _valueTable->get(i);
         if (value != 0 && sectionHandle == value->_section) {
-            if (_valueNameCaseSensitive != 0) {
+            if (_valueNameCaseSensitive) {
                 if (strcmp(value->_valueName->getBuffer(), valueName) == 0) {
                     return value;
                 }
@@ -561,13 +586,12 @@ igRegistryValue *igRegistry::findValue(int sectionHandle, const char *valueName,
         }
     }
     if (create) {
-        igRegistryValueList *values;
         if (freeSlot < 0) {
             freeSlot = _valueTable->getCount();
             _valueTable->setCount(freeSlot * 2);
         }
         value = igRegistryValue::_instantiateRefFromPool(getMemoryPool());
-        values = _valueTable;
+        igRegistryValueList *values = _valueTable;
         values->set(freeSlot, value);
         value->_section = sectionHandle;
         value->_valueName->set(valueName);
@@ -577,38 +601,39 @@ igRegistryValue *igRegistry::findValue(int sectionHandle, const char *valueName,
 }
 
 const char *igRegistry::getSectionName(int sectionHandle) {
-    if (sectionHandle < 11) {
+    if (sectionHandle < STANDARD_SECTIONS) {
         return g_registrySectionNames[sectionHandle];
     }
-    /* matching construct: the array itself; the list's get subtracts the 11 first (13 words) */
-    return ((igStringObj **)_additionalSectionNames->_data)[sectionHandle - 11]->getBuffer();
+    return _additionalSectionNames->get(sectionHandle - STANDARD_SECTIONS)->getBuffer();
 }
 
 /* An `#include "file"` or `#include <file>` directive: read the named file, relative to this file's
- * directory first, into the registry. Includes nest at most 12 deep. */
+ * directory first, into the registry. Includes nest at most kMaxIncludeDepth deep. */
 void igRegistry::preProcessLine(igFile *file, char *lineBuffer, int lineNum, bool replaceDuplicates) {
     char open;
     char close;
     char path[4096];
-    int found;
 
-    if (sscanf(lineBuffer," # include %c %[^<>\"\n\r] %c", &open, path, &close) != 3) {
+    if (sscanf(lineBuffer, " # include %c %[^<>\"\n\r] %c", &open, path, &close) != 3) {
         return;
     }
-    if (open != '"' && open != '<') return;
-    if ((open == '"' && close != '"') || (open == '<' && close != '>')) return;
-    if (g_registryIncludeDepth < 12) {
+    if (open != '"' && open != '<') {
+        return;
+    }
+    if ((open == '"' && close != '"') || (open == '<' && close != '>')) {
+        return;
+    }
+    if (g_registryIncludeDepth < kMaxIncludeDepth) {
         g_registryIncludeDepth += 1;
         igSmartPointer<igRegistry> include = _instantiateRefFromPool(getMemoryPool());
-        found = 0;
+        bool found = false;
         igStringObjRef directory = igStringObj::_instantiateRefFromPool(getMemoryPool());
         directory->set(file->_fileName.p);
         directory->keepPathFromFileName();
         if (directory->_length != 0) {
-            igRegistry *target = include.get();
-            found = target->load(path, directory->getBuffer()) & 0xFF;
+            found = include->load(path, directory->getBuffer());
         }
-        if (found != 0 || include.get()->load(path, "")) {
+        if (found || include->load(path, "")) {
             merge(include.get(), replaceDuplicates);
         }
         g_registryIncludeDepth -= 1;

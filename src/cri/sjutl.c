@@ -17,7 +17,7 @@ int sj_hex_value[112] = {
 
 /* head gets the first nbyte of a chunk (all of it if shorter), rest the remainder, with no data pointer
  * when nothing is left. */
-void SJ_SplitChunk(SfdSjChunk *ck, int nbyte, SfdSjChunk *head, SfdSjChunk *rest)
+void SJ_SplitChunk(SjChunk *ck, int nbyte, SjChunk *head, SjChunk *rest)
 {
     *head = *ck;
     rest->len = head->len;
@@ -52,9 +52,8 @@ void sj_val_to_hexstr(int value, char *text)
 
 int sj_hexstr_to_val(signed char *text)
 {
-    int value;
+    int value = sj_hex_value[text[0]];
 
-    value = sj_hex_value[text[0]];
     value = value * 16 + sj_hex_value[text[1]];
     value = value * 16 + sj_hex_value[text[2]];
     value = value * 16 + sj_hex_value[text[3]];
@@ -65,14 +64,14 @@ int sj_hexstr_to_val(signed char *text)
 }
 
 /* Clears a chunk and makes it a tag with the given id whose content is the rest of the chunk. */
-void SJ_MakeTag(SfdSjChunk *tag, const char *id)
+void SJ_MakeTag(SjChunk *tag, const char *id)
 {
     memset(tag->data, 0, tag->len);
     strncpy(tag->data, id, SJ_TAG_ID_LEN);
     sj_val_to_hexstr(tag->len - SJ_TAG_HDR_LEN, tag->data + SJ_TAG_LEN_OFS);
 }
 
-void SJ_GetTagContent(char *tag, SfdSjChunk *content)
+void SJ_GetTagContent(char *tag, SjChunk *content)
 {
     content->data = tag + SJ_TAG_HDR_LEN;
     content->len = sj_hexstr_to_val((signed char *)tag + SJ_TAG_LEN_OFS);
@@ -80,7 +79,7 @@ void SJ_GetTagContent(char *tag, SfdSjChunk *content)
 
 /* Walks the tags of a chunk for id, giving up at the end tag endid; returns the tag found and its
  * content, or 0. */
-char *SJ_SearchTag(SfdSjChunk *ck, const char *id, const char *endid, SfdSjChunk *content)
+char *SJ_SearchTag(SjChunk *ck, const char *id, const char *endid, SjChunk *content)
 {
     char *tag;
     char *end;

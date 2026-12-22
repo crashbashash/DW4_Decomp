@@ -41,7 +41,7 @@ igTraversalFunctionList *igCommonTraversal::travProcs;
 
 igMetaObject *igCommonTraversal::getClassTypeLazy() {
     if (_Meta == 0) {
-        _Meta = (igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData)));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     }
     return _Meta;
 }
@@ -57,7 +57,7 @@ igMetaObject *igCommonTraversal::getClassTypeSafe()
 void *igCommonTraversal::retrieveVTablePointer()
 {
     igCommonTraversal temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igCommonTraversal::arkRegister()

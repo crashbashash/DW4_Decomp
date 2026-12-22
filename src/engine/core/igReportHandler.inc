@@ -36,11 +36,10 @@ bool igReportHandler::_AssertOnErrors = true;
 
 /* Prints a report the level lets through: the first four kinds to standard error, the rest to standard output. */
 int igReportHandler::defaultReportHandler(ReportType reportType, const char *reportString) {
-    const char *typeName;
     if (_ReportLevel < reportType) {
         return IG_REPORT_RETURN_CONTINUE;
     }
-    typeName = "UNKNOWN";
+    const char *typeName = "UNKNOWN";
     switch (reportType) {
     case kInternalError: typeName = "INTERNAL ERROR"; break;
     case kError: typeName = "ERROR"; break;
@@ -69,12 +68,11 @@ igReportHandler::igReportHandlerFunction *igReportHandler::_Handler = igReportHa
 
 int igReportHandler::reportVaList(ReportType reportType, const char *format, va_list ap) {
     char message[4096];
-    int length;
 
     if (_Handler == 0) {
         return IG_REPORT_RETURN_CONTINUE;
     }
-    length = vsnprintf(message, sizeof(message), format, ap);
+    int length = vsnprintf(message, sizeof(message), format, ap);
     if (length < 0 || length >= (int)sizeof(message)) {
         message[sizeof(message) - 1] = 0;
     }
@@ -83,7 +81,7 @@ int igReportHandler::reportVaList(ReportType reportType, const char *format, va_
 
 static inline igMemoryPool *stringPool() {
     igMemoryPool *current = Memory_GetCurrentAllocator();
-    if (g_useOwnerAllocator != 0) {
+    if (g_useOwnerAllocator) {
         return current;
     }
     return igGetMemoryPool(kIGMemoryPoolHandleString);

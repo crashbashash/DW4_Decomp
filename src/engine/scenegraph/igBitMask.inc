@@ -105,8 +105,8 @@ void igBitMask::setBitCount(unsigned int bitCount) {
             unsigned int mask = ((1 << partial) - 1) & get(i - 1);
             set(i - 1, mask);
         }
-        int n = _count;
-        for (; i < n; i++) {
+        int wordCount = _count;
+        for (; i < wordCount; i++) {
             set(i, 0);
         }
     }

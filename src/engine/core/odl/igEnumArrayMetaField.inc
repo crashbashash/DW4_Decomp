@@ -15,7 +15,7 @@ igEnumArrayMetaField *igEnumArrayMetaField::_instantiateFromPool(igMemoryPool *p
 
 igMetaObject *igEnumArrayMetaField::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -23,7 +23,7 @@ igMetaObject *igEnumArrayMetaField::getClassTypeSafe()
 void *igEnumArrayMetaField::retrieveVTablePointer()
 {
     igEnumArrayMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igEnumArrayMetaField::arkRegister()

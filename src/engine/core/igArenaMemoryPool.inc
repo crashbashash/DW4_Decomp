@@ -5,7 +5,6 @@ static const char *allocationTypeNames[8] = { "None", "Alloc", "Free", "", "Real
 
 namespace Gap {
 namespace Core {
-
 igArenaMemoryPool::igMemoryTriggerHandlerCallback igArenaMemoryPool::_triggerHandlerCallback;
 int igArenaMemoryPool::_checkAllocationType = kAllocationTypeAny;
 int igArenaMemoryPool::_checkPoolIndex = -1;
@@ -64,22 +63,20 @@ void igArenaMemoryPool::igArenaInitState()
 {
     igArenaState *state = _arenaState;
     unsigned long long size = _size;
-    int i;
-    char *base;
     Gap::Core::igSystemMemoryStartup();
-    for (i = 1; i < NBINS; i++) {
+    for (int i = 1; i < NBINS; i++) {
         igArenaChunk *bin = bin_at(state, i);
         chunkLinks(bin)->fd = bin;
         chunkLinks(bin)->bk = bin;
     }
-    state->top_pad = 0;
-    state->n_mmaps_max = 0;
-    state->mmap_threshold = 0x40000;
-    state->trim_threshold = 0x40000;
-    state->morecore_properties |= 1;
-    state->max_fast = (75 < _smallestChunkSize ? _smallestChunkSize : 72) | (state->max_fast & 3);
+    state->top_pad = DEFAULT_TOP_PAD;
+    state->n_mmaps_max = DEFAULT_MMAP_MAX;
+    state->mmap_threshold = DEFAULT_MMAP_THRESHOLD;
+    state->trim_threshold = DEFAULT_TRIM_THRESHOLD;
+    set_contiguous(state);
+    set_max_fast(state, DEFAULT_MXFAST);
     if (size != 0) {
-        base = (char *)getRawMemoryForPool();
+        char *base = (char *)getRawMemoryForPool();
         IG_MEMORY_POOL_ASSERT_MESSAGE(base != 0, ("igArenaMemoryPool(E1): Raw memory size set, but no memory"));
         if (((unsigned int)base & 7) != 4) {
             char *unaligned = base;
@@ -91,24 +88,20 @@ void igArenaMemoryPool::igArenaInitState()
         set_head(this, state->top, (unsigned int)-1, (int)size, 0);
         state->top->prevInUse = 1;
     } else {
-        state->top = unsorted_chunks(state);
+        state->top = initial_top(state);
     }
     state->pagesize = igSystemMemoryManager->getPageSize();
 }
 
 void igArenaMemoryPool::igArenaDoCheckChunk(igArenaChunk *p)
 {
-    igArenaState *state;
-    unsigned int total;
-    char *high;
-    char *low;
-    state = _arenaState;
-    total = chunksize(p);
-    high = (char *)getHighestAddress();
-    low = (char *)getLowestAddress();
+    igArenaState *state = _arenaState;
+    unsigned int total = chunksize(p);
+    char *high = (char *)getHighestAddress();
+    char *low = (char *)getLowestAddress();
     if (chunk_is_mmapped(p) == 0) {
         if (p != state->top) {
-            if (state->morecore_properties & 1) {
+            if (contiguous(state)) {
                 IG_MEMORY_POOL_ASSERT_MESSAGE((char *)p >= low, IG_MEMORY_POOL_BLOCK_ERROR_MESSAGE_ADDRESS("(E3) Below used address range", p, low));
                 IG_MEMORY_POOL_ASSERT_MESSAGE(high >= (char *)p + total, IG_MEMORY_POOL_BLOCK_ERROR_MESSAGE_ADDRESS("(E4) Above used address range", p, state->top));
             }
@@ -126,11 +119,9 @@ void igArenaMemoryPool::igArenaDoCheckChunk(igArenaChunk *p)
 void igArenaMemoryPool::igArenaDoCheckFreeChunk(igArenaChunk *p)
 {
     igArenaState *state;
-    igArenaChunk *next;
-    unsigned int total;
     state = _arenaState;
-    total = chunksize(p);
-    next = chunk_at_offset(p, total);
+    unsigned int total = chunksize(p);
+    igArenaChunk *next = chunk_at_offset(p, total);
     igArenaDoCheckChunk(p);
     unsigned int size = p->size;
     int extended = p->extended;
@@ -161,18 +152,15 @@ void igArenaMemoryPool::igArenaDoCheckFreeChunk(igArenaChunk *p)
  * the notice with 2 silences that check for the rest of the run. */
 void igArenaMemoryPool::igArenaDoCheckInUseChunk(igArenaChunk *p)
 {
-    igArenaState *state;
-    igArenaChunk *next;
-    igArenaChunk *prev;
-    state = _arenaState;
+    igArenaState *state = _arenaState;
     igArenaDoCheckChunk(p);
     if (chunk_is_mmapped(p) != 0) {
         return;
     }
     IG_MEMORY_POOL_ASSERT_MESSAGE(inuse(p), IG_MEMORY_POOL_BLOCK_ERROR_MESSAGE("(E21) This block should be marked as in use but it's not.", p));
-    next = chunk_at_offset(p, chunksize(p));
+    igArenaChunk *next = chunk_at_offset(p, chunksize(p));
     if (!p->prevInUse) {
-        prev = (igArenaChunk *)((char *)p - ((int *)p)[-1]);
+        igArenaChunk *prev = (igArenaChunk *)((char *)p - ((int *)p)[-1]);
         IG_MEMORY_POOL_ASSERT_MESSAGE(chunk_at_offset(prev, chunksize(prev)) == p, IG_MEMORY_POOL_BLOCK_ERROR_MESSAGE("(E22) Corrupted free list.", p));
         igArenaDoCheckFreeChunk(prev);
     }
@@ -186,17 +174,13 @@ void igArenaMemoryPool::igArenaDoCheckInUseChunk(igArenaChunk *p)
 
 void igArenaMemoryPool::igArenaDoCheckRemallocedChunk(igArenaChunk *p, unsigned int s)
 {
-    igArenaState *state;
-    unsigned int total;
-    char *high;
-    char *low;
-    state = _arenaState;
-    total = chunksize(p);
-    high = (char *)getHighestAddress();
-    low = (char *)getLowestAddress();
+    igArenaState *state = _arenaState;
+    unsigned int total = chunksize(p);
+    char *high = (char *)getHighestAddress();
+    char *low = (char *)getLowestAddress();
     if (chunk_is_mmapped(p) == 0) {
         if (p != state->top) {
-            if (state->morecore_properties & 1) {
+            if (contiguous(state)) {
                 IG_MEMORY_POOL_ASSERT_MESSAGE((char *)p >= low, IG_MEMORY_POOL_BLOCK_ERROR_MESSAGE_ADDRESS("(E25) Below used address range", p, low));
                 IG_MEMORY_POOL_ASSERT_MESSAGE(high >= (char *)p + total, IG_MEMORY_POOL_BLOCK_ERROR_MESSAGE_ADDRESS("(E26) Above used address range", p, high));
             }
@@ -227,11 +211,8 @@ void igArenaMemoryPool::igArenaDoCheckMallocState()
     unsigned int i;
     igArenaChunk *p;
     igArenaChunk *q;
-    unsigned int idx;
     igArenaChunk *b;
-    unsigned int binbit;
     unsigned int size;
-    unsigned int maxFastBin;
     igArenaState *state = _arenaState;
     int empty;
     unsigned int total = 0;
@@ -239,12 +220,12 @@ void igArenaMemoryPool::igArenaDoCheckMallocState()
      * two: neither can fail, but the integrity level they test is still read here. */
     IG_MEMORY_POOL_ASSERT(sizeof(unsigned int) <= sizeof(char *));
     IG_MEMORY_POOL_ASSERT((8 & (8 - 1)) == 0);
-    if (state->top == 0 || state->top == unsorted_chunks(state)) {
+    if (state->top == 0 || state->top == initial_top(state)) {
         return;
     }
     IG_MEMORY_POOL_ASSERT_MESSAGE((state->pagesize & (state->pagesize - 1)) == 0, IG_MEMORY_POOL_ERROR_MESSAGE("(E38) Corrupted control structure - page size bad."));
-    IG_MEMORY_POOL_ASSERT_MESSAGE((state->max_fast & ~3) <= (91 < _smallestChunkSize ? _smallestChunkSize : 88), IG_MEMORY_POOL_ERROR_MESSAGE("(E39) Corrupted control structure - bad _maxFastBinSize."));
-    maxFastBin = fastbin_index(state->max_fast);
+    IG_MEMORY_POOL_ASSERT_MESSAGE(get_max_fast(state) <= request2size(MAX_FAST_SIZE), IG_MEMORY_POOL_ERROR_MESSAGE("(E39) Corrupted control structure - bad _maxFastBinSize."));
+    unsigned int maxFastBin = fastbin_index(state->max_fast);
     for (i = 0; i < NFASTBINS; ++i) {
         p = state->fastbins[i];
         if (i > maxFastBin) {
@@ -254,11 +235,10 @@ void igArenaMemoryPool::igArenaDoCheckMallocState()
             IG_MEMORY_POOL_ASSERT_QUICK_BLOCK_CHECK(p, "igArenaDoCheckMallocState(E95)");
         }
         while (p != 0) {
-            igArenaChunk *next;
             igArenaDoCheckInUseChunk(p);
             total += chunksize(p);
             IG_MEMORY_POOL_ASSERT_MESSAGE(fastbin_index(chunksize(p)) == i, IG_MEMORY_POOL_BLOCK_ERROR_MESSAGE("(E41) Corrupted control structure - chunk doesn't belong in this bin.", p));
-            next = chunkLinks(p)->fd;
+            igArenaChunk *next = chunkLinks(p)->fd;
             if (next != 0) {
                 IG_MEMORY_POOL_ASSERT_MESSAGE(IG_MEMORY_POOL_QUICK_BLOCK_CHECK(next), IG_MEMORY_POOL_BLOCK_ERROR_MESSAGE("(E96) Corrupted free block link in block.", p));
             }
@@ -266,14 +246,14 @@ void igArenaMemoryPool::igArenaDoCheckMallocState()
         }
     }
     if (total != 0) {
-        IG_MEMORY_POOL_ASSERT_MESSAGE(state->max_fast & 2, IG_MEMORY_POOL_ERROR_MESSAGE("(E42) Corrupted control structure - expected some fast chunks."));
+        IG_MEMORY_POOL_ASSERT_MESSAGE(have_fastchunks(state), IG_MEMORY_POOL_ERROR_MESSAGE("(E42) Corrupted control structure - expected some fast chunks."));
     } else if (!have_fastchunks(state)) {
         IG_MEMORY_POOL_ASSERT_MESSAGE(total == 0, IG_MEMORY_POOL_ERROR_MESSAGE("(E43) Corrupted control structure - not expecting any fast chunks."));
     }
     for (i = 1; i < NBINS; ++i) {
         b = bin_at(state, i);
         if (i >= 2) {
-            binbit = get_binmap(state, i);
+            unsigned int binbit = get_binmap(state, i);
             empty = chunkLinks(b)->bk == b;
             if (!binbit) {
                 IG_MEMORY_POOL_ASSERT_MESSAGE(empty, IG_MEMORY_POOL_ERROR_MESSAGE("(E44) Corrupted control structure - bin should have been empty."));
@@ -286,7 +266,7 @@ void igArenaMemoryPool::igArenaDoCheckMallocState()
             size = chunksize(p);
             total += size;
             if (i >= 2) {
-                idx = bin_index(size);
+                unsigned int idx = bin_index(size);
                 IG_MEMORY_POOL_ASSERT_MESSAGE(idx == i, IG_MEMORY_POOL_BLOCK_ERROR_MESSAGE("(E46) Corrupted block or free block list - bin block wrong size.", p));
                 if (!in_smallbin_range(size)) {
                     IG_MEMORY_POOL_ASSERT_MESSAGE(chunkLinks(p)->bk == b || chunksize(chunkLinks(p)->bk) >= chunksize(p), IG_MEMORY_POOL_BLOCK_ERROR_MESSAGE("(E47) Corrupted block or free block list - bad links or block size.", p));
@@ -300,13 +280,14 @@ void igArenaMemoryPool::igArenaDoCheckMallocState()
     IG_MEMORY_POOL_CHECK_LIGHT(igArenaDoCheckChunk(state->top));
 }
 
+/* Enters `size` bytes from the system at `address` in the block list, whose pairs are a block's start and end: they lengthen
+ * the block they follow or begin one of their own. A negative size takes the bytes from `address` to the end off a block. */
 void igArenaMemoryPool::arenaBlockManagement(void *address, int size)
 {
     igArenaState *state;
     int i;
-    bool found;
     void *top;
-    found = false;
+    bool found = false;
     state = _arenaState;
     state->systemBytes += size;
     if (size < 0) {
@@ -323,21 +304,20 @@ void igArenaMemoryPool::arenaBlockManagement(void *address, int size)
             if (found) {
                 IG_MEMORY_POOL_REPORT_WARNING(("igArenaMemoryPool(E67): Block list is invalid.", state->blocks, end, start));
                 return;
-            } else {
-                if (size < 0 && start == top) {
-                    int count = state->blockCount;
-                    int next = i + 2;
-                    if (next < count) {
-                        memcpy(block, &state->blocks[next], (count - next) * 4);
-                    }
-                    state->blockCount -= 2;
-                } else if (size < 0 || block[1] < top) {
-                    *end = (igArenaChunk *)top;
+            }
+            if (size < 0 && start == top) {
+                int count = state->blockCount;
+                int next = i + 2;
+                if (next < count) {
+                    memcpy(block, &state->blocks[next], (count - next) * sizeof(igArenaChunk *));
                 }
-                found = true;
-                if (_heapIntegrityCheckLevel < 2) {
-                    break;
-                }
+                state->blockCount -= 2;
+            } else if (size < 0 || block[1] < top) {
+                *end = (igArenaChunk *)top;
+            }
+            found = true;
+            if (_heapIntegrityCheckLevel < kModerateChecking) {
+                break;
             }
         }
         if (size > 0) {
@@ -345,11 +325,10 @@ void igArenaMemoryPool::arenaBlockManagement(void *address, int size)
         }
     }
     if (!found && size >= 0) {
-        int newCapacity;
         int capacity = state->blockCapacity;
         if (state->blockCount >= capacity) {
             void *blocks;
-            newCapacity = capacity + 2;
+            int newCapacity = capacity + 2;
             if (newCapacity == 0) {
                 newCapacity = 512;
             }
@@ -362,15 +341,12 @@ void igArenaMemoryPool::arenaBlockManagement(void *address, int size)
                 return;
             }
         }
-        {
-            int pairs;
-            state->blocks[state->blockCount] = (igArenaChunk *)address;
-            state->blocks[state->blockCount + 1] = chunk_at_offset(address, size);
-            state->blockCount += 2;
-            pairs = state->blockCount / 2;
-            if (state->maxBlockPairs < pairs) {
-                state->maxBlockPairs = pairs;
-            }
+        state->blocks[state->blockCount] = (igArenaChunk *)address;
+        state->blocks[state->blockCount + 1] = chunk_at_offset(address, size);
+        state->blockCount += 2;
+        int pairs = state->blockCount / 2;
+        if (state->maxBlockPairs < pairs) {
+            state->maxBlockPairs = pairs;
         }
     }
 }
@@ -378,28 +354,29 @@ void igArenaMemoryPool::arenaBlockManagement(void *address, int size)
 void igArenaMemoryPool::displayOutstandingAllocations()
 {
     igArenaState *state = _arenaState;
-    int i;
     if (state->blockCount == 0 || state->blocks == 0 || state->blockCapacity == 0) {
         return;
     }
     if (state->blockCount < 0 || state->blockCapacity < 0 || state->blockCount > state->blockCapacity) {
         return;
     }
-    for (i = 0; i < state->blockCount; i += 2) {
+    for (int i = 0; i < state->blockCount; i += 2) {
         igArenaChunk **block = &state->blocks[i];
         displayOutstandingAllocationsBlock(i, block[0], block[1]);
     }
     IG_PRINTF(("\n"));
 }
 
-/* Walks the chunks of system block `index` from `cur` to `end` and prints each chunk still in use
+/* A bug of the original, here and in checkArenaBlock and trimArenaBlock: the "corrupted" message is not given the
+ * address it prints. */
+/* Walks the chunks of system block `index` from `start` to `end` and prints each chunk still in use
  * (its successor's previous-in-use bit is set); a bad block bound or chunk size stops the walk with a
  * message. */
 void igArenaMemoryPool::displayOutstandingAllocationsBlock(int index, igArenaChunk *start, igArenaChunk *end)
 {
     igArenaChunk *hi = (igArenaChunk *)getHighestAddress();
     igArenaChunk *lo = (igArenaChunk *)getLowestAddress();
-    igArenaChunk *n;
+    igArenaChunk *next;
     unsigned int size = 0;
     int count = 0;
     bool ok = false;
@@ -421,36 +398,36 @@ void igArenaMemoryPool::displayOutstandingAllocationsBlock(int index, igArenaChu
     }
     /* The jumps to `bad` pass the test after the loop, as in retail; a break would run it. */
     while (start < end) {
-        unsigned int sz = start->size;
+        unsigned int bytes = start->size;
         int extended = start->extended;
         if (extended == 1) {
-            sz += start->sizeHigh << 19;
+            bytes += start->sizeHigh << 19;
         }
-        sz = (sz + 3) & ~3;
-        size = sz + (start->words + 1) * 4;
+        bytes = (bytes + 3) & ~3;
+        size = bytes + (start->words + 1) * 4;
         int min = _smallestChunkSize;
-        n = chunk_at_offset(start, size);
+        next = chunk_at_offset(start, size);
         if (size < min) {
             if ((char *)end - (char *)start <= min) {
                 ok = true;
                 break;
             }
-            if (n->getSize() < min) {
-                if ((char *)end - (char *)n <= min * 2) {
+            if (next->getSize() < min) {
+                if ((char *)end - (char *)next <= min * 2) {
                     ok = true;
                     break;
                 }
             }
             goto bad;
         }
-        if (n > end || n < start) {
+        if (next > end || next < start) {
             goto bad;
         }
-        if (n != end && n->prevInUse) {
+        if (next != end && next->prevInUse) {
             char *allocation = (char *)start + (extended == 0 ? 4 : 12);
-            IG_PRINTF(("    Outstanding allocation at 0x%08x size %d\n", allocation, extended == 0 ? start->size : start->size + (start->sizeHigh << 19), sz));
+            IG_PRINTF(("    Outstanding allocation at 0x%08x size %d\n", allocation, extended == 0 ? start->size : start->size + (start->sizeHigh << 19), bytes));
         }
-        start = n;
+        start = next;
         count++;
     }
     if (start != end && !ok) {
@@ -463,15 +440,12 @@ bad:
 }
 
 char *igMetaEnum_GetNamesByMask(char *buffer, int size, int mask, igMetaEnum *metaEnum) {
-    int count;
     int i;
-    int written;
-    int room;
-    written = 0;
-    count = metaEnum->getEnumCount();
+    int written = 0;
+    int count = metaEnum->getEnumCount();
     *buffer = 0;
     i = 0;
-    room = size - 1;
+    int room = size - 1;
     for (; i < count; i++) {
         if (mask & metaEnum->getIndexedEnumValue(i)) {
             if (written != 0) {
@@ -491,29 +465,22 @@ char *igMetaEnum_GetNamesByMask(char *buffer, int size, int mask, igMetaEnum *me
 char *igMetaEnum_GetValueName(char *buffer, int size, int value, igMetaEnum *metaEnum) {
     igStringRef name = metaEnum->getEnumName(value);
     strncpy(buffer, name.p, size - 1);
-    *(buffer + size - 1) = 0;
+    buffer[size - 1] = 0;
     return buffer;
 }
 
 namespace Gap {
 namespace Core {
-
-/* Print the pool's statistics: the igMemoryPool block, then the arena's sizes, address range, arena
- * counts and option names. */
 void igArenaMemoryPool::displayPoolStatistics(const char *label)
 {
     char flagsText[256];
     char heapCheckText[64];
     char messageLevelText[64];
-    char *messageLevel;
-    char *heapCheck;
-    char *flags;
-    int named;
     igMemoryPool::displayPoolStatistics((char *)label);
-    named = ArkCore->getMetaEnums() != 0;
-    messageLevel = named ? igMetaEnum_GetValueName(messageLevelText, 64, _messageLevel, getMessageLevelMetaEnum()) : (char *)"";
-    heapCheck = named ? igMetaEnum_GetValueName(heapCheckText, 64, _heapIntegrityCheckLevel, getHeapIntegrityCheckLevelMetaEnum()) : (char *)"";
-    flags = named ? igMetaEnum_GetNamesByMask(flagsText, 256, _poolOptionFlags, getArenaMemoryPoolFlagsMetaEnum()) : (char *)"";
+    int named = ArkCore->getMetaEnums() != 0;
+    char *messageLevel = named ? igMetaEnum_GetValueName(messageLevelText, 64, _messageLevel, getMessageLevelMetaEnum()) : (char *)"";
+    char *heapCheck = named ? igMetaEnum_GetValueName(heapCheckText, 64, _heapIntegrityCheckLevel, getHeapIntegrityCheckLevelMetaEnum()) : (char *)"";
+    char *flags = named ? igMetaEnum_GetNamesByMask(flagsText, 256, _poolOptionFlags, getArenaMemoryPoolFlagsMetaEnum()) : (char *)"";
     IG_PRINTF(("    Pre size:                             %d\n    Raw size:                             %d\n    Raw address:                          0x%08x\n    Lowest address:                       0x%08x\n    Highest address:                      0x%08x\n    Arena count:                          %d\n    Arena count high:                     %d\n    Pool index:                           %d\n    Pool flags:                           %s\n    Check level:                          %s\n    Message Level:                        %s\n", getPreSize(), (int)getPoolSize(), getRawMemoryForPool(), getLowestAddress(), getHighestAddress(),
                  getArenaCount(), getArenaCountHigh(), getMemoryPoolIndex(), flags, heapCheck, messageLevel));
 }
@@ -523,27 +490,22 @@ void igArenaMemoryPool::loadPoolMemoryMap(igPointerList *memoryMap)
 {
     char annotation[140];
     igArenaState *arena = _arenaState;
-    int i;
-    const char *poolName;
-    igMemoryMapItem *entry;
-    igMemoryMapItem *created;
-    igArenaChunk **block;
 
     if (isActive()) {
-        i = 0;
+        int i = 0;
         if (arena->blockCount) {
             while (i < arena->blockCount) {
-                poolName = igGetMemoryPoolName(this);
-                sprintf(annotation,"Pool %d of %d tot 0x%06x", i / 2 + 1, arena->blockCount / 2, (long long)(int)getPoolSize());
-                created = new igMemoryMapItem;
-                entry = created;
+                const char *poolName = igGetMemoryPoolName(this);
+                sprintf(annotation, "Pool %d of %d tot 0x%06x", i / 2 + 1, arena->blockCount / 2, (int)getPoolSize());
+                igMemoryMapItem *created = new igMemoryMapItem;
+                igMemoryMapItem *entry = created;
                 created->_start = (int)arena->blocks[i];
-                block = i + arena->blocks;
+                igArenaChunk **block = i + arena->blocks;
                 entry->_size = (char *)block[1] - (char *)block[0];
                 entry->setAnnotation(annotation);
                 entry->setPoolName(poolName);
                 memoryMap->sortedAdd(entry, igMemoryMapItemCompareFunction);
-                i = i + 2;
+                i += 2;
             }
         }
     }
@@ -559,16 +521,15 @@ igResult igArenaMemoryPool::checkHeap()
 
 igResult igArenaMemoryPool::checkHeapInternal()
 {
-    igResult r = checkArena();
+    igResult result = checkArena();
     igArenaDoCheckMallocState();
-    return r;
+    return result;
 }
 
 igResult igArenaMemoryPool::checkArena()
 {
     igArenaState *arena = _arenaState;
     igResult result;
-    int i;
 
     result = g_resultSuccess;
     if (arena->blockCount == 0) {
@@ -582,9 +543,9 @@ igResult igArenaMemoryPool::checkArena()
         IG_MEMORY_POOL_REPORT_NOTIFICATION(("igArenaMemoryPool::checkHeap(E70): Arena block list data corrupted."));
         return g_resultFailure;
     }
-    for (i = 0; i < arena->blockCount; i += 2) {
-        igArenaChunk **p = &arena->blocks[i];
-        if (checkArenaBlock(i, p[0], p[1]) == g_resultFailure) {
+    for (int i = 0; i < arena->blockCount; i += 2) {
+        igArenaChunk **block = &arena->blocks[i];
+        if (checkArenaBlock(i, block[0], block[1]) == g_resultFailure) {
             result = g_resultFailure;
             break;
         }
@@ -596,7 +557,7 @@ igResult igArenaMemoryPool::checkArenaBlock(int index, igArenaChunk *start, igAr
 {
     igArenaChunk *hi = (igArenaChunk *)getHighestAddress();
     igArenaChunk *lo = (igArenaChunk *)getLowestAddress();
-    igArenaChunk *n;
+    igArenaChunk *next;
     unsigned int size = 0;
     int count = 0;
     bool ok = false;
@@ -620,24 +581,24 @@ igResult igArenaMemoryPool::checkArenaBlock(int index, igArenaChunk *start, igAr
     while (start < end) {
         size = chunksize(start);
         int min = _smallestChunkSize;
-        n = chunk_at_offset(start, size);
+        next = chunk_at_offset(start, size);
         if (size < min) {
             if ((char *)end - (char *)start <= min) {
                 ok = true;
                 break;
             }
-            if (n->getSize() < min) {
-                if ((char *)end - (char *)n <= min * 2) {
+            if (next->getSize() < min) {
+                if ((char *)end - (char *)next <= min * 2) {
                     ok = true;
                     break;
                 }
             }
             goto bad;
         }
-        if (n > end || n < start) {
+        if (next > end || next < start) {
             goto bad;
         }
-        start = n;
+        start = next;
         count++;
     }
     if (start != end && !ok) {
@@ -655,39 +616,28 @@ bad:
  * has nothing, the pool is asked to give memory back and the request is retried. */
 void *igArenaMemoryPool::igArenaSystemMalloc(unsigned int nb, unsigned int rb)
 {
-    igArenaState *state;
-    unsigned int pageMask;
-    int tries;
-    igArenaChunk *oldTop;
-    unsigned int oldSize;
-    char *oldEnd;
-    char *newEnd;
-    char *newTop;
-    int size;
-    unsigned int preSize;
-    unsigned int room;
-    unsigned int brk;
-    igArenaChunk *p;
-    state = _arenaState;
-    pageMask = state->pagesize - 1;
-    tries = 0;
+    igArenaState *state = _arenaState;
+    unsigned int pageMask = state->pagesize - 1;
+    int tries = 0;
     if (_poolPreSized == 1 && hasPoolOption(_poolOptionFlags, kAssertOnPreSizeReached)) {
+        int size;
         IG_MEMORY_POOL_ASSERT_MESSAGE(_poolPreSized == 1, ("igArenaMemoryPool(E102): Pre size value of %d bytes reached.  %d bytes already allocated.", _preSize, (unsigned int)_localNetAllocated));
         _poolPreSized = 2;
     }
     for (;;) {
-        oldTop = state->top;
-        oldSize = chunksize(oldTop);
-        if (oldTop == unsorted_chunks(state)) {
+        igArenaChunk *oldTop = state->top;
+        unsigned int oldSize = chunksize(oldTop);
+        if (oldTop == initial_top(state)) {
             oldSize = 0;
         } else {
             IG_MEMORY_POOL_ASSERT_QUICK_BLOCK_CHECK(oldTop, "igArenaSystemMalloc (E66)");
         }
-        oldEnd = (char *)oldTop + oldSize;
-        newEnd = (char *)(((unsigned int)oldTop + nb + MINSIZE + pageMask) & ~pageMask);
-        newTop = (char *)oldTop + nb;
-        size = newEnd - oldEnd;
-        preSize = _preSize;
+        char *oldEnd = (char *)oldTop + oldSize;
+        char *newEnd = (char *)(((unsigned int)oldTop + nb + MINSIZE + pageMask) & ~pageMask);
+        char *newTop = (char *)oldTop + nb;
+        int size = newEnd - oldEnd;
+        unsigned int preSize = _preSize;
+        unsigned int room;
         if (preSize != 0) {
             if (size + _systemAllocated < preSize) {
                 room = preSize - (int)_localNetAllocatedWithOverhead;
@@ -701,7 +651,7 @@ void *igArenaMemoryPool::igArenaSystemMalloc(unsigned int nb, unsigned int rb)
                 _poolPreSized = 2;
             }
         }
-        brk = (unsigned int)arenaAllocate(oldEnd, size);
+        unsigned int brk = (unsigned int)arenaAllocate(oldEnd, size);
         if (brk != (unsigned int)-1) {
             state->top = (igArenaChunk *)newTop;
             set_head(this, state->top, (unsigned int)-1, newEnd - newTop, 0);
@@ -729,7 +679,7 @@ void *igArenaMemoryPool::igArenaSystemMalloc(unsigned int nb, unsigned int rb)
         brk = (unsigned int)arenaAllocate(0, size);
         if (brk != (unsigned int)-1) {
             newEnd = (char *)brk + size;
-            p = (igArenaChunk *)brk;
+            igArenaChunk *p = (igArenaChunk *)brk;
             if ((brk & 7) != 4) {
                 p = (igArenaChunk *)(((brk + 4) | 4) & ~3);
             }
@@ -745,14 +695,13 @@ void *igArenaMemoryPool::igArenaSystemMalloc(unsigned int nb, unsigned int rb)
                 oldSize &= ~7;
             }
             if (oldSize >= MINSIZE + 8) {
-                unsigned int trimThreshold;
                 unsigned int shortened = oldSize - 8;
                 set_head_size(oldTop, shortened);
                 set_fencepost(chunk_at_offset(oldTop, oldSize - 8));
                 chunk_at_offset(oldTop, oldSize - 8)->prevInUse = 1;
                 set_fencepost(chunk_at_offset(oldTop, oldSize - 4));
                 chunk_at_offset(oldTop, oldSize - 4)->prevInUse = 1;
-                trimThreshold = state->trim_threshold;
+                unsigned int trimThreshold = state->trim_threshold;
                 state->trim_threshold = (unsigned int)-1;
                 igArena_free(chunk2mem(oldTop));
                 state->trim_threshold = trimThreshold;
@@ -773,7 +722,7 @@ void *igArenaMemoryPool::igArenaSystemMalloc(unsigned int nb, unsigned int rb)
                 continue;
             }
         }
-        if (allocationFailure(rb, 3) != 0) {
+        if (allocationFailure(rb, kAllocationFailureSystemMemoryExhausted) != 0) {
             continue;
         }
         if (isAssertOnSystemMemoryExhausted()) {
@@ -801,9 +750,8 @@ int igArenaMemoryPool::igArenaSystemTrim(unsigned int pad, bool evenPresized)
     igArenaState *state = _arenaState;
     unsigned int topSize;
     int extra;
-    char *released;
     unsigned int pageSize = state->pagesize;
-    if (state->top != unsorted_chunks(state) && _size == 0) {
+    if (state->top != initial_top(state) && _size == 0) {
         igArenaChunk *top = state->top;
         unsigned int payload = alignedPayloadSize(top);
         topSize = payload + (top->words + 1) * 4;
@@ -818,7 +766,7 @@ int igArenaMemoryPool::igArenaSystemTrim(unsigned int pad, bool evenPresized)
             _poolPreSized = 0;
         }
         if (extra > 0) {
-            released = (char *)state->top + topSize - extra;
+            char *released = (char *)state->top + topSize - extra;
             arenaDeallocate(released, extra);
             state->sbrked_mem -= extra;
             set_head(this, state->top, (unsigned int)-1, topSize - extra, 0);
@@ -835,32 +783,31 @@ bool igArenaMemoryPool::trim(bool evenPresized)
 {
     int count;
     int cap;
-    igArenaState *a;
+    igArenaState *state;
     int i;
-    bool trimmed;
-    a = _arenaState;
-    trimmed = false;
+    state = _arenaState;
+    bool trimmed = false;
     consolidate();
     if (_size != 0) {
         return false;
     }
-    count = a->blockCount;
-    if (count < 0 || (cap = a->blockCapacity) < 0 || count > cap) {
+    count = state->blockCount;
+    if (count < 0 || (cap = state->blockCapacity) < 0 || count > cap) {
         IG_MEMORY_POOL_REPORT_NOTIFICATION(("igArenaMemoryPool::trim(E76): Arena block list data corrupted."));
         return false;
     }
-    for (i = a->blockCount - 2; i >= 0; i -= 2) {
-        if (trimArenaBlock(i, a->blocks[i], a->blocks[i + 1]) == g_resultSuccess) {
-            if (i < a->blockCount - 2) {
-                memcpy(a->blocks + i, a->blocks + (i + 2), (a->blockCount - (i + 2)) * 4);
+    for (i = state->blockCount - 2; i >= 0; i -= 2) {
+        if (trimArenaBlock(i, state->blocks[i], state->blocks[i + 1]) == g_resultSuccess) {
+            if (i < state->blockCount - 2) {
+                memcpy(state->blocks + i, state->blocks + (i + 2), (state->blockCount - (i + 2)) * 4);
             }
             trimmed = true;
-            a->blocks[a->blockCount - 1] = 0;
-            a->blocks[a->blockCount - 2] = 0;
-            a->blockCount = a->blockCount - 2;
+            state->blocks[state->blockCount - 1] = 0;
+            state->blocks[state->blockCount - 2] = 0;
+            state->blockCount -= 2;
         }
     }
-    igArenaSystemTrim(a->top_pad, evenPresized);
+    igArenaSystemTrim(state->top_pad, evenPresized);
     return trimmed;
 }
 
@@ -872,7 +819,7 @@ igResult igArenaMemoryPool::trimArenaBlock(int index, igArenaChunk *start, igAre
     igArenaChunk *walk = start;
     igArenaChunk *hi = (igArenaChunk *)getHighestAddress();
     igArenaChunk *lo = (igArenaChunk *)getLowestAddress();
-    igArenaChunk *n;
+    igArenaChunk *next;
     unsigned int size = 0;
     int count = 0;
     int inUse = 0;
@@ -901,9 +848,9 @@ igResult igArenaMemoryPool::trimArenaBlock(int index, igArenaChunk *start, igAre
     /* The jumps to `bad` pass the test after the loop, as in retail; a break would run it. */
     while (walk < end) {
         size = chunksize(walk);
-        n = chunk_at_offset(walk, size);
+        next = chunk_at_offset(walk, size);
         if (walk == top) {
-            walk = n;
+            walk = next;
             break;
         }
         int min = _smallestChunkSize;
@@ -912,21 +859,21 @@ igResult igArenaMemoryPool::trimArenaBlock(int index, igArenaChunk *start, igAre
                 ok = true;
                 break;
             }
-            if (n->getSize() < min) {
-                if ((char *)end - (char *)n <= min * 2) {
+            if (next->getSize() < min) {
+                if ((char *)end - (char *)next <= min * 2) {
                     ok = true;
                     break;
                 }
             }
             goto bad;
         }
-        if (n->prevInUse) {
+        if (next->prevInUse) {
             inUse++;
         }
-        if (n > end || n < walk) {
+        if (next > end || next < walk) {
             goto bad;
         }
-        walk = n;
+        walk = next;
         count++;
     }
     if (walk != end && !ok) {
@@ -935,12 +882,10 @@ bad:
         return g_resultFailure;
     }
     if (inUse == 0) {
-        {
-            igResult removed = trimFreeBlockRange(start, end);
-        }
+        trimFreeBlockRange(start, end);
 reset:
         if (top >= start && top < end) {
-            _arenaState->top = unsorted_chunks(_arenaState);
+            _arenaState->top = initial_top(_arenaState);
         }
         unsigned int pageMask = igSystemMemoryManager->getPageSize() - 1;
         start = (igArenaChunk *)((unsigned int)start & ~pageMask);
@@ -956,23 +901,22 @@ igResult igArenaMemoryPool::trimFreeBlockRange(igArenaChunk *start, igArenaChunk
     igArenaState *state = _arenaState;
     int i;
     igArenaChunk *bin = bin_at(state, 1);
-    igArenaChunk *p;
-    igArenaChunk *previous;
+    igArenaChunk *chunk;
     for (i = 1; i < NBINS; i++, bin = next_bin(bin)) {
-        p = chunkLinks(bin)->bk;
-        while (p != bin) {
-            if (p >= start && p < end) {
-                previous = chunkLinks(p)->fd;
-                p = chunkLinks(p)->bk;
-                chunkLinks(previous)->bk = p;
-                chunkLinks(p)->fd = previous;
+        chunk = chunkLinks(bin)->bk;
+        while (chunk != bin) {
+            if (chunk >= start && chunk < end) {
+                igArenaChunk *previous = chunkLinks(chunk)->fd;
+                chunk = chunkLinks(chunk)->bk;
+                chunkLinks(previous)->bk = chunk;
+                chunkLinks(chunk)->fd = previous;
             } else {
-                p = chunkLinks(p)->bk;
+                chunk = chunkLinks(chunk)->bk;
             }
         }
     }
-    p = state->last_remainder;
-    if (p != 0 && p >= start && p < end) {
+    chunk = state->last_remainder;
+    if (chunk != 0 && chunk >= start && chunk < end) {
         state->last_remainder = 0;
     }
     return g_resultSuccess;
@@ -985,28 +929,17 @@ igResult igArenaMemoryPool::trimFreeBlockRange(igArenaChunk *start, igArenaChunk
  * system is asked. */
 void *igArenaMemoryPool::igArena_malloc(unsigned int bytes)
 {
-    igArenaState *state;
-    unsigned int nb;
-    unsigned int idx;
-    igArenaChunk *bin;
-    igArenaChunk **fb;
     igArenaChunk *victim;
     unsigned int size;
     int victimIndex;
     igArenaChunk *remainder;
     unsigned int remainderSize;
-    unsigned int block;
-    unsigned int bit;
-    unsigned int map;
-    igArenaChunk *fwd;
-    igArenaChunk *bck;
-    int attempt;
     if (testHeapIntegrityCheckLevel(kHeavyChecking)) {
         igArenaCheckMallocState check(this);
     }
-    state = _arenaState;
-    attempt = 1;
-    nb = 0;
+    igArenaState *state = _arenaState;
+    int attempt = 1;
+    unsigned int nb = 0;
     if (REQUEST_OUT_OF_RANGE(bytes)) {
         if (allocationFailure(bytes, attempt) == 0) {
             return 0;
@@ -1029,7 +962,7 @@ void *igArenaMemoryPool::igArena_malloc(unsigned int bytes)
             goto use_top;
         }
         if (nb <= state->max_fast) {
-            fb = &state->fastbins[fastbin_index(nb)];
+            igArenaChunk **fb = &state->fastbins[fastbin_index(nb)];
             if ((victim = *fb) != 0) {
                 *fb = chunkLinks(victim)->fd;
                 setChunkPayload(victim, bytes, nb);
@@ -1037,6 +970,8 @@ void *igArenaMemoryPool::igArena_malloc(unsigned int bytes)
                 return chunk2mem(victim);
             }
         }
+        unsigned int idx;
+        igArenaChunk *bin;
         if (in_smallbin_range(nb)) {
             idx = smallbin_index(nb);
             bin = bin_at(state, idx);
@@ -1055,6 +990,7 @@ void *igArenaMemoryPool::igArena_malloc(unsigned int bytes)
                 consolidate();
             }
         }
+        igArenaChunk *bck;
         while ((victim = chunkLinks(unsorted_chunks(state))->bk) != unsorted_chunks(state)) {
             igArenaChunk *previous = chunkLinks(victim)->bk;
             size = chunksize(victim);
@@ -1082,6 +1018,7 @@ void *igArenaMemoryPool::igArena_malloc(unsigned int bytes)
                 IG_MEMORY_POOL_CHECK_LIGHT(igArenaDoCheckMallocedChunk(victim, nb));
                 return chunk2mem(victim);
             }
+            igArenaChunk *fwd;
             if (in_smallbin_range(size)) {
                 victimIndex = smallbin_index(size);
                 bck = bin_at(state, victimIndex);
@@ -1140,9 +1077,9 @@ void *igArenaMemoryPool::igArena_malloc(unsigned int bytes)
         }
         ++idx;
         bin = bin_at(state, idx);
-        block = idx2block(idx);
-        map = state->binmap[block];
-        bit = idx2bit(idx);
+        unsigned int block = idx2block(idx);
+        unsigned int map = state->binmap[block];
+        unsigned int bit = idx2bit(idx);
         for (;;) {
             if (bit > map || bit == 0) {
                 do {
@@ -1224,41 +1161,31 @@ void *igArenaMemoryPool::igArena_malloc(unsigned int bytes)
  * fast bins and trims the top. */
 void igArenaMemoryPool::igArena_free(void *mem)
 {
-    igArenaState *state;
-    igArenaChunk *p;
-    unsigned int size;
-    igArenaChunk **fb;
-    igArenaChunk *nextchunk;
-    unsigned int nextsize;
-    int nextinuse;
-    unsigned int prevsize;
-    igArenaChunk *bck;
-    igArenaChunk *fwd;
     if (testHeapIntegrityCheckLevel(kHeavyChecking)) {
         igArenaCheckMallocState check(this);
     }
-    state = _arenaState;
+    igArenaState *state = _arenaState;
     if (mem != 0) {
-        p = mem2chunk(mem);
-        size = chunksize(p);
+        igArenaChunk *p = mem2chunk(mem);
+        unsigned int size = chunksize(p);
         IG_MEMORY_POOL_CHECK_LIGHT(igArenaDoCheckInUseChunk(p));
         if (size <= state->max_fast) {
             set_fastchunks(state);
-            fb = &state->fastbins[fastbin_index(size)];
+            igArenaChunk **fb = &state->fastbins[fastbin_index(size)];
             setForwardLink(p, *fb);
             *fb = p;
         } else if (!chunk_is_mmapped(p)) {
             set_anychunks(state);
-            nextchunk = chunk_at_offset(p, size);
-            nextsize = chunksize(nextchunk);
+            igArenaChunk *nextchunk = chunk_at_offset(p, size);
+            unsigned int nextsize = chunksize(nextchunk);
             if (!p->prevInUse) {
-                prevsize = prev_size(p);
+                unsigned int prevsize = prev_size(p);
                 size += prevsize;
                 p = (igArenaChunk *)((char *)p - prevsize);
                 unlink_chunk(p);
             }
             if (nextchunk != state->top) {
-                nextinuse = chunk_at_offset(nextchunk, nextsize)->prevInUse;
+                int nextinuse = chunk_at_offset(nextchunk, nextsize)->prevInUse;
                 nextchunk->prevInUse = 0;
                 if (!nextinuse) {
                     unlink_chunk(nextchunk);
@@ -1267,8 +1194,8 @@ void igArenaMemoryPool::igArena_free(void *mem)
                 set_head(this, p, (unsigned int)-1, size, 0);
                 p->prevInUse = 1;
                 set_foot(p, size);
-                bck = unsorted_chunks(state);
-                fwd = chunkLinks(bck)->fd;
+                igArenaChunk *bck = unsorted_chunks(state);
+                igArenaChunk *fwd = chunkLinks(bck)->fd;
                 chunkLinks(p)->bk = bck;
                 chunkLinks(p)->fd = fwd;
                 chunkLinks(bck)->fd = p;
@@ -1304,19 +1231,13 @@ void igArenaMemoryPool::consolidate()
     igArenaChunk *p;
     unsigned int size;
     igArenaChunk *nextp;
-    igArenaChunk *unsortedBin;
-    igArenaChunk *firstUnsorted;
-    igArenaChunk *nextchunk;
-    unsigned int nextsize;
-    unsigned int prevsize;
-    int nextinuse;
     if (testHeapIntegrityCheckLevel(kHeavyChecking)) {
         igArenaCheckMallocState check(this);
     }
     state = _arenaState;
     if (state->max_fast != 0) {
         clear_fastchunks(state);
-        unsortedBin = unsorted_chunks(state);
+        igArenaChunk *unsortedBin = unsorted_chunks(state);
         maxfb = &state->fastbins[fastbin_index(state->max_fast)];
         fb = &state->fastbins[0];
         do {
@@ -1326,22 +1247,22 @@ void igArenaMemoryPool::consolidate()
                     IG_MEMORY_POOL_CHECK_LIGHT(igArenaDoCheckInUseChunk(p));
                     nextp = chunkLinks(p)->fd;
                     size = chunksize(p);
-                    nextchunk = chunk_at_offset(p, size);
-                    nextsize = chunksize(nextchunk);
+                    igArenaChunk *nextchunk = chunk_at_offset(p, size);
+                    unsigned int nextsize = chunksize(nextchunk);
                     if (!p->prevInUse) {
-                        prevsize = prev_size(p);
+                        unsigned int prevsize = prev_size(p);
                         size += prevsize;
                         p = (igArenaChunk *)((char *)p - prevsize);
                         unlink_chunk(p);
                     }
                     if (nextchunk != state->top) {
-                        nextinuse = chunk_at_offset(nextchunk, nextsize)->prevInUse;
+                        int nextinuse = chunk_at_offset(nextchunk, nextsize)->prevInUse;
                         nextchunk->prevInUse = 0;
                         if (!nextinuse) {
                             size += nextsize;
                             unlink_chunk(nextchunk);
                         }
-                        firstUnsorted = chunkLinks(unsortedBin)->fd;
+                        igArenaChunk *firstUnsorted = chunkLinks(unsortedBin)->fd;
                         chunkLinks(unsortedBin)->fd = p;
                         chunkLinks(firstUnsorted)->bk = p;
                         set_head_size(p, size);
@@ -1371,35 +1292,23 @@ void igArenaMemoryPool::consolidate()
  * payload copied and the old chunk freed. A system-mapped chunk cannot be resized. */
 void *igArenaMemoryPool::igArena_realloc(void *oldmem, unsigned int bytes)
 {
-    igArenaState *state;
-    unsigned int nb;
-    igArenaChunk *oldp;
-    unsigned int oldsize;
     igArenaChunk *newp;
     unsigned int newsize;
-    char *newmem;
     igArenaChunk *next;
-    igArenaChunk *remainder;
-    unsigned int remainderSize;
     unsigned int copysize;
     unsigned int ncopies;
-    unsigned int *s;
-    unsigned int *d;
-    unsigned int oldHeader;
     unsigned int newHeader;
-    bool keepHeader;
-    int prevInUse;
     if (testHeapIntegrityCheckLevel(kHeavyChecking)) {
         igArenaCheckMallocState check(this);
     }
-    state = _arenaState;
-    nb = 0;
-    keepHeader = false;
+    igArenaState *state = _arenaState;
+    unsigned int nb = 0;
+    bool keepHeader = false;
     if (oldmem == 0) {
         return igArena_malloc(bytes);
     }
     if (REQUEST_OUT_OF_RANGE(bytes)) {
-        if (allocationFailure(bytes, 1) == 0) {
+        if (allocationFailure(bytes, kAllocationFailureMaxSizeExceeded) == 0) {
             return 0;
         }
     } else {
@@ -1410,10 +1319,10 @@ void *igArenaMemoryPool::igArena_realloc(void *oldmem, unsigned int bytes)
         }
     }
     for (;;) {
-        oldp = mem2chunk(oldmem);
-        oldsize = chunksize(oldp);
-        oldHeader = oldp->extended == 0 ? 4 : 12;
-        prevInUse = prev_inuse(oldp);
+        igArenaChunk *oldp = mem2chunk(oldmem);
+        unsigned int oldsize = chunksize(oldp);
+        unsigned int oldHeader = oldp->extended == 0 ? 4 : 12;
+        int prevInUse = prev_inuse(oldp);
         newHeader = headerBytesFor(bytes, (unsigned int)_poolIndex >> 1);
         if (newHeader < oldHeader) {
             keepHeader = true;
@@ -1421,6 +1330,8 @@ void *igArenaMemoryPool::igArena_realloc(void *oldmem, unsigned int bytes)
             newHeader = oldHeader;
         }
         IG_MEMORY_POOL_CHECK_LIGHT(igArenaDoCheckInUseChunk(oldp));
+        unsigned int *s;
+        unsigned int *d;
         if (!chunk_is_mmapped(oldp)) {
             if (oldsize >= nb) {
                 if (oldsize - nb < MINSIZE) {
@@ -1451,7 +1362,7 @@ void *igArenaMemoryPool::igArena_realloc(void *oldmem, unsigned int bytes)
                     newp = oldp;
                     unlink_chunk(next);
                 } else {
-                    newmem = (char *)igArena_malloc(bytes);
+                    char *newmem = (char *)igArena_malloc(bytes);
                     if (newmem == 0) {
                         return 0;
                     }
@@ -1494,7 +1405,7 @@ void *igArenaMemoryPool::igArena_realloc(void *oldmem, unsigned int bytes)
                 }
             }
             IG_MEMORY_POOL_ASSERT((igUnsignedInt)(newsize) >= (igUnsignedInt)(nb));
-            remainderSize = newsize - nb;
+            unsigned int remainderSize = newsize - nb;
             if (remainderSize == 0) {
                 if (newHeader != oldHeader) {
                     memmove((char *)newp + newHeader, (char *)newp + oldHeader, bytes);
@@ -1521,7 +1432,7 @@ void *igArenaMemoryPool::igArena_realloc(void *oldmem, unsigned int bytes)
                     set_head(this, newp, bytes, nb, 0);
                     newp->prevInUse = prevInUse;
                 }
-                remainder = chunk_at_offset(newp, nb);
+                igArenaChunk *remainder = chunk_at_offset(newp, nb);
                 set_head(this, remainder, (unsigned int)-1, remainderSize, 0);
                 remainder->prevInUse = 1;
                 chunk_at_offset(remainder, remainderSize)->prevInUse = 1;
@@ -1531,7 +1442,7 @@ void *igArenaMemoryPool::igArena_realloc(void *oldmem, unsigned int bytes)
             return chunk2mem(newp);
         }
         IG_MEMORY_POOL_CHECK_MODERATE(igArenaDoCheckMallocState());
-        if (allocationFailure(bytes, 3) == 0) {
+        if (allocationFailure(bytes, kAllocationFailureSystemMemoryExhausted) == 0) {
             if (isAssertOnSystemMemoryExhausted()) {
                 igSystemMemoryStatistics stats;
                 igSystemMemoryManager->getSystemMemoryStatistics(stats);
@@ -1554,20 +1465,15 @@ void *igArenaMemoryPool::igArena_realloc(void *oldmem, unsigned int bytes)
  * address and, when it is big enough to stand as a chunk, the part after the request. */
 void *igArenaMemoryPool::igArena_memalign(unsigned int alignment, unsigned int bytes)
 {
-    unsigned int nb;
-    char *m;
     igArenaChunk *p;
-    char *brk;
     igArenaChunk *newp;
     unsigned int newsize;
-    unsigned int leadsize;
     igArenaChunk *remainder;
     unsigned int remainderSize;
-    unsigned int size;
     if (testHeapIntegrityCheckLevel(kHeavyChecking)) {
         igArenaCheckMallocState check(this);
     }
-    nb = 0;
+    unsigned int nb = 0;
     if (alignment <= 8) {
         return igArena_malloc(bytes);
     }
@@ -1582,7 +1488,7 @@ void *igArenaMemoryPool::igArena_memalign(unsigned int alignment, unsigned int b
         alignment = a;
     }
     if (REQUEST_OUT_OF_RANGE(bytes)) {
-        if (allocationFailure(bytes, 1) == 0) {
+        if (allocationFailure(bytes, kAllocationFailureMaxSizeExceeded) == 0) {
             return 0;
         }
     } else {
@@ -1591,19 +1497,19 @@ void *igArenaMemoryPool::igArena_memalign(unsigned int alignment, unsigned int b
             nb = _smallestChunkSize;
         }
     }
-    m = (char *)igArena_malloc(nb + alignment + MINSIZE);
+    char *m = (char *)igArena_malloc(nb + alignment + MINSIZE);
     if (m == 0) {
         return 0;
     }
     p = mem2chunk(m);
-    size = chunksize(p);
+    unsigned int size = chunksize(p);
     if ((unsigned int)m % alignment != 0) {
-        brk = (char *)(((unsigned int)m + alignment - 1) & -(int)alignment) - headerBytesFor(bytes, (unsigned int)_poolIndex >> 1);
+        char *brk = (char *)(((unsigned int)m + alignment - 1) & -(int)alignment) - headerBytesFor(bytes, (unsigned int)_poolIndex >> 1);
         if ((unsigned int)(brk - (char *)p) < MINSIZE) {
             brk += alignment;
         }
         newp = (igArenaChunk *)brk;
-        leadsize = brk - (char *)p;
+        unsigned int leadsize = brk - (char *)p;
         newsize = size - leadsize;
         remainderSize = newsize - nb;
         if (remainderSize >= _smallestChunkSize) {
@@ -1695,7 +1601,7 @@ igResult igArenaMemoryPool::configureFromInfo(igMemoryPoolInfo *memoryPoolInfo)
         setPoolOptionFlags(flags);
     }
     if (integrityCheck != 0) {
-        int level = _heapIntegrityCheckLevel;
+        HeapIntegrityCheckLevel level = _heapIntegrityCheckLevel;
         if (strstr(integrityCheck, "NoChecking") != 0) {
             level = kNoChecking;
         } else if (strstr(integrityCheck, "LightChecking") != 0) {
@@ -1708,7 +1614,7 @@ igResult igArenaMemoryPool::configureFromInfo(igMemoryPoolInfo *memoryPoolInfo)
         _heapIntegrityCheckLevel = level;
     }
     if (messages != 0) {
-        int level = _messageLevel;
+        MessageLevel level = _messageLevel;
         if (strstr(messages, "NoMessages") != 0) {
             level = kNoMessages;
         } else if (strstr(messages, "ErrorMessages") != 0) {
@@ -1827,9 +1733,7 @@ igResult igArenaMemoryPool::setPoolSize(long long bytes)
 
 long long igArenaMemoryPool::getPoolSize() const
 {
-    long long size;
-
-    size = _size;
+    long long size = _size;
     if (size != 0) {
         return size;
     }
@@ -1842,9 +1746,8 @@ igResult igArenaMemoryPool::setMaxSize(long long bytes)
     if (size == 0 || bytes <= size) {
         _maxSize = bytes;
         return g_resultSuccess;
-    } else {
-        return g_resultFailure;
     }
+    return g_resultFailure;
 }
 
 long long igArenaMemoryPool::getMaxSize() const
@@ -1916,15 +1819,7 @@ long long igArenaMemoryPool::getTotalAllocatedSizeHighWithOverhead() const
 
 int igArenaMemoryPool::getArenaCount() const
 {
-    int blockCount;
-    int arenaCount;
-
-    blockCount = _arenaState->blockCount;
-    arenaCount = blockCount >> 1;
-    if (blockCount < 0) {
-        arenaCount = (blockCount + 1) >> 1;
-    }
-    return arenaCount;
+    return _arenaState->blockCount / 2;
 }
 
 int igArenaMemoryPool::getArenaCountHigh() const
@@ -1934,9 +1829,7 @@ int igArenaMemoryPool::getArenaCountHigh() const
 
 long long igArenaMemoryPool::getTotalArenaSize() const
 {
-    long long size;
-
-    size = _size;
+    long long size = _size;
     if (size != 0) {
         return size;
     }
@@ -2028,13 +1921,11 @@ void *igArenaMemoryPool::reallocAligned(void *ptr, unsigned int newSize, unsigne
 igResult igArenaMemoryPool::gangAlloc(int n, unsigned int *size, void **array)
 {
     int guard = 0;
-    char *block;
-    unsigned total;
     unsigned i;
     if (isUseSentinels()) {
         guard = 12;
     }
-    total = guard + 4;
+    unsigned total = guard + 4;
     if (_alignment > 8) {
         unsigned short *alignments = (unsigned short *)malloc((unsigned short)n * 2);
         for (i = 0; i < (unsigned short)n; i++) {
@@ -2044,27 +1935,22 @@ igResult igArenaMemoryPool::gangAlloc(int n, unsigned int *size, void **array)
         free(alignments);
         return result;
     }
-    {
-        for (i = 0; i < (unsigned short)n; i++) {
-            unsigned blockSize = guard + size[i];
-            unsigned overhead;
-            unsigned chunk;
-            overhead = headerBytesFor(blockSize, (unsigned)_poolIndex >> 1);
-            chunk = (blockSize + overhead + 3) & ~3;
-            if (chunk < 4) {
-                chunk = 4;
-            }
-            /* A member's size with its record, set in two steps: the variable then has a register
-             * of its own, as in retail. */
-            unsigned entry;
-            entry = chunk + 12;
-            entry = roundUp8(entry);
-            total += entry;
+    for (i = 0; i < (unsigned short)n; i++) {
+        unsigned blockSize = guard + size[i];
+        unsigned overhead = headerBytesFor(blockSize, (unsigned)_poolIndex >> 1);
+        unsigned chunk = (blockSize + overhead + 3) & ~3;
+        if (chunk < 4) {
+            chunk = 4;
         }
+        /* A member's size with its record, set in two steps: the variable then has a register
+         * of its own, as in retail. */
+        unsigned entry = chunk + 12;
+        entry = roundUp8(entry);
+        total += entry;
     }
-    block = 0;
+    char *block = 0;
     for (;;) {
-        if ((total + (int)_localNetAllocated) <= _maxSize) {
+        if (total + (int)_localNetAllocated <= _maxSize) {
             block = (char *)malloc(total);
             if (block != 0) {
                 /* The write position is declared ahead of `first`, which lives on the stack. */
@@ -2074,10 +1960,10 @@ igResult igArenaMemoryPool::gangAlloc(int n, unsigned int *size, void **array)
                 _localAllocationCount += (unsigned short)n;
                 _localNetAllocationCount += (unsigned short)n;
                 block += 4;
-            if (_localNetAllocationCountHigh < _localNetAllocationCount) {
+                if (_localNetAllocationCountHigh < _localNetAllocationCount) {
                     _localNetAllocationCountHigh = _localNetAllocationCount;
                 }
-                    *(unsigned *)block = total;
+                *(unsigned *)block = total;
                 first = (GangRecord *)(block + 4);
                 cursor = block + 12;
                 first->offset = 0;
@@ -2115,10 +2001,11 @@ igResult igArenaMemoryPool::gangAlloc(int n, unsigned int *size, void **array)
             }
             break;
         }
-        if (allocationFailure(total, 1) == 0) {
+        if (allocationFailure(total, kAllocationFailureMaxSizeExceeded) == 0) {
             if (isAssertOnMaxSizeReached()) {
                 IG_MEMORY_POOL_ASSERT_MESSAGE((total + (int)_localNetAllocated) <= _maxSize, ("igArenaMemoryPool(E98): Maximum memory size limit of %d bytes reached.  %d bytes already allocated.", (unsigned)_maxSize, (int)_localNetAllocated));
             } else {
+                /* A bug of the original: it prints the address of the sizes, not the request's size */
                 IG_MEMORY_POOL_REPORT_NOTIFICATION(("igMallocMemoryPool[%d](E100) - refused request of %d bytes\nPool has already allocated %u bytes of maximum %u bytes\n", _poolIndex, size, (int)_localNetAllocated, (int)_maxSize));
             }
             break;
@@ -2143,50 +2030,49 @@ void igArenaMemoryPool::gangFree(unsigned int n, void **array)
     GangRecord *record = gangRecord(mem2chunk(*array));
     _localFreeCount += record->count;
     _localNetAllocationCount -= n;
-    /* matching construct: one subtraction from an address, one from a pointer; both on pointers are one instruction less */
-    free((unsigned int *)((int)record - 4) - 1);
+    unsigned int *total = (unsigned int *)record - 1;
+    /* matching construct: subtracted from the address; from the pointer it is one instruction less */
+    free((void *)((int)total - 4));
 }
 
 /* Allocates a block straight from the system allocator on the pool's behalf. The block always takes
- * the 12-byte header, with `extraMarked` set to tell it from an arena chunk. */
+ * the 12-byte header, marked external to tell it from an arena chunk. */
 void *igArenaMemoryPool::selfContiguousMalloc(unsigned int size)
 {
-    char *result;
-    int guard;
     lock();
-    guard = 0;
-    result = 0;
+    int guard = 0;
+    char *result = 0;
     if (isUseSentinels()) {
         guard = 12;
     }
     for (;;) {
-        if ((size + (int)_localNetAllocated) <= _maxSize) {
-            igArenaChunk *h;
+        if (size + (int)_localNetAllocated <= _maxSize) {
+            igArenaChunk *chunk;
             unsigned total = size + guard;
-            h = (igArenaChunk *)igSystemMemoryManager->systemMalloc(guard + (size + 12));
-            if (h != 0) {
-                initBlockHeader(this, h, total, 0, false, true);
-                if (_size == 0 && _updateStatistics != 0) {
-                    updateUserStatistics(size, chunksize(h), 1);
+            chunk = (igArenaChunk *)igSystemMemoryManager->systemMalloc(guard + (size + 12));
+            if (chunk != 0) {
+                initBlockHeader(this, chunk, total, 0, false, true);
+                if (_size == 0 && _updateStatistics) {
+                    updateUserStatistics(size, chunksize(chunk), 1);
                 }
-                result = chunk2mem(h);
+                result = chunk2mem(chunk);
                 if (isFillMemory()) {
-                    memset(result, 0xCD, chunksize(h) - chunkHeaderBytes(h) - guard);
+                    memset(result, 0xCD, chunksize(chunk) - chunkHeaderBytes(chunk) - guard);
                 } else if (isZeroMemory()) {
-                    memset(result, 0, chunksize(h) - chunkHeaderBytes(h) - guard);
+                    memset(result, 0, chunksize(chunk) - chunkHeaderBytes(chunk) - guard);
                 }
                 if (guard != 0) {
                     ((SentinelHead *)result)->mark = HEAD_SENTINEL;
                     ((SentinelHead *)result)->offset = sizeof(SentinelHead);
                     result += 8;
-                    *(unsigned *)((char *)h + chunksize_signed(h) - 4) = TAIL_SENTINEL;
+                    *(unsigned *)((char *)chunk + chunksize_signed(chunk) - 4) = TAIL_SENTINEL;
                 }
             } else {
                 IG_MEMORY_POOL_REPORT_NOTIFICATION(("igArenaMemoryPool[%d](E82) - malloc failed on request of %d bytes\n", _poolIndex, size));
             }
             break;
         }
-        if (allocationFailure(size, 1) == 0) {
+        if (allocationFailure(size, kAllocationFailureMaxSizeExceeded) == 0) {
             if (isAssertOnMaxSizeReached()) {
                 IG_MEMORY_POOL_ASSERT_MESSAGE((size + (int)_localNetAllocated) <= _maxSize, ("igArenaMemoryPool(E99): Maximum memory size limit of %d bytes reached.  %d bytes already allocated.", (int)_maxSize, (int)_localNetAllocated));
             } else {
@@ -2249,29 +2135,25 @@ unsigned int g_igArenaMemoryPool_shutdownNetAllocatedWithOverhead;
 
 namespace Gap {
 namespace Core {
-
 void igArenaMemoryPool::bootstrapReset()
 {
-    const char *name;
-    igArenaState *state;
-    igArenaChunk **blocks;
-
     if (_size == 0) {
         consolidate();
     }
     if ((int)_localNetAllocated != 0) {
-        name = igGetMemoryPoolName(this);
+        const char *name = igGetMemoryPoolName(this);
         checkHeap();
+        igArenaChunk **blocks;
         IG_MEMORY_POOL_REPORT_NOTIFICATION(("igArenaMemoryPool[%s index %d](E84) being reset with outstanding memory blocks of %d bytes.\n", name ? name : "", _poolIndex, (int)getLocalNetAllocated()));
         displayOutstandingAllocations();
     } else if (_localNetAllocationCount != 0) {
-        name = igGetMemoryPoolName(this);
+        const char *name = igGetMemoryPoolName(this);
         IG_MEMORY_POOL_REPORT_NOTIFICATION(("igArenaMemoryPool[%s index %d](E85) being reset with %d outstanding allocations.\n", name ? name : "", _poolIndex, (int)getLocalNetAllocationCount()));
         displayOutstandingAllocations();
     }
     int inhibit = (_poolOptionFlags & kInhibitArenaCountMessage) != 0;
     if (!inhibit && getArenaCountHigh() > 1U) {
-        name = igGetMemoryPoolName(this);
+        const char *name = igGetMemoryPoolName(this);
         IG_MEMORY_POOL_REPORT_NOTIFICATION(("igArenaMemoryPool[%s index %d](E115) used a high of %d arenas.  This might mean system memory is fragmenting.\n", name ? name : "", _poolIndex, getArenaCountHigh()));
     }
     g_igArenaMemoryPool_shutdownNetAllocated += (int)_localNetAllocated;
@@ -2279,8 +2161,9 @@ void igArenaMemoryPool::bootstrapReset()
     if (_size == 0) {
         trim(false);
     }
-    state = _arenaState;
+    igArenaState *state = _arenaState;
     if (state != 0) {
+        igArenaChunk **blocks;
         blocks = state->blocks;
         if (blocks != 0) {
             igSystemMemoryManager->systemFree(blocks);
@@ -2322,12 +2205,11 @@ void igArenaMemoryPool::free(void *mem)
 bool igArenaMemoryPool::contains(const void *mem) const
 {
     char *block = (char *)mem;
-    igArenaChunk *chunk;
-    unsigned int offset;
     if (block == 0) {
         return false;
     }
     if (((SentinelHead *)block)[-1].mark == HEAD_SENTINEL) {
+        unsigned int offset;
         offset = ((SentinelHead *)block)[-1].offset;
         if (offset < 0x100011) {
             block = block - offset;
@@ -2335,7 +2217,7 @@ bool igArenaMemoryPool::contains(const void *mem) const
             return false;
         }
     }
-    chunk = mem2chunk(block);
+    igArenaChunk *chunk = mem2chunk(block);
     if (chunk == 0) {
         return false;
     }
@@ -2393,7 +2275,6 @@ void igArenaMemoryPool::setEventTracker(igEventTracker *eventTracker)
 
 void igArenaMemoryPool::dump(unsigned int bytesPerGrouping, unsigned int groupingsPerLine, unsigned int digitsOfAddr, const char *filename)
 {
-
 }
 
 int igArenaMemoryPool::getMemoryPoolIndex()
@@ -2414,8 +2295,6 @@ void igArenaMemoryPool::setMemoryPoolIndex(int index)
 igResult igArenaMemoryPool::setContainingMemoryPool(const void *mem, igMemoryPool *pool)
 {
     int targetIndex = pool->getMemoryPoolIndex();
-    igArenaChunk *chunk;
-    int poolIndex;
     if (canHoldPoolIndex(targetIndex)) {
         if (((SentinelHead *)mem)[-1].mark == HEAD_SENTINEL) {
             unsigned int offset = ((SentinelHead *)mem)[-1].offset;
@@ -2425,8 +2304,8 @@ igResult igArenaMemoryPool::setContainingMemoryPool(const void *mem, igMemoryPoo
                 return g_resultFailure;
             }
         }
-        chunk = mem2chunk(mem);
-        poolIndex = pool->getMemoryPoolIndex() >> 1;
+        igArenaChunk *chunk = mem2chunk(mem);
+        int poolIndex = pool->getMemoryPoolIndex() >> 1;
         chunk->poolLow = poolIndex;
         if (chunk->extended == 1) {
             chunk->poolHigh = poolIndex >> 5;
@@ -2448,12 +2327,11 @@ bool igArenaMemoryPool::isReassignable(igMemoryPool *pool)
 int igArenaMemoryPool::getMemoryBlockMemoryPoolIndex(const void *mem)
 {
     char *block = (char *)mem;
-    igArenaChunk *chunk;
-    unsigned int offset;
     if (block == 0) {
         return -1;
     }
     if (((SentinelHead *)block)[-1].mark == HEAD_SENTINEL) {
+        unsigned int offset;
         offset = ((SentinelHead *)block)[-1].offset;
         if (offset < 0x100011) {
             block = block - offset;
@@ -2461,7 +2339,7 @@ int igArenaMemoryPool::getMemoryBlockMemoryPoolIndex(const void *mem)
             return -1;
         }
     }
-    chunk = mem2chunk(block);
+    igArenaChunk *chunk = mem2chunk(block);
     if (chunk == 0) {
         return -1;
     }
@@ -2510,32 +2388,27 @@ void *igArenaMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sho
 {
     int newBytes;
     int total;
-    bool moved;
     /* matching construct: the first value is never used; without it the stack slots of three of these change places
      * (initialising all of them here leaves two instructions swapped) */
     int oldHeadBytes = 0;
     int oldSize;
-    int oldBytes;
-    int sentinelBytes;
-    int oldSentinelBytes;
     int headBytes;
-    igArenaChunk *h;
+    igArenaChunk *chunk;
     char *result;
-    char *fresh;
-    igArenaChunk *newHeader;
 
     oldSize = 0;
-    oldBytes = 0;
+    int oldBytes = 0;
     oldHeadBytes = 0;
-    sentinelBytes = 0;
-    oldSentinelBytes = 0;
+    int sentinelBytes = 0;
+    int oldSentinelBytes = 0;
     headBytes = 0;
-    h = 0;
-    moved = false;
+    chunk = 0;
+    bool moved = false;
     _memoryOperationOrdinal++;
+    /* A bug of the original: the wrong test; the message calls the freeing of a block "an allocation" */
     if (isAssertOnMemoryOperation()) {
-        IG_MEMORY_POOL_REPORT_WARNING(("igArenaMemoryPool(E110): Assert-on-memory-operation is in effect and %s was requested.", (newSize == -1 && oldMem == 0) ?"a deallocation" :"an allocation"));
-        if (allocationFailure(newSize, 4) == 0) {
+        IG_MEMORY_POOL_REPORT_WARNING(("igArenaMemoryPool(E110): Assert-on-memory-operation is in effect and %s was requested.", (newSize == -1 && oldMem == 0) ? "a deallocation" : "an allocation"));
+        if (allocationFailure(newSize, kAllocationFailureMemoryOperationInhibited) == 0) {
             return 0;
         }
     }
@@ -2561,8 +2434,8 @@ void *igArenaMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sho
                         oldHeadBytes = ((SentinelHead *)oldMem)[-1].offset;
                         oldMem = (char *)oldMem - oldHeadBytes;
                         oldSentinelBytes = oldHeadBytes + 4;
-                        h = mem2chunk(oldMem);
-                        unsigned *tail = tailSentinel(h);
+                        chunk = mem2chunk(oldMem);
+                        unsigned *tail = tailSentinel(chunk);
                         if (*tail != TAIL_SENTINEL) {
                             IG_MEMORY_POOL_REPORT_ERROR(("igArenaMemoryPool::free(E88): Bad tail sentinel.  Address 0x%x, expected 0x%x, got 0x%x.", (unsigned)oldMem + 8u, TAIL_SENTINEL, *tail));
                         }
@@ -2578,36 +2451,36 @@ void *igArenaMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sho
                     }
                     oldMem = (char *)oldMem - oldHeadBytes;
                     oldSentinelBytes = oldHeadBytes + 4;
-                    h = mem2chunk(oldMem);
-                    unsigned *tail = tailSentinel(h);
+                    chunk = mem2chunk(oldMem);
+                    unsigned *tail = tailSentinel(chunk);
                     if (*tail != TAIL_SENTINEL) {
                         IG_MEMORY_POOL_REPORT_ERROR(("igArenaMemoryPool::free(E108): Bad tail sentinel.  Address 0x%x, expected 0x%x, got 0x%x.", (unsigned)oldMem + 8u, TAIL_SENTINEL, *tail));
                     }
                 } else {
-                    h = mem2chunk(oldMem);
+                    chunk = mem2chunk(oldMem);
                 }
             } else {
                 unlock();
                 return 0;
             }
-            if (h != 0) {
-                oldSize = h->getSize() - oldSentinelBytes;
-                oldBytes = chunksize(h);
+            if (chunk != 0) {
+                oldSize = chunk->getSize() - oldSentinelBytes;
+                oldBytes = chunksize(chunk);
                 IG_MEMORY_TRIGGER_CHECK(this, kDeallocation, oldMem, oldSize);
-                if (_poolIndex != h->getMemoryPoolIndex()) {
-                    IG_MEMORY_POOL_REPORT_ERROR(("igArenaMemoryPool::free(E112): Attempt to free user block 0x%08x from pool[%d] with pool[%d].", oldMem, h->getMemoryPoolIndex(), _poolIndex));
+                if (_poolIndex != chunk->getMemoryPoolIndex()) {
+                    IG_MEMORY_POOL_REPORT_ERROR(("igArenaMemoryPool::free(E112): Attempt to free user block 0x%08x from pool[%d] with pool[%d].", oldMem, chunk->getMemoryPoolIndex(), _poolIndex));
                 }
                 if (isFillMemory()) {
-                    memset(oldMem, 0xFD, oldBytes - chunkHeaderBytes(h));
+                    memset(oldMem, 0xFD, oldBytes - chunkHeaderBytes(chunk));
                 }
-                if (chunkIsExternal(h)) {
-                    igSystemMemoryManager->systemFree(h);
+                if (chunkIsExternal(chunk)) {
+                    igSystemMemoryManager->systemFree(chunk);
                     if (_size == 0) {
                         if (_updateStatistics) {
                             updateUserStatistics(oldSize, oldBytes, 0);
                         }
                     }
-                } else if (h->gangMember) {
+                } else if (chunk->gangMember) {
                     GangRecord *record = gangRecord(mem2chunk(oldMem));
                     GangRecord *first = record;
                     unsigned short offset = record->offset;
@@ -2633,13 +2506,14 @@ void *igArenaMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sho
                     igArena_free(oldMem);
                 }
             } else {
+                /* A bug of the original: the address printed is the pool's index */
                 IG_MEMORY_POOL_REPORT_NOTIFICATION(("igArenaMemoryPool::free(E90) - Invalid memory block 0x%x.\n", _poolIndex, oldMem));
             }
             break;
         }
         if ((unsigned int)(newSize + (int)_localNetAllocated) > _maxSize) {
             IG_MEMORY_TRIGGER_CHECK(this, kAllocation, 0, newSize);
-            if (allocationFailure(newSize, 1) != 0) {
+            if (allocationFailure(newSize, kAllocationFailureMaxSizeExceeded) != 0) {
                 continue;
             }
             if (isAssertOnMaxSizeReached()) {
@@ -2651,33 +2525,34 @@ void *igArenaMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sho
             break;
         }
         total = newSize + sentinelBytes;
+        char *fresh;
         if (oldMem != 0) {
             if (sentinelBytes != 0) {
                 if (((SentinelHead *)oldMem)[-1].mark == HEAD_SENTINEL) {
                     oldHeadBytes = ((SentinelHead *)oldMem)[-1].offset;
                     oldMem = (char *)oldMem - oldHeadBytes;
                     oldSentinelBytes = oldHeadBytes + 4;
-                    h = mem2chunk(oldMem);
-                    unsigned *tail = tailSentinel(h);
+                    chunk = mem2chunk(oldMem);
+                    unsigned *tail = tailSentinel(chunk);
                     if (*tail != TAIL_SENTINEL) {
                         IG_MEMORY_POOL_REPORT_ERROR(("igArenaMemoryPool::realloc(E92): Bad tail sentinel.  Address 0x%x, expected 0x%x, got 0x%x.", (char *)oldMem + oldHeadBytes, TAIL_SENTINEL, *tail));
                     }
                 } else {
-                    h = mem2chunk(oldMem);
-                    if (getMemoryPoolByIndex(h->getMemoryPoolIndex()) != this) {
+                    chunk = mem2chunk(oldMem);
+                    if (getMemoryPoolByIndex(chunk->getMemoryPoolIndex()) != this) {
                         IG_MEMORY_POOL_REPORT_ERROR(("igArenaMemoryPool::realloc(E109): Invalid memory block header.  Address 0x%x.", oldMem));
                         unlock();
                         return 0;
                     }
                 }
             } else {
-                h = mem2chunk(oldMem);
+                chunk = mem2chunk(oldMem);
             }
-            if (_poolIndex != h->getMemoryPoolIndex()) {
-                IG_MEMORY_POOL_REPORT_ERROR(("igArenaMemoryPool::free(E113): Attempt to free user block 0x%08x from pool[%d] with pool[%d].", oldMem, h->getMemoryPoolIndex(), _poolIndex));
+            if (_poolIndex != chunk->getMemoryPoolIndex()) {
+                IG_MEMORY_POOL_REPORT_ERROR(("igArenaMemoryPool::free(E113): Attempt to free user block 0x%08x from pool[%d] with pool[%d].", oldMem, chunk->getMemoryPoolIndex(), _poolIndex));
             }
-            oldSize = h->getSize() - oldSentinelBytes;
-            oldBytes = chunksize(h);
+            oldSize = chunk->getSize() - oldSentinelBytes;
+            oldBytes = chunksize(chunk);
             IG_MEMORY_TRIGGER_CHECK(this, kReallocation, oldMem, oldSize);
             if ((alignment <= 8u || oldSize >= newSize) && oldSentinelBytes == sentinelBytes && (unsigned)oldMem % alignment == 0) {
                 fresh = (char *)igArena_realloc(oldMem, total);
@@ -2696,20 +2571,20 @@ void *igArenaMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sho
             IG_MEMORY_TRIGGER_CHECK(this, kAllocation, fresh, newSize);
         }
         if (fresh != 0) {
-            newHeader = mem2chunk(fresh);
+            igArenaChunk *newHeader = mem2chunk(fresh);
             newBytes = chunksize(newHeader);
             IG_MEMORY_POOL_ASSERT_MESSAGE(total == newHeader->getSize(), IG_MEMORY_POOL_BLOCK_ERROR_MESSAGE("(E65) Software error - unexpected block size.", newHeader));
             if (oldMem != 0) {
                 if (moved) {
                     memcpy(fresh + headBytes, (char *)oldMem + oldHeadBytes, oldSize > newSize ? newSize : oldSize);
                     if (isFillMemory()) {
-                        memset(oldMem, 0xFD, oldBytes - chunkHeaderBytes(h));
+                        memset(oldMem, 0xFD, oldBytes - chunkHeaderBytes(chunk));
                     }
-                    if (chunkIsExternal(h)) {
+                    if (chunkIsExternal(chunk)) {
                         if (_size == 0 && _updateStatistics) {
                             updateUserStatistics(oldSize, oldBytes, 0);
                         }
-                        igSystemMemoryManager->systemFree(h);
+                        igSystemMemoryManager->systemFree(chunk);
                     } else {
                         if (_updateStatistics) {
                             updateUserStatistics(oldSize, oldBytes, 0);
@@ -2748,19 +2623,16 @@ void *igArenaMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sho
 
 void *igArenaMemoryPool::arenaAllocate(void *addressHint, int size)
 {
-    char *blockEnd;
-    char *block;
-
     if (_size != 0) {
         return (void *)-1U;
     }
-    block = (char *)igSystemMemoryManager->systemAllocate(addressHint, size);
+    char *block = (char *)igSystemMemoryManager->systemAllocate(addressHint, size);
     if (block != (char *)-1) {
         _systemAllocated = _systemAllocated + size;
         if (block < _arenaState->lowestAddress) {
             _arenaState->lowestAddress = block;
         }
-        blockEnd = block + size;
+        char *blockEnd = block + size;
         if (_arenaState->highestAddress < blockEnd) {
             _arenaState->highestAddress = blockEnd;
         }
@@ -2789,7 +2661,6 @@ void *igArenaMemoryPool::arenaTop()
 
 void igArenaMemoryPool::setPrivateArenaState()
 {
-
 }
 
 const void *igArenaMemoryPool::getLowestAddress() const

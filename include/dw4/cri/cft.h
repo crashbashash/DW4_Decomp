@@ -1,11 +1,22 @@
-/* CRI CFT: the colour-format conversions SFX builds its tables and Z conversions on. */
+/* CRI CFT: the conversions of picture formats SFX is built on: YCC with a table to RGB, macroblocks to a Z buffer. Most of them are
+ * empty in this build. */
 #ifndef DW4_CRI_CFT_H
 #define DW4_CRI_CFT_H
 
-/* One row of a conversion table. */
+/* What one value of Y, Cb or Cr adds to a pixel, in 1/64. */
 typedef struct CftEntry {
-    short v[4];
+    short r;
+    short g;
+    short b;
+    short a;
 } CftEntry;
+
+/* A conversion table from YCC to ARGB8888: the pixel is y[Y] + cb[Cb] + cr[Cr]. */
+typedef struct CftColTbl {
+    CftEntry y[256];
+    CftEntry cb[256];
+    CftEntry cr[256];
+} CftColTbl;
 
 /* The Z buffer formats of the Z conversions. */
 typedef enum CftZFmt {
@@ -19,18 +30,18 @@ typedef enum CftZFmt {
 typedef struct CftImage {
     CftZFmt zfmt;
     int *base;
-    int stride;
-    int lines;          /* the output's line count: the handle's height, or half the frame's */
+    int stride;         /* pixels from line to line */
+    int lines;          /* its height; not read */
+    int width;          /* the pixels to convert */
     int height;
-    int width;
 } CftImage;
 
-/* An ARGB8888 macroblock source of the Z conversion: the frame's first plane and the bytes of one macroblock line. */
+/* A frame in ARGB8888 macroblocks, column by column. */
 typedef struct CftArgb8888mb {
     int addr;
     int pitch;
     int height;
-    int mbPitch;
+    int mbPitch;        /* bytes of a line in a macroblock */
     int pad16[4];
 } CftArgb8888mb;
 
@@ -42,7 +53,7 @@ typedef struct CftYccPln {
     int ypitch;
     int upitch;
     int vpitch;
-    void *rsv;          /* cleared by the caller */
+    void *rsv;          /* 0 */
 } CftYccPln;
 
 void CFT_SetFunctionName(char *name);
@@ -53,14 +64,14 @@ void CFT_Init(void);
 void CFT_Finish(void);
 void CFT_SetMaxAlpha(int max);
 int CFT_GetMaxAlpha(void);
-void CFT_Ycc420rgbToArgb8888(void);
+void CFT_Ycc420plnToArgb8888Init(void);
 void CFT_Ycc420plnToZ16(CftYccPln *src, CftImage *img, int *table);
 void CFT_Ycc420plnToZ32(CftYccPln *src, CftImage *img, int *table);
-void CFT_Argb8888mbToZ32(unsigned char **src, CftImage *img, int *table);
+void CFT_Argb8888mbToZ32(CftArgb8888mb *src, CftImage *img, int *table);
 void CFT_MakeArgb8888ColAdjTbl(void *dst);
 void CFT_MakeYcc422ColAdjTbl(void *dst);
-void cft_MakeYccTbl(int mode, int lo, int hi, CftEntry *t);
-void cft_MakeAlpha3Tbl(CftEntry *t, unsigned char alpha0, unsigned char alpha1, unsigned char alpha2);
-void cft_MakeAlpha3TblBlack(CftEntry *t, unsigned char alpha0, unsigned char alpha1, unsigned char alpha2);
+void CFT_MakeArgb8888AlpLumiTbl(int mode, int lo, int hi, CftColTbl *t);
+void CFT_MakeArgb8888Alp3110Tbl(CftColTbl *t, unsigned char alpha0, unsigned char alpha1, unsigned char alpha2);
+void CFT_MakeArgb8888Alp3211Tbl(CftColTbl *t, unsigned char alpha0, unsigned char alpha1, unsigned char alpha2);
 
 #endif

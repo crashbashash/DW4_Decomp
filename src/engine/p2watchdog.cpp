@@ -35,35 +35,34 @@ void p2StartWatchdog(void) {
     _StartThread(p2WatchdogThread, 0);
 }
 
-/* Lists the VU programs of the three function tables with their names and whether each is loaded,
- * then the waits that timed out. */
+/* Lists the VU programs of the three function tables with their names and whether each is loaded, then the waits that
+ * timed out. The tables stand one behind the other in p2FunctionTables. The last name, for a lock
+ * of VU0, is not reached; nothing waits for one. */
 void p2PrintWatchdogReport(void) {
     static char *watchNames[] = {
         "PacketBuffer", "DMAFinishSequence", "Swapbuffers", "FinishSequence", "TextureUnbind", "DMAVIF0",
         "DMAVIF1", "DMAGIF", "VSync", "VU0UcodeLoad", "VU0Lock", 0
     };
     int *handle0;
-    int *handle1;
-    int *handle2;
-    int k;
-    char *name0;
-    int j;
 
     int n = 0;
     printf("Function table 0 (%d)\n", p2FunctionTableSizes[0]);
+    char *name0;
     for (int i = 0; i < p2FunctionTableSizes[0]; i++, n++) {
         handle0 = &p2FunctionTables[n];
         name0 = p2GetVuProgramName(*handle0);
         printf("Handle %d (%d) : %s (%d)\n", n, *handle0, name0, p2IsVuProgramLoaded(*handle0));
     }
     printf("Function table 1 (%d)\n", p2FunctionTableSizes[1]);
-    for (j = 0; j < p2FunctionTableSizes[1]; j++, n++) {
+    int *handle1;
+    for (int j = 0; j < p2FunctionTableSizes[1]; j++, n++) {
         handle1 = &p2FunctionTables[n];
         char *name1 = p2GetVuProgramName(*handle1);
         printf("Handle %d (%d) : %s (%d)\n", n, *handle1, name1, p2IsVuProgramLoaded(*handle1));
     }
     printf("Function table 2 (%d)\n", p2FunctionTableSizes[2]);
-    for (k = 0; k < p2FunctionTableSizes[2]; k++, n++) {
+    int *handle2;
+    for (int k = 0; k < p2FunctionTableSizes[2]; k++, n++) {
         handle2 = &p2FunctionTables[n];
         char *name2 = p2GetVuProgramName(*handle2);
         printf("Handle %d (%d) : %s (%d)\n", n, *handle2, name2, p2IsVuProgramLoaded(*handle2));

@@ -1,27 +1,28 @@
-static inline bool InRange(float x, float lo, float hi) {
-    return x >= lo && x <= hi;
+/* Within a millionth of the value. */
+static inline bool isNear(float x, float value) {
+    return x >= value - 0.000001f && x <= value + 0.000001f;
 }
 
 namespace Gap {
 namespace Attrs {
 
 void igVertexBlendMatrixListAttr::setSkeletonTransform(const igMatrix44f &transform, const igMatrix44f &inverseTransform) {
-    if (InRange(transform.mat[0][0], 0.999999f, 1.000001f) &&
-        InRange(transform.mat[0][1], -0.000001f, 0.000001f) &&
-        InRange(transform.mat[0][2], -0.000001f, 0.000001f) &&
-        InRange(transform.mat[0][3], -0.000001f, 0.000001f) &&
-        InRange(transform.mat[1][0], -0.000001f, 0.000001f) &&
-        InRange(transform.mat[1][1], 0.999999f, 1.000001f) &&
-        InRange(transform.mat[1][2], -0.000001f, 0.000001f) &&
-        InRange(transform.mat[1][3], -0.000001f, 0.000001f) &&
-        InRange(transform.mat[2][0], -0.000001f, 0.000001f) &&
-        InRange(transform.mat[2][1], -0.000001f, 0.000001f) &&
-        InRange(transform.mat[2][2], 0.999999f, 1.000001f) &&
-        InRange(transform.mat[2][3], -0.000001f, 0.000001f) &&
-        InRange(transform.mat[3][0], -0.000001f, 0.000001f) &&
-        InRange(transform.mat[3][1], -0.000001f, 0.000001f) &&
-        InRange(transform.mat[3][2], -0.000001f, 0.000001f) &&
-        InRange(transform.mat[3][3], 0.999999f, 1.000001f)) {
+    if (isNear(transform.mat[0][0], 1.0f) &&
+        isNear(transform.mat[0][1], 0.0f) &&
+        isNear(transform.mat[0][2], 0.0f) &&
+        isNear(transform.mat[0][3], 0.0f) &&
+        isNear(transform.mat[1][0], 0.0f) &&
+        isNear(transform.mat[1][1], 1.0f) &&
+        isNear(transform.mat[1][2], 0.0f) &&
+        isNear(transform.mat[1][3], 0.0f) &&
+        isNear(transform.mat[2][0], 0.0f) &&
+        isNear(transform.mat[2][1], 0.0f) &&
+        isNear(transform.mat[2][2], 1.0f) &&
+        isNear(transform.mat[2][3], 0.0f) &&
+        isNear(transform.mat[3][0], 0.0f) &&
+        isNear(transform.mat[3][1], 0.0f) &&
+        isNear(transform.mat[3][2], 0.0f) &&
+        isNear(transform.mat[3][3], 1.0f)) {
         _isSkeletonTransformIdentity = true;
     } else {
         _isSkeletonTransformIdentity = false;
@@ -37,7 +38,7 @@ void igVertexBlendMatrixListAttr::apply(igVisualContext *vc) {
         setSkeletonTransform(_skeletonTransform, _skeletonInverseTransform);
     }
     if (_matrixCache == 0 && count > 0) {
-        _matrixCache = (igMatrix44f *)mallocAligned(count << 6, 0x10);
+        _matrixCache = (igMatrix44f *)mallocAligned(count * sizeof(igMatrix44f), 16);
         _currentMatrixCount = count;
     }
     int i;
@@ -55,7 +56,6 @@ void igVertexBlendMatrixListAttr::apply(igVisualContext *vc) {
 
 void igVertexBlendMatrixListAttr::synchronizeDefault(igVisualContext *vc)
 {
-
 }
 
 void igVertexBlendMatrixListAttr::releaseDefaults() {

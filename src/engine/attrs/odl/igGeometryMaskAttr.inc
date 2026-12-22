@@ -12,7 +12,7 @@ igGeometryMaskAttr *igGeometryMaskAttr::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igGeometryMaskAttr::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igGeometryMaskAttr::getClassTypeSafe()
 void *igGeometryMaskAttr::retrieveVTablePointer()
 {
     igGeometryMaskAttr temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igGeometryMaskAttr::arkRegister()

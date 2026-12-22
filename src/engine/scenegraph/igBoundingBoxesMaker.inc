@@ -1,6 +1,5 @@
 namespace Gap {
 namespace Sg {
-
 /* Bounds of the geometry's vertex positions, grown about their centre by g_unitScale. */
 void getGeometryBound(igGeometryAttr *geometry, igVec3f *min, igVec3f *max) {
     min->vec[0] = min->vec[1] = min->vec[2] = 1e20f;
@@ -11,14 +10,14 @@ void getGeometryBound(igGeometryAttr *geometry, igVec3f *min, igVec3f *max) {
     lock._numComponents = 0;
     geometry->_vertexArray->getEditableComponent(&lock, 0);
     for (unsigned int i = 0; i < lock._numComponents; i++) {
-        igVec3f *v = (igVec3f *)((char *)lock._componentData + i * lock._stride);
-        if (!(min->vec[0] <= v->vec[0])) min->vec[0] = v->vec[0];
-        if (!(min->vec[1] <= v->vec[1])) min->vec[1] = v->vec[1];
-        if (!(min->vec[2] <= v->vec[2])) min->vec[2] = v->vec[2];
-        v = (igVec3f *)((char *)lock._componentData + i * lock._stride);
-        if (max->vec[0] < v->vec[0]) max->vec[0] = v->vec[0];
-        if (max->vec[1] < v->vec[1]) max->vec[1] = v->vec[1];
-        if (max->vec[2] < v->vec[2]) max->vec[2] = v->vec[2];
+        igVec3f *position = (igVec3f *)((char *)lock._componentData + i * lock._stride);
+        if (!(min->vec[0] <= position->vec[0])) min->vec[0] = position->vec[0];
+        if (!(min->vec[1] <= position->vec[1])) min->vec[1] = position->vec[1];
+        if (!(min->vec[2] <= position->vec[2])) min->vec[2] = position->vec[2];
+        position = (igVec3f *)((char *)lock._componentData + i * lock._stride);
+        if (max->vec[0] < position->vec[0]) max->vec[0] = position->vec[0];
+        if (max->vec[1] < position->vec[1]) max->vec[1] = position->vec[1];
+        if (max->vec[2] < position->vec[2]) max->vec[2] = position->vec[2];
     }
     igVec3f half = (*max - *min) * 0.5f;
     half.multiply(g_unitScale);
@@ -31,28 +30,23 @@ void getGeometryBound(igGeometryAttr *geometry, igVec3f *min, igVec3f *max) {
 void getGeometryBound(igGeometryAttr2 *geometry, igVec3f *min, igVec3f *max) {
     min->vec[0] = min->vec[1] = min->vec[2] = 1e20f;
     max->vec[0] = max->vec[1] = max->vec[2] = -1e20f;
-    igVertexData *data = geometry->getVertexArray()->findVertexData(IG_VERTEX_COMPONENT_POSITION, 0);
+    igVertexData *data = geometry->getVertexArray()->findVertexData(igVertexData::IG_VERTEX_COMPONENT_POSITION, 0);
     if (data != 0) {
         unsigned int i;
         igVec3fList *positions = dw4_cast_or_null<igVec3fList>(data->_data);
         unsigned int first;
         for (i = geometry->_offset; first = geometry->_offset, i < first + geometry->getNumVerts(); i++) {
-            igVec3f *v = &((igVec3f *)positions->_data)[i];
-            if (!(min->vec[0] <= v->vec[0])) min->vec[0] = v->vec[0];
-            if (!(min->vec[1] <= v->vec[1])) min->vec[1] = v->vec[1];
-            if (!(min->vec[2] <= v->vec[2])) min->vec[2] = v->vec[2];
-            v = &((igVec3f *)positions->_data)[i];
-            if (max->vec[0] < v->vec[0]) max->vec[0] = v->vec[0];
-            if (max->vec[1] < v->vec[1]) max->vec[1] = v->vec[1];
-            if (max->vec[2] < v->vec[2]) max->vec[2] = v->vec[2];
+            igVec3f *position = &((igVec3f *)positions->_data)[i];
+            if (!(min->vec[0] <= position->vec[0])) min->vec[0] = position->vec[0];
+            if (!(min->vec[1] <= position->vec[1])) min->vec[1] = position->vec[1];
+            if (!(min->vec[2] <= position->vec[2])) min->vec[2] = position->vec[2];
+            position = &((igVec3f *)positions->_data)[i];
+            if (max->vec[0] < position->vec[0]) max->vec[0] = position->vec[0];
+            if (max->vec[1] < position->vec[1]) max->vec[1] = position->vec[1];
+            if (max->vec[2] < position->vec[2]) max->vec[2] = position->vec[2];
         }
     }
 }
-}
-}
-
-namespace Gap {
-namespace Sg {
 
 /* Extends the bound by the geometry's vertices; false when they are blended, whose place the bound can not tell. */
 bool igBoundingBoxesMaker::computeBound(igVolume *bound, igGeometryAttr *geometry) {
@@ -74,7 +68,7 @@ bool igBoundingBoxesMaker::computeBound(igVolume *bound, igGeometryAttr2 *geomet
     box->_min = min;
     box->_max = max;
     bound->extendBy(box);
-    igVertexData *weights = geometry->getVertexArray()->findVertexData(IG_VERTEX_COMPONENT_WEIGHT, 0);
+    igVertexData *weights = geometry->getVertexArray()->findVertexData(igVertexData::IG_VERTEX_COMPONENT_WEIGHT, 0);
     return !weights;
 }
 
@@ -110,13 +104,6 @@ bool igBoundingBoxesMaker::extendByTransform(igAABox *bound, igTransform *transf
     }
     return true;
 }
-
-void igTransform::update(long long time)
-{
-    if (_transformInput != 0) {
-        _transformInput->getMatrix(_m, time);
-    }
-}
 }
 }
 
@@ -127,7 +114,6 @@ static inline void makeEmpty(igAABox *box) {
 
 namespace Gap {
 namespace Sg {
-
 /* Extends the bound by itself moved to every keyframe of the sequence; false when the source is no sequence. */
 bool igBoundingBoxesMaker::extendByTransformSequence(igAABox *bound, igTransformSource *source) {
     if (source->isOfType(igTransformSequence::getClassMeta())) {
@@ -161,7 +147,6 @@ static inline bool boundCacheable(const igNode *node, const bool &requested) {
 
 namespace Gap {
 namespace Sg {
-
 igMetaObject *igJoint::_Meta;
 igMetaField *igJoint::k_inverseOriginalTransform;
 
@@ -200,7 +185,7 @@ bool igBoundingBoxesMaker::extendByBoundsOfSubtree(igAABox *parentBox, igAABox *
                 if (input != 0) {
                     bool sequenced = extendByTransformSequence(box, input);
                     if (node->isOfType(igJoint::getClassMeta())) {
-                        /* the parent test is made and its answer discarded: a sequenced child never caches */
+                        /* a joint's bound is never kept, whatever its parent is */
                         if (parentNode != 0 && parentNode->isOfType(igJoint::getClassMeta())) {
                         }
                         sequenced = false;
@@ -229,7 +214,7 @@ bool igBoundingBoxesMaker::extendByBoundsOfSubtree(igAABox *parentBox, igAABox *
         if (box->_min[0] <= box->_max[0]) {
             const igMatrix44f *transform = actor->getTransform();
             float w = transform->mat[3][3];
-            bool unitW = w >= 0.9999995f && w <= 1.0000005f;
+            bool unitW = w >= 1.0f - IGMINVALUE && w <= 1.0f + IGMINVALUE;
             if (unitW) {
                 box->transform(*transform);
             } else if (!(w <= 0.0f) && w < 1.0f) {
@@ -260,22 +245,6 @@ void igBoundingBoxesMaker::getBoundingBox(igNode *node, igAABox *result)
     makeEmpty(result);
     makeEmpty(_skinnedBox);
     extendByBoundsOfSubtree(result, _skinnedBox, node, 0, _useWholeAnimation, _setBoundingBoxes, _time);
-}
-
-long long igCommonTraversal::getTimeAsLong()
-{
-    if (_timeStack->isEmpty()) {
-        if (!_timeBuffered) {
-            if (_userTimeState) {
-                _timeLongBuf = _timeLong;
-            } else {
-                _timeLongBuf = g_globalTimer->getTimeAsLong();
-            }
-            _timeBuffered = true;
-        }
-        return _timeLongBuf;
-    }
-    return _timeStack->getTop();
 }
 }
 }

@@ -12,7 +12,7 @@ igVertexArray2Helper *igVertexArray2Helper::_instantiateFromPool(igMemoryPool *p
 
 igMetaObject *igVertexArray2Helper::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igVertexArray2Helper::getClassTypeSafe()
 void *igVertexArray2Helper::retrieveVTablePointer()
 {
     igVertexArray2Helper temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igVertexArray2Helper::arkRegister()

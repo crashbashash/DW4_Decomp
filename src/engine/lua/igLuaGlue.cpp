@@ -1,11 +1,25 @@
 /* The binding between C++ and Lua: what a binding generator describes, made reachable from scripts. */
+#include "dw4/core/igBoolMetaField.h"
+#include "dw4/core/igCharMetaField.h"
+#include "dw4/core/igDoubleMetaField.h"
+#include "dw4/core/igEnumMetaField.h"
+#include "dw4/core/igFloatMetaField.h"
+#include "dw4/core/igIntMetaField.h"
+#include "dw4/core/igLongMetaField.h"
+#include "dw4/core/igMemoryRefMetaField.h"
+#include "dw4/core/igObjectRefMetaField.h"
+#include "dw4/core/igShortMetaField.h"
+#include "dw4/core/igUnsignedCharMetaField.h"
+#include "dw4/core/igUnsignedIntMetaField.h"
+#include "dw4/core/igUnsignedLongMetaField.h"
+#include "dw4/core/igUnsignedShortMetaField.h"
 #include "src/engine/lua/LuaLibrary.h"
 #include "dw4/core/igMemoryPoolContext.h"
 
 int g_luaObjectTag = LUA_UNMADETAG;
 int g_luaMetaObjectTag = LUA_UNMADETAG;
 int g_luaReservedTag = LUA_UNMADETAG;
-/* The tag method each operator binds, by setOperator's index. */
+/* The tag method each operator binds, by LuaOperator. */
 const char *g_luaOperatorEvents[] = {"add", "sub", "mul", "div", "pow", "unm", "lt", "ctor"};
 
 igMemoryPool *igLuaGlue::_MemPool;
@@ -23,7 +37,7 @@ static void setGlobalUserdata(lua_State *L, const char *name, void *object, int 
     lua_pushstring(L, name);
     lua_pushusertag(L, object, tag);
     lua_rawset(L, -3);
-    lua_settop(L, -2);
+    lua_pop(L, 1);
 }
 
 igLuaGlue::Registrar::Registrar(Class *(*initFunc)(), Pass pass)
@@ -69,19 +83,8 @@ igLuaGlue::Type::Type(int type, int numStars, int refConstStatic, const char *na
 }
 
 void igLuaGlue::Type::init() {
-    int accepts = _isRef != 0;
-    if (accepts != 0) {
-        accepts = _numStars > 0;
-        if (accepts == 0) {
-            accepts = _type != kObject;
-        }
-    }
-    _tableRef = accepts;
-    accepts = _numStars == 1;
-    if (accepts != 0) {
-        accepts = _type == kObject;
-    }
-    _tablePeer = accepts;
+    _tableRef = _isRef && (_numStars > 0 || _type != kObject);
+    _tablePeer = _numStars == 1 && _type == kObject;
     _luaType = 0;
     if (_numStars > 0) {
         if (_type == kFunction && _numStars == 1) {
@@ -95,15 +98,15 @@ void igLuaGlue::Type::init() {
         _luaType |= (1 << LUA_TNUMBER) | (1 << LUA_TSTRING);
     } else if (_type == kString) {
         _luaType |= (1 << LUA_TNIL) | (1 << LUA_TSTRING);
-    } else if ((unsigned int)(_type - kVoid) <= 1U || _type == kUnknown) {
+    } else if (_type == kVoid || _type == kConstructor || _type == kUnknown) {
         _luaType = 0;
     } else {
         _luaType |= 1 << LUA_TNUMBER;
     }
-    if (_isRef != 0) {
+    if (_isRef) {
         _luaType &= ~(1 << LUA_TNIL);
     }
-    if (_tableRef != 0 || _tablePeer != 0) {
+    if (_tableRef || _tablePeer) {
         _luaType |= 1 << LUA_TTABLE;
     }
 }
@@ -217,21 +220,21 @@ int igLuaGlue::Type::matchType(lua_State *L, int index, int &depth) {
             lua_rawgeti(L, index, 1);
             int elementType = lua_type(L, -1);
             if (!(_luaType & (1 << elementType))) {
-                lua_settop(L, -2);
+                lua_pop(L, 1);
                 return 0;
             }
             if (elementType == LUA_TUSERDATA) {
                 int tag = lua_tag(L, -1);
                 object = lua_touserdata(L, -1);
-                lua_settop(L, -2);
+                lua_pop(L, 1);
                 return checkTagType(tag, object, depth);
             }
             if (elementType == LUA_TTABLE) {
                 void *peer = isPeer(L, -1);
-                lua_settop(L, -2);
+                lua_pop(L, 1);
                 return peer != 0;
             }
-            lua_settop(L, -2);
+            lua_pop(L, 1);
             return 1;
         }
         return 0;
@@ -421,7 +424,7 @@ igLuaGlue::Value::Value(Type &type, lua_State *L, int index)
         goto wrongType;
     }
     if (inTable) {
-        lua_settop(L, -2);
+        lua_pop(L, 1);
     }
     return;
 wrongType:
@@ -628,15 +631,12 @@ igLuaGlue::Method::Method(lua_CFunction cfunc, int id, const char *name, const T
  * function with a negative id) or not, as `callback` asks. */
 igLuaGlue::Method *igLuaGlue::Method::findMethod(Class &clss, const char *name, bool callback) {
     for (Class *luaClass = &clss; luaClass != 0; luaClass = luaClass->_parent) {
-        Method::Iterator it(hashVoidString(luaClass, name));
-
-        while (it) {
+        for (Method::Iterator it(hashVoidString(luaClass, name)); it; it++) {
             Method *function = it;
             if (callback == (function->_id < 0) && strcmp(function->_name, name) == 0
                 && &function->_class == luaClass) {
                 return function;
             }
-            it++;
         }
     }
     return 0;
@@ -789,16 +789,19 @@ int igLuaGlue::Method::call(lua_State *L) {
     return result;
 }
 
+/* The operators a class can bind, in the order of g_luaOperatorEvents. */
+enum LuaOperator { kAdd, kSubtract, kMultiply, kDivide, kPower, kNegate, kLess, kConstruct };
+
 /* Binds an operator to a class and every class derived from it. */
-static void setOperator(lua_State *L, igLuaGlue::Class *luaClass, igLuaGlue::Method *function, int event) {
+static void setOperator(lua_State *L, igLuaGlue::Class *luaClass, igLuaGlue::Method *function, int operation) {
     lua_pushusertag(L, function, 0);
     lua_pushcclosure(L, igLuaGlue::doOperator, 1);
     lua_pushvalue(L, -1);
-    const char **eventName = &g_luaOperatorEvents[event];
+    const char **eventName = &g_luaOperatorEvents[operation];
     lua_settagmethod(L, luaClass->_luaIsOwnerTag, *eventName);
     lua_settagmethod(L, luaClass->_cxxIsOwnerTag, *eventName);
     for (igLuaGlue::Class *derived = luaClass->_child; derived != 0; derived = derived->_next) {
-        setOperator(L, derived, function, event);
+        setOperator(L, derived, function, operation);
     }
 }
 
@@ -820,8 +823,7 @@ static void setMethod(lua_State *L, igLuaGlue::Method *function) {
  * the index handlers, and any other function, with `==`, `!=` and `=` under the names `equals`,
  * `notequals` and `copy` unless the class binds those itself, a field of the class table. */
 void igLuaGlue::Method::registerWithLua(lua_State *L) {
-    Method::AllIterator it;
-    while (it) {
+    for (Method::AllIterator it; it; it++) {
         Method *function = it;
         Type *argTypes = function->getArgs();
 
@@ -837,7 +839,7 @@ void igLuaGlue::Method::registerWithLua(lua_State *L) {
                 lua_pushcclosure(L, non_igObject_constructor, 1);
                 lua_settagmethod(L, function->_class._classTag, "function");
             } else if (strcmp("operator+", function->_name) == 0) {
-                setOperator(L, &function->_class, function, 0);
+                setOperator(L, &function->_class, function, kAdd);
             } else if (strcmp("operator-", function->_name) == 0) {
                 if (!function->_numArgs) {
                     lua_pushusertag(L, function, 0);
@@ -846,16 +848,16 @@ void igLuaGlue::Method::registerWithLua(lua_State *L) {
                     lua_settagmethod(L, function->_class._luaIsOwnerTag, "unm");
                     lua_settagmethod(L, function->_class._cxxIsOwnerTag, "unm");
                 } else {
-                    setOperator(L, &function->_class, function, 1);
+                    setOperator(L, &function->_class, function, kSubtract);
                 }
             } else if (strcmp("operator*", function->_name) == 0) {
-                setOperator(L, &function->_class, function, 2);
+                setOperator(L, &function->_class, function, kMultiply);
             } else if (strcmp("operator/", function->_name) == 0) {
-                setOperator(L, &function->_class, function, 3);
+                setOperator(L, &function->_class, function, kDivide);
             } else if (strcmp("operator^", function->_name) == 0) {
-                setOperator(L, &function->_class, function, 4);
+                setOperator(L, &function->_class, function, kPower);
             } else if (strcmp("operator<", function->_name) == 0) {
-                setOperator(L, &function->_class, function, 6);
+                setOperator(L, &function->_class, function, kLess);
             } else if (strcmp("operator[]", function->_name) == 0) {
                 if (function->_return._isRef) {
                     function->_class._setOperator = function;
@@ -878,10 +880,9 @@ void igLuaGlue::Method::registerWithLua(lua_State *L) {
                     lua_pushstring(L, function->_name);
                 }
                 setMethod(L, function);
-                lua_settop(L, -2);
+                lua_pop(L, 1);
             }
         }
-        it++;
     }
 }
 
@@ -917,13 +918,11 @@ void igLuaGlue::Method::deleteMethods() {
 
 /* The property of a name that a class itself binds, 0 when it has none. */
 igLuaGlue::Field *igLuaGlue::Field::findClassField(Class &clss, const char *name) {
-    Field::Iterator it(hashVoidString(&clss, name));
-    while (it) {
+    for (Field::Iterator it(hashVoidString(&clss, name)); it; it++) {
         Field *property = it;
         if (&property->_class == &clss && strcmp(property->_name, name) == 0) {
             return property;
         }
-        it++;
     }
     return 0;
 }
@@ -940,13 +939,11 @@ void igLuaGlue::Field::deleteFields() {
 
 /* The constant of a name in an enum of a class or of one of its bases, 0 when there is none. */
 igLuaGlue::Enum::Value *igLuaGlue::Enum::Value::findValue(const char *val, Class &clss) {
-    Enum::Value::Iterator it(hashString(val));
-    while (it) {
+    for (Enum::Value::Iterator it(hashString(val)); it; it++) {
         Enum::Value *constant = it;
         if (strcmp(constant->_name, val) == 0 && constant->_enum._class.getInheritanceDepth(clss) >= 0) {
             return constant;
         }
-        it++;
     }
     return 0;
 }
@@ -1008,13 +1005,11 @@ int igLuaGlue::setglobal(lua_State *L) {
 
 /* The field of `meta` named `name`, from the fields its class exposed. */
 static inline igMetaField *findMetaField(igMetaObject *meta, const char *name) {
-    MetaFieldEntry::Iterator it(hashVoidString(meta, name));
-    while (it) {
+    for (MetaFieldEntry::Iterator it(hashVoidString(meta, name)); it; it++) {
         MetaFieldEntry *entry = it;
         if (entry->_meta == meta && strcmp(entry->_field->getFieldName(), name) == 0) {
             return entry->_field;
         }
-        it++;
     }
     return 0;
 }
@@ -1049,7 +1044,7 @@ int igLuaGlue::igObject_constructor(lua_State *L) {
                 field = meta->getMetaField(key);
             }
             setMetaField(L, field, *object, key, -1);
-            lua_settop(L, -2);
+            lua_pop(L, 1);
         }
     }
     object->setScriptFlag(true);
@@ -1076,17 +1071,21 @@ int igLuaGlue::igObject_gc(lua_State *L) {
     return 0;
 }
 
-/* Calls a function stored in a class table, the class userdata the first argument. */
+/* Calls the bound function on top of the stack: by its argument types when the name has several, without a check when it
+ * takes no arguments. */
+static inline int callBound(lua_State *L, igLuaGlue::Method *function)
+{
+    if (function->_isUnique == 0) return igLuaGlue::resolveMethod(L);
+    if (function->_numArgs != 0) return function->call(L);
+    return function->_cfunc(L);
+}
+
+/* What the script's `ClassName(...)` runs, as the class value's "function" tag method: the function named as its class,
+ * bound as the upvalue on top of the stack. The class value, the first argument, goes before the call. */
 int igLuaGlue::non_igObject_constructor(lua_State *L) {
     Method *function = (Method *)lua_touserdata(L, -1);
     lua_remove(L, 1);
-    if (function->_isUnique == 0) {
-        return resolveMethod(L);
-    }
-    if (function->_numArgs) {
-        return function->call(L);
-    }
-    return function->_cfunc(L);
+    return callBound(L, function);
 }
 
 int igLuaGlue::uniqueMethod(lua_State *L) {
@@ -1101,7 +1100,7 @@ int igLuaGlue::resolveMethod(lua_State *L) {
     Method *chosen = Method::findMethod(function, L, function->_hasThisPtr ? 2 : 1, -2);
     if (chosen != 0) {
         if (function != chosen) {
-            lua_settop(L, -2);
+            lua_pop(L, 1);
             lua_pushusertag(L, chosen, 0);
         }
         return chosen->call(L);
@@ -1120,10 +1119,10 @@ static int getMember(lua_State *L, igLuaGlue::Class *luaClass, const char *name)
         if (lua_type(L, -1) != LUA_TNIL) {
             return 1;
         }
-        lua_settop(L, -3);
+        lua_pop(L, 2);
         igLuaGlue::Field *property = igLuaGlue::Field::findClassField(*c, name);
         if (property != 0) {
-            lua_settop(L, -2);
+            lua_pop(L, 1);
             lua_pushusertag(L, property, 0);
             return property->_class._getfield(L);
         }
@@ -1140,7 +1139,7 @@ static int getMember(lua_State *L, igLuaGlue::Class *luaClass, const char *name)
 static int getIndexed(lua_State *L, igLuaGlue::Class *luaClass) {
     for (igLuaGlue::Class *c = luaClass; c != 0; c = c->_parent) {
         if (c->_getOperator != 0) {
-            lua_settop(L, -2);
+            lua_pop(L, 1);
             lua_pushusertag(L, c->_getOperator, 0);
             return c->_getOperator->_cfunc(L);
         }
@@ -1182,12 +1181,12 @@ int igLuaGlue::non_igObject_settable(lua_State *L) {
         if (name != 0) {
             property = Field::findClassField(*owner, name);
             if (property != 0) {
-                lua_settop(L, -2);
+                lua_pop(L, 1);
                 lua_pushusertag(L, property, 0);
                 return property->_class._setfield(L);
             }
         } else if (owner->_setOperator != 0) {
-            lua_settop(L, -2);
+            lua_pop(L, 1);
             lua_pushusertag(L, owner->_setOperator, 0);
             return owner->_setOperator->_cfunc(L);
         }
@@ -1267,7 +1266,7 @@ int igLuaGlue::peer_gettable(lua_State *L) {
     if (lua_type(L, -1) != LUA_TNIL) {
         return 1;
     }
-    lua_settop(L, -2);
+    lua_pop(L, 1);
     lua_pushvalue(L, 1);
     for (;;) {
         lua_pushstring(L, "base");
@@ -1280,7 +1279,7 @@ int igLuaGlue::peer_gettable(lua_State *L) {
         if (lua_type(L, -1) != LUA_TNIL) {
             return 1;
         }
-        lua_settop(L, -2);
+        lua_pop(L, 1);
     }
     lua_pushstring(L, "peer");
     lua_rawget(L, 1);
@@ -1300,7 +1299,7 @@ int igLuaGlue::peer_settable(lua_State *L) {
     lua_pushvalue(L, 2);
     lua_rawget(L, 1);
     if (lua_type(L, -1) == LUA_TNIL) {
-        lua_settop(L, -2);
+        lua_pop(L, 1);
         lua_pushstring(L, "peer");
         lua_rawget(L, 1);
         void *data;
@@ -1311,7 +1310,7 @@ int igLuaGlue::peer_settable(lua_State *L) {
         lua_pushvalue(L, 3);
         lua_settable(L, -3);
         igLuaState::setErrorHandler(handler, data);
-        if (s_peerSetFailed == 0) {
+        if (!s_peerSetFailed) {
             return 0;
         }
     }
@@ -1331,7 +1330,9 @@ void igLuaGlue::setMetaField(lua_State *L, igMetaField *mf, igObject &obj, const
     }
 }
 
-/* The tag method an operator binds: the operands first, the function as the upvalue. */
+/* The tag method of an arithmetic or comparison operator. Lua hands it both operands, the event's name and, on top, the
+ * function bound to it. The function takes the object of its class first: when the left operand is that object only the
+ * name goes; when only the right one is, the two change places. */
 int igLuaGlue::doOperator(lua_State *L) {
     Method *function = (Method *)lua_touserdata(L, -1);
     int tag = lua_tag(L, 1);
@@ -1339,17 +1340,11 @@ int igLuaGlue::doOperator(lua_State *L) {
     if (tag == owner->_luaIsOwnerTag || tag == owner->_cxxIsOwnerTag) {
         lua_remove(L, 3);
     } else {
-        lua_settop(L, -3);
+        lua_pop(L, 2);
         lua_insert(L, 1);
         lua_pushusertag(L, function, 0);
     }
-    if (function->_isUnique == 0) {
-        return resolveMethod(L);
-    }
-    if (function->_numArgs != 0) {
-        return function->call(L);
-    }
-    return function->_cfunc(L);
+    return callBound(L, function);
 }
 
 int igLuaGlue::unm(lua_State *L) {
@@ -1361,13 +1356,11 @@ int igLuaGlue::unm(lua_State *L) {
 
 /* The class of a name, 0 when none is bound. */
 igLuaGlue::Class *igLuaGlue::Class::findClass(const char *name) {
-    Class::Iterator it(hashString(name));
-    while (it) {
+    for (Class::Iterator it(hashString(name)); it; it++) {
         Class *luaClass = it;
         if (strcmp(luaClass->_name, name) == 0) {
             return luaClass;
         }
-        it++;
     }
     return 0;
 }
@@ -1377,13 +1370,11 @@ igLuaGlue::Class *igLuaGlue::Class::findClass(int tag) {
     if (tag == g_luaObjectTag) {
         return 0;
     }
-    Class::AllIterator it;
-    while (it) {
+    for (Class::AllIterator it; it; it++) {
         Class *luaClass = it;
         if (tag == luaClass->_luaIsOwnerTag || tag == luaClass->_cxxIsOwnerTag) {
             return luaClass;
         }
-        it++;
     }
     return 0;
 }
@@ -1442,14 +1433,10 @@ igLuaGlue::Class::Class(const char *name, const char *parentName, lua_CFunction 
             new (_MemPool) MetaFieldEntry(meta, meta->getIndexedMetaField(i));
         }
     }
-    {
-        Class::Iterator it(hashString(_name));
-        while (it) {
-            Class *other = it;
-            if (strcmp(other->_name, _name) == 0 && other != this) {
-                return;
-            }
-            it++;
+    for (Class::Iterator it(hashString(_name)); it; it++) {
+        Class *other = it;
+        if (strcmp(other->_name, _name) == 0 && other != this) {
+            return;
         }
     }
     if (strcmp(_name, "") == 0) {
@@ -1460,8 +1447,7 @@ igLuaGlue::Class::Class(const char *name, const char *parentName, lua_CFunction 
     _next = 0;
     _parent = 0;
     if (_name != 0 && g_luaClassesAwaitingBase != 0) {
-        Class::AllIterator it;
-        while (it) {
+        for (Class::AllIterator it; it; it++) {
             Class *derived = it;
             if (derived->_parent == 0 && derived->_parentName != 0 && strcmp(derived->_parentName, _name) == 0) {
                 derived->setParent(this);
@@ -1470,19 +1456,14 @@ igLuaGlue::Class::Class(const char *name, const char *parentName, lua_CFunction 
                     break;
                 }
             }
-            it++;
         }
     }
     if (parentName != 0) {
-        {
-            Class::Iterator it(hashString(parentName));
-            while (it) {
-                Class *candidate = it;
-                if (strcmp(candidate->_name, parentName) == 0) {
-                    setParent(candidate);
-                    return;
-                }
-                it++;
+        for (Class::Iterator it(hashString(parentName)); it; it++) {
+            Class *candidate = it;
+            if (strcmp(candidate->_name, parentName) == 0) {
+                setParent(candidate);
+                return;
             }
         }
         g_luaClassesAwaitingBase++;
@@ -1511,15 +1492,15 @@ void igLuaGlue::Class::registerWithLua(lua_State *L) {
         sprintf(peerName, "%sPeer", _name);
         lua_getglobals(L);
         lua_pushstring(L, peerName);
-        lua_pushcclosure(L, _peerConstructor, 0);
+        lua_pushcfunction(L, _peerConstructor);
         lua_rawset(L, -3);
-        lua_settop(L, -2);
+        lua_pop(L, 1);
         delete[] peerName;
     }
     if (_constructor != 0) {
         setTagMethod(L, this, _classTag, _constructor, "function");
         _luaIsOwnerTag = lua_newtag(L);
-        lua_pushcclosure(L, _gcFunc, 0);
+        lua_pushcfunction(L, _gcFunc);
         lua_settagmethod(L, _luaIsOwnerTag, "gc");
         _cxxIsOwnerTag = lua_newtag(L);
         setTableMethods(L, this, _luaIsOwnerTag, _setfield, _getfield);
@@ -1689,24 +1670,24 @@ void igLuaGlue::initializeLuaState(lua_State *L) {
     }
     lua_pushnil(L);
     int nilTag = lua_tag(L, -1);
-    lua_settop(L, -2);
-    lua_pushcclosure(L, getglobal, 0);
+    lua_pop(L, 1);
+    lua_pushcfunction(L, getglobal);
     lua_settagmethod(L, nilTag, "getglobal");
-    lua_pushcclosure(L, setglobal, 0);
+    lua_pushcfunction(L, setglobal);
     lua_settagmethod(L, nilTag, "setglobal");
-    lua_pushcclosure(L, igObject_gettable, 0);
+    lua_pushcfunction(L, igObject_gettable);
     lua_settagmethod(L, g_luaObjectTag, "gettable");
-    lua_pushcclosure(L, igObject_settable, 0);
+    lua_pushcfunction(L, igObject_settable);
     lua_settagmethod(L, g_luaObjectTag, "settable");
-    lua_pushcclosure(L, igObject_gc, 0);
+    lua_pushcfunction(L, igObject_gc);
     lua_settagmethod(L, g_luaObjectTag, "gc");
-    lua_pushcclosure(L, igObject_constructor, 0);
+    lua_pushcfunction(L, igObject_constructor);
     lua_settagmethod(L, g_luaMetaObjectTag, "function");
-    lua_pushcclosure(L, newPeer, 0);
+    lua_pushcfunction(L, newPeer);
     lua_setglobal(L, "new");
-    lua_pushcclosure(L, cast, 0);
+    lua_pushcfunction(L, cast);
     lua_setglobal(L, "cast");
-    lua_pushcclosure(L, getClassTags, 0);
+    lua_pushcfunction(L, getClassTags);
     lua_setglobal(L, "getClassTags");
     for (Class::AllIterator it; it; it++) {
         (*it).registerWithLua(L);
@@ -1723,7 +1704,7 @@ void *igLuaGlue::isPeer(lua_State *L, int index) {
     lua_pushstring(L, "peer");
     lua_rawget(L, index);
     void *peer = lua_touserdata(L, -1);
-    lua_settop(L, -2);
+    lua_pop(L, 1);
     return peer;
 }
 
@@ -1751,7 +1732,7 @@ int igLuaGlue::newPeer(lua_State *L) {
     lua_CFunction construct = lua_tocfunction(L, -1);
     delete[] peerName;
     if (construct == 0) {
-        lua_settop(L, -2);
+        lua_pop(L, 1);
         lua_pushstring(L, luaClass->_name);
         lua_rawget(L, -2);
         construct = lua_tocfunction(L, -1);

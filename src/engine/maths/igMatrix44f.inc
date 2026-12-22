@@ -267,7 +267,7 @@ void igMatrix44f::setRotationRadians(const float radiansX, const float radiansY,
 }
 
 /* Recovers the Euler angles of the matrix's rotation: the rows are scaled by 1/w, Gram-Schmidt
- * orthonormalised, and flipped when the basis is left-handed (igMatrix44f::getEulerAngles). The
+ * orthonormalised, and flipped when the basis is left-handed. The
  * pitch is the arcsine of the clamped third element; gimbal lock (cos pitch == 0) takes the roll
  * from the second row and leaves the yaw at zero. */
 void igMatrix44f::getRotationRadians(float &radiansX, float &radiansY, float &radiansZ) const {
@@ -403,7 +403,7 @@ void igMatrix44f::makePerspectiveProjectionRadians(float hfovRad, float vfovRad,
 /* Scales the axis to unit length (igVec3f::normalize) unless it is shorter than the smallest normal float. */
 static inline void normalizeAxis(igVec3f &axis) {
     float lengthSquared = axis.length2();
-    if (1.17549435e-38f < lengthSquared) {
+    if (FLT_MIN < lengthSquared) {
         float length = sqrtf(lengthSquared);
         axis.scale(1.0f / length);
     }
@@ -458,7 +458,7 @@ igResult igMatrix44f::invert(const igMatrix44f &matrix) {
     igMatrix44f adjugate(0);
     adjoint(matrix, adjugate);
     float determinant = igMatrix44f::determinant(matrix);
-    if (igAbsf(determinant) < 1.17549435e-38f) {
+    if (igAbsf(determinant) < FLT_MIN) {
         return g_resultFailure;
     }
     float inverseDeterminant = 1.0f / determinant;
@@ -535,7 +535,7 @@ float igMatrix44f::determinant(const igMatrix44f &matrix) {
            m03 * (m10 * (m21 * m32 - m31 * m22) - m11 * (m20 * m32 - m30 * m22) + m12 * (m20 * m31 - m30 * m21));
 }
 
-/* Loads a matrix with no alignment requirement into $vf1-$vf4. */
+/* Loads a matrix from any address into vf1 to vf4, a row in each. */
 static inline void LoadVectorTransform(const float *matrix) {
     if (((unsigned int)matrix & 15) == 0) {
         asm volatile {
@@ -564,7 +564,7 @@ static inline void LoadVectorTransform(const float *matrix) {
     }
 }
 
-/* Rotates count packed three-float vectors by the matrix's upper 3x3. */
+/* Rotates count packed three-float vectors by the matrix's upper 3x3: result = v.x * row0 + v.y * row1 + v.z * row2. */
 void igMatrix44f::transformVectors(igVec3f *vectorsIn, igVec3f *vectorsOut, unsigned int count) const {
     LoadVectorTransform(mat[0]);
     for (unsigned int i = 0; i < count; i++) {
@@ -589,7 +589,8 @@ void igMatrix44f::transformVectors(igVec3f *vectorsIn, igVec3f *vectorsOut, unsi
     }
 }
 
-/* Transforms count packed three-float points by the matrix and divides by w. */
+/* Transforms count packed three-float points by the matrix and divides by w:
+ * p = v.x * row0 + v.y * row1 + v.z * row2 + row3, result = p / p.w. */
 void igMatrix44f::transformPoints(igVec3f *pointsIn, igVec3f *pointsOut, unsigned int count) const {
     LoadVectorTransform(mat[0]);
     for (unsigned int i = 0; i < count; i++) {

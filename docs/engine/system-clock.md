@@ -35,14 +35,9 @@ Starting the insight a second time (`igInsightCore::begin`) forgets the last sam
 
 The game does not stop the clock to pause. It freezes the parts one by one (`ONFREEZE`): models, enemy generators, sound, and the [messenger](messenger.md#delayed-messages).
 
-## Checking it in a savestate
+## In a savestate
 
-```sh
-python3 scripts/system_clock_probe.py verify STATE.p2s        # the clock and a running WAIT timer
-python3 scripts/clock_dispatch_probe.py STATE.p2s             # the managers' order
-```
-
-In two states taken while the logo closes, the clock object lies at `0x006e98d8` and its scheduler holds 35 managers, `beAction2` as the 18th. The logo's timer `WAIT` has:
+`scripts/p2s_ram.py` takes the memory out of one. In two states taken while the logo closes, the clock object lies at `0x006e98d8` and its scheduler holds 35 managers, `beAction2` as the 18th. The logo's timer `WAIT` has:
 
 | | |
 | --- | --- |

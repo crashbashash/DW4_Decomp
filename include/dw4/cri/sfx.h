@@ -1,6 +1,7 @@
-/* CRI SFX: the frame effects of Sofdec (Z conversion, alpha and luminance keys, colour tables). */
-#ifndef SFX_H
-#define SFX_H
+/* CRI SFX: how the frames of a movie become pictures: colour tables, alpha from the luminance or the lower half of the frame, and a
+ * Z buffer from it. In this build the Z conversion is the only one that converts; the game makes its pictures itself. */
+#ifndef DW4_CRI_SFX_H
+#define DW4_CRI_SFX_H
 
 #include "dw4/cri/cft.h"
 
@@ -8,6 +9,48 @@
 extern "C" {
 #endif
 
+/* the composition modes (SFX_SetCompoMode), MWSFD_COMPO_* and some without a name in CRI's header */
+enum {
+    SFX_COMPO_AUTO = 0,
+    SFX_COMPO_OPAQ = 0x11,
+    SFX_COMPO_ALPHFULL = 0x21,
+    SFX_COMPO_ALPHLUMI = 0x31,
+    SFX_COMPO_ALPH3 = 0x41,
+    SFX_COMPO_ALPH3_110 = 0x51,
+    SFX_COMPO_ALPH3_211 = 0x61,
+    SFX_COMPO_71 = 0x71,
+    SFX_COMPO_F1 = 0xF1,
+    SFX_COMPO_Z = 0x101,
+    SFX_COMPO_111 = 0x111,
+    SFX_COMPO_1001 = 0x1001
+};
+
+/* the conversion tables (SFX_MakeTable, SfxHn.tblPtn) */
+enum {
+    SFX_TBL_NONE = 0,
+    SFX_TBL_CCIR = 1,              /* luminance to alpha */
+    SFX_TBL_ALPHLUMI = 2,
+    SFX_TBL_ALPH3_110 = 4,
+    SFX_TBL_ALPH3_211 = 5,
+    SFX_TBL_Z16 = 11,
+    SFX_TBL_Z32 = 13,
+    SFX_TBL_COLADJ_ARGB8888 = 21,
+    SFX_TBL_COLADJ_YCC422 = 22,
+    SFX_TBL_USER = 100             /* given by SFX_SetCnvTable: never made anew */
+};
+
+/* the formats of a frame (SfxFrame.frmfmt), as MWSFD_BUFFMT_* */
+enum {
+    SFX_FRMFMT_MB_YCC420 = 1,
+    SFX_FRMFMT_MB_ARGB8888 = 2,
+    SFX_FRMFMT_PLN_YCC420 = 3
+};
+
+#define SFX_MAX_HN 8
+#define SFX_TBL_SIZE 0x1800                     /* a colour table (CftColTbl) */
+#define SFX_WORK_SIZE (SFX_TBL_SIZE + 31)       /* aligned to 32 bytes */
+
+/* a piece of the text a movie brings along (its tags); valid once it was looked for */
 typedef struct SfxChunk {
     int valid;
     char *data;
@@ -22,10 +65,10 @@ typedef struct SfxPlane {
 } SfxPlane;
 
 typedef enum SfxChromaFmt {
-    SFX_CHROMA_FMT_0,
-    SFX_CHROMA_FMT_1,
-    SFX_CHROMA_FMT_2,
-    SFX_CHROMA_FMT_3
+    SFX_CHROMA_FMT_NONE = 0,
+    SFX_CHROMA_FMT_420 = 1,
+    SFX_CHROMA_FMT_422 = 2,
+    SFX_CHROMA_FMT_444 = 3
 } SfxChromaFmt;
 
 /* The picture format of a frame: its structure, chroma format and chroma positions. */
@@ -55,25 +98,27 @@ typedef struct SfxFrame {
     int pad120[5];
 } SfxFrame;
 
-typedef void (*SfxZCbFn)(unsigned int *, unsigned int *, float, float);
+typedef void (*SfxZCbFn)(unsigned int *orgtbl, unsigned int *tbl, float zmin, float zmax);
 
+/* A Z handle: the frame's depth range comes from the tags of the movie, the clip range from the application. */
 typedef struct SfxZHn {
     volatile int used;
-    int zbit;
-    SfxChunk info;
+    int zbit;                 /* 16 or 32 */
+    SfxChunk info;            /* the tag SFXZ, */
     int pad20;
-    SfxChunk hdr;
+    SfxChunk hdr;             /* in it ZMHDR */
     int pad36;
-    SfxChunk vfrm;
+    SfxChunk vfrm;            /* and ZMVFRM: the range of each frame */
     int pad52[2];
     float zmin;
     float zmax;
-    SfxZCbFn cbfn;
+    SfxZCbFn cbfn;            /* makes the table in place of SFX */
     int cbarg;
 } SfxZHn;
 
+/* The luminance key: the alpha rises from none at lo to full at hi, or falls when white is transparent. */
 typedef struct SfxaPrm {
-    int mode;
+    int mode;      /* MwsfdLumiKey */
     int lo;
     int hi;
 } SfxaPrm;
@@ -92,13 +137,11 @@ typedef struct SfxUsrDat {
     int size;
 } SfxUsrDat;
 
-/* An SFX handle: the stream's component mode, the output layout and size, the tag block, the Z and
- * alpha handles, the conversion tables carved from the work, the picture user data and the field and
- * bottom-up switches. */
+/* An SFX handle. */
 typedef struct SfxHn {
     volatile int used;
-    int compo;          /* 4: the component mode of the stream */
-    int fxtype;         /* 8: the output layout (17: YCC 4:2:0 planar) */
+    int compo;          /* 4: the composition mode, SFX_COMPO_*; _AUTO before it is known */
+    int fxtype;         /* 8: the one the movie's header asks for */
     int width;          /* 12: the output buffer size */
     int height;         /* 16 */
     int unitWidth;      /* 20: 1, the width is in pixels; 0, a byte pitch */
@@ -108,14 +151,14 @@ typedef struct SfxHn {
     int zscale;         /* 44 */
     int zoffset;        /* 48 */
     SfxaHn *ahn;        /* 52 */
-    int colAdj;         /* 56 */
-    int tblPtn;         /* 60: the kind of table in tbl[0] (100: given by SFX_SetCnvTable) */
-    int tbl[4];         /* 64: four 1 KB buffers carved from the work */
+    int colAdj;         /* 56: the movie's colours need adjusting (CCS) */
+    int tblPtn;         /* 60: the table in tbl[0], SFX_TBL_* */
+    void *tbl[4];       /* 64: the work, by KB; a colour table takes all of it */
     int pad80[2];
-    int work;           /* 88 */
+    char *work;         /* 88 */
     int wksize;         /* 92 */
     SfxUsrDat sud;      /* 96: the picture user data */
-    int splitField;     /* 104 */
+    int splitField;     /* 104: settings nothing in this library reads */
     int progOut;        /* 108 */
     int pad112;
     int cnvBottomUp;    /* 116 */
@@ -126,7 +169,7 @@ typedef void (*SfxErrFn)(void *obj, char *msg);
 void SFX_Init(void);
 void SFX_Finish(void);
 void SFX_SetErrFn(SfxErrFn fn, void *obj);
-SfxHn *SFX_Create(int work, int wksize, int a2, int a3);
+SfxHn *SFX_Create(char *work, int wksize, int width, int height);
 void SFX_Destroy(SfxHn *hn);
 void SFXLIB_Error(void *obj, void *info, char *msg);
 void SFX_SetCcirFx(int value);
@@ -137,8 +180,8 @@ void SFX_SetCompoMode(SfxHn *hn, int value);
 int SFX_GetCompoMode(SfxHn *hn);
 void SFX_SetFxType(SfxHn *hn, int value);
 int SFX_GetOutBufSize(SfxHn *hn, int *width, int *height);
-void SFX_SetCnvTable(SfxHn *hn, int index, int value);
-int SFX_GetCnvTable(SfxHn *hn, int index);
+void SFX_SetCnvTable(SfxHn *hn, int index, void *table);
+void *SFX_GetCnvTable(SfxHn *hn, int index);
 void SFX_SetTagInf(SfxHn *hn, char *data, int size);
 void SFX_GetTagInf(SfxHn *hn, char **data, int *size);
 void SFX_SetOutZscale(SfxHn *hn, int value);
@@ -147,10 +190,10 @@ void SFX_SetOutZoffset(SfxHn *hn, int value);
 int SFX_GetOutZoffset(SfxHn *hn);
 void SFX_SetZclip(SfxHn *hn, float zmin, float zmax);
 void SFX_GetZclip(SfxHn *hn, float *zmin, float *zmax);
-void SFX_GetZfrmRange(SfxHn *hn, SfxFrame *frm, int *first, int *second);
+void SFX_GetZfrmRange(SfxHn *hn, SfxFrame *frm, int *znear, int *zfar);
 void SFX_SetALumiPrm(SfxHn *hn, int lo, int hi, int mode);
 void SFX_GetALumiPrm(SfxHn *hn, int *lo, int *hi, int *mode);
-void SFX_SetAlp3Prm(SfxHn *hn, int a, int b, int c);
+void SFX_SetAlp3Prm(SfxHn *hn, int alpha0, int alpha1, int alpha2);
 void SFX_GetAlp3Prm(SfxHn *hn, unsigned char *alpha0, unsigned char *alpha1, unsigned char *alpha2);
 void SFX_SetColAdj(SfxHn *hn, int value);
 int SFX_GetColAdj(SfxHn *hn);
@@ -160,7 +203,7 @@ void SFX_SetProgOut(SfxHn *hn, int value);
 int SFX_GetProgOut(SfxHn *hn);
 void SFX_SetCnvBottomUp(SfxHn *hn, int value);
 int SFX_GetCnvBottomUp(SfxHn *hn);
-void sfx_ClipFrame(SfxFrame *frm, int second, int first);
+void sfx_ClipFrame(SfxFrame *frm, int left, int top);
 void SFX_SetOutBufSize(SfxHn *hn, int width, int height);
 void SFX_SetUnitWidth(SfxHn *hn, int value);
 void SFX_SetMaxAlpha(SfxHn *hn, int value);
@@ -179,12 +222,12 @@ int SFX_GetExtVal3(SfxHn *hn);
 void SFX_SetZTblCbFn(SfxHn *hn, SfxZCbFn fn);
 void SFX_SetZTblCbArg(SfxHn *hn, int arg);
 void SFX_SetOptimizeSpeed(int sw);
-void SFX_CnvFrmZ16(SfxHn *hn, SfxFrame *frm, int arg);
-void SFX_CnvFrmZ32(SfxHn *hn, SfxFrame *frm, int arg);
+void SFX_CnvFrmZ16(SfxHn *hn, SfxFrame *frm, int zbuf);
+void SFX_CnvFrmZ32(SfxHn *hn, SfxFrame *frm, int zbuf);
 
 int SFX_GetFxType(SfxHn *hn);
 void *SFX_SetZbit(void *sfx, int zbit);
-void SFX_MakeTable(SfxHn *hn, SfxFrame *frm, unsigned int compo);
+void SFX_MakeTable(SfxHn *hn, SfxFrame *frm, unsigned int ptn);
 void SFX_MakeTblZ16(SfxHn *hn, SfxFrame *frm);
 void SFX_MakeTblZ32(SfxHn *hn, SfxFrame *frm);
 int SFXINF_GetStmInf(SfxFrame *frm, char *tag);
@@ -193,9 +236,9 @@ void SFXA_Init(void);
 void SFXA_Finish(void);
 SfxaHn *SFXA_Create(void);
 void SFXA_Destroy(SfxaHn *hn);
-void SFXA_MakeAlpLumiTbl(SfxaHn *hn, int unused, CftEntry *table);
-void SFXA_MakeAlp3110Tbl(SfxaHn *hn, int unused, CftEntry *table);
-void SFXA_MakeAlp3Tbl(SfxaHn *hn, int unused, CftEntry *table);
+void SFXA_MakeAlpLumiTbl(SfxaHn *hn, int fno, CftColTbl *table);
+void SFXA_MakeAlp3110Tbl(SfxaHn *hn, int fno, CftColTbl *table);
+void SFXA_MakeAlp3211Tbl(SfxaHn *hn, int fno, CftColTbl *table);
 int SFXA_IsNeedUpdateLumiTbl(SfxaHn *hn);
 void SFXA_SetLumiPrm(SfxaHn *hn, int lo, int hi, int mode);
 void SFXA_GetLumiPrm(SfxaHn *hn, int *lo, int *hi, int *mode);
@@ -207,11 +250,11 @@ void SFXZ_Finish(void);
 SfxZHn *SFXZ_Create(void);
 void SFXZ_Destroy(SfxZHn *zhn);
 void SFXZ_SetTagInf(SfxZHn *zhn, char *data, int size);
-void SFXZ_GetZfrmRange(SfxZHn *zhn, int frame, int *first, int *second);
+void SFXZ_GetZfrmRange(SfxZHn *zhn, int fno, int *znear, int *zfar);
 void SFXZ_SetZclip(SfxZHn *zhn, float zmin, float zmax);
 void SFXZ_GetZclip(SfxZHn *zhn, float *zmin, float *zmax);
 int SFXZ_IsSetZclip(SfxZHn *zhn);
-void SFXZ_MakeCnvZTbl(SfxZHn *zhn, int frame, unsigned int *buf);
+void SFXZ_MakeCnvZTbl(SfxZHn *zhn, int fno, unsigned int *buf);
 
 #ifdef __cplusplus
 }

@@ -3,15 +3,10 @@ namespace Core {
 
 void igPluginHelper::appendRepository(const char *name, const char *location, igPluginRepository::LOCATION_TYPE locationType)
 {
-    char *interned; /* matching construct: setLocation written out, the text declared before the repository — their registers */
-    igPluginRepository *target;
     igSmartPointer<igPluginRepository> repository = igPluginRepository::_instantiateRefFromPool(getMemoryPool());
-    repository.p->setName(name);
-    target = repository.p;
-    interned = (char *)Gap::Core::igInternalStringPool::getDefault()->setString(location);
-    releaseString(target->_location.p);
-    target->_location.p = interned;
-    repository.p->setLocationType(locationType);
+    repository->setName(name);
+    repository->setLocation(location);
+    repository->setLocationType(locationType);
     _repositoryList->append(repository);
 }
 }
@@ -29,16 +24,16 @@ void igPluginHelper::appendRepository(const char *name, const char *location)
     static const int alchemyRootLength = strlen(g_alchemyRootToken);
     static const int applicationRootLength = strlen(g_applicationRootToken);
     igSmartPointer<igPluginRepository> repository = igPluginRepository::_instantiateRefFromPool(getMemoryPool());
-    repository.p->setName(name);
+    repository->setName(name);
     if (strncmp(location, g_alchemyRootToken, alchemyRootLength) == 0) {
-        repository.p->setLocation(location + alchemyRootLength);
-        repository.p->setLocationType(igPluginRepository::ALCHEMY_BASE);
+        repository->setLocation(location + alchemyRootLength);
+        repository->setLocationType(igPluginRepository::ALCHEMY_BASE);
     } else if (strncmp(location, g_applicationRootToken, applicationRootLength) == 0) {
-        repository.p->setLocation(location + applicationRootLength);
-        repository.p->setLocationType(igPluginRepository::APPLICATION_BASE);
+        repository->setLocation(location + applicationRootLength);
+        repository->setLocationType(igPluginRepository::APPLICATION_BASE);
     } else {
-        repository.p->setLocation(location);
-        repository.p->setLocationType(igPluginRepository::ABSOLUTE_BASE);
+        repository->setLocation(location);
+        repository->setLocationType(igPluginRepository::ABSOLUTE_BASE);
     }
     _repositoryList->append(repository);
 }

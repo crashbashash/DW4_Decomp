@@ -20,7 +20,7 @@ igMetaObject *igBoundingBoxRenderer::getClassTypeLazy()
 
 igMetaObject *igBoundingBoxRenderer::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -28,7 +28,7 @@ igMetaObject *igBoundingBoxRenderer::getClassTypeSafe()
 void *igBoundingBoxRenderer::retrieveVTablePointer()
 {
     igBoundingBoxRenderer temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igBoundingBoxRenderer::arkRegister()

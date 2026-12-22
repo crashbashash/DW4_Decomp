@@ -11,7 +11,7 @@ igExtendByVecFunctionList *igExtendByVecFunctionList::_instantiateFromPool(igMem
 
 igMetaObject *igExtendByVecFunctionList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -19,7 +19,7 @@ igMetaObject *igExtendByVecFunctionList::getClassTypeSafe()
 void *igExtendByVecFunctionList::retrieveVTablePointer()
 {
     igExtendByVecFunctionList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igExtendByVecFunctionList::arkRegister()

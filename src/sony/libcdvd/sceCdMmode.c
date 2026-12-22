@@ -2,7 +2,8 @@
 #include "dw4/support/eekernel.h"
 #include "dw4/sony/libcdvd.h"
 
-static int rpc_mmode = 34;
+/* the command, and the bytes sent and received */
+static int rpc_mmode = CD_SCMD_MMODE;
 static int outcnt_mmode = 4;
 static int incnt_mmode = 4;
 

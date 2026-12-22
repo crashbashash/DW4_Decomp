@@ -37,8 +37,7 @@ void igCartoonShader::updateLightPosition()
 void igCartoonShader::generateTexCoords(igCommonTraversal *traversal)
 {
     int geometryCount;
-    const igMatrix44f *viewInverse;
-    int a;
+    int attrIndex;
     igComponentEditInfo lightLock;
     igComponentEditInfo eyeLock;
     igComponentEditInfo positionLock;
@@ -51,19 +50,19 @@ void igCartoonShader::generateTexCoords(igCommonTraversal *traversal)
     positionLock._startIndex = 0;
     normalLock._componentType.setType(IG_GFX_NORMAL);
     normalLock._startIndex = 0;
-    viewInverse = &traversal->_viewMatInv;
+    const igMatrix44f *viewInverse = &traversal->_viewMatInv;
     igVec3f eyePosition(viewInverse->mat[3][0], viewInverse->mat[3][1], viewInverse->mat[3][2]);
     geometryCount = _geoms->_count;
-    for (int g = 0; g < geometryCount; g++) {
-        igGeometry *geometry = _geoms->getArray()[g];
+    for (int geometryIndex = 0; geometryIndex < geometryCount; geometryIndex++) {
+        igGeometry *geometry = _geoms->getArray()[geometryIndex];
         int attrCount = geometry->_attributes->_count;
         igMatrix44f model;
         igMatrix44f normalMatrix;
-        model.multiply(_mats->get(g)->_m, *viewInverse);
+        model.multiply(_mats->get(geometryIndex)->_m, *viewInverse);
         normalMatrix.invert(model);
         normalMatrix.transpose();
-        for (a = 0; a < attrCount; a++) {
-            igGeometryAttr *attr = (igGeometryAttr *)geometry->_attributes->get(a);
+        for (attrIndex = 0; attrIndex < attrCount; attrIndex++) {
+            igGeometryAttr *attr = (igGeometryAttr *)geometry->_attributes->get(attrIndex);
             if (!attr->isOfType(igGeometryAttr::getClassMeta())) {
                 continue;
             }

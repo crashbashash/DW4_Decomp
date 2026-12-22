@@ -1,6 +1,6 @@
 /* CRI SFH: reads the header sector of a Sofdec stream. */
-#ifndef SFH_H
-#define SFH_H
+#ifndef DW4_CRI_SFH_H
+#define DW4_CRI_SFH_H
 
 #define SFH_MAX_HN 32
 

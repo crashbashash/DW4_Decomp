@@ -13,7 +13,7 @@ igMetaObject *igBitMask::getClassTypeLazy()
 
 igMetaObject *igBitMask::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *igBitMask::getClassTypeSafe()
 void *igBitMask::retrieveVTablePointer()
 {
     igBitMask temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igBitMask::arkRegister()

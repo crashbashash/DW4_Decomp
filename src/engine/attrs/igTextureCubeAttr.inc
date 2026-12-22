@@ -23,13 +23,11 @@ void igTextureCubeAttr::apply(igVisualContext *vc)
             igTextureAttr::apply(vc);
             break;
         }
-        if (_texId >= 0) {
-            goto applied;
+        if (_texId < 0) {
+            return;
         }
-    } else {
-    applied:
-        igTextureAttr::apply(vc);
     }
+    igTextureAttr::apply(vc);
 }
 
 void igTextureCubeAttr::releaseDefaults()

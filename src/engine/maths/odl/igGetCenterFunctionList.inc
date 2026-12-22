@@ -11,7 +11,7 @@ igGetCenterFunctionList *igGetCenterFunctionList::_instantiateFromPool(igMemoryP
 
 igMetaObject *igGetCenterFunctionList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -19,7 +19,7 @@ igMetaObject *igGetCenterFunctionList::getClassTypeSafe()
 void *igGetCenterFunctionList::retrieveVTablePointer()
 {
     igGetCenterFunctionList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igGetCenterFunctionList::arkRegister()

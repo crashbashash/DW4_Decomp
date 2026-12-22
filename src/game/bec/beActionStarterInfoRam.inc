@@ -5,7 +5,7 @@ igMetaObject *beActionStarterInfoRam::_Meta;
 
 igMetaObject *beActionStarterInfoRam::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -13,7 +13,7 @@ igMetaObject *beActionStarterInfoRam::getClassTypeSafe()
 void *beActionStarterInfoRam::retrieveVTablePointer()
 {
     beActionStarterInfoRam temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beActionStarterInfoRam::arkRegister()

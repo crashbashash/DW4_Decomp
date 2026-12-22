@@ -9,7 +9,7 @@ static volatile char pl2enc_ver_str[45] = "\nPL2ENC Ver.1.01 Build:Oct  6 2004 1
 static int pl2enc_init_cnt = 0;
 static Pl2EncErrFunc pl2enc_err_func = 0;
 static void *pl2enc_err_obj = 0;
-/* The gains of a pan in 4.12 fixed point: a quarter cosine over 0 to 254; -1 ends it. */
+/* The gains of a pan in 1/4096: 4096 * cos(pi / 2 * i / 254) for 0 to 254; -1 ends it. */
 static const int pl2enc_gain_tbl[256] = {
     4096, 4096, 4096, 4095, 4095, 4094, 4093, 4092, 4091, 4090, 4088, 4087, 4085, 4083, 4081, 4078, 4076, 4073, 4071,
     4068, 4065, 4062, 4058, 4055, 4051, 4047, 4043, 4039, 4035, 4030, 4026, 4021, 4016, 4011, 4006, 4000, 3995, 3989,
@@ -27,14 +27,25 @@ static const int pl2enc_gain_tbl[256] = {
     25, 0, -1
 };
 
-void pl2enc_Reset(Pl2Enc *pl2);
-void pl2enc_CallErr(const char *message);
-
 #define PL2ENC_POS_MAX 127
+#define PL2ENC_DEF_DELAY 64     /* samples, at 48000 Hz */
+#define PL2ENC_DELAY_RATE 750   /* the delay is one 750th of a second */
 
-/* the surround matrix, 4.12 fixed point */
+/* the surround matrix, in 1/4096 */
 #define PL2ENC_SURR_MAIN 3567
 #define PL2ENC_SURR_CROSS 2006
+
+void pl2enc_CallErr(const char *message);
+void pl2enc_EntryErrFunc(Pl2EncErrFunc func, void *obj);
+void pl2enc_Init(int reserved);
+void pl2enc_Finish(int reserved);
+Pl2Enc *pl2enc_Create(void *work, int wksize);
+void pl2enc_Destroy(Pl2Enc *pl2);
+void pl2enc_ExecOneSmpl(Pl2Enc *pl2, short in, short *out_l, short *out_r);
+void pl2enc_ExecOneBlk(Pl2Enc *pl2, short *in, short *out_l, short *out_r);
+void pl2enc_SetPos(Pl2Enc *pl2, int x, int y);
+void pl2enc_SetSfreq(Pl2Enc *pl2, int sfreq);
+void pl2enc_Reset(Pl2Enc *pl2);
 
 void pl2enc_Lock(void)
 {
@@ -45,8 +56,6 @@ void pl2enc_Unlock(void)
 {
     SVM_Unlock();
 }
-
-void pl2enc_EntryErrFunc(Pl2EncErrFunc func, void *obj);
 
 void PL2ENC_EntryErrFunc(Pl2EncErrFunc func, void *obj)
 {
@@ -68,8 +77,6 @@ void pl2enc_CallErr(const char *message)
     }
 }
 
-void pl2enc_Init(int reserved);
-
 void PL2ENC_Init(int reserved)
 {
     pl2enc_Lock();
@@ -77,15 +84,11 @@ void PL2ENC_Init(int reserved)
     pl2enc_Unlock();
 }
 
-void pl2enc_Init(int reserved);
-
 void pl2enc_Init(int reserved)
 {
     pl2enc_ver_str;
     pl2enc_init_cnt++;
 }
-
-void pl2enc_Finish(int reserved);
 
 void PL2ENC_Finish(int reserved)
 {
@@ -98,8 +101,6 @@ void pl2enc_Finish(int reserved)
 {
     pl2enc_init_cnt--;
 }
-
-Pl2Enc *pl2enc_Create(void *work, int wksize);
 
 Pl2Enc *PL2ENC_Create(void *work, int wksize)
 {
@@ -114,40 +115,38 @@ Pl2Enc *PL2ENC_Create(void *work, int wksize)
 Pl2Enc *pl2enc_Create(void *work, int wksize)
 {
     Pl2Enc *pl2;
-    unsigned int p;
+    unsigned int addr;
 
     pl2enc_ver_str;
     if (work == 0) {
         pl2enc_CallErr("E03090101 : NULL pointer is specified.");
         return 0;
     }
-    if (wksize < 1024) {
+    if (wksize < PL2ENC_WORK_SIZE) {
         pl2enc_CallErr("E03090102 : Work size is too short.");
         return 0;
     }
-    p = (unsigned int)work;
-    if (p & 3) {
-        p = p - (p & 3) + 4;
+    addr = (unsigned int)work;
+    if (addr & 3) {
+        addr = addr - (addr & 3) + 4;
     }
-    pl2 = (Pl2Enc *)p;
+    pl2 = (Pl2Enc *)addr;
     memset(pl2, 0, sizeof(*pl2));
     pl2->work = work;
     pl2->wksize = wksize;
-    p = (unsigned int)(pl2 + 1);
-    if (p & 3) {
-        p = p - (p & 3) + 4;
+    addr = (unsigned int)(pl2 + 1);
+    if (addr & 3) {
+        addr = addr - (addr & 3) + 4;
     }
-    pl2->dly_l = (int *)p;
-    pl2->dly_r = (int *)(p + PL2ENC_MAX_DELAY * sizeof(int));
+    pl2->dly_l = (int *)addr;
+    pl2->dly_r = (int *)(addr + PL2ENC_MAX_DELAY * sizeof(int));
     pl2enc_Reset(pl2);
-    if (p + 2 * PL2ENC_MAX_DELAY * sizeof(int) > (unsigned int)work + wksize) {
+    if (addr + 2 * PL2ENC_MAX_DELAY * sizeof(int) > (unsigned int)work + wksize) {
         pl2enc_CallErr("E03091001 : Work size is too short.");
         return 0;
     }
     return pl2;
 }
-
-void pl2enc_Destroy(Pl2Enc *pl2);
 
 void PL2ENC_Destroy(Pl2Enc *pl2)
 {
@@ -177,10 +176,8 @@ void pl2enc_Reset(Pl2Enc *pl2)
         pl2->dly_r[i] = 0;
     }
     pl2->dly_pos = 0;
-    pl2->dly_len = 64;
+    pl2->dly_len = PL2ENC_DEF_DELAY;
 }
-
-void pl2enc_ExecOneSmpl(Pl2Enc *pl2, short in, short *out_l, short *out_r);
 
 void PL2ENC_ExecOneSmpl(Pl2Enc *pl2, short in, short *out_l, short *out_r)
 {
@@ -191,37 +188,38 @@ void PL2ENC_ExecOneSmpl(Pl2Enc *pl2, short in, short *out_l, short *out_r)
 
 void pl2enc_ExecOneSmpl(Pl2Enc *pl2, short in, short *out_l, short *out_r)
 {
-    int s, l, r, ls, rs, c, ol, or;
+    int gain_s, gain_c;     /* surround and front */
+    int left, right;
+    int surr_l, surr_r;
+    int mix_l, mix_r;
 
-    s = pl2enc_gain_tbl[pl2->gain_s];
-    l = (in * pl2enc_gain_tbl[pl2->gain_l]) >> 12;
-    r = (in * pl2enc_gain_tbl[pl2->gain_r]) >> 12;
-    ls = (l * s) >> 12;
-    rs = (r * s) >> 12;
-    c = pl2enc_gain_tbl[pl2->gain_c];
-    ol = ((l * c) >> 12) + pl2->dly_l[pl2->dly_pos];
-    or = ((r * c) >> 12) + pl2->dly_r[pl2->dly_pos];
-    if (ol > 32767) {
-        ol = 32767;
-    } else if (ol < -32768) {
-        ol = -32768;
+    gain_s = pl2enc_gain_tbl[pl2->gain_s];
+    left = (in * pl2enc_gain_tbl[pl2->gain_l]) >> 12;
+    right = (in * pl2enc_gain_tbl[pl2->gain_r]) >> 12;
+    surr_l = (left * gain_s) >> 12;
+    surr_r = (right * gain_s) >> 12;
+    gain_c = pl2enc_gain_tbl[pl2->gain_c];
+    mix_l = ((left * gain_c) >> 12) + pl2->dly_l[pl2->dly_pos];
+    mix_r = ((right * gain_c) >> 12) + pl2->dly_r[pl2->dly_pos];
+    if (mix_l > 32767) {
+        mix_l = 32767;
+    } else if (mix_l < -32768) {
+        mix_l = -32768;
     }
-    if (or > 32767) {
-        or = 32767;
-    } else if (or < -32768) {
-        or = -32768;
+    if (mix_r > 32767) {
+        mix_r = 32767;
+    } else if (mix_r < -32768) {
+        mix_r = -32768;
     }
-    pl2->dly_l[pl2->dly_pos] = (ls * -PL2ENC_SURR_MAIN + rs * -PL2ENC_SURR_CROSS) >> 12;
-    *out_l = ol;
-    pl2->dly_r[pl2->dly_pos] = (rs * PL2ENC_SURR_MAIN + ls * PL2ENC_SURR_CROSS) >> 12;
-    *out_r = or;
+    pl2->dly_l[pl2->dly_pos] = (surr_l * -PL2ENC_SURR_MAIN + surr_r * -PL2ENC_SURR_CROSS) >> 12;
+    *out_l = mix_l;
+    pl2->dly_r[pl2->dly_pos] = (surr_r * PL2ENC_SURR_MAIN + surr_l * PL2ENC_SURR_CROSS) >> 12;
+    *out_r = mix_r;
     pl2->dly_pos++;
     if (pl2->dly_pos >= pl2->dly_len) {
         pl2->dly_pos = 0;
     }
 }
-
-void pl2enc_ExecOneBlk(Pl2Enc *pl2, short *in, short *out_l, short *out_r);
 
 void PL2ENC_ExecOneBlk(Pl2Enc *pl2, short *in, short *out_l, short *out_r)
 {
@@ -230,44 +228,46 @@ void PL2ENC_ExecOneBlk(Pl2Enc *pl2, short *in, short *out_l, short *out_r)
     pl2enc_Unlock();
 }
 
-/* The block form reads the delay lines from their start and does not move dly_pos. */
+/* A block of samples; unlike the single ones it always takes the delay lines from their start. Nothing calls it. */
 void pl2enc_ExecOneBlk(Pl2Enc *pl2, short *in, short *out_l, short *out_r)
 {
-    int i, s, l, r, ls, rs, c, ol, or;
-    int *dl;
-    int *dr;
+    int i;
+    int gain_s, gain_c;     /* surround and front */
+    int left, right;
+    int surr_l, surr_r;
+    int mix_l, mix_r;
+    int *dly_l;
+    int *dly_r;
 
-    dr = pl2->dly_r;
-    dl = pl2->dly_l;
+    dly_r = pl2->dly_r;
+    dly_l = pl2->dly_l;
     for (i = 0; i < PL2ENC_BLK_SMPL; i++) {
-        s = pl2enc_gain_tbl[pl2->gain_s];
-        l = (in[i] * pl2enc_gain_tbl[pl2->gain_l]) >> 12;
-        r = (in[i] * pl2enc_gain_tbl[pl2->gain_r]) >> 12;
-        ls = (l * s) >> 12;
-        rs = (r * s) >> 12;
-        c = pl2enc_gain_tbl[pl2->gain_c];
-        ol = ((l * c) >> 12) + *dl;
-        or = ((r * c) >> 12) + *dr;
-        if (ol > 32767) {
-            ol = 32767;
-        } else if (ol < -32768) {
-            ol = -32768;
+        gain_s = pl2enc_gain_tbl[pl2->gain_s];
+        left = (in[i] * pl2enc_gain_tbl[pl2->gain_l]) >> 12;
+        right = (in[i] * pl2enc_gain_tbl[pl2->gain_r]) >> 12;
+        surr_l = (left * gain_s) >> 12;
+        surr_r = (right * gain_s) >> 12;
+        gain_c = pl2enc_gain_tbl[pl2->gain_c];
+        mix_l = ((left * gain_c) >> 12) + *dly_l;
+        mix_r = ((right * gain_c) >> 12) + *dly_r;
+        if (mix_l > 32767) {
+            mix_l = 32767;
+        } else if (mix_l < -32768) {
+            mix_l = -32768;
         }
-        if (or > 32767) {
-            or = 32767;
-        } else if (or < -32768) {
-            or = -32768;
+        if (mix_r > 32767) {
+            mix_r = 32767;
+        } else if (mix_r < -32768) {
+            mix_r = -32768;
         }
-        *dl = (ls * -PL2ENC_SURR_MAIN + rs * -PL2ENC_SURR_CROSS) >> 12;
-        out_l[i] = ol;
-        dl++;
-        *dr = (rs * PL2ENC_SURR_MAIN + ls * PL2ENC_SURR_CROSS) >> 12;
-        dr++;
-        out_r[i] = or;
+        *dly_l = (surr_l * -PL2ENC_SURR_MAIN + surr_r * -PL2ENC_SURR_CROSS) >> 12;
+        out_l[i] = mix_l;
+        dly_l++;
+        *dly_r = (surr_r * PL2ENC_SURR_MAIN + surr_l * PL2ENC_SURR_CROSS) >> 12;
+        dly_r++;
+        out_r[i] = mix_r;
     }
 }
-
-void pl2enc_SetPos(Pl2Enc *pl2, int x, int y);
 
 void PL2ENC_SetPos(Pl2Enc *pl2, int x, int y)
 {
@@ -294,8 +294,6 @@ void pl2enc_SetPos(Pl2Enc *pl2, int x, int y)
     pl2->gain_s = ABS(y - PL2ENC_POS_MAX);
 }
 
-void pl2enc_SetSfreq(Pl2Enc *pl2, int sfreq);
-
 void PL2ENC_SetSfreq(Pl2Enc *pl2, int sfreq)
 {
     pl2enc_Lock();
@@ -315,7 +313,7 @@ void pl2enc_SetSfreq(Pl2Enc *pl2, int sfreq)
         pl2enc_CallErr("E03091602 : Illegal parameter is specified.");
         return;
     }
-    len = sfreq / 750;
+    len = sfreq / PL2ENC_DELAY_RATE;
     pl2->sfreq = sfreq;
     if (len > PL2ENC_MAX_DELAY) {
         len = PL2ENC_MAX_DELAY;

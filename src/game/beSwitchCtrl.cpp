@@ -1,4 +1,6 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/beSwitchCtrl.h"
+#include "dw4/game/beSwitchCtrlInfo.h"
 
 /* beSwitchCtrl shows or hides a whole igSwitch, its info's _switchNode: the MsgAction message ALLON
  * enables every child of the switch and ALLOF disables every child. */

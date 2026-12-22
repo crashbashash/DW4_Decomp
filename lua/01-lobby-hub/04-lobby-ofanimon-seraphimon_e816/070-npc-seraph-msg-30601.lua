@@ -21,36 +21,36 @@ if be:MATisPlayer() == 1 and be:FLGisOn(4) == 1 and be:FLGisOn(326) == 0 and be:
     be:DMsetSD("MODELCTRL", "n_seraph", 0, "SQ_TALK", 150)
     be:DMchkSD("MODELCTRL", "n_seraph", 0, "ISSEQNAME", "SQ_TALK", "!=0")
     be:DMchkSD("MODELCTRL", "n_seraph", 0, "ISSEQNAME", "SQ_TALK", "==0")
-    funcOpenMessage("talk", "n_seraph", "ZtB")
+    funcOpenMessage("talk", "n_seraph", "セラフィモン")
     mswk30601 = "TALKFONT02/font00/I<362>"
     funcOneMessage(mswk30601)
     mswk30602 = "TALKFONT02/font00/I<363>"
     funcOneMessage(mswk30602)
-    funcCloseMessage("talk", "n_seraph", "ZtB", 0, "demo")
+    funcCloseMessage("talk", "n_seraph", "セラフィモン", 0, "demo")
     be:DMsetSD("MODELCTRL", "n_seraph", 0, "SQ_TALK", 60)
     be:DMchkSD("MODELCTRL", "n_seraph", 0, "ISSEQNAME", "SQ_TALK", "==0")
-    funcOpenMessage("talk", "n_seraph", "ZtB")
+    funcOpenMessage("talk", "n_seraph", "セラフィモン")
     mswk30603 = "TALKFONT02/font00/I<364>"
     funcOneMessage(mswk30603)
-    funcCloseMessage("talk", "n_seraph", "ZtB", 0, "demo")
+    funcCloseMessage("talk", "n_seraph", "セラフィモン", 0, "demo")
     be:DMsetSD("MODELCTRL", "n_seraph", 0, "SQ_TALK", 60)
     be:DMchkSD("MODELCTRL", "n_seraph", 0, "ISSEQNAME", "SQ_TALK", "==0")
-    funcOpenMessage("talk", "n_seraph", "ZtB")
+    funcOpenMessage("talk", "n_seraph", "セラフィモン")
     mswk30604 = "TALKFONT02/font00/I<365>"
     funcOneMessage(mswk30604)
     mswk30605 = "TALKFONT02/font00/I<366>"
     funcOneMessage(mswk30605)
-    funcCloseMessage("talk", "n_seraph", "ZtB", 0, "demo")
+    funcCloseMessage("talk", "n_seraph", "セラフィモン", 0, "demo")
     be:DMsetSD("MODELCTRL", "n_seraph", 0, "SQ_TALK", 60)
     be:DMchkSD("MODELCTRL", "n_seraph", 0, "ISSEQNAME", "SQ_TALK", "==0")
-    funcOpenMessage("talk", "n_seraph", "ZtB")
+    funcOpenMessage("talk", "n_seraph", "セラフィモン")
     mswk30606 = "TALKFONT02/font00/I<367>"
     funcOneMessage(mswk30606)
     mswk30607 = "TALKFONT02/font00/I<368>"
     funcOneMessage(mswk30607)
     mswk30608 = "TALKFONT02/font00/I<369>"
     funcOneMessage(mswk30608)
-    funcCloseMessage("talk", "n_seraph", "ZtB", 0, "demo")
+    funcCloseMessage("talk", "n_seraph", "セラフィモン", 0, "demo")
     be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
     be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
     be:DMsetSD("CAMERA", nil, -1, "SETBOXCAMERA", 60)

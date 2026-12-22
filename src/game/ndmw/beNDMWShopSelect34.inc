@@ -11,7 +11,7 @@ beNDMWShopSelect34 *beNDMWShopSelect34::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *beNDMWShopSelect34::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -19,7 +19,7 @@ igMetaObject *beNDMWShopSelect34::getClassTypeSafe()
 void *beNDMWShopSelect34::retrieveVTablePointer()
 {
     beNDMWShopSelect34 temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWShopSelect34::arkRegister()

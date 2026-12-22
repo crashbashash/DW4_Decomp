@@ -6,7 +6,7 @@ igDependencyMetaField *igDependencyMetaField::_MetaField;
 
 igMetaObject *igDependencyMetaField::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -14,7 +14,7 @@ igMetaObject *igDependencyMetaField::getClassTypeSafe()
 void *igDependencyMetaField::retrieveVTablePointer()
 {
     igDependencyMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igDependencyMetaField::arkRegister()

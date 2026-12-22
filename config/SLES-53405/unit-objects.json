@@ -1,0 +1,31 @@
+{
+  "0x00467780": {
+    "whole_file": true,
+    "emitted": {
+      "isT10k": "0x004677f0",
+      "sceScfGetLanguage": "0x00467830",
+      "sceScfSetT10kConfig": "0x00467890",
+      "sceScfGetAspect": "0x004678b0",
+      "sceScfGetSpdif": "0x004678f0",
+      "sceScfGetTimeZone": "0x00467930",
+      "sceScfGetDateNotation": "0x00467980",
+      "sceScfGetSummerTime": "0x004679e8",
+      "sceScfGetTimeNotation": "0x00467a50",
+      "toBcd": "0x00467ab8",
+      "fromBcd": "0x00467ae8",
+      "clockFromBcd": "0x00467b08",
+      "clockToBcd": "0x00467b70",
+      "nextDay": "0x00467bd8",
+      "previousDay": "0x00467c90",
+      "nextHour": "0x00467d38",
+      "previousHour": "0x00467d68",
+      "addMinutes": "0x00467d90",
+      "sceScfGetGMTfromRTC": "0x00467e20",
+      "sceScfGetLocalTimefromRTC": "0x00467e28"
+    },
+    "data": {
+      "@data": "0x004d28b8",
+      "@rodata": "0x00520ac0"
+    }
+  }
+}

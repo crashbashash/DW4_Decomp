@@ -1,201 +1,52 @@
-# Tooling
+# Looking at the running game
 
-> The Pi-environment automation helpers are not available. Commands using `pi-*` or the
-> `pi_re` package cannot be run as written; the observations recorded with them hold.
+What works and what misleads when values are read out of a running game or a saved state. The scripts are listed in [scripts/README](../scripts/README.md); this page is about their use.
 
-## Analysis pipeline (Ghidra)
-The `ghidra-post` wrapper runs **PyGhidra** (CPython 3)
-scripts against a binary with the `analyzeHeadless`-style `-postScript` CLI.
-It is not part of the current setup; the commands here show the scripts, their arguments and outputs.
+## Reading memory
 
-```sh
-GAME=dw4
-ELF=orig/SLUS-20836/SLUS_208.36
-PROJ=<project-dir>
+* **Use a saved state where you can.** PCSX2's `.p2s` file is a ZIP whose entries are packed with zstd, which `unzip` cannot read. `scripts/p2s_ram.py` takes the memory out of it, in under a tenth of a second. Addresses are the same as in the running game.
+* **Pause before reading a running game.** Its objects change with every frame. Read all memory once and search the copy: following pointers with one request each takes tens of thousands of requests.
+* **PCSX2's remote interface (PINE) reads plain memory only.** The scratchpad (`0x70000000`), the hardware registers and VU1's memory read as 0, and writing to them does nothing. A saved state has VU1's memory in files of its own, `vu1Memory.bin` and `vu1MicroMem.bin`.
+* **Do not compare two whole memories.** The animations alone change about 100,000 words. Search for a pattern you know.
+* **Patches come back.** PCSX2 applies its `patches/*.pnach` again after loading a state, even one saved without them.
+* **Advancing by single frames reads no controller.** Loading and scripted scenes go on; walking does not.
 
-# import + analyse once, dump the function list
-ghidra-post "$ELF" --project-path "$PROJ" --project-name $GAME \
-    -postScript scripts/dump_functions.py \
-    --out "$PROJ/functions.json"
+## Finding an object
 
-# string table
-ghidra-post "$ELF" --project-path "$PROJ" --project-name $GAME \
-    -postScript scripts/dump_strings.py \
-    --out "$PROJ/strings.json"
+Every object begins with the address of its class's vtable, so a search for that address finds the objects ([live objects](../docs/engine/reflection-metadata.md#7-live-objects-an-objects-class-is-its-0-vtable-pointer)). `data/vtables.json` has only the classes with a type record. The engine's own classes have none and are in `data/vtables-getvtable.json`.
 
-# cross-references
-ghidra-post "$ELF" --project-path "$PROJ" --project-name $GAME \
-    -postScript scripts/dump_xrefs.py \
-    --target 0x00123456 --direction both --format txt
-```
-Reusing the same `--project-path/--project-name` reopens the analysed program, so
-the (expensive) analysis is paid once.
+A constant of 32 bits is never in the code as one word: search for its two halves.
 
-### Stock dump scripts
-| Script | Output |
-| --- | --- |
-| `dump_functions.py` | `functions.json`: 15,167 functions (address, name, signature, size) |
-| `dump_strings.py` | `strings.json`: 28,784 strings with incoming xrefs |
-| `dump_xrefs.py` | xrefs in/out of an address or symbol |
+## Models and pictures
 
-## Project-specific tools (written for this analysis)
+The models are easier to read from the [game's files](../docs/engine/model-format.md) than from memory. For what is only in memory:
 
+* The names are the ones the artists used, such as `M_BK17v1_barrelmShape`. The game does not use them.
+* Models are drawn in the order of their points ([model format](../docs/engine/model-format.md)); 111 of the dungeons' have a list of indices.
+* Pictures stand on their head in memory. They are 8 bits a pixel with 256 colours in the order red, green, blue, alpha. In a file, a picture's address is the number of a block ([igBinary format](../docs/engine/igbinary-format.md)); `scripts/igb.py` finds it.
+* The frame buffer is stored in blocks, not lines. There are two; make sure which is being shown and which is being drawn.
 
-### `lua_dump.py`: Lua 4.0.1 chunk disassembler
-Parses standard Lua 4.0.1 bytecode and prints the header, per-function proto,
-string constants, number constants, locals and a decoded disassembly
-(opcode + operands).
-```sh
-# extract the Lua region of an AFS entry first, then:
-python3 scripts/lua_dump.py /tmp/lua_179.bin --limit=2
-```
-Implements the exact `lundump.c` layout:
-- header (21 bytes): `1B "Lua" 40 01 04 04 04 20 06 09 08 <test double>`
-- recursive `Proto` parse (`source, lineDefined, numparams, is_vararg,
-  maxstacksize, locals, lines, constants{strings,numbers,protos}, code`)
-- opcode decode (`SIZE_OP=6, SIZE_B=9, SIZE_A=17`) with the 0..48 opcode enum.
+## Ghidra
 
-### `lua_extract.py`: batch string extractor
-Walks every entry of `NDMW.AFS`, finds `1B "Lua"` chunks, parses each, and emits
-a JSONL of `{entry, chunk, off, size, source, line, params, strings}`.
-```sh
-python3 scripts/lua_extract.py \
-    ../local/extracted/NDMW.AFS /tmp/dw4_lua_strings.jsonl
-# -> parsed 5291 chunks
-```
+No script here needs Ghidra. For your own ones: run one at a time, because the project is locked, and mind the [traps of its interface](../docs/engine/rtti-and-vtables.md#traps-of-pyghidra).
 
-### `lua_decompile.py`: Lua 4.0.1 decompiler
-Fully decompiles the game's Lua bytecode back to readable Lua source.
-Handles linear code, `if`/`elseif`/`else`, `while`, `repeat`, numeric `for`,
-closures, method calls, table constructors, and flattens the game's
-`a and b and c`-as-nested-ifs pattern. This is the tool that produced
-`lua/` (see `docs/engine/lua-decompilation.md`).
-```sh
-python3 scripts/lua_decompile.py ../local/extracted/NDMW.AFS \
-    --out=build/lua_decompiled
-python3 scripts/build_lua_tree.py          # files the chunks by stage into lua/
-```
-Key facts it relies on (all verified against the reference Lua 4.0.1
-compiler):
-- instruction layout `OP(6) | B(9 @6) | A(17 @15)`
-- jump target = `pc + 1 + s`, as in stock Lua 4.0.1
-- `OP_CALL`: A = stack position of function, B = nresults
-- opcodes 38/39 = stock `JMPT`/`JMPF` (pop variants); `JMPONT`/`JMPONF` are
-  never emitted, so there is no `and`/`or` short-circuit
-- local names are stripped (`local_0`, `local_1`, …)
-
-### `ps2mc_extract.py`: PS2 memory-card save extractor
-Lists/extracts saves from a `.ps2` memory-card image using the `ps2mc` library,
-**handling both** ECC-included images (528-byte pages) and PCSX2-style ECC-less
-images (512-byte pages) via superblock auto-detection.
-```sh
-python3 scripts/ps2mc_extract.py list    <card>.ps2
-python3 scripts/ps2mc_extract.py extract <card>.ps2 out/
-python3 scripts/ps2mc_extract.py extract card.ps2 out/ --only DATA.BIN
-```
-Depends on: `pip install --break-system-packages ps2mc`.
-
-### Story-state comparison
-
-These read-only utilities use the repository save reader. An extracted USA
-`BASLUS-20836savedata` payload is 81920 bytes and needs only Python's standard
-library. Memory-card inputs use the existing optional `ps2mc` dependency above.
-Flags, flag-folder bytes and counters are taken from the first mirrored block.
+The instructions of one function, without Ghidra:
 
 ```sh
-python3 scripts/diff_story.py before.savedata after.savedata
+mipsel-linux-gnu-objdump -d --start-address=0x00123400 --stop-address=0x00123500 orig/SLUS-20836/SLUS_208.36
 ```
 
-Input files are never modified; malformed payloads and missing card entries fail
-with a diagnostic. `python3 testing/test_story_state.py` checks this behavior offline.
+## Saves and scripts
 
-## Dynamic-testing / reverse-engineering helpers
-
-> **Where the scripts live.** The decompilation pipeline (Ghidra dumps, vtable naming, Lua
-> decompilation, flags) is committed in `scripts/`.
-
-| Tool | What it does |
-|---|---|
-| `scripts/decompile_funcs.py` | **PyGhidra decompile by address**. Run as `ghidra-post <elf> --project-path <project-dir> --project-name dw4 --no-analysis -postScript scripts/decompile_funcs.py`. **Run `ghidra-post` calls sequentially**; concurrent calls fail with a project `LockException`. |
-| `scripts/p2s_ram.py` | Extract `eeMemory.bin` (and other entries) from a PCSX2 2.x `.p2s` **offline**, without the emulator. A 2.x `.p2s` is a zip whose entries are **zstd** (method 93), and `unzip` rejects it (`rc=81`), so the script walks the zip by hand and calls libzstd via ctypes. EEK addresses are identical to `pi-pine` addresses. |
-| `scripts/xrefs_multi.py` | Dump incoming xrefs for several addresses in one Ghidra session. |
-| `scripts/live_skin.py` | **Export a skinned character mesh (bind + posed) from a paused EE RAM dump.** Reads `igVertexArray1_1._blendWeights` (+0x20) / `_blendIndices` (+0x24), the `igBlendMatrixSelect._blendMatrixIndices` bone→slot map and the `igBlendMatricesAttr._matrixCache` palette, and skins `v' = M[slot[bone]] * v` (row-major, translation in elements 12..14). |
-
-Read a savestate offline where possible: it is far faster and safer than
-PINE reads, and the emulator cannot get stuck.
-
-## Generated data files
-
-> A committed snapshot of these dumps lives in the repo at `data/`; refresh
-> it with `scripts/sync_data.sh` after re-dumping.
-| File | Contents |
-| --- | --- |
-| `functions.json` | all 15,167 functions |
-| `strings.json` | all 28,784 strings + xrefs |
-| `script_api.json` | the 116 script-API functions (id, name, descriptor, stub, real) |
-| `lua_all_strings.txt` | all 17,239 Lua script strings (with use counts) |
-| `lua_globals.txt` | 515 `g_*` script globals |
-| `lua_filenames.txt` | 269 `.lua` script filenames |
-| `lua_igb_paths.txt` | 117 `.igb` asset paths |
-| `lua_stages.txt` | 47 stage identifiers |
-| `lua_sequences.txt` | 367 `SQ_*` sequences |
-| `lua_missions.txt` | 22 `AM_*` missions |
-| `lua_strings.txt` | script strings from a few representative entries |
-| `afs_strings.txt` | strings from AFS entries incl. reflection type names |
-
-## Tooling limitations and gotchas
-
-Hard-won lessons that cost hours; each of these looked like a bug in the game and was not. Read
-before a dynamic session.
-
-| Gotcha | Detail / workaround |
-|---|---|
-| **Live model probing needs a PAUSED VM** | The heap mutates every frame, so reads taken while running are not reproducible (an object's fields move between two reads of the same address). `pi-emu pause` first; `pi-emu resume` after. Both live scripts assume this. |
-| **Never chase pointers with one PINE read each** | A `name_live_models.py` that does that (~tens of thousands of round trips over 826 `M_*Shape` objects) never finishes. Read EE RAM once into a local buffer and resolve offline. `--dump`/`--from` exist for exactly this, so a dump also survives the emulator being torn down. |
-| **Model names are DCC names, not game names** | Geometry is named after its art source: `M_BK17v1_barrelmShape`, `pCylinderShape3`, `barrelbody`. They hang off a `M_*Shape` object (vtable `0x00528e70`, name at `+0x08`), which owns its geometry attr via the **single** `+0x20` `igAttrList`, not a chain (the lists are a packed shared arena). The `+0x1c` wrapper attr is only a fallback. Full chain: `docs/engine/model-format.md`. |
-| Live model extraction needs the vertex buffer walked **in order** | There is no index array (1 of 1,006 live attributes has one): `_primType` 4 walks a strip-length array (`sum(L) == numVerts`), `_primType` 3 walks the buffer in triples (`3*numPrims == numVerts`). `igVertexArray._vdata` is a block of 20 stream pointers, **not** a `{start,end}` descriptor: positions at 0, normals at 1 (0 on the 539 unlit/2D meshes), colours at 2, `{u,v}` pairs at 11. Size the read from `_numVerts`. See `docs/engine/model-format.md`. |
-| **`pi-emu step` does not process pad input** | FrameAdvance (F5) advances the world but does **not** poll the controller, so you cannot walk frame-by-frame. Use real-time `pi-input stick … --ms N` for movement. Frame-stepping still works for **autonomous** processes (area loads, cutscenes). |
-| Real-time stick needs a settle + a long enough burst | `resume; sleep 0.2; stick --ms 800; pause` moves the player; `resume; stick --ms 300; pause` (no delay) often does not. |
-| `pi-state load` needs **resume first** | Loading while paused is flaky (`pi-emu pause` may report "already paused"). Resume, then load, then pause. |
-| `pi-pine snap` is slow | ~107 s per 32 MB ee-ram (≈0.29 MB/s). **Pause before snapping** so the image is coherent, and prefer extracting RAM from a `.p2s` offline (`p2s_ram.py`, ~0.07 s). |
-| **PINE reads only plain mapped EE memory** | VU1 (`0x11004000`), EE regs/MMIO (`0x1000…`), and the scratchpad (`0x70000000`) all read back **0**, and writes there do nothing. It is not a `pi-pine` bug: the client sends the raw address and the protocol has no memory-space selector. PCSX2's server resolves the address as `vtlbdata.pMem[addr>>12] + addr` and returns 0 for gated/unmapped pages instead of dispatching the register handler. So VU1/MMIO need PCSX2's own debugger (`-debugger`, Memory view) or a savestate (every `.p2s` carries `vu1Memory.bin`/`vu1MicroMem.bin`), not PINE. (Patching `pcsx2-qt` to call `vtlb_memRead`/`vtlb_memWrite` would fix it, but PCSX2 is kept stock.) |
-| PCSX2 re-applies `patches/*.pnach` after a state load | A pnach survives loading an *unpatched* state, which is how the MP-9999 patch corrupted unrelated saves. Also, the `extended` type was written as a **single byte** in this build, so use explicit per-byte lines. Keep the patches dir empty unless a pnach is intended. |
-| Whole-RAM diffs are unusable | Animation phase alone makes the same state differ by ~10⁵ words; the crown work's pink-vs-no-crown dumps were 865k words apart. Signature searches beat diffs: a high-entropy byte-pattern scan found the MT state instantly where diffs found noise. |
-| MIPS builds 32-bit constants with `lui`+`ori` | Searching for a raw 32-bit constant in the ELF finds almost nothing; search the **imm16 pairs** instead. |
-| Pad1 binds to SDL player 0 | A real controller (e.g. a physical gamepad) steals SDL-0 and `pi-input --backend pad` silently does nothing. Start PCSX2 with `SDL_GAMECONTROLLER_IGNORE_DEVICES=<vendor>/<product>`, and check `pi-pad status` (it must say player id 0). |
-| `pi-input` face-button mapping (verified) | `Cross` → `BTN_SOUTH` → SDL `FaceSouth` → PCSX2 `Cross` (`SDL-0/FaceSouth`). |
-| Ghidra xrefs in bulk | `scripts/xrefs_multi.py` dumps incoming xrefs for several addresses in one Ghidra session. Run `ghidra-post` calls **sequentially** (concurrent calls hit a project `LockException`). |
-
-## Quick disassembly fallback
 ```sh
-mipsel-linux-gnu-objdump -d --start-address=0x00123400 --stop-address=0x00123500 \
-    orig/SLUS-20836/SLUS_208.36
+python3 scripts/ps2mc_extract.py list CARD.ps2             # needs: pip install ps2mc
+python3 scripts/ps2mc_extract.py extract CARD.ps2 out/
+python3 scripts/diff_story.py before.savedata after.savedata   # flags and counters that differ
+python3 scripts/lua_dump.py CHUNK.bin --limit=2            # the instructions of a compiled script
 ```
 
-## Framebuffer and live-model tools
+`diff_story.py` reads a card or an extracted save of the American version (81,920 bytes), the first of the two copies in it.
 
-GS framebuffer checks: `python3 testing/test_gs_framebuffer.py` validates the
-PSMCT32 block/column address map used by `scripts/gs_shade_raster.py`. Within a
-block, columnTable32 interleaves two rows at a time; words are not row-major.
-Inspect both framebuffer bases and the captured screenshot before identifying
-the displayed image: FRAME may address a partly rendered back buffer.
+## What `data/` has from the game
 
-Models can be read out of a paused game or a saved EE-RAM dump:
-
-| command | what it does |
-| --- | --- |
-| `python3 scripts/extract_live_models.py --list` | every live `igGeometryAttr1_5` with vertex/prim counts (needs a **paused** game; the heap mutates every frame otherwise) |
-| `... --out-dir <out-dir>` | extract them all as OBJ (669 from the loaded `stag0102` scene, ~3.7 MB; `vn`/`vt` written when present) |
-| `... --from <ee-dump>.bin --out-dir dir/` | re-extract with **no emulator** from a saved paused EE-RAM dump (0.15 s for all 669) |
-| `... --addr 0x1260d88 --out m.obj` | one model; the barrel is `0x1260d88` (DCC shape name `polySurfaceShape1`) |
-| `python3 scripts/name_live_models.py --dump /tmp/ee.bin --tsv <out-dir>/model-names.tsv` | map every live geometry attr to its model part name (reads EE RAM **once**; needs a paused game) |
-| `... --from /tmp/ee.bin --rename-dir <out-dir>` | redo that mapping later with **no emulator**: `model_<addr>.obj` becomes `<M_*Shape name>.obj` |
-| `python3 testing/test_name_live_models.py` | offline self-test of the name walk (synthetic heap, no emulator) |
-| `python3 scripts/extract_live_models.py --addr … --pack <AFS>:621` | also prints/annotates the model's offset in the stage's model pack |
-
-| Gotcha | Detail / workaround |
-|---|---|
-| **The live-object scan is blind to the engine's `ig*` classes** | The scan keys on the **478 recovered RTTI vtables**, and the engine's `Gap::Core::ig*` objects are **not** among them (a live `igImage` is `0x00525630`, an `igTextureAttr` `0x00522c60`, an array class `0x00526590`). So a scan for `igImage` reports **0 instances even when they exist**. Reach them by following a pointer from a class the scan *does* see (`beTextureCtrlData._tex` → `igTextureAttr._image` → `igImage`), not by vtable. |
-| **A texture's buffers are pack-local ids offline** | In a pack, `igImage._pImage`/`_pClut` are **not** byte offsets: each is the id of a pool block, and the pack's own directory gives the block's offset, with no load-level replay (`docs/engine/igbinary-format.md`; `scripts/igb_pool.py --image`). The live route reaches the same images but needs a running game and a live-object scan. |
-| **`pi-pine read … --raw` writes to stdout** | `--out -` is not supported; either use `--out <file> --raw`, or `--raw` alone to pipe. `--size` takes a **decimal** int (not `0x…`). |
-| Live texture decode is only trustworthy by eye | Verified so far: the status-screen label atlas, `stcngmoji.png` ("Go to the destination."), gradients and ramps: 46 dumped PNGs. Palette is 32-bit R,G,B,A and textures are **bottom-up** (`--flip`). |
+`functions.json`, `strings.json` and `vtables.json` are what Ghidra and the scans found, `reflection.json` the engine's own description of its classes, `script_api.json` the 116 functions the scripts can call, and `lua_*.txt` lists of texts from the scripts: globals, file names, stages, sequences. `scripts/dump_reflection.py` writes the classes; the others are final.

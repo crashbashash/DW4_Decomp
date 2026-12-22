@@ -7,7 +7,13 @@ typedef unsigned int u_int;
 
 #define TLB_ENTRIES 48
 #define SCRATCHPAD_VADDR 0x70004000
-#define SCRATCHPAD_MIN_ADDR 0x100000
+#define SCRATCHPAD_MIN_ADDR 0x100000 /* below it lies the kernel */
+#define PAGE_SIZE 0x1000
+
+/* EntryLo for the page at `addr`: its number from bit 6 on, then cached, writable, valid, for every address space */
+#define ENTRY_LO(addr) ((((addr) & ~(PAGE_SIZE - 1)) >> 6) | 0x1f)
+/* the address an unused entry stands on: 8 KB of the kernel's mapped segment for each index, so that no two agree */
+#define UNUSED_ENTRY_HI(index) (((index) << 13) + 0xe0010000)
 
 int kPutTLBEntry(u_int pagemask, u_int hi, u_int lo0, u_int lo1);
 int kSetTLBEntry(int index, u_int pagemask, u_int hi, u_int lo0, u_int lo1);
@@ -19,12 +25,12 @@ int kExpandScratchPad(u_int addr);
 extern char kExecArg[];
 
 SyscallEntry kSysEntry[6] = {
-    {0x55, kPutTLBEntry},
-    {0x56, kSetTLBEntry},
-    {0x57, kGetTLBEntry},
-    {0x58, kProbeTLBEntry},
-    {0x59, kExpandScratchPad},
-    {3, kExecArg},
+    {SYSCALL_PUT_TLB_ENTRY, kPutTLBEntry},
+    {SYSCALL_SET_TLB_ENTRY, kSetTLBEntry},
+    {SYSCALL_GET_TLB_ENTRY, kGetTLBEntry},
+    {SYSCALL_PROBE_TLB_ENTRY, kProbeTLBEntry},
+    {SYSCALL_EXPAND_SCRATCHPAD, kExpandScratchPad},
+    {SYSCALL_EXEC_ARG, kExecArg},
 };
 
 /* system call 91 while the patch is installed: what tlbfunc.c installs for each call number */
@@ -106,7 +112,7 @@ int kExpandScratchPad(u_int addr)
     int index, wired;
     u_int hi;
 
-    if ((addr & 0xfff) != 0 || (addr != 0 && addr < SCRATCHPAD_MIN_ADDR)) {
+    if ((addr & (PAGE_SIZE - 1)) != 0 || (addr != 0 && addr < SCRATCHPAD_MIN_ADDR)) {
         return -1;
     }
     index = kProbeTLBEntry(SCRATCHPAD_VADDR, &pagemask, &lo0, &lo1);
@@ -114,12 +120,13 @@ int kExpandScratchPad(u_int addr)
         if (addr == 0) {
             return 0;
         }
+        /* none yet: a new wired entry, which the random replacement leaves alone, behind those there are */
         __asm__("mfc0 %0, $6" : "=r"(index));
         wired = index + 1;
         __asm__("mtc0 %0, $6\n\tsync.p" : : "r"(wired));
     } else if (addr == 0) {
-        /* park the entry on an unmapped kernel address of its own */
-        hi = ((index - 1) << 13) + 0xe0010000;
+        /* out of use: one wired entry less, and this one maps nothing */
+        hi = UNUSED_ENTRY_HI(index - 1);
         __asm__ volatile("mfc0 %0, $6" : "=r"(wired));
         wired--;
         __asm__("mtc0 %0, $6\n\tmtc0 %1, $0\n\tmtc0 $0, $5\n\tmtc0 %2, $10\n\tmtc0 $0, $2\n\tmtc0 $0, $3\n\tsync.p\n\ttlbwi\n\tsync.p"
@@ -128,8 +135,8 @@ int kExpandScratchPad(u_int addr)
     }
     pagemask = 0;
     hi = SCRATCHPAD_VADDR;
-    lo0 = ((addr & 0xfffff000) >> 6) | 0x1f;
-    lo1 = (((addr + 0x1000) & 0xfffff000) >> 6) | 0x1f;
+    lo0 = ENTRY_LO(addr);
+    lo1 = ENTRY_LO(addr + PAGE_SIZE);
     __asm__("mtc0 %0, $0" : : "r"(index));
     __asm__("mtc0 %0, $5\n\tmtc0 %1, $10\n\tmtc0 %2, $2\n\tmtc0 %3, $3\n\tsync.p\n\ttlbwi\n\tsync.p"
             : : "r"(pagemask), "r"(hi), "r"(lo0), "r"(lo1));

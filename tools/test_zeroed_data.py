@@ -33,7 +33,7 @@ class ZeroedData(Fixture):
         compilers = [line for line in open(Path(verify.ROOT, "config", "SLUS-20836", "units.tsv"))
                      if line.startswith("@compiler\tee-gcc-2.9\t")]
         (self.root / "units.tsv").write_text(
-            "".join(compilers) + "0x%08x\t0x%08x\tlib_fixture\tee-gcc-2.9\t%s\toff\t-\twhole file\n"
+            "".join(compilers) + "0x%08x\t0x%08x\tlib_fixture\tee-gcc-2.9\t%s\toff\twhole file\n"
             % (self.DATA, self.DATA + 16, " ".join(FLAGS)))
         (self.root / "layout.txt").write_text(
             "%08x %06x data before\n%08x 000040 code fixture_code\n%08x %06x data after\n" % (

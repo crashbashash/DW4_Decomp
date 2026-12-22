@@ -64,7 +64,6 @@ void igMorphSequence::update(igMorphInstance *instance, long long time) {
 /* Evaluates every target's weight at a time and writes them to the list. */
 void igMorphSequence::update(igFloatList *coefficients, long long time) {
     long long elapsed = time - _keyFrameTimeOffset;
-    unsigned int keyTime;
     int key;
     int nextKey;
     float ratio;
@@ -74,7 +73,7 @@ void igMorphSequence::update(igFloatList *coefficients, long long time) {
         clampAll(coefficients, 0);
         return;
     }
-    keyTime = (int)(elapsed >> IG_UTILS_LONG_TIME_PRECISION_DROP);
+    unsigned int keyTime = (int)(elapsed >> IG_UTILS_LONG_TIME_PRECISION_DROP);
     if (_playMode == IG_UTILS_PLAY_MODE_CLAMP && _animationDuration < keyTime) {
         clampAll(coefficients, 1);
         return;

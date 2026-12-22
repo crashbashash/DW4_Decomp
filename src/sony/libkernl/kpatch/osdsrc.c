@@ -19,7 +19,7 @@ typedef struct {
     } locale;
 } OsdConfigParam;
 
-/* the system configuration the boot ROM keeps, read through the pointer at ROM offset 0x3c0 */
+/* the console's system configuration, which the I/O processor keeps in its memory */
 typedef union {
     u_long eegs;
     u_char data[40];
@@ -53,8 +53,16 @@ typedef struct Tcb {
 #define THS_DORMANT 16
 #define SYSTEM_CONFIG_SIZE 38
 #define CONFIG2_SIZE 128
-#define EXECPS2_HOOK 0xffffc402
-#define JAL_OPCODE 0x0c000000
+/* the instruction `jal function` */
+#define JAL(function) (((unsigned int)(function) >> 2 & 0x3ffffff) | 0x0c000000)
+/* the I/O processor's memory as the kernel sees it, and the word there that says where the configuration starts */
+#define IOP_MEMORY 0xbc000000
+#define IOP_CONFIG_POINTER (*(u_char **)(IOP_MEMORY + 0x3c0))
+#define IOP_CONFIG_OFFSET 15
+
+/* a 3-bit field of SystemConfig.eegs. While it is 0, the fields at bits 40, 42 and 44 do not count. What the four
+ * stand for is not known. */
+#define GUARD_FIELD(eegs) ((int)((eegs) >> 6) & 7)
 
 #define I_STAT ((volatile u_int *)0x1000f000)
 #define INTC_VBLANK_START 4
@@ -92,11 +100,11 @@ void *unusedKernelWord = (void *)0x80012600;
 char *argBuffer = (char *)0x80012608;
 
 SyscallEntry entries[5] = {
-    {0x4a, kSetOsdConfigParam},
-    {0x4b, kGetOsdConfigParam},
-    {0x6e, kSetOsdConfigParam2},
-    {0x6f, kGetOsdConfigParam2},
-    {EXECPS2_HOOK, kExecPS2},
+    {SYSCALL_SET_OSD_CONFIG, kSetOsdConfigParam},
+    {SYSCALL_GET_OSD_CONFIG, kGetOsdConfigParam},
+    {SYSCALL_SET_OSD_CONFIG2, kSetOsdConfigParam2},
+    {SYSCALL_GET_OSD_CONFIG2, kGetOsdConfigParam2},
+    {SYSCALL_EXECPS2_HOOK, kExecPS2},
 };
 
 static OsdConfigParam osdConfig;
@@ -108,10 +116,10 @@ void *kGetEntryAddress(int number)
 {
     u_int i;
     ReadSystemConfig(&systemConfig, SYSTEM_CONFIG_SIZE);
-    for (i = 0; i < 5; i++) {
+    for (i = 0; i < sizeof(entries) / sizeof(entries[0]); i++) {
         if (number == entries[i].number) {
-            if (number == EXECPS2_HOOK) {
-                return (void *)((((u_int)entries[i].handler >> 2) & 0x3ffffff) | JAL_OPCODE);
+            if (number == SYSCALL_EXECPS2_HOOK) {
+                return (void *)JAL(entries[i].handler);
             }
             return entries[i].handler;
         }
@@ -141,29 +149,31 @@ void kSetOsdConfigParam(OsdConfigParam *config)
     osdConfig.locale = config->locale;
 }
 
+/* Copies the system configuration out of the I/O processor's memory, if there is one, and clears the fields that do not
+ * count while the guard field is 0. */
 static void ReadSystemConfig()
 {
-    u_char *rom;
+    u_char *source;
     u_char *config;
     int i;
-    rom = *(u_char **)0xbc0003c0;
-    if (rom != 0) {
-        rom += 0xbc000000;
-        rom += 15;
+    source = IOP_CONFIG_POINTER;
+    if (source != 0) {
+        source += IOP_MEMORY;
+        source += IOP_CONFIG_OFFSET;
         config = systemConfig.data;
         for (i = 0; i < SYSTEM_CONFIG_SIZE; i++) {
-            config[i] = rom[i];
+            config[i] = source[i];
         }
     }
-    if (((int)(systemConfig.eegs >> 6) & 7) == 0) {
+    if (GUARD_FIELD(systemConfig.eegs) == 0) {
         systemConfig.eegs &= ~(1UL << 40);
         systemConfig.eegs &= ~(3UL << 42);
         systemConfig.eegs &= ~(15UL << 44);
     }
 }
 
-/* GetOsdConfigParam2: copies `size` bytes from `offset` of the 128-byte extended configuration, clipped to its
- * end, and returns the system configuration's 4-bit field at bit 44 when its 3-bit field at bit 6 is nonzero */
+/* GetOsdConfigParam2: copies `size` bytes from `offset` of the 128-byte extended configuration, clipped to its end.
+ * Returns the system configuration's 4-bit field at bit 44, or 0 while its guard field is 0. */
 int kGetOsdConfigParam2(void *config, u_int size, u_int offset)
 {
     u_int i, j;
@@ -178,7 +188,7 @@ int kGetOsdConfigParam2(void *config, u_int size, u_int offset)
     for (i = 0, j = offset; j < size + offset; i++, j++) {
         ((u_char *)config)[i] = osdConfig2[j];
     }
-    if (((int)(systemConfig.eegs >> 6) & 7) == 0) {
+    if (GUARD_FIELD(systemConfig.eegs) == 0) {
         return 0;
     }
     return (int)(systemConfig.eegs >> 44) & 0xf;

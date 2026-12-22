@@ -20,7 +20,7 @@ void igStandardQueue::releaseDefaults()
 
 void igStandardQueue::activate()
 {
-    _data = (void **)malloc(_capacity * 4);
+    _data = (void **)malloc(_capacity * sizeof(void *));
 }
 
 void igStandardQueue::deactivate()
@@ -29,12 +29,13 @@ void igStandardQueue::deactivate()
     _data = 0;
 }
 
-/* Predicate: true once the queue's element storage (`_data`, igMemoryRefMetaField, +36) has been
- * allocated. */
 bool igStandardQueue::isActive() const
 {
     return _data != 0;
 }
+
+/* How long insert waits for room at a time, in nanoseconds. */
+enum { kFullQueueSleep = 100000000 };
 
 igResult igStandardQueue::insert(void *item, bool block)
 {
@@ -42,7 +43,7 @@ igResult igStandardQueue::insert(void *item, bool block)
         return g_resultFailure;
     }
     while (isFull() && getCount() > _maxCapacity) {
-        igThreadManager::getThreadManager()->_threadList->get(0)->internalSleep(100000000);
+        igThreadManager::getThreadManager()->_threadList->get(0)->internalSleep(kFullQueueSleep);
     }
     if (_insertLock->obtainResource(block) != g_resultSuccess) {
         return g_resultFailure;
@@ -54,7 +55,7 @@ igResult igStandardQueue::insert(void *item, bool block)
         if (isFull()) {
             unsigned int maxCapacity = _maxCapacity;
             unsigned int doubled = _capacity * 2;
-            resize((int)((maxCapacity < doubled) ? maxCapacity : doubled));
+            resize(maxCapacity < doubled ? maxCapacity : doubled);
         }
         _removeLock->releaseResource();
     }
@@ -92,15 +93,15 @@ unsigned int igStandardQueue::getCount() const
 void igStandardQueue::resize(int capacity)
 {
     if (capacity != _capacity) {
-        void **data = (void **)malloc(capacity * 4);
+        void **data = (void **)malloc(capacity * sizeof(void *));
         unsigned int removeElement = _removeElement;
         unsigned int insertElement = _insertElement;
         if (removeElement < insertElement) {
-            memmove(data, _data + removeElement, (insertElement - removeElement) * 4);
+            memmove(data, _data + removeElement, (insertElement - removeElement) * sizeof(void *));
         } else {
-            int tail = (_capacity - removeElement) * 4;
+            int tail = (_capacity - removeElement) * sizeof(void *);
             memmove(data, _data + removeElement, tail);
-            memmove((char *)data + tail, _data, _insertElement * 4);
+            memmove((char *)data + tail, _data, _insertElement * sizeof(void *));
         }
         free(_data);
         _data = data;
@@ -120,14 +121,13 @@ igResult igStandardQueue::setCapacity(unsigned int capacity)
     } else {
         _removeLock->obtainResource(true);
         _insertLock->obtainResource(true);
-        resize((int)capacity);
+        resize(capacity);
         _insertLock->releaseResource();
         _removeLock->releaseResource();
     }
     return g_resultSuccess;
 }
 
-/* Accessor: returns the queue's current `_capacity` (igUnsignedIntMetaField, +24). */
 unsigned int igStandardQueue::getCapacity() const
 {
     return _capacity;
@@ -152,7 +152,6 @@ igResult igStandardQueue::setMaxCapacity(unsigned int maxCapacity)
     return g_resultSuccess;
 }
 
-/* Accessor: returns the queue's `_maxCapacity` (igUnsignedIntMetaField, +40). */
 unsigned int igStandardQueue::getMaxCapacity() const
 {
     return _maxCapacity;

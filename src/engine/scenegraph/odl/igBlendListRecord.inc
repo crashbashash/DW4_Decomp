@@ -13,7 +13,7 @@ igMetaField *igBlendListRecord::k_fwdPtr;
 
 igMetaObject *igBlendListRecord::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *igBlendListRecord::getClassTypeSafe()
 void *igBlendListRecord::retrieveVTablePointer()
 {
     igBlendListRecord temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igBlendListRecord::arkRegister()

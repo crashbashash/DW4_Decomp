@@ -1,4 +1,4 @@
-funcOpenMessage("talk", "n_leomon", "I")
+funcOpenMessage("talk", "n_leomon", "レオモン")
 mswk80000 = "TALKFONT02/font00/I<84>"
 funcOneMessage(mswk80000)
 mswk80001 = "TALKFONT02/font01/I<85>"
@@ -6,7 +6,7 @@ mswk80002 = "TALKFONT02/font02/I<86>"
 funcChoiceMessage(mswk80001, mswk80002)
 be:DMswtSD("SELECTCTRL", "i_messcr", g_messPlayerNo, "GETSELECT")
 be:DMcase(0)
-funcCloseMessage("talk", "n_leomon", "I", 0, "demo")
+funcCloseMessage("talk", "n_leomon", "レオモン", 0, "demo")
 local local_0
 local offset = 40
 for playerIndex = 0, 3 do
@@ -22,6 +22,6 @@ be:DMchkSD("MODELCTRL", "i_fadewn01", 0, "ISSEQNAME", "SQ_STCHANGELP", "==0")
 be:DMsetSD("PLAYERPOINT", nil, -1, "SETGENERATEPOS", "I<0>", 1)
 be:DMsetSD("STAGECTL", nil, -1, "NEXTSTAGE", "stagML11", 1)
 be:DMcase(1)
-funcCloseMessage("talk", "n_leomon", "I")
+funcCloseMessage("talk", "n_leomon", "レオモン")
 be:DMswtEnd()
 be:DMrun()

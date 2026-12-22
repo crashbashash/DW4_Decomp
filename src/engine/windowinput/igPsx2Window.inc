@@ -13,9 +13,9 @@ bool igPsx2Window::setVisualContext(igVisualContext *context)
 {
     if (context != 0) {
         _vc = context;
-        return 1;
+        return true;
     }
-    return 0;
+    return false;
 }
 
 void igPsx2Window::open()
@@ -54,7 +54,7 @@ bool igPsx2Window::open(const char *title, int width, int height)
         _vc = igVisualContext::_instantiateFromPool(getMemoryPool());
         if (_vc == 0) {
             printf("error creating visual context\n");
-            return 0;
+            return false;
         }
         _vc->release();
         igRenderDestinationFormat format;
@@ -70,7 +70,7 @@ bool igPsx2Window::open(const char *title, int width, int height)
     }
     _vc->open();
     _open = true;
-    return 1;
+    return true;
 }
 
 void igPsx2Window::setTitle(const char *title)
@@ -84,7 +84,7 @@ bool igPsx2Window::setVideoMode(bool fullscreen, int width, int height, int bpp)
     _width = width;
     _height = height;
     _bpp = bpp;
-    return 1;
+    return true;
 }
 
 void igPsx2Window::getVideoMode(bool *fullscreen, int *width, int *height, int *bpp)
@@ -105,7 +105,6 @@ const char *igPsx2Window::getTitle() const
 
 void igPsx2Window::setPosition(int x, int y, bool produceEvent)
 {
-
 }
 
 void igPsx2Window::getPosition(int *x, int *y) const
@@ -116,7 +115,6 @@ void igPsx2Window::getPosition(int *x, int *y) const
 
 void igPsx2Window::setSize(int width, int height, bool produceEvent)
 {
-
 }
 
 void igPsx2Window::getSize(int *width, int *height) const
@@ -127,7 +125,6 @@ void igPsx2Window::getSize(int *width, int *height) const
 
 void igPsx2Window::setResizeContext(bool enable)
 {
-
 }
 
 bool igPsx2Window::getResizeContext()
@@ -142,7 +139,7 @@ igVisualContext *igPsx2Window::getVisualContext() const
 
 bool igPsx2Window::isAttached(DEVICE device) const
 {
-    return 0;
+    return false;
 }
 
 void igPsx2Window::getScreenSize(int *width, int *height) const
@@ -158,12 +155,11 @@ igResult igPsx2Window::setDeviceState(DEVICE device, bool enable)
 
 bool igPsx2Window::getDeviceState(DEVICE device) const
 {
-    return 0;
+    return false;
 }
 
 void igPsx2Window::getEvents(igInterfaceManager *manager)
 {
-
 }
 
 bool igPsx2Window::isOpen() const

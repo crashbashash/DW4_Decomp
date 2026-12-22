@@ -1,0 +1,3 @@
+# The regions that differ in this version (tools/versiontables.py).
+0x00458a70	0x00467780	alchemy-viewer	Alchemy Viewer	Alchemy	mwcc	Viewer	-	high	latch, 24 registrars; RTTI `Gap::Viewer`; `Actor manager`, `Scenes done`; _libIGViewer_Init at 0x458680 follows the library's out-of-line holder destructors at 0x4583f0, which only Viewer calls and which match only Viewer's -O4,p
+0x00467780	0x00467e80	sony-libscf	Sony libscf	Sony	gcc	-	-	high	reads the console's settings: `sceScfGetLanguage` and its 20 neighbours; between the viewer and the microcode

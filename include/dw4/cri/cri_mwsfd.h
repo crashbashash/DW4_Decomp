@@ -10,48 +10,91 @@ struct MwsfdFrm;
 
 #define MWSFD_NPLY 8
 
+/* The error codes of MWSFD (MWSFD_GetErrCode). */
+enum {
+    MWSFD_ERR_NO_FREE_HN = -11,
+    MWSFD_ERR_HN = -12,
+    MWSFD_ERR_STM_INIT = -101,
+    MWSFD_ERR_STM_START = -102,
+    MWSFD_ERR_SFD_INIT = -301,
+    MWSFD_ERR_SFD_SETERRFN = -303,
+    MWSFD_ERR_SFD_CREATE = -305,
+    MWSFD_ERR_SFD_DESTROY = -306,
+    MWSFD_ERR_SFD_START = -307,
+    MWSFD_ERR_SFD_STOP = -308,
+    MWSFD_ERR_SFD_GETTIME = -309,
+    MWSFD_ERR_SFD_PAUSE = -310,
+    MWSFD_ERR_SFD_STANDBY = -311,
+    MWSFD_ERR_SFD_SUPPLY = -312
+};
+
+/* mwPlySetSyncMode: the clock of the movie. */
+enum {
+    MWSFD_SYNCMODE_NONE = 0,
+    MWSFD_SYNCMODE_VSYNC = 1,
+    MWSFD_SYNCMODE_AUDIO = 2,
+    MWSFD_SYNCMODE_EXT_CLOCK = 3
+};
+
+/* MwsfdInitPrm.decSvr */
+#define MWSFD_DEC_SVR_IDLE 0       /* decoding runs in the time the main loop leaves */
+#define MWSFD_DEC_SVR_MAIN 1       /* in the main loop */
+
 /* the init parameters of mwPlyInitSfdFx, which copies all 32 bytes into the work area */
 typedef struct MwsfdInitPrm {
-    float vhz;          /* 0 */
-    int dispCycle;      /* 4 */
-    int dispLatency;    /* 8 */
-    void *decSvr;       /* 12: the decode server; 1 runs it in a thread (typed apart from the ints: mwsflib_InitLibWork matches only so) */
+    float vhz;          /* 0: V-syncs per second */
+    int dispCycle;      /* 4: V-syncs between two display changes */
+    int dispLatency;    /* 8: V-syncs from a frame's hand-out to its display */
+    void *decSvr;       /* 12: MWSFD_DEC_SVR_*; a pointer, since mwsflib_InitLibWork matches only so */
     int reserved16[4];  /* 16 */
 } MwsfdInitPrm;
 
 typedef struct MwsfdWork {
     int f0;
     MwsfdInitPrm prm;              /* 4 */
-    int waitingSvr;                /* 36 */
+    int waitingSvr;                /* 36: a caller waits for the server to leave a player */
     void *(*mallocFn)(void *obj, int size);  /* 40: mwPlySetMallocFn */
     void (*freeFn)(void *obj, void *ptr);    /* 44 */
     void *mallocObj;                         /* 48 */
-    int workFlag;                  /* 52 */
+    int seekFlg;                   /* 52: MWSFLIB_SetSeekFlg; nothing here reads it */
     int picUsrEnable;              /* 56: picture user data is handled */
-    int waitSvrOnStart;            /* 60 */
+    int pauseBdr;                  /* 60: a pause waits for the server */
     void (*preSvrFn)(void *obj);   /* 64: called before the server's player loop */
     void *preSvrObj;               /* 68 */
     void (*postSvrFn)(void *obj);  /* 72: called after it */
     void *postSvrObj;              /* 76 */
     void (*idleFn)(void *obj);     /* 80: called when no player is pending */
     void *idleObj;                 /* 84 */
-    int svrLock;                   /* 88 */
-    int execLock;                  /* 92 */
+    int svrLock;                   /* 88: the server runs */
+    int execLock;                  /* 92: the V-sync function runs */
     char pad96[8];
     int errCode;                   /* 104: the last error code, MWSFLIB_SetErrCode */
     MwsfdPly ply[MWSFD_NPLY];      /* 108 */
 } MwsfdWork;
 
-
-/* The three planes of a YCC frame: their addresses and strides. */
+/* The three planes of a YCC frame and the lengths of their lines. */
 typedef struct MwsfdPlanes {
-    char *addr0;
-    char *addr1;
-    char *addr2;
-    int stride0;
-    int stride1;
-    int stride2;
+    char *y;
+    char *cb;
+    char *cr;
+    int ywidth;
+    int cbwidth;
+    int crwidth;
 } MwsfdPlanes;
+
+/* mwPlyGetPlyInf: counts of frames */
+typedef struct MwsfdPlyInf {
+    int drop_frm_cnt;     /* skipped decodes and frames passed over */
+    int skip_dec_cnt;
+    int skip_disp_cnt;
+    int skip_emptyb_cnt;
+    int no_supply_cnt;    /* times data was missing */
+} MwsfdPlyInf;
+
+/* mwPlyGetFlowInf: bytes in, handled and skipped (audio: in, out, handled; then the same of ADXT's input) */
+typedef struct MwsfdFlowInf {
+    long long flow[12];
+} MwsfdFlowInf;
 
 struct AdxStmObj;
 struct LscObj;
@@ -70,7 +113,7 @@ void mwPlySetAudioCh(MwsfdPly *ply, int ch);
 void MWSFD_SetCond(MwsfdPly *ply, int param, int value);
 void MWSFD_SetFlowLimit(MwsfdPly *ply, int limit, int cap);
 int MWSFD_IsEnableHndl(MwsfdPly *ply);
-SfdSj *mwPlyGetInputSj(MwsfdPly *ply);
+SjObj *mwPlyGetInputSj(MwsfdPly *ply);
 void mwPlySetTimerCh(int ch);
 
 /* player creation */
@@ -93,7 +136,6 @@ void mwPlyGetCurFrm(MwsfdPly *ply, struct MwsfdFrm *out);
 /* 1 while MWSFD is initialised */
 extern int mwsfd_init_flag;
 
-
 /* resources and the scratchpad */
 void MWSFD_InitRsc(void);
 void MWSFD_FinishRsc(void);
@@ -109,10 +151,10 @@ void MWSFSEE_ChkSupply(void *ply);
 void mwPlyCalcYccPlane(char *bufadr, int width, int height, MwsfdPlanes *out);
 void mwPlyRelCurFrm(MwsfdPly *ply);
 int mwPlyGetNumSkipDisp(MwsfdPly *ply);
-void mwply_GetPicInf(char *buf, unsigned int size, MwsfdHdrInf *hdr);
-int mwPlyGetCurPicCompoMode(MwsfdPly *ply);
-void mwply_ResetPicLog(MwsfdPly *ply);
-void mwply_SetPicUsrCb(MwsfdPly *ply);
+void MWSFFRM_AnalyTotalFrmNum(char *buf, unsigned int size, MwsfdHdrInf *hdr);
+int mwPlyGetFxType(MwsfdPly *ply);
+void MWSFFRM_InitSfhInfTable(MwsfdPly *ply);
+void MWSFFRM_SetShfCbFn(MwsfdPly *ply);
 
 /* loop playback through LSC */
 void mwPlyStartFnameLp(MwsfdPly *ply, const char *fname);
@@ -124,10 +166,10 @@ void mwPlyLinkStm(void *hn, int sw);
 /* playback */
 int mwPlySfdStart(MwsfdPly *ply);
 int mwPlyIsPause(MwsfdPly *ply);
-void mwSfdStartSj(MwsfdPly *ply, SfdSj *sj);
+void mwSfdStartSj(MwsfdPly *ply, SjObj *sj);
 void mwSfdStopDec(MwsfdPly *ply);
 void mwSfdPause(MwsfdPly *ply, int sw);
-void mwPlyStartAfs(MwsfdPly *ply, int dir, int ofst);
+void mwPlyStartAfs(MwsfdPly *ply, int patid, int fid);
 void MWSFPLY_SetFlowLimit(MwsfdPly *ply);
 void mwPlyChkSupply(MwsfdPly *ply);
 void MWSFPLY_RecordFname(MwsfdPly *ply, const char *fname);
@@ -142,19 +184,19 @@ int MWSFRNA_GetOutPan(MwsfdPly *ply, int ch);
 void MWSFSFX_Init(void);
 void MWSFSFX_Finish(void);
 int MWSFSFX_CalcHnWorkSiz(int width, int height);
-struct SfxHn *MWSFSFX_Create(int work, int wksize, int a2, int a3);
+struct SfxHn *MWSFSFX_Create(char *work, int wksize, int width, int height);
 void MWSFSFX_Destroy(void *sfx);
 void MWSFSFX_SetCompoMode(MwsfdPly *ply, int mode);
 void MWSFSFX_SetFxType(MwsfdPly *ply, int value);
 void MWSFSFX_SetColAdj(MwsfdPly *ply, int value);
 void MWSFD_SetColAdj(MwsfdPly *ply, int value);
 int MWSFTAG_IsUseAinfSj(MwsfdCreInf *cre);
-SfdSj *MWSFTAG_CreateAinfSj(MwsfdPly *ply);
+SjObj *MWSFTAG_CreateAinfSj(MwsfdPly *ply);
 void MWSFTAG_DestroyAinfSj(MwsfdPly *ply);
 int MWSFTAG_SetAinfSj(MwsfdPly *ply);
-void mwsfsfx_ResetAddInf(MwsfdPly *ply);
+void MWSFTAG_InitTagInf(MwsfdPly *ply);
 void MWSFTAG_ResetAinfSj(MwsfdPly *ply);
-void mwsfsfx_UpdateAddInf(MwsfdPly *ply);
+void MWSFTAG_UpdateTagInf(MwsfdPly *ply);
 void MWSFSFX_SetPicUsrDat(MwsfdPly *ply, char *ud, int size);
 int MWSFSFX_IsFrmCcs(MwsfdPly *ply);
 int MWSFD_IsFrmDivField(MwsfdPly *ply);
@@ -167,14 +209,16 @@ int MWSFD_GetFrmExtVal2(MwsfdPly *ply);
 int MWSFD_GetFrmExtVal3(MwsfdPly *ply);
 void MWSFD_SetZTblCbFn(MwsfdPly *ply, void (*fn)(unsigned int *tbl, unsigned int *buf, float zmin, float zmax));
 void MWSFD_SetOptimizeSpeed(int sw);
-void mwsfsfx_SetCompoMode(MwsfdPly *ply);
+void MWSFSFX_DecideCompoMode(MwsfdPly *ply);
 
-/* the stream starter */
-void mwsst_Start(MwsfdSst *sst);
-void mwsst_Stop(MwsfdSst *sst);
-int mwsst_GetStat(MwsfdSst *sst);
-void mwsst_Pause(MwsfdSst *sst, int sw);
-void MWSST_Restart(MwsfdPly *ply);
+/* MWSST: an audio player besides ADXT */
+void MWSST_SetOutVol(MwsfdSst *sst, int vol);
+int MWSST_GetOutVol(MwsfdSst *sst);
+void MWSST_StartSj(MwsfdSst *sst);
+void MWSST_Stop(MwsfdSst *sst);
+int MWSST_GetStat(MwsfdSst *sst);
+void MWSST_Pause(MwsfdSst *sst, int sw);
+void MWSST_Reset(MwsfdPly *ply);
 void MWSST_Destroy(MwsfdSst *sst);
 
 /* the servers */
@@ -190,9 +234,9 @@ void mwsfsvr_SetVsyncHooks(void);
 void mwsfsvr_DelVsyncHooks(void);
 void MWSFSVM_Error(const char *format, ...);
 void MWSFSVM_GotoIdleBorder(void);
-int mwsfsvr_VsyncSvr(void *obj);
-int mwsfsvr_MainSvr(void *obj);
-int mwsfsvr_IdleSvr(void *obj);
+int MWSFSVR_VsyncThrdProc(void *obj);
+int MWSFSVR_MainThrdProc(void *obj);
+int MWSFSVR_IdleThrdProc(void *obj);
 void MWSFSVR_SetHnMwplySvrFlg(MwsfdPly *ply, int sw);
 void MWSFSVR_SetHnSfdSvrFlg(MwsfdPly *ply, int sw);
 void mwlSfdSleepDecSvr(MwsfdPly *ply);
@@ -207,7 +251,7 @@ void MWSTM_SetFlowLimit(struct AdxStmObj *stm, int min, int max);
 void MWSTM_GetFlowLimit(struct AdxStmObj *stm, int *min, int *max);
 void MWSTM_GetFsizeByte(struct AdxStmObj *stm, int *len);
 int MWSTM_GetStatRead(struct AdxStmObj *stm);
-struct AdxStmObj *MWSTM_Create(SfdSj *sj);
+struct AdxStmObj *MWSTM_Create(SjObj *sj);
 void MWSTM_Destroy(struct AdxStmObj *stm);
 void MWSTM_SetFileRange(struct AdxStmObj *stm, char *fname, void *dir, int ofst, int nsct);
 int MWSTM_ReqStart(struct AdxStmObj *stm);
@@ -218,10 +262,10 @@ int MWSTM_GetStat(struct AdxStmObj *stm);
 }
 #endif
 
-/* the entries of the player's function table (mwply_vtbl) */
-void mwsfsvr_VsyncProc(void);
-int mwPlyExecSvrHndl(MwsfdPly *ply);
-void mwPlyStartFname(MwsfdPly *ply, char *fname);
+/* the entries of the player's function table (mwsfd_if) */
+void mwSfdVsync(void);
+int mwSfdExecSvrHndl(MwsfdPly *ply);
+void mwSfdStartFname(MwsfdPly *ply, char *fname);
 void mwSfdStop(MwsfdPly *ply);
 int mwSfdGetStat(MwsfdPly *ply);
 void mwSfdGetTime(MwsfdPly *ply, int *count, int *unit);

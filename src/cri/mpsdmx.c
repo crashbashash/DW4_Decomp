@@ -1,28 +1,35 @@
-/* MPS demultiplexing: splits a program stream into pack headers, system headers and PES packets. */
+/* CRI MPS: the parser of MPEG-1 system streams (ISO/IEC 11172-1, 2.4.3): pack header, system header, packet header. It reads
+ * headers only; the caller takes the data behind a packet header itself. */
 #include "dw4/cri/mps.h"
 #include "dw4/cri/mpsbits.h"
 
-int MPS_SetPesSw(MpsHn *mps, int sw) {
+int mpsdec_DecOneHd(MpsHn *mps, unsigned char *pos, int n, int *len, int *flags);
+void mpsdec_DecPackHd(MpsHn *mps, unsigned char *pos, int *len);
+void mpsdec_DecSysHd(MpsHn *mps, unsigned char *pos, int *len);
+void mpsdec_DecPketHd(MpsHn *mps, unsigned char *pos, int *len, int pketLenSize);
+unsigned char *mpsdmx_SearchStartCode(unsigned char *p, int size, unsigned char code);
+
+int MPS_SetPketLenField(MpsHn *mps, int size) {
     int result = MPSLIB_CheckHn(mps);
 
     if (result != 0) {
-        return MPSLIB_SetErr(0, 0xFF020302);
+        return MPSLIB_SetErr(0, MPS_ERR_DEC_HN(0x02));
     }
-    mps->pesSw = sw;
+    mps->pketLenSize = size;
     return result;
 }
 
-void MPS_SetSysHdFn(MpsHn *mps, MpsSysHdFn fn, void *obj) {
+void MPS_SetSystemFn(MpsHn *mps, MpsSysHdFn fn, void *obj) {
     if (MPSLIB_CheckHn(mps) == 0) {
         mps->sysHdFn = fn;
         mps->sysHdObj = obj;
     }
 }
 
-void MPS_SetAuxFn(MpsHn *mps, MpsCbFn fn, void *obj) {
+void MPS_SetPsMapFn(MpsHn *mps, MpsCbFn fn, void *obj) {
     if (MPSLIB_CheckHn(mps) == 0) {
-        mps->auxFn = fn;
-        mps->auxObj = obj;
+        mps->psMapFn = fn;
+        mps->psMapObj = obj;
     }
 }
 
@@ -33,31 +40,30 @@ void MPS_SetPesFn(MpsHn *mps, MpsCbFn fn, void *obj) {
     }
 }
 
-/* Parses one chunk of a system stream through the handle's decoder. */
-int MPS_DecodeChunk(MpsHn *mps, unsigned char *pos, int n, int *len, int *flags) {
+/* Parses the headers at pos, up to and with the first packet header: *len their bytes, *flags the kinds met (MPS_SC_*). */
+int MPS_DecHd(MpsHn *mps, unsigned char *pos, int n, int *len, int *flags) {
     *len = 0;
     *flags = 0;
     if (MPSLIB_CheckHn(mps) != 0) {
-        return MPSLIB_SetErr(0, 0xFF020301);
+        return MPSLIB_SetErr(0, MPS_ERR_DEC_HN(0x01));
     }
     return mps->decode(mps, pos, n, len, flags);
 }
 
-int mpsdmx_DecodeUnit(MpsHn *mps, unsigned char *pos, int n, int *len, int *flags);
-
-int mpsdmx_Decode(MpsHn *mps, unsigned char *pos, int n, int *len, int *flags) {
-    int unit[2];
+int MPSDEC_DecHdMpeg1(MpsHn *mps, unsigned char *pos, int n, int *len, int *flags) {
+    int hdLen;
+    int hdFlags;
     int more;
     int found;
     int kind;
     MpsSysHd *sysHd;
 
     while (n >= 4) {
-        more = mpsdmx_DecodeUnit(mps, pos, n, &unit[0], &unit[1]);
-        found = *flags | unit[1];
-        pos += unit[0];
-        n -= unit[0];
-        *len += unit[0];
+        more = mpsdec_DecOneHd(mps, pos, n, &hdLen, &hdFlags);
+        found = *flags | hdFlags;
+        pos += hdLen;
+        n -= hdLen;
+        *len += hdLen;
         *flags = found;
         if (more == 0) break;
     }
@@ -72,30 +78,26 @@ int mpsdmx_Decode(MpsHn *mps, unsigned char *pos, int n, int *len, int *flags) {
     return 0;
 }
 
-void mpsdmx_ParsePack(MpsHn *mps, unsigned char *pos, int *len);
-void mpsdmx_ParseSysHd(MpsHn *mps, unsigned char *pos, int *len);
-void mpsdmx_ParsePes(MpsHn *mps, unsigned char *pos, int *len, int pesSw);
-
 /* Parses the unit at pos; returns non-zero when decoding may go on past it (a pack or system header). */
-int mpsdmx_DecodeUnit(MpsHn *mps, unsigned char *pos, int n, int *len, int *flags) {
+int mpsdec_DecOneHd(MpsHn *mps, unsigned char *pos, int n, int *len, int *flags) {
     int more;
     int kind;
 
     *len = 0;
-    kind = MPS_GetStartCodeKind(pos);
+    kind = MPS_CheckDelim(pos);
     *flags = kind;
     more = 0;
     switch (kind) {
     case MPS_SC_PACK:
         more = 1;
-        mpsdmx_ParsePack(mps, pos, len);
+        mpsdec_DecPackHd(mps, pos, len);
         break;
     case MPS_SC_SYSHDR:
         more = 1;
-        mpsdmx_ParseSysHd(mps, pos, len);
+        mpsdec_DecSysHd(mps, pos, len);
         break;
     case MPS_SC_PES:
-        mpsdmx_ParsePes(mps, pos, len, mps->pesSw);
+        mpsdec_DecPketHd(mps, pos, len, mps->pketLenSize);
         if (mps->pesFn != 0) {
             mps->pesFn(mps->pesObj, (unsigned char)mps->pes.streamId);
         }
@@ -105,7 +107,7 @@ int mpsdmx_DecodeUnit(MpsHn *mps, unsigned char *pos, int n, int *len, int *flag
 }
 
 /* The pack header of an MPEG-1 system stream: a 33-bit system clock reference and the mux rate. */
-void mpsdmx_ParsePack(MpsHn *mps, unsigned char *pos, int *len) {
+void mpsdec_DecPackHd(MpsHn *mps, unsigned char *pos, int *len) {
     MpsPackHd *pack = &mps->pack;
     unsigned int cur, nxt;
     int bit;
@@ -129,9 +131,9 @@ void mpsdmx_ParsePack(MpsHn *mps, unsigned char *pos, int *len) {
     *len = 12;
 }
 
-/* The system header: bounds and flags, then one P-STD buffer bound per stream; the system-header callback
- * gets them all. */
-void mpsdmx_ParseSysHd(MpsHn *mps, unsigned char *pos, int *len) {
+/* The system header: bounds and flags, then one P-STD buffer bound per stream (3 bytes, the first bit set); the system-header
+ * callback gets them all. *len is its length. cur, nxt, bit and rp are the bit reader (mpsbits.h). */
+void mpsdec_DecSysHd(MpsHn *mps, unsigned char *pos, int *len) {
     MpsSysHd *sysHd = &mps->sysHd;
     MpsSysHdInf inf;
     unsigned int cur, nxt;
@@ -168,7 +170,8 @@ void mpsdmx_ParseSysHd(MpsHn *mps, unsigned char *pos, int *len) {
     end = (unsigned char *)rp + ((bit + 7) >> 3);
     next = end - 8;
     *len = next - pos;
-    if (MPS_GetStartCodeKind(next) == 0 && MPS_GetStartCodeKind(end - 7) == MPS_SC_PES) {
+    /* one byte too much in front of the next packet belongs to the header */
+    if (MPS_CheckDelim(next) == 0 && MPS_CheckDelim(end - 7) == MPS_SC_PES) {
         *len += 1;
     }
     if (mps->sysHdFn != 0) {
@@ -185,9 +188,23 @@ void mpsdmx_ParseSysHd(MpsHn *mps, unsigned char *pos, int *len) {
     }
 }
 
-/* The packet header of an MPEG-1 PES packet: stream id, length, the optional P-STD buffer size and the
- * time stamps. pesSw 2 reads a 16-bit length, any other value a 32-bit one. */
-void mpsdmx_ParsePes(MpsHn *mps, unsigned char *pos, int *len, int pesSw) {
+/* A time stamp, in the locals of mpsdec_DecPketHd: 4 bits that say which it is, then 33 bits in three parts with a marker bit
+ * behind each. */
+#define GET_TIME_STAMP(dst) \
+    { \
+        BITS_SKIP(4, cur, nxt, bit, rp); \
+        BITS_GET(tsHi, 3, cur, nxt, bit, rp); \
+        BITS_SKIP(1, cur, nxt, bit, rp); \
+        BITS_GET(tsMid, 15, cur, nxt, bit, rp); \
+        BITS_SKIP(1, cur, nxt, bit, rp); \
+        BITS_GET(tsLo, 15, cur, nxt, bit, rp); \
+        BITS_SKIP(1, cur, nxt, bit, rp); \
+        (dst) = ((long long)(tsHi & 7) << 30) | ((long long)(tsMid & 0x7fff) << 15) | (tsLo & 0x7fff); \
+    }
+
+/* The packet header of an MPEG-1 PES packet: stream id, length (of 2 or 4 bytes), the optional P-STD buffer size and the
+ * time stamps. cur, nxt, bit and rp are the bit reader (mpsbits.h). */
+void mpsdec_DecPketHd(MpsHn *mps, unsigned char *pos, int *len, int pketLenSize) {
     MpsPesInf *pes = &mps->pes;
     unsigned int cur, nxt;
     int bit;
@@ -200,19 +217,19 @@ void mpsdmx_ParsePes(MpsHn *mps, unsigned char *pos, int *len, int pesSw) {
     BITS_INIT(pos + 3, cur, nxt, bit, rp);
     BITS_GET(streamId, 8, cur, nxt, bit, rp);
     pes->streamId = streamId;
-    if (streamId - 0xE0 < 16) {
+    if (streamId - MPS_STMID_VIDEO < MPS_NSTM_VIDEO) {
         streamKind = MPS_PES_VIDEO;
-        streamNo = streamId - 0xE0;
-    } else if (streamId - 0xC0 < 32) {
+        streamNo = streamId - MPS_STMID_VIDEO;
+    } else if (streamId - MPS_STMID_AUDIO < MPS_NSTM_AUDIO) {
         streamKind = MPS_PES_AUDIO;
-        streamNo = streamId - 0xC0;
-    } else if (streamId == 0xBD) {
+        streamNo = streamId - MPS_STMID_AUDIO;
+    } else if (streamId == MPS_STMID_PRV1) {
         streamKind = MPS_PES_PRIVATE;
         streamNo = 1;
-    } else if (streamId == 0xBF) {
+    } else if (streamId == MPS_STMID_PRV2) {
         streamKind = MPS_PES_PRIVATE;
         streamNo = 2;
-    } else if (streamId == 0xBE) {
+    } else if (streamId == MPS_STMID_PADDING) {
         streamKind = MPS_PES_PADDING;
         streamNo = 0;
     } else {
@@ -221,27 +238,27 @@ void mpsdmx_ParsePes(MpsHn *mps, unsigned char *pos, int *len, int pesSw) {
     }
     pes->streamKind = streamKind;
     pes->streamNo = streamNo;
-    if (pesSw == 2) {
+    if (pketLenSize == 2) {
         BITS_GET(pes->packetLength, 16, cur, nxt, bit, rp);
         headerBase = 6;
     } else {
         BITS_GET32(pes->packetLength, cur, nxt, bit, rp);
         headerBase = 8;
     }
-    if (streamId - 0xBE < 2) {
+    if (streamId - MPS_STMID_PADDING < 2) { /* padding and private stream 2 have nothing more */
         *len = headerBase;
         pes->dataSize = pes->packetLength;
         return;
     }
     for (;;) {
         BITS_PEEK(peek, 8, cur, nxt, bit);
-        if (peek != 0xFF) {
+        if (peek != 0xFF) { /* stuffing */
             break;
         }
         BITS_SKIP(8, cur, nxt, bit, rp);
     }
     BITS_PEEK(peek, 2, cur, nxt, bit);
-    if (peek == 1) {
+    if (peek == 1) { /* the buffer size, in units of 128 or 1024 bytes */
         BITS_SKIP(2, cur, nxt, bit, rp);
         BITS_GET1(bufferBoundScale, cur, nxt, bit, rp);
         BITS_GET(bufferSizeBound, 13, cur, nxt, bit, rp);
@@ -252,34 +269,13 @@ void mpsdmx_ParsePes(MpsHn *mps, unsigned char *pos, int *len, int pesSw) {
         pes->stdBufferSize = bufferSizeBound;
     }
     BITS_PEEK(peek, 4, cur, nxt, bit);
-    if (peek == 2) {
-        BITS_SKIP(4, cur, nxt, bit, rp);
-        BITS_GET(tsHi, 3, cur, nxt, bit, rp);
-        BITS_SKIP(1, cur, nxt, bit, rp);
-        BITS_GET(tsMid, 15, cur, nxt, bit, rp);
-        BITS_SKIP(1, cur, nxt, bit, rp);
-        BITS_GET(tsLo, 15, cur, nxt, bit, rp);
-        BITS_SKIP(1, cur, nxt, bit, rp);
-        pes->pts = ((long long)(tsHi & 7) << 30) | ((long long)(tsMid & 0x7fff) << 15) | (tsLo & 0x7fff);
+    if (peek == 2) { /* a PTS alone */
+        GET_TIME_STAMP(pes->pts);
         pes->dts = -1;
-    } else if (peek == 3) {
-        BITS_SKIP(4, cur, nxt, bit, rp);
-        BITS_GET(tsHi, 3, cur, nxt, bit, rp);
-        BITS_SKIP(1, cur, nxt, bit, rp);
-        BITS_GET(tsMid, 15, cur, nxt, bit, rp);
-        BITS_SKIP(1, cur, nxt, bit, rp);
-        BITS_GET(tsLo, 15, cur, nxt, bit, rp);
-        BITS_SKIP(1, cur, nxt, bit, rp);
-        pes->pts = ((long long)(tsHi & 7) << 30) | ((long long)(tsMid & 0x7fff) << 15) | (tsLo & 0x7fff);
-        BITS_SKIP(4, cur, nxt, bit, rp);
-        BITS_GET(tsHi, 3, cur, nxt, bit, rp);
-        BITS_SKIP(1, cur, nxt, bit, rp);
-        BITS_GET(tsMid, 15, cur, nxt, bit, rp);
-        BITS_SKIP(1, cur, nxt, bit, rp);
-        BITS_GET(tsLo, 15, cur, nxt, bit, rp);
-        BITS_SKIP(1, cur, nxt, bit, rp);
-        pes->dts = ((long long)(tsHi & 7) << 30) | ((long long)(tsMid & 0x7fff) << 15) | (tsLo & 0x7fff);
-    } else {
+    } else if (peek == 3) { /* a PTS and a DTS */
+        GET_TIME_STAMP(pes->pts);
+        GET_TIME_STAMP(pes->dts);
+    } else { /* neither: one byte, 0x0F */
         BITS_SKIP(8, cur, nxt, bit, rp);
         pes->pts = -1;
         pes->dts = -1;
@@ -289,7 +285,8 @@ void mpsdmx_ParsePes(MpsHn *mps, unsigned char *pos, int *len, int pesSw) {
     pes->dataSize = pes->packetLength + headerBase - *len;
 }
 
-int MPS_GetStartCodeKind(unsigned char *p) {
+/* The kind of the start code at p (MPS_SC_*), 0 when there is none. */
+int MPS_CheckDelim(unsigned char *p) {
     unsigned char code;
 
     if (p[0] == 0 && p[1] == 0 && p[2] == 1) {
@@ -303,8 +300,6 @@ int MPS_GetStartCodeKind(unsigned char *p) {
     }
     return 0;
 }
-
-unsigned char *mpsdmx_SearchStartCode(unsigned char *p, int size, unsigned char code);
 
 /* Whether the first pack header in buf is an MPEG-1 one (its SCR field starts with the bits 00). */
 int MPS_IsMpeg1(unsigned char *buf, int size) {
@@ -333,8 +328,8 @@ unsigned char *mpsdmx_SearchStartCode(unsigned char *p, int size, unsigned char 
     return 0;
 }
 
-void mpsdmx_Init(void) {
+void MPSGET_Init(void) {
 }
 
-void mpsdmx_Finish(void) {
+void MPSGET_Finish(void) {
 }

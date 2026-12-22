@@ -16,11 +16,11 @@ void (*mpvhook_fn_MbCbFn)(void) = 0;
 void (*mpvhook_fn_SetErrFunc)(M2vObj *hn, int (*func)(void *obj), void *obj) = 0;
 void (*mpvhook_fn_GetErrInf)(M2vObj *hn, M2vErrInf *inf) = 0;
 void (*mpvhook_fn_DecodeFrm)(void) = 0;
-void (*mpvhook_fn_SkipFrm)(M2vObj *hn, struct SfdSj *sj) = 0;
-void (*mpvhook_fn_SetUsrSj)(M2vObj *hn, int no, struct SfdSj *sj, M2vUsrDatFn fn, void *obj) = 0;
+void (*mpvhook_fn_SkipFrm)(M2vObj *hn, struct SjObj *sj) = 0;
+void (*mpvhook_fn_SetUsrSj)(M2vObj *hn, int no, struct SjObj *sj, M2vUsrDatFn fn, void *obj) = 0;
 void (*mpvhook_fn_SetPicUsrBuf)(M2vObj *hn, char *buf, int size) = 0;
 void (*mpvhook_fn_GetPicUsr)(M2vObj *hn, char **buf, int *size) = 0;
-int (*mpvhook_fn_DecodePicAtr)(M2vObj *hn, struct SfdSj *sj) = 0;
+int (*mpvhook_fn_DecodePicAtr)(M2vObj *hn, struct SjObj *sj) = 0;
 void (*mpvhook_fn_GetPicAtr)(M2vObj *hn, M2vPicAtr *picatr) = 0;
 void (*mpvhook_fn_GetBitRate)(M2vObj *hn, int *bit_rate) = 0;
 void (*mpvhook_fn_GetVbvBufSiz)(M2vObj *hn, int *vbv_size, int *vbv_delay, int *reserved) = 0;
@@ -99,13 +99,13 @@ void mpvhook_DecodeFrm(void) {
     }
 }
 
-void mpvhook_SkipFrm(M2vObj *lower, SfdSj *sj) {
+void mpvhook_SkipFrm(M2vObj *lower, SjObj *sj) {
     if (mpvhook_fn_SkipFrm != 0) {
         mpvhook_fn_SkipFrm(lower, sj);
     }
 }
 
-void mpvhook_SetUsrSj(M2vObj *lower, int index, SfdSj *sj, M2vUsrDatFn fn, void *obj) {
+void mpvhook_SetUsrSj(M2vObj *lower, int index, SjObj *sj, M2vUsrDatFn fn, void *obj) {
     if (mpvhook_fn_SetUsrSj != 0) {
         mpvhook_fn_SetUsrSj(lower, index, sj, fn, obj);
     }
@@ -123,7 +123,7 @@ void mpvhook_GetPicUsr(M2vObj *lower, char **buf, int *len) {
     }
 }
 
-int mpvhook_DecodePicAtr(M2vObj *lower, SfdSj *sj) {
+int mpvhook_DecodePicAtr(M2vObj *lower, SjObj *sj) {
     if (mpvhook_fn_DecodePicAtr != 0) {
         return mpvhook_fn_DecodePicAtr(lower, sj);
     }

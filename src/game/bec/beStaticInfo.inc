@@ -5,7 +5,7 @@ igMetaObject *beStaticInfo::_Meta;
 
 igMetaObject *beStaticInfo::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -13,7 +13,7 @@ igMetaObject *beStaticInfo::getClassTypeSafe()
 void *beStaticInfo::retrieveVTablePointer()
 {
     beStaticInfo temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beStaticInfo::arkRegister()

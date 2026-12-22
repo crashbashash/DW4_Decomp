@@ -1,8 +1,10 @@
+/* output.c - handing a finished picture to the program: its time stamps, and its pixels copied or converted into
+ * the image buffer (libmpeg.a output.o). */
+#include "dw4/sony/eeregs.h"
 #include "dw4/sony/libmpeg.h"
 #include "dw4/sony/libkernl.h"
 #include <stdio.h>
 #include "dw4/support/softfloat.h"
-
 
 /* The fields a frame is shown for, by its repeat_first_field and top_field_first flags. */
 static unsigned int _fieldCounts[16] = {2, 0, 2, 0, 2, 3, 2, 3, 0, 0, 0, 0, 2, 4, 0, 6};
@@ -26,53 +28,53 @@ int _checkImageBuffer(_sceMpegDecoder *dec, _sceMpegPicture *picture) {
 /* Copies a raw 8-bit picture to the image buffer through the scratchpad, one macroblock column at a time. */
 void _cpr8(_sceMpegDecoder *dec, _sceMpegPicture *picture) {
     int fields;
-    unsigned int src = (unsigned int)picture->base & 0x0FFFFFFF;
-    unsigned int dst = dec->image_buff & 0x0FFFFFFF;
+    unsigned int src = DMA_ADDR(picture->base);
+    unsigned int dst = DMA_ADDR(dec->image_buff);
     unsigned int out;
     int srcstep, dststep, qwc;
-    int f, i, intr;
+    int field, column, intr;
 
     if (dec->picture_structure == MPEG_FRAME_PICTURE || dec->image_height == 0) {
-        srcstep = picture->mb_height * 384;
+        srcstep = picture->mb_height * MB_BYTES;
         qwc = srcstep >> 4;
         if (dec->image_height) {
-            dststep = (dec->image_height >> 4) * 384;
+            dststep = (dec->image_height >> 4) * MB_BYTES;
         } else {
             dststep = srcstep;
         }
         fields = 1;
     } else {
-        dststep = (dec->image_height >> 4) * 192;
-        srcstep = (picture->mb_height >> 1) * 384;
+        dststep = (dec->image_height >> 4) * (MB_BYTES / 2);
+        srcstep = (picture->mb_height >> 1) * MB_BYTES;
         fields = 2;
         qwc = srcstep >> 4;
     }
-    for (f = 0; f < fields; f++) {
+    for (field = 0; field < fields; field++) {
         out = dst;
-        for (i = 0; i < picture->mb_width; i++) {
+        for (column = 0; column < picture->mb_width; column++) {
             intr = DIntr();
-            *(volatile unsigned int *)0x1000D480 = 0;
-            *(volatile unsigned int *)0x1000D410 = src;
-            *(volatile unsigned int *)0x1000D420 = qwc;
-            *(volatile unsigned int *)0x1000D400 = 0x101;
+            D9_SADR = 0;
+            D9_MADR = src;
+            D9_QWC = qwc;
+            D9_CHCR = D_CHCR_STR | D_CHCR_DIR;
             if (intr) {
                 EIntr();
             }
-            while (*(volatile unsigned int *)0x1000D400 & 0x100);
+            while (D9_CHCR & D_CHCR_STR);
             intr = DIntr();
-            *(volatile unsigned int *)0x1000D080 = 0;
-            *(volatile unsigned int *)0x1000D010 = out;
-            *(volatile unsigned int *)0x1000D020 = qwc;
-            *(volatile unsigned int *)0x1000D000 = 0x100;
+            D8_SADR = 0;
+            D8_MADR = out;
+            D8_QWC = qwc;
+            D8_CHCR = D_CHCR_STR;
             if (intr) {
                 EIntr();
             }
-            while (*(volatile unsigned int *)0x1000D000 & 0x100);
-            while (*(volatile unsigned int *)0x1000D020);
+            while (D8_CHCR & D_CHCR_STR);
+            while (D8_QWC);
             out += dststep;
             src += srcstep;
         }
-        dst += dec->image_size * 192;
+        dst += dec->image_size * (MB_BYTES / 2);
     }
 }
 
@@ -83,6 +85,9 @@ void _endPicture(_sceMpegDecoder *dec) {
     }
     dec->stopped = 1;
 }
+
+/* the bit of sceMpeg's flags that says the top field comes first */
+#define FLAG_TOP_FIELD_FIRST_SHIFT 6
 
 /* The time stamps and flags of a picture: a picture without its own pts gets one from the last pts
  * and the default gap, and a pts set through _sceMpegSetPtm replaces it once. */
@@ -106,7 +111,7 @@ void _pictureTimeStamp(_sceMpegDecoder *dec, _sceMpegPicture *picture, long *pts
     }
     *dts = picture->dts;
     *flags = (long)picture->progressive_sequence << 8 | (long)picture->progressive_frame << 7
-           | (long)picture->top_field_first << 6 | (long)picture->repeat_first_field << 5
+           | (long)picture->top_field_first << FLAG_TOP_FIELD_FIRST_SHIFT | (long)picture->repeat_first_field << 5
            | (long)picture->picture_structure << 3 | picture->picture_coding_type;
 }
 
@@ -136,17 +141,18 @@ void _outputFrame(_sceMpegDecoder *dec, _sceMpegPicture *picture, int frameNo) {
     }
 }
 
-/* A field pair goes out as one frame: the first field's stamps in pts/dts/flags, the second's in
- * pts2nd/dts2nd/flags2nd, each centre offset from the field that carries it. */
+/* Two field pictures go out as one frame: the stamps of the one shown first in pts, dts and flags, those of the
+ * other in pts2nd, dts2nd and flags2nd, each centre offset from the field that carries it. The field decoded last is
+ * still the decoder's current one: when that is the bottom field, the top one came first. */
 void _outputFieldPair(_sceMpegDecoder *dec, _sceMpegPicture *top, _sceMpegPicture *bottom, int frameNo) {
     _sceMpegPicture *first;
     _sceMpegPicture *second;
-    int topFirst = 0;
+    int topFirst = 0; /* as a bit of the flags */
 
     if (dec->picture_structure == MPEG_BOTTOM_FIELD) {
         first = top;
         second = bottom;
-        topFirst = 64;
+        topFirst = 1 << FLAG_TOP_FIELD_FIRST_SHIFT;
     } else {
         first = bottom;
         second = top;
@@ -166,6 +172,7 @@ void _outputFieldPair(_sceMpegDecoder *dec, _sceMpegPicture *top, _sceMpegPictur
     dec->center_offsets[3] = first->center_offsets[3];
     dec->center_offsets[4] = second->center_offsets[4];
     if (_checkImageBuffer(dec, top) && top->decoded == 1 && bottom->decoded == 1) {
+        /* for the output the pair is one picture, twice as many macroblocks high as a field */
         top->mb_height *= 2;
         if (dec->rgb32) {
             _cscStoreImage(dec, top);

@@ -222,7 +222,7 @@ class Sweep(unittest.TestCase):
                 f"int part{n}_table[3] = {{1, 2, 3}};\nstatic int part{n}_state = -1;\n")
             rows[hex(va)] = {"whole_file": True, "data": {"@data": hex(va)}, "stripped": [f"part{n}_dropped"],
                              "source": f"lib/part{n}.c"}
-            lines.append("0x%08x\t0x%08x\tlib_part%d\tee-gcc-2.9\t%s\toff\t-\twhole file\n"
+            lines.append("0x%08x\t0x%08x\tlib_part%d\tee-gcc-2.9\t%s\toff\twhole file\n"
                          % (va, va + 16, n, " ".join(FLAGS)))
         registry.write_text(json.dumps(rows))
         units = self.root / "units.tsv"

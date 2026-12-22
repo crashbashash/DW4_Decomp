@@ -16,7 +16,7 @@ igMetaObject *igDirectory::getClassTypeLazy()
 
 igMetaObject *igDirectory::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -24,7 +24,7 @@ igMetaObject *igDirectory::getClassTypeSafe()
 void *igDirectory::retrieveVTablePointer()
 {
     igDirectory temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igDirectory::arkRegister()

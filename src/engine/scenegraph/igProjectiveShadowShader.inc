@@ -25,7 +25,7 @@ igTextureMatrixStateAttr *igProjectiveShadowShader::_textureMatrixEnable1;
 igAlphaStateAttr *igProjectiveShadowShader::_pAlphaOff;
 igTextureBindAttr *igProjectiveShadowShader::_whiteTexBind;
 
-/* eight-sample jitter offsets, in unit coordinates */
+/* the eight sample places of the OpenGL Programming Guide's jitter table (jitter.h, j8), in parts of a pixel */
 const float g_blurTapOffsets[8][2] = {
     { 0.5625f, 0.4375f }, { 0.0625f, 0.9375f }, { 0.3125f, 0.6875f }, { 0.6875f, 0.8125f },
     { 0.8125f, 0.1875f }, { 0.9375f, 0.5625f }, { 0.4375f, 0.0625f }, { 0.1875f, 0.3125f },
@@ -140,8 +140,8 @@ struct BlurRing {
 struct BlurTexCoord {
     int u;
     int v;
-    int du;
-    int dv;
+    int insetU;
+    int insetV;
 };
 
 namespace Gap {
@@ -189,6 +189,8 @@ static int buildBlurQuads(igGeometryAttr **out, int width, int height, int *bord
         for (int s = 0; s < samples; s++) {
             float invWidth = 1.0f / (float)width;
             float invHeight = 1.0f / (float)height;
+            /* A bug of the original: a ring starts at its own number of samples times {r}, not behind the rings before it, so
+             * the first 12 quads are filled, some of them twice, and the other 7 stay as they are. */
             int base = (s + samples * r) * 6;
             float x = 8.0f * g_blurTapOffsets[s][0] * rings[r].radius;
             float y = 8.0f * g_blurTapOffsets[s][1] * rings[r].radius;
@@ -205,8 +207,8 @@ static int buildBlurQuads(igGeometryAttr **out, int width, int height, int *bord
                 quads->_vertexArray->setPosition(index, positions[v]);
                 quads->_vertexArray->setColor(index, color);
                 igVec2f uv;
-                uv.vec[0] = (float)texCoords[v].u + x * (float)texCoords[v].du;
-                uv.vec[1] = 1.0f - ((float)texCoords[v].v + y * (float)texCoords[v].dv);
+                uv.vec[0] = (float)texCoords[v].u + x * (float)texCoords[v].insetU;
+                uv.vec[1] = 1.0f - ((float)texCoords[v].v + y * (float)texCoords[v].insetV);
                 quads->_vertexArray->setTextureCoord(0, index, uv);
             }
         }

@@ -1,3 +1,7 @@
+/* The call through a pointer to a member function, which MWCC makes for `(object->*pointer)(...)`. */
+
+/* The pointer: what to add to `this`, and either a function (vtbl_offset negative) or where the vtable pointer sits in
+ * the object and where the function sits in the vtable. */
 typedef struct PTMF {
     int this_delta;
     int vtbl_offset;
@@ -7,6 +11,7 @@ typedef struct PTMF {
     } func_data;
 } PTMF;
 
+/* In: the arguments, with the object in a0, and the address of the member pointer in t9. */
 asm void __ptmf_scall(...)
 {
     lw      at, PTMF.this_delta(t9)

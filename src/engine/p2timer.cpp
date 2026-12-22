@@ -1,11 +1,8 @@
 #include "dw4/support/eekernel.h"
 #include "dw4/sony/libkernl.h"
-#define __extension__
-extern "C" {
-#include "dw4/newlib/newlib_reent.h"
-}
 #include "dw4/p2/p2core.h"
 #include "dw4/p2/p2timer.h"
+#include <stdio.h>
 
 #define T0_COUNT ((unsigned int *)0x10000000)
 #define T0_MODE ((unsigned int *)0x10000010)
@@ -18,8 +15,9 @@ extern "C" {
 
 /* Timer 0 counts 576 ticks a millisecond. */
 #define P2_TICKS_PER_MILLISECOND 576
-/* Timer 1 counts 65536 ticks between overflows, 71111 in units of 100 ns. */
-#define P2_NANOSECONDS_PER_WRAP 71111
+/* Timer 1 counts 9.216 million ticks a second and overflows after 65536; the time is kept in units of 100 ns. */
+#define P2_TIMER1_RATE 9216000
+#define P2_TIME_UNITS_PER_WRAP (int)(65536LL * 10000000 / P2_TIMER1_RATE)
 /* The compare register holds at most this many ticks; a longer delay wraps through it. */
 #define P2_TIMER_SPAN 0xffff
 
@@ -54,9 +52,6 @@ typedef union p2TimerCount {
     unsigned short value;
 } p2TimerCount;
 
-/* kept local: libc's stdio.h redefines FILE and _reent, which clash with newlib_reent.h's, the ones `_impure_ptr` needs here */
-extern "C" int fprintf(struct __sFILE *stream, const char *format, ...);
-
 extern "C" {
 void p2StartTimers(void);
 void p2StopTimers(void);
@@ -78,6 +73,9 @@ p2Alarm *p2PendingAlarms;
 int p2AlarmSema;
 int p2TimerUsers;
 p2Alarm *p2FreeAlarms = p2Alarms;
+
+/* The bit of a timer's mode register that says it wrapped (p2TimerMode.bits.overflowFlag). */
+#define P2_TIMER_OVERFLOW_FLAG 11
 
 void p2InitTimer(void) {
     if (p2TimerUsers++ == 0) {
@@ -109,7 +107,6 @@ void p2ShutdownTimer(void) {
 void p2StartTimers(void) {
     struct SemaParam param = { 0, 1, 1, 0, 0, 0 };
     p2TimerCount count;
-    p2TimerCount compare;
 
     for (int i = 0; i < P2_ALARM_COUNT; i++) {
         p2Alarms[i].next = &p2Alarms[i + 1];
@@ -131,6 +128,7 @@ void p2StartTimers(void) {
     p2Timer1Mode.bits.overflowFlag = 1;
     p2Timer1Mode.bits.countUp = 0;
     *T1_MODE = p2Timer1Mode.word;
+    p2TimerCount compare;
     compare.value = 0;
     *T1_COMP = compare.word;
     count.value = P2_TIMER_SPAN;
@@ -144,8 +142,8 @@ void p2StartTimers(void) {
 int p2Timer1Handler(int cause) {
     p2TimerMode mode;
 
-    p2ClockOverflows += (*T1_MODE >> 11) & 1;
-    p2NanosecondsBase += P2_NANOSECONDS_PER_WRAP;
+    p2ClockOverflows += (*T1_MODE >> P2_TIMER_OVERFLOW_FLAG) & 1;
+    p2NanosecondsBase += P2_TIME_UNITS_PER_WRAP;
     mode.word = *T1_MODE;
     mode.bits.overflowFlag = 1;
     mode.bits.equalFlag = 1;
@@ -196,10 +194,9 @@ void p2ReadClock(long long *time) {
     *time = *T1_COUNT | (p2ClockOverflows << 16);
 }
 
-/* 1.08506942 = 10^7 / 9216000: timer 1 ticks to 100 ns units. */
 void p2ReadNanoseconds(long long *time) {
     unsigned int count = *T1_COUNT;
-    float scaled = 1.08506942f * (float)count;
+    float scaled = 10000000.0f / P2_TIMER1_RATE * (float)count;
     unsigned int ticks = (unsigned int)scaled;
     *time = (p2NanosecondsBase + ticks) * 100;
 }
@@ -210,13 +207,13 @@ void p2Sleep(int seconds) {
 
 void p2SleepMilliseconds(int milliseconds) {
     struct SemaParam param = { 0, 1, 0, 0, 0, 0 };
-    long long start;
-    long long end;
 
     int sema = CreateSema(&param);
     p2AddAlarm(sema, milliseconds);
+    long long start;
     p2ReadClock(&start);
     WaitSema(sema);
+    long long end;
     p2ReadClock(&end);
     p2WaitTimes[P2_WAIT_SLEEP] += (int)(end - start);
     DeleteSema(sema);
@@ -266,10 +263,10 @@ void p2InsertAlarm(p2Alarm *alarm, int milliseconds) {
  * after its whole wraps, which the compare interrupt counts down first. */
 void p2ArmAlarmTimer(void) {
     p2TimerCount count;
-    p2TimerCount compare;
 
     int ticks = p2PendingAlarms->delay * P2_TICKS_PER_MILLISECOND;
     p2AlarmWraps = ticks / P2_TIMER_SPAN;
+    p2TimerCount compare;
     compare.value = ticks % P2_TIMER_SPAN;
     *T0_COMP = compare.word;
     count.value = 0;
@@ -292,7 +289,7 @@ void p2AddAlarm(int sema, int milliseconds) {
     *T0_MODE = p2Timer0Mode.word;
     p2Alarm *alarm = p2FreeAlarms;
     if (alarm == 0) {
-        fprintf(_impure_ptr->_stderr, "TimerCallback resource exhausted.\n");
+        fprintf(stderr, "TimerCallback resource exhausted.\n");
         return;
     }
     p2FreeAlarms = alarm->next;

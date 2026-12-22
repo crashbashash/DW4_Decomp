@@ -20,7 +20,7 @@ beCameraCtrlInfoRamShake *beCameraCtrlInfoRamShake::_instantiateFromPool(igMemor
 
 igMetaObject *beCameraCtrlInfoRamShake::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -28,7 +28,7 @@ igMetaObject *beCameraCtrlInfoRamShake::getClassTypeSafe()
 void *beCameraCtrlInfoRamShake::retrieveVTablePointer()
 {
     beCameraCtrlInfoRamShake temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beCameraCtrlInfoRamShake::arkRegister()

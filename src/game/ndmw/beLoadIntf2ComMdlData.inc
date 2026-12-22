@@ -14,7 +14,7 @@ beLoadIntf2ComMdlData *beLoadIntf2ComMdlData::_instantiateFromPool(igMemoryPool 
 
 igMetaObject *beLoadIntf2ComMdlData::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -22,7 +22,7 @@ igMetaObject *beLoadIntf2ComMdlData::getClassTypeSafe()
 void *beLoadIntf2ComMdlData::retrieveVTablePointer()
 {
     beLoadIntf2ComMdlData temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beLoadIntf2ComMdlData::arkRegister()

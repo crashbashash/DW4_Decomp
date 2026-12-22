@@ -23,7 +23,7 @@ igMetaObject *beNDMWLoadIntf2ComMdlCtrl::getClassTypeLazy()
 
 igMetaObject *beNDMWLoadIntf2ComMdlCtrl::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -31,7 +31,7 @@ igMetaObject *beNDMWLoadIntf2ComMdlCtrl::getClassTypeSafe()
 void *beNDMWLoadIntf2ComMdlCtrl::retrieveVTablePointer()
 {
     beNDMWLoadIntf2ComMdlCtrl temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 }

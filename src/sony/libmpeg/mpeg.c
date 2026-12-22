@@ -1,21 +1,14 @@
 /* libmpeg's public calls: setting up a stream over its work area, feeding it data, decoding pictures
    into the caller's buffer, and the callbacks; with the work-area allocator and the decode loop. */
+#include "dw4/sony/eeregs.h"
 #include "dw4/sony/libmpeg.h"
 #include "dw4/support/eekernel_gp.h"
 #include "dw4/sony/libkernl.h"
 #include <string.h>
 
-/* The DMA controller's suspend bit (D_ENABLEW), a channel's start bit (Dn_CHCR), the IPU's reset bit (IPU_CTRL). */
-#define D_ENABLE_SUSPEND 0x10000
-#define CHCR_STR 0x100
-#define IPU_CTRL_RST 0x40000000
-
-#define I_TYPE 1
-#define P_TYPE 2
-#define B_TYPE 3
-#define D_TYPE 4
-
+/* the scratchpad: two halves for macroblocks, then the motion compensation's work area */
 #define SPR 0x70000000
+#define SPR_HALF_BYTES (4 * MC_FETCH_BYTES + MB_COEFFICIENT_BYTES)
 
 int sceMpegReset(sceMpeg *mp);
 int sceMpegClearRefBuff(sceMpeg *mp);
@@ -35,15 +28,15 @@ int sceMpegInit(void)
 {
     int intr = DIntr();
 
-    *(volatile unsigned int *)0x1000F590 = *(volatile unsigned int *)0x1000F520 | D_ENABLE_SUSPEND;
-    *(volatile unsigned int *)0x1000B000 &= ~CHCR_STR;    /* D3_CHCR: IPU_FROM */
-    *(volatile unsigned int *)0x1000B400 &= ~CHCR_STR;    /* D4_CHCR: IPU_TO */
-    *(volatile unsigned int *)0x1000F590 = *(volatile unsigned int *)0x1000F520 & ~D_ENABLE_SUSPEND;
+    D_ENABLEW = D_ENABLER | D_ENABLE_CPND;
+    D3_CHCR &= ~D_CHCR_STR;
+    D4_CHCR &= ~D_CHCR_STR;
+    D_ENABLEW = D_ENABLER & ~D_ENABLE_CPND;
     if (intr) {
         EIntr();
     }
-    *(volatile unsigned int *)0x1000B020 = 0;             /* D3_QWC */
-    *(volatile unsigned int *)0x1000B420 = 0;             /* D4_QWC */
+    D3_QWC = 0;
+    D4_QWC = 0;
     sceIpuInit();
     return 1;
 }
@@ -119,21 +112,21 @@ int sceMpegCreate(sceMpeg *mp, unsigned char *work_area, int work_area_size)
     sceMpegReset(mp);
     sceMpegClearRefBuff(mp);
 
-    dec->slots[0].ref_image = &dec->pictures[0];
-    dec->slots[0].prev_image = &dec->pictures[1];
-    dec->slots[0].image = &dec->pictures[2];
-    dec->slots[1].ref_image = &dec->pictures[3];
-    dec->slots[1].prev_image = &dec->pictures[4];
-    dec->slots[1].image = &dec->pictures[5];
-    dec->slots[2].ref_image = &dec->pictures[6];
-    dec->slots[2].prev_image = &dec->pictures[7];
-    dec->slots[2].image = &dec->pictures[8];
+    dec->slots[SLOT_FRAME].ref_image = &dec->pictures[0];
+    dec->slots[SLOT_FRAME].prev_image = &dec->pictures[1];
+    dec->slots[SLOT_FRAME].image = &dec->pictures[2];
+    dec->slots[SLOT_TOP].ref_image = &dec->pictures[3];
+    dec->slots[SLOT_TOP].prev_image = &dec->pictures[4];
+    dec->slots[SLOT_TOP].image = &dec->pictures[5];
+    dec->slots[SLOT_BOTTOM].ref_image = &dec->pictures[6];
+    dec->slots[SLOT_BOTTOM].prev_image = &dec->pictures[7];
+    dec->slots[SLOT_BOTTOM].image = &dec->pictures[8];
     _sceMpegAlalcSetDynamic(&dec->alalc);
 
-    dec->temporal_max = -1;
-    dec->gop_started = 0;
-    dec->temporal_base = 0;
-    dec->mc_work = SPR + 0x3600;
+    dec->true_framenum_max = -1;
+    dec->temporal_reference_gop_reset = 0;
+    dec->temporal_reference_base = 0;
+    dec->mc_work = SPR + 2 * SPR_HALF_BYTES;
     return 1;
 }
 
@@ -154,7 +147,7 @@ int sceMpegGetPicture(sceMpeg *mp, unsigned int image, int image_size)
 {
     _sceMpegDecoder *dec = mp->sys;
 
-    image = (image & 0x0FFFFFFF) | 0x20000000;
+    image = (unsigned int)UNCACHED(DMA_ADDR(image));
     dec->rgb32 = 1;
     dec->image_buff = image;
     dec->image_size = image_size;
@@ -168,7 +161,7 @@ int sceMpegGetPictureRAW8(sceMpeg *mp, unsigned int image, int image_size)
 {
     _sceMpegDecoder *dec = mp->sys;
 
-    image = (image & 0x0FFFFFFF) | 0x20000000;
+    image = (unsigned int)UNCACHED(DMA_ADDR(image));
     dec->image_size = image_size;
     dec->image_buff = image;
     dec->rgb32 = 0;
@@ -182,7 +175,7 @@ int sceMpegGetPictureRAW8xy(sceMpeg *mp, unsigned int image, int mb_width, int m
 {
     _sceMpegDecoder *dec = mp->sys;
 
-    image = (image & 0x0FFFFFFF) | 0x20000000;
+    image = (unsigned int)UNCACHED(DMA_ADDR(image));
     dec->image_buff = image;
     dec->image_height = mb_height << 4;
     dec->image_size = mb_width * mb_height;
@@ -197,6 +190,8 @@ void sceMpegGetPictureAbort(sceMpeg *mp)
     mp->sys->abort = 1;
 }
 
+/* Limits what is decoded: after each I picture only the first np P pictures and the first nb B pictures, and I pictures
+ * themselves only if ni is not 0. -1 decodes them all. */
 void sceMpegSetDecodeMode(sceMpeg *mp, int ni, int np, int nb)
 {
     _sceMpegDecoder *dec = mp->sys;
@@ -247,23 +242,23 @@ int sceMpegClearRefBuff(sceMpeg *mp)
 {
     _sceMpegDecoder *dec = mp->sys;
 
-    if (dec->slots[0].ref_image) {
-        dec->slots[0].ref_image->decoded = 0;
+    if (dec->slots[SLOT_FRAME].ref_image) {
+        dec->slots[SLOT_FRAME].ref_image->decoded = 0;
     }
-    if (dec->slots[1].ref_image) {
-        dec->slots[1].ref_image->decoded = 0;
+    if (dec->slots[SLOT_TOP].ref_image) {
+        dec->slots[SLOT_TOP].ref_image->decoded = 0;
     }
-    if (dec->slots[2].ref_image) {
-        dec->slots[2].ref_image->decoded = 0;
+    if (dec->slots[SLOT_BOTTOM].ref_image) {
+        dec->slots[SLOT_BOTTOM].ref_image->decoded = 0;
     }
-    if (dec->slots[0].prev_image) {
-        dec->slots[0].prev_image->decoded = 0;
+    if (dec->slots[SLOT_FRAME].prev_image) {
+        dec->slots[SLOT_FRAME].prev_image->decoded = 0;
     }
-    if (dec->slots[1].prev_image) {
-        dec->slots[1].prev_image->decoded = 0;
+    if (dec->slots[SLOT_TOP].prev_image) {
+        dec->slots[SLOT_TOP].prev_image->decoded = 0;
     }
-    if (dec->slots[2].prev_image) {
-        dec->slots[2].prev_image->decoded = 0;
+    if (dec->slots[SLOT_BOTTOM].prev_image) {
+        dec->slots[SLOT_BOTTOM].prev_image->decoded = 0;
     }
     return 1;
 }
@@ -362,6 +357,8 @@ int _sceMpegSetBrokenLink(sceMpeg *mp, int set_broken_link)
     return old;
 }
 
+/* Gives a picture still to come this time stamp instead of its own. ptm_state goes from 1 to 2 when the picture at
+ * hand has been put out, and the next one takes the stamp (_pictureTimeStamp). */
 int _sceMpegSetPtm(sceMpeg *mp, long ptm)
 {
     _sceMpegDecoder *dec = mp->sys;
@@ -417,7 +414,7 @@ int _getpic(sceMpeg *mp)
     int type = 1;
 
     dec->is_end = 0;
-    if (dec->image_buff & 0x3F) {
+    if (dec->image_buff & 63) {
         _sceMpegError1(dec, "image buffer needs to be aligned to 64byte boundary(0x%08x)", dec->image_buff);
         return -1;
     }
@@ -603,9 +600,9 @@ void _flushLastPicture(_sceMpegDecoder *dec)
     if (dec->second_field) {
         _sceMpegError(dec, "the second field is missing");
     } else if (dec->picture_structure == MPEG_FRAME_PICTURE) {
-        _outputFrame(dec, dec->slots[0].prev_image, frame_no - 1);
+        _outputFrame(dec, dec->slots[SLOT_FRAME].prev_image, frame_no - 1);
     } else {
-        _outputFieldPair(dec, dec->slots[1].prev_image, dec->slots[2].prev_image, frame_no - 1);
+        _outputFieldPair(dec, dec->slots[SLOT_TOP].prev_image, dec->slots[SLOT_BOTTOM].prev_image, frame_no - 1);
     }
     dec->second_field = 0;
 }
@@ -617,9 +614,9 @@ void _initSpr(_sceMpegDecoder *dec)
 
     _ipuSetMpeg1(1);
     dec->spr[0].src = spr;
-    dec->spr[0].dst = spr + 0x1800;
-    dec->spr[1].src = spr + 0x1B00;
-    dec->spr[1].dst = spr + 0x3300;
+    dec->spr[0].dst = spr + 4 * MC_FETCH_BYTES;
+    dec->spr[1].src = spr + SPR_HALF_BYTES;
+    dec->spr[1].dst = spr + SPR_HALF_BYTES + 4 * MC_FETCH_BYTES;
     dec->mb_buffer = 0;
 }
 
@@ -631,17 +628,17 @@ void _clearEach(_sceMpegDecoder *dec)
     dec->ipu_cmd_pending = 1;
     dec->dc_reset = 0;
     intr = DIntr();
-    *(volatile unsigned int *)0x1000F590 = *(volatile unsigned int *)0x1000F520 | D_ENABLE_SUSPEND;
-    *(volatile unsigned int *)0x1000B000 = 0;             /* D3_CHCR: IPU_FROM */
-    *(volatile unsigned int *)0x1000B400 = 0;             /* D4_CHCR: IPU_TO */
-    *(volatile unsigned int *)0x1000D400 = 0;             /* D9_CHCR: toSPR */
-    *(volatile unsigned int *)0x1000F590 = *(volatile unsigned int *)0x1000F520 & ~D_ENABLE_SUSPEND;
+    D_ENABLEW = D_ENABLER | D_ENABLE_CPND;
+    D3_CHCR = 0;
+    D4_CHCR = 0;
+    D9_CHCR = 0;
+    D_ENABLEW = D_ENABLER & ~D_ENABLE_CPND;
     if (intr) {
         EIntr();
     }
-    *(volatile unsigned int *)0x1000B020 = 0;             /* D3_QWC */
-    *(volatile unsigned int *)0x1000B420 = 0;             /* D4_QWC */
-    *(volatile unsigned int *)0x1000D420 = 0;             /* D9_QWC */
-    *(volatile unsigned int *)0x10002010 = IPU_CTRL_RST;  /* IPU_CTRL */
+    D3_QWC = 0;
+    D4_QWC = 0;
+    D9_QWC = 0;
+    IPU_CTRL = IPU_CTRL_RST;
     sceIpuSync(0, 0);
 }

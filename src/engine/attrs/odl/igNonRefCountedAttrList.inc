@@ -12,7 +12,7 @@ igMetaObject *igNonRefCountedAttrList::getClassTypeLazy()
 
 igMetaObject *igNonRefCountedAttrList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igNonRefCountedAttrList::getClassTypeSafe()
 void *igNonRefCountedAttrList::retrieveVTablePointer()
 {
     igNonRefCountedAttrList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igNonRefCountedAttrList::arkRegister()

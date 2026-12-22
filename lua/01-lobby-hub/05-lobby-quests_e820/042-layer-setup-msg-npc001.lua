@@ -40,16 +40,16 @@ if be:FLGisOn(501) == 0 then
         be:DMsetSD("MODELCTRL", "n_digilfm", 0, "SQ_WALK03", 20)
         be:DMchkSD("MODELCTRL", "n_digilff", 2, "ISSEQNAME", "SQ_WALK02", "==0")
         be:DMchkSD("MODELCTRL", "n_digilff", 2, "ISSEQNAME", "SQ_WALK02", "!=0")
-        funcOpenMessage("talk", "n_digilff", "fWt")
+        funcOpenMessage("talk", "n_digilff", "デジルフ")
         mswk67051 = "TALKFONT02/font00/I<39>"
         funcOneMessage(mswk67051)
         mswk67052 = "TALKFONT02/font00/I<40>"
         funcOneMessage(mswk67052)
         mswk67053 = "TALKFONT02/font00/I<41>"
         funcOneMessage(mswk67053)
-        funcCloseMessage("talk", "n_digilff", "fWt", 2, "demo")
+        funcCloseMessage("talk", "n_digilff", "デジルフ", 2, "demo")
         be:DMsetSD("MODELCTRL", "n_digilff", 2, "SQ_TALK")
-        funcOpenMessage("talk", "n_digilff", "fWt")
+        funcOpenMessage("talk", "n_digilff", "デジルフ")
         mswk67054 = "TALKFONT02/font00/I<42>"
         funcOneMessage(mswk67054)
         mswk67055 = "TALKFONT02/font00/I<43>"
@@ -60,33 +60,33 @@ if be:FLGisOn(501) == 0 then
         funcOneMessage(mswk67057)
         mswk67058 = "TALKFONT02/font00/I<46>"
         funcOneMessage(mswk67058)
-        funcCloseMessage("talk", "n_digilff", "fWt", 2, "demo")
+        funcCloseMessage("talk", "n_digilff", "デジルフ", 2, "demo")
         be:DMsetSD("MODELCTRL", "n_digilff", 2, "SQ_TALK")
-        funcOpenMessage("talk", "n_digilff", "fWt")
+        funcOpenMessage("talk", "n_digilff", "デジルフ")
         mswk67059 = "TALKFONT02/font00/I<47>"
         funcOneMessage(mswk67059)
         mswk67060 = "TALKFONT02/font00/I<48>"
         funcOneMessage(mswk67060)
-        funcCloseMessage("talk", "n_digilff", "fWt", 2, "demo")
+        funcCloseMessage("talk", "n_digilff", "デジルフ", 2, "demo")
         be:DMsetSD("SOUND", nil, -1, "PLAY", "mlBEEP01")
         be:DMsetSD("MODELCTRL", "n_digilff", 2, "SQ_DELAY01")
         be:DMchkSD("MODELCTRL", "n_digilff", 2, "ISSEQNAME", "SQ_DELAY01", "==0")
         be:DMchkSD("MODELCTRL", "n_digilff", 2, "ISSEQNAME", "SQ_DELAY01", "!=0")
-        funcOpenMessage("mess", "n_digilff", "fWt")
+        funcOpenMessage("mess", "n_digilff", "デジルフ")
         mswk67061 = "TALKFONT01/font00/I<49>"
         funcOneMessage(mswk67061)
         mswk67062 = "TALKFONT01/font00/I<50>"
         funcOneMessage(mswk67062)
-        funcCloseMessage("mess", "n_digilff", "fWt", 2, "demo")
+        funcCloseMessage("mess", "n_digilff", "デジルフ", 2, "demo")
         be:DMsetSD("MODELCTRL", "n_digilff", 2, "SQ_TALK")
-        funcOpenMessage("talk", "n_digilff", "fWt")
+        funcOpenMessage("talk", "n_digilff", "デジルフ")
         mswk67063 = "TALKFONT02/font00/I<51>"
         funcOneMessage(mswk67063)
         mswk67064 = "TALKFONT02/font00/I<52>"
         funcOneMessage(mswk67064)
         mswk67065 = "TALKFONT02/font00/I<53>"
         funcOneMessage(mswk67065)
-        funcCloseMessage("talk", "n_digilff", "fWt", 2, "demo")
+        funcCloseMessage("talk", "n_digilff", "デジルフ", 2, "demo")
         be:DMsetSD("MODELCTRL", "n_digilff", 2, "ONCTRL")
         be:DMsetSD("MODELCTRL", "n_digilff", 2, "SQ_WALKON")
         be:DMsetSD("MODELCTRL", "n_digilff", 3, "SQ_WAIT")

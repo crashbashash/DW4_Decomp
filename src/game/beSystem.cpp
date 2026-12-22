@@ -1,11 +1,13 @@
-#include "dw4/support/reflected.h"
+#include "dw4/core/igResource.h"
+#include "dw4/game/beSystem.h"
+#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igInternalStringPool.h"
 #include "dw4/game/beMemoryPool.h"
 #include "dw4/core/igObject.h"
-#include "dw4/support/softfloat.h"
 #include <string.h>
 #include "dw4/core/igArkCore.h"
+#include "dw4/game/beTime.h"
 
 
 namespace Gap {
@@ -64,12 +66,11 @@ void beSystem::update()
 {
     long long now = _insight->_worldTime;
     _frameTimeL = now - _svWorldTimeL;
-    _frameTimeF = __floatdisf(_frameTimeL) / 1.6666667e7f;
+    _frameTimeF = (float)_frameTimeL / NANOSECONDS_PER_FRAME;
     _svWorldTimeL = now;
     if (_nextStage != 0 || _bootDirectory != 0) {
         if (_nextStage != 0) {
-            if (strcmp(_nextStage, "ndmw.igb"
-) == 0) {
+            if (strcmp(_nextStage, "ndmw.igb") == 0) {
                 igIGBResource->setObjectMemoryPool(poolFor(this, kIGMemoryPoolHandleUser0));
                 igIGBResource->setDataMemoryPool(poolFor(this, kIGMemoryPoolHandleUser0));
             } else {
@@ -95,7 +96,7 @@ void beSystem::update()
             _bootDirectory = 0;
         }
     }
-    if (_isActive != 0 && _isFirstTime != 0) {
+    if (_isActive && _isFirstTime) {
         _isFirstTime = 0;
     }
 }

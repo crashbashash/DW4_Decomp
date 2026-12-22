@@ -4,25 +4,34 @@
  * each register it changes in p2GsDirtyRegisters; the next draw sends the marked ones. Program 0
  * draws in GS context 1 and every other program in context 2; with multipass rendering context 2
  * follows what program 0 sets. */
-#ifndef DW4_P2CORE_H
-#define DW4_P2CORE_H
+#ifndef DW4_P2_P2CORE_H
+#define DW4_P2_P2CORE_H
 
 #define P2_PROGRAM_COUNT 16
+/* The colour scale that turns 255 into the GS's 128: 128 / 255 to eight places. */
+#define P2_NEUTRAL_COLOUR_SCALE 0.50196078f
+
 #define P2_VU_PROGRAM_COUNT 384
 
 /* The GS registers of a register set, by index; bit n of p2GsDirtyRegisters marks register n. */
 enum p2GsRegister {
     P2_GS_PRIM = 0,
     P2_GS_RGBAQ = 1,
+    P2_GS_ST = 2,
     P2_GS_UV = 3,
+    P2_GS_XYZF2 = 4,
     P2_GS_XYZ2 = 5,
     P2_GS_TEX0_1 = 6,
     P2_GS_TEX0_2 = 7,
     P2_GS_CLAMP_1 = 8,
     P2_GS_CLAMP_2 = 9,
+    P2_GS_FOG = 10,
+    P2_GS_XYZF3 = 11,
     P2_GS_XYZ3 = 12,                    /* a vertex that draws nothing */
     P2_GS_TEX1_1 = 13,
     P2_GS_TEX1_2 = 14,
+    P2_GS_TEX2_1 = 15,
+    P2_GS_TEX2_2 = 16,
     P2_GS_XYOFFSET_1 = 17,
     P2_GS_XYOFFSET_2 = 18,
     P2_GS_PRMODECONT = 19,
@@ -56,8 +65,11 @@ enum p2GsRegister {
     P2_GS_TRXPOS = 49,
     P2_GS_TRXREG = 50,
     P2_GS_TRXDIR = 51,
+    P2_GS_HWREG = 52,
     P2_GS_SIGNAL = 53,
-    P2_GS_LABEL = 55
+    P2_GS_FINISH = 54,
+    P2_GS_LABEL = 55,
+    P2_GS_NOP = 56
 };
 
 /* The interrupt controller's causes the renderer installs handlers on. */
@@ -70,27 +82,80 @@ enum {
     P2_INTC_CAUSES
 };
 
-/* The addresses of GS registers, as a packet names them beside their data. */
+/* The addresses of the same registers, as a packet names them beside their data. */
 enum {
+    P2_GS_REG_PRIM = 0x00,
+    P2_GS_REG_RGBAQ = 0x01,
+    P2_GS_REG_ST = 0x02,
     P2_GS_REG_UV = 0x03,
+    P2_GS_REG_XYZF2 = 0x04,
     P2_GS_REG_XYZ2 = 0x05,
     P2_GS_REG_TEX0_1 = 0x06,
     P2_GS_REG_TEX0_2 = 0x07,
     P2_GS_REG_CLAMP_1 = 0x08,
+    P2_GS_REG_CLAMP_2 = 0x09,
+    P2_GS_REG_FOG = 0x0A,
+    P2_GS_REG_XYZF3 = 0x0C,
     P2_GS_REG_XYZ3 = 0x0D,              /* a vertex that draws nothing */
     P2_GS_REG_TEX1_1 = 0x14,
     P2_GS_REG_TEX1_2 = 0x15,
+    P2_GS_REG_TEX2_1 = 0x16,
+    P2_GS_REG_TEX2_2 = 0x17,
     P2_GS_REG_XYOFFSET_1 = 0x18,
+    P2_GS_REG_XYOFFSET_2 = 0x19,
+    P2_GS_REG_PRMODECONT = 0x1A,
     P2_GS_REG_PRMODE = 0x1B,
+    P2_GS_REG_TEXCLUT = 0x1C,
+    P2_GS_REG_SCANMSK = 0x22,
     P2_GS_REG_MIPTBP1_1 = 0x34,
+    P2_GS_REG_MIPTBP1_2 = 0x35,
+    P2_GS_REG_MIPTBP2_1 = 0x36,
+    P2_GS_REG_MIPTBP2_2 = 0x37,
+    P2_GS_REG_TEXA = 0x3B,
+    P2_GS_REG_FOGCOL = 0x3D,
     P2_GS_REG_TEXFLUSH = 0x3F,
     P2_GS_REG_SCISSOR_1 = 0x40,
+    P2_GS_REG_SCISSOR_2 = 0x41,
     P2_GS_REG_ALPHA_1 = 0x42,
     P2_GS_REG_ALPHA_2 = 0x43,
+    P2_GS_REG_DIMX = 0x44,
     P2_GS_REG_DTHE = 0x45,
+    P2_GS_REG_COLCLAMP = 0x46,
     P2_GS_REG_TEST_1 = 0x47,
+    P2_GS_REG_TEST_2 = 0x48,
+    P2_GS_REG_PABE = 0x49,
+    P2_GS_REG_FBA_1 = 0x4A,
+    P2_GS_REG_FBA_2 = 0x4B,
     P2_GS_REG_FRAME_1 = 0x4C,
-    P2_GS_REG_ZBUF_1 = 0x4E
+    P2_GS_REG_FRAME_2 = 0x4D,
+    P2_GS_REG_ZBUF_1 = 0x4E,
+    P2_GS_REG_ZBUF_2 = 0x4F,
+    P2_GS_REG_BITBLTBUF = 0x50,
+    P2_GS_REG_TRXPOS = 0x51,
+    P2_GS_REG_TRXREG = 0x52,
+    P2_GS_REG_TRXDIR = 0x53,
+    P2_GS_REG_HWREG = 0x54,
+    P2_GS_REG_SIGNAL = 0x60,
+    P2_GS_REG_FINISH = 0x61,
+    P2_GS_REG_LABEL = 0x62,
+    P2_GS_REG_NOP = 0x7F
+};
+
+/* GS TEX1.MMAG and MMIN, a texture's filters. */
+enum {
+    P2_FILTER_NEAREST,
+    P2_FILTER_LINEAR,
+    P2_FILTER_NEAREST_MIPMAP_NEAREST,
+    P2_FILTER_NEAREST_MIPMAP_LINEAR,
+    P2_FILTER_LINEAR_MIPMAP_NEAREST,
+    P2_FILTER_LINEAR_MIPMAP_LINEAR
+};
+
+/* GS TRXDIR: which way an image transfer goes. */
+enum {
+    P2_TRANSFER_TO_GS,
+    P2_TRANSFER_FROM_GS,
+    P2_TRANSFER_WITHIN_GS
 };
 
 /* GS pixel storage modes. */
@@ -137,28 +202,121 @@ enum {
 #define P2_FORMAT_SPRITE_SIZE_MODE0 0x40
 #define P2_FORMAT_SPRITE_SIZE_MODE1 0x80
 #define P2_FORMAT_SPRITE_SIZE 0xC0
-#define P2_FORMAT_SPRITE_BYTES 0x100
+#define P2_FORMAT_SPRITE_ROTATIONS 0x100
 #define P2_FORMAT_SPRITE_WORDS 0x200
+/* The bits the layout of the vertex buffers depends on. */
+#define P2_FORMAT_LAYOUT 0x3CF
+
+/* TEST's methods: what the GS lets pass. */
+enum p2AlphaMethod {
+    P2_ATST_NEVER,
+    P2_ATST_ALWAYS,
+    P2_ATST_LESS,
+    P2_ATST_LEQUAL,
+    P2_ATST_EQUAL,
+    P2_ATST_GEQUAL,
+    P2_ATST_GREATER,
+    P2_ATST_NOTEQUAL
+};
+enum p2DepthMethod {
+    P2_ZTST_NEVER,
+    P2_ZTST_ALWAYS,
+    P2_ZTST_GEQUAL,                     /* a larger z is nearer */
+    P2_ZTST_GREATER
+};
+
+/* CLAMP's wrap modes. */
+enum p2TextureWrap {
+    P2_WRAP_REPEAT,
+    P2_WRAP_CLAMP,
+    P2_WRAP_REGION_CLAMP,
+    P2_WRAP_REGION_REPEAT
+};
+
+/* TEX0's texture functions. */
+enum p2TextureFunction {
+    P2_TFX_MODULATE,
+    P2_TFX_DECAL,
+    P2_TFX_HIGHLIGHT,
+    P2_TFX_HIGHLIGHT2
+};
 
 /* The capability bits of a program's p2ProgramFlags entry. */
 enum p2Capability {
+    P2_CAP_DEPTH_TEST = 0,
     P2_CAP_TEXTURE = 1,
+    P2_CAP_ALPHA_BLEND = 2,
+    P2_CAP_ALPHA_TEST = 3,
+    P2_CAP_DESTINATION_ALPHA_TEST = 4,
+    P2_CAP_ANTIALIAS = 5,
     P2_CAP_VIEWPORT_CLIPPING = 6,
     P2_CAP_FOG = 7,
     P2_CAP_LIGHTING = 8,
     P2_CAP_VERTEX_BLEND = 9,
-    P2_CAP_TEXTURE_COMBINE = 10,
-    P2_CAP_COLOUR_MATERIAL = 12,
+    P2_CAP_TEXGEN = 10,                 /* the texture coordinates are generated, as p2TexgenMode says */
+    P2_CAP_DITHER = 11,
+    P2_CAP_COLOUR_MATERIAL = 12,        /* the vertex colour replaces the material's, as p2LightingMode says */
     P2_CAP_TEXTURE_MATRIX = 13,
+    P2_CAP_UNUSED = 14,                 /* only marks the state dirty: nothing switches or reads it */
     P2_CAP_CULL_FRONT = 15,
     P2_CAP_CULL_BACK = 16,
+    P2_CAP_SMOOTH_SHADING = 17,
     P2_CAP_NORMALIZE_NORMALS = 18,
     P2_CAP_SEPARATE_PROGRAMS = 19,      /* a program for each feature, not the ones that merge several */
+    P2_CAP_EYE_LOCAL_LIGHTS = 20,       /* local lights light in eye space, not in the object's */
+    P2_CAP_CPU_LIGHT_LOADING = 21,      /* the CPU brings the lights into the object's space, not a VU1 program */
     P2_CAP_ARRAY_FORMAT = 22,           /* the format follows the bound arrays outside recording too */
     P2_CAP_MULTIPASS = 23,
+    P2_CAP_FAST_SPOT_LIGHTS = 24,       /* the merged spot light programs, without specular light or attenuation */
     P2_CAP_GUARD_BAND_CLIPPING = 25,    /* leaves clipping to the guard band: no full clipping program */
-    P2_CAP_FIXED_POINT = 27
+    P2_CAP_PROJECTIVE_TEXTURE = 26,
+    P2_CAP_FIXED_POINT = 27,
+    P2_CAPABILITY_COUNT
 };
+
+/* p2FogMode */
+enum {
+    P2_FOG_LINEAR,
+    P2_FOG_EXP,
+    P2_FOG_EXP2,
+    P2_FOG_NONE
+};
+
+/* The video modes of p2OpenDisplay; its other numbers are no modes. PAL has 576 lines, or 512 in the modes named so. */
+enum p2VideoMode {
+    P2_VIDEO_NTSC_256,
+    P2_VIDEO_NTSC_320,
+    P2_VIDEO_NTSC_384,
+    P2_VIDEO_NTSC_512,
+    P2_VIDEO_NTSC_640,
+    P2_VIDEO_PAL_256,
+    P2_VIDEO_PAL_320,
+    P2_VIDEO_PAL_384,
+    P2_VIDEO_PAL_512,
+    P2_VIDEO_PAL_640,
+    P2_VIDEO_VESA_640_60HZ,
+    P2_VIDEO_VESA_640_72HZ,
+    P2_VIDEO_VESA_640_75HZ,
+    P2_VIDEO_VESA_800_56HZ = 14,
+    P2_VIDEO_VESA_1024_75HZ = 17,
+    P2_VIDEO_HD_1920 = 23,
+    P2_VIDEO_PAL_256_LINES_512 = 25,
+    P2_VIDEO_PAL_320_LINES_512,
+    P2_VIDEO_PAL_384_LINES_512,
+    P2_VIDEO_PAL_512_LINES_512,
+    P2_VIDEO_PAL_640_LINES_512
+};
+
+/* The GS draws in a space of 4096 x 4096 pixels, which XYOFFSET centres the buffer in, and takes positions and texture
+ * coordinates in fixed point with four fraction bits. */
+#define P2_GS_CENTRE 2048
+#define P2_GS_SUBPIXEL_BITS 4
+
+/* GS memory in blocks, which texture addresses count, and in pages, which FRAME and ZBUF count. */
+#define P2_GS_BLOCK_BYTES 256
+#define P2_GS_MEMORY_BLOCKS 0x4000
+#define P2_GS_BLOCKS_PER_PAGE 32
+
 /* p2DisplayFlags */
 enum {
     P2_DISPLAY_32_BACK_16_FRONT = 0x1, /* a 32-bit back buffer shown through a 16-bit front buffer */
@@ -478,7 +636,7 @@ typedef union p2GsTrxreg {
     } field;
 } p2GsTrxreg;
 
-/* TRXDIR: 0 host to local, 1 local to host, 2 local to local. */
+/* TRXDIR: P2_TRANSFER_*. */
 typedef union p2GsTrxdir {
     unsigned long long word;
     struct {
@@ -564,12 +722,16 @@ typedef union p2StageMask {
     long long word;
     int stages;
 } p2StageMask;
-#define P2_STAGES_BOTH_PALETTED 3       /* both programs of a multipass draw */
+enum {
+    P2_STAGE_0_PALETTED = 0x1,
+    P2_STAGE_1_PALETTED = 0x2,
+    P2_STAGES_BOTH_PALETTED = 0x3       /* both programs of a multipass draw */
+};
 
 /* What every render program draws with, packed into doublewords, so that the state cache can copy and
  * compare the state of a multipass draw as a whole. */
 typedef struct p2PassState {
-    unsigned long long combineBits;     /* four bits a program: whether it combines textures, and how */
+    unsigned long long texgenBits;      /* four bits a program: whether it generates texture coordinates, and how */
     union {
         unsigned long long textureWord;
         p2ProgramTextureState texture;
@@ -659,13 +821,18 @@ typedef struct p2VuProgram {
 
 struct P2Texture;
 
+enum {
+    P2_PALETTE_16,
+    P2_PALETTE_256
+};
+
 /* A palette: colours in the caller's memory and the texture record that uploads them. */
 typedef struct p2Image {
     void *memory;                 /* the first record of a pool block keeps the block */
     struct p2Image *next;
     void *pixels;
     struct P2Texture *texture;
-    signed char format : 2;       /* the size: 0 16 colours, 1 256 */
+    signed char format : 2;       /* the size: P2_PALETTE_* */
     signed char order : 4;        /* the GS palette storage mode (CSM) */
     short layout : 4;             /* the colours' GS pixel format (CPSM) */
 } p2Image;
@@ -702,6 +869,11 @@ extern p2Image *p2ImagePool;
 extern p2DisplayList *p2DisplayListPool;
 
 p2DisplayList *p2BeginDisplayList(int mode);
+/* What p2Clear clears. */
+enum {
+    P2_CLEAR_COLOUR = 0x1,
+    P2_CLEAR_DEPTH = 0x2
+};
 void p2Clear(int mask, unsigned int colour, int depth);
 void p2ClearDrawBuffer(int colour, int depth);
 void p2InitDisplayListPool(void);
@@ -771,7 +943,41 @@ void p2SetSoftwareBlendSource(const float *positions, const float *matrices, con
                               const unsigned char *indices, int indexStride);
 /* `matrixCount`, the context's blend matrix count, is passed by the caller and not read. */
 int p2SoftwareBlend(int count, int weights, float *out, int matrixCount);
-void p2UploadComponentScales(void);
+void p2UploadComponentOffsets(void);
+/* The GS registers of `registers`, a P2_GS_BIT for each, go out with the next draw. */
+inline void p2MarkGsRegisters(long long registers) {
+    p2DirtyFlags |= P2_DIRTY_GS_REGISTERS;
+    p2GsDirtyRegisters |= registers;
+}
+
+/* Whether a render program has a capability on. */
+inline int p2ProgramHas(int program, enum p2Capability capability) {
+    return (p2ProgramFlags[program] >> capability) & 1;
+}
+
+/* The XYOFFSET that puts the middle of a buffer `size` pixels wide or high in the middle of the drawing space. */
+inline int p2CentredOffset(int size) {
+    return (P2_GS_CENTRE - (size >> 1)) << P2_GS_SUBPIXEL_BITS;
+}
+
+/* A buffer's width as the GS registers take it, in units of 64 pixels, rounded up. */
+inline int p2BufferWidth(int width) {
+    return (width + 63) / 64;
+}
+
+/* Makes a render program the one the state setters work on, and its register set the current one: programs 0 and 1 share
+ * the first set. */
+inline void p2SelectProgram(int program) {
+    int set = program > 1 ? program - 1 : 0;
+    p2CurrentProgram = program;
+    p2CurrentGsRegisters = &p2GsRegisterSets[set];
+}
+
+/* The page a block of GS memory lies in: blocks of 64 words, pages of 2048. */
+inline int p2PageOfBlock(int block) {
+    return ((block << 9) / 8) / 2048;
+}
+
 extern int p2ClearPasses;
 /* The width of the strips the buffer is cleared in; 0 clears it whole. */
 extern int p2ClearWidth;

@@ -2,20 +2,11 @@ bool g_igMediaFile_openNoticeIgnored;
 
 namespace Gap {
 namespace Core {
-
-/* Opens the file in `mode` (0-3 text, 4-7 binary: read, write, append, read-write; 8 read). A relative
- * name is tried under each entry of the search path list until a device opens it. A text file is read
- * whole into the buffer. */
+/* A relative name is tried under each entry of the search path list until a medium opens it. A text file is read whole
+ * into the buffer. */
 igResult igMediaFile::open(OpenMode mode)
 {
-    const char *searchPaths;
     char path[512];
-    bool absolute;
-    igMedia *media;
-    igMedia *previous;
-    igResult status;
-    char *p;
-    unsigned int n;
 
     if (_isOpen == 1) {
         return g_resultFailure;
@@ -36,19 +27,19 @@ igResult igMediaFile::open(OpenMode mode)
     case kRead: case kReadBinary: case kDefaultOpenMode: _write = 0; _read = 1; break;
     }
     _bufSize = 0;
-    p = path;
+    char *cursor = path;
     _bufPos = 0;
-    n = sizeof(path);
-    if (p != 0) {
+    unsigned int remaining = sizeof(path);
+    if (cursor != 0) {
         do {
-            *p = 0;
-            n -= 1;
-            p += 1;
-        } while (n != 0);
+            *cursor = 0;
+            remaining--;
+            cursor++;
+        } while (remaining != 0);
     }
-    absolute = igFile::isAbsolutePath(_fileName.p);
-    searchPaths = igFile::getSearchPath();
-    status = g_resultFailure;
+    bool absolute = igFile::isAbsolutePath(_fileName.p);
+    const char *searchPaths = igFile::getSearchPath();
+    igResult status = g_resultFailure;
     while (searchPaths != 0) {
         if (absolute) {
             path[0] = 0;
@@ -57,9 +48,8 @@ igResult igMediaFile::open(OpenMode mode)
             continue;
         }
         strcat(path, _fileName.p);
-        previous = _media;
-        media = igMedia::findMedia(path);
-        _media = media;
+        igMedia *previous = _media;
+        _media = igMedia::findMedia(path);
         if (_media == 0) break;
         if (_media != previous) {
             if (previous != 0) {
@@ -71,9 +61,9 @@ igResult igMediaFile::open(OpenMode mode)
         if (status == g_resultSuccess) break;
     }
     if (status == g_resultFailure) {
-        if (g_igMediaFile_openNoticeIgnored == 0) {
-            int rc = igReportDetail("Could not open file \"%s\".", _fileName.p);
-            if (rc != 1 && rc == 2) {
+        if (!g_igMediaFile_openNoticeIgnored) {
+            int answer = igReportDetail("Could not open file \"%s\".", _fileName.p);
+            if (answer != 1 && answer == 2) {
                 g_igMediaFile_openNoticeIgnored = 1;
             }
         }
@@ -86,13 +76,13 @@ igResult igMediaFile::open(OpenMode mode)
     _media->seek(_fileHandle, 0, 2);
     _fileSize = _media->tell(_fileHandle);
     _media->seek(_fileHandle, 0, 0);
-    if (_isBinary == 0) {
+    if (!_isBinary) {
         fit(_fileSize);
         if (_fileSize > 0) {
-            int count = _media->read(_fileHandle, _fBuf, _fileSize);
-            if (count != _fileSize) {
-                _fileSize = count;
-                fit(count);
+            int bytesRead = _media->read(_fileHandle, _fBuf, _fileSize);
+            if (bytesRead != _fileSize) {
+                _fileSize = bytesRead;
+                fit(bytesRead);
             }
         }
     }
@@ -107,7 +97,7 @@ igResult igMediaFile::open(OpenMode mode)
 
 void igMediaFile::close()
 {
-    if (_isOpen != 0) {
+    if (_isOpen) {
         fflush();
         _media->close(_fileHandle);
         _media->deleteFile(_fileHandle);
@@ -154,14 +144,12 @@ void igMediaFile::fclose()
 
 void igMediaFile::fit(int newSize)
 {
-    unsigned char *buffer;
-    int capacity;
     if (_bufSize < newSize) {
-        capacity = newSize * 2;
+        int capacity = newSize * 2;
         if (newSize > 0x100000) {
             capacity = newSize + 0x100000;
         }
-        buffer = _fBuf;
+        unsigned char *buffer = _fBuf;
         if (buffer != 0) {
             buffer = (unsigned char *)realloc(buffer, capacity);
         } else {
@@ -175,37 +163,34 @@ void igMediaFile::fit(int newSize)
 
 int igMediaFile::fread(void *ptr, int size, int nElts)
 {
-    int bytes;
-    int got;
-    int n;
-    int cnt;
-    int back;
-    if (_isOpen == 0) {
+    if (!_isOpen) {
         return -1;
     }
-    bytes = size * nElts;
+    int bytes = size * nElts;
     if (_isBinary == 1) {
-        got = _media->read(_fileHandle, ptr, (unsigned)nElts * size);
-        n = got / size;
-        back = n * size;
-        if (got != back) {
-            _media->seek(_fileHandle, back - got, 1);
+        int bytesRead = _media->read(_fileHandle, ptr, (unsigned)nElts * size);
+        int elementsRead = bytesRead / size;
+        int wholeBytes = elementsRead * size;
+        if (bytesRead != wholeBytes) {
+            _media->seek(_fileHandle, wholeBytes - bytesRead, 1);
         }
-        return n;
+        return elementsRead;
     }
-    cnt = nElts;
+    int elementCount = nElts;
     if (_fileSize < _bufPos + bytes) {
-        cnt = (_fileSize - _bufPos) / size;
-        bytes = cnt * size;
+        elementCount = (_fileSize - _bufPos) / size;
+        bytes = elementCount * size;
     }
     memcpy(ptr, _fBuf + _bufPos, bytes);
-    _bufPos = _bufPos + bytes;
-    return cnt;
+    _bufPos += bytes;
+    return elementCount;
 }
 
+/* A bug of the original: it goes on after each case, so the callback runs again for a file that is not open, and a binary
+ * file is read a second time. */
 void igMediaFile::freadAsynchronous(void *ptr, int sizeInBytes, igIOCallbackFunction *callback, int token)
 {
-    if (_isOpen == 0) {
+    if (!_isOpen) {
         callback(token, -1);
     }
     if (_isBinary == 1) {
@@ -216,8 +201,7 @@ void igMediaFile::freadAsynchronous(void *ptr, int sizeInBytes, igIOCallbackFunc
 
 int igMediaFile::fwrite(const void *ptr, int size, int nElts)
 {
-    int bytes;
-    if (_isOpen == 0) {
+    if (!_isOpen) {
         return -1;
     }
     if (size == 0) {
@@ -229,22 +213,22 @@ int igMediaFile::fwrite(const void *ptr, int size, int nElts)
         }
         return _media->write(_fileHandle, ptr, nElts * size) / size;
     }
-    bytes = size * nElts;
+    int bytes = size * nElts;
     if (_openMode == kAppend) {
         _bufPos = _fileSize;
     }
     fit(_bufPos + bytes);
     memcpy(_fBuf + _bufPos, ptr, bytes);
-    _bufPos = _bufPos + bytes;
+    _bufPos += bytes;
     return bytes / size;
 }
 
 int igMediaFile::fflush()
 {
-    if (_isBinary != 0) {
+    if (_isBinary) {
         return 0;
     }
-    if (_write != 0) {
+    if (_write) {
         _media->seek(_fileHandle, 0, 0);
         _media->write(_fileHandle, _fBuf, _fileSize);
     }
@@ -253,30 +237,22 @@ int igMediaFile::fflush()
 }
 }
 
-static inline int isSpace(int c) { return _ctype_[c + 1] & 8; }
+static inline int isSpace(int character) { return _ctype_[character + 1] & _S; }
 
 namespace Gap {
 namespace Core {
-
 int igMediaFile::fscanf(const char *format, ...) {
-    char *args;
-    int n;
-    int off;
-    int length;
-    int i;
-    int count;
-    if (_isBinary != 0) {
+    if (_isBinary) {
         return -1;
     }
-    n = __builtin_args_info(2);
-    if (n >= 8) off = 0; else off = (8 - n) * 8;
-    args = (char *)__builtin_next_arg(format) - off;
+    va_list args;
+    va_start(args, format);
     if (format == 0) {
         return 0;
     }
-    length = strlen(format);
-    i = 0;
-    count = 0;
+    int length = strlen(format);
+    int i = 0;
+    int count = 0;
     while (i < length) {
         char piece[512];
         int state = 0;
@@ -296,18 +272,18 @@ int igMediaFile::fscanf(const char *format, ...) {
                 used += 2;
             } else if (format[i] == '%') {
                 int space;
-                int c;
+                int conversion;
                 piece[used++] = format[i];
                 i++;
-                /* matching construct: variant test — the c-g and n-p ranges as unsigned differences */
-                while (!(space = isSpace(c = format[i])) && c != 'u' && c != 'x' && c != 'i' && c != 's' &&
-                       c != 'S' && (unsigned)(c - 'c') > 4 && c != 'C' && c != ']' && (unsigned)(c - 'n') > 2 &&
+                /* matching construct: the letters c to g and n to p tested as ranges; one test per letter changes most of the function */
+                while (!(space = isSpace(conversion = format[i])) && conversion != 'u' && conversion != 'x' && conversion != 'i' && conversion != 's' &&
+                       conversion != 'S' && (unsigned)(conversion - 'c') > 4 && conversion != 'C' && conversion != ']' && (unsigned)(conversion - 'n') > 2 &&
                        i != length) {
-                    piece[used++] = c;
+                    piece[used++] = conversion;
                     i++;
                 }
                 if (!space) {
-                    piece[used++] = c;
+                    piece[used++] = conversion;
                     i++;
                 }
                 state = 2;
@@ -320,9 +296,7 @@ int igMediaFile::fscanf(const char *format, ...) {
             sscanf((const char *)_fBuf + _bufPos, piece, &consumed);
             _bufPos += consumed;
         } else {
-            void *target;
-            args += 8;
-            target = *(void **)(args - 8);
+            void *target = va_arg(args, void *);
             int consumed = 0;
             int matched = sscanf((const char *)_fBuf + _bufPos, piece, target, &consumed);
             if (matched == -1) {
@@ -336,43 +310,34 @@ int igMediaFile::fscanf(const char *format, ...) {
 }
 
 int igMediaFile::fprintf(char const *fmt, ...) {
-    char buf[16384];
-    int n;
-    int off;
-    int len;
-    int pos;
-    if (_isBinary != 0) {
+    char text[16384];
+    if (_isBinary) {
         return -1;
     }
-    n = __builtin_args_info(2);
-    if (n >= 8) {
-        off = 0;
-    } else {
-        off = (8 - n) * 8;
+    va_list args;
+    va_start(args, fmt);
+    int length = vsprintf(text, fmt, args);
+    int end = _bufPos + length;
+    if (end >= _fileSize) {
+        fit(end);
     }
-    len = vsprintf(buf, fmt, (char *)__builtin_next_arg(fmt) - off);
-    pos = _bufPos + len;
-    if (pos >= _fileSize) {
-        fit(pos);
-    }
-    memcpy(_fBuf + _bufPos, buf, len);
-    _bufPos = _bufPos + len;
-    return len;
+    memcpy(_fBuf + _bufPos, text, length);
+    _bufPos += length;
+    return length;
 }
 
 int igMediaFile::fgetc()
 {
-    int c;
-    int position;
-    if (_isBinary != 0) {
+    if (_isBinary) {
+        int character;
         unsigned int handle = _fileHandle;
         igMedia *media = _media;
-        if (media->read(handle, &c, 1) != 0) {
-            return c;
+        if (media->read(handle, &character, 1) != 0) {
+            return character;
         }
         return -1;
     }
-    position = _bufPos;
+    int position = _bufPos;
     if (position >= _fileSize) {
         return -1;
     }
@@ -382,45 +347,41 @@ int igMediaFile::fgetc()
 
 int igMediaFile::ungetc(int c)
 {
-    int n;
-    if (_isBinary != 0) return -1;
-    n = _bufPos;
-    if (n == 0) return -1;
-    _bufPos = n - 1;
+    if (_isBinary) return -1;
+    int position = _bufPos;
+    if (position == 0) return -1;
+    _bufPos = position - 1;
     if ((c & 0xff) != _fBuf[_bufPos]) c = -1;
     return c;
 }
 
 int igMediaFile::fputc(int c)
 {
-    int end;
-
-    if (_isBinary != 0) {
+    if (_isBinary) {
         return -1;
     }
-    end = _bufPos + 1;
+    int end = _bufPos + 1;
     if (end >= _fileSize) {
         fit(end);
     }
     _fBuf[_bufPos] = c;
-    _bufPos = _bufPos + 1;
+    _bufPos++;
     return (unsigned char)c;
 }
 
 char *igMediaFile::fgets(char *s, int n)
 {
     if (s == 0) return 0;
-    if (_isBinary != 0) return 0;
+    if (_isBinary) return 0;
     if (_bufPos >= _fileSize) return 0;
     int i = 0;
-    n = n - 1;
+    n--;
     if (n + _bufPos >= _fileSize) n = _fileSize - _bufPos;
     while (i < n) {
-        unsigned char c = _fBuf[_bufPos];
-        s[i] = c;
-        i++;
-        _bufPos = _bufPos + 1;
-        if (c == 10) break;
+        unsigned char character = _fBuf[_bufPos];
+        s[i++] = character;
+        _bufPos++;
+        if (character == '\n') break;
     }
     s[i] = 0;
     return s;
@@ -428,35 +389,30 @@ char *igMediaFile::fgets(char *s, int n)
 
 int igMediaFile::fputs(const char *s)
 {
-    int end;
-    int length;
-
     if (s == 0) {
         return -1;
     }
-    if (_isBinary != 0) {
+    if (_isBinary) {
         return -1;
     }
-    length = strlen(s);
-    end = _bufPos + length;
+    int length = strlen(s);
+    int end = _bufPos + length;
     if (end >= _fileSize) {
         fit(end);
     }
     memcpy(_fBuf + _bufPos, s, length);
-    _bufPos = _bufPos + length;
+    _bufPos += length;
     return length;
 }
 
 int igMediaFile::fseek(int offset, int whence)
 {
-    int base;
-    int cur;
-    if (_isBinary != 0) {
-        base = ftell();
+    if (_isBinary) {
+        int base = ftell();
         if (_media->seek(_fileHandle, offset, whence) != 0) {
             return 0;
         }
-        cur = ftell();
+        int cur = ftell();
         switch (whence) {
         case 0:
             return -(cur != offset);
@@ -493,9 +449,9 @@ int igMediaFile::fseek(int offset, int whence)
 int igMediaFile::ftell()
 {
     if (_isBinary) {
-        unsigned int a = _fileHandle;
-        igMedia *o = _media;
-        return o->tell(a);
+        unsigned int handle = _fileHandle;
+        igMedia *media = _media;
+        return media->tell(handle);
     }
     return _bufPos;
 }

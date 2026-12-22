@@ -88,7 +88,7 @@ igMetaEnum *igPsx2MultiTextureExt::getTEXTURE_FUNCTION_PSX2MetaEnum()
 
 igMetaObject *igPsx2MultiTextureExt::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -96,7 +96,7 @@ igMetaObject *igPsx2MultiTextureExt::getClassTypeSafe()
 void *igPsx2MultiTextureExt::retrieveVTablePointer()
 {
     igPsx2MultiTextureExt temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igPsx2MultiTextureExt::arkRegister()

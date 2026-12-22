@@ -6,7 +6,7 @@ igMetaField *igIntObject::k_value;
 
 igMetaObject *igIntObject::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -14,7 +14,7 @@ igMetaObject *igIntObject::getClassTypeSafe()
 void *igIntObject::retrieveVTablePointer()
 {
     igIntObject temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igIntObject::arkRegister()

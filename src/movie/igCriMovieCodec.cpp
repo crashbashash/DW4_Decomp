@@ -1,13 +1,13 @@
-#include "dw4/support/reflected.h"
+#include "dw4/audio/igAdxAfsFileList.h"
+#include "dw4/core/igFile.h"
+#include "dw4/movie/igCriMovieCodec.h"
+#include "dw4/movie/igCriMovieData.h"
 #include "dw4/core/igSmartPointer.h"
 extern "C" {
 #include "dw4/cri/cri_mwsfd.h"
 #include "dw4/cri/cri_adxt.h"
 #include <string.h>
 }
-
-/* mwPlyGetStat: the player ran to the end of the stream, or failed. */
-enum { kMwPlyStatPlayEnd = 3, kMwPlyStatError = 4 };
 
 #include "dw4/core/igObject.h"
 #include "dw4/core/igMemoryPoolHandles.h"
@@ -17,7 +17,31 @@ enum { kMwPlyStatPlayEnd = 3, kMwPlyStatError = 4 };
 #include "dw4/cri/adx_ps2.h"
 #include "dw4/cri/cri_adxf.h"
 #include "dw4/core/igOutput.h"
+#include "dw4/p2/p2dma.h"
+#include "dw4/support/eekernel.h"
+#include "dw4/support/version.h"
 #include <math.h>
+
+/* mwPlyGetStat: the player ran to the end of the stream, or failed. */
+enum { kMwPlyStatPlayEnd = 3, kMwPlyStatError = 4 };
+
+/* The GS registers of an upload from memory, as a GIF packet names them beside their data. */
+enum { kGsBitbltbuf = 0x50, kGsTrxpos = 0x51, kGsTrxreg = 0x52, kGsTrxdir = 0x53 };
+
+/* What a GIF tag announces: registers by address and data, or image data. */
+enum { kGifPacked = 0, kGifImage = 2, kGifAddressAndData = 14 };
+
+/* A tile: a macroblock of 32-bit pixels, moved in quadwords. The largest picture shown, in tiles. */
+enum { kTileSize = 16, kTileBytes = kTileSize * kTileSize * 4, kMaxColumns = 40, kMaxRows = 28 };
+/* The lines of the European picture. Its movies fill it, so all of their rows are copied. */
+enum { kPalLines = 512 };
+
+/* The rate a movie is decoded for when it does not say, in bits a second. */
+enum { kDefaultBitrate = 6000000 };
+
+/* ADXT_Create's work for a stereo stream with 54 sectors read ahead; the last 64 bytes are for its alignment. */
+enum { kAdxChannels = 2, kAdxWorkSize = kAdxChannels * ADXT_CH_WORK + 54 * ADXT_SCT_LEN + ADXT_IBUF_XLEN + 64 };
+
 extern "C" {
 int CriMovie_BuildTileUpload(void *packet, char *image, int tileBytes, int x, int y, int width, int height, int called);
 static void Dma_SetTag(unsigned long long *tag, unsigned spr, unsigned addr, unsigned irq, unsigned id, unsigned pce, unsigned qwc);
@@ -29,7 +53,6 @@ static void Gif_SetTrxreg(void *qword, unsigned int rrw, unsigned int rrh);
 static void Gif_SetTrxdir(void *qword, unsigned int xdir);
 int CriMovie_BuildFrameUpload(void *packet, const unsigned int *image, int x, int y, int width, int height, int called);
 bool CriMovie_SubmitFrame(igMovieInfo *mi, const unsigned int *image);
-
 
 void mwPlySetMallocFn(void *(*allocate)(void *, unsigned int), void (*release)(void *, void *), void *context);
 
@@ -66,13 +89,14 @@ static void Dma_SetTag(unsigned long long *tag, unsigned spr, unsigned addr, uns
     *tag = (unsigned long long)qwc | (((unsigned long long)pce << 26) | (((unsigned long long)id << 28) | (((unsigned long long)irq << 31) | (((unsigned long long)spr << 63) | ((unsigned long long)(addr & ~0xFU) << 32)))));
 }
 
+/* Writes a GIF tag, which says what the quadwords after it are: `nloop` times `nreg` registers named by the 4-bit codes in
+ * `regs`, as `flg` packs them; `pre` puts `prim` into PRIM first, and `eop` ends the packet. The parameters carry the
+ * names of the tag's fields. */
 static void Gif_SetTag(void *tag, unsigned long long regs, int nreg, int flg, int prim, int pre, int eop, int nloop) {
     int *words = (int *)tag;
-    words[0] = (eop << 0xF) | nloop;
-    words[1] = (nreg << 0x1C) | ((flg << 0x1A) | ((pre << 0xE) | (prim << 0xF)));
-    unsigned long long mask = 0xFFFF;
-    mask = (mask << 16) | 0xFFFF;
-    words[2] = (int)(regs & mask);
+    words[0] = (eop << 15) | nloop;
+    words[1] = (nreg << 28) | ((flg << 26) | ((pre << 14) | (prim << 15)));
+    words[2] = (int)(regs & 0xFFFFFFFF);
     words[3] = (int)(regs >> 32);
 }
 
@@ -83,19 +107,19 @@ static void Gif_SetAd(int *qword, int address, unsigned long long data) {
 }
 
 static void Gif_SetBitbltbuf(void *qword, unsigned int dbp, unsigned int dbw, unsigned int dpsm) {
-    Gif_SetAd((int *)qword, 0x50, (unsigned long long)dbp << 32 | ((unsigned long long)dpsm << 56 | (unsigned long long)dbw << 48));
+    Gif_SetAd((int *)qword, kGsBitbltbuf, (unsigned long long)dbp << 32 | ((unsigned long long)dpsm << 56 | (unsigned long long)dbw << 48));
 }
 
 static void Gif_SetTrxpos(void *qword, unsigned int dir, unsigned int dsax, unsigned int dsay) {
-    Gif_SetAd((int *)qword, 0x51, (unsigned long long)dsax << 32 | ((unsigned long long)dir << 59 | (unsigned long long)dsay << 48));
+    Gif_SetAd((int *)qword, kGsTrxpos, (unsigned long long)dsax << 32 | ((unsigned long long)dir << 59 | (unsigned long long)dsay << 48));
 }
 
 static void Gif_SetTrxreg(void *qword, unsigned int rrw, unsigned int rrh) {
-    Gif_SetAd((int *)qword, 0x52, (unsigned long long)rrh << 32 | rrw);
+    Gif_SetAd((int *)qword, kGsTrxreg, (unsigned long long)rrh << 32 | rrw);
 }
 
 static void Gif_SetTrxdir(void *qword, unsigned int xdir) {
-    Gif_SetAd((int *)qword, 0x53, xdir);
+    Gif_SetAd((int *)qword, kGsTrxdir, xdir);
 }
 
 /* Writes the DMA chain that uploads a decoded frame to the GS one 16x16 PSMCT32 tile at a time,
@@ -110,64 +134,69 @@ int CriMovie_BuildTileUpload(void *packet, char *image, int tileBytes, int x, in
     unsigned int top;
     int columns;
 
-    if (width > 640) {
-        columns = 40;
+    if (width > kMaxColumns * kTileSize) {
+        columns = kMaxColumns;
     } else {
         columns = width >> 4;
     }
     int skippedLines;
     int rows;
-    if (height > 448) {
-        rows = 28;
-        skippedLines = (height - 448) / 2;
+    if (VERSION >= VERSION_EUR && height == kPalLines) {
+        rows = kPalLines / kTileSize;
+        skippedLines = 0;
+    } else if (height > kMaxRows * kTileSize) {
+        rows = kMaxRows;
+        skippedLines = (height - kMaxRows * kTileSize) / 2;
     } else {
         rows = height >> 4;
         skippedLines = 0;
     }
     unsigned int left = x;
     top = y;
-    int start = ((unsigned int)packet & 0x0FFFFFFF) | 0x20000000;
+    int start = ((unsigned int)packet & EE_PHYSICAL_ADDRESS) | EE_UNCACHED;
     cursor = (char *)start;
-    Dma_SetTag((unsigned long long *)cursor, 0, 0, 0, 1, 0, 3);
-    Gif_SetTag(cursor + 16, 14, 1, 0, 0, 0, 0, 2);
+    Dma_SetTag((unsigned long long *)cursor, 0, 0, 0, P2_DMA_TAG_CNT, 0, 3);
+    Gif_SetTag(cursor + 16, kGifAddressAndData, 1, kGifPacked, 0, 0, 0, 2);
     Gif_SetBitbltbuf(cursor + 32, 0, 10, 0);
-    Gif_SetTrxreg(cursor + 48, 16, 16);
+    Gif_SetTrxreg(cursor + 48, kTileSize, kTileSize);
     cursor += 64;
-    image += skippedLines * 64;
+    image += skippedLines * kTileSize * 4;
     for (int column = 0; column < columns; column++) {
         for (int row = 0; row < rows; row++) {
             /* matching construct: `? 1 : 0` makes last an int; without it last is masked with 0xff before it is passed */
             int last = (row == rows - 1 && column == columns - 1) ? 1 : 0;
-            Dma_SetTag((unsigned long long *)cursor, 0, 0, 0, 1, 0, 4);
-            Gif_SetTag(cursor + 16, 14, 1, 0, 0, 0, 0, 2);
-            Gif_SetTrxpos(cursor + 32, 0, left + column * 16, top + row * 16);
+            Dma_SetTag((unsigned long long *)cursor, 0, 0, 0, P2_DMA_TAG_CNT, 0, 4);
+            Gif_SetTag(cursor + 16, kGifAddressAndData, 1, kGifPacked, 0, 0, 0, 2);
+            Gif_SetTrxpos(cursor + 32, 0, left + column * kTileSize, top + row * kTileSize);
             Gif_SetTrxdir(cursor + 48, 0);
-            Gif_SetTag(cursor + 64, 0, 0, 2, 0, 0, last, 64);
-            Dma_SetTag((unsigned long long *)(cursor + 80), 0, (unsigned int)image & 0x0FFFFFFF, 0, 3, 0, 64);
+            Gif_SetTag(cursor + 64, 0, 0, kGifImage, 0, 0, last, kTileBytes / 16);
+            Dma_SetTag((unsigned long long *)(cursor + 80), 0, (unsigned int)image & EE_PHYSICAL_ADDRESS, 0, P2_DMA_TAG_REF, 0, kTileBytes / 16);
             cursor += 96;
             image += tileBytes;
         }
-        image += skippedLines * 128;
+        image += skippedLines * kTileSize * 4 * 2;
     }
-    Dma_SetTag((unsigned long long *)cursor, 0, 0, 0, called ? 6 : 7, 0, 0);
+    Dma_SetTag((unsigned long long *)cursor, 0, 0, 0, called ? P2_DMA_TAG_RET : P2_DMA_TAG_END, 0, 0);
     cursor += 16;
     return (int)cursor - start;
 }
 
 int CriMovie_BuildFrameUpload(void *packet, const unsigned int *image, int x, int y, int width, int height, int called) {
-    return CriMovie_BuildTileUpload(packet, (char *)image, 0x400, x, y, width, height, called);
+    return CriMovie_BuildTileUpload(packet, (char *)image, kTileBytes, x, y, width, height, called);
 }
 
 namespace Gap {
 
 /* Allocates the upload packet for the movie's frame size (six quadwords per 16x16 tile plus the
- * chain's head and tail) and takes a reference to the visual context it is sent through. */
+ * chain's head and tail, up to a multiple of 256 bytes) and takes a reference to the visual
+ * context it is sent through. */
 bool igCriMovieCodec::initializeDrawing(igMovieInfo *mi, igSmartPointer<igVisualContext> visualContext) {
-    unsigned int columns = (unsigned int)mi->getWidth() >> 4;
-    unsigned int rows = (unsigned int)mi->getHeight() >> 4;
+    unsigned int columns = (unsigned int)mi->getWidth() / kTileSize;
+    unsigned int rows = (unsigned int)mi->getHeight() / kTileSize;
     igMemoryPool *pool = getMemoryPool();
     pool = g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleUser0);
-    g_criMovieUploadPacket = Gap::Core::igMemory::igMallocAlignedFromPool((((((columns * rows * 6) + 0xA) * 4) + 0x3F) >> 6) << 8, 0x40, pool);
+    g_criMovieUploadPacket =
+        Core::igMemory::igMallocAlignedFromPool((((columns * rows * 6 + 10) * 4 + 63) >> 6) << 8, 64, pool);
     g_criMovieVisualContext = igPsx2VisualContext::dynamicCast(visualContext);
     return true;
 }
@@ -175,7 +204,7 @@ bool igCriMovieCodec::initializeDrawing(igMovieInfo *mi, igSmartPointer<igVisual
 bool igCriMovieCodec::releaseDrawing(igMovieInfo *mi) {
     igMemoryPool *pool = getMemoryPool();
     pool = g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleUser0);
-    Gap::Core::igMemory::igFreeToPool(g_criMovieUploadPacket, pool);
+    Core::igMemory::igFreeToPool(g_criMovieUploadPacket, pool);
     return true;
 }
 }
@@ -189,7 +218,8 @@ bool CriMovie_SubmitFrame(igMovieInfo *mi, const unsigned int *image) {
     if (g_criMovieUploadPacket == 0) {
         IG_REPORT_ALWAYS(ERROR, ("You probably didn't open the DMA transfert! use igMovieManagerNoInsight::openDirectDMATransfer()"));
     }
-    g_criMovieUploadPacketSize = CriMovie_BuildFrameUpload(g_criMovieUploadPacket, image, 0, (firstBuffer != 0) ? 448 : 0, width, height, 1);
+    int secondBufferLine = VERSION >= VERSION_EUR ? height : kMaxRows * kTileSize;
+    g_criMovieUploadPacketSize = CriMovie_BuildFrameUpload(g_criMovieUploadPacket, image, 0, firstBuffer != 0 ? secondBufferLine : 0, width, height, 1);
     g_criMovieVisualContext->callDmaChain(g_criMovieUploadPacket, g_criMovieUploadPacketSize, 1);
     return true;
 }
@@ -223,7 +253,7 @@ bool igCriMovieCodec::isReentrant()
  * MWSFD for the display's refresh rate: NTSC 59.94 Hz or PAL 50 Hz, 60 Hz when the context
  * reports neither. */
 void igCriMovieCodec::setContext(igVisualContext *visualContext, igAudioContext *audioContext) {
-    if (_initialized == 0) {
+    if (!_initialized) {
         _visualContext = visualContext;
         _audioContext = audioContext;
         float refreshRate = 60.0f;
@@ -247,7 +277,7 @@ void igCriMovieCodec::setContext(igVisualContext *visualContext, igAudioContext 
         prm.decSvr = 0;
         mwPlyInitSfdFx(&prm);
     }
-    _initialized = 1;
+    _initialized = true;
 }
 
 /* Opens a movie: finds its file (an AFS entry or a plain path), reads the first sectors to tell a
@@ -274,7 +304,7 @@ bool igCriMovieCodec::loadMovie(igMovieInfo *mi) {
     igAdxAfsFile *afsFile;
     AdxfHandle *adxFile;
     if (afsIndex != -1) {
-        afsFile = g_adxAfsFileList.p->get(afsIndex);
+        afsFile = g_adxAfsFileList->get(afsIndex);
         adxFile = ADXF_OpenAfs(afsFile->_ptNumber, afsFile->_fileNumber);
     } else {
         adxFile = ADXF_Open(path, 0);
@@ -283,7 +313,7 @@ bool igCriMovieCodec::loadMovie(igMovieInfo *mi) {
         IG_REPORT_ALWAYS(ERROR, ("Could not open \"%s\".", path));
         return false;
     }
-    const int sectorSize = 2048; /* CRI's */
+    const int sectorSize = ADXT_SCT_LEN;
     const int nBufSize = sectorSize * 10;
     const int alignment = 64;
 
@@ -293,7 +323,7 @@ bool igCriMovieCodec::loadMovie(igMovieInfo *mi) {
         return false;
     }
     memset(pBuf, 0, nBufSize);
-    ADXF_ReadNw(adxFile, 10, pBuf);
+    ADXF_ReadNw(adxFile, nBufSize / sectorSize, pBuf);
     int stat = ADXF_GetStat(adxFile);
     while (stat != ADXF_STAT_READEND) {
         if (stat == ADXF_STAT_ERROR) {
@@ -310,12 +340,12 @@ bool igCriMovieCodec::loadMovie(igMovieInfo *mi) {
     bool isAdx;
     if (hdrInfo.valid == 0) {
         AdxtHdrInfo adxhinfo;
-        ADXT_GetHdrInfo(pBuf, 0x1000, &adxhinfo);
+        ADXT_GetHdrInfo(pBuf, 4096, &adxhinfo);
         criFree(this, pBuf);
-        if (adxhinfo.fmt == 1) {
-            isAdx = 1;
+        if (adxhinfo.fmt == ADXT_FMT_ADX) {
+            isAdx = true;
             mi->setType(igMovieInfo::IG_MOVIE_TYPE_AUDIO);
-        } else if (adxhinfo.fmt == 2) {
+        } else if (adxhinfo.fmt == ADXT_FMT_AHX) {
             IG_REPORT_ALWAYS(ERROR, ("AHX files aren't supported yet. (\"%s\")", path));
             return false;
         } else {
@@ -339,7 +369,7 @@ bool igCriMovieCodec::loadMovie(igMovieInfo *mi) {
             IG_REPORT_ALWAYS(NOTICE, ("Movie height doesn't match info height (info: %d, movie: %d) - setting the height to the CRI value.", mi->getHeight(), hdrInfo.height));
         }
         mi->setWidth(hdrInfo.width);
-        isAdx = 0;
+        isAdx = false;
         mi->setHeight(hdrInfo.height);
     }
     if (!isAdx && (mi->getWidth() % 16 != 0 || mi->getHeight() % 16 != 0)) {
@@ -347,13 +377,13 @@ bool igCriMovieCodec::loadMovie(igMovieInfo *mi) {
     }
     mwPlySetTimerCh(0);
     memset(&cprm, 0, sizeof(cprm));
-    cprm.addInfMode = 0; /* asks for the additional-information stream; the store survives the memset above */
+    cprm.compoMode = MWSFD_COMPO_AUTO;
     cprm.type = 1;
-    cprm.maxBps = (mi->getBitrate() == -1) ? 0x5B8D80 : mi->getBitrate();
+    cprm.maxBps = mi->getBitrate() == -1 ? kDefaultBitrate : mi->getBitrate();
     cprm.maxWidth = hdrInfo.width;
     cprm.maxHeight = hdrInfo.height;
     cprm.nfrmPoolWk = 2;
-    cprm.nfrm = 1;
+    cprm.maxStm = 1;
     cprm.workSize = mwPlyCalcWorkCprmSfd(&cprm);
     cprm.work = (char *)criMalloc(this, cprm.workSize);
     md->_mwply = mwPlyCreateSofdec(&cprm);
@@ -374,24 +404,24 @@ bool igCriMovieCodec::loadMovie(igMovieInfo *mi) {
     }
     if (!isAdx) {
         if (afsIndex != -1) {
-            afsFile = g_adxAfsFileList.p->get(afsIndex);
-            if (mi->getLoop() != 0) {
+            afsFile = g_adxAfsFileList->get(afsIndex);
+            if (mi->getLoop()) {
                 mwPlyStartAfsLp(md->_mwply, afsFile->_ptNumber, afsFile->_fileNumber);
             } else {
                 mwPlyStartAfs(md->_mwply, afsFile->_ptNumber, afsFile->_fileNumber);
             }
-        } else if (mi->getLoop() != 0) {
+        } else if (mi->getLoop()) {
             mwPlyStartFnameLp(md->_mwply, path);
         } else {
             md->_mwply->vtbl->startFname(md->_mwply, path);
         }
     } else {
-        md->_adxwork = criMalloc(this, 0x231E4);
-        md->_adxt = ADXT_Create(2, (char *)md->_adxwork, 0x231E4);
+        md->_adxwork = criMalloc(this, kAdxWorkSize);
+        md->_adxt = ADXT_Create(kAdxChannels, (char *)md->_adxwork, kAdxWorkSize);
         if (afsIndex != -1) {
-            afsFile = g_adxAfsFileList.p->get(afsIndex);
+            afsFile = g_adxAfsFileList->get(afsIndex);
             ADXT_StartAfs(md->_adxt, afsFile->_ptNumber, afsFile->_fileNumber);
-        } else if (mi->getLoop() != 0) {
+        } else if (mi->getLoop()) {
             ADXT_StartFnameLp(md->_adxt, path);
         } else {
             ADXT_StartFname(md->_adxt, path);

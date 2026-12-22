@@ -1,3 +1,6 @@
+/* csc.c - what libmpeg moves by DMA (libmpeg.a csc.o): reference blocks into the scratchpad, cleared coefficients,
+ * and the colour-space conversion of a finished picture. */
+#include "dw4/sony/eeregs.h"
 #include "dw4/sony/libmpeg.h"
 #include "dw4/support/eekernel.h"
 #include "dw4/sony/libkernl.h"
@@ -5,13 +8,24 @@
 int AddDmacHandler2(int channel, int (*handler)(int, void *), int next, void *arg);
 void _doCSC2(_sceMpegDecoder *dec, unsigned int addr, int count);
 
-/* The progress of a colour-space conversion the channel-3 handler feeds in 1023-macroblock chunks. */
+/* The most macroblocks one CSC command converts, and what one becomes: 256 pixels of RGB32, 64 quadwords. */
+#define CSC_MAX_MB 1023
+#define MB_RGB32_QWC 64
+#define CSC_MAX_BYTES (CSC_MAX_MB * MB_RGB32_QWC * 16)
+/* a decoded macroblock: 384 bytes of Y, Cb and Cr */
+#define MB_YUV_QWC 24
+/* the most quadwords one transfer sends */
+#define DMA_MAX_QWC 0xffff
+#define DMA_MAX_BYTES (DMA_MAX_QWC * 16)
+#define CHCR_START_FROM_MEMORY (D_CHCR_STR | D_CHCR_DIR)
+
+/* The progress of a colour-space conversion that takes several CSC commands. */
 typedef struct {
-    volatile int count;
-    int done;
-    int remain;
+    volatile int count; /* commands finished */
+    int failed; /* a transfer ended early */
+    int remain; /* macroblocks */
     unsigned int addr;
-    int total;
+    int total; /* commands */
 } CscDmaState;
 
 /* What the channel-4 handler still has to send to the IPU. */
@@ -20,30 +34,15 @@ typedef struct {
     unsigned int addr;
 } DmaChunk;
 
-#define D_STAT (*(volatile unsigned int *)0x1000E010)
-#define D3_CHCR (*(volatile unsigned int *)0x1000B000)
-#define D3_MADR (*(volatile unsigned int *)0x1000B010)
-#define D3_QWC (*(volatile unsigned int *)0x1000B020)
-#define D4_CHCR (*(volatile unsigned int *)0x1000B400)
-#define D4_MADR (*(volatile unsigned int *)0x1000B410)
-#define D4_QWC (*(volatile unsigned int *)0x1000B420)
-#define D9_CHCR (*(volatile unsigned int *)0x1000D400)
-#define D9_QWC (*(volatile unsigned int *)0x1000D420)
-#define D9_TADR (*(volatile unsigned int *)0x1000D430)
-#define D9_SADR (*(volatile unsigned int *)0x1000D480)
-#define IPU_CMD (*(volatile unsigned int *)0x10002000)
-#define IPU_CTRL (*(volatile int *)0x10002010)
+/* what is read of each reference picture for one prediction: two blocks of two macroblocks, one above the other */
+#define REF_BLOCK_QWC 48
 
-#define DMA_CHAN_IPU_TO 4
-#define IPU_CTRL_ECD 0x4000
-#define IPU_CTRL_RST 0x40000000
-
-/* Pulls each prediction's reference blocks into the scratchpad with a source-chain transfer of two
- * 48-quadword pieces per prediction. */
+/* Pulls each prediction's reference blocks into the scratchpad with one source chain, two
+ * tags to a prediction. */
 void _dmaRefImage(_sceMpegDecoder *dec)
 {
     static unsigned long long _sprtagdata[64] __attribute__((aligned(64)));
-    unsigned long long *tag = (unsigned long long *)(((unsigned int)_sprtagdata & 0x0FFFFFFF) | 0x20000000);
+    unsigned long long *tag = (unsigned long long *)UNCACHED(DMA_ADDR(_sprtagdata));
     int count = dec->spr[dec->mb_buffer].pred_count;
     int intr = 0;
     int i;
@@ -52,10 +51,11 @@ void _dmaRefImage(_sceMpegDecoder *dec)
         unsigned long long addr;
         unsigned long long id;
 
-        tag[0] = ((unsigned long long)((unsigned int)dec->spr[dec->mb_buffer].block[i] & 0x0FFFFFFF) << 32) | 0x30000030;
-        addr = (unsigned int)dec->spr[dec->mb_buffer].block_right[i] & 0x0FFFFFFF;
-        id = i == count - 1 ? 0 : 3;
-        tag[2] = (addr << 32) | (id << 28) | 48;
+        tag[0] = ((unsigned long long)DMA_ADDR(dec->spr[dec->mb_buffer].block[i]) << 32) | (DMA_TAG_REF << 28)
+            | REF_BLOCK_QWC;
+        addr = DMA_ADDR(dec->spr[dec->mb_buffer].block_right[i]);
+        id = i == count - 1 ? DMA_TAG_REFE : DMA_TAG_REF;
+        tag[2] = (addr << 32) | (id << 28) | REF_BLOCK_QWC;
         tag += 4;
     }
     intr = DIntr();
@@ -63,7 +63,7 @@ void _dmaRefImage(_sceMpegDecoder *dec)
     D9_SADR = dec->spr[dec->mb_buffer].src;
     D9_TADR = (unsigned int)_sprtagdata;
     D9_QWC = 0;
-    D9_CHCR = 0x105;
+    D9_CHCR = D_CHCR_STR | D_CHCR_MOD_CHAIN | D_CHCR_DIR;
     if (intr) {
         EIntr();
     }
@@ -72,9 +72,9 @@ void _dmaRefImage(_sceMpegDecoder *dec)
 /* Clears `size` bytes at `addr` in the scratchpad with an IPU-to-memory transfer. */
 void _sprClear(unsigned int addr, int size) {
     int intr = DIntr();
-    *(volatile unsigned int *)0x1000B010 = (addr & 0x0FFFFFFF) | 0x80000000;
-    *(volatile int *)0x1000B020 = size >> 4;
-    *(volatile int *)0x1000B000 = 0x100;
+    D3_MADR = DMA_ADDR(addr) | DMA_ADDR_SPR;
+    D3_QWC = size >> 4;
+    D3_CHCR = D_CHCR_STR;
     if (intr) {
         EIntr();
     }
@@ -86,104 +86,105 @@ void _doCSC(_sceMpegDecoder *dec, unsigned int addr, int count) {
     sceMpegCbData cbdata;
     int intr;
 
-    while (*(volatile int *)0x10002010 < 0);
+    while ((int)IPU_CTRL < 0);
     intr = DIntr();
-    *(volatile unsigned int *)0x1000B010 = addr & 0x0FFFFFFF;
-    *(volatile unsigned int *)0x1000B020 = count << 6;
-    *(volatile unsigned int *)0x1000B000 = 0x100;
+    D3_MADR = DMA_ADDR(addr);
+    D3_QWC = count * MB_RGB32_QWC;
+    D3_CHCR = D_CHCR_STR;
     if (intr) {
         EIntr();
     }
-    _ipuCommand(dec, count | 0x70000000);
+    _ipuCommand(dec, count | IPU_CSC);
     cbdata.type = sceMpegCbBackground;
     _sceMpegDispatchMpegCallback(dec->mp, &cbdata);
-    while ((*(volatile unsigned int *)0x1000B000 >> 8) & 1);
-    while (*(volatile int *)0x10002010 < 0);
+    while (D_CHCR_RUNNING(D3_CHCR));
+    while ((int)IPU_CTRL < 0);
 }
 
 int _ch3dmaCSC(int channel, void *arg) {
     CscDmaState *state = arg;
-    D_STAT = 8;
+    D_STAT = 1 << DMAC_IPU_FROM;
     state->count++;
-    if (D3_QWC != 0 || (D3_CHCR & 0x100)) {
-        state->done = 1;
+    if (D3_QWC != 0 || (D3_CHCR & D_CHCR_STR)) {
+        state->failed = 1;
         __asm__("sync");
         __asm__ volatile("ei");
         return 0;
     }
     if (state->count < state->total - 1) {
         D3_MADR = state->addr;
-        D3_QWC = 0xFFC0;
-        D3_CHCR = 0x100;
-        IPU_CMD = 0x700003FF;
-        state->addr = (state->addr + 0xFFC00) & 0xFFFFFFF;
+        D3_QWC = CSC_MAX_MB * MB_RGB32_QWC;
+        D3_CHCR = D_CHCR_STR;
+        IPU_CMD = IPU_CSC | CSC_MAX_MB;
+        state->addr = DMA_ADDR(state->addr + CSC_MAX_BYTES);
     } else if (state->count == state->total - 1) {
-        state->remain -= state->count * 1023;
+        state->remain -= state->count * CSC_MAX_MB;
         D3_MADR = state->addr;
-        D3_QWC = state->remain << 6;
-        D3_CHCR = 0x100;
-        IPU_CMD = state->remain | 0x70000000;
+        D3_QWC = state->remain * MB_RGB32_QWC;
+        D3_CHCR = D_CHCR_STR;
+        IPU_CMD = state->remain | IPU_CSC;
     }
     __asm__("sync");
     __asm__ volatile("ei");
     return 0;
 }
 
-/* Converts more than 1023 macroblocks: channel 3 is started on the first 1023 and its handler sends the rest. */
+/* Converts more macroblocks than one command takes: starts the first, and the handler of the channel that brings the
+ * result starts each of the others. */
 void _doCSC2(_sceMpegDecoder *dec, unsigned int addr, int count)
 {
     sceMpegCbData cbdata;
     CscDmaState state;
     int handler;
     int intr;
-    unsigned int qwc = 1023 * 64;
+    unsigned int qwc = CSC_MAX_MB * MB_RGB32_QWC;
 
-    state.total = count / 1023 + 1;
-    state.done = 0;
+    state.total = count / CSC_MAX_MB + 1;
+    state.failed = 0;
     state.count = 0;
     state.remain = count;
-    state.addr = (addr + 0xFFC00) & 0x0FFFFFFF;
-    while (IPU_CTRL < 0);
-    handler = AddDmacHandler2(3, _ch3dmaCSC, 0, &state);
-    D_STAT = 8;
-    EnableDmac(3);
+    state.addr = DMA_ADDR(addr + CSC_MAX_BYTES);
+    while ((int)IPU_CTRL < 0);
+    handler = AddDmacHandler2(DMAC_IPU_FROM, _ch3dmaCSC, 0, &state);
+    D_STAT = 1 << DMAC_IPU_FROM;
+    EnableDmac(DMAC_IPU_FROM);
     intr = DIntr();
-    D3_MADR = addr & 0x0FFFFFFF;
+    D3_MADR = DMA_ADDR(addr);
     D3_QWC = qwc;
-    D3_CHCR = 0x100;
+    D3_CHCR = D_CHCR_STR;
     if (intr) {
         EIntr();
     }
-    IPU_CMD = 0x700003FF;
+    IPU_CMD = IPU_CSC | CSC_MAX_MB;
     cbdata.type = sceMpegCbBackground;
     _sceMpegDispatchMpegCallback(dec->mp, &cbdata);
     while (state.count < state.total);
-    if (state.done) {
+    if (state.failed) {
         _sceMpegError(dec, "CSC handler error\n");
     }
-    while (IPU_CTRL < 0);
+    while ((int)IPU_CTRL < 0);
     DisableDmac(3);
-    RemoveDmacHandler(3, handler);
+    RemoveDmacHandler(DMAC_IPU_FROM, handler);
 }
 
 int _ch4dma(int channel, void *arg) {
     DmaChunk *chunk = arg;
-    D_STAT = 0x10;
+    D_STAT = 1 << DMAC_IPU_TO;
     if (chunk->qwc == 0) {
         __asm__("sync");
         __asm__ volatile("ei");
         return 1;
     }
-    if (chunk->qwc > 0xFFFF) {
+    if (chunk->qwc > DMA_MAX_QWC) {
         D4_MADR = chunk->addr;
-        D4_QWC = 0xFFFF;
-        D4_CHCR = 0x101;
-        chunk->addr = (chunk->addr + 0xFFFF0) & 0xFFFFFFF;
-        chunk->qwc -= 0xFFFF;
+        D4_QWC = DMA_MAX_QWC;
+        D4_CHCR = CHCR_START_FROM_MEMORY;
+        chunk->addr = DMA_ADDR(chunk->addr + DMA_MAX_BYTES);
+        chunk->qwc -= DMA_MAX_QWC;
     } else {
         D4_MADR = chunk->addr;
         D4_QWC = chunk->qwc;
-        D4_CHCR = 0x101;
+        D4_CHCR = CHCR_START_FROM_MEMORY;
         chunk->qwc = 0;
     }
     __asm__("sync");
@@ -191,8 +192,8 @@ int _ch4dma(int channel, void *arg) {
     return 0;
 }
 
-/* Converts a decoded picture to RGB32 in the image buffer: channel 4 feeds the picture to the IPU while
- * the conversion drains it, the handler sending what is left past one transfer's 0xFFFF quadwords. */
+/* Converts a decoded picture to RGB32 in the image buffer: one channel feeds the picture to
+ * the IPU while another drains it. What one transfer cannot send, the channel's handler sends. */
 void _cscStoreImage(_sceMpegDecoder *dec, _sceMpegPicture *picture) {
     sceMpegCbData cbdata;
     DmaChunk chunk;
@@ -205,41 +206,41 @@ void _cscStoreImage(_sceMpegDecoder *dec, _sceMpegPicture *picture) {
     if (IPU_CTRL & IPU_CTRL_ECD) {
         IPU_CTRL = IPU_CTRL_RST;
     }
-    while (IPU_CTRL < 0);
-    _ipuCommand(dec, 0);
-    while (IPU_CTRL < 0);
-    chunk.addr = (unsigned int)picture->base & 0x0FFFFFFF;
-    chunk.qwc = count * 24;
-    if (chunk.qwc > 0xFFFF) {
-        handler = AddDmacHandler2(DMA_CHAN_IPU_TO, _ch4dma, 0, &chunk);
-        D_STAT = 0x10;
-        EnableDmac(DMA_CHAN_IPU_TO);
+    while ((int)IPU_CTRL < 0);
+    _ipuCommand(dec, IPU_BCLR);
+    while ((int)IPU_CTRL < 0);
+    chunk.addr = DMA_ADDR(picture->base);
+    chunk.qwc = count * MB_YUV_QWC;
+    if (chunk.qwc > DMA_MAX_QWC) {
+        handler = AddDmacHandler2(DMAC_IPU_TO, _ch4dma, 0, &chunk);
+        D_STAT = 1 << DMAC_IPU_TO;
+        EnableDmac(DMAC_IPU_TO);
         intr = DIntr();
         D4_MADR = chunk.addr;
-        D4_QWC = 0xFFFF;
-        D4_CHCR = 0x101;
+        D4_QWC = DMA_MAX_QWC;
+        D4_CHCR = CHCR_START_FROM_MEMORY;
         if (intr) {
             EIntr();
         }
-        chunk.addr = (chunk.addr + 0xFFFF0) & 0x0FFFFFFF;
-        chunk.qwc -= 0xFFFF;
-        if (count < 1024) {
+        chunk.addr = DMA_ADDR(chunk.addr + DMA_MAX_BYTES);
+        chunk.qwc -= DMA_MAX_QWC;
+        if (count <= CSC_MAX_MB) {
             _doCSC(dec, dec->image_buff, count);
         } else {
             _doCSC2(dec, dec->image_buff, count);
         }
-        DisableDmac(DMA_CHAN_IPU_TO);
-        RemoveDmacHandler(DMA_CHAN_IPU_TO, handler);
+        DisableDmac(DMAC_IPU_TO);
+        RemoveDmacHandler(DMAC_IPU_TO, handler);
     } else {
         intr = DIntr();
-        D4_MADR = (unsigned int)picture->base & 0x0FFFFFFF;
+        D4_MADR = DMA_ADDR(picture->base);
         D4_QWC = chunk.qwc;
-        D4_CHCR = 0x101;
+        D4_CHCR = CHCR_START_FROM_MEMORY;
         if (intr) {
             EIntr();
         }
         chunk.qwc = 0;
-        if (count < 1024) {
+        if (count <= CSC_MAX_MB) {
             _doCSC(dec, dec->image_buff, count);
         } else {
             _doCSC2(dec, dec->image_buff, count);

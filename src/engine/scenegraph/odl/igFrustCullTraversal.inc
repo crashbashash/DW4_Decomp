@@ -27,7 +27,7 @@ igMetaObject *igFrustCullTraversal::getClassTypeSafe()
 void *igFrustCullTraversal::retrieveVTablePointer()
 {
     igFrustCullTraversal temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igFrustCullTraversal::arkRegister()

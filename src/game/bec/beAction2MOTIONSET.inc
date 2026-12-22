@@ -8,7 +8,7 @@ igMetaField *beAction2MOTIONSET::k_loopMode;
 
 igMetaObject *beAction2MOTIONSET::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -16,7 +16,7 @@ igMetaObject *beAction2MOTIONSET::getClassTypeSafe()
 void *beAction2MOTIONSET::retrieveVTablePointer()
 {
     beAction2MOTIONSET temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beAction2MOTIONSET::arkRegister()

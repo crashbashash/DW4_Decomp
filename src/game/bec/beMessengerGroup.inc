@@ -14,7 +14,7 @@ beMessengerGroup *beMessengerGroup::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *beMessengerGroup::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -22,7 +22,7 @@ igMetaObject *beMessengerGroup::getClassTypeSafe()
 void *beMessengerGroup::retrieveVTablePointer()
 {
     beMessengerGroup temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beMessengerGroup::arkRegister()

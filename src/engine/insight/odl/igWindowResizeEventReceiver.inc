@@ -13,7 +13,7 @@ igMetaObject *igWindowResizeEventReceiver::getClassTypeLazy()
 
 igMetaObject *igWindowResizeEventReceiver::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *igWindowResizeEventReceiver::getClassTypeSafe()
 void *igWindowResizeEventReceiver::retrieveVTablePointer()
 {
     igWindowResizeEventReceiver temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igWindowResizeEventReceiver::arkRegister()

@@ -1,5 +1,5 @@
-#ifndef DW4_IGVIEWERUIELEMENTS_H
-#define DW4_IGVIEWERUIELEMENTS_H
+#ifndef DW4_VIEWER_IGVIEWERUIELEMENTS_H
+#define DW4_VIEWER_IGVIEWERUIELEMENTS_H
 
 #include "dw4/maths/igVec2f.h"
 #include "dw4/maths/igVec3f.h"

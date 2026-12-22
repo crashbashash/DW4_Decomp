@@ -22,6 +22,7 @@ typedef struct {
 #define SCE_GS_VESA1C 0x1C
 #define SCE_GS_VESA2A 0x2A
 #define SCE_GS_VESA3C 0x3C
+#define SCE_GS_DTV_576P 0x53
 #define SCE_GS_FIELD 0
 #define SCE_GS_FRAME 1
 

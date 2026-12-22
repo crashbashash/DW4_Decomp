@@ -163,8 +163,8 @@ class RowWriter(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             units = os.path.join(d, "units.tsv")
             Path(units).write_text("# header\n@compiler\tb52\tlocal/x.exe\n"
-                                   "0x00100000\t0x00100100\tlib_Front\tb52\t-O4,p\toff\t-\twhole file\n"
-                                   "0x00100100\t0x00100200\tlib_Single\tb52\t-O4,s\ton\t-\tfunction\n")
+                                   "0x00100000\t0x00100100\tlib_Front\tb52\t-O4,p\toff\twhole file\n"
+                                   "0x00100100\t0x00100200\tlib_Single\tb52\t-O4,s\ton\tfunction\n")
             self.assertEqual(whole_file_rows.unit_row(units, 0x100040),
                              (0x100000, 0x100100, "lib_Front", "b52", "-O4,p", "off"))
             with self.assertRaises(SystemExit):

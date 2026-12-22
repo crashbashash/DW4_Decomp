@@ -4,7 +4,7 @@
 #include "dw4/support/eekernel.h"
 #include "dw4/support/eekernel_intr.h"
 #include "dw4/sony/libkernl.h"
-#include "dw4/newlib/newlib_reent.h"
+#include "dw4/newlib/newlib_errno.h"
 
 /* newlib's struct stat with the EE's 64-bit long */
 struct stat {
@@ -31,15 +31,12 @@ struct stat {
 #define EIO 5
 #define ENOMEM 12
 
-/* INTC_STAT; writing a cause bit clears it */
-#define INTC_STAT (*(volatile int *)0x1000f000)
-#define INTC_VBLANK_START 4
+#define INTC_STAT_VBLANK_START (1 << INTC_VBLANK_START)
 
-#define STDIN 0
-#define STDOUT 1
-#define STDERR 2
+enum { STDIN, STDOUT, STDERR };
 
-void SetVSyncFlag(int *flag, unsigned long *time);
+/* has the kernel set *flag and store GS_CSR at the next vertical blank */
+void SetVSyncFlag(int *flag, unsigned long *csr);
 void *EndOfHeap(void);
 
 static int ttyinit = 0;
@@ -52,50 +49,49 @@ void sceResetttyinit(void)
 void VSync(void)
 {
     int interrupts = DIntr();
-    INTC_STAT = INTC_VBLANK_START;
+    INTC_STAT = INTC_STAT_VBLANK_START;
     __asm__("sync");
     if (interrupts) EIntr();
-    while ((INTC_STAT & INTC_VBLANK_START) == 0) {
+    while ((INTC_STAT & INTC_STAT_VBLANK_START) == 0) {
     }
     interrupts = DIntr();
-    INTC_STAT = INTC_VBLANK_START;
+    INTC_STAT = INTC_STAT_VBLANK_START;
     __asm__("sync");
     if (interrupts) EIntr();
 }
 
-/* VSync that also returns the time the kernel stamped at the vblank */
+/* VSync that also returns GS_CSR as it was at the vertical blank: its FIELD bit names the field */
 long VSync2(void)
 {
     int interrupts;
     volatile struct {
         int flag;
-        unsigned long time;
+        unsigned long csr;
     } vsync;
     vsync.flag = 0;
-    SetVSyncFlag((int *)&vsync.flag, (unsigned long *)&vsync.time);
+    SetVSyncFlag((int *)&vsync.flag, (unsigned long *)&vsync.csr);
     interrupts = DIntr();
-    INTC_STAT = INTC_VBLANK_START;
+    INTC_STAT = INTC_STAT_VBLANK_START;
     __asm__("sync");
     if (interrupts) EIntr();
-    while ((INTC_STAT & INTC_VBLANK_START) == 0 && vsync.flag == 0) {
+    while ((INTC_STAT & INTC_STAT_VBLANK_START) == 0 && vsync.flag == 0) {
     }
     interrupts = DIntr();
-    INTC_STAT = INTC_VBLANK_START;
+    INTC_STAT = INTC_STAT_VBLANK_START;
     __asm__("sync");
     if (interrupts) EIntr();
-    return vsync.time;
+    return vsync.csr;
 }
 
 int write(int fd, const void *buf, int size)
 {
-    if ((unsigned int)(fd - STDOUT) < 2) {
+    if (fd == STDOUT || fd == STDERR) {
         if (ttyinit == 0) {
-            if (sceTtyInit() == 0) goto err;
+            if (sceTtyInit() == 0) return -1;
             ttyinit = 1;
         }
         return sceTtyWrite(buf, size);
     }
-err:
     return -1;
 }
 
@@ -103,12 +99,11 @@ int read(int fd, void *buf, int size)
 {
     if (fd == STDIN) {
         if (ttyinit == 0) {
-            if (sceTtyInit() == 0) goto err;
+            if (sceTtyInit() == 0) return -1;
             ttyinit = 1;
         }
         return sceTtyRead(buf, size);
     }
-err:
     return -1;
 }
 
@@ -136,21 +131,21 @@ long lseek(int fd, long offset, int whence)
 void *sbrk(int incr)
 {
     static char *heap_ptr = _end;
-    u_int stat;
+    unsigned int interrupts;
     char *prev;
     char *next;
-    __asm__ volatile("mfc0 %0, $12" : "=r"(stat));
-    stat &= 0x10000;
-    if (stat) DI();
+    GET_SR(interrupts);
+    interrupts &= SR_EIE;
+    if (interrupts) DI();
     next = heap_ptr + incr;
     if ((char *)EndOfHeap() < next) {
         *__errno() = ENOMEM;
-        if (stat) EI();
+        if (interrupts) EI();
         return (void *)-1;
     }
     prev = heap_ptr;
     heap_ptr = next;
-    if (stat) EI();
+    if (interrupts) EI();
     return prev;
 }
 

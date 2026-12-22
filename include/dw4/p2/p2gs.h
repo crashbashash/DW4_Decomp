@@ -1,5 +1,5 @@
-#ifndef DW4_P2GS_H
-#define DW4_P2GS_H
+#ifndef DW4_P2_P2GS_H
+#define DW4_P2_P2GS_H
 
 /* The renderer's counters as p2GetStatistics copies them out, most as running totals: the caller
  * takes the difference of two copies. */
@@ -152,6 +152,14 @@ typedef union p2GsCsrImage {
     } field;
 } p2GsCsrImage;
 
+/* The same event bits, and FIELD, which is set while the odd field is shown. */
+enum {
+    P2_GS_CSR_SIGNAL = 0x1,
+    P2_GS_CSR_FINISH = 0x2,
+    P2_GS_CSR_VSINT = 0x8,
+    P2_GS_CSR_FIELD = 0x2000
+};
+
 /* IMR: a set bit masks the event's interrupt. */
 typedef union p2GsImrImage {
     long long word;
@@ -165,13 +173,24 @@ typedef union p2GsImrImage {
     } field;
 } p2GsImrImage;
 
+enum {
+    P2_GS_IMR_SIGMSK = 0x100,
+    P2_GS_IMR_FINISHMSK = 0x200,
+    P2_GS_IMR_VSMSK = 0x800
+};
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* The VU1 program that GS register uploads, the finish marker and program restarts run. */
 extern int p2GsRegisterProgram;
-/* How polygons are drawn: 0 as points, 1 as line strips, otherwise filled. */
+/* How polygons are drawn (p2PolygonMode). */
+enum {
+    P2_POLYGON_POINTS,
+    P2_POLYGON_LINES,                   /* as line strips */
+    P2_POLYGON_FILL
+};
 extern int p2PolygonMode;
 
 /* The lights that are switched on, and how many of them are point or spot lights. */

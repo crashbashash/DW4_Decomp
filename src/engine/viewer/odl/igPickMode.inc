@@ -23,7 +23,7 @@ igPickMode *igPickMode::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igPickMode::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -31,7 +31,7 @@ igMetaObject *igPickMode::getClassTypeSafe()
 void *igPickMode::retrieveVTablePointer()
 {
     igPickMode temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igPickMode::arkRegister()

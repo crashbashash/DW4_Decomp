@@ -9,7 +9,7 @@ igMetaField *beHitLandModelInfo::k_kind;
 
 igMetaObject *beHitLandModelInfo::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -17,7 +17,7 @@ igMetaObject *beHitLandModelInfo::getClassTypeSafe()
 void *beHitLandModelInfo::retrieveVTablePointer()
 {
     beHitLandModelInfo temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beHitLandModelInfo::arkRegister()

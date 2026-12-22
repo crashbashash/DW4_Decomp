@@ -1,5 +1,5 @@
-#ifndef DW4_P2VU1SYMBOLS_H
-#define DW4_P2VU1SYMBOLS_H
+#ifndef DW4_P2_P2VU1SYMBOLS_H
+#define DW4_P2_P2VU1SYMBOLS_H
 
 #ifdef __cplusplus
 extern "C" {

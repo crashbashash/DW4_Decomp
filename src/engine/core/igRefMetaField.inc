@@ -13,7 +13,7 @@ igStringRef igRefMetaField::getStringFromMemory(const void *srcMem, igDirectory 
 
 unsigned short igRefMetaField::computeSize()
 {
-    return 4;
+    return sizeof(void *);
 }
 
 void igRefMetaField::commission(igObject *src)
@@ -30,17 +30,15 @@ void igRefMetaField::decommission(igObject *src)
 
 int igRefMetaField::readRawFieldMemory(void *fieldMem, const void *srcMem, igDirectory *dir, bool endianSwap) const
 {
-    int index;
     void **object = (void **)fieldMem;
     int stored;
-    igDirEntry *entry;
 
-    if ((dir != 0) && (stored = *(const int *)srcMem, (stored != -1))) {
-        index = stored;
+    if (dir != 0 && (stored = *(const int *)srcMem, (stored != -1))) {
+        int index = stored;
         if (endianSwap) {
             igIntMetaField::getMetaField()->endianSwapMemory(&index, 1);
         }
-        entry = dir->get(index);
+        igDirEntry *entry = dir->get(index);
         if (entry != 0) {
             *object = entry->_ref;
         } else {
@@ -54,8 +52,6 @@ int igRefMetaField::readRawFieldMemory(void *fieldMem, const void *srcMem, igDir
 }
 }
 
-bool g_igMemoryRefMetaField_unresolvedFieldRefWarned;
-bool g_igMemoryRefMetaField_unresolvedRefWarned;
 
 /* Writes the directory index of the referenced object, or -1 for none. A reference to an object
  * the directory does not hold is reported once per kind of field. */
@@ -64,22 +60,15 @@ namespace Core {
 
 int igRefMetaField::writeRawFieldMemory(const void *fieldMem, void *dstMem, igDirectory *dir, bool endianSwap) const {
     int *index = (int *)dstMem;
-    igDirEntry *entry;
     if (dir != 0 && *(const int *)fieldMem != 0) {
-        entry = dir->fastFindRefEntry(*(void *const *)fieldMem);
+        igDirEntry *entry = dir->fastFindRefEntry(*(void *const *)fieldMem);
         if (*(const int *)fieldMem != 0 && entry == 0) {
             if (_parentMetaObject != 0) {
-                if (!g_igMemoryRefMetaField_unresolvedFieldRefWarned) {
-                    igMetaObject *meta = getMeta();
-                    int answer = igReportError("%s->%s(%s)->writeRawFieldMem()0x%x[0] = 0x%x,Not in directory\nDid you modify the object after adding it to the directory ?\n", _parentMetaObject->getName(), getFieldName(), meta->getName(), fieldMem, (unsigned int)*(const int *)fieldMem);
-                    if (answer != 1 && answer == 2) g_igMemoryRefMetaField_unresolvedFieldRefWarned = 1;
-                }
+                IG_REPORT_ALWAYS(ERROR, ("%s->%s(%s)->writeRawFieldMem()0x%x[0] = 0x%x,Not in directory\nDid you modify the object after adding it to the directory ?\n",
+                    _parentMetaObject->getName(), getFieldName(), getMeta()->getName(), fieldMem, (unsigned int)*(const int *)fieldMem));
             } else {
-                if (!g_igMemoryRefMetaField_unresolvedRefWarned) {
-                    igMetaObject *meta = getMeta();
-                    int answer = igReportError("%s->writeRawFieldMem()0x%x[0] = 0x%x,Not in directory\nDid you modify an object after adding it to the directory ?\n", meta->getName(), fieldMem, (unsigned int)*(const int *)fieldMem);
-                    if (answer != 1 && answer == 2) g_igMemoryRefMetaField_unresolvedRefWarned = 1;
-                }
+                IG_REPORT_ALWAYS(ERROR, ("%s->writeRawFieldMem()0x%x[0] = 0x%x,Not in directory\nDid you modify an object after adding it to the directory ?\n",
+                    getMeta()->getName(), fieldMem, (unsigned int)*(const int *)fieldMem));
             }
         }
         if (entry != 0) {
@@ -98,12 +87,16 @@ int igRefMetaField::writeRawFieldMemory(const void *fieldMem, void *dstMem, igDi
 }
 }
 
+/* What follows the next `ch` in the text, 0 when there is none. */
 static char *skipPastChar(char *s, char ch) {
-    char *r;
-    while (*s != ch && *s != 0 && *s != -1) s++;
-    r = s + 1;
-    if (*s != ch) r = 0;
-    return r;
+    while (*s != ch && *s != 0 && *s != -1) {
+        s++;
+    }
+    char *rest = s + 1;
+    if (*s != ch) {
+        rest = 0;
+    }
+    return rest;
 }
 
 char g_igRefMetaField_defaultArrayPrefix;
@@ -111,75 +104,81 @@ char g_igRefMetaField_defaultArrayPrefix;
 namespace Gap {
 namespace Core {
 
+/* A bug of the original: `mem` is never moved on, so every element prints the first reference */
 igStringRef igRefMetaField::convertMemoryToString(const void *mem, int num, igDirectory *dir, const char *hdr, int fieldIndent)
 {
     char item[256];
     char itemFormat[32];
-    igMemoryPool *a;
-    char *buf;
-    char *w;
-    int i;
 
-    if (hdr == 0) hdr = &g_igRefMetaField_defaultArrayPrefix;
-    if (fieldIndent == -1) fieldIndent = strlen(hdr) + 5;
+    if (hdr == 0) {
+        hdr = &g_igRefMetaField_defaultArrayPrefix;
+    }
+    if (fieldIndent == -1) {
+        fieldIndent = strlen(hdr) + 5;
+    }
     sprintf(itemFormat, "%%-%ds", fieldIndent);
-    a = getMemoryPool();
-    a = g_useOwnerAllocator ? a : (igGetMemoryPool(kIGMemoryPoolHandleTemporary));
-    buf = (char *)a->malloc(num * (strlen(itemFormat) + 0x80));
-    w = buf;
-    for (i = 0; i < num; i++) {
+    igMemoryPool *pool = getMemoryPool();
+    pool = g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleTemporary);
+    char *buffer = (char *)pool->malloc(num * (strlen(itemFormat) + 128));
+    char *cursor = buffer;
+    for (int i = 0; i < num; i++) {
         sprintf(item, itemFormat, hdr);
         if (i == 0 && num > 1) {
-            sprintf(w, "%s{{ ", item);
+            sprintf(cursor, "%s{{ ", item);
         } else {
-            sprintf(w, "%s{ ", item);
+            sprintf(cursor, "%s{ ", item);
         }
-        w = buf + strlen(buf);
+        cursor = buffer + strlen(buffer);
         if (dir != 0) {
-            igDirEntry *r = dir->fastFindRefEntry(*(void *const *)mem);
-            if (r != 0) {
-                sprintf(w, "Reference[ %d ]", r->_index);
+            igDirEntry *entry = dir->fastFindRefEntry(*(void *const *)mem);
+            if (entry != 0) {
+                sprintf(cursor, "Reference[ %d ]", entry->_index);
             } else {
-                sprintf(w, "Reference[ -1 ]");
+                sprintf(cursor, "Reference[ -1 ]");
             }
         } else {
-            sprintf(w, "Reference[ -1 ]");
+            sprintf(cursor, "Reference[ -1 ]");
         }
     }
-    igStringRef text(buf);
-    a = getMemoryPool();
-    a = g_useOwnerAllocator ? a : (igGetMemoryPool(kIGMemoryPoolHandleTemporary));
-    a->free(buf);
+    igStringRef text(buffer);
+    pool = getMemoryPool();
+    pool = g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleTemporary);
+    pool->free(buffer);
     return text;
 }
 
 int igRefMetaField::convertStringToMemory(const char *val, void *mem, int num, igDirectory *dir)
 {
-    int idx;
-    const char *s = val;
-    void **o = (void **)mem;
-    int i;
-    for (i = 0; i < num; i++) {
-        igDirEntry *e;
-        s = skipPastChar((char *)s, '{');
+    const char *cursor = val;
+    void **references = (void **)mem;
+    for (int i = 0; i < num; i++) {
+        cursor = skipPastChar((char *)cursor, '{');
         if (dir != 0) {
-            s = skipPastChar((char *)s, '[');
-            if (sscanf(s, "%d", &idx) == 0) idx = -1;
-            if (idx >= 0 && idx < dir->_count) {
-                e = dir->get(idx);
-                if (e != 0) o[i] = e->_ref;
-                else o[i] = 0;
-            } else o[i] = 0;
-        } else o[i] = 0;
+            int index;
+            cursor = skipPastChar((char *)cursor, '[');
+            if (sscanf(cursor, "%d", &index) == 0) {
+                index = -1;
+            }
+            if (index >= 0 && index < dir->_count) {
+                igDirEntry *entry = dir->get(index);
+                if (entry != 0) {
+                    references[i] = entry->_ref;
+                } else {
+                    references[i] = 0;
+                }
+            } else {
+                references[i] = 0;
+            }
+        } else {
+            references[i] = 0;
+        }
     }
-    return s - val;
+    return cursor - val;
 }
 
 int igRefMetaField::compare(const igObject *obj1, const igObject *obj2) const
 {
-    int offset;
-
-    offset = _offset;
+    int offset = _offset;
     return *(const int *)((const char *)obj1 + offset) - *(const int *)((const char *)obj2 + offset);
 }
 
@@ -196,8 +195,6 @@ igRefMetaField::igRefMetaField()
 }
 }
 
-/* Copy the base metadata field, stamp the reference-field vtable and copy the construct/destruct
- * flags. */
 namespace Gap {
 namespace Core {
 
@@ -209,7 +206,6 @@ igRefMetaField::igRefMetaField(const igRefMetaField &other) : igMetaField(other)
 }
 }
 
-/* The reference field adds no teardown of its own to the igMetaField base. */
 namespace Gap {
 namespace Core {
 

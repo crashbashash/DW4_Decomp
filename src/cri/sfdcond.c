@@ -1,10 +1,11 @@
+/* SFSET: the conditions of a handle (SFD_COND_*) and what it tells about itself. */
 #include "dw4/cri/sfd.h"
 #include "dw4/cri/sfdply.h"
 
 void sfset_SetCondAll(int index, int value);
 void sfset_SetUsrCond(SfdPly *hn, int index, int value);
 int sfset_IsCondValid(SfdPly *hn, int index, int value);
-void SFSET_GetTrHn(char *ctx, int index, int *out);
+void SFSET_GetTrHn(SfdPly *hn, int index, int *out);
 
 int SFD_GetSvrStat(void)
 {
@@ -15,7 +16,7 @@ int SFD_GetHnStat(void *sfd)
 {
     SfdPly *hn = sfd;
     if (SFLIB_CheckHn(hn) != 0) {
-        sfd_ReportError(0, 0xFF000111);
+        SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_GET_HN_STAT));
     }
     return hn->stat;
 }
@@ -25,10 +26,10 @@ int SFD_SetCond(void *sfd, int index, int value)
     SfdPly *hn = sfd;
     if (hn == 0) {
         sfset_SetCondAll(index, value);
-        sfd_lib.cond[index] = value;
+        SFLIB_libwork.cond[index] = value;
     } else {
         if (SFLIB_CheckHn(hn) != 0) {
-            return sfd_ReportError(0, 0xFF000112);
+            return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_SET_COND));
         }
         SFSET_SetCond(hn, index, value);
         sfset_SetUsrCond(hn, index, value);
@@ -38,11 +39,11 @@ int SFD_SetCond(void *sfd, int index, int value)
 
 void sfset_SetCondAll(int index, int value)
 {
-    SfdPly **slots = sfd_lib.hn;
+    SfdPly **handles = SFLIB_libwork.hn;
     int i;
-    for (i = 0; i < 8; i++) {
-        if (slots[i] != 0) {
-            SFSET_SetCond(slots[i], index, value);
+    for (i = 0; i < SFD_NHN; i++) {
+        if (handles[i] != 0) {
+            SFSET_SetCond(handles[i], index, value);
         }
     }
 }
@@ -64,10 +65,10 @@ void sfset_SetUsrCond(SfdPly *hn, int index, int value)
 
 int sfset_IsCondValid(SfdPly *hn, int index, int value)
 {
-    if (index == SFD_COND_AUDIO && value == 1 && SFTRN_IsSetup(hn, 3) == 0) {
+    if (index == SFD_COND_AUDIO && value == 1 && SFTRN_IsSetup(hn, SFD_TR_AUDIO) == 0) {
         return 0;
     }
-    if (index == SFD_COND_VIDEO && value == 1 && SFTRN_IsSetup(hn, 2) == 0) {
+    if (index == SFD_COND_VIDEO && value == 1 && SFTRN_IsSetup(hn, SFD_TR_VIDEO) == 0) {
         return 0;
     }
     return 1;
@@ -77,10 +78,10 @@ int SFD_GetCond(void *sfd, int index, int *out)
 {
     SfdPly *hn = sfd;
     if (hn == 0) {
-        *out = sfd_lib.cond[index];
+        *out = SFLIB_libwork.cond[index];
     } else {
         if (SFLIB_CheckHn(hn) != 0) {
-            return sfd_ReportError(0, 0xFF000113);
+            return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_GET_COND));
         }
         *out = SFSET_GetCond(hn, index);
     }
@@ -93,12 +94,13 @@ int SFSET_GetCond(void *sfd, int index)
     return hn->cond[index];
 }
 
+/* What is known of the movie by now: sizes, frame rate, streams. */
 int SFD_GetMvInf(void *sfd, SfdMvInf *out)
 {
     SfdPly *hn = sfd;
     int r = SFLIB_CheckHn(hn);
     if (r != 0) {
-        return sfd_ReportError(0, 0xFF000114);
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_GET_MV_INF));
     }
     *out = hn->mvInf;
     return r;
@@ -108,19 +110,19 @@ int SFD_GetPlyInf(void *sfd, SfdPlyInf *out)
 {
     SfdPly *hn = sfd;
     if (SFLIB_CheckHn(hn) != 0) {
-        return sfd_ReportError(0, 0xFF000119);
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_GET_PLY_INF));
     }
     *out = hn->plyInf;
     return 0;
 }
 
-
+/* The decoding times of all pictures are added up in tsum[0]. */
 int SFD_GetTmrInf(SfdPly *hn, SfdTmrInf *inf)
 {
     int i;
 
     if (SFLIB_CheckHn(hn) != 0) {
-        return sfd_ReportError(0, 0xFF00011A);
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_GET_TMR_INF));
     }
     *inf = hn->tmr;
     for (i = 1; i < 4; i++) {
@@ -132,19 +134,22 @@ int SFD_GetTmrInf(SfdPly *hn, SfdTmrInf *inf)
     return 0;
 }
 
+/* The library handle inside a stream module, for example the ADXT player of SFD_TR_AUDIO; 0 without one. It is the first word of
+ * the module's own data. */
 int SFD_GetTrHn(void *sfd, int index, int *out)
 {
     SfdPly *hn = sfd;
     if (SFLIB_CheckHn(hn) != 0) {
-        return sfd_ReportError(0, 0xFF000117);
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_GET_TR_HN));
     }
-    SFSET_GetTrHn((char *)hn, index, out);
+    SFSET_GetTrHn(hn, index, out);
     return 0;
 }
 
-void SFSET_GetTrHn(char *ctx, int index, int *out)
+/* The first word of a module's work: the handle of the library behind it (MPS, MPV, ADXT). */
+void SFSET_GetTrHn(SfdPly *hn, int index, int *out)
 {
-    int *value = ((SfdPly *)(ctx + index * 0x44))->trn[0].hn.obj;
+    int *value = hn->trn[index].hn.obj;
     if (value == 0) {
         *out = 0;
         return;
@@ -152,10 +157,11 @@ void SFSET_GetTrHn(char *ctx, int index, int *out)
     *out = *value;
 }
 
+/* The packet with CRI's header of the movie; 0 and 0 when none has come. */
 int SFD_GetSofdecHeader(SfdPly *hn, char **data, int *size)
 {
     if (SFLIB_CheckHn(hn) != 0) {
-        return sfd_ReportError(0, 0xFF00011C);
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_GET_SOFDEC_HEADER));
     }
     if (hn->hdr.valid != 0) {
         *data = hn->hdr.data;

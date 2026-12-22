@@ -18,7 +18,7 @@ igMetaObject *beNDMWMdlMapBase::getClassTypeLazy()
 
 igMetaObject *beNDMWMdlMapBase::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -26,7 +26,7 @@ igMetaObject *beNDMWMdlMapBase::getClassTypeSafe()
 void *beNDMWMdlMapBase::retrieveVTablePointer()
 {
     beNDMWMdlMapBase temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWMdlMapBase::arkRegister()

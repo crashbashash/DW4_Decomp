@@ -1,6 +1,5 @@
 namespace Gap {
 namespace Sg {
-
 /* Takes over a sequence's keys in 16 bits each: a component as its place in the channel's range, a time as sign and
  * magnitude in units of 2^23 ns. */
 void igCompressedAnimationSequenceQS::configure(igTransformSequence1_5 *transSeq)
@@ -13,10 +12,10 @@ void igCompressedAnimationSequenceQS::configure(igTransformSequence1_5 *transSeq
     _playMode = transSeq->_playMode;
     _channels = channels;
     if (channels & IG_MATH_TRANSFORM_TRANSLATION) {
-        _interpolationMethod[0] = transSeq->getInterpolationMethod(IG_MATH_TRANSFORM_TRANSLATION);
+        _interpolationMethod[TRANSLATION_KEYS] = transSeq->getInterpolationMethod(IG_MATH_TRANSFORM_TRANSLATION);
     }
     if (channels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) {
-        _interpolationMethod[1] = transSeq->getInterpolationMethod(IG_MATH_TRANSFORM_QUATERNION_ROTATION);
+        _interpolationMethod[ROTATION_KEYS] = transSeq->getInterpolationMethod(IG_MATH_TRANSFORM_QUATERNION_ROTATION);
     }
     if (channels & IG_MATH_TRANSFORM_TRANSLATION) {
         if (_compressedTranslationList == 0) {
@@ -51,18 +50,6 @@ void igCompressedAnimationSequenceQS::configure(igTransformSequence1_5 *transSeq
     }
 }
 
-igQuaternionfList *igTransformSequence::getQuaternionList() {
-    return _quatList;
-}
-
-igVec3fList *igTransformSequence1_5::getTranslationList() {
-    return _xlateList;
-}
-
-int igTransformSequence1_5::getKeyFrameCount() const {
-    return _timeListLong->getCount();
-}
-
 /* A stored time is a sign bit and a 15-bit magnitude in units of 2^23 ns. */
 enum { STORED_TIME_SHIFT = 23, STORED_TIME_SIGN = 0x8000 };
 
@@ -88,35 +75,34 @@ void igCompressedAnimationSequenceQS::setTimeAsLong(int i, long long time)
 
 namespace Gap {
 namespace Sg {
-
 const igVec3f *igCompressedAnimationSequenceQS::getTranslation(int index) const
 {
     static igVec3f translation;
-    const unsigned short *p = _compressedTranslationList->getArray() + index * 3;
+    const unsigned short *key = _compressedTranslationList->getArray() + index * 3;
     float *out = translation.vec;
-    *out++ = _translationBase + (float)(unsigned int)*p++ * _translationRangeOverMaxUShort;
-    *out++ = _translationBase + (float)(unsigned int)*p++ * _translationRangeOverMaxUShort;
-    *out++ = _translationBase + (float)(unsigned int)*p++ * _translationRangeOverMaxUShort;
+    *out++ = _translationBase + (float)(unsigned int)*key++ * _translationRangeOverMaxUShort;
+    *out++ = _translationBase + (float)(unsigned int)*key++ * _translationRangeOverMaxUShort;
+    *out++ = _translationBase + (float)(unsigned int)*key++ * _translationRangeOverMaxUShort;
     return &translation;
 }
 
 void igCompressedAnimationSequenceQS::getQuaternion(int index, igVec4f &quat) const
 {
     float *out = quat.vec;
-    const unsigned short *p = _compressedQuaternionList->getArray() + index * 4;
-    *out++ = _quaternionBase + (float)(unsigned int)*p++ * _quaternionRangeOverMaxUShort;
-    *out++ = _quaternionBase + (float)(unsigned int)*p++ * _quaternionRangeOverMaxUShort;
-    *out++ = _quaternionBase + (float)(unsigned int)*p++ * _quaternionRangeOverMaxUShort;
-    *out++ = _quaternionBase + (float)(unsigned int)*p++ * _quaternionRangeOverMaxUShort;
+    const unsigned short *key = _compressedQuaternionList->getArray() + index * 4;
+    *out++ = _quaternionBase + (float)(unsigned int)*key++ * _quaternionRangeOverMaxUShort;
+    *out++ = _quaternionBase + (float)(unsigned int)*key++ * _quaternionRangeOverMaxUShort;
+    *out++ = _quaternionBase + (float)(unsigned int)*key++ * _quaternionRangeOverMaxUShort;
+    *out++ = _quaternionBase + (float)(unsigned int)*key++ * _quaternionRangeOverMaxUShort;
 }
 
 void igCompressedAnimationSequenceQS::getTranslation(int index, igVec3f &vec) const
 {
     float *out = vec.vec;
-    const unsigned short *p = _compressedTranslationList->getArray() + index * 3;
-    *out++ = _translationBase + (float)(unsigned int)*p++ * _translationRangeOverMaxUShort;
-    *out++ = _translationBase + (float)(unsigned int)*p++ * _translationRangeOverMaxUShort;
-    *out++ = _translationBase + (float)(unsigned int)*p++ * _translationRangeOverMaxUShort;
+    const unsigned short *key = _compressedTranslationList->getArray() + index * 3;
+    *out++ = _translationBase + (float)(unsigned int)*key++ * _translationRangeOverMaxUShort;
+    *out++ = _translationBase + (float)(unsigned int)*key++ * _translationRangeOverMaxUShort;
+    *out++ = _translationBase + (float)(unsigned int)*key++ * _translationRangeOverMaxUShort;
 }
 
 long long igCompressedAnimationSequenceQS::getTimeAsLong(int index) const
@@ -280,7 +266,7 @@ void igCompressedAnimationSequenceQS::constructInterpolatedQuaternion(igVec4f &i
     igVec4f slerpTo;
     igVec4f lerpFrom;
     igVec4f lerpTo;
-    unsigned char method = _interpolationMethod[1];
+    unsigned char method = _interpolationMethod[ROTATION_KEYS];
     if (method == IG_MATH_INTERPOLATION_NONE) {
         getQuaternion(lowerBound, interpolatedQuaternion);
         return;
@@ -288,12 +274,12 @@ void igCompressedAnimationSequenceQS::constructInterpolatedQuaternion(igVec4f &i
     if (method == IG_MATH_INTERPOLATION_SLERP) {
         getQuaternion(lowerBound, slerpFrom);
         getQuaternion(upperBound, slerpTo);
-        ((igQuaternionf &)interpolatedQuaternion).slerp(ratio, ((igQuaternionf &)slerpFrom), ((igQuaternionf &)slerpTo));
+        ((igQuaternionf &)interpolatedQuaternion).slerp(ratio, (igQuaternionf &)slerpFrom, (igQuaternionf &)slerpTo);
         return;
     }
     getQuaternion(lowerBound, lerpFrom);
     getQuaternion(upperBound, lerpTo);
-    ((igQuaternionf &)interpolatedQuaternion).lerp(ratio, ((igQuaternionf &)lerpFrom), ((igQuaternionf &)lerpTo));
+    ((igQuaternionf &)interpolatedQuaternion).lerp(ratio, (igQuaternionf &)lerpFrom, (igQuaternionf &)lerpTo);
 }
 
 void igCompressedAnimationSequenceQS::constructInterpolatedTranslation(igVec3f &translation, int lowerBound, int upperBound, float ratio) const
@@ -301,7 +287,7 @@ void igCompressedAnimationSequenceQS::constructInterpolatedTranslation(igVec3f &
     igVec3f from;
     igVec3f to;
 
-    if (_interpolationMethod[0] == IG_MATH_INTERPOLATION_NONE) {
+    if (_interpolationMethod[TRANSLATION_KEYS] == IG_MATH_INTERPOLATION_NONE) {
         getTranslation(lowerBound, translation);
         return;
     }
@@ -358,8 +344,52 @@ bool igCompressedAnimationSequenceQS::evaluateRotationAndTranslation(float *quat
     return true;
 }
 
-igVec3fList *igTransformSequence::getScaleList() {
-    return _scaleList;
+unsigned char igCompressedAnimationSequenceQS::getComponentChannels() const
+{
+    return _channels;
+}
+
+void igCompressedAnimationSequenceQS::removeTranslationChannel()
+{
+    _channels &= (unsigned char)~IG_MATH_TRANSFORM_TRANSLATION;
+    _compressedTranslationList = 0;
+}
+
+int igCompressedAnimationSequenceQS::getScaleCount() const
+{
+    return 0;
+}
+
+const igVec3f *igCompressedAnimationSequenceQS::getScale(int i) const
+{
+    return 0;
+}
+
+void igCompressedAnimationSequenceQS::removeScaleChannel()
+{
+}
+
+long long igCompressedAnimationSequenceQS::getKeyframeTimeOffset()
+{
+    return 0;
+}
+
+unsigned long long igCompressedAnimationSequenceQS::getDuration()
+{
+    return _animationDuration;
+}
+
+void igCompressedAnimationSequenceQS::setDuration(unsigned long long duration)
+{
+    _animationDuration = duration;
+}
+
+bool igCompressedAnimationSequenceQS::evaluateRotation(float *quaternion, long long time, int *cachedLastTimeFrame, int flags)
+{
+    igMatrix44f matrix(0);
+    bool result = getMatrix(matrix, time, cachedLastTimeFrame, flags);
+    ((igQuaternionf *)quaternion)->setMatrix(matrix);
+    return result;
 }
 }
 }

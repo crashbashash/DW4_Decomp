@@ -5,7 +5,7 @@ igMetaObject *igSegment::_Meta;
 
 igMetaObject *igSegment::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -13,7 +13,7 @@ igMetaObject *igSegment::getClassTypeSafe()
 void *igSegment::retrieveVTablePointer()
 {
     igSegment temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igSegment::arkRegister()

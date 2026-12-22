@@ -12,7 +12,7 @@ igFolder *igFolder::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igFolder::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igFolder::getClassTypeSafe()
 void *igFolder::retrieveVTablePointer()
 {
     igFolder temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igFolder::arkRegister()

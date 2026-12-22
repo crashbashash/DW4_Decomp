@@ -1,4 +1,6 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beLua.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/game/beDemoManager.h"
 #include "dw4/core/igInternalStringPool.h"
@@ -10,13 +12,6 @@
 namespace Gap {
 namespace Bec {
 
-/* Points a keep-message string at the pooled copy of `text`. */
-static inline void setText(beDemoKeepMes *mes, igStringRef beDemoKeepMes::*field, const char *text) {
-    char *token = (char *)Gap::Core::igInternalStringPool::getDefault()->setString(text);
-    releaseString((mes->*field));
-    (mes->*field).p = token;
-}
-
 /* Creates the build data the DM* calls append keep-messages to, if there is none yet. */
 static inline void ensureBuildData(beDemoManager *manager) {
     if (manager->_buildData == 0) {
@@ -25,16 +20,10 @@ static inline void ensureBuildData(beDemoManager *manager) {
     }
 }
 
-/* The build data, created on first use. */
-static inline beDemoManagerWork *buildData(beDemoManager *manager) {
-    ensureBuildData(manager);
-    return manager->_buildData;
-}
-
 /* Opens a switch: the message is sent at play time and its int reply picks the case. Switches do
  * not nest. */
 void beDemoManager::switchSD(const char *group, const char *infoName, int ramNo, const char *message, const char *param) {
-    if (_turningOK == 0) {
+    if (!_turningOK) {
         _turningOK = 1;
     } else {
         return;
@@ -58,7 +47,7 @@ void beDemoManager::switchEnd() {
 
 void beDemoManager::Case(int ramNo) {
     beDemoManagerWork *work = _buildData;
-    if ((work != 0) && (_turningOK != 0)) {
+    if (work != 0 && _turningOK) {
         igSmartPointer<beDemoKeepMes> mes = beDemoKeepMes::_instantiateRefFromPool(userPool(this));
         mes->_kind = DEMO_MES_CASE;
         mes->_ramNo = ramNo;
@@ -67,32 +56,34 @@ void beDemoManager::Case(int ramNo) {
 }
 
 void beDemoManager::addKeepMes(int kind, const char *group, const char *infoName, int ramNo, const char *message, const char *param, long long sendTime) {
-    beDemoManagerWork *work = buildData(this);
+    ensureBuildData(this);
+    beDemoManagerWork *work = _buildData;
     igSmartPointer<beDemoKeepMes> mes = beDemoKeepMes::_instantiateRefFromPool(userPool(this));
     mes->_kind = kind;
     mes->_sendTime = sendTime;
-    setText(mes, &beDemoKeepMes::_groupName, group);
-    setText(mes, &beDemoKeepMes::_infoName, infoName);
+    mes->setGroupName(group);
+    mes->setInfoName(infoName);
     mes->_ramNo = ramNo;
-    setText(mes, &beDemoKeepMes::_message, message);
-    setText(mes, &beDemoKeepMes::_mesParam, param);
+    mes->setMessage(message);
+    mes->setMesParam(param);
     work->_keepMesList->append(mes);
 }
 
 void beDemoManager::setLua(const char *chunk) {
     ensureBuildData(this);
-    beDemoManagerWork *work = _buildData.p;
+    beDemoManagerWork *work = _buildData;
     igSmartPointer<beDemoKeepMes> mes = beDemoKeepMes::_instantiateRefFromPool(userPool(this));
     mes->_kind = DEMO_MES_LUA;
-    setText(mes.p, &beDemoKeepMes::_mesParam, chunk);
+    mes->setMesParam(chunk);
     work->_keepMesList->append(mes);
 }
 
 void beDemoManager::msgBox(const char *text, int ramNo) {
-    beDemoManagerWork *work = buildData(this);
+    ensureBuildData(this);
+    beDemoManagerWork *work = _buildData;
     igSmartPointer<beDemoKeepMes> mes = beDemoKeepMes::_instantiateRefFromPool(userPool(this));
     mes->_kind = DEMO_MES_MSGBOX;
-    setText(mes, &beDemoKeepMes::_mesParam, text);
+    mes->setMesParam(text);
     mes->_ramNo = ramNo;
     work->_keepMesList->append(mes);
 }
@@ -100,7 +91,7 @@ void beDemoManager::msgBox(const char *text, int ramNo) {
 /* Hands the build data over to play, unless a switch is still open. */
 void beDemoManager::run() {
     beDemoManagerWork *work = _buildData;
-    if ((work != 0) && (_turningOK != 1)) {
+    if (work != 0 && _turningOK != 1) {
         _activeDataList->append(work);
         _buildData = 0;
         _turningOK = 0;
@@ -213,7 +204,7 @@ void beDemoManager::update() {
         _activeDataList->remove(i);
     }
     _disableRemoveAll = 0;
-    if (_calledRemoveAll != 0) removeAllInfos();
+    if (_calledRemoveAll) removeAllInfos();
 }
 }
 }

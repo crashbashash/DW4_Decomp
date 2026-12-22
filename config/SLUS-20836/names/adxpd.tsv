@@ -1,4 +1,4 @@
-# CRI ADX packet decoder (ADXPD): the job table src/cri/convjobs.c keeps for the ADXB layer.
+# CRI ADX packet decoder (ADXPD): the job table src/cri/adxpd.c keeps for the ADXB layer.
 # No string survives; the names follow the CRI ADX library's ADXPD API and what each function does.
 # <va>	<name>	<module>
 0x0025f300	ADX_GetCoefficient	cri

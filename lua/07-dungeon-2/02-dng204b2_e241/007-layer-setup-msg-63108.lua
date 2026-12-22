@@ -3,16 +3,15 @@ be:sd("SOUND", nil, -1, "PLAY", "AM_DUNGE")
 be:sd("SOUND", nil, -1, "PLAY", "DG_CAVE2")
 if be:PLAYERgetPos() == 1 then
     funcStageIn("trans")
-else
-    if be:FLGisOn(301) == 1 then
-        be:sd("PLAYER", nil, -1, "SQ_DEMOWALK", 15)
-        be:sd("PLAYER", nil, -1, "SQ_WAIT", 60)
-        for playerIndex = 0, 3 do
-            if be:SYSisJoinPlayer(playerIndex) == 1 then
-                be:sd("PLAYER", be:SYSgetPlayerName(playerIndex), playerIndex, "SETMETAL", 60)
-            end
+elseif be:FLGisOn(301) == 1 then
+    be:sd("PLAYER", nil, -1, "SQ_DEMOWALK", 15)
+    be:sd("PLAYER", nil, -1, "SQ_WAIT", 60)
+    for playerIndex = 0, 3 do
+        if be:SYSisJoinPlayer(playerIndex) == 1 then
+            be:sd("PLAYER", be:SYSgetPlayerName(playerIndex), playerIndex, "SETMETAL", 60)
         end
     end
+else
     g_delayTime = 430
     be:FLGset(301, 1)
     be:DMsetSD("PLAYER", nil, -1, "SQ_DEMOWALK", 15)

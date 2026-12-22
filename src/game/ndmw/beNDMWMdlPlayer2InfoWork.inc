@@ -20,7 +20,7 @@ beNDMWMdlPlayer2InfoWork *beNDMWMdlPlayer2InfoWork::_instantiateFromPool(igMemor
 
 igMetaObject *beNDMWMdlPlayer2InfoWork::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -28,7 +28,7 @@ igMetaObject *beNDMWMdlPlayer2InfoWork::getClassTypeSafe()
 void *beNDMWMdlPlayer2InfoWork::retrieveVTablePointer()
 {
     beNDMWMdlPlayer2InfoWork temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWMdlPlayer2InfoWork::arkRegister()

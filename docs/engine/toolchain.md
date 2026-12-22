@@ -107,10 +107,23 @@ files in one private folder per process, removed at exit (`tools/cc.py`).
 
 ## Telling builds apart
 
-Compile a function whose code differs between the candidates and compare it with the ELF: `scripts/analysis/profile_sweep.py`
-does it for every matched function under each candidate profile. `0x151090` with `int f1(int a){return a;}` is the move test above. A
+Compile a function whose code differs between the candidates and compare it with the ELF. `0x151090` with `int f1(int a){return a;}` is the move test above. A
 differing result rules a build out for that spelling only, and a trivial leaf says nothing about the flags, since every
 level compiles it alike; whole files settle it.
+
+Signs that a whole family of functions shows:
+
+| Seen in | 3.0 build 52 | Older builds |
+| --- | --- | --- |
+| the function that returns a class's vtable: an object on the stack, read at an offset | the frame's offset is folded into the load, `lw v0,16(v0)` | 3.0-011126, 2.4 and 2.3.3: `addiu v0,v0,16; lw v0,0(v0)`, whatever the source says |
+| the accessor of a metaobject, `if (!meta \|\| !valid(meta)) make();` | the same source gives 18 instructions built for size and 19 with a `nop` for speed | 3.0-011126: the `nop` never comes |
+
+| Seen in | C++ | C |
+| --- | --- | --- |
+| `void f(void) { g(); }` | keeps its frame: 28 bytes | becomes a jump of two instructions |
+| any function with a frame or a call, exceptions on | has an exception record of 12 bytes | has none |
+
+When hundreds of functions of one form resist every spelling, the compiler or its options are wrong, not the source.
 
 The `.init`/`.ctor` static-initialiser layout is reproduced: b52 emits a file's initialiser into `.init` and its table entry
 into `.ctor`, as retail laid them out ([static initialisers](emitted-functions.md#static-initialisers)). How the original

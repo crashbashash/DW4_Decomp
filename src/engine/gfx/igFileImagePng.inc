@@ -150,6 +150,11 @@ IG_GFX_TEXTURE_FORMAT igFileImagePng::estimatePixelFormat(int bitDepth, int colo
     return result;
 }
 
+/* As much of the file's eight signature bytes as is looked at before libpng gets it. */
+#define PNG_SIGNATURE_BYTES 4
+
+/* Reads a PNG file through libpng: header, palette with its transparency, then the rows, which are stored bottom up.
+ * Every way out frees what has been made so far (cleanup). Interlaced files are refused. */
 bool igFileImagePng::load(const char *fileName)
 {
     /* matching construct: the row index is declared ahead of the png structures, which gives it s4; declared at its loop
@@ -165,9 +170,9 @@ bool igFileImagePng::load(const char *fileName)
     if (!_file->fopen(fileName, "rb")) {
         return cleanup(0, 0, 0, 0, 0, false, true);
     }
-    unsigned char signature[4];
-    _file->fread(signature, 1, 4);
-    bool isPng = !png_sig_cmp(signature, 0, 4);
+    unsigned char signature[PNG_SIGNATURE_BYTES];
+    _file->fread(signature, 1, PNG_SIGNATURE_BYTES);
+    bool isPng = !png_sig_cmp(signature, 0, PNG_SIGNATURE_BYTES);
     if (!isPng) {
         return cleanup(0, 0, 0, 0, 0, false, true);
     }
@@ -176,7 +181,7 @@ bool igFileImagePng::load(const char *fileName)
     if (png == 0) {
         return cleanup(0, 0, 0, 0, 0, false, true);
     }
-    png_set_sig_bytes(png, 4);
+    png_set_sig_bytes(png, PNG_SIGNATURE_BYTES);
     g_pngMemoryOwner = this;
     png_set_mem_fn(png, 0, pngAllocate, pngFree);
     png_infop info = png_create_info_struct(png);
@@ -205,6 +210,7 @@ bool igFileImagePng::load(const char *fileName)
         return cleanup(png, info, endInfo, 0, 0, transformsSet, true);
     }
     png_read_update_info(png, info);
+    /* the header again: the transforms may have changed the depth and the kind of colour */
     png_uint_32 imageWidth;
     png_uint_32 imageHeight;
     int imageDepth;
@@ -232,7 +238,7 @@ bool igFileImagePng::load(const char *fileName)
         if (smallPalette && paletteCount > 16) {
             paletteCount = 16;
         }
-        unsigned char *entries = (unsigned char *)mallocAligned(paletteCount * 4, 0x80);
+        unsigned char *entries = (unsigned char *)mallocAligned(paletteCount * 4, IG_IMAGE_ALIGNMENT);
         for (int i = 0, offset = 0; i < paletteCount; i++, offset += 4) {
             entries[offset] = palette[i].red;
             entries[offset + 1] = palette[i].green;
@@ -251,7 +257,7 @@ bool igFileImagePng::load(const char *fileName)
     if (_pfmt == IG_GFX_TEXTURE_FORMAT_INVALID) {
         return cleanup(png, info, endInfo, 0, 0, false, true);
     }
-    if (smallPalette && isIndexed((IG_GFX_TEXTURE_FORMAT)_pfmt)) {
+    if (smallPalette && isIndexed(_pfmt)) {
         _pfmt = IG_GFX_TEXTURE_FORMAT_X_4;
     }
     _px = imageWidth;
@@ -260,11 +266,11 @@ bool igFileImagePng::load(const char *fileName)
     int imageSize;
     int bytesPerRow;
     unsigned int components;
-    estimateImageSize((IG_GFX_TEXTURE_FORMAT)_pfmt, imageWidth, imageHeight, imageSize, components, bytesPerRow);
+    estimateImageSize(_pfmt, imageWidth, imageHeight, imageSize, components, bytesPerRow);
     _imageSize = imageSize;
     _pz = components;
     _bytesPerRow = bytesPerRow;
-    _pImage = (unsigned char *)mallocAligned(_imageSize, 0x80);
+    _pImage = (unsigned char *)mallocAligned(_imageSize, IG_IMAGE_ALIGNMENT);
     _localImage = true;
     setPlatformSpecificOrder();
     unsigned int bitsInt;
@@ -274,7 +280,7 @@ bool igFileImagePng::load(const char *fileName)
     unsigned int bitsBlu;
     unsigned int bitsAlpha;
     unsigned int bitsDepth;
-    estimateBitDepths((IG_GFX_TEXTURE_FORMAT)_pfmt, bitsInt, bitsIdx, bitsRed, bitsGrn, bitsBlu, bitsAlpha, bitsDepth);
+    estimateBitDepths(_pfmt, bitsInt, bitsIdx, bitsRed, bitsGrn, bitsBlu, bitsAlpha, bitsDepth);
     igImageConvert::conversionFn *rowConvert = 0;
     _bitsInt = bitsInt;
     _bitsIdx = bitsIdx;
@@ -283,24 +289,25 @@ bool igFileImagePng::load(const char *fileName)
     _bitsBlu = bitsBlu;
     _bitsAlpha = bitsAlpha;
     _bitsDepth = bitsDepth;
+    /* a packed format is read into a plain row and packed from there */
     int plainSize;
     unsigned int plainComponents;
     int plainRowBytes = rowBytes;
     unsigned char *plainRow = 0;
-    if (isPacked((IG_GFX_TEXTURE_FORMAT)_pfmt) || smallPalette) {
+    if (isPacked(_pfmt) || smallPalette) {
         igSmartPointer<igImageConvert> converter = igImageConvert::_instantiateRefFromPool(getMemoryPool());
         estimateImageSize(format, imageWidth, imageHeight, plainSize, plainComponents, plainRowBytes);
-        plainRow = (unsigned char *)mallocAligned(plainRowBytes, 0x80);
-        rowConvert = converter->getPackConversionFn((IG_GFX_IMAGE_ORDER)_order, (IG_GFX_TEXTURE_FORMAT)_pfmt, false);
+        plainRow = (unsigned char *)mallocAligned(plainRowBytes, IG_IMAGE_ALIGNMENT);
+        rowConvert = converter->getPackConversionFn((IG_GFX_IMAGE_ORDER)_order, _pfmt, false);
     }
-    unsigned char **rows = (unsigned char **)mallocAligned(imageHeight * 4, 0x80);
+    unsigned char **rows = (unsigned char **)mallocAligned(imageHeight * 4, IG_IMAGE_ALIGNMENT);
     unsigned char *row = _pImage + _imageSize - _bytesPerRow;
     for (unsigned int i = 0; i < imageHeight; i++) {
         rows[i] = row;
         row -= _bytesPerRow;
     }
     for (y = 0; y < _py; y++) {
-        if (isPacked((IG_GFX_TEXTURE_FORMAT)_pfmt)) {
+        if (isPacked(_pfmt)) {
             png_read_row(png, plainRow, 0);
             if (imageColorType & PNG_COLOR_MASK_ALPHA) {
                 scaleAlpha(plainRow, imageWidth, format);
@@ -309,7 +316,7 @@ bool igFileImagePng::load(const char *fileName)
         } else {
             png_read_row(png, rows[y], 0);
             if (imageColorType & PNG_COLOR_MASK_ALPHA) {
-                scaleAlpha(rows[y], imageWidth, (IG_GFX_TEXTURE_FORMAT)_pfmt);
+                scaleAlpha(rows[y], imageWidth, _pfmt);
             }
         }
     }
@@ -330,7 +337,7 @@ bool igFileImagePng::setReadTransforms(png_structp png, png_infop info)
 
     png_get_IHDR(png, info, &width, &height, &bitDepth, &colorType, &interlaceType, &compressionType, &filterType);
     png_set_strip_16(png);
-    if ((bitDepth < 8) && (colorType == PNG_COLOR_TYPE_PALETTE)) {
+    if (bitDepth < 8 && colorType == PNG_COLOR_TYPE_PALETTE) {
         png_set_packing(png);
     }
     if (bitDepth < 8) {
@@ -338,7 +345,7 @@ bool igFileImagePng::setReadTransforms(png_structp png, png_infop info)
             png_set_gray_1_2_4_to_8(png);
         }
     }
-    if ((png_get_valid(png, info, PNG_INFO_tRNS) != 0) && !(colorType & PNG_COLOR_MASK_ALPHA) && !(colorType & PNG_COLOR_MASK_PALETTE)) {
+    if (png_get_valid(png, info, PNG_INFO_tRNS) != 0 && !(colorType & PNG_COLOR_MASK_ALPHA) && !(colorType & PNG_COLOR_MASK_PALETTE)) {
         png_set_tRNS_to_alpha(png);
     }
     png_set_read_user_transform_fn(png, pngRowTransform);

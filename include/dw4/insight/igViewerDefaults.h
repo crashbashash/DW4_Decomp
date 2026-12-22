@@ -1,5 +1,5 @@
-#ifndef DW4_IGVIEWERDEFAULTS_H
-#define DW4_IGVIEWERDEFAULTS_H
+#ifndef DW4_INSIGHT_IGVIEWERDEFAULTS_H
+#define DW4_INSIGHT_IGVIEWERDEFAULTS_H
 
 #include "dw4/core/igStringRef.h"
 #include "dw4/maths/igMathConstants.h"

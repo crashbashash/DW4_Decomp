@@ -1,18 +1,29 @@
 /* CRI ADXB SPSD reader: plays raw PCM from an SPSD header through an ADXB decoder handle. */
-#include "dw4/cri/adxb.h"
+#include "dw4/cri/adxbpcm.h"
 #include <string.h>
 
+/* The codecs of an SPSD header; both 4-bit ones are Yamaha's ADPCM. */
+enum SpsdCodec {
+    SPSD_CODEC_PCM_16 = 0,
+    SPSD_CODEC_PCM_8 = 1,
+    SPSD_CODEC_ADPCM = 2,
+    SPSD_CODEC_ADPCM_LONG = 3
+};
+
 typedef struct AdxbSpsdHeader {
-    char pad0[7];
-    unsigned char hdr_units;
+    char id[4];                 /* "SPSD" */
+    char rsv4[3];
+    unsigned char hdr_units;    /* the header's size / 16 */
     unsigned char codec;
-    unsigned char chmask;
-    char pad10[2];
+    unsigned char chmask;       /* low bit: stereo */
+    char rsv10[2];
     int data_size;
-    char pad16[26];
+    char rsv16[26];
     unsigned short sfreq;
 } AdxbSpsdHeader;
 
+/* Header fields in ADX_DecodeInfo's form, plus the sample format. Only pcm_fmt keeps what the switch finds: the rest is
+ * overwritten behind it with the values of 16-bit samples. */
 int ADX_DecodeInfoSpsd(AdxbSpsdHeader *hdr, int size, short *hdrlen, signed char *type, signed char *bits,
                      signed char *blklen, signed char *nch, int *sfreq, int *nsmpl, int *blksmpl,
                      short *pcm_fmt)
@@ -21,37 +32,38 @@ int ADX_DecodeInfoSpsd(AdxbSpsdHeader *hdr, int size, short *hdrlen, signed char
     *nch = (hdr->chmask & 3) + 1;
     *sfreq = hdr->sfreq;
     switch (hdr->codec) {
-    case 0:
+    case SPSD_CODEC_PCM_16:
         *bits = 16;
         *blklen = *nch * 2;
         *blksmpl = 1;
-        *pcm_fmt = 0;
+        *pcm_fmt = ADXB_PCM_16;
         *nsmpl = hdr->data_size / 2;
         break;
-    case 1:
+    case SPSD_CODEC_PCM_8:
         *bits = 8;
         {
-            int ch = *nch;
+            int ch = *nch;  /* matching construct: its own variable; natural: 1 word differs */
 
             *blklen = ch;
         }
         *blksmpl = 1;
-        *pcm_fmt = 1;
+        *pcm_fmt = ADXB_PCM_8;
         *nsmpl = hdr->data_size;
         break;
-    case 2:
-    case 3:
+    case SPSD_CODEC_ADPCM:
+    case SPSD_CODEC_ADPCM_LONG:
         *bits = 4;
         {
-            int ch = *nch;
+            int ch = *nch;  /* matching construct: its own variable; natural: 1 word differs */
 
             *blklen = ch;
         }
         *blksmpl = 2;
-        *pcm_fmt = 2;
+        *pcm_fmt = ADXB_PCM_4;
         *nsmpl = hdr->data_size * 2;
         break;
     }
+    /* whatever the codec said, the samples are taken as 16 bits */
     *blklen = 2;
     *blksmpl = 1;
     *nsmpl = hdr->data_size / 2;
@@ -90,48 +102,41 @@ int ADXB_DecodeHeaderSpsd(AdxbObj *adxb, unsigned char *hdr, int size)
     return hdrlen;
 }
 
-void ADXB_ExecOneSpsd(AdxbObj *obj)
+void ADXB_ExecOneSpsd(AdxbObj *adxb)
 {
-    AdxDecPara *buf;
-    short *src;
-    short *dst;
-    short *dst2;
-    int n;
+    AdxDecPara *dp;
+    short *in;
+    short *out_l;
+    short *out_r;
+    int nsmpl;
     int i;
 
-    buf = &obj->dp;
-    src = (short *)buf->ibuf;
-    if (obj->stat == 1) {
-        if (ADXPD_GetStat(obj->xpd) == 0) {
-            obj->getwrfunc(obj->getwrobj, &buf->wpos, &buf->nroom, &buf->lp_nsmpl);
-            n = buf->pcmbsize - buf->wpos;
-            if (buf->nroom < n) {
-                n = buf->nroom;
-            }
-            if (buf->niblk < n) {
-                n = buf->niblk;
-            }
-            dst = buf->pcmbuf + buf->wpos;
-            if (obj->nch == 2) {
-                dst2 = buf->pcmbuf + (buf->pcmbdist + buf->wpos);
-                for (i = 0; i < n; i++) {
-                    dst[i] = src[i * 2];
-                    dst2[i] = src[i * 2 + 1];
+    dp = &adxb->dp;
+    in = (short *)dp->ibuf;
+    if (adxb->stat == ADXB_STAT_START) {
+        if (ADXPD_GetStat(adxb->xpd) == ADXPD_STAT_STOP) {
+            adxb->getwrfunc(adxb->getwrobj, &dp->wpos, &dp->nroom, &dp->lp_nsmpl);
+            nsmpl = dp->pcmbsize - dp->wpos;
+            nsmpl = MIN(dp->nroom, nsmpl);
+            nsmpl = MIN(dp->niblk, nsmpl);
+            out_l = dp->pcmbuf + dp->wpos;
+            if (adxb->nch == 2) {
+                out_r = dp->pcmbuf + (dp->pcmbdist + dp->wpos);
+                for (i = 0; i < nsmpl; i++) {
+                    out_l[i] = in[i * 2];
+                    out_r[i] = in[i * 2 + 1];
                 }
             } else {
-                for (i = 0; i < n; i++) {
-                    dst[i] = src[i];
+                for (i = 0; i < nsmpl; i++) {
+                    out_l[i] = in[i];
                 }
             }
-            obj->stat = 2;
-            obj->ndecsmpl = n;
-            obj->ndeclen = n * obj->nch * 2;
+            adxb->stat = ADXB_STAT_DECODE;
+            adxb->ndecsmpl = nsmpl;
+            adxb->ndeclen = nsmpl * adxb->nch * 2;
         }
     }
-    if (obj->stat == 2) {
-        obj->addwrfunc(obj->addwrobj, obj->ndeclen, obj->ndecsmpl);
-        obj->stat = 3;
-    }
+    adxb_pcm_end_step(adxb);
 }
 
 int ADXB_CheckSpsd(unsigned char *hdr)

@@ -1,30 +1,33 @@
+/* SFSEE: seeking. A seek rec keeps what the first playback of a movie found out about it (headers, byte rate, size and
+ * length), so that a time can be turned into a file position and a second playback can start there. The application reads the
+ * file from that position itself; the handle decodes on from the headers kept in the rec. */
 #include "dw4/cri/mps.h"
 #include "dw4/cri/uty.h"
 #include "dw4/cri/sfd.h"
 #include "dw4/cri/sfdply.h"
 
-
 void sfsee_InitSeekInf(SfdRec *rec);
 void sfsee_InitHeadInf(SfdRec *rec);
-void sfsee_IsHeadAnalyEnd(SfdRec *record, int *running);
+void sfsee_IsHeadAnalyEnd(SfdRec *rec, int *ended);
 void sfsee_ExecHeadAnaly(SfdPly *hn);
 int sfsee_IsAudioAnalyzing(SfdPly *hn, SfdRecAudio *rate, int *status);
 int sfsee_IsVideoAnalyzing(SfdPly *hn, SfdRecVideo *rate, int *status);
 int sfsee_IsMpsStream(SfdPly *hn);
-void sfsee_IsSeekAble(SfdRec *record, int *ready);
-void sfsee_CnvTimeToPos(SfdRec *record, int scale, int divisor, int *out);
-void sfsee_SearchTimeToPos(int delegate, int scale, int divisor, int *out);
-void sfsee_CnvPosToTime(SfdRec *record, int value, int *out, int *out_scale);
-void sfsee_SearchPosToTime(int delegate, int value, int *out, int *out_scale);
+void sfsee_IsSeekAble(SfdRec *rec, int *ready);
+void sfsee_CnvTimeToPos(SfdRec *rec, int time, int unit, int *pos);
+void sfsee_SearchTimeToPos(int posTbl, int time, int unit, int *pos);
+void sfsee_CnvPosToTime(SfdRec *rec, int pos, int *time, int *unit);
+void sfsee_SearchPosToTime(int posTbl, int pos, int *time, int *unit);
 void sfsee_ExecFinAnaly(SfdPly *hn);
 int sfsee_GetInSjReadTot(SfdPly *hn);
 int sfsee_UpdateEByteRate(SfdPly *hn);
 
+/* A new handle: no seek record, no seek asked for. */
 void SFSEE_InitHn(SfdRecSlot *slot)
 {
     SfdRecSub *sub = &slot->sub;
     sub->rsv = 0;
-    sub->time = -3;
+    sub->time = SFSEE_NO_SEEK;
     sub->unit = 1;
     slot->rec = 0;
 }
@@ -37,107 +40,112 @@ void SFD_InitSeek(SfdRec *recs, int count) {
 }
 
 void sfsee_InitSeekInf(SfdRec *rec) {
-    UTY_MemsetDword(rec, 0, 886);
+    UTY_MemsetDword(rec, 0, sizeof(SfdRec) / 4);
     sfsee_InitHeadInf(rec);
-    rec->derived = 0;
-    rec->default_value = 0;
-    rec->default_divisor = -8;
-    rec->default_scale = 1;
-    rec->id3512 = -1;
-    rec->id3516 = -1;
-    rec->delegate = 0;
+    rec->rate = 0;
+    rec->playedSize = 0;
+    rec->playedTime = SFSEE_UNKNOWN;
+    rec->playedUnit = 1;
+    rec->video_on = -1;
+    rec->audio_on = -1;
+    rec->posTbl = 0;
     rec->fsize = 0;
-    rec->tottime = -8;
+    rec->tottime = SFSEE_UNKNOWN;
     rec->tunit = 1;
     rec->byterate = 0;
     rec->seekpos = -1;
 }
 
 void sfsee_InitHeadInf(SfdRec *rec) {
-    SfdRecSys *a = &rec->sys;
-    SfdRecAudio *c = &rec->audio;
-    SfdRecVideo *b = &rec->video;
-    rec->state = 0;
-    rec->time = 0;
+    SfdRecSys *sys = &rec->sys;
+    SfdRecAudio *audio = &rec->audio;
+    SfdRecVideo *video = &rec->video;
+    rec->headEnd = 0;
+    rec->byteRate = 0;
     rec->unit = 0;
     SFHDS_InitFhd(&rec->hdrInf);
-    a->valid = 0;
-    a->time = 0;
-    a->unit = 0;
-    a->nvid = 0;
-    a->naud = 0;
-    a->scrBase = 0;
-    a->ptsMin = 0;
-    a->stmidVid = 0;
-    a->stmidAud = 0;
-    b->valid = 0;
-    b->time = 0;
-    b->unit = 0;
+    sys->valid = 0;
+    sys->byteRate = 0;
+    sys->unit = 0;
+    sys->nvid = 0;
+    sys->naud = 0;
+    sys->scrBase = 0;
+    sys->ptsMin = 0;
+    sys->stmidVid = 0;
+    sys->stmidAud = 0;
+    video->valid = 0;
+    video->byteRate = 0;
+    video->unit = 0;
     SFTIM_InitTtu(&rec->video.stamp, 0x7FFFFFFF);
-    c->valid = 0;
-    c->time = 0;
-    c->nch = 0;
-    c->sfreq = 0;
-    c->nsmpl = 0;
-    c->unit = 1;
+    audio->valid = 0;
+    audio->byteRate = 0;
+    audio->nch = 0;
+    audio->sfreq = 0;
+    audio->nsmpl = 0;
+    audio->unit = 1;
 }
 
+/* Gives the handle a seek record: what this playback finds out about the movie is kept in it, and a seek starts from it. Without
+ * one the handle cannot seek. */
 int SFD_EntrySeek(void *sfd, SfdRec *rec) {
-    SfdPly *h = sfd;
-    if (SFLIB_CheckHn(h) != 0) {
-        return sfd_ReportError(0, 0xFF000151);
+    SfdPly *hn = sfd;
+    if (SFLIB_CheckHn(hn) != 0) {
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_ENTRY_SEEK));
     }
-    h->see.rec = rec;
+    hn->see.rec = rec;
     return 0;
 }
 
-int SFD_SetSeekPosTbl(SfdPly *h, int value) {
-    if (SFLIB_CheckHn(h) != 0) {
-        return sfd_ReportError(0, 0xFF000152);
+int SFD_SetSeekPosTbl(SfdPly *hn, int posTbl) {
+    if (SFLIB_CheckHn(hn) != 0) {
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_SET_SEEK_POS_TBL));
     }
-    h->see.rec->delegate = value;
+    hn->see.rec->posTbl = posTbl;
     return 0;
 }
 
-void SFD_StartHeadAnaly(SfdPly *h) {
-    if (SFLIB_CheckHn(h) != 0) {
-        sfd_ReportError(0, 0xFF000153);
+void SFD_StartHeadAnaly(SfdPly *hn) {
+    if (SFLIB_CheckHn(hn) != 0) {
+        SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_START_HEAD_ANALY));
         return;
     }
-    SFSET_SetCond(h, 47, 1);
-    SFPL2_Standby(h);
+    SFSET_SetCond(hn, SFD_COND_HEAD_ANALY, 1);
+    SFPL2_Standby(hn);
 }
 
-int SFD_IsHeadAnalyEnd(SfdPly *hn, int *running)
+/* Whether the first playback has found out about the movie's headers, so that the seek record has them. */
+int SFD_IsHeadAnalyEnd(SfdPly *hn, int *ended)
 {
-    *running = 0;
+    *ended = 0;
     if (SFLIB_CheckHn(hn) != 0) {
-        return sfd_ReportError(0, 0xFF000154);
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_IS_HEAD_ANALY_END));
     }
-    sfsee_IsHeadAnalyEnd(hn->see.rec, running);
+    sfsee_IsHeadAnalyEnd(hn->see.rec, ended);
     return 0;
 }
 
-void sfsee_IsHeadAnalyEnd(SfdRec *record, int *running)
+void sfsee_IsHeadAnalyEnd(SfdRec *rec, int *ended)
 {
-    int state = record->state;
-    *running = (state ^ 1) == 0 ? state : 0;
+    int headEnd = rec->headEnd;
+    *ended = (headEnd ^ 1) == 0 ? headEnd : 0;
 }
 
-void SFSEE_FixAvPlay(void *sfd, int id3512, int id3516)
+void SFSEE_FixAvPlay(void *sfd, int video_on, int audio_on)
 {
     SfdPly *hn = sfd;
-    SfdRec *record = hn->see.rec;
-    if (record != 0) {
-        if (record->id3512 < 0) {
-            record->id3512 = id3512;
+    SfdRec *rec = hn->see.rec;
+    if (rec != 0) {
+        if (rec->video_on < 0) {
+            rec->video_on = video_on;
         }
-        if (record->id3516 < 0) {
-            record->id3516 = id3516;
+        if (rec->audio_on < 0) {
+            rec->audio_on = audio_on;
         }
     }
 }
 
+/* The server step for a handle with a seek record: takes what the playback has found out by now, about the headers and, at the
+ * end, the length. */
 void SFSEE_ExecServer(void *sfd)
 {
     SfdPly *hn = sfd;
@@ -148,83 +156,84 @@ void SFSEE_ExecServer(void *sfd)
     sfsee_ExecFinAnaly(hn);
 }
 
+/* Takes the movie's byte rate from the headers once the audio and the video handler have analysed theirs. */
 void sfsee_ExecHeadAnaly(SfdPly *hn)
 {
-    SfdRec *record = hn->see.rec;
-    SfdHdrInf *hdr = &record->hdrInf;
-    SfdRecSys *sys = &record->sys;
-    SfdRecVideo *video = &record->video;
-    SfdRecAudio *audio = &record->audio;
-    int audioStatus;
-    int videoStatus;
-    int time;
+    SfdRec *rec = hn->see.rec;
+    SfdHdrInf *hdr = &rec->hdrInf;
+    SfdRecSys *sys = &rec->sys;
+    SfdRecVideo *video = &rec->video;
+    SfdRecAudio *audio = &rec->audio;
+    int hasAudio;
+    int hasVideo;
+    int byteRate;
     int unit;
 
-    if (record->state != 0) {
+    if (rec->headEnd != 0) {
         return;
     }
-    if (sfsee_IsAudioAnalyzing(hn, audio, &audioStatus) != 0) {
+    if (sfsee_IsAudioAnalyzing(hn, audio, &hasAudio) != 0) {
         return;
     }
-    if (sfsee_IsVideoAnalyzing(hn, video, &videoStatus) != 0) {
+    if (sfsee_IsVideoAnalyzing(hn, video, &hasVideo) != 0) {
         return;
     }
     if (sfsee_IsMpsStream(hn) != 0) {
         sys->valid = 1;
         if (hdr->valid == 0) {
-            time = sys->time;
-        } else if (hdr->muxRate > 0) {
-            int count = hdr->muxRate;
-            int rate = record->fsize;
-            int base = hdr->mux.totalTime;
-            if (rate > 0 && base > 0) {
-                time = UTY_MulDiv(rate, 1000, base);
+            byteRate = sys->byteRate;
+        } else if (hdr->byteRate > 0) {
+            int hdrByteRate = hdr->byteRate;
+            int fsize = rec->fsize;
+            int msec = hdr->mux.maxPlyLenVid;
+            if (fsize > 0 && msec > 0) {
+                byteRate = UTY_MulDiv(fsize, 1000, msec);
             } else {
-                time = count;
+                byteRate = hdrByteRate;
             }
         } else if (SFHDS_GetMuxVerNum(hn) < 108) {
-            time = (sys->time << 11) / 2018;
+            byteRate = (sys->byteRate << 11) / 2018;
         } else {
-            time = sys->time;
+            byteRate = sys->byteRate;
         }
         unit = sys->unit;
-    } else if (videoStatus != 0) {
-        time = video->time;
+    } else if (hasVideo != 0) {
+        byteRate = video->byteRate;
         unit = video->unit;
-    } else if (audioStatus != 0) {
-        time = audio->time;
+    } else if (hasAudio != 0) {
+        byteRate = audio->byteRate;
         unit = audio->unit;
     } else {
         return;
     }
-    record->time = time;
-    record->unit = unit;
-    record->state = 1;
+    rec->byteRate = byteRate;
+    rec->unit = unit;
+    rec->headEnd = 1;
     sfsee_UpdateEByteRate(hn);
 }
 
-int sfsee_IsAudioAnalyzing(SfdPly *hn, SfdRecAudio *rate, int *status)
+int sfsee_IsAudioAnalyzing(SfdPly *hn, SfdRecAudio *audio, int *status)
 {
     int result;
-    if (SFTRN_IsSetup(hn, 3) != 0) {
-        result = SFSET_GetCond(hn, 6);
+    if (SFTRN_IsSetup(hn, SFD_TR_AUDIO) != 0) {
+        result = SFSET_GetCond(hn, SFD_COND_AUDIO);
         if (result == 1) {
             *status = result;
-            return rate->valid == 0;
+            return audio->valid == 0;
         }
     }
     *status = 0;
     return 0;
 }
 
-int sfsee_IsVideoAnalyzing(SfdPly *hn, SfdRecVideo *rate, int *status)
+int sfsee_IsVideoAnalyzing(SfdPly *hn, SfdRecVideo *video, int *status)
 {
     int result;
-    if (SFTRN_IsSetup(hn, 2) != 0) {
-        result = SFSET_GetCond(hn, 5);
+    if (SFTRN_IsSetup(hn, SFD_TR_VIDEO) != 0) {
+        result = SFSET_GetCond(hn, SFD_COND_VIDEO);
         if (result == 1) {
             *status = result;
-            return rate->valid == 0;
+            return video->valid == 0;
         }
     }
     *status = 0;
@@ -233,266 +242,276 @@ int sfsee_IsVideoAnalyzing(SfdPly *hn, SfdRecVideo *rate, int *status)
 
 int sfsee_IsMpsStream(SfdPly *hn)
 {
-    return SFTRN_IsSetup(hn, 1) != 0;
+    return SFTRN_IsSetup(hn, SFD_TR_SYSTEM) != 0;
 }
 
+/* Whether the seek record knows enough for a seek: the headers, and a table of positions or the byte rate. */
 int SFD_IsSeekAble(SfdPly *hn, int *ready)
 {
     *ready = 0;
     if (SFLIB_CheckHn(hn) != 0) {
-        return sfd_ReportError(0, 0xFF000155);
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_IS_SEEK_ABLE));
     }
     sfsee_IsSeekAble(hn->see.rec, ready);
     return 0;
 }
 
-void sfsee_IsSeekAble(SfdRec *record, int *ready)
+void sfsee_IsSeekAble(SfdRec *rec, int *ready)
 {
-    int running;
+    int ended;
     *ready = 0;
-    if (record == 0) {
+    if (rec == 0) {
         return;
     }
-    sfsee_IsHeadAnalyEnd(record, &running);
-    if (running != 0) {
-        if (record->delegate != 0 || record->derived > 0) {
+    sfsee_IsHeadAnalyEnd(rec, &ended);
+    if (ended != 0) {
+        if (rec->posTbl != 0 || rec->rate > 0) {
             *ready = 1;
         }
     }
 }
 
-int SFD_CnvTimeToPos(SfdPly *hn, int scale, int divisor, int *out)
+/* The position in the file where a playback from the given time has to start; 0 when the seek record does not know enough yet. */
+int SFD_CnvTimeToPos(SfdPly *hn, int time, int unit, int *pos)
 {
     SfdRecSlot *see;
     int ready;
-    *out = 0;
+    *pos = 0;
     if (SFLIB_CheckHn(hn) != 0) {
-        return sfd_ReportError(0, 0xFF000156);
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_CNV_TIME_TO_POS));
     }
     see = &hn->see;
     sfsee_IsSeekAble(see->rec, &ready);
     if (ready == 0) {
         return 0;
     }
-    sfsee_CnvTimeToPos(see->rec, scale, divisor, out);
+    sfsee_CnvTimeToPos(see->rec, time, unit, pos);
     return 0;
 }
 
-void sfsee_CnvTimeToPos(SfdRec *record, int scale, int divisor, int *out)
+void sfsee_CnvTimeToPos(SfdRec *rec, int time, int unit, int *pos)
 {
-    int delegate = record->delegate;
-    if (delegate != 0) {
-        sfsee_SearchTimeToPos(delegate, scale, divisor, out);
+    int posTbl = rec->posTbl;
+    if (posTbl != 0) {
+        sfsee_SearchTimeToPos(posTbl, time, unit, pos);
         return;
     }
-    *out = UTY_MulDiv(record->derived, scale, divisor);
+    *pos = UTY_MulDiv(rec->rate, time, unit);
 }
 
-void sfsee_SearchTimeToPos(int delegate, int scale, int divisor, int *out)
+void sfsee_SearchTimeToPos(int posTbl, int time, int unit, int *pos)
 {
-    *out = 0;
+    *pos = 0;
 }
 
-int SFD_CnvPosToTime(SfdPly *hn, int value, int *out, int *pending)
+int SFD_CnvPosToTime(SfdPly *hn, int pos, int *time, int *unit)
 {
     SfdRecSlot *see;
     int ready;
-    *out = 0;
-    *pending = 1;
+    *time = 0;
+    *unit = 1;
     if (SFLIB_CheckHn(hn) != 0) {
-        return sfd_ReportError(0, 0xFF000157);
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_CNV_POS_TO_TIME));
     }
     see = &hn->see;
     sfsee_IsSeekAble(see->rec, &ready);
     if (ready == 0) {
         return 0;
     }
-    sfsee_CnvPosToTime(see->rec, value, out, pending);
+    sfsee_CnvPosToTime(see->rec, pos, time, unit);
     return 0;
 }
 
-void sfsee_CnvPosToTime(SfdRec *record, int value, int *out, int *out_scale)
+void sfsee_CnvPosToTime(SfdRec *rec, int pos, int *time, int *unit)
 {
-    int delegate = record->delegate;
-    int divisor;
-    if (delegate != 0) {
-        sfsee_SearchPosToTime(delegate, value, out, out_scale);
+    int posTbl = rec->posTbl;
+    int rate;
+    if (posTbl != 0) {
+        sfsee_SearchPosToTime(posTbl, pos, time, unit);
         return;
     }
-    divisor = record->derived;
-    if (divisor <= 0) {
-        *out = 0;
+    rate = rec->rate;
+    if (rate <= 0) {
+        *time = 0;
     } else {
-        *out = UTY_MulDiv(value, 1000, divisor);
+        *time = UTY_MulDiv(pos, 1000, rate);
     }
-    *out_scale = 1000;
+    *unit = 1000;
 }
 
-void sfsee_SearchPosToTime(int delegate, int value, int *out, int *out_scale)
+void sfsee_SearchPosToTime(int posTbl, int pos, int *time, int *unit)
 {
-    *out = 0;
-    *out_scale = 0x3E8;
+    *time = 0;
+    *unit = 1000;
 }
 
-void SFD_Seek(SfdPly *hn, SfdRecSub *settings)
+void SFD_Seek(SfdPly *hn, SfdRecSub *seek)
 {
-    SfdRec *timing;
+    SfdRec *rec;
     if (SFLIB_CheckHn(hn) != 0) {
-        sfd_ReportError(0, 0xFF000158);
+        SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_SEEK));
         return;
     }
-    timing = hn->see.rec;
-    if (timing == 0) {
+    rec = hn->see.rec;
+    if (rec == 0) {
         return;
     }
     if (SFPLY_Stop(hn) != 0) {
         return;
     }
-    SFSET_SetCond(hn, 47, 0);
-    if (timing->id3512 == 0) {
-        SFSET_SetCond(hn, 5, 0);
+    SFSET_SetCond(hn, SFD_COND_HEAD_ANALY, 0);
+    if (rec->video_on == 0) {
+        SFSET_SetCond(hn, SFD_COND_VIDEO, 0);
     }
-    if (timing->id3516 == 0) {
-        SFSET_SetCond(hn, 6, 0);
+    if (rec->audio_on == 0) {
+        SFSET_SetCond(hn, SFD_COND_AUDIO, 0);
     }
-    hn->see.sub = *settings;
-    SFTRN_CallTrSetup(hn, 13);
+    hn->see.sub = *seek;
+    SFTRN_CallTrSetup(hn, SFD_TRF_SEEK);
 }
 
-int SFD_SetFileSize(void *sfd, int value)
+int SFD_SetFileSize(void *sfd, int fsize)
 {
     SfdPly *hn = sfd;
-    SfdRec *record;
+    SfdRec *rec;
     if (SFLIB_CheckHn(hn) != 0) {
-        return sfd_ReportError(0, 0xFF000159);
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_SET_FILE_SIZE));
     }
-    record = hn->see.rec;
-    if (record == 0) {
+    rec = hn->see.rec;
+    if (rec == 0) {
         return 0;
     }
-    record->fsize = value;
+    rec->fsize = fsize;
     sfsee_UpdateEByteRate(hn);
     return 0;
 }
 
-int SFD_SetTotTime(void *sfd, int divisor, int scale)
+/* The application tells the movie's length, so that the seek record has its byte rate without playing it to the end. */
+int SFD_SetTotTime(void *sfd, int time, int unit)
 {
     SfdPly *hn = sfd;
-    SfdRec *timing;
+    SfdRec *rec;
     if (SFLIB_CheckHn(hn) != 0) {
-        return sfd_ReportError(0, 0xFF00015A);
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_SET_TOT_TIME));
     }
-    timing = hn->see.rec;
-    if (timing == 0) {
+    rec = hn->see.rec;
+    if (rec == 0) {
         return 0;
     }
-    timing->tottime = divisor;
-    timing->tunit = scale;
+    rec->tottime = time;
+    rec->tunit = unit;
     sfsee_UpdateEByteRate(hn);
     return 0;
 }
 
-int SFD_SetByteRate(void *sfd, int value)
+int SFD_SetByteRate(void *sfd, int byterate)
 {
     SfdPly *hn = sfd;
-    SfdRec *record;
+    SfdRec *rec;
     if (SFLIB_CheckHn(hn) != 0) {
-        return sfd_ReportError(0, 0xFF00015B);
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_SET_BYTE_RATE));
     }
-    record = hn->see.rec;
-    if (record == 0) {
+    rec = hn->see.rec;
+    if (rec == 0) {
         return 0;
     }
-    record->byterate = value;
+    rec->byterate = byterate;
     sfsee_UpdateEByteRate(hn);
     return 0;
 }
 
-void SFD_SetSeekPos(void *sfd, int offset)
+/* The application tells from which position of the file the data comes that it will supply. */
+void SFD_SetSeekPos(void *sfd, int pos)
 {
     SfdPly *hn = sfd;
-    SfdRec *record;
+    SfdRec *rec;
     if (SFLIB_CheckHn(hn) != 0) {
-        sfd_ReportError(0, 0xFF00015C);
+        SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_SET_SEEK_POS));
         return;
     }
-    record = hn->see.rec;
-    if (record != 0) {
-        record->seekpos = offset;
+    rec = hn->see.rec;
+    if (rec != 0) {
+        rec->seekpos = pos;
     }
 }
 
+/* At the end of the movie: its size and length as played. */
 void sfsee_ExecFinAnaly(SfdPly *hn)
 {
-    SfdTimeRec *rec = &hn->tim.tot;
-    SfdRecSub *settings = &hn->see.sub;
-    SfdRec *s = hn->see.rec;
-    int changed, base, t;
+    SfdTimeRec *tot = &hn->tim.tot;
+    SfdRecSub *seek = &hn->see.sub;
+    SfdRec *rec = hn->see.rec;
+    int changed, start, readTot;
     if (SFCON_IsEndcodeSkip(hn) == 0) {
-    changed = 0;
-    if (s->default_value <= 0) {
-        base = 0;
-        if (settings->time != -3) base = s->seekpos;
-        if (base >= 0) {
-            t = sfsee_GetInSjReadTot(hn);
-            if (t != -1) {
-                changed = 1;
-                s->default_value = base + t;
+        changed = 0;
+        if (rec->playedSize <= 0) {
+            start = 0;
+            if (seek->time != SFSEE_NO_SEEK) start = rec->seekpos;
+            if (start >= 0) {
+                readTot = sfsee_GetInSjReadTot(hn);
+                if (readTot != -1) {
+                    changed = 1;
+                    rec->playedSize = start + readTot;
+                }
             }
         }
-    }
-    if (s->default_divisor <= 0 && rec->time > 0) {
-        s->default_divisor = rec->time;
-        changed = 1;
-        s->default_scale = rec->unit;
-    }
-    if (changed) sfsee_UpdateEByteRate(hn);
+        if (rec->playedTime <= 0 && tot->time > 0) {
+            rec->playedTime = tot->time;
+            changed = 1;
+            rec->playedUnit = tot->unit;
+        }
+        if (changed) sfsee_UpdateEByteRate(hn);
     }
 }
 
+/* The bytes of the file read up to the end code; -1 before it was seen. The module that reads the input ring keeps the count,
+ * and is found by the links: the first module (the input) writes a buffer, and that knows its reader. */
 int sfsee_GetInSjReadTot(SfdPly *hn)
 {
     SfdTrnSlot *trn = hn->trn;
     SfdBufEnt *ent = hn->buf;
-    int value;
+    int readTot;
 
     ent += trn->bufOut[0];
     trn += ent->outTr;
-    value = trn->readTot;
-    if (value < 0) {
-        value = -1;
+    readTot = trn->readTot;
+    if (readTot < 0) {
+        readTot = -1;
     }
-    return value;
+    return readTot;
 }
 
+/* The movie's byte rate: the application's, or its file size over its total time, or what the headers say; else the size and
+ * time given are completed with those found by playing.
+ * matching construct: without the jumps the rate is tested once more (2 words). */
 int sfsee_UpdateEByteRate(SfdPly *hn)
 {
-    SfdRec *record = hn->see.rec;
-    int value = record->byterate;
-    int numerator, scale, divisor;
-    if (value <= 0) {
-        numerator = record->fsize;
-        divisor = record->tottime;
-        scale = record->tunit;
-        if (numerator <= 0 || divisor <= 0) {
-            value = record->time;
-            if (value > 0) {
+    SfdRec *rec = hn->see.rec;
+    int rate = rec->byterate;
+    int size, unit, time;
+    if (rate <= 0) {
+        size = rec->fsize;
+        time = rec->tottime;
+        unit = rec->tunit;
+        if (size <= 0 || time <= 0) {
+            rate = rec->byteRate;
+            if (rate > 0) {
                 goto store;
             }
-            if (numerator <= 0) {
-                numerator = record->default_value;
+            if (size <= 0) {
+                size = rec->playedSize;
             }
-            if (divisor <= 0) {
-                divisor = record->default_divisor;
-                scale = record->default_scale;
+            if (time <= 0) {
+                time = rec->playedTime;
+                unit = rec->playedUnit;
             }
-            if (numerator <= 0 || divisor <= 0) {
+            if (size <= 0 || time <= 0) {
                 goto store;
             }
         }
-        value = UTY_MulDiv(numerator, scale, divisor);
+        rate = UTY_MulDiv(size, unit, time);
     }
 store:
-    record->derived = value;
-    return value;
+    rec->rate = rate;
+    return rate;
 }

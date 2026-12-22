@@ -25,27 +25,27 @@ if be:MATisPlayer() == 1 then
         be:DMsetSD("MODELCTRL", "n_ofanim", 0, "SQ_TALK", 150)
         be:DMchkSD("MODELCTRL", "n_ofanim", 0, "ISSEQNAME", "SQ_TALK", "!=0")
         be:DMchkSD("MODELCTRL", "n_ofanim", 0, "ISSEQNAME", "SQ_TALK", "==0")
-        funcOpenMessage("talk", "n_ofanim", "It@j")
+        funcOpenMessage("talk", "n_ofanim", "オファニモン")
         be:DMchkSD("SOUND", nil, -1, "ISALLREADY", "!=1")
         be:DMsetSD("SOUND", nil, -1, "PAUSEOFF", "DM_OFNI", 30)
         mswk30001 = "TALKFONT02/font00/I<322>"
         funcOneMessage(mswk30001)
-        funcCloseMessage("talk", "n_ofanim", "It@j", 0, "demo")
+        funcCloseMessage("talk", "n_ofanim", "オファニモン", 0, "demo")
         be:DMsetSD("CAMERA", nil, -1, "SETDEMOCAMERA", "ofani1", 60)
         be:DMchkSD("CAMERA", nil, -1, "ISDEMOCAMERA", "==0")
         be:DMsetSD("MODELCTRL", "n_ofanim", 0, "SQ_TALK")
-        funcOpenMessage("talk", "n_ofanim", "It@j")
+        funcOpenMessage("talk", "n_ofanim", "オファニモン")
         mswk30002 = "TALKFONT02/font00/I<323>"
         funcOneMessage(mswk30002)
         mswk30003 = "TALKFONT02/font00/I<324>"
         funcOneMessage(mswk30003)
         mswk30004 = "TALKFONT02/font00/I<325>"
         funcOneMessage(mswk30004)
-        funcCloseMessage("talk", "n_ofanim", "It@j", 0, "demo")
+        funcCloseMessage("talk", "n_ofanim", "オファニモン", 0, "demo")
         be:DMsetSD("CAMERA", nil, -1, "SETDEMOCAMERA", "ofani1", 30)
         be:DMchkSD("CAMERA", nil, -1, "ISDEMOCAMERA", "==0")
         be:DMsetSD("MODELCTRL", "n_ofanim", 0, "SQ_TALK")
-        funcOpenMessage("talk", "n_ofanim", "It@j")
+        funcOpenMessage("talk", "n_ofanim", "オファニモン")
         mswk30005 = "TALKFONT02/font00/I<326>"
         funcOneMessage(mswk30005)
         mswk30006 = "TALKFONT02/font00/I<327>"
@@ -62,11 +62,11 @@ if be:MATisPlayer() == 1 then
         funcOneMessage(mswk30011)
         mswk30012 = "TALKFONT02/font00/I<333>"
         funcOneMessage(mswk30012)
-        funcCloseMessage("talk", "n_ofanim", "It@j", 0, "demo")
+        funcCloseMessage("talk", "n_ofanim", "オファニモン", 0, "demo")
         be:DMsetSD("CAMERA", nil, -1, "SETDEMOCAMERA", "ofani1", 30)
         be:DMchkSD("CAMERA", nil, -1, "ISDEMOCAMERA", "==0")
         be:DMsetSD("MODELCTRL", "n_ofanim", 0, "SQ_TALK")
-        funcOpenMessage("talk", "n_ofanim", "It@j")
+        funcOpenMessage("talk", "n_ofanim", "オファニモン")
         mswk30013 = "TALKFONT02/font00/I<334>"
         funcOneMessage(mswk30013)
         mswk30014 = "TALKFONT02/font00/I<335>"
@@ -75,7 +75,7 @@ if be:MATisPlayer() == 1 then
         funcOneMessage(mswk30015)
         mswk30016 = "TALKFONT02/font00/I<337>"
         funcOneMessage(mswk30016)
-        funcCloseMessage("talk", "n_ofanim", "It@j", 0, "demo")
+        funcCloseMessage("talk", "n_ofanim", "オファニモン", 0, "demo")
         be:DMsetSD("CAMERA", nil, -1, "SETBOXCAMERA", 60)
         be:DMsetSD("MODELCTRL", nil, -1, "ONCTRL", 90)
         be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 90)
@@ -104,12 +104,12 @@ if be:MATisPlayer() == 1 then
         be:DMsetSD("MODELCTRL", "n_ofanim", 0, "SQ_TALK", 120)
         be:DMchkSD("MODELCTRL", "n_ofanim", 0, "ISSEQNAME", "SQ_TALK", "!=0")
         be:DMchkSD("MODELCTRL", "n_ofanim", 0, "ISSEQNAME", "SQ_TALK", "==0")
-        funcOpenMessage("talk", "n_ofanim", "It@j")
+        funcOpenMessage("talk", "n_ofanim", "オファニモン")
         mswk30301 = "TALKFONT02/font00/I<338>"
         funcOneMessage(mswk30301)
         mswk30302 = "TALKFONT02/font00/I<339>"
         funcOneMessage(mswk30302)
-        funcCloseMessage("talk", "n_ofanim", "It@j", 0, "demo")
+        funcCloseMessage("talk", "n_ofanim", "オファニモン", 0, "demo")
         be:DMsetSD("SOUND", nil, -1, "BGMSTOP", "ST_COMMA", 50)
         be:DMsetSD("SOUND", nil, -1, "BGMSTOP", "AM_LOBBY", 50)
         be:DMsetSD("SOUND", nil, -1, "PLAYatPAUSE", "AM_OFNI1", 51)
@@ -130,16 +130,16 @@ if be:MATisPlayer() == 1 then
         be:DMsetSD("CAMERA", nil, -1, "SETDEMOCAMERA", "ofani1", 40)
         be:DMchkSD("CAMERA", nil, -1, "ISDEMOCAMERA", "==0")
         be:DMsetSD("MODELCTRL", "n_ofanim", 0, "SQ_TALK")
-        funcOpenMessage("talk", "n_ofanim", "It@j")
+        funcOpenMessage("talk", "n_ofanim", "オファニモン")
         mswk30304 = "TALKFONT02/font00/I<341>"
         funcOneMessage(mswk30304)
         mswk30305 = "TALKFONT02/font00/I<342>"
         funcOneMessage(mswk30305)
-        funcCloseMessage("talk", "n_ofanim", "It@j", 0, "demo")
+        funcCloseMessage("talk", "n_ofanim", "オファニモン", 0, "demo")
         be:DMsetSD("CAMERA", nil, -1, "SETDEMOCAMERA", "ofani1", 30)
         be:DMchkSD("CAMERA", nil, -1, "ISDEMOCAMERA", "==0")
         be:DMsetSD("MODELCTRL", "n_ofanim", 0, "SQ_TALK")
-        funcOpenMessage("talk", "n_ofanim", "It@j")
+        funcOpenMessage("talk", "n_ofanim", "オファニモン")
         mswk30306 = "TALKFONT02/font00/I<343>"
         funcOneMessage(mswk30306)
         mswk30307 = "TALKFONT02/font00/I<344>"
@@ -150,18 +150,18 @@ if be:MATisPlayer() == 1 then
         funcOneMessage(mswk30309)
         mswk30310 = "TALKFONT02/font00/I<347>"
         funcOneMessage(mswk30310)
-        funcCloseMessage("talk", "n_ofanim", "It@j", 0, "demo")
+        funcCloseMessage("talk", "n_ofanim", "オファニモン", 0, "demo")
         be:DMsetSD("CAMERA", nil, -1, "SETDEMOCAMERA", "ofani1", 30)
         be:DMchkSD("CAMERA", nil, -1, "ISDEMOCAMERA", "==0")
         be:DMsetSD("MODELCTRL", "n_ofanim", 0, "SQ_TALK")
-        funcOpenMessage("talk", "n_ofanim", "It@j")
+        funcOpenMessage("talk", "n_ofanim", "オファニモン")
         mswk30311 = "TALKFONT02/font00/I<348>"
         funcOneMessage(mswk30311)
         mswk30312 = "TALKFONT02/font00/I<349>"
         funcOneMessage(mswk30312)
         mswk30313 = "TALKFONT02/font00/I<350>"
         funcOneMessage(mswk30313)
-        funcCloseMessage("talk", "n_ofanim", "It@j", 0, "demo")
+        funcCloseMessage("talk", "n_ofanim", "オファニモン", 0, "demo")
         be:DMsetSD("CAMERA", nil, -1, "SETDEMOCAMERA", "ofani1", 30)
         be:DMchkSD("CAMERA", nil, -1, "ISDEMOCAMERA", "==0")
         funcOpenMessage("mess")
@@ -198,18 +198,18 @@ if be:MATisPlayer() == 1 then
         be:DMsetSD("MODELCTRL", "n_ofanim", 0, "SQ_TALK", 130)
         be:DMchkSD("MODELCTRL", "n_ofanim", 0, "ISSEQNAME", "SQ_TALK", "!=0")
         be:DMchkSD("MODELCTRL", "n_ofanim", 0, "ISSEQNAME", "SQ_TALK", "==0")
-        funcOpenMessage("talk", "n_ofanim", "It@j")
+        funcOpenMessage("talk", "n_ofanim", "オファニモン")
         mswk30701 = "TALKFONT02/font00/I<352>"
         funcOneMessage(mswk30701)
         mswk30702 = "TALKFONT02/font00/I<353>"
         funcOneMessage(mswk30702)
         mswk30703 = "TALKFONT02/font00/I<354>"
         funcOneMessage(mswk30703)
-        funcCloseMessage("talk", "n_ofanim", "It@j", 0, "demo")
+        funcCloseMessage("talk", "n_ofanim", "オファニモン", 0, "demo")
         be:DMsetSD("CAMERA", nil, -1, "SETDEMOCAMERA", "ofani1", 30)
         be:DMchkSD("CAMERA", nil, -1, "ISDEMOCAMERA", "==0")
         be:DMsetSD("MODELCTRL", "n_ofanim", 0, "SQ_TALK")
-        funcOpenMessage("talk", "n_ofanim", "It@j")
+        funcOpenMessage("talk", "n_ofanim", "オファニモン")
         mswk30704 = "TALKFONT02/font00/I<355>"
         funcOneMessage(mswk30704)
         mswk30705 = "TALKFONT02/font00/I<356>"
@@ -218,18 +218,18 @@ if be:MATisPlayer() == 1 then
         funcOneMessage(mswk30706)
         mswk30707 = "TALKFONT02/font00/I<358>"
         funcOneMessage(mswk30707)
-        funcCloseMessage("talk", "n_ofanim", "It@j", 0, "demo")
+        funcCloseMessage("talk", "n_ofanim", "オファニモン", 0, "demo")
         be:DMsetSD("CAMERA", nil, -1, "SETDEMOCAMERA", "ofani1", 30)
         be:DMchkSD("CAMERA", nil, -1, "ISDEMOCAMERA", "==0")
         be:DMsetSD("MODELCTRL", "n_ofanim", 0, "SQ_TALK")
-        funcOpenMessage("talk", "n_ofanim", "It@j")
+        funcOpenMessage("talk", "n_ofanim", "オファニモン")
         mswk30708 = "TALKFONT02/font00/I<359>"
         funcOneMessage(mswk30708)
         mswk30709 = "TALKFONT02/font00/I<360>"
         funcOneMessage(mswk30709)
         mswk30710 = "TALKFONT02/font00/I<361>"
         funcOneMessage(mswk30710)
-        funcCloseMessage("talk", "n_ofanim", "It@j", 0, "demo")
+        funcCloseMessage("talk", "n_ofanim", "オファニモン", 0, "demo")
         be:DMsetSD("CAMERA", nil, -1, "SETBOXCAMERA", 60)
         be:DMsetSD("MODELCTRL", nil, -1, "ONCTRL", 90)
         be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 90)

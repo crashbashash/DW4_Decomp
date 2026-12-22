@@ -1,4 +1,7 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beBaseInfoManager.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/beSystem.h"
+#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/core/igObject.h"
 #include "dw4/game/stateSteps.h"
@@ -69,7 +72,7 @@ void beBaseInfoManager::removeAllInfos() {
 }
 
 void beBaseInfoManager::update() {
-    if (_system->isRunning() && _isUpdateRun != 0 && _system->_isFrameSkip == 0) {
+    if (_system->isRunning() && _isUpdateRun && !_system->_isFrameSkip) {
         int infoCount = _infoList->getCount();
         for (int infoIndex = 0; infoIndex < infoCount; infoIndex++) {
             beBaseInfoRamList *rams = _infoList->get(infoIndex)->_ramList;

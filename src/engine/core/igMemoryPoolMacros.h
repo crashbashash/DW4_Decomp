@@ -3,6 +3,9 @@
 
 #include "dw4/core/igReportHandler.h"
 
+/* What kFillMemory writes into a new block, and into a freed one. */
+enum { kNewMemoryFill = 0xCD, kFreedMemoryFill = 0xFD };
+
 /* The memory pools' reports and checks: the kit's macros (alchemy-kit_202309 igCore/igMemoryPool.h), with this
  * version's bodies and messages. An error prints the pool's statistics first; a check is only made when the pool's heap
  * integrity level asks for it. */

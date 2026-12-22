@@ -1,6 +1,5 @@
 namespace Gap {
 namespace Core {
-
 igMemoryPool::igMemoryPool()
 {
 }
@@ -30,12 +29,13 @@ void igMemoryPool::operator delete(void *mem)
 
 igAllocationFailureCallback igMemoryPool::_allocationFailureCallback;
 
-int igMemoryPool::allocationFailure(unsigned int requestSize, int retryCount)
+/* Whether to try the request again. */
+int igMemoryPool::allocationFailure(unsigned int requestSize, int reason)
 {
     if (_allocationFailureCallback != 0) {
         return _allocationFailureCallback();
     }
-    return retryCount == 4;
+    return reason == kAllocationFailureMemoryOperationInhibited;
 }
 
 bool igMemoryPool::_defaultUpdateStatistics = 1;
@@ -99,9 +99,8 @@ igResult igMemoryPool::findMemoryDirectoryEntry(const void *address, igMemoryPoo
 /* The directory is made with its first entry, sized by the registry's `memoryDictionarySize`. */
 igResult igMemoryPool::addMemoryDirectoryEntry(void *address, igMemoryPool *pool)
 {
-    int dictionarySize;
     if (_memoryDictionary == 0) {
-        dictionarySize = 0x1000;
+        int dictionarySize = 0x1000;
         ArkCore->getRegistry()->getValue(igRegistry::SECTION_CORE, "memoryDictionarySize", dictionarySize, 0x1000, 0);
         _memoryDictionary = igMemoryDictionary::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleNonTracked));
         _memoryDictionary->setCapacity(dictionarySize);
@@ -147,21 +146,19 @@ void igMemoryPool::addMemoryPool(igMemoryPool *memPool)
             list->set(position, memPool);
         }
     }
-    isRaw = isRaw + (position * 2);
+    isRaw = isRaw + position * 2;
     memPool->setMemoryPoolIndex(isRaw);
 }
 
 void igMemoryPool::removeMemoryPool(igMemoryPool *memPool)
 {
-    int position;
-
     if (!memPool->usesRawMemory()) {
-        position = _MemoryPools->find(memPool);
+        int position = _MemoryPools->find(memPool);
         if (position >= 0) {
             _MemoryPools->set(position, 0);
         }
     } else {
-        position = _RawMemoryPools->find(memPool);
+        int position = _RawMemoryPools->find(memPool);
         if (position >= 0) {
             _RawMemoryPools->set(position, 0);
         }
@@ -172,15 +169,14 @@ void igMemoryPool::removeMemoryPool(igMemoryPool *memPool)
 igMemoryPool *igMemoryPool::getContainingMemoryPool(const void *mem)
 {
     int i;
-    igMemoryPool *pool;
     for (i = _RawMemoryPools->getCount() - 1; i >= 0; i--) {
-        pool = _RawMemoryPools->get(i);
+        igMemoryPool *pool = _RawMemoryPools->get(i);
         if (pool != 0 && pool->isActive() && pool->contains(mem)) {
             return pool;
         }
     }
     for (i = _MemoryPools->getCount() - 1; i >= 0; i--) {
-        pool = _MemoryPools->get(i);
+        igMemoryPool *pool = _MemoryPools->get(i);
         if (pool != 0 && pool->isActive() && pool->contains(mem)) {
             return pool;
         }
@@ -210,7 +206,6 @@ int igMemoryPool::getMemoryPoolIndex()
 
 void igMemoryPool::setMemoryPoolIndex(int index)
 {
-
 }
 
 /* A pool's index: its position in its list times two, plus one for a pool of raw memory (an odd index). While the
@@ -220,11 +215,10 @@ int igMemoryPool::getMemoryPoolIndex(igMemoryPool *memPool)
     if (ArkCore->_isBootstrapped && !memPool->usesRawMemory()) {
         return (unsigned int)_MemoryPools->find(memPool) << 1;
     }
-    bool none = 0;
     if (ArkCore->_isBootstrapped) {
         return ((unsigned int)_RawMemoryPools->find(memPool) << 1) | 1;
     }
-    return none;
+    return 0;
 }
 
 igMemoryPool *igMemoryPool::getMemoryPoolByIndex(int index)
@@ -237,22 +231,20 @@ igMemoryPool *igMemoryPool::getMemoryPoolByIndex(int index)
 
 void igMemoryPool::loadPoolMemoryMap(igPointerList *memoryMap)
 {
-
 }
 
 void igMemoryPool::loadAllPoolMemoryMap(igPointerList *memoryMap)
 {
     int i;
-    igMemoryPool *pool;
 
     for (i = _RawMemoryPools->getCount() - 1; i >= 0; i--) {
-        pool = _RawMemoryPools->get(i);
+        igMemoryPool *pool = _RawMemoryPools->get(i);
         if (pool != 0 && pool->isActive()) {
             pool->loadPoolMemoryMap(memoryMap);
         }
     }
     for (i = _MemoryPools->getCount() - 1; i >= 0; i--) {
-        pool = _MemoryPools->get(i);
+        igMemoryPool *pool = _MemoryPools->get(i);
         if (pool != 0 && pool->isActive()) {
             pool->loadPoolMemoryMap(memoryMap);
         }
@@ -271,13 +263,9 @@ unsigned int igMemoryPool::getPreSize() const
 
 igResult igMemoryPool::configureFromInfo(igMemoryPoolInfo *memoryPoolInfo)
 {
-    igMemoryPoolInfo *info = (igMemoryPoolInfo *)(void *)memoryPoolInfo;
-    igResult discarded;
-    int maxSize;
-
-    maxSize = info->_maxSize;
+    int maxSize = memoryPoolInfo->_maxSize;
     if (maxSize != 0) {
-        discarded = setMaxSize((long long)maxSize);
+        igResult discarded = setMaxSize((long long)maxSize);
     }
     return g_resultSuccess;
 }
@@ -289,7 +277,7 @@ void igMemoryPool::displayPoolStatistics(const char *label)
     __int128 arenaSize;
 
     if (label != 0 && *label != 0) {
-        IG_PRINTF(("%s:\n"));
+        IG_PRINTF(("%s:\n"));    /* A bug of the original: the label is not passed */
     }
     netCountHigh = _localNetAllocationCountHigh;
     netCount = _localNetAllocationCount;
@@ -330,7 +318,6 @@ void igMemoryPool::displayGlobalPoolStatistics(const char *label)
 
 void igMemoryPool::displayOutstandingAllocations()
 {
-
 }
 
 bool igMemoryPool::trim(bool evenPresized)
@@ -341,14 +328,11 @@ bool igMemoryPool::trim(bool evenPresized)
 bool igMemoryPool::trimAll(bool evenPresized)
 {
     int j;
-    igMemoryPool *rawPool;
     int i;
-    igMemoryPool *pool;
-    bool trimmed;
-    trimmed = false;
+    bool trimmed = false;
     i = _RawMemoryPools->getCount() - 1;
     while (i >= 0) {
-        rawPool = _RawMemoryPools->get(i);
+        igMemoryPool *rawPool = _RawMemoryPools->get(i);
         if (rawPool != 0 && rawPool->isActive() && rawPool->trim(evenPresized)) {
             trimmed = true;
         }
@@ -356,7 +340,7 @@ bool igMemoryPool::trimAll(bool evenPresized)
     }
     j = _MemoryPools->getCount() - 1;
     while (j >= 0) {
-        pool = _MemoryPools->get(j);
+        igMemoryPool *pool = _MemoryPools->get(j);
         if (pool != 0 && pool->isActive() && pool->trim(evenPresized)) {
             trimmed = true;
         }
@@ -601,13 +585,12 @@ void igMemoryPool::bootstrapInit()
 
 void igMemoryPool::bootstrapReset()
 {
-
 }
 
 void igMemoryPool::updateUserStatistics(int size, int sizeWithOverhead, int allocation)
 {
     updateLocalStatistics(size, sizeWithOverhead, allocation);
-    if (_updateGlobalStatistics != 0) {
+    if (_updateGlobalStatistics) {
         updateGlobalStatistics(size, sizeWithOverhead, allocation);
     }
 }
@@ -635,45 +618,43 @@ void igMemoryPool::clearLocalStatistics()
 
 void igMemoryPool::updateLocalStatistics(int size, int sizeWithOverhead, int allocation)
 {
-    long long bytes;
     long long bytesWithOverhead;
 
     if (allocation != 0) {
-        bytes = size;
-        _localAllocated = _localAllocated + bytes;
-        _localNetAllocated = _localNetAllocated + bytes;
+        long long bytes = size;
+        _localAllocated += bytes;
+        _localNetAllocated += bytes;
         if (_localNetAllocatedHigh < _localNetAllocated) {
             _localNetAllocatedHigh = _localNetAllocated;
         }
         bytesWithOverhead = sizeWithOverhead;
-        _localAllocatedWithOverhead = _localAllocatedWithOverhead + bytesWithOverhead;
-        _localNetAllocatedWithOverhead = _localNetAllocatedWithOverhead + bytesWithOverhead;
+        _localAllocatedWithOverhead += bytesWithOverhead;
+        _localNetAllocatedWithOverhead += bytesWithOverhead;
         if (_localNetAllocatedWithOverheadHigh < _localNetAllocatedWithOverhead) {
             _localNetAllocatedWithOverheadHigh = _localNetAllocatedWithOverhead;
         }
-        _localAllocationCount = _localAllocationCount + 1;
-        _localNetAllocationCount = _localNetAllocationCount + 1;
+        _localAllocationCount++;
+        _localNetAllocationCount++;
         if (_localNetAllocationCountHigh < _localNetAllocationCount) {
             _localNetAllocationCountHigh = _localNetAllocationCount;
         }
     } else {
-        bytes = size;
+        long long bytes = size;
         bytesWithOverhead = sizeWithOverhead;
-        _localFreed = _localFreed + bytes;
-        _localNetAllocated = _localNetAllocated - bytes;
-        _localFreedWithOverhead = _localFreedWithOverhead + bytesWithOverhead;
-        _localNetAllocatedWithOverhead = _localNetAllocatedWithOverhead - bytesWithOverhead;
-        _localFreeCount = _localFreeCount + 1;
-        _localNetAllocationCount = _localNetAllocationCount - 1;
+        _localFreed += bytes;
+        _localNetAllocated -= bytes;
+        _localFreedWithOverhead += bytesWithOverhead;
+        _localNetAllocatedWithOverhead -= bytesWithOverhead;
+        _localFreeCount++;
+        _localNetAllocationCount--;
     }
 }
 
-/* A deallocation takes the size without its overhead off the overhead counts too, as retail does. */
+/* A bug of the original: a deallocation takes the size without its overhead off the overhead counts too. */
 void igMemoryPool::updateGlobalStatistics(int size, int sizeWithOverhead, int allocation)
 {
-    long long bytes;
     if (allocation != 0) {
-        bytes = size;
+        long long bytes = size;
         _globalAllocated += bytes;
         _globalNetAllocated += bytes;
         if (_globalNetAllocatedHigh < _globalNetAllocated) {
@@ -685,19 +666,19 @@ void igMemoryPool::updateGlobalStatistics(int size, int sizeWithOverhead, int al
         if (_globalNetAllocatedWithOverheadHigh < _globalNetAllocatedWithOverhead) {
             _globalNetAllocatedWithOverheadHigh = _globalNetAllocatedWithOverhead;
         }
-        _globalAllocationCount += 1;
-        _globalNetAllocationCount += 1;
+        _globalAllocationCount++;
+        _globalNetAllocationCount++;
         if (_globalNetAllocationCountHigh < _globalNetAllocationCount) {
             _globalNetAllocationCountHigh = _globalNetAllocationCount;
         }
     } else {
-        bytes = size;
+        long long bytes = size;
         _globalFreed += bytes;
         _globalNetAllocated -= bytes;
         _globalFreedWithOverhead += bytes;
         _globalNetAllocatedWithOverhead -= bytes;
-        _globalFreeCount += 1;
-        _globalNetAllocationCount -= 1;
+        _globalFreeCount++;
+        _globalNetAllocationCount--;
     }
 }
 

@@ -27,7 +27,7 @@ void igTextureCoordSourceAttr::setUnitID(short id)
 
 void igTextureCoordSourceAttr::synchronizeDefault(igVisualContext *vc)
 {
-    IG_GFX_TEXTURE_COORD_SOURCE source = (IG_GFX_TEXTURE_COORD_SOURCE)_mode;
+    IG_GFX_TEXTURE_COORD_SOURCE source = _mode;
     int index;
 
     vc->getTextureStageCoordSource(_unitID, source, index);

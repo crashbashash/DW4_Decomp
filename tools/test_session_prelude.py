@@ -14,8 +14,6 @@ from pathlib import Path
 
 import buildcache
 import cc
-import unitcompilers
-import unitflags
 import unitobjects
 import unitprofiles
 
@@ -29,8 +27,6 @@ FLAGS = "-O4,p -sdatathreshold 2 -inline level=8,bottomup"
 
 def clear_tables():
     unitprofiles.load.cache_clear()
-    unitcompilers.load_rows.cache_clear()
-    unitflags._CACHE.clear()
     unitobjects.load.cache_clear()
     buildcache._memo.clear()
 
@@ -48,8 +44,6 @@ class Setting(unittest.TestCase):
         digest = hashlib.sha256(b"compiler fixture").hexdigest()
         self.head = ("@compiler\tmw\tmwcc.exe\t%s\n@compiler\tgcc\tbin/ee-gcc\t%s\n" % (digest, digest))
         self.units = self.root / "units.tsv"
-        self.empty = self.root / "empty.tsv"
-        self.empty.write_text("")
         self.addCleanup(clear_tables)
 
     def write(self, *rows):
@@ -57,8 +51,7 @@ class Setting(unittest.TestCase):
         clear_tables()
 
     def resolve(self, va):
-        return unitprofiles.resolve(va, "-O3", "global.exe", units=str(self.units), unit_flags=str(self.empty),
-                                    unit_compilers=str(self.empty), root=self.root)
+        return unitprofiles.resolve(va, "-O3", "global.exe", units=str(self.units), root=self.root)
 
     def test_split_takes_every_pair_and_keeps_the_rest_in_order(self):
         self.assertEqual(cc.split_session_preludes("-O4,p -Iinclude"), ("-O4,p -Iinclude", []))
@@ -68,8 +61,8 @@ class Setting(unittest.TestCase):
             cc.split_session_preludes("-O4,p -session-prelude")
 
     def test_a_unit_row_carries_the_prelude_in_its_flags(self):
-        self.write("0x00100000\t0x00100100\tlead\tmw\t-O4,p -session-prelude preludes/lead.cpp\ton\t-\t\n",
-                   "0x00100100\t0x00100200\tplain\tmw\t-O4,p\ton\t-\t\n")
+        self.write("0x00100000\t0x00100100\tlead\tmw\t-O4,p -session-prelude preludes/lead.cpp\ton\t\n",
+                   "0x00100100\t0x00100200\tplain\tmw\t-O4,p\ton\t\n")
         lead, plain = self.resolve(0x100010).profile, self.resolve(0x100110).profile
         self.assertEqual(cc.split_session_preludes(unitprofiles.command_flags(lead)), ("-O4,p", ["preludes/lead.cpp"]))
         self.assertEqual(unitprofiles.command_flags(plain), "-O4,p")
@@ -81,12 +74,12 @@ class Setting(unittest.TestCase):
                                ("-O4,p -session-prelude ../lead.cpp", "repository-relative")):
             with self.subTest(flags=flags):
                 with self.assertRaisesRegex(ValueError, message):
-                    unitprofiles.parse(self.head + "0x00100000\t0x00100100\tu\tmw\t%s\ton\t-\t\n" % flags)
+                    unitprofiles.parse(self.head + "0x00100000\t0x00100100\tu\tmw\t%s\ton\t\n" % flags)
         with self.assertRaisesRegex(ValueError, "needs an MWCC compiler"):
-            unitprofiles.parse(self.head + "0x00100000\t0x00100100\tu\tgcc\t-O2 -session-prelude p.c\toff\t-\t\n")
+            unitprofiles.parse(self.head + "0x00100000\t0x00100100\tu\tgcc\t-O2 -session-prelude p.c\toff\t\n")
 
     def test_a_missing_prelude_is_a_resolution_error(self):
-        self.write("0x00100000\t0x00100100\tlead\tmw\t-O4,p -session-prelude preludes/gone.cpp\ton\t-\t\n")
+        self.write("0x00100000\t0x00100100\tlead\tmw\t-O4,p -session-prelude preludes/gone.cpp\ton\t\n")
         with self.assertRaisesRegex(ValueError, "session prelude preludes/gone.cpp is missing"):
             self.resolve(0x100010)
 
@@ -123,10 +116,8 @@ class CacheKey(unittest.TestCase):
         self.units = folder / "units.tsv"
         self.units.write_text(
             "@compiler\tb52\t%s\t%s\n" % (B52_RELATIVE, buildcache.file_sha(str(B52)))
-            + "0x00100000\t0x00100100\tlead\tb52\t-O4,p -session-prelude %s\ton\t-\t\n" % relative
-            + "0x00100100\t0x00100200\tplain\tb52\t-O4,p\ton\t-\t\n")
-        self.empty = folder / "empty.tsv"
-        self.empty.write_text("")
+            + "0x00100000\t0x00100100\tlead\tb52\t-O4,p -session-prelude %s\ton\t\n" % relative
+            + "0x00100100\t0x00100200\tplain\tb52\t-O4,p\ton\t\n")
         self.objects = folder / "unit-objects.json"
         self.objects.write_text("{}")
         self.addCleanup(clear_tables)
@@ -134,8 +125,7 @@ class CacheKey(unittest.TestCase):
     def key(self, va):
         clear_tables()
         return buildcache.unit_profile_sha(va, "-O3", B52_RELATIVE, unit_objects=str(self.objects),
-                                           units=str(self.units), unit_flags=str(self.empty),
-                                           unit_compilers=str(self.empty))
+                                           units=str(self.units))
 
     def test_the_key_follows_the_prelude_content(self):
         lead, plain = self.key(0x100010), self.key(0x100110)

@@ -1,5 +1,3 @@
-/* igVisualContext's default for the slot igRenderDestinationAttr's release calls with its handle. */
-
 namespace Gap {
 namespace Attrs {
 
@@ -13,7 +11,6 @@ void igRenderListAttr::apply(igVisualContext *vc)
 
 void igRenderListAttr::synchronizeDefault(igVisualContext *vc)
 {
-
 }
 
 void igRenderListAttr::releaseDefaults()
@@ -31,4 +28,3 @@ void igRenderListAttr::reset()
 }
 }
 }
-

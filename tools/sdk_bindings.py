@@ -28,7 +28,7 @@ What the payload is depends on the library, and that is the point of this tool:
 So the descriptors give a `function -> library` map for **libdma only**; for the
 other seven they identify the library's *data*, not its functions. That is a
 stated limit, not a missing decoder: per-library extents cannot be had this way
-(see docs/engine/platform-boundary.md). The two consequences worth keeping:
+(docs/engine/platform-boundary.md). The two consequences worth keeping:
 
   1. libdma's table names 16 functions at `0x104478`..`0x105050`, of which 13
      are known function starts and **3 are boundaries the symbol table missed**
@@ -53,13 +53,15 @@ import re
 import struct
 import sys
 
-VADDR, FILE_BASE = 0x100000, 0x80
+import project
+
+VADDR, FILE_BASE = project.IMAGE["start"], project.IMAGE["file_offset"]
 # The window the descriptors live in; nothing SDK-ish is above it
 # except the EE runtime, which has no descriptors.
-SCAN_LO, SCAN_HI = 0x481000, 0x4d2000
+SCAN_LO, SCAN_HI = project.SECTIONS["data"], project.SECTIONS["rodata"]
 # EE register blocks: a word here is a hardware base, not a pointer.
 MMIO_LO, MMIO_HI = 0x10000000, 0x10010000
-CODE_LO, CODE_HI = 0x100000, 0x554b00
+CODE_LO, CODE_HI = VADDR, VADDR + project.IMAGE["size"]
 HEADER = re.compile(rb'[A-Za-z][A-Za-z0-9_.\-]{2,11}')
 
 
@@ -99,7 +101,7 @@ class Image:
         return struct.unpack_from("<I", self.blob, off)[0]
 
     def in_image(self, va):
-        return VADDR <= va < 0x58D280
+        return VADDR <= va < project.SECTIONS["end"]
 
     def code(self, va):
         return CODE_LO <= va < CODE_HI and va % 4 == 0
@@ -240,8 +242,8 @@ def decode(img, desc, next_va):
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--elf", default="orig/SLUS-20836/SLUS_208.36")
-    ap.add_argument("--symbols", default="config/SLUS-20836/symbols.txt")
+    ap.add_argument("--elf", default=project.ELF)
+    ap.add_argument("--symbols", default=project.table("symbols.txt"))
     ap.add_argument("--json")
     args = ap.parse_args()
 

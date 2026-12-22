@@ -41,7 +41,6 @@ void igNode::propagateFlagsUp(unsigned int flags)
     }
 }
 
-/* Third copy of the slot 8 forwarder. */
 void igNode::userRelease()
 {
     igNamedObject::userRelease();

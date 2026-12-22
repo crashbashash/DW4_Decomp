@@ -1,5 +1,5 @@
-#ifndef DW4_P2VIEWPORT_H
-#define DW4_P2VIEWPORT_H
+#ifndef DW4_P2_P2VIEWPORT_H
+#define DW4_P2_P2VIEWPORT_H
 
 #ifdef __cplusplus
 extern "C" {

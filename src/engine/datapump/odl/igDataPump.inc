@@ -16,7 +16,7 @@ igDataPump *igDataPump::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igDataPump::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -24,7 +24,7 @@ igMetaObject *igDataPump::getClassTypeSafe()
 void *igDataPump::retrieveVTablePointer()
 {
     igDataPump temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igDataPump::arkRegister()

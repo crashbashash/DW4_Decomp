@@ -30,7 +30,7 @@ beNDMWShinkaObject *beNDMWShinkaObject::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *beNDMWShinkaObject::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -38,7 +38,7 @@ igMetaObject *beNDMWShinkaObject::getClassTypeSafe()
 void *beNDMWShinkaObject::retrieveVTablePointer()
 {
     beNDMWShinkaObject temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWShinkaObject::arkRegister()

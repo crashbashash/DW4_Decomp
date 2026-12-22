@@ -19,7 +19,7 @@ igPsx2File *igPsx2File::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igPsx2File::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -27,7 +27,7 @@ igMetaObject *igPsx2File::getClassTypeSafe()
 void *igPsx2File::retrieveVTablePointer()
 {
     igPsx2File temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igPsx2File::arkRegister()
@@ -69,7 +69,7 @@ void igPsx2File::arkRegisterInitialize()
     }
     {
         igStringMetaField *metaField = (igStringMetaField *)metaObject->getIndexedMetaField(start + 7);
-        metaField->_resetMethod = 3;
+        metaField->_resetMethod = igMetaField::kResetByNoReset;
     }
     metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
     _Meta->_writeProxy = igFile::getClassMetaSafe;

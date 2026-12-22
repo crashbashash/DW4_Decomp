@@ -1,3 +1,5 @@
+/* Ken Shoemake's Qt_FromMatrix (Graphics Gems IV, "Polar Matrix Decomposition"): it takes the largest component from the
+ * diagonal first, so that nothing is divided by a number near zero. A trace of 0 or more makes w large enough. */
 void igQuaternionf::setMatrix(const igMatrix44f &mat) {
     const float *m = mat.mat[0];
     float trace = m[10] + (m[0] + m[5]);
@@ -103,8 +105,8 @@ void igQuaternionf::getRotationRadians(float &radiansX, float &radiansY, float &
     }
 }
 
-/* The spherical interpolation's two weights as polynomials in the interpolation factor (the columns) and the
- * quaternions' cosine (the rows, the highest power first). */
+/* The spherical interpolation's two weights as polynomials in the interpolation factor s and the quaternions' cosine c:
+ * the rows go with s, s^2, s^3 and 1, the columns with c, c^2, c^3 and 1. */
 float quaternionSlerpFromWeights[4][4] __attribute__((aligned(16))) = {
     { -1.67769766f, 0.932855904f, -0.301663756f, 0.0465055406f },
     { 2.26251626f, -1.13500059f, 0.355032355f, -1.48254812f },
@@ -149,7 +151,9 @@ void igQuaternionf::slerp(float s, const igQuaternionf &q1, const igQuaternionf 
         }
         const float *fromWeights = quaternionSlerpFromWeights[0];
         const float *toWeights = quaternionSlerpToWeights[0];
+        /* c is the cosine and s the factor. Out: vf15.w and vf16.w the weights of from and to, vf17 from. */
         asm volatile {
+            /* vf1 = (c, c^2, c^3, 1), vf2.xyz = (s, s^2, s^3), between the loads of the two tables */
             vmulw.w vf1, vf0, vf0w
             vaddx.yz vf1, vf0, vf1x
             vaddx.yz vf2, vf0, vf2x
@@ -165,6 +169,7 @@ void igQuaternionf::slerp(float s, const igQuaternionf &q1, const igQuaternionf 
             lqc2 vf8, 16(toWeights)
             lqc2 vf9, 32(toWeights)
             lqc2 vf10, 48(toWeights)
+            /* vf11 = s * row0 + s^2 * row1 + s^3 * row2 + row3 of the from table, vf12 of the to table */
             vmulax.xyzw ACC, vf3, vf2x
             vmadday.xyzw ACC, vf4, vf2y
             vmaddaz.xyzw ACC, vf5, vf2z
@@ -173,6 +178,7 @@ void igQuaternionf::slerp(float s, const igQuaternionf &q1, const igQuaternionf 
             vmadday.xyzw ACC, vf8, vf2y
             vmaddaz.xyzw ACC, vf9, vf2z
             vmaddw.xyzw vf12, vf10, vf0w
+            /* times the powers of c, and the four products added up in w */
             vmul.xyzw vf13, vf11, vf1
             vmul.xyzw vf14, vf12, vf1
             vaddax.w ACC, vf13, vf13x
@@ -189,6 +195,7 @@ void igQuaternionf::slerp(float s, const igQuaternionf &q1, const igQuaternionf 
         }
         const float *shorter = target.vec;
         float *out = vec;
+        /* out = from * its weight + shorter * its weight, from and to any address */
         asm volatile {
             mtsab shorter, 0
             lq a2, 0(shorter)

@@ -7,7 +7,7 @@ igMetaField *bePoint01Info::k_dataList;
 
 igMetaObject *bePoint01Info::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -15,7 +15,7 @@ igMetaObject *bePoint01Info::getClassTypeSafe()
 void *bePoint01Info::retrieveVTablePointer()
 {
     bePoint01Info temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 }

@@ -22,7 +22,7 @@ beNDMWLoadCtrl2CtrlData *beNDMWLoadCtrl2CtrlData::_instantiateFromPool(igMemoryP
 
 igMetaObject *beNDMWLoadCtrl2CtrlData::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -30,7 +30,7 @@ igMetaObject *beNDMWLoadCtrl2CtrlData::getClassTypeSafe()
 void *beNDMWLoadCtrl2CtrlData::retrieveVTablePointer()
 {
     beNDMWLoadCtrl2CtrlData temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWLoadCtrl2CtrlData::arkRegister()

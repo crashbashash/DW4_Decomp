@@ -6,7 +6,7 @@
 #include "dw4/cri/mfci.h"
 
 
-void adxps2_err_host(void *obj, const char *msg, int code)
+void adxps2_err_host(void *obj, const char *msg, void *hn)
 {
     ADXERR_CallErrFunc1(msg);
 }

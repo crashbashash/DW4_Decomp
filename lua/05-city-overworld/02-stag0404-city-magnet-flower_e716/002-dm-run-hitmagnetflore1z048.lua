@@ -61,24 +61,26 @@ if count2 + count3 == count then
         else
             funcFailDemo()
         end
-    elseif count == 1 then
-        be:DMchkSD("MODELCTRL", "g_sbuttonz04", 8, "ISSEQNAME", "SQ_FBFGON01", "==0")
-    end
-    be:DMchkSD("MODELCTRL", "g_sbuttonz04", 8, "ISSEQNAME", "SQ_FBFGON01", "!=0")
-    be:DMsetSD("MODELCTRL", "g_sbuttonz04", 8, "SQ_OBFGOF02")
-    be:DMsetSD("MODELCTRL", "g_magnetflore1z04", 8, "SQ_SWOF", 15)
-    be:DMsetSD("HITLANDMODEL", "hitmagnetflore1z048", 0, "ONHIT", 15)
-    be:DMsetSD("HITLANDMODEL", "hitmagnetflore2z048", 0, "OFFHIT", 15)
-    be:DMchkSD("MODELCTRL", "g_magnetflore1z04", 8, "ISSEQNAME", "SQ_SWOF", "==0")
-    be:DMchkSD("MODELCTRL", "g_magnetflore1z04", 8, "ISSEQNAME", "SQ_SWOF", "!=0")
-    g_bluemagnet02 = -1
-    g_IFLG02 = 0
-    local local_7
-    local_7 = g_bluemagnet00 + g_bluemagnet01 + g_bluemagnet02 + g_bluemagnet03 + g_bluemagnet04 + (g_redmagnet00 + g_redmagnet01 + g_redmagnet02 + g_redmagnet03 + g_redmagnet04)
-    if local_7 == 3 then
-        funcCorrectDemo()
     else
-        funcFailDemo()
+        if count == 1 then
+            be:DMchkSD("MODELCTRL", "g_sbuttonz04", 8, "ISSEQNAME", "SQ_FBFGON01", "==0")
+        end
+        be:DMchkSD("MODELCTRL", "g_sbuttonz04", 8, "ISSEQNAME", "SQ_FBFGON01", "!=0")
+        be:DMsetSD("MODELCTRL", "g_sbuttonz04", 8, "SQ_OBFGOF02")
+        be:DMsetSD("MODELCTRL", "g_magnetflore1z04", 8, "SQ_SWOF", 15)
+        be:DMsetSD("HITLANDMODEL", "hitmagnetflore1z048", 0, "ONHIT", 15)
+        be:DMsetSD("HITLANDMODEL", "hitmagnetflore2z048", 0, "OFFHIT", 15)
+        be:DMchkSD("MODELCTRL", "g_magnetflore1z04", 8, "ISSEQNAME", "SQ_SWOF", "==0")
+        be:DMchkSD("MODELCTRL", "g_magnetflore1z04", 8, "ISSEQNAME", "SQ_SWOF", "!=0")
+        g_bluemagnet02 = -1
+        g_IFLG02 = 0
+        local local_7
+        local_7 = g_bluemagnet00 + g_bluemagnet01 + g_bluemagnet02 + g_bluemagnet03 + g_bluemagnet04 + (g_redmagnet00 + g_redmagnet01 + g_redmagnet02 + g_redmagnet03 + g_redmagnet04)
+        if local_7 == 3 then
+            funcCorrectDemo()
+        else
+            funcFailDemo()
+        end
     end
     be:DMrun()
 end

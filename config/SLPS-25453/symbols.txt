@@ -1,0 +1,5 @@
+# The functions whose size differs in this version, and those only it has (tools/versiontables.py).
+# va size name [display name]
+003f45c0 002318 beNDMWTitle2_UpdateRam
+003f89e0 00045c beNDMWGameRam_ResetPlayer
+00455880 000160 igEventDispatcher_SetWindow

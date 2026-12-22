@@ -5,7 +5,7 @@ igMetaObject *igPrimLengthArray1_1::_Meta;
 
 igMetaObject *igPrimLengthArray1_1::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -13,7 +13,7 @@ igMetaObject *igPrimLengthArray1_1::getClassTypeSafe()
 void *igPrimLengthArray1_1::retrieveVTablePointer()
 {
     igPrimLengthArray1_1 temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igPrimLengthArray1_1::arkRegister()

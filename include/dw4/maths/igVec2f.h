@@ -1,5 +1,5 @@
-#ifndef DW4_IGVEC2F_H
-#define DW4_IGVEC2F_H
+#ifndef DW4_MATHS_IGVEC2F_H
+#define DW4_MATHS_IGVEC2F_H
 
 #include <math.h>
 
@@ -16,7 +16,7 @@ public:
         vec[1] = vector.vec[1];
         return *this;
     }
-    bool operator!=(const igVec2f &vector) const { return (vec[0] != vector.vec[0]) || (vec[1] != vector.vec[1]); }
+    bool operator!=(const igVec2f &vector) const { return vec[0] != vector.vec[0] || vec[1] != vector.vec[1]; }
     float &operator[](int idx) { return vec[idx]; }
     float operator[](int idx) const { return vec[idx]; }
 

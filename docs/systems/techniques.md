@@ -1,152 +1,88 @@
-# Techniques (attack styles + skills)
+# A Digimon's values
 
-The **nine** techniques (**blunt, slash, stab, bash, shot, crush, blast, heal,
-force**) and their levels are stored in the save as part of the per-**species**
-`BASE_*` arrays (`+0x470..+0x48b`, which looks like a level table, is a stretch of `BASE_FLAG` bytes).
-Slots 6 to 8 are blast, heal and force, confirmed by dynamic probing.
+How strength, skills and techniques grow. The computing is in [`beNDMWGameRam::recomputeStats`](../../src/game/beNDMWGameRam.cpp); the starting values and rates of the 16 Digimon are the table `shinka` in the [databases](items.md#the-databases).
 
-## Where the data actually lives (confirmed by disassembly)
+## Level
 
-The save block's "deliver struct" (base = block+8) is written by
-`beNDMWDegiData::loadFromProperties` and read back by `beNDMWDegiData::storeToProperties`. The technique-relevant fields
-(the `BASE_*` arrays) are, in **file (block-relative) offsets**:
+Experience needed for level *n* + 1, in all: `n³ + 140 n² + 200 n`. That is 341 for level 2, 13,869 for level 10, 463,589 for level 50. The highest level is 999. The level is looked up again whenever experience is gained by a kill, and only ever rises; a level written into a save stays until then. Rising fills HP and MP.
 
-| Field | file offset | struct offset | layout |
-| --- | --- | --- | --- |
-| `BASE_LEVEL` | `+0x77c` | 1908 | 16 × u32, indexed by `DIGIMONNO` (species) |
-| `BASE_EXP`   | `+0x7bc` | 1972 | 16 × u32, indexed by species |
-| `BASE_SKILL` | `+0x7fc` | 2036 | **144 × u32 = 16 species × 9 skill slots** |
-| `BASE_UPCNT` | `+0xa3c` | 2620 | 16 × 11 u32 (indexed by species) |
-| `BASE_FLAG`  | `+0x320` | 792  | 1024 × u8 (flags; the old "+0x470 table" is `BASE_FLAG[336..363]`) |
-| `BASE_FLAGFOLDER` | `+0x720` | 1816 | bytes |
-| `BASE_COUNTER` | `+0x72c` | 1828 | u32 array (junk-shop counter = `[1]` → `+0x730`) |
-| `BASE_ISUSE` | `+0x764` | 1892 | bytes |
+## The values
 
-Derivation: `struct offset = file offset − 8` (the 8-byte `{checksum,version}`
-header precedes the struct).
+    value = first + growth * factor(level) / 100 + power-ups
 
-## BASE_SKILL: the technique/skill levels
+| | First and growth in `shinka` | Power-up |
+| --- | --- | ---: |
+| HP | `MHP_INI`, `MHP_GROW` | 0 |
+| MP | `MMP_INI`, `MMP_GROW` | 1 |
+| strength `TSUYOSA` | `STR_` | 2 |
+| defence `MAMORI` | `AC_` | 3 |
+| wisdom `KASHIKOSA` | `INT_` | 4 |
+| spirit `SEISHIN` | `MND_` | 5 |
+| speed `SUBAYASA` | `DEX_` | 6 |
+| resistance to fire, ice, thunder, dark | `RES_`, which do not grow | 7–10 |
 
-The mapping between the `BASE_*` arrays and the live `GAMERAM` properties is:
+The factor rises in straight pieces:
 
-- `beNDMWGameRam::storeSpecies` (current → base, pre-save): `BASE_LEVEL[species]=LEVEL`,
-  `BASE_EXP[species]=EXP`, `BASE_SKILL[species*9 + i]=SKILL[i]` for `i` in 0..8,
-  `BASE_UPCNT[species*11 + i]=UPCNT[i]` for `i` in 0..10.
-- `beNDMWGameRam::selectSpecies` (base → current, post-load): the exact inverse.
+| Up to level | HP and MP: at the start, per level | The others |
+| ---: | --- | --- |
+| 5 | 0, 10 | 0, 10 |
+| 10 | 40, 20 | 40, 9 |
+| 20 | 140, 50 | 85, 8 |
+| 30 | 640, 80 | 165, 7 |
+| 50 | 1,440, 120 | 235, 6 |
+| 70 | 3,840, 180 | 355, 5 |
+| 110 | 7,440, 260 | 455, 4 |
+| 150 | 17,840, 180 | 615, 3 |
+| 230 | 25,040, 120 | 735, 2 |
+| 999 | 34,640, 80 | 895, 1 |
 
-`SKILL[]` is a **9-element array** on the player record. The **6 attack styles
-occupy 6 of these 9 slots**; the value is the technique's level (higher =
-more skilled; it is also compared against `TECHn_SKILL1..5` thresholds to unlock
-special moves into `WAZALIST`; see `beNDMWGameRam::recomputeStats`).
+Then [equipment](items.md#what-the-items-do) and [passing effects](combat-damage.md#states) are added. HP and MP end at 99,999, the others at 9,999 and never fall below 1. If HP are 0 when the values are worked out, HP and MP are filled.
 
-## BASE_UPCNT: X-Data power-ups (slot order CONFIRMED)
+The **power-ups** are bought with X-Data at the lobby's X-Data shop or come from plugs. They belong to the form, like level, experience and skills: `BASE_LEVEL`, `BASE_EXP`, `BASE_SKILL` and `BASE_UPCNT` in the [save](save-format.md) have a set for each of the 16, and changing the form takes another set.
 
-The `UPCNT` array holds the **X-Data Keeper power-up values** (the shop that
-spends X-Data to permanently boost the 7 core stats + 4 elemental resistances).
-It is stored per-species at `BASE_UPCNT[species*11 + slot]` (`+0xa3c`, 16×11 u32).
+## Skills
 
-Slot order (CONFIRMED by tracing `beNDMWGameRam::calcAttribute`/`beNDMWGameRam::calcMaxPoints`/`beNDMWGameRam::recomputeStats`):
+Nine numbers that grow with use: blunt (0), slash (1), stab (2), bash (3), shot (4), crush (5) for the weapons, and blast (6), heal (7), force (8) for the techniques. A weapon or technique names its one in the column `SKILL`.
 
-| Slot | Stat | Derivation |
-| --- | --- | --- |
-| 0 | **HP max** (MHP) | `MHP_INI + MHP_GROW*hp_factor/100 + UPCNT[0]` |
-| 1 | **MP max** (MMP) | `MMP_INI + MMP_GROW*hp_factor/100 + UPCNT[1]` |
-| 2 | **Strength** (TSUYOSA) | `STR_INI + STR_GROW*stat_factor/100 + UPCNT[2]` |
-| 3 | **Defense** (MAMORI) | `AC_INI + AC_GROW*stat_factor/100 + UPCNT[3]` |
-| 4 | **Wisdom** (KASHIKOSA) | `INT_INI + INT_GROW*stat_factor/100 + UPCNT[4]` |
-| 5 | **Spirit** (SEISHIN) | `MND_INI + MND_GROW*stat_factor/100 + UPCNT[5]` |
-| 6 | **Speed** (SUBAYASA) | `DEX_INI + DEX_GROW*stat_factor/100 + UPCNT[6]` |
-| 7 | Fire resistance | base + `UPCNT[7]` |
-| 8 | Ice resistance | base + `UPCNT[8]` |
-| 9 | Thunder resistance | base + `UPCNT[9]` |
-| 10 | Dark resistance | base + `UPCNT[10]` |
+They do three things:
 
-Evidence: the growth-key table at `0x004cf250` is `STR_INI AC_INI INT_INI
-MND_INI DEX_INI` (stat index 0..4), and `beNDMWGameRam::calcAttribute` reads
-`UPCNT[species*11 + 2 + stat_index]`; `beNDMWGameRam::calcMaxPoints` reads `UPCNT[species*11+0]`
-for MHP and `UPCNT[species*11+1]` for MMP; `beNDMWGameRam::recomputeStats` reads
-`UPCNT[species*11+7..10]` for the four resistances. Each stat is clamped to
-**1..9999** after the final equipment/temporary additions (HP/MP instead
-cap above at 99999). The displayed formulas above describe the base helpers
-before equipment.
+* **damage**: a blow counts 4 times the skill beside 6 times the strength, a technique 5 times beside 10 times the wisdom, and a high skill makes blows land and raises the bonus of a critical hit ([combat](combat-damage.md));
+* **better weapons**: a weapon wants a skill in `SKILLPOINT`, up to 2,980;
+* **techniques**: below.
 
-Growth factors are piecewise tables, not the raw level. Both helpers take the
-first row whose ceiling is at least the current level, then compute
-`factor = offset + rate * (level - origin)`. The six parallel `int[12]` tables
-hold ten used rows followed by two zero rows:
+A skill grows only up to a limit by the level: 30 times the level up to 36, `20 * level + 360` to 107, `10 * level + 1430` to 227, `8 * level + 1884` above. That is 9,876 at level 999. The highest a technique asks for is 2,541, a weapon 2,980.
 
-| Ceiling (`0x004cf130`) | Origin (`0x004cf190`) | HP/MP offset (`0x004cf160`) | HP/MP rate (`0x004cf1c0`) | Stat offset (`0x004cf1f0`) | Stat rate (`0x004cf220`) |
-| --- | --- | --- | --- | --- | --- |
-| 5 | 1 | 0 | 10 | 0 | 10 |
-| 10 | 5 | 40 | 20 | 40 | 9 |
-| 20 | 10 | 140 | 50 | 85 | 8 |
-| 30 | 20 | 640 | 80 | 165 | 7 |
-| 50 | 30 | 1440 | 120 | 235 | 6 |
-| 70 | 50 | 3840 | 180 | 355 | 5 |
-| 110 | 70 | 7440 | 260 | 455 | 4 |
-| 150 | 110 | 17840 | 180 | 615 | 3 |
-| 230 | 150 | 25040 | 120 | 735 | 2 |
-| 999 | 230 | 34640 | 80 | 895 | 1 |
+### How a skill grows
 
-### Technique → SKILL slot (all 9 CONFIRMED by dynamic probe)
+Each hit can raise the skill used by one (`P2ESKILLUP` in [`beNDMWGameRam::onMessage`](../../src/game/beNDMWGameRam.cpp)), and a blocked one [as well as any other](original-bugs.md#fighting). The chance in percent for a technique, by the level and the skill so far (`g_skillGainTable` has it in 21 steps):
 
-The digimon-database columns are ordered `TECH1..TECH6` and the growth keys are
-ordered `BLUNT_GROW SLASH_GROW STAB_GROW BASH_GROW SHOT_GROW CRUSH_GROW`
-(`0x00519048..0x00519098`). Dynamic probing (`probe_techmap.ps2`, values 11–19)
-confirmed the full mapping, including the three extra slots:
+| Level | 1 | 10 | 100 | 1,000 | 2,000 | 3,000 | 4,000 | 6,000 | above |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 to 36 | 1 | 11 | 21 | 40 | 51 | | | | |
+| 37 to 107 | 0.5 | 5 | 10 | 20 | 25 | 32 | | | |
+| 108 to 227 | 0.2 | 3 | 5 | 10 | 13 | 16 | 21 | | |
+| from 228 | 0.1 | 1 | 3 | 5 | 6 | 8 | 10 | 13 | 16 |
 
-| technique | SKILL slot | `BASE_SKILL` index (species 3) | file offset |
-| --- | --- | --- | --- |
-| blunt | 0 | 27 | `+0x868` |
-| slash | 1 | 28 | `+0x86c` |
-| stab  | 2 | 29 | `+0x870` |
-| bash  | 3 | 30 | `+0x874` |
-| shot  | 4 | 31 | `+0x878` |
-| crush | 5 | 32 | `+0x87c` |
-| blast | 6 | 33 | `+0x880` |
-| heal  | 7 | 34 | `+0x884` |
-| force | 8 | 35 | `+0x888` |
+A critical hit makes it a quarter more. For a weapon it is half of this, times the Digimon's `BLUNT_GROW` and so on in percent: 130 for the kind it is best with, 100 for the others.
 
-**To edit the active digimon's technique levels**, write the desired value to
-`BASE_SKILL[species*9 + slot]` (and mirror it in the second block). The tester's
-Dorumon is **species 3** (its `BASE_LEVEL[3]`/`BASE_EXP[3]` are the ones that
-advance); pass `--species` if the tester evolves.
+## Techniques
 
-### Level cap / display colour (dynamic)
+A Digimon has up to six (`TECH1` to `TECH6` in `shinka`), each from a level on (`TECH1_LEVEL`). A technique has five strengths beside each other in the table `pcTech`, `Petty Fire` to `∞ Fire`, and the strongest the skill allows is taken. How much skill each strength asks for depends on the Digimon and the technique (`TECH1_SKILL1` to `5`): 1, 301, 751, 1,251 and
+1,751 for the one it begins with, and up to 1,211, 1,411, 1,711, 2,111 and 2,541 for the latest.
 
-- **Type is signed int32**: `0xFFFFFFFF` displays as **−1**, and a +1 gain
-  wraps −1 → 0. So the full range is **`-0x80000000 .. 0x7FFFFFFF`**
-  (−2,147,483,648 .. 2,147,483,647); the usable maximum is **`0x7FFFFFFF`**.
-  Negative values are valid; the editor's advanced mode allows them.
-- **No low display cap**: 99 is accepted and displayed.
-- **Text colour scales with the level**: value 1 = white, value 99 = **orange**.
-  (Likely the same white→blue→green→yellow→orange→pink scale used for item
-  rarity; still to be pinned down.)
-- `probe_maxed.ps2` (level 99) loaded cleanly and reported "56887 till next
-  lvl" = `threshold(100) − threshold(99)`, consistent with the level formula.
-- **99 is NOT the functional max**: some high-tier weapons require a technique
-  skill level of **2500** to use. 99 is only a display cap; the real effective
-  range goes at least to 2500 (full functional cap still TBD).
+What the 20 techniques cost and do, from the weakest to the strongest. The formulas are in [combat](combat-damage.md); times are in frames, 60 a second.
 
-### Damage effect (UNRESOLVED, testing paused)
-
-- `0x7FFFFFFF` at level 1 **overflows the damage calc**: bash-katana hit fell
-  back to baseline (4–5), same as a level-1 character.
-- Level 99 + tech 9 = 9–10 dmg (bash katana); level 1 + tech 1 ≈ 4–5 dmg.
-- So damage appears dominated by **level/derived-STR**, and whether the
-  technique level scales damage at all (vs. only unlocking `WAZALIST` moves)
-  is not yet isolated. `tech_lvl99_all1.ps2` / `tech_lvl99_all99.ps2` are ready
-  to close this when resumed (fix level 99, vary tech, compare bash-katana hits).
-
-## Open questions
-
-- Whether maxed technique level actually boosts damage in-game (pending the
-  `tech_maxed_lvl1.ps2` damage test), and the effective (vs displayed) cap.
-- The item **stat** database (id→base stats) still lives in the igBinary
-  objects (see `docs/systems/enemy-data.md`); the rarity seed model is now CRACKED
-  (`item_stat = base + (seed & 0x7FF)`, colour thresholds).
-
-## Editing techniques
-
-A technique edit is written into **both** mirrored 40 KB blocks with the per-block SUM checksum
-recomputed; the layout and checksum are in [`save-format.md`](save-format.md).
+| Technique | Line | Skill | MP | |
+| --- | ---: | --- | --- | --- |
+| Fire, Ice, Bolt, Dark | 0, 5, 10, 15 | blast | 16, 64, 144, 256, 400 | power 160, 320, 480, 640, 800; critical 2 to 12 |
+| Venom | 20 | blast | the same | half the power; poison for 600 to 1,800 |
+| Impact, Cutter, Bomb | 25, 30, 35 | blast | 24, 96, 216, 384, 600 | power 240, 480, 720, 960, 1,200; only Bomb has an element, fire |
+| Heal Lt, Aura | 40, 45 | heal | 20, 80, 320, 640, 960 | 300, 1,200, 4,800, 9,600, 19,200 HP, for oneself or for all near |
+| Raise | 50 | heal | 12, 36, 108, 162, 243 | 100, 400, 1,600, 3,200, 6,400 HP |
+| Cure Lt, Cure | 55, 60 | heal | 8, 24, 72, 108, 162 | for oneself, for all near |
+| Speed | 65 | force | 12, 60, 120, 240, 480 | speed 100, 300, 600, 1,200, 2,400; for 1,800 to 3,240 |
+| Resist | 75 | force | the same | 200, 600, 1,000, 1,400, 1,800; the same time |
+| Pwr Up | 80 | force | the same | 80, 240, 480, 960, 1,920; the same time |
+| Freeze | 70 | force | 20, 100, 200, 400, 800 | for 1,200 to 2,640 |
+| Pwr Dwn | 85 | force | the same | strength 80, 160, 480, 1,920, 9,600, defence 30, 60, 120, 240, 480; the same time |
+| Sleep, Bind | 90, 95 | force | the same | the same time |

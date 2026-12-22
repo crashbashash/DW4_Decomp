@@ -16,15 +16,8 @@ first one is in [service menus](service-menus.md). Messages in a message window 
 | `beNDMWShopJunk` | 9 | JUNK |
 | `beNDMWShopCtrlA0` | mode 10 | CARD |
 | `beNDMWShopCtrlDigilabo` | mode 2 | LABO |
-| `beNDMWShopCtrlA1` |  | CARD: one player's card menu |
-| `beNDMWShopCtrlA2` |  | CARD: opening booster packs |
-| `beNDMWShopCtrlEvolve` |  | LABO: Digivolution list |
-| `beNDMWShopCtrlEditBit` |  | Bit amount entry (bank deposit/withdraw, junk donation) |
-| `beNDMWShopCtrlSell` |  | Sell menu: devices or disks |
-| `beNDMWShopCtrlDeviceSell` |  | Device buy-back list |
-| `beNDMWShopCtrlDiskSell` |  | Disk buy-back list |
-| `beNDMWShopCtrlSales` |  | Shop stock list (WPU/APU/CHIP/JUNK) |
-| `beNDMWShopCtrlXdataChip` |  | XDATA ability-chip upgrades |
+
+What the windows inside a service are for stands above each class in [include/dw4/game/ndmw](../../include/dw4/game/ndmw).
 
 ## Root and services
 
@@ -77,8 +70,7 @@ The price is worked out again when the player confirms, from the values of that 
 **Chips.** Raising a chip means giving it the next record number; the levels of one chip follow each other in the database. The price is `NEXTX` of the present record, and -1 there means the last level. The
 preview raises the number for a moment and puts it back.
 
-The numbers of the texts are the same in both hub packs (entries 824 and 828 of `NDMW.AFS`): the two `txt_shop.lua` differ only in the numbers of the fonts. `testing/test_xdata_script_retail.py` checks
-the script's bytecode.
+The numbers of the texts are the same in both hub packs (entries 824 and 828 of `NDMW.AFS`): the two `txt_shop.lua` differ only in the numbers of the fonts.
 
 ## Card shop and Digilab
 

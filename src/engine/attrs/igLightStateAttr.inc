@@ -16,7 +16,6 @@ void igLightStateAttr::synchronizeDefault(igVisualContext *vc)
         setState(vc->getLightState(_light->getHandle()));
 }
 
-/* Setter for the attribute's reflected _enabled flag. */
 void igLightStateAttr::setState(bool enb)
 {
     _enabled = enb;

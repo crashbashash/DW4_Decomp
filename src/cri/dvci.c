@@ -1,3 +1,6 @@
+/* CRI DVCI: the cvFs device for the files of the disc, read through SRD. Finding a file on the disc takes long, so an
+ * application can load a file list in advance (dvCiLoadFcache): the cache holds the place and size of every file in it,
+ * and an open that hits it needs no search. */
 #include "dw4/cri/cri_cvfs.h"
 #include <stdlib.h>
 #include <string.h>
@@ -8,18 +11,27 @@
 #include "dw4/cri/adxmsg.h"
 #include "dw4/sony/libkernl.h"
 
+#define DVCI_MAX_OBJ 40
+#define DVCI_ROOT_DIR_SIZE 264
+#define DVCI_DIR_PATH_SIZE 128
+#define DVCI_LIST_SIZE 4096             /* the longest file list, two sectors */
+#define DVCI_MAX_STOP_WAIT 0x9ffff      /* turns before dvCiStopTr gives up, about ten seconds */
+#define DVCI_FNAME_LEN 17               /* a file named by place: "xxxxxxxx.xxxxxxxx", sector and sector count */
+#define DVCI_FNAME_DOT 8
+#define DVCI_NSCT_IMAGE 0x7fffffff      /* the length of the whole disc, opened as "DVD-ROM" */
+
 typedef struct DvCiFile {
     signed char used;       /* 0x00 */
-    signed char cached;     /* 0x01 */
-    signed char state;      /* 0x02 */
-    signed char instat;     /* 0x03 */
-    unsigned int size;      /* 0x04 */
+    signed char cached;     /* 0x01: found in the file cache */
+    signed char stat;       /* 0x02: CvFsStat */
+    char rsv;               /* 0x03 */
+    unsigned int size;      /* 0x04: bytes */
     int nsct;               /* 0x08 */
-    int pos;                /* 0x0c */
-    int req;                /* 0x10 */
-    int done;               /* 0x14 */
+    int pos;                /* 0x0c: in sectors */
+    int reqsct;             /* 0x10: sectors the last read asked for, and those it gave */
+    int rdsct;              /* 0x14 */
     char *buf;              /* 0x18 */
-    SrdObj *stm;            /* 0x1c */
+    SrdObj *srd;            /* 0x1c: the read in flight */
     sceCdlFILE fp;          /* 0x20 */
     sceCdRMode rmode;       /* 0x44 */
 } DvCiFile;
@@ -29,55 +41,59 @@ typedef struct DvCiFileLoc {
     unsigned int size;
 } DvCiFileLoc;
 
+/* The file cache in the application's buffer: nent places, then nent names of fnamelen + 1 bytes. */
 typedef struct DvCiTable {
-    int files;
-    int nfiles;
+    int files;              /* DvCiFileLoc *. matching construct: an int; natural: 17 words differ */
+    int nfile;
     int nent;
-    int namelen;
+    int fnamelen;
 } DvCiTable;
 
+/* The entries that fit in size bytes, and the name of one. */
+#define DVCI_FCACHE_NENT(size, fnamelen) ((size) / (sizeof(DvCiFileLoc) + (fnamelen) + 1))
+#define DVCI_FCACHE_FNAME(files, no) \
+    ((char *)(files) + (dvci_dir_table.nent * sizeof(DvCiFileLoc) + (dvci_dir_table.fnamelen + 1) * (no)))
+
 void dvCiExecServer(void);
-void dvCiEntryErrFunc(void (*callback)(void *context, const char *message, void *detail), void *context);
+void dvCiEntryErrFunc(CvFsErrFn func, void *obj);
 int dvCiGetFileSize(const char *fname);
 DvCiFile *dvCiOpen(const char *fname, void *atr, int rw);
-void dvCiClose(DvCiFile *h);
-int dvCiSeek(DvCiFile *h, int offset, int origin);
-int dvCiTell(DvCiFile *h);
-int dvCiReqRd(DvCiFile *h, int nsct, char *buf);
-void dvCiStopTr(DvCiFile *h);
-int dvCiGetStat(DvCiFile *h);
+void dvCiClose(DvCiFile *fh);
+int dvCiSeek(DvCiFile *fh, int offset, int origin);
+int dvCiTell(DvCiFile *fh);
+int dvCiReqRd(DvCiFile *fh, int nsct, char *buf);
+void dvCiStopTr(DvCiFile *fh);
+int dvCiGetStat(DvCiFile *fh);
 int dvCiGetSctLen(void);
-int dvCiGetNumTr(DvCiFile *h);
+int dvCiGetNumTr(DvCiFile *fh);
 int dvCiIsExistFileOnDisc(const char *name);
 int dvCiOptFn1(void *obj, int code);
 
 static char *volatile dvci_build = "\nDVCI/PS2EE Ver.2.71 Build:Oct  6 2004 11:47:41\n";
-static void (*dvci_err_func)(void *context, const char *message, void *detail) = 0;
+static CvFsErrFn dvci_err_func = 0;
 static void *dvci_err_obj = 0;
 static int dvci_layer = 0;
 static int dvci_lock = 0;
 static CvFsVtbl dvci_vtbl = {
-    dvCiExecServer, (CvFsEntryErrFuncFn)dvCiEntryErrFunc, dvCiGetFileSize, 0,
+    dvCiExecServer, dvCiEntryErrFunc, dvCiGetFileSize, 0,
     (CvFsOpenFn)dvCiOpen, (CvFsFdFn)dvCiClose, (CvFsSeekFn)dvCiSeek, (CvFsFdIntFn)dvCiTell,
     (CvFsXferFn)dvCiReqRd, 0, (CvFsFdFn)dvCiStopTr, (CvFsFdIntFn)dvCiGetStat,
     (CvFsFdIntFn)dvCiGetSctLen, 0, (CvFsFdIntFn)dvCiGetNumTr, 0,
     dvCiIsExistFileOnDisc, 0, 0, 0, 0, 0, 0, 0, dvCiOptFn1, 0
 };
-static DvCiFile dvci_files[40] = {0};
-static char dvci_path[304] = {0};
+static DvCiFile dvci_files[DVCI_MAX_OBJ] = {0};
+static char dvci_path[CVFS_PATH_SIZE] = {0};
 static DvCiTable dvci_dir_table = {0};
 static sceCdRMode dvci_rdmode = {0};
 static int dvci_rd_sync = 0;
-static int dvci_option = 0;
-static char dvci_root_dir[264];
-static char dvci_dir_path[128];
-static char dvci_dir_buf[4096];
+static int dvci_debug_level = 0;
+static char dvci_root_dir[DVCI_ROOT_DIR_SIZE];
+static char dvci_dir_path[DVCI_DIR_PATH_SIZE];
+static char dvci_list_buf[DVCI_LIST_SIZE];
 
 void dvci_to_large_to_yen(char *path);
-void dvCiStopTr(DvCiFile *h);
-int dvCiGetStat(DvCiFile *h);
 void dvci_conv_fname(const char *name, char *path);
-void get_fp_from_fname(sceCdlFILE *out, const char *name, DvCiFileLoc *files, int n);
+void get_fp_from_fname(sceCdlFILE *out, const char *name, DvCiFileLoc *files, int nfile);
 int dvci_get_fstate(const char *name, sceCdlFILE *fp);
 
 CvFsVtbl *dvCiGetInterface(void)
@@ -87,16 +103,17 @@ CvFsVtbl *dvCiGetInterface(void)
     return &dvci_vtbl;
 }
 
-void dvci_call_errfn(void *detail, const char *message)
+void dvci_call_errfn(void *fh, const char *msg)
 {
     if (dvci_err_func != 0) {
-        dvci_err_func(dvci_err_obj, message, detail);
+        dvci_err_func(dvci_err_obj, msg, fh);
     }
 }
 
 int dvCiCdSearchFile(sceCdlFILE *fp, const char *name)
 {
     int result;
+
     SRD_SetHistory(0x8000);
     result = sceCdLayerSearchFile(fp, name, dvci_layer);
     SRD_SetHistory(0x8001);
@@ -106,38 +123,40 @@ int dvCiCdSearchFile(sceCdlFILE *fp, const char *name)
 int dvci_is_exec_hn(void)
 {
     int i;
-    for (i = 0; i < 40; i++) {
-        if (dvci_files[i].used == 1 && dvci_files[i].state == 2) {
+
+    for (i = 0; i < DVCI_MAX_OBJ; i++) {
+        if (dvci_files[i].used == 1 && dvci_files[i].stat == CVFS_STAT_TRANSFER) {
             return 1;
         }
     }
     return 0;
 }
 
-void dvCiExecHndl(DvCiFile *h)
+/* Takes over how the read of a file stands in SRD; once it has ended, well or not, the request is given back. */
+void dvCiExecHndl(DvCiFile *fh)
 {
-    if (h->stm == 0)
+    if (fh->srd == 0)
         return;
     SVM_LockVar();
-    switch (SRD_GetStat(h->stm)) {
-    case 9:
-        h->state = 3;
-        SRD_Destroy(h->stm);
-        h->stm = 0;
+    switch (SRD_GetStat(fh->srd)) {
+    case SRD_STAT_ERROR:
+        fh->stat = CVFS_STAT_ERROR;
+        SRD_Destroy(fh->srd);
+        fh->srd = 0;
         break;
-    case 3:
-        h->done = h->req;
-        h->pos += h->req;
-        h->state = 1;
-        SRD_Destroy(h->stm);
-        h->stm = 0;
+    case SRD_STAT_COMPLETE:
+        fh->rdsct = fh->reqsct;
+        fh->pos += fh->reqsct;
+        fh->stat = CVFS_STAT_COMPLETE;
+        SRD_Destroy(fh->srd);
+        fh->srd = 0;
         break;
-    case 0:
-        h->state = 0;
-        SRD_Destroy(h->stm);
-        h->stm = 0;
+    case SRD_STAT_STOP:
+        fh->stat = CVFS_STAT_STOP;
+        SRD_Destroy(fh->srd);
+        fh->srd = 0;
         break;
-    case 1: case 2: case 4: case 5: case 6: case 7: case 8:
+    case SRD_STAT_REQ: case SRD_STAT_READ:
         break;
     }
     SVM_UnlockVar();
@@ -146,8 +165,9 @@ void dvCiExecHndl(DvCiFile *h)
 void dvCiExecServer(void)
 {
     int i;
+
     if (SVM_TestAndSet(&dvci_lock) != 0) {
-        for (i = 0; i < 40; i++) {
+        for (i = 0; i < DVCI_MAX_OBJ; i++) {
             if (dvci_files[i].used == 1) {
                 dvCiExecHndl(&dvci_files[i]);
             }
@@ -156,23 +176,25 @@ void dvCiExecServer(void)
     }
 }
 
-void dvCiEntryErrFunc(void (*callback)(void *context, const char *message, void *detail), void *context)
+void dvCiEntryErrFunc(CvFsErrFn func, void *obj)
 {
-    dvci_err_func = callback;
-    dvci_err_obj = context;
+    dvci_err_func = func;
+
+    dvci_err_obj = obj;
 }
 
+/* Capitals and backslashes, as the names on the disc are written. */
 void dvci_to_large_to_yen(char *path)
 {
-    unsigned int len;
+    unsigned int len = strlen(path);
     unsigned int i;
-    len = strlen(path);
+
     for (i = 0; i < len; i++) {
         if (path[i] == '/') {
             path[i] = '\\';
         }
         if ((unsigned char)path[i] >= 'a' && (unsigned char)path[i] <= 'z') {
-            path[i] -= 32;
+            path[i] -= 'a' - 'A';
         }
     }
 }
@@ -180,6 +202,7 @@ void dvci_to_large_to_yen(char *path)
 int dvCiIsExistFileOnDisc(const char *name)
 {
     sceCdlFILE fp;
+
     if (name == 0) {
         return 0;
     }
@@ -187,7 +210,7 @@ int dvCiIsExistFileOnDisc(const char *name)
     if (fp.size == 0) {
         dvci_conv_fname(name, dvci_path);
         SRD_SetHistory(0x8100);
-        sceCdSync(0);
+        sceCdSync(SRD_CD_WAIT);
         SRD_SetHistory(0x8101);
         if (dvCiCdSearchFile(&fp, dvci_path) == 0) {
             return 0;
@@ -199,6 +222,7 @@ int dvCiIsExistFileOnDisc(const char *name)
 int dvCiGetFileSize(const char *fname)
 {
     sceCdlFILE fp;
+
     if (fname == 0) {
         dvci_call_errfn(0, "E0092901:fname is null.(dvCiGetFileSize)");
         return 0;
@@ -207,7 +231,7 @@ int dvCiGetFileSize(const char *fname)
     if (fp.size == 0) {
         dvci_conv_fname(fname, dvci_path);
         SRD_SetHistory(0x8200);
-        sceCdSync(0);
+        sceCdSync(SRD_CD_WAIT);
         SRD_SetHistory(0x8201);
         if (dvCiCdSearchFile(&fp, dvci_path) == 0) {
             ADXMSG_PrintErr("DVCI: sceCdSearchFile failed. \"%s\"\n", dvci_path);
@@ -222,235 +246,244 @@ DvCiFile *dvci_alloc(void)
 {
     DvCiFile *found = 0;
     int i;
-    for (i = 0; i < 40; i++) {
-        if (dvci_files[i].used == 0)
+
+    for (i = 0; i < DVCI_MAX_OBJ; i++) {
+        if (dvci_files[i].used == 0) {
             found = &dvci_files[i];
+        }
     }
     return found;
 }
 
-void dvci_free(DvCiFile *h)
+void dvci_free(DvCiFile *fh)
 {
-    memset(h, 0, sizeof(DvCiFile));
+    memset(fh, 0, sizeof(DvCiFile));
 }
 
 DvCiFile *dvCiOpen(const char *fname, void *atr, int rw)
 {
-    DvCiFile *h;
-    int ret;
+    DvCiFile *fh;
+    int is_image;
+
     if (fname == 0) {
         dvci_call_errfn(0, "E0092908:fname is null.(dvCiOpen)");
         return 0;
     }
-    if (rw != 0) {
+    if (rw != CVFS_OPEN_RD) {
         dvci_call_errfn(0, "E0092909:rw is illigal.(dvCiOpen)");
         return 0;
     }
-    h = dvci_alloc();
-    if (h == 0) {
+    fh = dvci_alloc();
+    if (fh == 0) {
         dvci_call_errfn(0, "E0092910:not enough handle resource.(dvCiOpen)");
         return 0;
     }
-    ret = dvci_get_fstate(fname, &h->fp);
-    if (h->fp.size == 0) {
+    is_image = dvci_get_fstate(fname, &fh->fp);
+    if (fh->fp.size == 0) {
         dvci_conv_fname(fname, dvci_path);
         ADXMSG_PrintErr("DVCI: File cache was not hit. \"%s\"\n", dvci_path);
         SRD_SetHistory(0x8300);
-        sceCdSync(0);
+        sceCdSync(SRD_CD_WAIT);
         SRD_SetHistory(0x8301);
-        if (dvCiCdSearchFile(&h->fp, dvci_path) == 0) {
+        if (dvCiCdSearchFile(&fh->fp, dvci_path) == 0) {
             dvci_call_errfn(0, "E0092911:sceCdSearchFile fail.(dvCiOpen)");
-            dvci_free(h);
+            dvci_free(fh);
             return 0;
         }
-        h->cached = 0;
+        fh->cached = 0;
     } else {
-        h->cached = 1;
+        fh->cached = 1;
     }
-    h->nsct = (h->fp.size + 2047) / 2048;
-    h->used = 1;
-    h->size = h->fp.size;
-    h->pos = 0;
-    h->buf = 0;
-    h->req = 0;
-    h->done = 0;
-    h->state = 0;
-    h->stm = 0;
-    if (ret == 1) {
-        h->nsct = 0x7fffffff;
+    fh->nsct = (fh->fp.size + CVFS_SCT_LEN - 1) / CVFS_SCT_LEN;
+    fh->used = 1;
+    fh->size = fh->fp.size;
+    fh->pos = 0;
+    fh->buf = 0;
+    fh->reqsct = 0;
+    fh->rdsct = 0;
+    fh->stat = CVFS_STAT_STOP;
+    fh->srd = 0;
+    if (is_image == 1) {
+        fh->nsct = DVCI_NSCT_IMAGE;
     }
-    return h;
+    return fh;
 }
 
-void dvCiClose(DvCiFile *h)
+void dvCiClose(DvCiFile *fh)
 {
-    if (h != 0) {
-        if ((unsigned char)h->state >= 2) {
-            dvCiStopTr(h);
+    if (fh != 0) {
+        if ((unsigned char)fh->stat >= CVFS_STAT_TRANSFER) {
+            dvCiStopTr(fh);
         }
-        h->used = 0;
-        dvci_free(h);
+        fh->used = 0;
+        dvci_free(fh);
     }
 }
 
-int dvCiSeek(DvCiFile *h, int offset, int origin)
+int dvCiSeek(DvCiFile *fh, int offset, int origin)
 {
-    int position;
-    if (h == 0) {
-        dvci_call_errfn(h, "E0092912:handl is null.");
+    int pos;
+
+    if (fh == 0) {
+        dvci_call_errfn(fh, "E0092912:handl is null.");
         return 0;
     }
-    if (origin == 0) {
-        h->pos = offset;
-    } else if (origin == 2) {
-        h->pos = h->nsct + offset;
-    } else if (origin == 1) {
-        h->pos += offset;
+    if (origin == CVFS_SEEK_SET) {
+        fh->pos = offset;
+    } else if (origin == CVFS_SEEK_END) {
+        fh->pos = fh->nsct + offset;
+    } else if (origin == CVFS_SEEK_CUR) {
+        fh->pos += offset;
     }
-    position = h->pos;
-    h->done = 0;
-    if (position >= h->nsct) {
-        position = h->nsct;
+    pos = fh->pos;
+    fh->rdsct = 0;
+    if (pos >= fh->nsct) {
+        pos = fh->nsct;
     }
-    if (position < 0) {
-        position = 0;
+    if (pos < 0) {
+        pos = 0;
     }
-    h->pos = position;
-    return position;
+    fh->pos = pos;
+    return pos;
 }
 
-int dvCiTell(DvCiFile *h)
+int dvCiTell(DvCiFile *fh)
 {
-    if (h == 0) {
+    if (fh == 0) {
         dvci_call_errfn(0, "E0092912:handl is null.");
         return 0;
     }
-    return h->pos;
+    return fh->pos;
 }
 
-int dvCiReqRd(DvCiFile *h, int nsct, char *buf)
+int dvCiReqRd(DvCiFile *fh, int nsct, char *buf)
 {
-    int n, rem;
-    int ready;
-    if (h == 0) {
-        dvci_call_errfn(h, "E0092912:handl is null.");
+    int rqsct;
+    int rest;
+    int sync;
+
+    if (fh == 0) {
+        dvci_call_errfn(fh, "E0092912:handl is null.");
         return 0;
     }
     if (nsct < 0) {
-        dvci_call_errfn(h, "E0092913:nsct < 0.(dvCiReqRd)");
+        dvci_call_errfn(fh, "E0092913:nsct < 0.(dvCiReqRd)");
         return 0;
     }
     if (buf == 0) {
-        dvci_call_errfn(h, "E0092914:buf is null.(dvCiReqRd)");
+        dvci_call_errfn(fh, "E0092914:buf is null.(dvCiReqRd)");
         return 0;
     }
-    if (h->state == 2)
+    if (fh->stat == CVFS_STAT_TRANSFER) {
         return 0;
+    }
     if (nsct == 0) {
-        h->state = 1;
+        fh->stat = CVFS_STAT_COMPLETE;
         return 0;
     }
-    h->stm = SRD_Create();
-    if (h->stm == 0)
-        return 0;
-    rem = h->nsct - h->pos;
-    n = nsct < rem ? nsct : rem;
-    h->rmode.trycount = dvci_rdmode.trycount;
-    h->rmode.spindlctrl = dvci_rdmode.spindlctrl;
-    h->rmode.datapattern = dvci_rdmode.datapattern;
-    h->buf = buf;
-    h->req = n;
-    InvalidDCache(buf, buf + (n << 11) - 1);
-    if (SRD_ReqRdDvd(h->stm, h->fp.lsn + h->pos, h->req, h->buf, &h->rmode) == 0) {
-        SRD_Destroy(h->stm);
+    fh->srd = SRD_Create();
+    if (fh->srd == 0) {
         return 0;
     }
-    ready = dvci_rd_sync;
-    if (ready == 1) {
-        sceCdSync(0);
+    rest = fh->nsct - fh->pos;
+    rqsct = nsct < rest ? nsct : rest;
+    fh->rmode.trycount = dvci_rdmode.trycount;
+    fh->rmode.spindlctrl = dvci_rdmode.spindlctrl;
+    fh->rmode.datapattern = dvci_rdmode.datapattern;
+    fh->buf = buf;
+    fh->reqsct = rqsct;
+    InvalidDCache(buf, buf + rqsct * CVFS_SCT_LEN - 1);
+    if (SRD_ReqRdDvd(fh->srd, fh->fp.lsn + fh->pos, fh->reqsct, fh->buf, &fh->rmode) == 0) {
+        SRD_Destroy(fh->srd);  /* A bug of the original: fh->srd stays set */
+        return 0;
+    }
+    sync = dvci_rd_sync;
+    if (sync == 1) {
+        sceCdSync(SRD_CD_WAIT);
         SRD_WaitForExecServer();
         SRD_ExecServer();
-        SRD_WaitComplete(h->stm);
-        SRD_Destroy(h->stm);
-        h->stm = 0;
-        h->done = nsct;
-        h->state = ready;
-        h->pos += h->req;
+        SRD_WaitComplete(fh->srd);
+        SRD_Destroy(fh->srd);
+        fh->srd = 0;
+        fh->rdsct = nsct;
+        fh->stat = sync;
+        fh->pos += fh->reqsct;
     } else {
-        h->state = 2;
+        fh->stat = CVFS_STAT_TRANSFER;
     }
-    return h->req;
+    return fh->reqsct;
 }
 
-void dvCiStopTr(DvCiFile *h)
+void dvCiStopTr(DvCiFile *fh)
 {
-    int i;
-    i = 0;
-    if (h == 0) {
+    int ntry = 0;
+
+    if (fh == 0) {
         dvci_call_errfn(0, "E0092912:handl is null.");
         return;
     }
-    if ((unsigned char)h->state < 2) {
+    if ((unsigned char)fh->stat < CVFS_STAT_TRANSFER) {
         return;
     }
-    if (h->stm != 0) {
-        SRD_Break(h->stm);
+    if (fh->srd != 0) {
+        SRD_Break(fh->srd);
     }
     while (1) {
         SRD_ExecServer();
         dvCiExecServer();
-        dvCiGetStat(h);
-        if (h->state != 2) {
+        dvCiGetStat(fh);
+        if (fh->stat != CVFS_STAT_TRANSFER) {
             break;
         }
-        if (++i > 0x9ffff) {
+        if (++ntry > DVCI_MAX_STOP_WAIT) {
             ADXMSG_PrintErr("DVCI: dvCiStopTr timeout. (10sec)\r\n");
             break;
         }
     }
-    h->state = 0;
-    h->done = 0;
+    fh->stat = CVFS_STAT_STOP;
+    fh->rdsct = 0;
 }
 
-int dvCiGetStat(DvCiFile *h)
+int dvCiGetStat(DvCiFile *fh)
 {
-    if (h == 0) {
+    if (fh == 0) {
         dvci_call_errfn(0, "E0092912:handl is null.");
         return 0;
     }
-    return h->state;
+    return fh->stat;
 }
 
 int dvCiGetSctLen(void)
 {
-    return 0x800;
+    return CVFS_SCT_LEN;
 }
 
-int dvCiGetNumTr(DvCiFile *h)
+int dvCiGetNumTr(DvCiFile *fh)
 {
-    if (h == 0) {
+    if (fh == 0) {
         dvci_call_errfn(0, "E0092912:handl is null.");
         return 0;
     }
-    if (h->state == 1) {
-        return h->done << 11;
+    if (fh->stat == CVFS_STAT_COMPLETE) {
+        return fh->rdsct * CVFS_SCT_LEN;
     }
     return 0;
 }
 
-void dvCiSetOutputDebugLevel(int value)
+void dvCiSetOutputDebugLevel(int level)
 {
-    dvci_option = value;
+    dvci_debug_level = level;
 }
 
 int dvCiGetOutputDebugLevel(void)
 {
-    return dvci_option;
+    return dvci_debug_level;
 }
 
 void dvCiSetDvdLayer(unsigned int layer)
 {
     dvci_layer = layer;
+
     if (layer >= 2) {
         dvci_layer = 0;
     }
@@ -464,11 +497,12 @@ int dvCiGetDvdLayer(void)
 int dvci_getfilesize32(const char *fname)
 {
     sceCdlFILE fp;
+
     dvci_get_fstate(fname, &fp);
     if (fp.size == 0) {
         dvci_conv_fname(fname, dvci_path);
         SRD_SetHistory(0x8400);
-        sceCdSync(0);
+        sceCdSync(SRD_CD_WAIT);
         SRD_SetHistory(0x8401);
         if (dvCiCdSearchFile(&fp, dvci_path) == 0) {
             ADXMSG_PrintErr("DVCI: sceCdSearchFile failed. \"%s\"\n", dvci_path);
@@ -478,57 +512,54 @@ int dvci_getfilesize32(const char *fname)
     return fp.size;
 }
 
-int dvci_getnumtr_upper(h)
-    DvCiFile *h;
+int dvci_getnumtr_upper(DvCiFile *fh)
 {
-    return (long)h->done * 2048 >> 32;
+    return (long)fh->rdsct * 2048 >> 32;
 }
 
-int dvci_getnumtr_lower(h)
-    DvCiFile *h;
+int dvci_getnumtr_lower(DvCiFile *fh)
 {
-    return ((long long)h->done << 11) & 0xFFFFFFFF;
+    return ((long long)fh->rdsct * CVFS_SCT_LEN) & 0xFFFFFFFF;
 }
 
-int dvci_filesize_upper(fname)
-    const char *fname;
+int dvci_filesize_upper(const char *fname)
 {
     return 0;
 }
 
-int dvci_filesize_lower(fname)
-    const char *fname;
+int dvci_filesize_lower(const char *fname)
 {
     return dvci_getfilesize32(fname);
 }
 
+/* obj is a handle for the transfer counts and a file name for the sizes. */
 int dvCiOptFn1(void *obj, int code)
 {
-    int result;
-    result = 0;
+    int result = 0;
+
     if (obj == 0) {
         return 0;
     }
     switch (code) {
-    case 200:
+    case CVFS_OPT_NUM_TR64_HIGH:
         result = dvci_getnumtr_upper(obj);
         break;
-    case 201:
+    case CVFS_OPT_NUM_TR64_LOW:
         result = dvci_getnumtr_lower(obj);
         break;
-    case 202:
+    case CVFS_OPT_FILE_SIZE64_HIGH:
         result = dvci_filesize_upper(obj);
         break;
-    case 203:
+    case CVFS_OPT_FILE_SIZE64_LOW:
         result = dvci_filesize_lower(obj);
         break;
-    case 204:
+    case CVFS_OPT_FILE_SIZE_EX64_HIGH:
         result = dvci_filesize_upper(obj);
         break;
-    case 205:
+    case CVFS_OPT_FILE_SIZE_EX64_LOW:
         result = dvci_filesize_lower(obj);
         break;
-    case 299:
+    case CVFS_OPT_FSYS64_INFO:
         result = 1;
         break;
     }
@@ -538,6 +569,7 @@ int dvCiOptFn1(void *obj, int code)
 void dvci_conv_fname(const char *name, char *path)
 {
     char c;
+
     strcpy(path, dvci_root_dir);
     c = *name;
     if (c != '/' && c != '\\') {
@@ -552,26 +584,26 @@ void dvci_conv_fname(const char *name, char *path)
 
 char dvci_conv_cmp(char c)
 {
-    char upper;
-    upper = c;
+    char upper = c;
+
     if ((unsigned int)(upper - 'a') < 26) {
-        upper -= 32;
+        upper -= 'a' - 'A';
     }
-    return ((c ^ 0x5C) != 0) ? upper : 0x2F;
+    return ((c ^ '\\') != 0) ? upper : '/';
 }
 
 int dvci_charicmp(char a, char b)
 {
-    int ca;
-    ca = dvci_conv_cmp(a);
+    int ca = dvci_conv_cmp(a);
+
     return ((ca ^ dvci_conv_cmp(b)) != 0) ? -1 : 0;
 }
 
 int dvci_stricmp(const char *a, const char *b)
 {
-    int len;
+    int len = strlen(a);
     int i;
-    len = strlen(a);
+
     if (len != strlen(b)) {
         return -1;
     }
@@ -583,68 +615,69 @@ int dvci_stricmp(const char *a, const char *b)
     return 0;
 }
 
-int dvci_analysis_flist(char *buf, char *list, int listlen, int n, int nameLen)
+/* Enters the names of a file list, one per line, into the cache in buf; returns how many. The list is changed. */
+int dvci_analysis_flist(char *buf, char *list, int listlen, int nent, int fnamelen)
 {
-    int i;
-    int start;
-    int count;
+    int pos = 0;
+    int start = 0;
+    int count = 0;
     int len;
-    char *dst;
-    i = 0;
-    count = 0;
-    start = 0;
-    while (list[i] != 0) {
-        if (list[i] == '\n' || list[i] == 0) {
-            if (list[i + 1] == '\n' || list[i + 1] == 0) {
-                i++;
+    char *fname;
+
+    while (list[pos] != 0) {
+        if (list[pos] == '\n' || list[pos] == 0) {
+            if (list[pos + 1] == '\n' || list[pos + 1] == 0) {
+                pos++;
             }
-            len = i - start;
-            if (list[i - 1] == '\n' || list[i - 1] == '\r') {
-                list[i - 1] = 0;
+            len = pos - start;
+            if (list[pos - 1] == '\n' || list[pos - 1] == '\r') {
+                list[pos - 1] = 0;
             }
-            if (list[i - 2] == '\n' || list[i - 2] == '\r') {
-                list[i - 2] = 0;
+            if (list[pos - 2] == '\n' || list[pos - 2] == '\r') {
+                list[pos - 2] = 0;
             }
-            dst = buf + (n * sizeof(DvCiFileLoc) + count * (nameLen + 1));
-            memcpy(dst, list + start, len);
-            dvci_to_large_to_yen(dst);
-            if (dst[len - 1] != 0) {
-                dst[len] = 0;
+            fname = buf + (nent * sizeof(DvCiFileLoc) + count * (fnamelen + 1));
+            memcpy(fname, list + start, len);
+            dvci_to_large_to_yen(fname);
+            if (fname[len - 1] != 0) {
+                fname[len] = 0;
             }
-            start = i + 1;
+            start = pos + 1;
             count++;
-            if (count == n) {
+            if (count == nent) {
                 break;
             }
         }
-        i++;
-        if (i > listlen) {
+        pos++;
+        if (pos > listlen) {
             break;
         }
     }
     if (dvci_dir_table.files == 0) {
         dvci_dir_table.files = (int)buf;
-        dvci_dir_table.nfiles = count;
-        dvci_dir_table.nent = n;
-        dvci_dir_table.namelen = nameLen;
+        dvci_dir_table.nfile = count;
+        dvci_dir_table.nent = nent;
+        dvci_dir_table.fnamelen = fnamelen;
     }
     return count;
 }
 
+/* Reads the file list, from the host when its name begins with "HST:", else from the disc. */
 int load_flist(const char *path, void *buf)
 {
     sceCdlFILE fp;
     sceCdRMode mode;
     char dev[5];
+
     memcpy(dev, path, 5);
     dev[4] = 0;
     if (strcasecmp(dev, "HST:") == 0) {
         return htci_load_flist(path + 4, buf);
     }
-    memset(dvci_dir_path, 0, 128);
+    memset(dvci_dir_path, 0, DVCI_DIR_PATH_SIZE);
     dvci_conv_fname(path, dvci_dir_path);
     SRD_SetHistory(0x9000);
-    while (sceCdSync(1) == 1) {
+    while (sceCdSync(SRD_CD_POLL) == 1) {
     }
     SRD_SetHistory(0x9001);
     SRD_SetHistory(0x9100);
@@ -654,38 +687,40 @@ int load_flist(const char *path, void *buf)
     }
     SRD_SetHistory(0x9102);
     mode.trycount = 0;
-    mode.spindlctrl = 1;
+    mode.spindlctrl = SRD_CD_SPIN_NOM;
     mode.datapattern = 0;
     mode.pad = 0;
     SRD_SetHistory(0x9200);
-    if (sceCdRead(fp.lsn, 2, buf, &mode) == 0) {
+    if (sceCdRead(fp.lsn, DVCI_LIST_SIZE / CVFS_SCT_LEN, buf, &mode) == 0) {
         SRD_SetHistory(0x9201);
         return 0;
     }
     SRD_SetHistory(0x9202);
     SRD_SetHistory(0x9300);
-    while (sceCdSync(1) == 1) {
+    while (sceCdSync(SRD_CD_POLL) == 1) {
     }
     SRD_SetHistory(0x9301);
     return 1;
 }
 
-int search_fstate(DvCiFileLoc *files, int n)
+/* Looks every cached name up on the disc; returns how many were there. */
+int search_fstate(DvCiFileLoc *files, int nfile)
 {
     sceCdlFILE fp;
-    int missing;
+    int missing = 0;
     int found = 0;
     int i;
     char *name;
-    missing = 0;
-    for (i = 0; i < n; i++) {
-        name = (char *)files + ((dvci_dir_table.nent << 3) + (dvci_dir_table.namelen * i + i));
-        if (*name == 0)
+
+    for (i = 0; i < nfile; i++) {
+        name = DVCI_FCACHE_FNAME(files, i);
+        if (*name == 0) {
             continue;
+        }
         dvci_conv_fname(name, dvci_dir_path);
         SRD_SetHistory(0x9400);
-        while (sceCdSync(1) == 1)
-            ;
+        while (sceCdSync(SRD_CD_POLL) == 1) {
+        }
         SRD_SetHistory(0x9401);
         SRD_SetHistory(0x9500);
         if (dvCiCdSearchFile(&fp, dvci_dir_path) == 1) {
@@ -701,16 +736,18 @@ int search_fstate(DvCiFileLoc *files, int n)
         }
     }
     ADXPS2_PrintfWarn("DVCI: Total %d files.\n", found);
-    if (missing > 0)
-        ADXMSG_PrintErr("DVCI: Warning, Can't load all cache file.%c", 10);
+    if (missing > 0) {
+        ADXMSG_PrintErr("DVCI: Warning, Can't load all cache file.%c", '\n');
+    }
     return found;
 }
 
-void get_fp_from_fname(sceCdlFILE *out, const char *name, DvCiFileLoc *files, int n)
+void get_fp_from_fname(sceCdlFILE *out, const char *name, DvCiFileLoc *files, int nfile)
 {
     int i;
-    for (i = 0; i < n; i++) {
-        if (dvci_stricmp(name, (char *)files + ((dvci_dir_table.nent << 3) + (dvci_dir_table.namelen * i + i))) == 0) {
+
+    for (i = 0; i < nfile; i++) {
+        if (dvci_stricmp(name, DVCI_FCACHE_FNAME(files, i)) == 0) {
             out->lsn = files[i].lsn;
             out->size = files[i].size;
             return;
@@ -727,22 +764,22 @@ void dvci_init_flist(void)
 
 int dvci_is_lsn_fname(const char *name)
 {
-    if (strlen(name) != 17) {
+    if (strlen(name) != DVCI_FNAME_LEN) {
         return 0;
     }
-    return name[8] == '.';
+    return name[DVCI_FNAME_DOT] == '.';
 }
 
 int dvci_get_lsn_fname(const char *name, int *lsn, int *nsct)
 {
-    char *p;
-    p = (char *)name;
-    *lsn = strtoul(p, &p, 16);
-    if (*p != 0) {
-        p++;
+    char *cur = (char *)name;
+
+    *lsn = strtoul(cur, &cur, 16);
+    if (*cur != 0) {
+        cur++;
     }
     if (nsct != 0) {
-        *nsct = strtoul(p, &p, 16);
+        *nsct = strtoul(cur, &cur, 16);
     }
     ADXPS2_PrintfWarn("DVCI: \"%s\" opened. ", name);
     ADXPS2_PrintfWarn("LSN=%d, ", *lsn);
@@ -750,10 +787,13 @@ int dvci_get_lsn_fname(const char *name, int *lsn, int *nsct)
     return 1;
 }
 
+/* Finds a file without the disc: the whole disc, a file named by place, or one in the cache; else fp->size stays 0.
+ * Returns 1 for the whole disc. */
 int dvci_get_fstate(const char *name, sceCdlFILE *fp)
 {
     int lsn;
     int nsct;
+
     if (strcmp("DVD-ROM", name) == 0) {
         fp->size = -1;
         fp->lsn = 0;
@@ -763,22 +803,24 @@ int dvci_get_fstate(const char *name, sceCdlFILE *fp)
     if (dvci_is_lsn_fname(name) == 1) {
         dvci_get_lsn_fname(name, &lsn, &nsct);
         fp->lsn = lsn;
-        fp->size = nsct << 11;
+        fp->size = nsct * CVFS_SCT_LEN;
         return 0;
     }
     fp->lsn = 0;
     fp->size = 0;
     if (dvci_dir_table.files != 0) {
-        get_fp_from_fname(fp, name, (DvCiFileLoc *)dvci_dir_table.files, dvci_dir_table.nfiles);
+        get_fp_from_fname(fp, name, (DvCiFileLoc *)dvci_dir_table.files, dvci_dir_table.nfile);
     }
     return 0;
 }
 
-int dvCiLoadFcache(const char *path, char *buf, unsigned int size, int nameLen)
+/* Fills the file cache from a list on the disc; returns the bytes of buf it took. */
+int dvCiLoadFcache(const char *path, char *buf, unsigned int size, int fnamelen)
 {
-    int n;
+    int nfile;
     int found;
-    memset(dvci_dir_buf, 0, 4096);
+
+    memset(dvci_list_buf, 0, DVCI_LIST_SIZE);
     if (dvci_dir_table.files != 0) {
         dvci_init_flist();
     }
@@ -797,21 +839,24 @@ int dvCiLoadFcache(const char *path, char *buf, unsigned int size, int nameLen)
         return 0;
     }
     memset(buf, 0, size);
-    if (load_flist(path, dvci_dir_buf) == 0) {
+    if (load_flist(path, dvci_list_buf) == 0) {
         ADXPS2_PrintfWarn("DVCI: Can't read filelist file.(%s)\n", path);
         dvci_call_errfn(0, "E0111501:can't read filelist.(dvCiLoadDirInfo)");
         return 0;
     }
-    n = dvci_analysis_flist(buf, dvci_dir_buf, 4096, size / (nameLen + 9), nameLen);
-    found = search_fstate((DvCiFileLoc *)buf, n);
-    return size / (nameLen + 9) * 8 + found * (nameLen + 1);
+    nfile = dvci_analysis_flist(buf, dvci_list_buf, DVCI_LIST_SIZE, DVCI_FCACHE_NENT(size, fnamelen), fnamelen);
+    found = search_fstate((DvCiFileLoc *)buf, nfile);
+    return DVCI_FCACHE_NENT(size, fnamelen) * sizeof(DvCiFileLoc) + found * (fnamelen + 1);
 }
 
-int dvCiSetFcache(char *list, int listlen, char *buf, unsigned int size, int nameLen)
+/* Fills the file cache from a list in memory; returns the bytes of buf it took. The names are looked up on the disc now, so that
+ * opening one of them later needs no search. Without a list or a buffer the cache is emptied. */
+int dvCiSetFcache(char *list, int listlen, char *buf, unsigned int size, int fnamelen)
 {
-    int n;
+    int nfile;
     int found;
-    memset(dvci_dir_buf, 0, 4096);
+
+    memset(dvci_list_buf, 0, DVCI_LIST_SIZE);
     if (dvci_dir_table.files != 0) {
         dvci_init_flist();
     }
@@ -829,14 +874,15 @@ int dvCiSetFcache(char *list, int listlen, char *buf, unsigned int size, int nam
         ADXPS2_PrintfWarn("DVCI: Invalidate filelist buffer size.\r\n", 0);
         return 0;
     }
-    n = dvci_analysis_flist(buf, list, listlen, size / (nameLen + 9), nameLen);
-    found = search_fstate((DvCiFileLoc *)buf, n);
-    return size / (nameLen + 9) * 8 + found * (nameLen + 1);
+    nfile = dvci_analysis_flist(buf, list, listlen, DVCI_FCACHE_NENT(size, fnamelen), fnamelen);
+    found = search_fstate((DvCiFileLoc *)buf, nfile);
+    return DVCI_FCACHE_NENT(size, fnamelen) * sizeof(DvCiFileLoc) + found * (fnamelen + 1);
 }
 
 int dvCiIsExistFcache(const char *name)
 {
     sceCdlFILE fp;
+
     dvci_get_fstate(name, &fp);
     return fp.lsn != 0;
 }
@@ -852,6 +898,7 @@ void dvCiSetRdMode(int trycount, int spindlctrl, int datapattern, int mode)
 void dvCiSetRootDir(const char *path)
 {
     char c;
+
     if (path == 0) {
         dvci_root_dir[0] = 0;
         return;
@@ -878,5 +925,5 @@ int dvCiSetSeekPos(int lsn)
     return SRD_SetDvdSeekPos(lsn);
 }
 
-static char dvci_root_dir[264] = {0};
-static char dvci_dir_path[128] = {0};
+static char dvci_root_dir[DVCI_ROOT_DIR_SIZE] = {0};
+static char dvci_dir_path[DVCI_DIR_PATH_SIZE] = {0};

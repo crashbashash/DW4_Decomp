@@ -23,10 +23,11 @@ import struct
 import subprocess
 import sys
 
-SECTION_LO = 0x100000
-SECTION_SZ = 0x454B00
+import project
+
+SECTION_LO, SECTION_SZ = project.IMAGE["start"], project.IMAGE["size"]
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ELF_DEFAULT = os.path.join(ROOT, "orig", "SLUS-20836", "SLUS_208.36")
+ELF_DEFAULT = os.path.join(ROOT, project.ELF)
 
 
 def elf_sections(elf):
@@ -110,7 +111,7 @@ def zeroed_gate(linked, retail, section_end):
 
 
 ORPHAN_SECTIONS = (".exceptix", ".exception")
-CATEGORIES_TSV = os.path.join(ROOT, "data", "check-categories.tsv")
+CATEGORIES_TSV = os.path.join(ROOT, project.data("check-categories.tsv"))
 
 
 def recorded_orphan_debt(path=CATEGORIES_TSV):
@@ -156,7 +157,7 @@ def orphan_gate(linked):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("linked", nargs="?", default="build/game.elf")
+    ap.add_argument("linked", nargs="?", default=project.build("game.elf"))
     ap.add_argument("--retail", "--elf", dest="retail",
                     default=os.environ.get("DW4_ELF", ELF_DEFAULT))
     ap.add_argument("--section-start", type=lambda s: int(s, 0), default=SECTION_LO)

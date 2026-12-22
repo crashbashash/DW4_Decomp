@@ -21,7 +21,7 @@ igMetaObject *igGraphPath::getClassTypeLazy()
 
 igMetaObject *igGraphPath::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -29,7 +29,7 @@ igMetaObject *igGraphPath::getClassTypeSafe()
 void *igGraphPath::retrieveVTablePointer()
 {
     igGraphPath temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igGraphPath::arkRegister()
@@ -70,7 +70,7 @@ void igGraphPath::arkRegisterInitialize()
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->_metaObject = igNodeList::getClassTypeLazy();
-        metaField->_resetMethod = 3;
+        metaField->_resetMethod = igMetaField::kResetByNoReset;
         metaField->_construct = 1;
     }
     {

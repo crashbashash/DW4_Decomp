@@ -98,9 +98,11 @@ class Overlay(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "places no function"):
                 self.load({hex(self.DATA): self.row(**{field: value})})
 
-    def test_only_a_data_only_row_names_its_source(self):
-        with self.assertRaisesRegex(ValueError, "only a data-only row"):
-            self.load({"0x00180000": {"whole_file": True, "source": "lib/fixture.c"}})
+    def test_a_row_of_functions_names_its_source_as_a_whole_file(self):
+        with self.assertRaisesRegex(ValueError, "source is a whole file's path"):
+            self.load({"0x00180000": {"emitted": {"two": "0x00180010"}, "source": "lib/fixture.c"}})
+        group, = self.load({"0x00180000": {"whole_file": True, "source": "lib/fixture.c"}})
+        self.assertEqual((group.data_only, group.source), (False, "lib/fixture.c"))
 
     def test_no_function_definition_locates_it(self):
         self.load({hex(self.DATA): self.row(), "0x00180000": {"whole_file": True}})
@@ -277,7 +279,7 @@ class Check(Fixture):
         compilers = [line for line in Path(verify.ROOT, "config", "SLUS-20836", "units.tsv").read_text().splitlines(True)
                      if line.startswith("@compiler\tee-gcc-2.9\t")]
         self.units = self.root / "units.tsv"
-        self.units.write_text(compilers[0] + "0x%08x\t0x%08x\tlib_fixture\tee-gcc-2.9\t%s\toff\t-\twhole file\n"
+        self.units.write_text(compilers[0] + "0x%08x\t0x%08x\tlib_fixture\tee-gcc-2.9\t%s\toff\twhole file\n"
                               % (self.DATA, self.DATA + 16, " ".join(FLAGS)))
         self.common = ["--elf", str(self.image), "--symbols", str(self.symbols), "--unit-objects", str(self.registry),
                        "--units", str(self.units), "--no-cache"]
@@ -377,12 +379,12 @@ class Rows(Fixture):
 
     def test_a_units_row_past_every_unit_goes_at_the_end(self):
         units = self.root / "units.tsv"
-        units.write_text("@compiler\tx\tlocal/x\t" + "0" * 64 + "\n0x00180000\t0x00180010\tlib_code\tx\t-O2\toff\t-\twhole file\n")
-        line = "0x%08x\t0x%08x\tlib_fixture\tx\t-O2\toff\t-\twhole file\n" % (self.DATA, self.DATA + 16)
+        units.write_text("@compiler\tx\tlocal/x\t" + "0" * 64 + "\n0x00180000\t0x00180010\tlib_code\tx\t-O2\toff\twhole file\n")
+        line = "0x%08x\t0x%08x\tlib_fixture\tx\t-O2\toff\twhole file\n" % (self.DATA, self.DATA + 16)
         whole_file_rows.units_rows(str(units), self.DATA, self.DATA + 16, [line])
         whole_file_rows.units_rows(str(units), self.DATA, self.DATA + 16, [line])
         self.assertEqual(units.read_text().splitlines()[-2:],
-                         ["0x00180000\t0x00180010\tlib_code\tx\t-O2\toff\t-\twhole file", line.rstrip("\n")])
+                         ["0x00180000\t0x00180010\tlib_code\tx\t-O2\toff\twhole file", line.rstrip("\n")])
 
 
 if __name__ == "__main__":

@@ -4,8 +4,7 @@ if be:MDLgetRamNo() == 0 then
     for ramNo = 0, 7 do
         be:sd("MODELCTRL", "g_dcap", ramNo, "SQ_DDMG")
     end
-end
-if be:MDLgetRamNo() == 1 then
+elseif be:MDLgetRamNo() == 1 then
     be:FLGset(164, 1)
     if be:FLGisOn(165) ~= 1 then
         for ramNo = 8, 10 do

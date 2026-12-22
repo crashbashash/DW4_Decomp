@@ -13,7 +13,7 @@ igAlphaFunctionAttr *igAlphaFunctionAttr::_instantiateFromPool(igMemoryPool *poo
 
 igMetaObject *igAlphaFunctionAttr::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *igAlphaFunctionAttr::getClassTypeSafe()
 void *igAlphaFunctionAttr::retrieveVTablePointer()
 {
     igAlphaFunctionAttr temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igAlphaFunctionAttr::arkRegister()

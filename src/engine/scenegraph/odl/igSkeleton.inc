@@ -8,7 +8,7 @@ igMetaField *igSkeleton::k_jointCount;
 
 igMetaObject *igSkeleton::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -16,7 +16,7 @@ igMetaObject *igSkeleton::getClassTypeSafe()
 void *igSkeleton::retrieveVTablePointer()
 {
     igSkeleton temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igSkeleton::arkRegister()

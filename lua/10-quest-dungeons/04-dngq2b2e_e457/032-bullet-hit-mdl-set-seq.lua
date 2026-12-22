@@ -240,13 +240,11 @@ else
             g_counter_total = be:COUNTERget(3) + be:COUNTERget(4) + be:COUNTERget(5) + be:COUNTERget(6)
             be:sd("NUMBERCTRL", "questnm1", 0, "SETVALUE", "I<" .. g_counter_total .. ">")
         end
-        if damageRank ~= 1 then
-            if damageRank == 2 then
+        if damageRank == 1 or damageRank == 2 then
+            local stunTime = be:BLTgetStunTime(damageValue, isCritical)
+            if stunTime > 0 then
+                be:MDLsetSD("SETSTUN", "I<" .. stunTime .. ">")
             end
-        end
-        local stunTime = be:BLTgetStunTime(damageValue, isCritical)
-        if stunTime > 0 then
-            be:MDLsetSD("SETSTUN", "I<" .. stunTime .. ">")
         end
         if damageRank ~= 3 then
             local poisonTime = be:BLTgetPoisonTime("TIME")

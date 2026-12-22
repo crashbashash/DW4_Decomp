@@ -42,7 +42,7 @@ igRotateMode *igRotateMode::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igRotateMode::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -50,7 +50,7 @@ igMetaObject *igRotateMode::getClassTypeSafe()
 void *igRotateMode::retrieveVTablePointer()
 {
     igRotateMode temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igRotateMode::arkRegister()

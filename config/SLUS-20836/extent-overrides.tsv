@@ -319,7 +319,7 @@
 0x00104258	540	_doMC	cut
 0x001e5f00	212	FUN_001e5f00	cut
 #
-# --- start: functions no rule can walk (docs/engine/function-inventory.md section 3) ------------
+# --- start: functions no rule can walk (docs/engine/function-inventory.md) ------------
 0x00100230	8	FUN_00100230	start
 0x001051c8	96	_copyRefImage	start
 0x00113bc0	284	FUN_00113bc0	start

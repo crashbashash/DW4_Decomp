@@ -1,4 +1,9 @@
+#include "dw4/game/beDataObjBoolList.h"
+#include "dw4/game/beDataObjIntList.h"
+#include "dw4/game/ndmw/beNDMWShinkaCtrl.h"
+#include "dw4/insight/igInsightCore.h"
 #include "dw4/game/beMemoryPool.h"
+#include "dw4/game/ndmw/windowMessages.h"
 #include "dw4/game/ndmw/beNDMWGameRam.h"
 
 /* The sixteen species a player can digivolve into, in the order of the BASE_* arrays. */
@@ -20,12 +25,8 @@ void beNDMWShinkaCtrl::setup(igInsightCore *insight, int playerNo)
     _playerNo = playerNo;
     _messenger = (beMessenger *)insight->getManagerByType(beMessenger::getClassMeta());
     _gameRam = (beNDMWGameRam *)insight->getManagerByType(beNDMWGameRam::getClassMeta());
-    _messenger->sendNamed("DATABASE", "shinka", 0, "GETDATABASE");
-    _dBShinka = (beDataBase *)_messenger->getObject(0);
-    _messenger->selectGroup("GAMERAM");
-    _messenger->appendInt(playerNo);
-    _messenger->dispatchSelected("GETPLAYER");
-    _playerParameter = (beDataObjList *)_messenger->getObject(0);
+    _dBShinka = openDatabase(this, "shinka");
+    _playerParameter = getPlayer(this, playerNo);
     buildFormList();
 }
 
@@ -36,7 +37,7 @@ void beNDMWShinkaCtrl::buildFormList()
     igBoolList *isUse = _playerParameter->searchBoolList("BASE_ISUSE")->_data;
     _playerParameter->searchIntList("BASE_LEVEL");
     for (int form = 0; form < FORM_COUNT; form++) {
-        if (isUse->get(form) != 0) {
+        if (isUse->get(form)) {
             igSmartPointer<beNDMWShinkaObject> entry = beNDMWShinkaObject::_instantiateRefFromPool(userPool(this));
             entry->load(_gameRam, _playerNo, form);
             if (form == FORM_DORUMON) {
@@ -65,11 +66,11 @@ void beNDMWShinkaObject::load(beNDMWGameRam *gameRam, int playerNo, int form)
     _level = playerIntList(gameRam, playerNo, "BASE_LEVEL")->get(form);
     _hpMax = gameRam->calcMaxPoints(playerNo, form, 1);
     _mpMax = gameRam->calcMaxPoints(playerNo, form, 0);
-    _tsuyosa = gameRam->calcAttribute(playerNo, form, 0);
-    _mamori = gameRam->calcAttribute(playerNo, form, 1);
-    _kashikosa = gameRam->calcAttribute(playerNo, form, 2);
-    _seishin = gameRam->calcAttribute(playerNo, form, 3);
-    _subayasa = gameRam->calcAttribute(playerNo, form, 4);
+    _tsuyosa = gameRam->calcAttribute(playerNo, form, ATTRIBUTE_TSUYOSA);
+    _mamori = gameRam->calcAttribute(playerNo, form, ATTRIBUTE_MAMORI);
+    _kashikosa = gameRam->calcAttribute(playerNo, form, ATTRIBUTE_KASHIKOSA);
+    _seishin = gameRam->calcAttribute(playerNo, form, ATTRIBUTE_SEISHIN);
+    _subayasa = gameRam->calcAttribute(playerNo, form, ATTRIBUTE_SUBAYASA);
     igIntList *skills = playerIntList(gameRam, playerNo, "BASE_SKILL");
     _blunt = skills->get(form * SKILL_COUNT + 0);
     _slash = skills->get(form * SKILL_COUNT + 1);

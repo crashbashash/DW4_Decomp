@@ -11,7 +11,7 @@ igIntersectionFunctionList *igIntersectionFunctionList::_instantiateFromPool(igM
 
 igMetaObject *igIntersectionFunctionList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -19,7 +19,7 @@ igMetaObject *igIntersectionFunctionList::getClassTypeSafe()
 void *igIntersectionFunctionList::retrieveVTablePointer()
 {
     igIntersectionFunctionList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igIntersectionFunctionList::arkRegister()

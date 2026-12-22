@@ -12,7 +12,7 @@ igMetaObject *igAnimationStateList::getClassTypeLazy()
 
 igMetaObject *igAnimationStateList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igAnimationStateList::getClassTypeSafe()
 void *igAnimationStateList::retrieveVTablePointer()
 {
     igAnimationStateList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igAnimationStateList::arkRegister()

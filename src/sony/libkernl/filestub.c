@@ -1,6 +1,7 @@
 /* filestub.c - libkernl's EE side of the IOP file system: each sce* file call packs its arguments into
  * one shared send buffer and calls fileio's RPC server, which writes the result back by SIF DMA. */
 #include "dw4/support/eekernel.h"
+#include "dw4/sony/eeregs.h"
 #include "dw4/sony/sif.h"
 #include "dw4/sony/sifdev.h"
 #include "dw4/sony/libkernl.h"
@@ -21,7 +22,7 @@
 #define FS_RMDIR 8
 #define FS_DOPEN 9
 #define FS_DCLOSE 10
-#define FS_DREAD 11
+#define FS_DREAD 11 /* reads an entry of a directory */
 #define FS_GETSTAT 12
 #define FS_CHSTAT 13
 #define FS_FORMAT 14
@@ -32,11 +33,11 @@
 #define FS_SYNC 19
 #define FS_MOUNT 20
 #define FS_UMOUNT 21
+#define FS_LSEEK64 22
 #define FS_DEVCTL 23
 #define FS_SYMLINK 24
 #define FS_READLINK 25
 #define FS_IOCTL2 26
-#define FS_LSEEK64 22
 #define FS_POWEROFF 27
 #define FS_INIT 255
 
@@ -46,9 +47,6 @@
 #define FS_CMD_POFF 0x80000013
 /* the size of each of the two buffers the IOP writes its replies into */
 #define FS_RCV_SLOT 1088
-
-/* The IOP writes the RPC reply by DMA, so the first reply word is read through the uncached segment. */
-#define UNCACHED_WORD(p) (*(int *)((unsigned int)(p) | 0x20000000))
 
 /* what the variadic prologue saves a2 to t3 as, read for the first argument after the named ones */
 #define FIRST_VARARG(last, type) (*(type *)((char *)__builtin_next_arg(last) - 6 * 8))
@@ -70,57 +68,59 @@
 #define SCE_EFSINIT (-65537)
 #define SCE_EVERSION (-65540)
 
-#define UNCACHED(p) ((void *)((unsigned int)(p) | 0x20000000))
-
 /* the slots of the table of calls made with SCE_NOWAIT that fileio has not answered yet */
 #define FS_NOWAIT_SLOTS 32
 
-/* One open descriptor: fileio's descriptor and the mode it was opened with (0 = free). */
+/* One open descriptor: fileio's descriptor and the flags it was opened with (0 = free). */
 typedef struct {
     int fd;
     int mode;
     int pad[2];
 } _sceFsIob;
+/* `mode` between new_iob and the end of the open */
+#define FS_IOB_TAKEN 0x10000000
 
-/* Every request starts with the semaphore the reply handler signals and where it writes the result. */
+/* How every request starts: the semaphore the reply handler signals, and where it writes the result. */
 typedef struct {
     int sema;
-    int *result;
+    void *result;
     int resultSize;
+} FsCall;
+
+typedef struct {
+    FsCall call;
+    int unused;
+    int flag;
+    char device[FS_PATH_MAX];
+} FsSyncRequest;
+
+typedef struct {
+    FsCall call;
     int fd;
-    int mode;
-    char name[FS_PATH_MAX];
-} FsOpenRequest;
+    int iob; /* sceDclose leaves it out */
+} FsCloseRequest;
 
 typedef struct {
-    int sema;
-    int *result;
-    int resultSize;
+    FsCall call;
     unsigned int flag;
     int mode;
     char name[FS_PATH_MAX];
     int iob;
-} FsOpenCallRequest;
+} FsOpenRequest;
 
 typedef struct {
-    int sema;
-    int *result;
-    int resultSize;
+    FsCall call;
     char name[FS_PATH_MAX];
 } FsPathRequest;
 
 typedef struct {
-    int sema;
-    int *result;
-    int resultSize;
+    FsCall call;
     int mode;
     char name[FS_PATH_MAX];
 } FsMkdirRequest;
 
 typedef struct {
-    int sema;
-    int *result;
-    int resultSize;
+    FsCall call;
     void *stat;
     unsigned char name[FS_PATH_MAX];
 } FsGetstatRequest;
@@ -131,18 +131,14 @@ typedef struct {
 } FsStatBlock;
 
 typedef struct {
-    int sema;
-    int *result;
-    int resultSize;
+    FsCall call;
     unsigned int mask;
     FsStatBlock stat;
     unsigned char name[FS_PATH_MAX];
 } FsChstatRequest;
 
 typedef struct {
-    int sema;
-    int *result;
-    int resultSize;
+    FsCall call;
     int fd;
     int offset;
     int whence;
@@ -150,9 +146,7 @@ typedef struct {
 } FsLseekRequest;
 
 typedef struct {
-    int sema;
-    long long *result;
-    int resultSize;
+    FsCall call;
     int fd;
     long long offset;
     int whence;
@@ -160,9 +154,7 @@ typedef struct {
 } FsLseek64Request;
 
 typedef struct {
-    int sema;
-    int *result;
-    int resultSize;
+    FsCall call;
     int fd;
     void *buf;
     unsigned int size;
@@ -172,9 +164,7 @@ typedef struct {
 
 /* A write sends the bytes up to the first 16-byte boundary of the buffer in the request. */
 typedef struct {
-    int sema;
-    int *result;
-    int resultSize;
+    FsCall call;
     int fd;
     const void *buf;
     unsigned int size;
@@ -184,32 +174,24 @@ typedef struct {
 } FsWriteRequest;
 
 typedef struct {
-    int sema;
-    int *result;
-    int resultSize;
+    FsCall call;
     int fd;
     void *buf;
 } FsDreadRequest;
 
 typedef struct {
-    int sema;
-    int *result;
-    int resultSize;
+    FsCall call;
     void *device;
 } FsAddDrvRequest;
 
 typedef struct {
-    int sema;
-    int *result;
-    int resultSize;
+    FsCall call;
     char from[FS_PATH_MAX];
     char to[FS_PATH_MAX];
 } FsRenameRequest;
 
 typedef struct {
-    int sema;
-    int *result;
-    int resultSize;
+    FsCall call;
     char device[FS_PATH_MAX];
     char path[FS_PATH_MAX];
     char arg[FS_PATH_MAX];
@@ -217,9 +199,7 @@ typedef struct {
 } FsFormatRequest;
 
 typedef struct {
-    int sema;
-    int *result;
-    int resultSize;
+    FsCall call;
     char device[FS_PATH_MAX];
     char path[FS_PATH_MAX];
     char arg[FS_PATH_MAX];
@@ -228,9 +208,7 @@ typedef struct {
 } FsMountRequest;
 
 typedef struct {
-    int sema;
-    int *result;
-    int resultSize;
+    FsCall call;
     char name[FS_PATH_MAX];
     char arg[FS_PATH_MAX];
     int cmd;
@@ -240,18 +218,14 @@ typedef struct {
 } FsDevctlRequest;
 
 typedef struct {
-    int sema;
-    int *result;
-    int resultSize;
+    FsCall call;
     unsigned int buflen;
     void *buf;
     char name[FS_PATH_MAX];
 } FsReadlinkRequest;
 
 typedef struct {
-    int sema;
-    int *result;
-    int resultSize;
+    FsCall call;
     int fd;
     int cmd;
     char arg[FS_PATH_MAX];
@@ -305,10 +279,8 @@ static int _fs_semid = -1;
 static int _fs_iob_semid = -1;
 static int _fs_fsq_semid = -1;
 
-static union {
-    FsOpenRequest open;
-    FsMountRequest mount;
-} _send_data __attribute__((aligned(64)));
+/* the one send buffer, as large as its largest request; a call takes it with _sceFsWaitS */
+static FsMountRequest _send_data __attribute__((aligned(64)));
 static int _rcv_data_rpc[16] __attribute__((aligned(64)));
 static char _rcv_data_cmd[2][FS_RCV_SLOT];
 static _sceFsIob _iob[FS_MAX_IOB];
@@ -325,8 +297,8 @@ static void *sceCbPoff_Gp __attribute__((aligned(64)));
         WaitSema(_fs_fsq_semid); \
         for (i = 0; i < FS_NOWAIT_SLOTS; i++) { \
             if (_sceFs_q[i] == -1) { \
-                _sceFs_q[i] = (req)->sema; \
-                (req)->sema = -(req)->sema; \
+                _sceFs_q[i] = (req)->call.sema; \
+                (req)->call.sema = -(req)->call.sema; \
                 break; \
             } \
         } \
@@ -334,7 +306,6 @@ static void *sceCbPoff_Gp __attribute__((aligned(64)));
     }
 
 void _sceFsIobSemaMK(void)
-
 {
     struct SemaParam param;
     if (_fs_iob_semid == -1) {
@@ -353,7 +324,7 @@ _sceFsIob *new_iob(void)
     WaitSema(_fs_iob_semid);
     for (io = _iob; io < _iob + FS_MAX_IOB; io++) {
         if (io->mode == 0) {
-            io->mode = 0x10000000;
+            io->mode = FS_IOB_TAKEN;
             SignalSema(_fs_iob_semid);
             return io;
         }
@@ -516,7 +487,6 @@ int sceFsInit(void)
 {
     static int rcv_adr[2];
     int enabled;
-    int i;
     int bufferKind;
     FsPowerOffData *poff = &_sif_FsPoff_Data;
     _sceFsIob *io;
@@ -537,8 +507,7 @@ int sceFsInit(void)
         if (_cd.serve != 0) {
             break;
         }
-        i = 0x100000;
-        while (i--);
+        waitBeforeRetry();
     }
     _sceFsIobSemaMK();
     WaitSema(_fs_iob_semid);
@@ -564,7 +533,7 @@ static char *_fswildcard = "....";
 /* Nonzero when fileio's version differs from libkernl's and neither is the wildcard. */
 int _fs_version(void)
 {
-    char *expected = &__ps2_klibinfo__[12];
+    char *expected = &__ps2_klibinfo__[KLIB_VERSION_AT];
     char *version = _fsversion;
     int result = 0;
     if (memcmp(version, expected, 4) != 0 && memcmp(version, _fswildcard, 4) != 0) {
@@ -580,11 +549,59 @@ int sceFsReset(void)
     return 0;
 }
 
+/* the bytes of a request that ends with a path of `i` characters */
+#define FS_PATH_REQUEST_SIZE(type) (sizeof(type) - FS_PATH_MAX + i + 1)
+
+/* Copies a path into a request, cut to what it holds, and leaves its length in `i`. */
+#define FS_COPY_PATH(dst, src) \
+    { \
+        for (i = 0; i < FS_PATH_MAX; i++) { \
+            if (((dst)[i] = (src)[i]) == 0) { \
+                break; \
+            } \
+        } \
+        if (i == FS_PATH_MAX) { \
+            (dst)[FS_PATH_MAX - 1] = 0; \
+            i = FS_PATH_MAX - 1; \
+        } \
+    }
+
+/* the semaphore the reply handler signals */
+static __inline__ int createReplySema(void)
+{
+    struct SemaParam param;
+    param.maxCount = 1;
+    param.initCount = 0;
+    param.option = 0;
+    return CreateSema(&param);
+}
+
+/* Gives up a call the IOP did not take. */
+static __inline__ int abandonCall(int sema)
+{
+    DeleteSema(sema);
+    _sceFsSigSema();
+    return SCE_EAGAIN;
+}
+
+/* Ends a call: gives the send buffer back and waits until fileio has answered. */
+static __inline__ int waitReply(int sema, int *result)
+{
+    int sent = UNCACHED_WORD(_rcv_data_rpc);
+    _sceFsSigSema();
+    if (sent == 0) {
+        DeleteSema(sema);
+        return SCE_EAGAIN;
+    }
+    WaitSema(sema);
+    DeleteSema(sema);
+    return *result;
+}
+
 int sceOpen(const char *name, int flag, ...)
 {
-    FsOpenCallRequest *req = (FsOpenCallRequest *)&_send_data;
+    FsOpenRequest *req = (FsOpenRequest *)&_send_data;
     _sceFsIob *io;
-    struct SemaParam param;
     int result;
     int sema;
     int sent;
@@ -605,29 +622,17 @@ int sceOpen(const char *name, int flag, ...)
         return SCE_ENODEV;
     }
     mode = FIRST_VARARG(flag, int);
-    for (i = 0; i < FS_PATH_MAX; i++) {
-        if ((req->name[i] = name[i]) == 0) {
-            break;
-        }
-    }
-    if (i == FS_PATH_MAX) {
-        req->name[FS_PATH_MAX - 1] = 0;
-    }
+    FS_COPY_PATH(req->name, name);
     req->flag = flag & 0x7fffffff;
     req->mode = mode;
     index = io - _iob;
     req->iob = index;
-    param.maxCount = 1;
-    param.initCount = 0;
-    param.option = 0;
-    sema = CreateSema(&param);
-    req->result = &result;
-    req->sema = sema;
-    req->resultSize = 4;
-    if (sceSifCallRpc(&_cd, FS_OPEN, 0, &_send_data, sizeof(FsOpenCallRequest), _rcv_data_rpc, 4, 0, 0) < 0) {
-        DeleteSema(sema);
-        _sceFsSigSema();
-        return SCE_EAGAIN;
+    sema = createReplySema();
+    req->call.result = &result;
+    req->call.sema = sema;
+    req->call.resultSize = sizeof(result);
+    if (sceSifCallRpc(&_cd, FS_OPEN, 0, &_send_data, sizeof(FsOpenRequest), _rcv_data_rpc, 4, 0, 0) < 0) {
+        return abandonCall(sema);
     }
     sent = UNCACHED_WORD(_rcv_data_rpc);
     _sceFsSigSema();
@@ -653,9 +658,8 @@ int sceOpen(const char *name, int flag, ...)
 
 int sceClose(int fd)
 {
-    FsOpenRequest *req = &_send_data.open;
+    FsCloseRequest *req = (FsCloseRequest *)&_send_data;
     _sceFsIob *io;
-    struct SemaParam param;
     int result;
     int sema;
     int sent;
@@ -670,18 +674,13 @@ int sceClose(int fd)
         return SCE_EBADF;
     }
     req->fd = io->fd;
-    req->mode = io - _iob;
-    param.maxCount = 1;
-    param.initCount = 0;
-    param.option = 0;
-    sema = CreateSema(&param);
-    req->sema = sema;
-    req->result = &result;
-    req->resultSize = 4;
-    if (sceSifCallRpc(&_cd, FS_CLOSE, 0, req, 20, _rcv_data_rpc, 4, 0, 0) < 0) {
-        DeleteSema(sema);
-        _sceFsSigSema();
-        return SCE_EAGAIN;
+    req->iob = io - _iob;
+    sema = createReplySema();
+    req->call.sema = sema;
+    req->call.result = &result;
+    req->call.resultSize = sizeof(result);
+    if (sceSifCallRpc(&_cd, FS_CLOSE, 0, req, sizeof(FsCloseRequest), _rcv_data_rpc, 4, 0, 0) < 0) {
+        return abandonCall(sema);
     }
     io->mode = 0;
     sent = UNCACHED_WORD(_rcv_data_rpc);
@@ -702,7 +701,6 @@ int sceLseek(int fd, int offset, int whence)
 {
     _sceFsIob *io = get_iob(fd);
     FsLseekRequest *req = (FsLseekRequest *)&_send_data;
-    struct SemaParam param;
     int result;
     int sema;
     int sent;
@@ -721,18 +719,13 @@ int sceLseek(int fd, int offset, int whence)
     req->offset = offset;
     req->whence = whence;
     req->iob = io - _iob;
-    param.maxCount = 1;
-    param.initCount = 0;
-    param.option = 0;
-    sema = CreateSema(&param);
-    req->sema = sema;
-    req->result = &result;
-    req->resultSize = 4;
-    if (mode & SCE_NOWAIT) FS_QUEUE_NOWAIT(req)
+    sema = createReplySema();
+    req->call.sema = sema;
+    req->call.result = &result;
+    req->call.resultSize = sizeof(result);
+    if (mode & SCE_NOWAIT) FS_QUEUE_NOWAIT(req);
     if (sceSifCallRpc(&_cd, FS_LSEEK, 0, &_send_data, sizeof(FsLseekRequest), _rcv_data_rpc, 4, 0, 0) < 0) {
-        DeleteSema(sema);
-        _sceFsSigSema();
-        return SCE_EAGAIN;
+        return abandonCall(sema);
     }
     sent = UNCACHED_WORD(_rcv_data_rpc);
     _sceFsSigSema();
@@ -754,7 +747,6 @@ int sceRead(int fd, void *buf, int size)
 {
     _sceFsIob *io = get_iob(fd);
     FsReadRequest *req = (FsReadRequest *)&_send_data;
-    struct SemaParam param;
     int result;
     int sema;
     int sent;
@@ -773,22 +765,17 @@ int sceRead(int fd, void *buf, int size)
     req->iob = io - _iob;
     req->buf = buf;
     req->size = size;
-    param.maxCount = 1;
-    param.initCount = 0;
-    param.option = 0;
-    sema = CreateSema(&param);
-    req->sema = sema;
-    req->result = &result;
-    req->resultSize = 4;
-    if (mode & SCE_NOWAIT) FS_QUEUE_NOWAIT(req)
+    sema = createReplySema();
+    req->call.sema = sema;
+    req->call.result = &result;
+    req->call.resultSize = sizeof(result);
+    if (mode & SCE_NOWAIT) FS_QUEUE_NOWAIT(req);
     if (!(mode & SCE_NOWBDC)) {
         sceSifWriteBackDCache(buf, size);
     }
     sceSifWriteBackDCache(req, sizeof(FsReadRequest));
     if (sceSifCallRpc(&_cd, FS_READ, 0, &_send_data, sizeof(FsReadRequest), _rcv_data_rpc, 4, 0, 0) < 0) {
-        DeleteSema(sema);
-        _sceFsSigSema();
-        return SCE_EAGAIN;
+        return abandonCall(sema);
     }
     sent = UNCACHED_WORD(_rcv_data_rpc);
     _sceFsSigSema();
@@ -810,7 +797,6 @@ int sceWrite(int fd, const void *buf, int size)
 {
     _sceFsIob *io = get_iob(fd);
     FsWriteRequest *req = (FsWriteRequest *)&_send_data;
-    struct SemaParam param;
     int result;
     int sema;
     int sent;
@@ -831,14 +817,11 @@ int sceWrite(int fd, const void *buf, int size)
     req->iob = io - _iob;
     req->size = size;
     req->buf = buf;
-    param.maxCount = 1;
-    param.initCount = 0;
-    param.option = 0;
-    sema = CreateSema(&param);
-    req->sema = sema;
-    req->result = &result;
-    req->resultSize = 4;
-    if (mode & SCE_NOWAIT) FS_QUEUE_NOWAIT(req)
+    sema = createReplySema();
+    req->call.sema = sema;
+    req->call.result = &result;
+    req->call.resultSize = sizeof(result);
+    if (mode & SCE_NOWAIT) FS_QUEUE_NOWAIT(req);
     if (((unsigned int)buf & 0xf) == 0) {
         headSize = 0;
     } else {
@@ -856,9 +839,7 @@ int sceWrite(int fd, const void *buf, int size)
         req->head[j] = ((const char *)buf)[j];
     }
     if (sceSifCallRpc(&_cd, FS_WRITE, 0, &_send_data, sizeof(FsWriteRequest), _rcv_data_rpc, 4, 0, 0) < 0) {
-        DeleteSema(sema);
-        _sceFsSigSema();
-        return SCE_EAGAIN;
+        return abandonCall(sema);
     }
     sent = UNCACHED_WORD(_rcv_data_rpc);
     _sceFsSigSema();
@@ -881,7 +862,6 @@ int sceIoctl(int fd, int cmd, void *arg)
     static int *ip0;
     _sceFsIob *io = get_iob(fd);
     FsIoctl2Request *req = (FsIoctl2Request *)&_send_data;
-    struct SemaParam param;
     int result;
     int sema;
     int sent;
@@ -934,18 +914,13 @@ int sceIoctl(int fd, int cmd, void *arg)
         req->arglen = FS_PATH_MAX;
         *(FsIoctlArg *)req->arg = *(FsIoctlArg *)arg;
     }
-    param.maxCount = 1;
-    param.initCount = 0;
-    param.option = 0;
-    sema = CreateSema(&param);
-    req->resultSize = 4;
-    req->result = &result;
-    req->sema = sema;
+    sema = createReplySema();
+    req->call.resultSize = sizeof(result);
+    req->call.result = &result;
+    req->call.sema = sema;
     sceSifWriteBackDCache(&_send_data, sizeof(FsIoctl2Request));
     if (sceSifCallRpc(&_cd, FS_IOCTL, 0, &_send_data, sizeof(FsIoctl2Request), _rcv_data_rpc, 4, 0, 0) < 0) {
-        DeleteSema(sema);
-        _sceFsSigSema();
-        return SCE_EAGAIN;
+        return abandonCall(sema);
     }
     sent = UNCACHED_WORD(_rcv_data_rpc);
     _sceFsSigSema();
@@ -966,10 +941,8 @@ int sceIoctl2(int fd, int cmd, void *arg, unsigned int arglen, void *buf, unsign
 {
     _sceFsIob *io = get_iob(fd);
     FsIoctl2Request *req = (FsIoctl2Request *)&_send_data;
-    struct SemaParam param;
     int result;
     int sema;
-    int sent;
     _sceFsWaitS(FS_IOCTL2);
     if (_fs_init == 0) {
         sceFsInit();
@@ -990,75 +963,39 @@ int sceIoctl2(int fd, int cmd, void *arg, unsigned int arglen, void *buf, unsign
     req->fd = io->fd;
     req->cmd = cmd;
     req->arglen = arglen;
-    param.maxCount = 1;
-    param.initCount = 0;
-    param.option = 0;
-    sema = CreateSema(&param);
+    sema = createReplySema();
     req->buflen = buflen;
-    req->result = &result;
-    req->resultSize = 4;
+    req->call.result = &result;
+    req->call.resultSize = sizeof(result);
     req->buf = buf;
-    req->sema = sema;
+    req->call.sema = sema;
     sceSifWriteBackDCache(&_send_data, sizeof(FsIoctl2Request));
     if (sceSifCallRpc(&_cd, FS_IOCTL2, 0, &_send_data, sizeof(FsIoctl2Request), _rcv_data_rpc, 4, 0, 0) < 0) {
-        DeleteSema(sema);
-        _sceFsSigSema();
-        return SCE_EAGAIN;
+        return abandonCall(sema);
     }
-    sent = UNCACHED_WORD(_rcv_data_rpc);
-    _sceFsSigSema();
-    if (sent == 0) {
-        DeleteSema(sema);
-        return SCE_EAGAIN;
-    }
-    WaitSema(sema);
-    DeleteSema(sema);
-    return result;
+    return waitReply(sema, &result);
 }
 
 /* The calls that send one path: remove, rmdir, dopen, deldrv, chdir, umount. */
 static int _sceCallCode(const char *name, int cmd)
 {
     FsPathRequest *req = (FsPathRequest *)&_send_data;
-    struct SemaParam param;
     int result;
     int sema;
-    int sent;
     int i;
     _sceFsWaitS(cmd);
     if (_fs_init == 0) {
         sceFsInit();
     }
-    for (i = 0; i < FS_PATH_MAX; i++) {
-        if ((req->name[i] = name[i]) == 0) {
-            break;
-        }
+    FS_COPY_PATH(req->name, name);
+    sema = createReplySema();
+    req->call.result = &result;
+    req->call.sema = sema;
+    req->call.resultSize = sizeof(result);
+    if (sceSifCallRpc(&_cd, cmd, 0, &_send_data, FS_PATH_REQUEST_SIZE(FsPathRequest), _rcv_data_rpc, 4, 0, 0) < 0) {
+        return abandonCall(sema);
     }
-    if (i == FS_PATH_MAX) {
-        req->name[FS_PATH_MAX - 1] = 0;
-        i = FS_PATH_MAX - 1;
-    }
-    param.maxCount = 1;
-    param.initCount = 0;
-    param.option = 0;
-    sema = CreateSema(&param);
-    req->result = &result;
-    req->sema = sema;
-    req->resultSize = 4;
-    if (sceSifCallRpc(&_cd, cmd, 0, &_send_data, i + 13, _rcv_data_rpc, 4, 0, 0) < 0) {
-        DeleteSema(sema);
-        _sceFsSigSema();
-        return SCE_EAGAIN;
-    }
-    sent = UNCACHED_WORD(_rcv_data_rpc);
-    _sceFsSigSema();
-    if (sent == 0) {
-        DeleteSema(sema);
-        return SCE_EAGAIN;
-    }
-    WaitSema(sema);
-    DeleteSema(sema);
-    return result;
+    return waitReply(sema, &result);
 }
 
 int sceRemove(const char *name)
@@ -1069,46 +1006,24 @@ int sceRemove(const char *name)
 int sceMkdir(const char *name, int mode)
 {
     FsMkdirRequest *req = (FsMkdirRequest *)&_send_data;
-    struct SemaParam param;
     int result;
     int sema;
-    int sent;
     int i;
     _sceFsWaitS(FS_MKDIR);
     if (_fs_init == 0) {
         sceFsInit();
     }
-    for (i = 0; i < FS_PATH_MAX; i++) {
-        if ((req->name[i] = name[i]) == 0) {
-            break;
-        }
-    }
-    if (i == FS_PATH_MAX) {
-        req->name[FS_PATH_MAX - 1] = 0;
-        i = FS_PATH_MAX - 1;
-    }
+    FS_COPY_PATH(req->name, name);
     req->mode = mode;
-    param.maxCount = 1;
-    param.initCount = 0;
-    param.option = 0;
-    sema = CreateSema(&param);
-    req->result = &result;
-    req->sema = sema;
-    req->resultSize = 4;
-    if (sceSifCallRpc(&_cd, FS_MKDIR, 0, &_send_data, i + 17, _rcv_data_rpc, 4, 0, 0) < 0) {
-        DeleteSema(sema);
-        _sceFsSigSema();
-        return SCE_EAGAIN;
+    sema = createReplySema();
+    req->call.result = &result;
+    req->call.sema = sema;
+    req->call.resultSize = sizeof(result);
+    if (sceSifCallRpc(&_cd, FS_MKDIR, 0, &_send_data, FS_PATH_REQUEST_SIZE(FsMkdirRequest), _rcv_data_rpc, 4, 0,
+                      0) < 0) {
+        return abandonCall(sema);
     }
-    sent = UNCACHED_WORD(_rcv_data_rpc);
-    _sceFsSigSema();
-    if (sent == 0) {
-        DeleteSema(sema);
-        return SCE_EAGAIN;
-    }
-    WaitSema(sema);
-    DeleteSema(sema);
-    return result;
+    return waitReply(sema, &result);
 }
 
 int sceRmdir(const char *name)
@@ -1119,34 +1034,18 @@ int sceRmdir(const char *name)
 int sceFormat(const char *device, const char *blockdev, const void *arg, int arglen)
 {
     FsFormatRequest *req = (FsFormatRequest *)&_send_data;
-    struct SemaParam param;
     int result;
     int sema;
-    int sent;
     int i;
     _sceFsWaitS(FS_FORMAT);
     if (_fs_init == 0) {
         sceFsInit();
     }
-    for (i = 0; i < FS_PATH_MAX; i++) {
-        if ((req->device[i] = device[i]) == 0) {
-            break;
-        }
-    }
-    if (i == FS_PATH_MAX) {
-        req->device[FS_PATH_MAX - 1] = 0;
-    }
+    FS_COPY_PATH(req->device, device);
     if (blockdev == 0) {
         req->path[0] = 0;
     } else {
-        for (i = 0; i < FS_PATH_MAX; i++) {
-            if ((req->path[i] = blockdev[i]) == 0) {
-                break;
-            }
-        }
-        if (i == FS_PATH_MAX) {
-            req->path[FS_PATH_MAX - 1] = 0;
-        }
+        FS_COPY_PATH(req->path, blockdev);
     }
     if (arglen > FS_PATH_MAX) {
         _sceFsSigSema();
@@ -1156,34 +1055,20 @@ int sceFormat(const char *device, const char *blockdev, const void *arg, int arg
         req->arg[i] = ((const unsigned char *)arg)[i];
     }
     req->arglen = arglen;
-    param.maxCount = 1;
-    param.initCount = 0;
-    param.option = 0;
-    sema = CreateSema(&param);
-    req->result = &result;
-    req->sema = sema;
-    req->resultSize = 4;
+    sema = createReplySema();
+    req->call.result = &result;
+    req->call.sema = sema;
+    req->call.resultSize = sizeof(result);
     sceSifWriteBackDCache(&_send_data, sizeof(FsFormatRequest));
     if (sceSifCallRpc(&_cd, FS_FORMAT, 0, &_send_data, sizeof(FsFormatRequest), _rcv_data_rpc, 4, 0, 0) < 0) {
-        DeleteSema(sema);
-        _sceFsSigSema();
-        return SCE_EAGAIN;
+        return abandonCall(sema);
     }
-    sent = UNCACHED_WORD(_rcv_data_rpc);
-    _sceFsSigSema();
-    if (sent == 0) {
-        DeleteSema(sema);
-        return SCE_EAGAIN;
-    }
-    WaitSema(sema);
-    DeleteSema(sema);
-    return result;
+    return waitReply(sema, &result);
 }
 
 int sceAddDrv(void *device)
 {
     FsAddDrvRequest *req = (FsAddDrvRequest *)&_send_data;
-    struct SemaParam param;
     int result;
     int sema;
     int sent;
@@ -1192,13 +1077,10 @@ int sceAddDrv(void *device)
         sceFsInit();
     }
     req->device = device;
-    param.maxCount = 1;
-    param.initCount = 0;
-    param.option = 0;
-    sema = CreateSema(&param);
-    req->sema = sema;
-    req->result = &result;
-    req->resultSize = 4;
+    sema = createReplySema();
+    req->call.sema = sema;
+    req->call.result = &result;
+    req->call.resultSize = sizeof(result);
     if (sceSifCallRpc(&_cd, FS_ADDDRV, 0, req, sizeof(FsAddDrvRequest), _rcv_data_rpc, 4, 0, 0) < 0) {
         DeleteSema(sema);
         _sceFsSigSema();
@@ -1249,9 +1131,8 @@ int sceDopen(const char *name)
 
 int sceDclose(int fd)
 {
-    FsOpenRequest *req = &_send_data.open;
+    FsCloseRequest *req = (FsCloseRequest *)&_send_data;
     _sceFsIob *io;
-    struct SemaParam param;
     int result;
     int sema;
     int sent;
@@ -1266,17 +1147,12 @@ int sceDclose(int fd)
         return SCE_EBADF;
     }
     req->fd = io->fd;
-    param.maxCount = 1;
-    param.initCount = 0;
-    param.option = 0;
-    sema = CreateSema(&param);
-    req->sema = sema;
-    req->result = &result;
-    req->resultSize = 4;
-    if (sceSifCallRpc(&_cd, FS_DCLOSE, 0, req, 20, _rcv_data_rpc, 4, 0, 0) < 0) {
-        DeleteSema(sema);
-        _sceFsSigSema();
-        return SCE_EAGAIN;
+    sema = createReplySema();
+    req->call.sema = sema;
+    req->call.result = &result;
+    req->call.resultSize = sizeof(result);
+    if (sceSifCallRpc(&_cd, FS_DCLOSE, 0, req, sizeof(FsCloseRequest), _rcv_data_rpc, 4, 0, 0) < 0) {
+        return abandonCall(sema);
     }
     io->mode = 0;
     sent = UNCACHED_WORD(_rcv_data_rpc);
@@ -1297,10 +1173,8 @@ int sceDread(int fd, void *buf)
 {
     FsDreadRequest *req = (FsDreadRequest *)&_send_data;
     _sceFsIob *io;
-    struct SemaParam param;
     int result;
     int sema;
-    int sent;
     io = get_iob(fd);
     _sceFsWaitS(FS_DREAD);
     if (_fs_init == 0) {
@@ -1313,172 +1187,88 @@ int sceDread(int fd, void *buf)
     }
     req->fd = io->fd;
     req->buf = buf;
-    param.maxCount = 1;
-    param.initCount = 0;
-    param.option = 0;
-    sema = CreateSema(&param);
-    req->sema = sema;
-    req->result = &result;
-    req->resultSize = 4;
+    sema = createReplySema();
+    req->call.sema = sema;
+    req->call.result = &result;
+    req->call.resultSize = sizeof(result);
     /* Sony's send size covers more than the request; fileio reads only fd and buf. */
     if (sceSifCallRpc(&_cd, FS_DREAD, 0, req, 32, _rcv_data_rpc, 4, 0, 0) < 0) {
-        WaitSema(sema);
+        WaitSema(sema); /* the other calls delete it: the reply that signals it cannot come */
         _sceFsSigSema();
         return SCE_EAGAIN;
     }
-    sent = UNCACHED_WORD(_rcv_data_rpc);
-    _sceFsSigSema();
-    if (sent == 0) {
-        DeleteSema(sema);
-        return SCE_EAGAIN;
-    }
-    WaitSema(sema);
-    DeleteSema(sema);
-    return result;
+    return waitReply(sema, &result);
 }
 
 int sceGetstat(const char *name, void *stat)
 {
     FsGetstatRequest *req = (FsGetstatRequest *)&_send_data;
-    struct SemaParam param;
     int result;
     int sema;
-    int sent;
     int i;
     _sceFsWaitS(FS_GETSTAT);
     if (_fs_init == 0) {
         sceFsInit();
     }
-    for (i = 0; i < FS_PATH_MAX; i++) {
-        if ((req->name[i] = name[i]) == 0) {
-            break;
-        }
-    }
-    if (i == FS_PATH_MAX) {
-        req->name[FS_PATH_MAX - 1] = 0;
-        i = FS_PATH_MAX - 1;
-    }
+    FS_COPY_PATH(req->name, name);
     req->stat = stat;
-    param.maxCount = 1;
-    param.initCount = 0;
-    param.option = 0;
-    sema = CreateSema(&param);
-    req->result = &result;
-    req->sema = sema;
-    req->resultSize = 4;
-    if (sceSifCallRpc(&_cd, FS_GETSTAT, 0, &_send_data, i + 17, _rcv_data_rpc, 4, 0, 0) < 0) {
-        DeleteSema(sema);
-        _sceFsSigSema();
-        return SCE_EAGAIN;
+    sema = createReplySema();
+    req->call.result = &result;
+    req->call.sema = sema;
+    req->call.resultSize = sizeof(result);
+    if (sceSifCallRpc(&_cd, FS_GETSTAT, 0, &_send_data, FS_PATH_REQUEST_SIZE(FsGetstatRequest), _rcv_data_rpc, 4, 0,
+                      0) < 0) {
+        return abandonCall(sema);
     }
-    sent = UNCACHED_WORD(_rcv_data_rpc);
-    _sceFsSigSema();
-    if (sent == 0) {
-        DeleteSema(sema);
-        return SCE_EAGAIN;
-    }
-    WaitSema(sema);
-    DeleteSema(sema);
-    return result;
+    return waitReply(sema, &result);
 }
 
 int sceChstat(const char *name, const FsStatBlock *stat, unsigned int mask)
 {
     FsChstatRequest *req = (FsChstatRequest *)&_send_data;
-    struct SemaParam param;
     int result;
     int sema;
-    int sent;
     int i;
     _sceFsWaitS(FS_CHSTAT);
     if (_fs_init == 0) {
         sceFsInit();
     }
-    for (i = 0; i < FS_PATH_MAX; i++) {
-        if ((req->name[i] = name[i]) == 0) {
-            break;
-        }
-    }
-    if (i == FS_PATH_MAX) {
-        req->name[FS_PATH_MAX - 1] = 0;
-        i = FS_PATH_MAX - 1;
-    }
+    FS_COPY_PATH(req->name, name);
     req->stat = *stat;
     req->mask = mask;
-    param.maxCount = 1;
-    param.initCount = 0;
-    param.option = 0;
-    sema = CreateSema(&param);
-    req->result = &result;
-    req->sema = sema;
-    req->resultSize = 4;
+    sema = createReplySema();
+    req->call.result = &result;
+    req->call.sema = sema;
+    req->call.resultSize = sizeof(result);
     sceSifWriteBackDCache(&_send_data, sizeof(FsChstatRequest));
-    if (sceSifCallRpc(&_cd, FS_CHSTAT, 0, &_send_data, i + 81, _rcv_data_rpc, 4, 0, 0) < 0) {
-        DeleteSema(sema);
-        _sceFsSigSema();
-        return SCE_EAGAIN;
+    if (sceSifCallRpc(&_cd, FS_CHSTAT, 0, &_send_data, FS_PATH_REQUEST_SIZE(FsChstatRequest), _rcv_data_rpc, 4, 0,
+                      0) < 0) {
+        return abandonCall(sema);
     }
-    sent = UNCACHED_WORD(_rcv_data_rpc);
-    _sceFsSigSema();
-    if (sent == 0) {
-        DeleteSema(sema);
-        return SCE_EAGAIN;
-    }
-    WaitSema(sema);
-    DeleteSema(sema);
-    return result;
+    return waitReply(sema, &result);
 }
 
 int sceRename(const char *from, const char *to)
 {
     FsRenameRequest *req = (FsRenameRequest *)&_send_data;
-    struct SemaParam param;
     int result;
     int sema;
-    int sent;
     int i;
     _sceFsWaitS(FS_RENAME);
     if (_fs_init == 0) {
         sceFsInit();
     }
-    for (i = 0; i < FS_PATH_MAX; i++) {
-        if ((req->from[i] = from[i]) == 0) {
-            break;
-        }
-    }
-    if (i == FS_PATH_MAX) {
-        req->from[FS_PATH_MAX - 1] = 0;
-    }
-    for (i = 0; i < FS_PATH_MAX; i++) {
-        if ((req->to[i] = to[i]) == 0) {
-            break;
-        }
-    }
-    if (i == FS_PATH_MAX) {
-        req->to[FS_PATH_MAX - 1] = 0;
-    }
-    param.maxCount = 1;
-    param.initCount = 0;
-    param.option = 0;
-    sema = CreateSema(&param);
-    req->result = &result;
-    req->sema = sema;
-    req->resultSize = 4;
+    FS_COPY_PATH(req->from, from);
+    FS_COPY_PATH(req->to, to);
+    sema = createReplySema();
+    req->call.result = &result;
+    req->call.sema = sema;
+    req->call.resultSize = sizeof(result);
     sceSifWriteBackDCache(&_send_data, sizeof(FsRenameRequest));
     if (sceSifCallRpc(&_cd, FS_RENAME, 0, &_send_data, sizeof(FsRenameRequest), _rcv_data_rpc, 4, 0, 0) < 0) {
-        DeleteSema(sema);
-        _sceFsSigSema();
-        return SCE_EAGAIN;
+        return abandonCall(sema);
     }
-    sent = UNCACHED_WORD(_rcv_data_rpc);
-    _sceFsSigSema();
-    if (sent == 0) {
-        DeleteSema(sema);
-        return SCE_EAGAIN;
-    }
-    WaitSema(sema);
-    DeleteSema(sema);
-    return result;
+    return waitReply(sema, &result);
 }
 
 int sceChdir(const char *name)
@@ -1488,76 +1278,38 @@ int sceChdir(const char *name)
 
 int sceSync(const char *device, int flag)
 {
-    FsOpenRequest *req = &_send_data.open;
-    struct SemaParam param;
+    FsSyncRequest *req = (FsSyncRequest *)&_send_data;
     int result;
     int sema;
-    int sent;
     int i;
     _sceFsWaitS(FS_SYNC);
     if (_fs_init == 0) {
         sceFsInit();
     }
-    for (i = 0; i < FS_PATH_MAX; i++) {
-        if ((req->name[i] = device[i]) == 0) {
-            break;
-        }
+    FS_COPY_PATH(req->device, device);
+    req->flag = flag;
+    sema = createReplySema();
+    req->call.result = &result;
+    req->call.sema = sema;
+    req->call.resultSize = sizeof(result);
+    if (sceSifCallRpc(&_cd, FS_SYNC, 0, &_send_data, sizeof(FsSyncRequest), _rcv_data_rpc, 4, 0, 0) < 0) {
+        return abandonCall(sema);
     }
-    if (i == FS_PATH_MAX) {
-        req->name[FS_PATH_MAX - 1] = 0;
-    }
-    req->mode = flag;
-    param.maxCount = 1;
-    param.initCount = 0;
-    param.option = 0;
-    sema = CreateSema(&param);
-    req->result = &result;
-    req->sema = sema;
-    req->resultSize = 4;
-    if (sceSifCallRpc(&_cd, FS_SYNC, 0, &_send_data, sizeof(FsOpenRequest), _rcv_data_rpc, 4, 0, 0) < 0) {
-        DeleteSema(sema);
-        _sceFsSigSema();
-        return SCE_EAGAIN;
-    }
-    sent = UNCACHED_WORD(_rcv_data_rpc);
-    _sceFsSigSema();
-    if (sent == 0) {
-        DeleteSema(sema);
-        return SCE_EAGAIN;
-    }
-    WaitSema(sema);
-    DeleteSema(sema);
-    return result;
+    return waitReply(sema, &result);
 }
 
 int sceMount(const char *device, const char *blockdev, int flag, const void *arg, int arglen)
 {
     FsMountRequest *req = (FsMountRequest *)&_send_data;
-    struct SemaParam param;
     int result;
     int sema;
-    int sent;
     int i;
     _sceFsWaitS(FS_MOUNT);
     if (_fs_init == 0) {
         sceFsInit();
     }
-    for (i = 0; i < FS_PATH_MAX; i++) {
-        if ((req->device[i] = device[i]) == 0) {
-            break;
-        }
-    }
-    if (i == FS_PATH_MAX) {
-        req->device[FS_PATH_MAX - 1] = 0;
-    }
-    for (i = 0; i < FS_PATH_MAX; i++) {
-        if ((req->path[i] = blockdev[i]) == 0) {
-            break;
-        }
-    }
-    if (i == FS_PATH_MAX) {
-        req->path[FS_PATH_MAX - 1] = 0;
-    }
+    FS_COPY_PATH(req->device, device);
+    FS_COPY_PATH(req->path, blockdev);
     if (arglen > FS_PATH_MAX) {
         _sceFsSigSema();
         return SCE_E2BIG;
@@ -1567,28 +1319,15 @@ int sceMount(const char *device, const char *blockdev, int flag, const void *arg
     }
     req->arglen = arglen;
     req->flag = flag;
-    param.maxCount = 1;
-    param.initCount = 0;
-    param.option = 0;
-    sema = CreateSema(&param);
-    req->result = &result;
-    req->sema = sema;
-    req->resultSize = 4;
+    sema = createReplySema();
+    req->call.result = &result;
+    req->call.sema = sema;
+    req->call.resultSize = sizeof(result);
     sceSifWriteBackDCache(&_send_data, sizeof(FsMountRequest));
     if (sceSifCallRpc(&_cd, FS_MOUNT, 0, &_send_data, sizeof(FsMountRequest), _rcv_data_rpc, 4, 0, 0) < 0) {
-        DeleteSema(sema);
-        _sceFsSigSema();
-        return SCE_EAGAIN;
+        return abandonCall(sema);
     }
-    sent = UNCACHED_WORD(_rcv_data_rpc);
-    _sceFsSigSema();
-    if (sent == 0) {
-        DeleteSema(sema);
-        return SCE_EAGAIN;
-    }
-    WaitSema(sema);
-    DeleteSema(sema);
-    return result;
+    return waitReply(sema, &result);
 }
 
 int sceUmount(const char *device)
@@ -1600,7 +1339,6 @@ long long sceLseek64(int fd, long long offset, int whence)
 {
     _sceFsIob *io = get_iob(fd);
     FsLseek64Request *req = (FsLseek64Request *)&_send_data;
-    struct SemaParam param;
     long long result;
     int sema;
     int sent;
@@ -1619,18 +1357,13 @@ long long sceLseek64(int fd, long long offset, int whence)
     req->offset = offset;
     req->whence = whence;
     req->iob = io - _iob;
-    param.maxCount = 1;
-    param.initCount = 0;
-    param.option = 0;
-    sema = CreateSema(&param);
-    req->sema = sema;
-    req->result = &result;
-    req->resultSize = 8;
-    if (mode & SCE_NOWAIT) FS_QUEUE_NOWAIT(req)
+    sema = createReplySema();
+    req->call.sema = sema;
+    req->call.result = &result;
+    req->call.resultSize = sizeof(result);
+    if (mode & SCE_NOWAIT) FS_QUEUE_NOWAIT(req);
     if (sceSifCallRpc(&_cd, FS_LSEEK64, 0, &_send_data, sizeof(FsLseek64Request), _rcv_data_rpc, 4, 0, 0) < 0) {
-        DeleteSema(sema);
-        _sceFsSigSema();
-        return SCE_EAGAIN;
+        return abandonCall(sema);
     }
     sent = UNCACHED_WORD(_rcv_data_rpc);
     _sceFsSigSema();
@@ -1651,23 +1384,14 @@ long long sceLseek64(int fd, long long offset, int whence)
 int sceDevctl(const char *name, int cmd, const void *arg, unsigned int arglen, void *buf, unsigned int buflen)
 {
     FsDevctlRequest *req = (FsDevctlRequest *)&_send_data;
-    struct SemaParam param;
     int result;
     int sema;
-    int sent;
     int i;
     _sceFsWaitS(FS_DEVCTL);
     if (_fs_init == 0) {
         sceFsInit();
     }
-    for (i = 0; i < FS_PATH_MAX; i++) {
-        if ((req->name[i] = name[i]) == 0) {
-            break;
-        }
-    }
-    if (i == FS_PATH_MAX) {
-        req->name[FS_PATH_MAX - 1] = 0;
-    }
+    FS_COPY_PATH(req->name, name);
     if (arglen > FS_PATH_MAX || buflen > FS_PATH_MAX) {
         _sceFsSigSema();
         return SCE_EINVAL;
@@ -1677,130 +1401,66 @@ int sceDevctl(const char *name, int cmd, const void *arg, unsigned int arglen, v
     }
     req->arglen = arglen;
     req->cmd = cmd;
-    param.maxCount = 1;
-    param.initCount = 0;
-    param.option = 0;
-    sema = CreateSema(&param);
-    req->result = &result;
-    req->sema = sema;
-    req->resultSize = 4;
+    sema = createReplySema();
+    req->call.result = &result;
+    req->call.sema = sema;
+    req->call.resultSize = sizeof(result);
     req->buf = buf;
     req->buflen = buflen;
     sceSifWriteBackDCache(&_send_data, sizeof(FsDevctlRequest));
     if (sceSifCallRpc(&_cd, FS_DEVCTL, 0, &_send_data, sizeof(FsDevctlRequest), _rcv_data_rpc, 4, 0, 0) < 0) {
-        DeleteSema(sema);
-        _sceFsSigSema();
-        return SCE_EAGAIN;
+        return abandonCall(sema);
     }
-    sent = UNCACHED_WORD(_rcv_data_rpc);
-    _sceFsSigSema();
-    if (sent == 0) {
-        DeleteSema(sema);
-        return SCE_EAGAIN;
-    }
-    WaitSema(sema);
-    DeleteSema(sema);
-    return result;
+    return waitReply(sema, &result);
 }
 
 /* Takes the send buffer under FS_RENAME's number, as Sony's code does. */
 int sceSymlink(const char *existing, const char *newname)
 {
     FsRenameRequest *req = (FsRenameRequest *)&_send_data;
-    struct SemaParam param;
     int result;
     int sema;
-    int sent;
     int i;
     _sceFsWaitS(FS_RENAME);
     if (_fs_init == 0) {
         sceFsInit();
     }
-    for (i = 0; i < FS_PATH_MAX; i++) {
-        if ((req->from[i] = existing[i]) == 0) {
-            break;
-        }
-    }
-    if (i == FS_PATH_MAX) {
-        req->from[FS_PATH_MAX - 1] = 0;
-    }
-    for (i = 0; i < FS_PATH_MAX; i++) {
-        if ((req->to[i] = newname[i]) == 0) {
-            break;
-        }
-    }
-    if (i == FS_PATH_MAX) {
-        req->to[FS_PATH_MAX - 1] = 0;
-    }
-    param.maxCount = 1;
-    param.initCount = 0;
-    param.option = 0;
-    sema = CreateSema(&param);
-    req->result = &result;
-    req->sema = sema;
-    req->resultSize = 4;
+    FS_COPY_PATH(req->from, existing);
+    FS_COPY_PATH(req->to, newname);
+    sema = createReplySema();
+    req->call.result = &result;
+    req->call.sema = sema;
+    req->call.resultSize = sizeof(result);
     if (sceSifCallRpc(&_cd, FS_SYMLINK, 0, &_send_data, sizeof(FsRenameRequest), _rcv_data_rpc, 4, 0, 0) < 0) {
-        DeleteSema(sema);
-        _sceFsSigSema();
-        return SCE_EAGAIN;
+        return abandonCall(sema);
     }
-    sent = UNCACHED_WORD(_rcv_data_rpc);
-    _sceFsSigSema();
-    if (sent == 0) {
-        DeleteSema(sema);
-        return SCE_EAGAIN;
-    }
-    WaitSema(sema);
-    DeleteSema(sema);
-    return result;
+    return waitReply(sema, &result);
 }
 
 /* Takes the send buffer under FS_RENAME's number and sends a rename-sized request, as Sony's code does. */
 int sceReadlink(const char *name, void *buf, unsigned int buflen)
 {
     FsReadlinkRequest *req = (FsReadlinkRequest *)&_send_data;
-    struct SemaParam param;
     int result;
     int sema;
-    int sent;
     int i;
     _sceFsWaitS(FS_RENAME);
     if (_fs_init == 0) {
         sceFsInit();
     }
-    for (i = 0; i < FS_PATH_MAX; i++) {
-        if ((req->name[i] = name[i]) == 0) {
-            break;
-        }
-    }
-    if (i == FS_PATH_MAX) {
-        req->name[FS_PATH_MAX - 1] = 0;
-    }
+    FS_COPY_PATH(req->name, name);
     if (buflen >= FS_PATH_MAX) {
         buflen = FS_PATH_MAX - 1;
     }
     req->buf = buf;
     req->buflen = buflen;
     sceSifWriteBackDCache(buf, buflen);
-    param.maxCount = 1;
-    param.initCount = 0;
-    param.option = 0;
-    sema = CreateSema(&param);
-    req->result = &result;
-    req->sema = sema;
-    req->resultSize = 4;
+    sema = createReplySema();
+    req->call.result = &result;
+    req->call.sema = sema;
+    req->call.resultSize = sizeof(result);
     if (sceSifCallRpc(&_cd, FS_READLINK, 0, &_send_data, sizeof(FsRenameRequest), _rcv_data_rpc, 4, 0, 0) < 0) {
-        DeleteSema(sema);
-        _sceFsSigSema();
-        return SCE_EAGAIN;
+        return abandonCall(sema);
     }
-    sent = UNCACHED_WORD(_rcv_data_rpc);
-    _sceFsSigSema();
-    if (sent == 0) {
-        DeleteSema(sema);
-        return SCE_EAGAIN;
-    }
-    WaitSema(sema);
-    DeleteSema(sema);
-    return result;
+    return waitReply(sema, &result);
 }

@@ -1,5 +1,5 @@
 g_SItemDB = 0
-funcOpenMessage("talk", "n_girumon", "M")
+funcOpenMessage("talk", "n_girumon", "ギルモン")
 if be:SYSctlFlagFolder("IS", 11) == 1 then
     mswk61582 = "TALKFONT02/font00/I<331>"
     funcOneMessage(mswk61582)
@@ -115,7 +115,7 @@ else
     funcOneMessage(mswk61612)
     mswk61613 = "TALKFONT02/font00/I<311>"
     funcOneMessage(mswk61613)
-    funcCloseMessage("talk", "n_girumon", "M")
+    funcCloseMessage("talk", "n_girumon", "ギルモン")
 end
 if g_SItemDB ~= 0 then
     mswk61614 = "TALKFONT02/font01/I<71>"
@@ -129,7 +129,7 @@ if g_SItemDB ~= 0 then
     be:DMsetLua("itemchange78.lua")
     be:DMcase(1)
     funcOneMessage(mswk61617)
-    funcCloseMessage("talk", "n_girumon", "M")
+    funcCloseMessage("talk", "n_girumon", "ギルモン")
     be:DMswtEnd()
 end
 be:DMrun()

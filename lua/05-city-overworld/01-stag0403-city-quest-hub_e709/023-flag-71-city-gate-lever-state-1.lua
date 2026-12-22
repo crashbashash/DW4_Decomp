@@ -5,11 +5,7 @@ if be:MDLgetHp() > 0 then
     be:sd("MODELCTRL", playerName, shootRamNo, "SQ_WAIT", 0)
     be:MDLsetSeq("SQ_SWON")
     be:MDLaddHp(-100)
-    if be:FLGisOn(71) == 0 then
-        if be:MDLgetRamNo() ~= 0 then
-            if be:MDLgetRamNo() == 3 then
-            end
-        end
+    if be:FLGisOn(71) == 0 and (be:MDLgetRamNo() == 0 or be:MDLgetRamNo() == 3) then
         if g_IFLG00 ~= 1 then
             g_IFLG00 = 1
         else
@@ -20,11 +16,7 @@ if be:MDLgetHp() > 0 then
             be:FLGset(71, 1)
         end
     end
-    if be:FLGisOn(72) == 0 then
-        if be:MDLgetRamNo() ~= 1 then
-            if be:MDLgetRamNo() == 2 then
-            end
-        end
+    if be:FLGisOn(72) == 0 and (be:MDLgetRamNo() == 1 or be:MDLgetRamNo() == 2) then
         if g_IFLG01 ~= 1 then
             g_IFLG01 = 1
         else

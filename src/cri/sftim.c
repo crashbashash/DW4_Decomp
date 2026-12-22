@@ -1,3 +1,7 @@
+/* SFTIM: the time of an SFD handle, and whether a frame is due by it. The time comes from the clock source chosen with
+ * SFD_COND_SYNCMODE: the V-sync (counted by SFD_VbIn), the audio played (sfadx.c sets that one) or the application. A time is
+ * always a count and its unit, the counts per second (V-syncs and frames: per 1000 seconds, with counts times 1000).
+ * SFTMR, at the end, keeps the sums, minima and maxima of measured run times. */
 #include "dw4/support/softfloat.h"
 #include "dw4/cri/uty.h"
 #include "dw4/cri/sfd.h"
@@ -16,7 +20,7 @@ void sftim_CntupHnVbIn(SfdPly *hn);
 int sftim_IsTimeIncre(SfdPly *hn);
 int sftim_IsVbinStIncre(SfdPly *hn, SfdTim *tim);
 void sftim_ResetVtimeTmr(SfdPly *hn, SfdTim *tim);
-void sftim_GetVtimeTmr(SfdPly *hn, SfdTim *tim, int *pos, int *rate);
+void sftim_GetVtimeTmr(SfdPly *hn, SfdTim *tim, int *time, int *unit);
 int sftim_IsAudioStagnant(SfdPly *hn);
 int sfdtim_GetTimeAfterSeek(SfdPly *hn, int *time, int *unit);
 int SFTIM_GetNowTime(SfdPly *hn, int *time, int *unit);
@@ -26,18 +30,18 @@ int sftim_GetTimeExtClock(void *sfd, int *time, int *unit);
 int sftim_GetTimeUfrm(void *sfd, int *time, int *unit);
 int sftim_UpdateTimeHn(SfdPly *hn);
 void sftim_UpdateTime(SfdPly *hn);
-void sftim_Tc2TimeN(unsigned int rate, SfdTimeCode *tc, int *ticks, int *out_rate);
-void sftim_AddHnVbIn(SfdPly *hn, int pos, int rate);
-void sftim_AddExtClock(SfdPly *hn, int pos, int rate);
-void SFTIM_IsExecTime(SfdPly *hn, int time, int unit, int *decision, int delay);
-void sftim_IsTakeOffExecTime(SfdPly *hn, int time, int unit, int *decision);
-void sftim_IsGrExecTime(SfdPly *hn, int *decision, float t, float ref);
-void sftim_Tc2Time23N(int rate, SfdTimeCode *tc, int *ticks, int *out_rate);
-void sftim_Tc2Time29N(int rate, SfdTimeCode *tc, int *ticks, int *out_rate);
-void sftim_Tc2Time59N(int rate, SfdTimeCode *tc, int *ticks, int *out_rate);
-void sftim_Tc2Time23D(int rate, SfdTimeCode *tc, int *ticks, int *out_rate);
-void sftim_Tc2Time29D(int rate, SfdTimeCode *tc, int *ticks, int *out_rate);
-void sftim_Tc2Time59D(int rate, SfdTimeCode *tc, int *ticks, int *out_rate);
+void sftim_Tc2TimeN(unsigned int rate, SfdTimeCode *tc, int *time, int *unit);
+void sftim_AddHnVbIn(SfdPly *hn, int time, int unit);
+void sftim_AddExtClock(SfdPly *hn, int time, int unit);
+void SFTIM_IsExecTime(SfdPly *hn, int time, int unit, int *due, int lead);
+void sftim_IsTakeOffExecTime(SfdPly *hn, int time, int unit, int *due);
+void sftim_IsGrExecTime(SfdPly *hn, int *due, float frame, float now);
+void sftim_Tc2Time23N(int rate, SfdTimeCode *tc, int *time, int *unit);
+void sftim_Tc2Time29N(int rate, SfdTimeCode *tc, int *time, int *unit);
+void sftim_Tc2Time59N(int rate, SfdTimeCode *tc, int *time, int *unit);
+void sftim_Tc2Time23D(int rate, SfdTimeCode *tc, int *time, int *unit);
+void sftim_Tc2Time29D(int rate, SfdTimeCode *tc, int *time, int *unit);
+void sftim_Tc2Time59D(int rate, SfdTimeCode *tc, int *time, int *unit);
 
 /* The frame rates of the MPEG frame-rate codes, in frames per 1000 seconds. */
 const int SFTIM_prate[9] = {1, 23976, 24000, 25000, 29970, 30000, 50000, 59940, 60000};
@@ -55,7 +59,7 @@ static const SfdTcFn sftim_tc2time[9][2] = {
     {(SfdTcFn)sftim_Tc2TimeN, (SfdTcFn)sftim_Tc2TimeN}
 };
 
-/* matching construct: without the empty macro no order of the three stores matches */
+/* matching construct: the empty macro keeps the stores in this order (natural: 2 words differ) */
 #define EMPTY_MACRO() do { } while (0)
 void SFTIM_Init(SfdTimLib *lib, int vrate)
 {
@@ -74,19 +78,19 @@ void SFTIM_InitHn(void *sfd, SfdTim *tim)
     SfdPly *hn = sfd;
     int i;
 
-    SFTIM_SetTimeFn(hn, sftim_GetTimeNone, 0);
-    SFTIM_SetTimeFn(hn, sftim_GetTimeVsync, 1);
-    SFTIM_SetTimeFn(hn, 0, 2);
-    SFTIM_SetTimeFn(hn, sftim_GetTimeUfrm, 3);
-    SFTIM_SetTimeFn(hn, 0, 4);
-    SFTIM_SetTimeFn(hn, sftim_GetTimeExtClock, 5);
+    SFTIM_SetTimeFn(hn, sftim_GetTimeNone, SFD_SYNCMODE_NONE);
+    SFTIM_SetTimeFn(hn, sftim_GetTimeVsync, SFD_SYNCMODE_VSYNC);
+    SFTIM_SetTimeFn(hn, 0, SFD_SYNCMODE_AUDIO);
+    SFTIM_SetTimeFn(hn, sftim_GetTimeUfrm, SFD_SYNCMODE_USR_FRM);
+    SFTIM_SetTimeFn(hn, 0, SFD_SYNCMODE_USR_FN);
+    SFTIM_SetTimeFn(hn, sftim_GetTimeExtClock, SFD_SYNCMODE_EXT_CLOCK);
     tim->isSkipFn = 0;
     SFTIM_InitTcode(&tim->tc);
     SFTIM_InitTtu(&tim->cur, 0);
-    SFTIM_InitTtu(&tim->state, 0x7FFFFFFF);
-    SFTIM_InitTtu(&tim->best, -1);
+    SFTIM_InitTtu(&tim->head, 0x7FFFFFFF);
+    SFTIM_InitTtu(&tim->furthest, -1);
     SFTIM_InitTtu(&tim->tot, -1);
-    SFTIM_InitTtu(&tim->latest, -1);
+    SFTIM_InitTtu(&tim->vstart, -1);
     SFTIM_InitTtu(&tim->vofst, 0x7FFFFFFF);
     tim->astart_smpl = 0;
     tim->astart_sfreq = 0;
@@ -98,41 +102,41 @@ void SFTIM_InitHn(void *sfd, SfdTim *tim)
     for (i = 0; i < 32; i++) {
         tim->tally.history[i] = 0;
     }
-    tim->queue.last = 1;
+    tim->queue.sfreq = 1;
     tim->queue.samples = 0;
     tim->queue.wr = 0;
     tim->queue.rd = 0;
     for (i = 0; i < 32; i++) {
         tim->queue.items[i] = 0;
     }
-    tim->base = -5;
-    tim->base_frames = 1;
-    tim->dec_time = -5;
+    tim->out_time = SFTIM_UNSET;
+    tim->out_unit = 1;
+    tim->dec_time = SFTIM_UNSET;
     tim->dec_unit = 1;
-    tim->cached_pos = -1;
-    tim->cached_rate = 1;
-    tim->last = -5;
-    tim->estimate = 0x7FFFFFFF;
-    tim->largest = 0;
-    tim->smallest = 0x7FFFFFFF;
+    tim->now = SFTIM_NOT_PLAYING;
+    tim->now_unit = 1;
+    tim->itime = SFTIM_UNSET;
+    tim->itime_gap = 0x7FFFFFFF;
+    tim->itime_gap_max = 0;
+    tim->itime_gap_min = 0x7FFFFFFF;
     tim->usr_frm_sync = 0;
-    tim->stream_pos = 0;
-    tim->speed = 1000;
+    tim->vsync_time = 0;
+    tim->speed = SFTIM_SPEED_NORMAL;
     tim->disp_sync_cnt = 0;
     tim->disp_sync_time = 0;
     tim->disp_sync_unit = 1;
-    tim->sync_count = 100;
-    tim->sync_pending = -1.0f;
-    tim->sync_last = 0;
-    tim->sync_time = -1.0f;
-    tim->count = -1;
-    tim->chg_base = tim->stream_pos;
-    tim->clock_get = 0;
-    tim->clock_last = -5;
-    tim->decoded_pos = 0;
-    tim->rate = 1;
-    tim->clock_wrap = -1;
-    tim->clock_ctx = 0;
+    tim->gr_passed = 100;
+    tim->gr_passed_time = -1.0f;
+    tim->gr_verdict = 0;
+    tim->gr_time = -1.0f;
+    tim->wait_time = -1;
+    tim->chg_base = tim->vsync_time;
+    tim->ext_fn = 0;
+    tim->ext_last = SFTIM_UNSET;
+    tim->ext_time = 0;
+    tim->ext_unit = 1;
+    tim->ext_wrap = -1;
+    tim->ext_obj = 0;
     tim->ptsm.mgr = 0;
     tim->ptsm.rsv[0] = 0;
     tim->ptsm.rsv[1] = 0;
@@ -159,66 +163,69 @@ void SFTIM_InitTcode(SfdTimeCode *tc)
     tc->field = 0;
 }
 
+/* Keeps the distances between the I pictures (now is the time of one), by which sfmpv_IsLate guesses when the next comes. The
+ * usual distance follows a longer one at once and a shorter one in steps. */
 void SFTIM_UpdateItime(SfdTim *tim, int now)
 {
-    int last = tim->last;
-    int d;
-    int largest;
-    int smallest;
-    int estimate;
-    int adjust;
-    if (last == -5) {
-        tim->last = now;
+    int last = tim->itime;
+    int gap;
+    int max;
+    int min;
+    int usual;
+    int step;
+    if (last == SFTIM_UNSET) {
+        tim->itime = now;
         return;
     }
-    d = now - last;
-    if (d == 0) {
+    gap = now - last;
+    if (gap == 0) {
         return;
     }
-    largest = tim->largest;
-    smallest = tim->smallest;
-    estimate = tim->estimate;
-    tim->last = now;
-    tim->largest = (d < largest) ? largest : d;
-    tim->smallest = (smallest < d) ? smallest : d;
-    if (estimate == 0x7FFFFFFF) {
-        tim->estimate = d;
-    } else if (d >= estimate) {
-        tim->estimate = d;
+    max = tim->itime_gap_max;
+    min = tim->itime_gap_min;
+    usual = tim->itime_gap;
+    tim->itime = now;
+    tim->itime_gap_max = (gap < max) ? max : gap;
+    tim->itime_gap_min = (min < gap) ? min : gap;
+    if (usual == 0x7FFFFFFF) {
+        tim->itime_gap = gap;
+    } else if (gap >= usual) {
+        tim->itime_gap = gap;
     } else {
-        adjust = (estimate - d) / 8;
-        if (adjust != 0) {
-            tim->estimate = estimate - adjust;
+        step = (usual - gap) / 8;
+        if (step != 0) {
+            tim->itime_gap = usual - step;
         } else {
-            tim->estimate = d;
+            tim->itime_gap = gap;
         }
     }
 }
 
+/* The time by which the next I picture is expected; 0x7FFFFFFF when both guesses have passed. */
 int SFTIM_GetNextItime(SfdTim *tim, int now)
 {
-    int last = tim->last;
-    int soon = last + tim->estimate;
-    int late = last + tim->largest;
-    int deadline;
-    if (now < soon) {
-        deadline = soon;
-    } else if (now < late) {
-        deadline = late;
+    int last = tim->itime;
+    int usual = last + tim->itime_gap;
+    int latest = last + tim->itime_gap_max;
+    int next;
+    if (now < usual) {
+        next = usual;
+    } else if (now < latest) {
+        next = latest;
     } else {
-        deadline = 0x7FFFFFFF;
+        next = 0x7FFFFFFF;
     }
-    return deadline;
+    return next;
 }
 
 void SFTIM_VbIn(void)
 {
-    SfdTimLib *lib = &sfd_lib.tim;
+    SfdTimLib *lib = &SFLIB_libwork.tim;
     int i;
     lib->vcount++;
-    for (i = 0; i < 8; i++) {
-        SfdPly *hn = sfd_lib.hn[i];
-        if (hn != 0 && hn->reqStat != 0) {
+    for (i = 0; i < SFD_NHN; i++) {
+        SfdPly *hn = SFLIB_libwork.hn[i];
+        if (hn != 0 && hn->reqStat != SFD_STAT_FREE) {
             sftim_HnVbIn(hn);
         }
     }
@@ -227,7 +234,7 @@ void SFTIM_VbIn(void)
 void sftim_HnVbIn(SfdPly *hn)
 {
     sftim_CntupHnVbIn(hn);
-    if (SFSET_GetCond(hn, 0x47) == 1) {
+    if (SFSET_GetCond(hn, SFD_COND_TIME_BY_VBIN) == 1) {
         sftim_UpdateTime(hn);
     }
 }
@@ -236,17 +243,17 @@ void sftim_CntupHnVbIn(SfdPly *hn)
 {
     SfdTim *tim = &hn->tim;
     if (sftim_IsTimeIncre(hn)) {
-        tim->stream_pos += tim->speed;
+        tim->vsync_time += tim->speed;
     }
     if (sftim_IsVbinStIncre(hn, tim)) {
-        tim->count += tim->speed;
+        tim->wait_time += tim->speed;
     }
 }
 
 int sftim_IsTimeIncre(SfdPly *hn)
 {
     SfdPlyInf *inf = &hn->plyInf;
-    if (hn->stat != 4) {
+    if (hn->stat != SFD_STAT_PLAY) {
         return 0;
     }
     if (hn->pause != 0) {
@@ -257,30 +264,31 @@ int sftim_IsTimeIncre(SfdPly *hn)
 
 int sftim_IsVbinStIncre(SfdPly *hn, SfdTim *tim)
 {
-    if (tim->count == -1) {
+    if (tim->wait_time == -1) {
         return 0;
     }
-    return hn->reqStat == 4;
+    return hn->reqStat == SFD_STAT_PLAY;
 }
 
+/* The time by the clock (not the audio) since the handle's time last changed. */
 void sftim_ResetVtimeTmr(SfdPly *hn, SfdTim *tim)
 {
-    if (SFSET_GetCond(hn, 71) == 1) {
-        tim->chg_base = tim->stream_pos;
+    if (SFSET_GetCond(hn, SFD_COND_TIME_BY_VBIN) == 1) {
+        tim->chg_base = tim->vsync_time;
     } else {
-        tim->chg_base = tim->decoded_pos;
+        tim->chg_base = tim->ext_time;
     }
 }
 
-void sftim_GetVtimeTmr(SfdPly *hn, SfdTim *tim, int *pos, int *rate)
+void sftim_GetVtimeTmr(SfdPly *hn, SfdTim *tim, int *time, int *unit)
 {
-    SfdTimLib *lib = &sfd_lib.tim;
-    if (SFSET_GetCond(hn, 71) == 1) {
-        *pos = tim->stream_pos - tim->chg_base;
-        *rate = lib->vrate;
+    SfdTimLib *lib = &SFLIB_libwork.tim;
+    if (SFSET_GetCond(hn, SFD_COND_TIME_BY_VBIN) == 1) {
+        *time = tim->vsync_time - tim->chg_base;
+        *unit = lib->vrate;
     } else {
-        *pos = tim->decoded_pos - tim->chg_base;
-        *rate = tim->rate;
+        *time = tim->ext_time - tim->chg_base;
+        *unit = tim->ext_unit;
     }
 }
 
@@ -288,7 +296,7 @@ int SFTIM_IsStagnant(void *sfd)
 {
     SfdPly *hn = sfd;
     if (sftim_IsAudioStagnant(hn) != 0) {
-        sfd_ReportError(hn, 0xFF000222);
+        SFLIB_SetErr(hn, SFD_ERR_AUDIO_STAGNANT);
         return 1;
     }
     return 0;
@@ -296,93 +304,96 @@ int SFTIM_IsStagnant(void *sfd)
 
 int sftim_IsAudioStagnant(SfdPly *hn)
 {
-    int pos;
-    int rate;
-    int threshold;
-    if (SFSET_GetCond(hn, 6) == 0) {
-        return 0;
-    }
-    threshold = SFSET_GetCond(hn, 51);
-    if (threshold == 0) {
-        return threshold;
-    }
-    sftim_GetVtimeTmr(hn, &hn->tim, &pos, &rate);
-    return threshold < pos / rate;
-}
-
-int SFTIM_GetAudioStartSample(void *timp, int scale)
-{
-    SfdTim *tim = timp;
-    long value = tim->ofsTime;
-    int result;
-    if (value < 0) {
-        return -1;
-    }
-    result = value * scale / 90000;
-    sftim_as_pts = value;
-    sftim_a_sample = result;
-    return result;
-}
-
-int SFTIM_GetVideoStartSample(SfdTim *tim, int scale, int *valid)
-{
-    SfdTimeRec *rec = &tim->vofst;
-    SfdTimeRec *fallback = &tim->latest;
     int time;
     int unit;
-    int result;
-    int ok = rec->valid;
-    *valid = ok;
-    if (ok != 0) {
-        time = rec->time;
-        unit = rec->unit;
-    } else if (fallback->time >= 0) {
-        time = fallback->time;
-        unit = fallback->unit;
+    int limit;
+    if (SFSET_GetCond(hn, SFD_COND_AUDIO) == 0) {
+        return 0;
+    }
+    limit = SFSET_GetCond(hn, SFD_COND_STAGNANT_SEC);
+    if (limit == 0) {
+        return limit;
+    }
+    sftim_GetVtimeTmr(hn, &hn->tim, &time, &unit);
+    return limit < time / unit;
+}
+
+/* The time of the first audio packet, in samples; -1 while unknown. */
+int SFTIM_GetAudioStartSample(SfdTim *tim, int sfreq)
+{
+    long pts = tim->ofsTime;
+    int smpl;
+    if (pts < 0) {
+        return -1;
+    }
+    smpl = pts * sfreq / 90000;
+    sftim_as_pts = pts;
+    sftim_a_sample = smpl;
+    return smpl;
+}
+
+/* The time of the first picture decoded, in samples. Until there is one, that of the last picture skipped with *decoded 0; -1
+ * without either. */
+int SFTIM_GetVideoStartSample(SfdTim *tim, int sfreq, int *decoded)
+{
+    SfdTimeRec *first = &tim->vofst;
+    SfdTimeRec *skipped = &tim->vstart;
+    int time;
+    int unit;
+    int smpl;
+    int valid = first->valid;
+    *decoded = valid;
+    if (valid != 0) {
+        time = first->time;
+        unit = first->unit;
+    } else if (skipped->time >= 0) {
+        time = skipped->time;
+        unit = skipped->unit;
     } else {
         return -1;
     }
-    result = UTY_MulDiv(time, scale, unit);
+    smpl = UTY_MulDiv(time, sfreq, unit);
     sftim_v_time = time;
-    sftim_v_sample = result;
-    return result;
+    sftim_v_sample = smpl;
+    return smpl;
 }
 
-void SFTIM_SetStartTime(SfdTim *tim, int a, int b)
+void SFTIM_SetStartTime(SfdTim *tim, int smpl, int sfreq)
 {
-    tim->astart_smpl = a;
-    tim->astart_sfreq = b;
+    tim->astart_smpl = smpl;
+    tim->astart_sfreq = sfreq;
 }
 
 int SFD_GetTime(void *sfd, int *time, int *unit)
 {
     SfdPly *hn = sfd;
     if (SFLIB_CheckHn(hn) != 0) {
-        return sfd_ReportError(0, 0xFF000121);
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_GET_TIME));
     }
     return SFTIM_GetTimeSub(hn, time, unit);
 }
 
+/* The time in the movie: the clock counts from the first picture or sample played, which after a seek is not the movie's first. */
 int SFTIM_GetTimeSub(void *sfd, int *time, int *unit)
 {
     SfdPly *hn = sfd;
-    SfdTimeRec *rec = &hn->tim.vofst;
+    SfdTimeRec *vofst = &hn->tim.vofst;
     SfdTim *tim = &hn->tim;
-    int r = sfdtim_GetTimeAfterSeek(hn, time, unit);
-    int k = *unit;
-    if (k == 1) return r;
-    if (k == tim->astart_sfreq) {
+    int ret = sfdtim_GetTimeAfterSeek(hn, time, unit);
+    int now_unit = *unit;
+    if (now_unit == 1) return ret; /* no time */
+    if (now_unit == tim->astart_sfreq) {
         *time += tim->astart_smpl;
-    } else if (rec->valid != 0) {
-        *time += UTY_MulDiv(rec->time, k, rec->unit);
+    } else if (vofst->valid != 0) {
+        *time += UTY_MulDiv(vofst->time, now_unit, vofst->unit);
     }
-    return r;
+    return ret;
 }
 
 int SFD_GetTimeAfterSeek(SfdPly *hn, int *time, int *unit)
 {
     if (SFLIB_CheckHn(hn) != 0) {
-        return sfd_ReportError(0, 0xFF000127);
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_GET_TIME_AFTER_SEEK));
     }
     return sfdtim_GetTimeAfterSeek(hn, time, unit);
 }
@@ -396,34 +407,35 @@ int SFTIM_GetTime(void *sfd, int *time, int *unit)
 {
     SfdPly *hn = sfd;
     SfdTim *tim = &hn->tim;
-    *time = tim->cached_pos;
-    *unit = tim->cached_rate;
+    *time = tim->now;
+    *unit = tim->now_unit;
     return 0;
 }
 
 int SFD_GetNowTime(SfdPly *hn, int *time, int *unit)
 {
     if (SFLIB_CheckHn(hn) != 0) {
-        return sfd_ReportError(0, 0xFF000128);
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_GET_NOW_TIME));
     }
     return SFTIM_GetNowTime(hn, time, unit);
 }
 
+/* Asks the clock source. */
 int SFTIM_GetNowTime(SfdPly *hn, int *time, int *unit)
 {
-    char guard[16];
+    int cs;
     SfdTimeFn *table;
     SfdTimeFn fn;
     int ret;
-    sfd_Lock(guard);
+    SFLIB_LockCs(&cs);
     table = hn->tim.timefn;
-    table += SFSET_GetCond(hn, 15);
+    table += SFSET_GetCond(hn, SFD_COND_SYNCMODE);
     fn = *table;
     if (fn == 0) {
         fn = sftim_GetTimeNone;
     }
     ret = fn(hn, time, unit);
-    sfd_Unlock(guard);
+    SFLIB_UnlockCs(&cs);
     return ret;
 }
 
@@ -434,11 +446,13 @@ int sftim_GetTimeNone(void *sfd, int *time, int *unit)
     if (SFTIM_ChkRegularTime(hn, time, unit) == 0) {
         return 0;
     }
-    *time = -2;
+    *time = SFTIM_NO_CLOCK;
     *unit = 1;
     return 0;
 }
 
+/* The clock source of SFD_SYNCMODE_VSYNC: the V-syncs counted since the start. Before that and after a stop the time is
+ * SFTIM_NOT_PLAYING. */
 int sftim_GetTimeVsync(void *sfd, int *time, int *unit)
 {
     SfdPly *hn = sfd;
@@ -447,8 +461,8 @@ int sftim_GetTimeVsync(void *sfd, int *time, int *unit)
     if (r == 0) {
         return r;
     }
-    *time = tim->stream_pos;
-    *unit = sfd_lib.tim.vrate;
+    *time = tim->vsync_time;
+    *unit = SFLIB_libwork.tim.vrate;
     return 0;
 }
 
@@ -465,49 +479,52 @@ int sftim_GetTimeExtClock(void *sfd, int *time, int *unit)
     int ret;
     int now;
     int rate;
-    int d;
+    int diff;
     if (SFTIM_ChkRegularTime(hn, time, unit) == 0) {
         return 0;
     }
     tim = &hn->tim;
-    if (tim->clock_get == 0) {
-        *time = -2;
+    if (tim->ext_fn == 0) {
+        *time = SFTIM_NO_CLOCK;
         *unit = 1;
         return 0;
     }
-    ret = tim->clock_get(tim->clock_ctx, &now, &rate);
-    if (sftim_IsTimeIncre(hn) != 0 && tim->clock_last != -5) {
-        d = now - tim->clock_last;
-        if (d < 0) {
-            d += tim->clock_wrap + 1;
+    ret = tim->ext_fn(tim->ext_obj, &now, &rate);
+    if (sftim_IsTimeIncre(hn) != 0 && tim->ext_last != SFTIM_UNSET) {
+        diff = now - tim->ext_last;
+        if (diff < 0) {
+            diff += tim->ext_wrap + 1;
         }
-        tim->decoded_pos += d;
+        tim->ext_time += diff;
     }
-    tim->clock_last = now;
-    tim->rate = rate;
-    *time = tim->decoded_pos;
-    *unit = tim->rate;
+    tim->ext_last = now;
+    tim->ext_unit = rate;
+    *time = tim->ext_time;
+    *unit = tim->ext_unit;
     return ret;
 }
 
+/* Whether the handle plays or has played; else the time is SFTIM_NOT_PLAYING. */
 int SFTIM_ChkRegularTime(void *sfd, int *time, int *unit)
 {
     SfdPly *hn = sfd;
-    int state = hn->stat;
-    if ((state != 4) && (state != -4) && (state != 6) && (state != -6)) {
-        *time = -1;
+    int stat = hn->stat;
+    if ((stat != SFD_STAT_PLAY) && (stat != -SFD_STAT_PLAY) && (stat != SFD_STAT_FIN) && (stat != -SFD_STAT_FIN)) {
+        *time = SFTIM_NOT_PLAYING;
         *unit = 1;
         return 0;
     }
     return 1;
 }
 
+/* With SFD_SYNCMODE_USR_FRM the application calls this for each frame it shows. A bug of the original: the count is kept but
+ * nothing reads it, so that clock never runs. `pending` makes the next server step run. */
 int SFD_OutUsrFrmSync(SfdPly *hn)
 {
     SfdTim *tim;
     int r = SFLIB_CheckHn(hn);
     if (r != 0) {
-        return sfd_ReportError(0, 0xFF000122);
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_OUT_USR_FRM_SYNC));
     }
     tim = &hn->tim;
     tim->usr_frm_sync++;
@@ -520,7 +537,7 @@ int SFD_SetUsrIsSkipFn(void *sfd, SfdIsSkipFn fn)
     SfdPly *hn = sfd;
 
     if (SFLIB_CheckHn(hn) != 0) {
-        return sfd_ReportError(0, 0xFF000124);
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_SET_USR_IS_SKIP_FN));
     }
     hn->tim.isSkipFn = fn;
     return 0;
@@ -535,39 +552,42 @@ int SFD_SetUsrTimeFn(void *sfd, SfdTimeFn fn)
 {
     SfdPly *hn = sfd;
     if (SFLIB_CheckHn(hn) != 0) {
-        return sfd_ReportError(0, 0xFF000123);
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_SET_USR_TIME_FN));
     }
-    SFTIM_SetTimeFn(hn, fn, 4);
+    SFTIM_SetTimeFn(hn, fn, SFD_SYNCMODE_USR_FN);
     if (fn != 0) {
-        SFSET_SetCond(hn, 0xF, 4);
+        SFSET_SetCond(hn, SFD_COND_SYNCMODE, SFD_SYNCMODE_USR_FN);
     }
     return 0;
 }
 
-int SFD_SetExtClockFn(void *sfd, int (*get)(int ctx, int *time, int *unit), int wrap, int ctx)
+/* Has the handle run by a clock of the application's: get gives its count and the counts per second, wrap is the count after
+ * which it starts at 0 again. Without get the V-sync is the clock again. */
+int SFD_SetExtClockFn(void *sfd, SfdExtClockFn get, int wrap, int ctx)
 {
     SfdPly *hn = sfd;
     SfdTim *tim;
     if (SFLIB_CheckHn(hn) != 0) {
-        return sfd_ReportError(0, 0xFF000129);
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_SET_EXT_CLOCK_FN));
     }
     tim = &hn->tim;
     if (get != 0) {
-        tim->clock_get = get;
-        tim->clock_wrap = wrap;
-        tim->clock_ctx = ctx;
-        SFSET_SetCond(hn, 15, 5);
-        SFSET_SetCond(hn, 71, 0);
+        tim->ext_fn = get;
+        tim->ext_wrap = wrap;
+        tim->ext_obj = ctx;
+        SFSET_SetCond(hn, SFD_COND_SYNCMODE, SFD_SYNCMODE_EXT_CLOCK);
+        SFSET_SetCond(hn, SFD_COND_TIME_BY_VBIN, 0);
     } else {
-        SFSET_SetCond(hn, 71, 1);
-        SFSET_SetCond(hn, 15, 1);
-        tim->clock_ctx = ctx;
-        tim->clock_wrap = wrap;
-        tim->clock_get = 0;
+        SFSET_SetCond(hn, SFD_COND_TIME_BY_VBIN, 1);
+        SFSET_SetCond(hn, SFD_COND_SYNCMODE, SFD_SYNCMODE_VSYNC);
+        tim->ext_obj = ctx;
+        tim->ext_wrap = wrap;
+        tim->ext_fn = 0;
     }
     return 0;
 }
 
+/* For hn 0, all handles. */
 int SFD_UpdateTime(void *sfd)
 {
     SfdPly *hn = sfd;
@@ -575,11 +595,11 @@ int SFD_UpdateTime(void *sfd)
     int status;
     int i;
     if (hn == 0) {
-        SfdPly **slots = sfd_lib.hn;
+        SfdPly **handles = SFLIB_libwork.hn;
         result = 0;
-        for (i = 0; i < 8; i++) {
-            if (slots[i] != 0) {
-                status = sftim_UpdateTimeHn(slots[i]);
+        for (i = 0; i < SFD_NHN; i++) {
+            if (handles[i] != 0) {
+                status = sftim_UpdateTimeHn(handles[i]);
                 if (status != 0) {
                     result = status;
                 }
@@ -593,9 +613,9 @@ int SFD_UpdateTime(void *sfd)
 int sftim_UpdateTimeHn(SfdPly *hn)
 {
     if (SFLIB_CheckHn(hn) != 0) {
-        return sfd_ReportError(0, 0xFF00012A);
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_UPDATE_TIME));
     }
-    if (SFSET_GetCond(hn, 71) == 1) {
+    if (SFSET_GetCond(hn, SFD_COND_TIME_BY_VBIN) == 1) {
         return 0;
     }
     sftim_UpdateTime(hn);
@@ -605,13 +625,13 @@ int sftim_UpdateTimeHn(SfdPly *hn)
 void sftim_UpdateTime(SfdPly *hn)
 {
     SfdTim *tim = &hn->tim;
-    int pos;
-    int rate;
-    SFTIM_GetNowTime(hn, &pos, &rate);
-    if (tim->cached_pos != pos || tim->cached_rate != rate) {
+    int time;
+    int unit;
+    SFTIM_GetNowTime(hn, &time, &unit);
+    if (tim->now != time || tim->now_unit != unit) {
         sftim_ResetVtimeTmr(hn, tim);
-        tim->cached_pos = pos;
-        tim->cached_rate = rate;
+        tim->now = time;
+        tim->now_unit = unit;
     }
     hn->pending = 1;
 }
@@ -624,149 +644,158 @@ void SFTIM_SetTimeFn(void *sfd, SfdTimeFn fn, int index)
     tim->timefn[index] = fn;
 }
 
+/* A time code as a time in frames times 1000 (a field is 500), over the frame rate times 1000. */
 void SFTIM_Tc2Time(SfdTimeCode *tc, int *time, int *unit)
 {
-    int type = tc->rate;
-    int context = SFTIM_prate[type];
-    SfdTcFn handler = sftim_tc2time[type][tc->drop];
-    if (handler == 0) {
-        sfd_ReportError(0, 0xFF000221);
+    int prate = tc->rate;
+    int rate = SFTIM_prate[prate];
+    SfdTcFn fn = sftim_tc2time[prate][tc->drop];
+    if (fn == 0) {
+        SFLIB_SetErr(0, SFD_ERR_FRAME_RATE);
         *time = 0;
         *unit = 1;
         return;
     }
-    handler(context, tc, time, unit);
+    fn(rate, tc, time, unit);
 }
 
-/* matching construct: the products in locals and `rate` unsigned; the sum in one expression multiplies in another order */
-void sftim_Tc2TimeN(unsigned int rate, SfdTimeCode *tc, int *ticks, int *out_rate)
+/* The time of a time code without dropped frames; rate is the frames per 1000 seconds, and so is the unit of the time, which
+ * counts in 1/1000 of a frame. A field is half a frame. matching construct: the products in locals and `rate` unsigned (natural:
+ * 29 words differ) */
+void sftim_Tc2TimeN(unsigned int rate, SfdTimeCode *tc, int *time, int *unit)
 {
     int hours = tc->hour * rate;
     int minutes = tc->minute * rate;
     int frames = tc->frame + tc->add;
-    *ticks = tc->second * rate + tc->field * 500 + (hours * 3600 + minutes * 60 + frames * 1000);
-    *out_rate = rate;
+    *time = tc->second * rate + tc->field * 500 + (hours * 3600 + minutes * 60 + frames * 1000);
+    *unit = rate;
 }
 
-void sftim_Tc2Time23N(int rate, SfdTimeCode *tc, int *ticks, int *out_rate)
+void sftim_Tc2Time23N(int rate, SfdTimeCode *tc, int *time, int *unit)
 {
-    sftim_Tc2TimeN(24000, tc, ticks, out_rate);
-    *out_rate = rate;
+    sftim_Tc2TimeN(24000, tc, time, unit);
+    *unit = rate;
 }
 
-void sftim_Tc2Time29N(int rate, SfdTimeCode *tc, int *ticks, int *out_rate)
+void sftim_Tc2Time29N(int rate, SfdTimeCode *tc, int *time, int *unit)
 {
-    sftim_Tc2TimeN(30000, tc, ticks, out_rate);
-    *out_rate = rate;
+    sftim_Tc2TimeN(30000, tc, time, unit);
+    *unit = rate;
 }
 
-void sftim_Tc2Time59N(int rate, SfdTimeCode *tc, int *ticks, int *out_rate)
+void sftim_Tc2Time59N(int rate, SfdTimeCode *tc, int *time, int *unit)
 {
-    sftim_Tc2TimeN(60000, tc, ticks, out_rate);
-    *out_rate = rate;
+    sftim_Tc2TimeN(60000, tc, time, unit);
+    *unit = rate;
 }
 
-void sftim_Tc2Time23D(int rate, SfdTimeCode *tc, int *ticks, int *out_rate)
+/* The time of a time code with dropped frames, in frames times 1000. A minute has 2 frame numbers less than rate * 60 (1438),
+ * but every tenth has them all: that makes 86292 in an hour. A field is half a frame. A bug of the original: at 59.94 frames
+ * too only two are dropped in a minute; sfmpv_Pts2Tc drops four. */
+void sftim_Tc2Time23D(int rate, SfdTimeCode *tc, int *time, int *unit)
 {
-    int minute, fromSeconds, fromHoursMinutes, frames;
+    int minute, seconds, minutes, frames;
     minute = tc->minute;
-    fromHoursMinutes = tc->hour * 86292 + minute * 1438;
+    minutes = tc->hour * 86292 + minute * 1438;
     frames = tc->frame + tc->add;
-    fromSeconds = (tc->second * 12 + minute / 10) * 2;
-    *ticks = (fromSeconds + fromHoursMinutes + frames) * 1000 + tc->field * 500;
-    *out_rate = rate;
+    seconds = (tc->second * 12 + minute / 10) * 2; /* with the two frames every tenth minute keeps */
+    *time = (seconds + minutes + frames) * 1000 + tc->field * 500;
+    *unit = rate;
 }
 
-void sftim_Tc2Time29D(int rate, SfdTimeCode *tc, int *ticks, int *out_rate)
+/* The same at 29.97 frames a second: 1798 frame numbers in a minute, 107892 in an hour. */
+void sftim_Tc2Time29D(int rate, SfdTimeCode *tc, int *time, int *unit)
 {
-    int minute, fromSeconds, fromHoursMinutes, frames;
+    int minute, seconds, minutes, frames;
     minute = tc->minute;
-    fromHoursMinutes = tc->hour * 107892 + minute * 1798;
+    minutes = tc->hour * 107892 + minute * 1798;
     frames = tc->frame + tc->add;
-    fromSeconds = (tc->second * 15 + minute / 10) * 2;
-    *ticks = (fromSeconds + fromHoursMinutes + frames) * 1000 + tc->field * 500;
-    *out_rate = rate;
+    seconds = (tc->second * 15 + minute / 10) * 2; /* with the two frames every tenth minute keeps */
+    *time = (seconds + minutes + frames) * 1000 + tc->field * 500;
+    *unit = rate;
 }
 
-void sftim_Tc2Time59D(int rate, SfdTimeCode *tc, int *ticks, int *out_rate)
+/* The same at 59.94 frames a second: 3598 frame numbers in a minute, 215892 in an hour. */
+void sftim_Tc2Time59D(int rate, SfdTimeCode *tc, int *time, int *unit)
 {
     int frames = tc->frame + tc->add;
     int minute = tc->minute;
     int second = tc->second;
     int hour = tc->hour;
     int field = tc->field;
-    int fromSeconds = (second * 30 + minute / 10) * 2;
-    int fromHoursMinutes = hour * 215892 + minute * 3598;
-    *ticks = (fromSeconds + fromHoursMinutes + frames) * 1000 + field * 500;
-    *out_rate = rate;
+    int seconds = (second * 30 + minute / 10) * 2;
+    int minutes = hour * 215892 + minute * 3598;
+    *time = (seconds + minutes + frames) * 1000 + field * 500;
+    *unit = rate;
 }
 
-void SFTIM_Pause(void *sfd, unsigned int kind)
+/* A step while paused moves the clocks on by one video frame. */
+void SFTIM_Pause(void *sfd, unsigned int mode)
 {
     SfdPly *hn = sfd;
-    int pos;
-    int rate;
-    switch (kind) {
-    case 0:
-    case 1:
+    int time;
+    int unit;
+    switch (mode) {
+    case SFD_PAUSE_OFF:
+    case SFD_PAUSE_ON:
         break;
-    case 2:
-        SFTIM_GetTimeOneFrmVideo(hn, &pos, &rate);
-        sftim_AddHnVbIn(hn, pos, rate);
-        sftim_AddExtClock(hn, pos, rate);
+    case SFD_PAUSE_STEP:
+        SFTIM_GetTimeOneFrmVideo(hn, &time, &unit);
+        sftim_AddHnVbIn(hn, time, unit);
+        sftim_AddExtClock(hn, time, unit);
         break;
     }
 }
 
-void sftim_AddHnVbIn(SfdPly *hn, int pos, int rate)
+void sftim_AddHnVbIn(SfdPly *hn, int time, int unit)
 {
     SfdTim *tim = &hn->tim;
-    char guard[16];
+    int cs;
     int delta;
-    delta = UTY_MulDiv(sfd_lib.tim.vrate, pos, rate);
-    sfd_Lock(guard);
-    tim->stream_pos += delta;
-    tim->count += delta;
-    sfd_Unlock(guard);
+    delta = UTY_MulDiv(SFLIB_libwork.tim.vrate, time, unit);
+    SFLIB_LockCs(&cs);
+    tim->vsync_time += delta;
+    tim->wait_time += delta;
+    SFLIB_UnlockCs(&cs);
 }
 
-void sftim_AddExtClock(SfdPly *hn, int pos, int rate)
+void sftim_AddExtClock(SfdPly *hn, int time, int unit)
 {
     SfdTim *tim = &hn->tim;
-    char guard[16];
+    int cs;
     int delta;
-    delta = UTY_MulDiv(tim->rate, pos, rate);
-    sfd_Lock(guard);
-    tim->decoded_pos += delta;
-    sfd_Unlock(guard);
+    delta = UTY_MulDiv(tim->ext_unit, time, unit);
+    SFLIB_LockCs(&cs);
+    tim->ext_time += delta;
+    SFLIB_UnlockCs(&cs);
 }
 
-void SFTIM_GetTimeOneFrmVideo(void *sfd, int *scale, int *rate)
+void SFTIM_GetTimeOneFrmVideo(void *sfd, int *time, int *unit)
 {
     SfdPly *hn = sfd;
-    int index = hn->mvInf.frameRate;
-    int value;
-    if (index == 0) {
-        *scale = 0;
-        *rate = 29970;
+    int prate = hn->mvInf.frameRate;
+    int rate;
+    if (prate == 0) {
+        *time = 0;
+        *unit = 29970;
         return;
     }
-    value = SFTIM_prate[index];
-    *scale = 1000;
-    *rate = value;
+    rate = SFTIM_prate[prate];
+    *time = 1000;
+    *unit = rate;
 }
 
 int SFD_GetFps(void *sfd, int *rate)
 {
     SfdPly *hn = sfd;
-    int index;
+    int prate;
     *rate = -1;
     if (SFLIB_CheckHn(hn) != 0) {
-        return sfd_ReportError(0, 0xFF00011B);
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_GET_FPS));
     }
-    index = hn->mvInf.frameRate;
-    if (index != 0) {
-        *rate = SFTIM_prate[index];
+    prate = hn->mvInf.frameRate;
+    if (prate != 0) {
+        *rate = SFTIM_prate[prate];
     }
     return 0;
 }
@@ -774,17 +803,17 @@ int SFD_GetFps(void *sfd, int *rate)
 int SFD_GetPlayFps(SfdPly *hn, int *out)
 {
     SfdTim *tim;
-    int type;
+    int prate;
     *out = -1;
     if (SFLIB_CheckHn(hn) != 0) {
-        return sfd_ReportError(0, 0xFF000118);
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_GET_PLAY_FPS));
     }
-    type = hn->mvInf.frameRate;
+    prate = hn->mvInf.frameRate;
     tim = &hn->tim;
-    if (type == 0) {
+    if (prate == 0) {
         return 0;
     }
-    *out = UTY_MulDiv(SFTIM_prate[type], tim->speed, 1000);
+    *out = UTY_MulDiv(SFTIM_prate[prate], tim->speed, SFTIM_SPEED_NORMAL);
     return 0;
 }
 
@@ -797,150 +826,162 @@ int SFTIM_IsGetFrmTime(void *sfd, SfdFrameInfo *frm)
     return SFTIM_IsGetFrmTimeTunit(hn, frm->time, frm->unit);
 }
 
+/* Whether a frame of this time may be handed out now. When the application itself decides about drawing (SFD_COND_USR_DRAW_TIME)
+ * every frame may; else those due within the lead. */
 int SFTIM_IsGetFrmTimeTunit(void *sfd, int time, int unit)
 {
     SfdPly *hn = sfd;
     int *cond = hn->cond;
-    int verdict;
-    if (cond[14] != 0) {
+    int due;
+    if (cond[SFD_COND_USR_DRAW_TIME] != 0) {
         return 1;
     }
-    SFTIM_IsExecTime(hn, time, unit, &verdict, cond[44]);
-    return verdict;
+    SFTIM_IsExecTime(hn, time, unit, &due, cond[SFD_COND_GETFRM_LEAD]);
+    return due;
 }
 
-int SFD_OutDispSync(SfdPly *hn, int a, int b)
+/* The application says that it shows a frame now, and the frame's time. The first of these calls lets the playback start when
+ * the application decides about drawing. */
+int SFD_OutDispSync(SfdPly *hn, int time, int unit)
 {
     SfdTim *tim;
     int r = SFLIB_CheckHn(hn);
     if (r != 0) {
-        return sfd_ReportError(0, 0xFF000125);
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_OUT_DISP_SYNC));
     }
     tim = &hn->tim;
-    tim->disp_sync_unit = b;
-    tim->disp_sync_time = a;
+    tim->disp_sync_unit = unit;
+    tim->disp_sync_time = time;
     tim->disp_sync_cnt++;
     hn->pending = 1;
     return r;
 }
 
-int SFD_IsDrawTime(SfdPly *hn, int time, int unit, int *verdict)
+/* Whether a frame the application holds is to be drawn now. Always, unless it has taken that decision on itself
+ * (SFD_COND_USR_DRAW_TIME); then during playback from SFD_COND_DRAW_LEAD before the frame's time. */
+int SFD_IsDrawTime(SfdPly *hn, int time, int unit, int *due)
 {
-    int refused;
+    int ret;
     int *cond;
-    *verdict = 0;
-    refused = SFLIB_CheckHn(hn);
+    *due = 0;
+    ret = SFLIB_CheckHn(hn);
     cond = hn->cond;
-    if (refused != 0) {
-        return sfd_ReportError(0, 0xFF000126);
+    if (ret != 0) {
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_IS_DRAW_TIME));
     }
-    if (cond[14] == 0) {
-        *verdict = 1;
+    if (cond[SFD_COND_USR_DRAW_TIME] == 0) {
+        *due = 1;
         return 0;
     }
-    if (hn->reqStat != 4) {
-        *verdict = 0;
+    if (hn->reqStat != SFD_STAT_PLAY) {
+        *due = 0;
         return 0;
     }
-    SFTIM_IsExecTime(hn, time, unit, verdict, cond[45]);
+    SFTIM_IsExecTime(hn, time, unit, due, cond[SFD_COND_DRAW_LEAD]);
     return 0;
 }
 
-void SFTIM_IsExecTime(SfdPly *hn, int time, int unit, int *decision, int delay)
+/* Whether a frame of the given time is due, lead (V-syncs times 1000) before that time. */
+void SFTIM_IsExecTime(SfdPly *hn, int time, int unit, int *due, int lead)
 {
-    SfdTimLib *lib = &sfd_lib.tim;
-    int t, u;
-    float vt;
-    float at;
-    SFTIM_GetTime(hn, &t, &u);
-    if (u == 1) {
-        if (t == -2) {
-            *decision = 1;
+    SfdTimLib *lib = &SFLIB_libwork.tim;
+    int time_now, unit_now;
+    float frame;
+    float now;
+    SFTIM_GetTime(hn, &time_now, &unit_now);
+    if (unit_now == 1) {
+        if (time_now == SFTIM_NO_CLOCK) {
+            *due = 1;
             return;
         }
-        sftim_IsTakeOffExecTime(hn, time, unit, decision);
+        sftim_IsTakeOffExecTime(hn, time, unit, due);
         return;
     }
-    t += u * delay / lib->vrate;
-    vt = (float)time * 10000.0f / (float)unit;
-    at = (float)t * 10000.0f / (float)u;
-    if (hn->cond[SFD_COND_SYNCMODE] != 1) {
-        sftim_IsGrExecTime(hn, decision, vt, at);
+    time_now += unit_now * lead / lib->vrate;
+    frame = (float)time * 10000.0f / (float)unit;
+    now = (float)time_now * 10000.0f / (float)unit_now;
+    if (hn->cond[SFD_COND_SYNCMODE] != SFD_SYNCMODE_VSYNC) {
+        sftim_IsGrExecTime(hn, due, frame, now);
         return;
     }
-    if (vt <= at)
-        *decision = 1;
+    if (frame <= now)
+        *due = 1;
     else
-        *decision = 0;
+        *due = 0;
 }
 
-void sftim_IsTakeOffExecTime(SfdPly *hn, int time, int unit, int *decision)
+/* Whether a frame is due while the clock does not run yet. The first frame asked for is, and starts a count of V-syncs
+ * (wait_time); the next ones are due by that count. */
+void sftim_IsTakeOffExecTime(SfdPly *hn, int time, int unit, int *due)
 {
     SfdTim *tim = &hn->tim;
-    SfdTimLib *lib = &sfd_lib.tim;
-    if (tim->count < 0) {
-        tim->count = 0;
-        *decision = 1;
-    } else if (UTY_CmpTime(time, unit, tim->count, lib->vrate) != 0) {
-        *decision = 1;
+    SfdTimLib *lib = &SFLIB_libwork.tim;
+    if (tim->wait_time < 0) {
+        tim->wait_time = 0;
+        *due = 1;
+    } else if (UTY_CmpTime(time, unit, tim->wait_time, lib->vrate) != 0) {
+        *due = 1;
     } else {
-        *decision = 0;
+        *due = 0;
     }
 }
 
-void sftim_IsGrExecTime(SfdPly *hn, int *decision, float t, float ref)
+/* With a clock other than the V-sync the two run apart a little. A frame within SFD_COND_SYNC_MARGIN of the clock, both in
+ * 1/10000 s, gets the answer of the last such close frame, so that a decision does not swing from one V-sync to the next. */
+void sftim_IsGrExecTime(SfdPly *hn, int *due, float frame, float now)
 {
-    float margin = (float)hn->cond[46];
+    float margin = (float)hn->cond[SFD_COND_SYNC_MARGIN];
     SfdTim *tim = &hn->tim;
     int limit;
-    if (ref + margin < t) {
-        *decision = 0;
+    if (now + margin < frame) {
+        *due = 0;
         return;
     }
-    if (t <= ref - margin) {
-        *decision = 1;
-        if (tim->sync_time == t || tim->sync_pending == t)
+    if (frame <= now - margin) {
+        *due = 1;
+        if (tim->gr_time == frame || tim->gr_passed_time == frame)
             return;
-        tim->sync_pending = t;
-        tim->sync_count++;
+        tim->gr_passed_time = frame;
+        tim->gr_passed++;
         return;
     }
     limit = 0;
-    if (sfd_lib.tim.vrate == 0xEA24 && hn->mvInf.frameRate < 3)
-        limit = tim->speed == 1000;
-    if (limit >= tim->sync_count)
-        *decision = tim->sync_last;
-    else if (ref < t)
-        *decision = 0;
+    if (SFLIB_libwork.tim.vrate == 59940 && hn->mvInf.frameRate < 3) /* 23.976 or 24 frames */
+        limit = tim->speed == SFTIM_SPEED_NORMAL;
+    if (limit >= tim->gr_passed)
+        *due = tim->gr_verdict;
+    else if (now < frame)
+        *due = 0;
     else
-        *decision = 1;
-    tim->sync_count = 0;
-    tim->sync_time = t;
-    tim->sync_last = *decision;
+        *due = 1;
+    tim->gr_passed = 0;
+    tim->gr_time = frame;
+    tim->gr_verdict = *due;
 }
 
+/* Whether the last frame handed out has been shown long enough: two V-syncs past its time. */
 int SFTIM_IsVideoTerm(void *sfd)
 {
     SfdPly *hn = sfd;
     SfdTim *tim = &hn->tim;
-    int base = tim->base;
-    int frames = tim->base_frames;
-    int first;
-    int second;
+    int time = tim->out_time;
+    int unit = tim->out_unit;
+    int now;
+    int now_unit;
     if (hn->plyInf.numTotalDec == 0) {
         return 1;
     }
-    if (base == -5) {
+    if (time == SFTIM_UNSET) {
         return 0;
     }
-    SFTIM_GetTime(hn, &first, &second);
-    return UTY_CmpTime(base + frames * 2000 / 59940, frames, first, second) != 0;
+    SFTIM_GetTime(hn, &now, &now_unit);
+    return UTY_CmpTime(time + unit * 2000 / 59940, unit, now, now_unit) != 0;
 }
 
-void SFTIM_SetSpeed(void *sfd, int value)
+void SFTIM_SetSpeed(void *sfd, int speed)
 {
     SfdPly *hn = sfd;
-    hn->tim.speed = value;
+    hn->tim.speed = speed;
 }
 
 int SFTIM_GetSpeed(void *sfd)

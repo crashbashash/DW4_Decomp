@@ -19,7 +19,7 @@ igMetaObject *igViewportAttr::getClassTypeLazy()
 
 igMetaObject *igViewportAttr::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -27,7 +27,7 @@ igMetaObject *igViewportAttr::getClassTypeSafe()
 void *igViewportAttr::retrieveVTablePointer()
 {
     igViewportAttr temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igViewportAttr::arkRegister()
@@ -77,8 +77,8 @@ void igViewportAttr::arkRegisterInitialize()
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 4);
         metaField->_metaObject = igScissorExt::getClassTypeLazy();
         metaField->_persistent = 0;
-        metaField->_deepCopyMethod = 1;
-        metaField->_shallowCopyMethod = 1;
+        metaField->_deepCopyMethod = igMetaField::kCopyByReference;
+        metaField->_shallowCopyMethod = igMetaField::kCopyByReference;
         metaField->_isAlikeShallowMethod = 3;
     }
     {

@@ -1,0 +1,197 @@
+/* CRI ADXPD (ADX packet decoder): one decode of a run of ADX blocks per handle, mono or stereo, with the filter
+ * history and the key state that carry over from run to run. ADXB drives it. */
+#include "dw4/cri/adxpd.h"
+#include <string.h>
+#include "dw4/cri/adxdcd.h"
+
+int adxpd_odd_block_error = 0;  /* set, never read */
+AdxPdObj adxpd_obj[ADXPD_MAX_OBJ] = {0};
+
+void ADXPD_Init(void)
+{
+    memset(adxpd_obj, 0, sizeof(adxpd_obj));
+}
+
+void ADXPD_Finish(void)
+{
+    memset(adxpd_obj, 0, sizeof(adxpd_obj));
+}
+
+AdxPdObj *ADXPD_Create(void)
+{
+    AdxPdObj *pd;
+    int i;
+
+    for (i = 0; i < ADXPD_MAX_OBJ; i++) {
+        if (adxpd_obj[i].used == 0) {
+            break;
+        }
+    }
+    if (i == ADXPD_MAX_OBJ) {
+        return 0;
+    }
+    pd = &adxpd_obj[i];
+    memset(pd, 0, sizeof(AdxPdObj));
+    pd->used = 1;
+    pd->xno = i;
+    pd->mode = 0;
+    pd->stat = ADXPD_STAT_STOP;
+    ADX_GetCoefficient(ADX_DEF_COF, ADX_DEF_SFREQ, &pd->k[0], &pd->k[1]);
+    memset(pd->dly, 0, sizeof(pd->dly));
+    return pd;
+}
+
+void ADXPD_SetCoef(AdxPdObj *pd, int sfreq, int cutoff)
+{
+    ADX_GetCoefficient(cutoff, sfreq, &pd->k[0], &pd->k[1]);
+}
+
+void ADXPD_SetDly(AdxPdObj *pd, unsigned short *dly1, unsigned short *dly2)
+{
+    pd->dly[0][0] = dly1[0];
+    pd->dly[0][1] = dly2[0];
+    pd->dly[1][0] = dly1[1];
+    pd->dly[1][1] = dly2[1];
+}
+
+void ADXPD_GetDly(AdxPdObj *pd, unsigned short *dly1, unsigned short *dly2)
+{
+    dly1[0] = pd->dly[0][0];
+    dly2[0] = pd->dly[0][1];
+    dly1[1] = pd->dly[1][0];
+    dly2[1] = pd->dly[1][1];
+}
+
+void ADXPD_SetExtPrm(AdxPdObj *pd, short key, short km, short ka)
+{
+    pd->key = key;
+    pd->km = km;
+    pd->ka = ka;
+}
+
+void ADXPD_GetExtPrm(AdxPdObj *pd, unsigned short *key, unsigned short *km, unsigned short *ka)
+{
+    *key = pd->key;
+    *km = pd->km;
+    *ka = pd->ka;
+}
+
+void ADXPD_Destroy(AdxPdObj *pd)
+{
+    if (pd != 0) {
+        pd->used = 0;
+        memset(pd, 0, sizeof(AdxPdObj));
+    }
+}
+
+void ADXPD_SetMode(AdxPdObj *pd, int mode)
+{
+    pd->mode = mode;
+}
+
+int ADXPD_GetStat(AdxPdObj *pd)
+{
+    return pd->stat;
+}
+
+int ADXPD_EntryMono(AdxPdObj *pd, unsigned char *ibuf, int nblk, short *obuf_l, short *obuf_r)
+{
+    if (pd->stat == ADXPD_STAT_STOP) {
+        pd->xprm.obuf_r = obuf_r;
+        pd->xprm.ibuf = ibuf;
+        pd->xprm.nblk = nblk;
+        pd->xprm.obuf_l = obuf_l;
+        pd->xprm.nch = ADXPD_CH_MONO;
+        return 1;
+    }
+    return 0;
+}
+
+int ADXPD_EntrySte(AdxPdObj *pd, unsigned char *ibuf, int nblk, short *obuf_l, short *obuf_r)
+{
+    if (pd->stat == ADXPD_STAT_STOP) {
+        pd->xprm.obuf_r = obuf_r;
+        pd->xprm.ibuf = ibuf;
+        pd->xprm.nblk = nblk;
+        pd->xprm.obuf_l = obuf_l;
+        pd->xprm.nch = ADXPD_CH_STEREO;
+        return 1;
+    }
+    return 0;
+}
+
+int ADXPD_EntryPl2(AdxPdObj *pd, unsigned char *ibuf, int nblk, short *obuf_l, short *obuf_r)
+{
+    if (pd->stat == ADXPD_STAT_STOP) {
+        pd->xprm.obuf_r = obuf_r;
+        pd->xprm.ibuf = ibuf;
+        pd->xprm.nblk = nblk;
+        pd->xprm.obuf_l = obuf_l;
+        pd->xprm.nch = ADXPD_CH_MONO;
+        return 1;
+    }
+    return 0;
+}
+
+void ADXPD_Start(AdxPdObj *pd)
+{
+    if (pd->stat == ADXPD_STAT_STOP) {
+        pd->ndecblk = 0;
+        pd->stat = ADXPD_STAT_START;
+    }
+}
+
+void ADXPD_Stop(AdxPdObj *pd)
+{
+    pd->stat = ADXPD_STAT_STOP;
+    memset(pd->dly, 0, sizeof(pd->dly));
+}
+
+void ADXPD_Reset(AdxPdObj *pd)
+{
+    if (pd->stat == ADXPD_STAT_DECEND) {
+        pd->stat = ADXPD_STAT_STOP;
+    }
+}
+
+int ADXPD_GetNumBlk(AdxPdObj *pd)
+{
+    return pd->ndecblk;
+}
+
+void adxpd_error(void)
+{
+    adxpd_odd_block_error = 1;
+}
+
+void ADXPD_ExecHndl(AdxPdObj *pd)
+{
+    if (pd->stat == ADXPD_STAT_START) {
+        pd->stat = ADXPD_STAT_DECODE;
+    }
+    if (pd->stat != ADXPD_STAT_DECODE) {
+        return;
+    }
+    if (pd->xprm.nch == ADXPD_CH_MONO) {
+        pd->ndecblk = ADX_DecodeMono4(pd->xprm.ibuf, pd->xprm.nblk, pd->xprm.obuf_l, pd->dly[0], pd->k[0], pd->k[1],
+                                      &pd->key, pd->km, pd->ka);
+    } else {
+        pd->ndecblk = ADX_DecodeSte4(pd->xprm.ibuf, pd->xprm.nblk, pd->xprm.obuf_l, pd->dly[0], pd->xprm.obuf_r,
+                                     pd->dly[1], pd->k[0], pd->k[1], &pd->key, pd->km, pd->ka);
+        if (pd->ndecblk % 2 == 1) {
+            adxpd_error();
+        }
+    }
+    pd->stat = ADXPD_STAT_DECEND;
+}
+
+void ADXPD_ExecServer(void)
+{
+    int i;
+
+    for (i = 0; i < ADXPD_MAX_OBJ; i++) {
+        if (adxpd_obj[i].used == 1) {
+            ADXPD_ExecHndl(&adxpd_obj[i]);
+        }
+    }
+}

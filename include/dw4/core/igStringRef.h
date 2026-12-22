@@ -1,5 +1,5 @@
-#ifndef DW4_IGSTRINGREF_H
-#define DW4_IGSTRINGREF_H
+#ifndef DW4_CORE_IGSTRINGREF_H
+#define DW4_CORE_IGSTRINGREF_H
 
 #include "dw4/support/gap_classes.h"
 
@@ -60,9 +60,9 @@ struct igStringRef {
         p = other.p;
         return *this;
     }
-    igStringRef &operator=(const char *chars) {
+    const igStringRef & operator=(const char *chars) {
         char *interned = (char *)Gap::Core::igInternalStringPool::getDefault()->setString(chars);
-        releaseString(p);
+        release();
         p = interned;
         return *this;
     }
@@ -72,7 +72,5 @@ struct igStringRef {
     bool operator>(const igStringRef &other) const { return getId() > other.getId(); }
     Gap::Core::igStringPoolItemId getId() const { return (Gap::Core::igStringPoolItemId)p - 1; }
 };
-
-/* The list read that hands out an igStringRef with a reference taken for it. */
 
 #endif

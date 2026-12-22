@@ -13,7 +13,7 @@ igMetaObject *igMatrix44fList::getClassTypeLazy()
 
 igMetaObject *igMatrix44fList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *igMatrix44fList::getClassTypeSafe()
 void *igMatrix44fList::retrieveVTablePointer()
 {
     igMatrix44fList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igMatrix44fList::arkRegister()

@@ -109,11 +109,7 @@ else
             be:MDLsetSeq("SQ_DDMG")
             be:MDLdspExp(be:BLTcalcEXPUp())
         end
-        if local_0 == 0 then
-            if damageRank ~= 1 then
-                if damageRank == 2 then
-                end
-            end
+        if local_0 == 0 and (damageRank == 1 or damageRank == 2) then
             local stunTime = be:BLTgetStunTime(damageValue, isCritical)
             if stunTime > 0 then
                 be:MDLsetSD("SETSTUN", "I<" .. stunTime .. ">")

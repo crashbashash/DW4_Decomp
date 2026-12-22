@@ -1,4 +1,8 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/bePadManager.h"
+#include "dw4/game/ndmw/beNDMWStageCtl.h"
+#include "dw4/game/ndmw/beNDMWStageCtlInfo.h"
+#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igInternalStringPool.h"
 #include "dw4/core/igStringObj.h"
@@ -25,7 +29,7 @@ igMetaObject *beNDMWStageCtl::getInfoMeta()
 void beNDMWStageCtl::updateRam(beBaseInfoRam *ram) {
     switch (ram->_st0) {
     case 0: {
-        if (_system->_isSResetEnable == 0) return;
+        if (!_system->_isSResetEnable) return;
         bePadData *pad = ((bePadManager *)_insight->getManagerByType(bePadManager::getClassMeta()))->getPadForPlayer(0);
         int pressed = pad->_trigger;
         int held = pad->_button;
@@ -35,7 +39,7 @@ void beNDMWStageCtl::updateRam(beBaseInfoRam *ram) {
         return;
     }
     case 1:
-        if (_system->_isSResetEnable == 0) {
+        if (!_system->_isSResetEnable) {
             setState(ram, 0);
             return;
         }

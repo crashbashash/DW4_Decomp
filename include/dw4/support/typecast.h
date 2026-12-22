@@ -2,8 +2,8 @@
  * "is this object of that meta type" test (igObject::isOfType); the helper returns the object when
  * the test passes and null otherwise. It must stay an inlined static helper in a header: the
  * retail code has the test expanded inline (a `b` over the null arm). */
-#ifndef DW4_TYPECAST_H
-#define DW4_TYPECAST_H
+#ifndef DW4_SUPPORT_TYPECAST_H
+#define DW4_SUPPORT_TYPECAST_H
 
 #include "dw4/support/gap_classes.h"
 #include "dw4/core/igObject.h"

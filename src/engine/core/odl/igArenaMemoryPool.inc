@@ -80,7 +80,7 @@ igArenaMemoryPool *igArenaMemoryPool::_instantiateFromPool(igMemoryPool *pool)
 {
     igArenaMemoryPool *object;
 
-    if (ArkCore->_isBootstrapped != 0) {
+    if (ArkCore->_isBootstrapped) {
         arkRegister();
         object = (igArenaMemoryPool *)_Meta->createInstance(pool);
     } else {
@@ -93,7 +93,7 @@ igArenaMemoryPool *igArenaMemoryPool::_instantiateFromPool(igMemoryPool *pool)
 
 igObject *igArenaMemoryPool::createCopy(CopyMethod copyMethod) const
 {
-    if (ArkCore->_isBootstrapped != 0) {
+    if (ArkCore->_isBootstrapped) {
         arkRegister();
         return igObject::createCopy(copyMethod);
     }
@@ -102,7 +102,7 @@ igObject *igArenaMemoryPool::createCopy(CopyMethod copyMethod) const
 
 igMetaObject *igArenaMemoryPool::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -110,7 +110,7 @@ igMetaObject *igArenaMemoryPool::getClassTypeSafe()
 void *igArenaMemoryPool::retrieveVTablePointer()
 {
     igArenaMemoryPool temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igArenaMemoryPool::arkRegister()
@@ -153,7 +153,7 @@ void igArenaMemoryPool::arkRegisterInitialize()
     metaObject->instantiateAndAppendFields(instFuncs, 18);
     {
         igRawRefMetaField *metaField = (igRawRefMetaField *)metaObject->getIndexedMetaField(start + 0);
-        metaField->_resetMethod = 3;
+        metaField->_resetMethod = igMetaField::kResetByNoReset;
         metaField->_persistent = 0;
     }
     {
@@ -188,7 +188,7 @@ void igArenaMemoryPool::arkRegisterInitialize()
     }
     {
         igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 15);
-        metaField->setDefault((int)_defaultPoolOptionFlags);
+        metaField->setDefault(_defaultPoolOptionFlags);
     }
     {
         igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)metaObject->getIndexedMetaField(start + 17);

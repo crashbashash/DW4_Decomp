@@ -8,7 +8,6 @@ void igBlendMatricesAttr::apply(igVisualContext *vc)
 
 void igBlendMatricesAttr::synchronizeDefault(igVisualContext *vc)
 {
-
 }
 }
 }

@@ -9,7 +9,7 @@ igMetaField *beGeneraterPlayerData::k_itemLastDataList;
 
 igMetaObject *beGeneraterPlayerData::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -17,7 +17,7 @@ igMetaObject *beGeneraterPlayerData::getClassTypeSafe()
 void *beGeneraterPlayerData::retrieveVTablePointer()
 {
     beGeneraterPlayerData temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beGeneraterPlayerData::arkRegister()

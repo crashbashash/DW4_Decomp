@@ -8,7 +8,6 @@ void igModelViewMatrixAttr::apply(igVisualContext *vc)
 
 void igModelViewMatrixAttr::userRegister()
 {
-
 }
 
 igModelViewMatrixAttr *igModelViewMatrixAttr::getIdentityAttr()
@@ -46,4 +45,3 @@ void igModelViewMatrixAttr::setMatrix(const igMatrix44f &matrix)
 }
 }
 }
-

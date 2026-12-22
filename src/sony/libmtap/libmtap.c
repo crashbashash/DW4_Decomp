@@ -1,13 +1,17 @@
+/* libmtap.c - the multitap calls, each an RPC to mtapman.irx on the IOP (libmtap.a). The game's controller code uses it
+ * for four players. */
 #include "dw4/sony/sif.h"
 #include "dw4/sony/libkernl.h"
 #include "dw4/sony/libmtap.h"
 
-/* mtapman.irx's RPC servers, one per call */
+/* mtapman.irx's RPC servers, one per call, each with the one function 1 */
 #define MTAP_PORT_OPEN 0x80000901
 #define MTAP_PORT_CLOSE 0x80000902
 #define MTAP_GET_CONNECTION 0x80000903
 #define MTAP_CHANGE_THREAD_PRIORITY 0x80000904
 #define MTAP_GET_MOD_VERSION 0x80000905
+
+#define MTAP_CALL 1
 
 #define LIBMTAP_VERSION_MAJOR 3
 #define LIBMTAP_VERSION_MINOR 0
@@ -19,61 +23,34 @@ static sceSifClientData priority_client;
 static sceSifClientData version_client;
 static int sif_buffer[32] __attribute__((aligned(64)));
 
+/* Sony's debug library prints here */
 static void debug_printf(const char *format, ...)
 {
 }
 
+/* Binds one of mtapman's servers, trying until it is there; sceMtapInit fails when the bind itself does. */
+#define BIND_SERVER(client, server) \
+    while (1) { \
+        if (sceSifBindRpc(&(client), server, 0) < 0) { \
+            debug_printf("libmtap: bind failed\n"); \
+            return 0; \
+        } \
+        if ((client).serve != 0) break; \
+        spins = 0x10000; \
+        while (spins--); \
+    }
+
 int sceMtapInit(void)
 {
-    int i;
+    int spins;
     int version;
 
     sceSifInitRpc(0);
-    while (1) {
-        if (sceSifBindRpc(&open_client, MTAP_PORT_OPEN, 0) < 0) {
-            debug_printf("libmtap: bind failed\n");
-            return 0;
-        }
-        if (open_client.serve != 0) break;
-        i = 0x10000;
-        while (i--);
-    }
-    while (1) {
-        if (sceSifBindRpc(&close_client, MTAP_PORT_CLOSE, 0) < 0) {
-            debug_printf("libmtap: bind failed\n");
-            return 0;
-        }
-        if (close_client.serve != 0) break;
-        i = 0x10000;
-        while (i--);
-    }
-    while (1) {
-        if (sceSifBindRpc(&connection_client, MTAP_GET_CONNECTION, 0) < 0) {
-            debug_printf("libmtap: bind failed\n");
-            return 0;
-        }
-        if (connection_client.serve != 0) break;
-        i = 0x10000;
-        while (i--);
-    }
-    while (1) {
-        if (sceSifBindRpc(&priority_client, MTAP_CHANGE_THREAD_PRIORITY, 0) < 0) {
-            debug_printf("libmtap: bind failed\n");
-            return 0;
-        }
-        if (priority_client.serve != 0) break;
-        i = 0x10000;
-        while (i--);
-    }
-    while (1) {
-        if (sceSifBindRpc(&version_client, MTAP_GET_MOD_VERSION, 0) < 0) {
-            debug_printf("libmtap: bind failed\n");
-            return 0;
-        }
-        if (version_client.serve != 0) break;
-        i = 0x10000;
-        while (i--);
-    }
+    BIND_SERVER(open_client, MTAP_PORT_OPEN)
+    BIND_SERVER(close_client, MTAP_PORT_CLOSE)
+    BIND_SERVER(connection_client, MTAP_GET_CONNECTION)
+    BIND_SERVER(priority_client, MTAP_CHANGE_THREAD_PRIORITY)
+    BIND_SERVER(version_client, MTAP_GET_MOD_VERSION)
     version = sceMtapGetModVersion();
     if (version >> 8 != LIBMTAP_VERSION_MAJOR) {
         scePrintf("libmtap: Module version mismatch ");
@@ -84,10 +61,16 @@ int sceMtapInit(void)
     return 1;
 }
 
+/* Sends sif_buffer's words and takes the answer into them. */
+static __inline__ int mtapCall(sceSifClientData *client)
+{
+    return sceSifCallRpc(client, MTAP_CALL, 0, sif_buffer, sizeof(sif_buffer), sif_buffer, sizeof(sif_buffer), 0, 0);
+}
+
 int sceMtapPortOpen(int port)
 {
     sif_buffer[0] = port;
-    if (sceSifCallRpc(&open_client, 1, 0, sif_buffer, sizeof(sif_buffer), sif_buffer, sizeof(sif_buffer), 0, 0) < 0) {
+    if (mtapCall(&open_client) < 0) {
         debug_printf("sceMtapPortOpen: rpc error\n");
         return 0;
     }
@@ -97,7 +80,7 @@ int sceMtapPortOpen(int port)
 int sceMtapPortClose(int port)
 {
     sif_buffer[0] = port;
-    if (sceSifCallRpc(&close_client, 1, 0, sif_buffer, sizeof(sif_buffer), sif_buffer, sizeof(sif_buffer), 0, 0) < 0) {
+    if (mtapCall(&close_client) < 0) {
         debug_printf("sceMtapPortClose: rpc error\n");
         return 0;
     }
@@ -107,8 +90,7 @@ int sceMtapPortClose(int port)
 int sceMtapGetConnection(int port)
 {
     sif_buffer[0] = port;
-    if (sceSifCallRpc(&connection_client, 1, 0, sif_buffer, sizeof(sif_buffer), sif_buffer, sizeof(sif_buffer), 0,
-                     0) < 0) {
+    if (mtapCall(&connection_client) < 0) {
         debug_printf("sceMtapGetConnection: rpc error\n");
         return 0;
     }
@@ -119,8 +101,7 @@ int sceMtapChangeThreadPriority(int high_priority, int low_priority)
 {
     sif_buffer[0] = high_priority;
     sif_buffer[1] = low_priority;
-    if (sceSifCallRpc(&priority_client, 1, 0, sif_buffer, sizeof(sif_buffer), sif_buffer, sizeof(sif_buffer), 0, 0)
-        < 0) {
+    if (mtapCall(&priority_client) < 0) {
         debug_printf("sceMtapChangeThreadPriority: rpc error\n");
         return 0;
     }
@@ -129,8 +110,7 @@ int sceMtapChangeThreadPriority(int high_priority, int low_priority)
 
 int sceMtapGetModVersion(void)
 {
-    if (sceSifCallRpc(&version_client, 1, 0, sif_buffer, sizeof(sif_buffer), sif_buffer, sizeof(sif_buffer), 0, 0)
-        < 0) {
+    if (mtapCall(&version_client) < 0) {
         debug_printf("sceMtapGetModVersion: rpc error\n");
         return 0;
     }

@@ -1,20 +1,35 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beBaseInfoRamTimer.h"
+#include "dw4/game/beCriAudio.h"
+#include "dw4/game/beCriVolume.h"
+#include "dw4/game/beLua.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/beMovie.h"
+#include "dw4/game/beMovieInfo.h"
+#include "dw4/game/beMovieInfoData.h"
+#include "dw4/game/bePadManager.h"
+#include "dw4/insight/igInsightCore.h"
+#include "dw4/viewer/igViewerSceneInfoManager.h"
 #include "dw4/maths/igMath.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igTDataList.h"
 #include "dw4/game/beBaseInfoDataList.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/game/beMemoryPool.h"
-#include "dw4/game/setString.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
-#include "dw4/support/softfloat.h"
 #include <string.h>
 #include "dw4/support/emptyString.h"
 #include "dw4/cri/cri_sndf.h"
+#include "dw4/game/beTime.h"
+#include "dw4/game/padBits.h"
+#include "dw4/game/soundTypes.h"
+#include "dw4/game/receivers.h"
 
-/* 60-step fade curves: the rising one starts at 0.04, the falling one at 0.96. */
-static float g_fadeInCurve[60] = {
+/* A fade in 60 steps, fast at first and slow at the end (nearly 1 - (1 - t)^2), and the same from 1 down to 0. */
+enum { FADE_STEPS = 60 };
+/* A fade spans 21 dB, in ADX's unit of a tenth: a factor of 0 is that much below the full level, 1 is the full level. */
+enum { FADE_RANGE = 210 };
+static float g_fadeInCurve[FADE_STEPS] = {
     0.04f, 0.07f, 0.1f, 0.13f, 0.17f, 0.19f, 0.22f, 0.25f, 0.28f, 0.31f,
     0.34f, 0.36f, 0.39f, 0.42f, 0.44f, 0.47f, 0.49f, 0.51f, 0.54f, 0.56f,
     0.58f, 0.6f, 0.62f, 0.64f, 0.67f, 0.68f, 0.7f, 0.72f, 0.74f, 0.75f,
@@ -22,7 +37,7 @@ static float g_fadeInCurve[60] = {
     0.9f, 0.92f, 0.92f, 0.93f, 0.94f, 0.95f, 0.96f, 0.97f, 0.97f, 0.98f,
     0.98f, 0.99f, 0.99f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f,
 };
-static float g_fadeOutCurve[60] = {
+static float g_fadeOutCurve[FADE_STEPS] = {
     0.96f, 0.93f, 0.9f, 0.87f, 0.83f, 0.81f, 0.78f, 0.75f, 0.72f, 0.69f,
     0.66f, 0.64f, 0.61f, 0.58f, 0.56f, 0.53f, 0.51f, 0.49f, 0.46f, 0.44f,
     0.42f, 0.4f, 0.38f, 0.36f, 0.33f, 0.32f, 0.3f, 0.28f, 0.26f, 0.25f,
@@ -31,19 +46,15 @@ static float g_fadeOutCurve[60] = {
     0.02f, 0.01f, 0.01f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
 };
 
-/* beCriAudio::_audioType: an ADX stream played from a file or from memory, or a sound-bank voice. */
-enum beCriAudioType { kAudioAdxFile = 1, kAudioAdxMemory = 2, kAudioSndf = 3 };
 /* The sound-bank sequence commands, named by the error strings of the calls that send them. */
 enum SndfSeqCommand { kSeqSet = 1, kSeqPlay = 2, kSeqStop = 3, kSeqVolume = 4, kSeqGetStatus = 7 };
-/* An ADX level in 0.1 dB that means silence, and "no level saved" in _errVolume. */
-enum { kSilentVolume = -999 };
 
 namespace Gap {
 namespace Bec {
 
-static inline bool isSndfVoice(beCriAudio *s) { return s->_sndf != 0 && s->_audioType == kAudioSndf; }
-static inline bool isAdxFileVoice(beCriAudio *s) { return s->_adxt != 0 && s->_audioType == kAudioAdxFile; }
-static inline bool isAdxMemoryVoice(beCriAudio *s) { return s->_adxt != 0 && s->_audioType == kAudioAdxMemory; }
+static inline bool isSndfVoice(beCriAudio *s) { return s->_sndf != 0 && s->_audioType == AUDIO_SNDF; }
+static inline bool isAdxFileVoice(beCriAudio *s) { return s->_adxt != 0 && s->_audioType == AUDIO_ADX_FILE; }
+static inline bool isAdxMemoryVoice(beCriAudio *s) { return s->_adxt != 0 && s->_audioType == AUDIO_ADX_MEMORY; }
 
 bool beCriAudio::setup(int channels) {
     if (channels < 0) {
@@ -51,18 +62,18 @@ bool beCriAudio::setup(int channels) {
         pool = g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleUser0);
         _sndf = beCriSndf::_instantiateRefFromPool(pool);
         _adxt = 0;
-        _audioType = kAudioSndf;
+        _audioType = AUDIO_SNDF;
     } else {
         igMemoryPool *pool = getMemoryPool();
         pool = g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleUser0);
         _adxt = igAdxAudio::_instantiateRefFromPool(pool);
         _sndf = 0;
-        _audioType = kAudioAdxFile;
-        int frequency = (channels == 2) ? 48000 : 24000;
+        _audioType = AUDIO_ADX_FILE;
+        int frequency = channels == 2 ? 48000 : 24000;
         if (_adxt->initialize(channels, 1, 2, frequency) == 0) return 0;
         if (_adxt->createHandle(channels, 1, 2, frequency, 0) == 0) return 0;
     }
-    _errVolume = kSilentVolume;
+    _errVolume = ADX_SILENT;  /* no level saved */
     return 1;
 }
 
@@ -78,7 +89,7 @@ bool beCriAudio::playFile(const char *name) {
     bool ready = false;
     igAdxAudio *adxt = _adxt;
     if (adxt != 0) {
-        if (_audioType == kAudioAdxFile) ready = 1;
+        if (_audioType == AUDIO_ADX_FILE) ready = 1;
     }
     if (ready) {
         adxt->stop();
@@ -91,7 +102,7 @@ int beCriAudio::playMemory(void *data, int size) {
     bool ready = false;
     igAdxAudio *adxt = _adxt;
     if (adxt != 0) {
-        if (_audioType == kAudioAdxMemory) ready = true;
+        if (_audioType == AUDIO_ADX_MEMORY) ready = true;
     }
     if (ready) {
         int started = adxt->startMemory(data, size);
@@ -102,7 +113,7 @@ int beCriAudio::playMemory(void *data, int size) {
 
 bool beCriAudio::playSfp(int requestId, long long sequence) {
     int ready = _sndf != 0;
-    if (ready) ready = _audioType == kAudioSndf;
+    if (ready) ready = _audioType == AUDIO_SNDF;
     if (ready) {
         if (requestId < 1 || requestId > 255) {
             reportError(requestId, "playSfp() - REQUESTID");
@@ -147,7 +158,7 @@ void beCriAudio::stop() {
     } else {
         bool adxFile = isAdxFileVoice(this);
         if (adxFile || isAdxMemoryVoice(this)) {
-            _adxt->setOutVolume(kSilentVolume);
+            _adxt->setOutVolume(ADX_SILENT);
             _adxt->pause(1);
             _adxt->stop();
         }
@@ -237,35 +248,35 @@ void beCriAudio::suspend() {
     bool adxFile = false;
     if (_adxt != 0) {
         int type = _audioType;
-        if (type == kAudioAdxFile) {
+        if (type == AUDIO_ADX_FILE) {
             adxFile = true;
         }
     }
     if (adxFile || isAdxMemoryVoice(this)) {
         int volume = _adxt->getOutVolume();
-        if (volume != kSilentVolume) {
+        if (volume != ADX_SILENT) {
             if (_adxt->getPauseState() == 0) {
                 _errVolume = volume;
-                _adxt->setOutVolume(kSilentVolume);
+                _adxt->setOutVolume(ADX_SILENT);
                 _adxt->pause(1);
             }
         } else {
-            _errVolume = kSilentVolume;
+            _errVolume = ADX_SILENT;
         }
     }
 }
 
 void beCriAudio::resume() {
     if (isSndfVoice(this)) {
-        _errVolume = kSilentVolume;
+        _errVolume = ADX_SILENT;
         return;
     }
     bool adxFile = isAdxFileVoice(this);
     if (adxFile || isAdxMemoryVoice(this)) {
-        if (_errVolume != kSilentVolume) {
+        if (_errVolume != ADX_SILENT) {
             _adxt->setOutVolume(_errVolume);
             _adxt->pause(0);
-            _errVolume = kSilentVolume;
+            _errVolume = ADX_SILENT;
         }
     }
 }
@@ -277,40 +288,42 @@ void beCriAudio::reportError(int code, char *where)
 /* A float's sign bit, cleared to take its magnitude. */
 typedef union FloatBits { float f; struct { unsigned magnitude : 31; unsigned sign : 1; } bits; } FloatBits;
 
-/* Arms a fade from `from` to `to` over `frames` frames along the matching curve and returns the
- * starting ADX level: the base volume plus the curve factor scaled to 0.1 dB below full level. */
+/* Starts a fade from the factor `from` to `to`, 0 the quietest to 1 the full level, over `frames` frames, and returns the ADX level to
+ * start with. The fade walks along the curve for its direction: it begins at the first step that has reached `from`, ends
+ * at the last that has not passed `to`, and _unit is the part of a step it goes each frame. */
 int beCriVolume::startFade(int baseVolume, float from, float to, float frames) {
     FloatBits level;
-    int first, last, i, j, first2, last2, m, k;
-    _isExec = 3;
+    _isExec = FADE_RUNNING;
     _sta = from;
     _end = to;
     if (from < to) {
-        first = -1; last = -1;
-        for (i = 0; i < 60; i++) {
+        int first = -1;
+        int last = -1;
+        for (int i = 0; i < FADE_STEPS; i++) {
             if (from <= g_fadeInCurve[i]) { first = i; break; }
         }
-        for (j = 59; j > -1; j--) {
-            if (to >= g_fadeInCurve[j]) { last = j; break; }
+        for (int i = FADE_STEPS - 1; i > -1; i--) {
+            if (to >= g_fadeInCurve[i]) { last = i; break; }
         }
         _current = (float)first;
         _unit = (float)(last - first) / frames;
-        level.f = -210.0f * g_fadeInCurve[(int)_current];
+        level.f = -(float)FADE_RANGE * g_fadeInCurve[(int)_current];
         level.bits.sign = 0;
-        return baseVolume + ((int)level.f - 210 + _max);
+        return baseVolume + ((int)level.f - FADE_RANGE + _max);
     }
-    first2 = -1; last2 = -1;
-    for (m = 0; m < 60; m++) {
-        if (from >= g_fadeOutCurve[m]) { first2 = m; break; }
+    int first = -1;
+    int last = -1;
+    for (int i = 0; i < FADE_STEPS; i++) {
+        if (from >= g_fadeOutCurve[i]) { first = i; break; }
     }
-    for (k = 59; k > -1; k--) {
-        if (to <= g_fadeOutCurve[k]) { last2 = k; break; }
+    for (int i = FADE_STEPS - 1; i > -1; i--) {
+        if (to <= g_fadeOutCurve[i]) { last = i; break; }
     }
-    _current = (float)first2;
-    _unit = (float)(last2 - first2) / frames;
-    level.f = -210.0f * g_fadeOutCurve[(int)_current];
+    _current = (float)first;
+    _unit = (float)(last - first) / frames;
+    level.f = -(float)FADE_RANGE * g_fadeOutCurve[(int)_current];
     level.bits.sign = 0;
-    return baseVolume + ((int)level.f - 210 + _max);
+    return baseVolume + ((int)level.f - FADE_RANGE + _max);
 }
 
 /* Advances the fade by one frame and returns its curve factor. */
@@ -336,31 +349,32 @@ int beCriVolume::stepAdxLevel(int baseVolume) {
     float to = _end;
     FloatBytes current, target;
     int level, targetLevel;
-    current.f = -210.0f * stepFade();
+    current.f = -(float)FADE_RANGE * stepFade();
     current.bytes.sign = 0;
     /* matching construct: read through its address; a plain _max is read earlier */
-    level = baseVolume + ((int)current.f - 210 + *(int *)&_max);
-    target.f = -210.0f * to;
+    level = baseVolume + ((int)current.f - FADE_RANGE + *(int *)&_max);
+    target.f = -(float)FADE_RANGE * to;
     target.bytes.sign = 0;
-    targetLevel = baseVolume + ((int)target.f - 210 + _max);
+    targetLevel = baseVolume + ((int)target.f - FADE_RANGE + _max);
     if (from > to) {
         if (level <= targetLevel) {
-            _isExec = 0;
-            if (to == 0.0f) return kSilentVolume;
+            _isExec = FADE_OFF;
+            if (to == 0.0f) return ADX_SILENT;
         }
     } else if (level >= targetLevel) {
-        _isExec = 0;
+        _isExec = FADE_OFF;
     }
     return level;
 }
 
-/* The next fade level of a sound-bank voice on its 0..127 scale. */
+/* The next fade level of a sound-bank voice on its 0..127 scale. A bug of the original: the direction is not asked as in
+ * stepAdxLevel, so a rising fade ends on its first step. */
 int beCriVolume::stepSndfLevel(int baseVolume) {
 
     float to = _end;
     int level = (int)(127.0f * stepFade());
     if (level <= (int)(127.0f * to)) {
-        _isExec = 0;
+        _isExec = FADE_OFF;
         if (to == 0.0f) {
             level = 0;
         }
@@ -373,9 +387,6 @@ int beCriVolume::stepSndfLevel(int baseVolume) {
 
 /* The insight's world time. */
 static inline long long worldTimeOf(beBaseInfoRam *ram) { return ram->_parentManager->_insight->_worldTime; }
-
-/* The number of nanoseconds in a tick of the timers' clock, as a power of two. */
-#define CLOCK_TICK_SHIFT 18
 
 /* Starts a timer at 0, making it on first use. */
 void beBaseInfoRam::startTimer(const char *name, long long endTime)
@@ -396,6 +407,8 @@ void beBaseInfoRam::startTimer(const char *name, long long endTime)
     timer->setAnimationTime(0, now);
     timer->_svWorldTime = now;
     timer->_keikaFrame = 1.0f;
+    /* A bug of the original: _svBeforTime stays, so the first getTimerFrameDelta of a timer started again while it runs goes
+     * back by the time it had run. */
     timer->_endTime = endTime;
 }
 
@@ -421,7 +434,7 @@ long long beBaseInfoRam::getTimerElapsed(const char *name)
     int ticks = (int)(worldTimeOf(this) >> CLOCK_TICK_SHIFT);
     float scaled = (float)(unsigned int)ticks;
     scaled = scaled * timer->_timeScale;
-    long long scaledTicks = __fixsfdi(scaled);
+    long long scaledTicks = (long long)scaled;
     return (scaledTicks << CLOCK_TICK_SHIFT) + timer->_timeBias;
 }
 
@@ -435,7 +448,7 @@ float beBaseInfoRam::getTimerFrameDelta(const char *name)
         long long time = getTimerElapsed(name);
         long long elapsed = time - timer->_svBeforTime;
         if (elapsed != 0) {
-            float frames = __floatdisf(elapsed) / 1.6666667e7f;
+            float frames = (float)elapsed / NANOSECONDS_PER_FRAME;
             if (!(frames <= 3.0f)) {
                 frames = 3.0f;
             }
@@ -456,12 +469,12 @@ void beBaseInfoRam::setTimerScale(const char *name, float scale)
     beBaseInfoRamTimer *timer = (beBaseInfoRamTimer *)getData(name);
     float oldScale = timer->_timeScale;
     if (scale != oldScale) {
-        float ticks = (float)(unsigned int)(int)(worldTimeOf(this) >> CLOCK_TICK_SHIFT);
-        long long time = __fixsfdi(ticks * oldScale);
+        float ticks = (float)(unsigned int)(worldTimeOf(this) >> CLOCK_TICK_SHIFT);
+        long long time = (long long)(ticks * oldScale);
         time <<= CLOCK_TICK_SHIFT;
         time += timer->_timeBias;
         long long bias = time;
-        bias -= __fixsfdi(ticks * scale) << CLOCK_TICK_SHIFT;
+        bias -= (long long)(ticks * scale) << CLOCK_TICK_SHIFT;
         timer->_timeBias = bias;
         timer->_timeScale = scale;
         timer->_keikaFrame = 0.0f;
@@ -516,7 +529,7 @@ void beMovie::prepare() {
 
 void beMovie::onAddRam(beBaseInfoRam *ram)
 {
-    _messenger->registerReceiver(ram, "MOVIE", 0, -1);
+    _messenger->registerReceiver(ram, "MOVIE", 0, ANY_RAM);
 }
 
 igMetaObject *beMovie::getInfoMeta()
@@ -525,8 +538,6 @@ igMetaObject *beMovie::getInfoMeta()
 }
 
 enum MovieState { kMovieFinished = 2 };
-/* Start or Cross in the pad's pressed word skips the movie. */
-enum MovieSkipButton { kButtonStart = 0x0008, kButtonCross = 0x4000 };
 
 /* While a movie plays: Start or Cross stops it, and once it has finished the Lua chunk its
  * beMovieInfoData names runs and the playing name is cleared. */
@@ -534,7 +545,7 @@ void beMovie::updateRam(beBaseInfoRam *ram) {
     if (_playingName != 0) {
         bePadData *pad = ((bePadManager *)_insight->getManagerByType(bePadManager::getClassMeta()))->getPadForPlayer(0);
         int pressed = pad->_trigger;
-        if ((pressed & kButtonStart) || (pressed & kButtonCross)) {
+        if ((pressed & PAD_START) || (pressed & PAD_CROSS)) {
             igMovieManager *player = _movie;
             if (player != 0) player->removeAllInfos();
         }
@@ -575,8 +586,8 @@ bool beMovie::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
             if (_movie != 0) {
                 igSmartPointer<igMovieInfo> movie = igMovieInfo::_instantiateRefFromPool(userPool(this));
                 movie->setName("Movie Player");
-                setString(movie, &igMovieInfo::_codecType, "igCriMovieCodec");
-                setString(movie, &igMovieInfo::_path, data->getName());
+                movie->setCodecType("igCriMovieCodec");
+                movie->setPath(data->getName());
                 _insight->appendInfo(movie);
                 _messenger->selectGroup("LAYERCTL");
                 _messenger->appendString(data->_parentLayer);

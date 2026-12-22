@@ -1,7 +1,13 @@
-#ifndef DW4_IGGEOMETRYATTR2_H
-#define DW4_IGGEOMETRYATTR2_H
+#ifndef DW4_ATTRS_IGGEOMETRYATTR2_H
+#define DW4_ATTRS_IGGEOMETRYATTR2_H
 
-#include "dw4/support/reflected.h"
+#include "dw4/support/gap_classes.h"
+#include "dw4/attrs/igVisualAttribute.h"
+#include "dw4/core/igSmartPointer.h"
+#include "dw4/gfx/igGfx.h"
+#include "dw4/gfx/igIndexArray.h"
+#include "dw4/gfx/igPrimLengthArray.h"
+#include "dw4/gfx/igVertexArray2.h"
 
 extern "C" igMetaObject *g_igGeometryAttr2_metaObject;
 

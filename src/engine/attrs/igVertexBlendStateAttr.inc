@@ -11,8 +11,6 @@ void igVertexBlendStateAttr::synchronizeDefault(igVisualContext *vc)
     setState(vc->getVertexBlendingState());
 }
 
-/* Setter for the reflected bool field _enabled. */
-
 void igVertexBlendStateAttr::setState(bool enabled)
 {
     _enabled = enabled;

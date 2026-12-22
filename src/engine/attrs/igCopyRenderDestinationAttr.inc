@@ -30,11 +30,8 @@ void igCopyRenderDestinationAttr::apply(igVisualContext *pVC)
     }
 }
 
-/* Empty override of attribute vtable slot 26, which igLightAttr implements as a reset to the
- * unassigned state: the copy-render-destination attribute has nothing to reset here. */
 void igCopyRenderDestinationAttr::synchronizeDefault(igVisualContext *vc)
 {
-
 }
 }
 }

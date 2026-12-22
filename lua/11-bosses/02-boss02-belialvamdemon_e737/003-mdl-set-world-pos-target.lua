@@ -9,12 +9,10 @@ if be:MDLisSeqName("SQ_HOVERON") == 1 then
         local local_9 = (i + -1) * 3 + 2
         local local_10 = (i + -1) * 3 + 3
         local distanceSquare = be:MDLgetKyoriSquare(list[local_8], list[local_9], list[local_10])
-        if i ~= 1 then
-            if distanceSquare < local_2 then
-            end
+        if i == 1 or distanceSquare < local_2 then
+            local_2 = distanceSquare
+            local_3 = i
         end
-        local_2 = distanceSquare
-        local_3 = i
     end
     local local_5 = (local_3 + -1) * 3 + 1
     local local_6 = (local_3 + -1) * 3 + 2
@@ -22,10 +20,8 @@ if be:MDLisSeqName("SQ_HOVERON") == 1 then
     be:MDLsetWorldPosTarget(list[local_5], list[local_6], list[local_7])
 elseif be:MDLisSeqName("SQ_HOVERAI") == 1 then
     be:MDLsetWorldPosTarget(0, 53, 0)
-else
-    if be:MDLisSeqName("SQ_HOVER1") ~= 1 and be:MDLisSeqName("SQ_HOVER2") ~= 1 and be:MDLisSeqName("SQ_HOVER3") ~= 1 then
-        if be:MDLisSeqName("SQ_HOVER4") == 1 then
-        end
-    end
+elseif be:MDLisSeqName("SQ_HOVER1") == 1 or be:MDLisSeqName("SQ_HOVER2") == 1 or be:MDLisSeqName("SQ_HOVER3") == 1 or be:MDLisSeqName("SQ_HOVER4") == 1 then
     be:MDLsetWorldPosTarget(0, 53, 0)
+elseif be:MDLisSeqName("SQ_ENTR") == 1 then
+    be:MDLsetWorldPosTarget(0, 10, 50)
 end

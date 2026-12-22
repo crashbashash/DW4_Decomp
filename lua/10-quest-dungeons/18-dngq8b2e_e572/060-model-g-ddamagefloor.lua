@@ -4,10 +4,12 @@ if be:MATisPlayer() == 1 then
 else
     g_matt02 = 0
 end
-if g_matt02 ~= 1 then
-    if g_matt03 == 1 then
+if g_matt02 == 1 or g_matt03 == 1 then
+    for i = 11, 21 do
+        be:sd("MODELCTRL", "g_ddamagefloor", i, "SETLABEL", "SQ_WAIT/ON")
     end
-end
-for ramNo = 11, 21 do
-    be:sd("MODELCTRL", "g_ddamagefloor", ramNo, "SETLABEL", "SQ_WAIT/ON")
+else
+    for i = 11, 21 do
+        be:sd("MODELCTRL", "g_ddamagefloor", i, "SETLABEL", "SQ_WAIT/OFF")
+    end
 end

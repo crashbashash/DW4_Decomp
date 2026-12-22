@@ -11,7 +11,7 @@ igPsx2AudioSourceList *igPsx2AudioSourceList::_instantiateFromPool(igMemoryPool 
 
 igMetaObject *igPsx2AudioSourceList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -19,7 +19,7 @@ igMetaObject *igPsx2AudioSourceList::getClassTypeSafe()
 void *igPsx2AudioSourceList::retrieveVTablePointer()
 {
     igPsx2AudioSourceList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igPsx2AudioSourceList::arkRegister()

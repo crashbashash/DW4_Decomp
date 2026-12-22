@@ -3,14 +3,12 @@ namespace Sg {
 
 void igSkeleton::update(igCommonTraversal *traversal, igActor *actor, const igMatrix44f *animResultArray, igMatrix44f *boneMatrixResultArray, igMatrix44f *blendMatrixResultArray, igAnimationModifierList *modifierList)
 {
-    igMatrix44f *invJoint;
     int boneCount;
     int modifierCount;
     int i;
-    igVec3f translation;
 
-    boneCount = this->getBoneCount();
-    invJoint = _invJointArray;
+    boneCount = getBoneCount();
+    igMatrix44f *invJoint = _invJointArray;
     if (modifierList == 0 || (modifierCount = modifierList->getCount()) == 0) {
         for (i = 1; i < boneCount; i++) {
             igSkeletonBoneInfo *info = _boneInfoList->get(i);
@@ -44,6 +42,7 @@ void igSkeleton::update(igCommonTraversal *traversal, igActor *actor, const igMa
                     combined = *source;
                 }
                 if (modifier->_type == igAnimationModifier::kOverrideOrientation) {
+                    igVec3f translation;
                     combined.getTranslation(translation);
                     combined = *source;
                     combined.setTranslation(translation);
@@ -75,7 +74,6 @@ int igSkeleton::getBoneCount() const
 
 int igSkeleton::findBoneIndex(const char *boneName) const
 {
-
     for (int i = 0; i < _boneInfoList->getCount(); i++) {
         if (strcasecmp(_boneInfoList->get(i)->getName(), boneName) == 0) {
             return i;

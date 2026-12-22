@@ -39,12 +39,12 @@ void igPsx2VisualContext::userInstantiate(bool fromPersistentObject) {
     _videoMode._iFieldCount = 2;
     _videoMode._iFieldSize = 1;
     _videoMode._fRefreshRate = 59.94f;
-    _videoMode._iVideoType = 0;
+    _videoMode._iVideoType = IG_GFX_VIDEO_FORMAT_NTSC;
     if (_showFrameRate) {
         _commandLineFrameRate = true;
     }
     int renderListCount = 10;
-    igGetRegistryValue(ArkCore->getRegistry(), 4, "IG_GFX_VC_RENDERLIST_ARRAY_SIZE", renderListCount, 10);
+    igGetRegistryValue(ArkCore->getRegistry(), igRegistry::SECTION_GFX, "IG_GFX_VC_RENDERLIST_ARRAY_SIZE", renderListCount, 10);
     _pDLists = new (getListMemoryPool()) igPsx2RenderListPool(renderListCount, "IG_GFX_VC_RENDERLIST_ARRAY_SIZE");
     _currentDListHandle = -1;
     _scissoringExt = (igPsx2ScissorExt *)getExt("igPsx2ScissorExt");
@@ -61,7 +61,7 @@ void igPsx2VisualContext::userRelease() {
     uninitializeLighting(0);
     uninitializeRenderLists(0);
     releaseStatisticCaptures(0);
-    if (_iContextOpen != 0) {
+    if (_iContextOpen) {
         p2CloseDisplay();
     }
     igVisualContext::userRelease();
@@ -80,10 +80,21 @@ static inline igPsx2RenderDestination *renderDestination(igPsx2VisualContext *vc
 
 #include "dw4/p2/p2core.h"
 #include "dw4/p2/p2swap.h"
+#include "dw4/support/version.h"
+
+/* Takes a pool's size from the registry, unless it is missing or below the least. */
+static inline void readPoolSize(igRegistry *registry, const char *name, int &size, int pool, int least) {
+    igGetRegistryValue(registry, igRegistry::SECTION_GFX, name, size, -1);
+    if (size >= least) {
+        p2SetPoolSize(pool, size);
+    }
+}
 
 namespace Gap {
 namespace Gfx {
 
+/* Opens the display: settles the frame buffer's size, depth and video mode, takes the sizes of the renderer's pools
+ * and its other switches from the registry (section GFX), and starts the p2 renderer with them. */
 igResult igPsx2VisualContext::open() {
     int width;
     int height;
@@ -107,6 +118,7 @@ igResult igPsx2VisualContext::open() {
     if (record == 0) {
         return g_resultFailure;
     }
+    /* the video mode */
     if (_videoMode._bInterlaced == 1) {
         if (_videoMode._iFieldSize == 0) {
             p2SetFrameMode(0);
@@ -121,6 +133,7 @@ igResult igPsx2VisualContext::open() {
     if (_videoMode._fRefreshRate < 40.0f) {
         p2SetSwapInterval(1);
     }
+    /* the bits a pixel, brought to depths the frame buffer can have */
     int colorBits = getColorBitsPerPixel(_currentBuf);
     int alphaBits = getAlphaBitsPerPixel(_currentBuf);
     int depthBits = getDepthBitsPerPixel(_currentBuf);
@@ -152,36 +165,22 @@ igResult igPsx2VisualContext::open() {
     record->depthBitsPerPixel = depthBits;
     record->stencilBitsPerPixel = 0;
     igRegistry *registry = ArkCore->getRegistry();
-    igGetRegistryValue(registry, 4, "ucodeConfig", ucodeConfig);
-    igGetRegistryValue(registry, 4, "ucodeSym", ucodeSym);
-    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_CLUT_PSX2", size, -1);
-    if (size > 0) p2SetPoolSize(P2_POOL_IMAGE, size);
-    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_DMAPREDICATE_PSX2", size, -1);
-    if (size > 0) p2SetPoolSize(P2_POOL_DMA_PREDICATE, size);
-    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_DMACOMPLETION_PSX2", size, -1);
-    if (size > 0) p2SetPoolSize(P2_POOL_DMA_COMPLETION, size);
-    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_FINISH_PSX2", size, -1);
-    if (size > 0) p2SetPoolSize(P2_POOL_FINISH, size);
-    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_TEXTURE_PSX2", size, -1);
-    if (size > 0) p2SetPoolSize(P2_POOL_TEXTURE, size);
-    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF0_SIZE_PSX2", size, -1);
-    if (size >= 0) p2SetPoolSize(P2_POOL_DMA_BUFFER_VIF0_SIZE, size);
-    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF1_SIZE_PSX2", size, -1);
-    if (size > 0) p2SetPoolSize(P2_POOL_DMA_BUFFER_VIF1_SIZE, size);
-    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_DMABUFFER_GIF_SIZE_PSX2", size, -1);
-    if (size > 0) p2SetPoolSize(P2_POOL_DMA_BUFFER_GIF_SIZE, size);
-    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF0_PSX2", size, -1);
-    if (size >= 0) p2SetPoolSize(P2_POOL_DMA_BUFFER_VIF0, size);
-    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF1_PSX2", size, -1);
-    if (size > 0) p2SetPoolSize(P2_POOL_DMA_BUFFER_VIF1, size);
-    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_DMABUFFER_GIF_PSX2", size, -1);
-    if (size > 0) p2SetPoolSize(P2_POOL_DMA_BUFFER_GIF, size);
-    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_STATE_CACHE_PSX2", size, -1);
-    if (size > 0) p2SetPoolSize(P2_POOL_STATE_CACHE, size);
-    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_MULTIPASS_PSX2", size, -1);
-    if (size > 0) p2SetPoolSize(P2_POOL_MULTIPASS, size);
-    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_RENDERLIST_PSX2", size, -1);
-    if (size > 0) p2SetPoolSize(P2_POOL_DISPLAY_LIST, size);
+    igGetRegistryValue(registry, igRegistry::SECTION_GFX, "ucodeConfig", ucodeConfig);
+    igGetRegistryValue(registry, igRegistry::SECTION_GFX, "ucodeSym", ucodeSym);
+    readPoolSize(registry, "IG_GFX_INTERNAL_STRUCT_CLUT_PSX2", size, P2_POOL_IMAGE, 1);
+    readPoolSize(registry, "IG_GFX_INTERNAL_STRUCT_DMAPREDICATE_PSX2", size, P2_POOL_DMA_PREDICATE, 1);
+    readPoolSize(registry, "IG_GFX_INTERNAL_STRUCT_DMACOMPLETION_PSX2", size, P2_POOL_DMA_COMPLETION, 1);
+    readPoolSize(registry, "IG_GFX_INTERNAL_STRUCT_FINISH_PSX2", size, P2_POOL_FINISH, 1);
+    readPoolSize(registry, "IG_GFX_INTERNAL_STRUCT_TEXTURE_PSX2", size, P2_POOL_TEXTURE, 1);
+    readPoolSize(registry, "IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF0_SIZE_PSX2", size, P2_POOL_DMA_BUFFER_VIF0_SIZE, 0);
+    readPoolSize(registry, "IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF1_SIZE_PSX2", size, P2_POOL_DMA_BUFFER_VIF1_SIZE, 1);
+    readPoolSize(registry, "IG_GFX_INTERNAL_STRUCT_DMABUFFER_GIF_SIZE_PSX2", size, P2_POOL_DMA_BUFFER_GIF_SIZE, 1);
+    readPoolSize(registry, "IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF0_PSX2", size, P2_POOL_DMA_BUFFER_VIF0, 0);
+    readPoolSize(registry, "IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF1_PSX2", size, P2_POOL_DMA_BUFFER_VIF1, 1);
+    readPoolSize(registry, "IG_GFX_INTERNAL_STRUCT_DMABUFFER_GIF_PSX2", size, P2_POOL_DMA_BUFFER_GIF, 1);
+    readPoolSize(registry, "IG_GFX_INTERNAL_STRUCT_STATE_CACHE_PSX2", size, P2_POOL_STATE_CACHE, 1);
+    readPoolSize(registry, "IG_GFX_INTERNAL_STRUCT_MULTIPASS_PSX2", size, P2_POOL_MULTIPASS, 1);
+    readPoolSize(registry, "IG_GFX_INTERNAL_STRUCT_RENDERLIST_PSX2", size, P2_POOL_DISPLAY_LIST, 1);
     registry->getValue(igRegistry::SECTION_GFX, "IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES", _maxStageNum, 1, 0);
     _maxStageNum = _maxStageNum < 16 ? _maxStageNum : 16;
     _maxStageNum = _maxStageNum > 1 ? _maxStageNum : 1;
@@ -192,20 +191,21 @@ igResult igPsx2VisualContext::open() {
     registry->getValue(igRegistry::SECTION_GFX, "useWatchdog", useWatchdog, true, false);
     p2EnableWatchdog(useWatchdog);
     loadStatisticCaptures();
+    /* the display itself, in the video mode for the width; an unknown width becomes 640 */
     {
         int bits = colorBits + alphaBits;
         bits = bits < 32 ? bits : 32;
         int standard = _videoMode._iVideoType;
         if (standard != 2 && standard != 3) {
-            if (standard == 0) {
+            if (standard == IG_GFX_VIDEO_FORMAT_NTSC) {
                 int mode;
                 switch (record->width) {
-                case 256: mode = 0; break;
-                case 320: mode = 1; break;
-                case 384: mode = 2; break;
-                case 512: mode = 3; break;
+                case 256: mode = P2_VIDEO_NTSC_256; break;
+                case 320: mode = P2_VIDEO_NTSC_320; break;
+                case 384: mode = P2_VIDEO_NTSC_384; break;
+                case 512: mode = P2_VIDEO_NTSC_512; break;
                 default:
-                    mode = 4;
+                    mode = P2_VIDEO_NTSC_640;
                     record->width = 640;
                     record->height = 448;
                     break;
@@ -213,17 +213,22 @@ igResult igPsx2VisualContext::open() {
                 const char *config = ucodeConfig->getBuffer();
                 const char *symbols = ucodeSym->getBuffer();
                 p2OpenDisplay(mode, bits, depthBits, config, symbols, record->width, record->height);
-            } else if (_videoMode._iVideoType == 1) {
+            } else if (_videoMode._iVideoType == IG_GFX_VIDEO_FORMAT_PAL) {
                 int mode;
                 switch (record->width) {
-                case 256: mode = 5; break;
-                case 320: mode = 6; break;
-                case 384: mode = 7; break;
-                case 512: mode = 8; break;
+                case 256: mode = (VERSION >= VERSION_EUR && record->height == 512) ? P2_VIDEO_PAL_256_LINES_512 : P2_VIDEO_PAL_256; break;
+                case 320: mode = (VERSION >= VERSION_EUR && record->height == 512) ? P2_VIDEO_PAL_320_LINES_512 : P2_VIDEO_PAL_320; break;
+                case 384: mode = (VERSION >= VERSION_EUR && record->height == 512) ? P2_VIDEO_PAL_384_LINES_512 : P2_VIDEO_PAL_384; break;
+                case 512: mode = (VERSION >= VERSION_EUR && record->height == 512) ? P2_VIDEO_PAL_512_LINES_512 : P2_VIDEO_PAL_512; break;
                 default:
-                    mode = 9;
-                    record->width = 640;
-                    record->height = 576;
+                    if (VERSION >= VERSION_EUR && record->height == 512) {
+                        mode = P2_VIDEO_PAL_640_LINES_512;
+                        record->width = 640;
+                    } else {
+                        mode = P2_VIDEO_PAL_640;
+                        record->width = 640;
+                        record->height = 576;
+                    }
                     break;
                 }
                 const char *config = ucodeConfig->getBuffer();
@@ -232,37 +237,38 @@ igResult igPsx2VisualContext::open() {
             }
         }
     }
+    /* the switches of the renderer */
     p2GetDisplaySize(&width, &height, 0, 0);
     _iDisplayWidth = width;
     _iDisplayHeight = height;
     {
         bool slowSpotLight;
-        if (igGetRegistryValue(registry, 4, "useSlowSpotLight", slowSpotLight) != 0 && slowSpotLight) {
-            p2DisableCapability(24);
+        if (igGetRegistryValue(registry, igRegistry::SECTION_GFX, "useSlowSpotLight", slowSpotLight) != 0 && slowSpotLight) {
+            p2DisableCapability(P2_CAP_FAST_SPOT_LIGHTS);
         } else {
-            p2EnableCapability(24);
+            p2EnableCapability(P2_CAP_FAST_SPOT_LIGHTS);
         }
     }
     {
         bool eyeLocalLight;
-        igGetRegistryValue(registry, 4, "useEyeLocalLight", eyeLocalLight);
-        if (eyeLocalLight) p2EnableCapability(20); else p2DisableCapability(20);
+        igGetRegistryValue(registry, igRegistry::SECTION_GFX, "useEyeLocalLight", eyeLocalLight);
+        if (eyeLocalLight) p2EnableCapability(P2_CAP_EYE_LOCAL_LIGHTS); else p2DisableCapability(P2_CAP_EYE_LOCAL_LIGHTS);
     }
     {
         bool cpuLightLoading;
-        igGetRegistryValue(registry, 4, "useCpuLightLoading", cpuLightLoading);
-        if (cpuLightLoading) p2EnableCapability(21); else p2DisableCapability(21);
+        igGetRegistryValue(registry, igRegistry::SECTION_GFX, "useCpuLightLoading", cpuLightLoading);
+        if (cpuLightLoading) p2EnableCapability(P2_CAP_CPU_LIGHT_LOADING); else p2DisableCapability(P2_CAP_CPU_LIGHT_LOADING);
     }
     {
         bool lock;
-        igGetRegistryValue(registry, 4, "lockDMAVif1", lock);
-        if (lock) p2FixDmaPacketPool(1);
-        igGetRegistryValue(registry, 4, "lockDMAGif", lock);
-        if (lock) p2FixDmaPacketPool(2);
+        igGetRegistryValue(registry, igRegistry::SECTION_GFX, "lockDMAVif1", lock);
+        if (lock) p2FixDmaPacketPool(P2_DMA_VIF1);
+        igGetRegistryValue(registry, igRegistry::SECTION_GFX, "lockDMAGif", lock);
+        if (lock) p2FixDmaPacketPool(P2_DMA_GIF);
     }
     {
         bool showGuardBand;
-        igGetRegistryValue(registry, 4, "showGuardBand", showGuardBand);
+        igGetRegistryValue(registry, igRegistry::SECTION_GFX, "showGuardBand", showGuardBand);
         if (showGuardBand) p2SetClearPasses(1);
     }
     initializeState();
@@ -280,49 +286,49 @@ void igPsx2VisualContext::reset() {
 
 int igPsx2VisualContext::getCapability(IG_GFX_CAPABILITY which) const {
     switch (which) {
-    case 0:
+    case IG_GFX_CAPABILITY_MAX_SIZE_X:
         return 640;
-    case 1:
+    case IG_GFX_CAPABILITY_MAX_SIZE_Y:
         return 448;
-    case 2:
+    case IG_GFX_CAPABILITY_MAX_COLOR_BITS:
         return 24;
-    case 3:
+    case IG_GFX_CAPABILITY_MAX_ALPHA_BITS:
         return 8;
-    case 4:
+    case IG_GFX_CAPABILITY_MAX_DEPTH_BITS:
         return 32;
-    case 5:
+    case IG_GFX_CAPABILITY_MAX_STENCIL_BITS:
         return 0;
-    case 6:
+    case IG_GFX_CAPABILITY_MAX_OFFSCREEN_RENDER_BUFFERS:
         return 0;
-    case 8:
+    case IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES:
         return 1;
-    case 22:
+    case IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES_PSX2:
         return _maxStageNum;
-    case 7:
+    case IG_GFX_CAPABILITY_MAX_TEXTURE_SIZE:
         return 1024;
-    case 9:
+    case IG_GFX_CAPABILITY_MAX_LIGHTS:
         return 8;
-    case 10:
+    case IG_GFX_CAPABILITY_MAX_VISIBLE_BUFFERS:
         return 1;
-    case 11:
+    case IG_GFX_CAPABILITY_MAX_OFFSCREEN_BUFFERS:
         return 0;
-    case 12:
+    case IG_GFX_CAPABILITY_CURRENT_TEXTURE_SETUP_SUPPORTED:
         return 1;
-    case 13:
+    case IG_GFX_CAPABILITY_MAX_VERTEX_BLEND_MATRICES:
         return 4;
-    case 14:
+    case IG_GFX_CAPABILITY_MAX_NUM_VERTEX_SHADER_CONSTANTS:
         return 0;
-    case 15:
+    case IG_GFX_CAPABILITY_HARDWARE_VERTEX_SHADER_SUPPORT:
         return 0;
-    case 16:
+    case IG_GFX_CAPABILITY_HARDWARE_PIXEL_SHADER_SUPPORT:
         return 0;
-    case 17:
+    case IG_GFX_CAPABILITY_DOT_PRODUCT_3_TEXTURE_FUNCTION_SUPPORTED:
         return 0;
-    case 23:
+    case IG_GFX_CAPABILITY_MAX_VERTEX_STREAM:
         return 1;
-    case 21:
+    case IG_GFX_CAPABILITY_CUBE_MAP_SUPPORT:
         return 0;
-    case 28:
+    case IG_GFX_CAPABILITY_MAX_SIMULTANEOUS_RENDER_BUFFERS:
     default:
         return 0;
     }
@@ -386,16 +392,16 @@ bool igPsx2VisualContext::executeRenderList(int dlistHandle) {
     igIntList *displayLists = _pDLists->elements[dlistHandle]->displayLists;
     if (displayLists->_count > 0) {
         int state = prepareVertexArray(0, 0, displayLists->get(0), dlistHandle);
-        if ((state == 1) || (state == 3)) {
+        if (state == BLEND_STATE_SOFTWARE || state == BLEND_STATE_RECOMPILE) {
             return false;
         }
         int weightCount = 0;
-        if (state == 2) {
+        if (state == BLEND_STATE_VU1) {
             weightCount = p2GetDisplayListBlendWeightCount((p2DisplayList *)displayLists->get(0));
         }
         for (int i = 0; i < displayLists->_count; i += 1) {
             int listWeights = p2GetDisplayListBlendWeightCount((p2DisplayList *)displayLists->get(i));
-            if ((state == 2) && (weightCount != listWeights)) {
+            if (state == BLEND_STATE_VU1 && weightCount != listWeights) {
                 p2SetBlendWeightCount(listWeights, listWeights);
             }
             p2CallDisplayList((p2DisplayList *)displayLists->get(i));

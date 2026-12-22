@@ -21,7 +21,7 @@ igActorManager *igActorManager::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igActorManager::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -29,7 +29,7 @@ igMetaObject *igActorManager::getClassTypeSafe()
 void *igActorManager::retrieveVTablePointer()
 {
     igActorManager temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 }

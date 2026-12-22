@@ -5,20 +5,14 @@
 #include "dw4/newlib/newlib_stdio.h"
 
 #define LSC_MAX_OBJ 32
+#define LSC_MAX_STM_ID 0x7FFFFFFF   /* after it the numbers start again at 0 */
 
-enum LscStmStat {
-    LSC_STM_STAT_WAIT = 0,
-    LSC_STM_STAT_READ = 1,
-    LSC_STM_STAT_END = 2
-};
-
+/* What LSC_LockCrs could save for LSC_UnlockCrs; the PS2 needs nothing. */
 typedef struct LscCrs {
     int word[4];
 } LscCrs;
 
-
-
-static LscObj lsc_objs[LSC_MAX_OBJ];
+static LscObj lsc_obj[LSC_MAX_OBJ];
 
 void LSC_LockCrs(LscCrs *crs);
 void LSC_UnlockCrs(LscCrs *crs);
@@ -30,15 +24,15 @@ LscObj *lsc_Alloc(void)
     int i;
 
     for (i = 0; i < LSC_MAX_OBJ; i++) {
-        if (lsc_objs[i].used == 0) {
-            found = &lsc_objs[i];
+        if (lsc_obj[i].used == 0) {
+            found = &lsc_obj[i];
             break;
         }
     }
     return found;
 }
 
-LscObj *LSC_Create(SfdSj *sj)
+LscObj *LSC_Create(SjObj *sj)
 {
     LscCrs crs;
     LscObj *lsc;
@@ -56,11 +50,11 @@ LscObj *LSC_Create(SfdSj *sj)
     } else {
         lsc->stat = LSC_STAT_STOP;
         lsc->sj = sj;
-        size = sj->vtbl->getNumData(sj, 0) + sj->vtbl->getNumData(sj, 1);
-        lsc->flow_max = size;
-        lsc->flow_min = size * 8 / 10;
+        size = SJ_GetNumData(sj, SJ_LIN_FREE) + SJ_GetNumData(sj, SJ_LIN_DATA);
+        lsc->bsize = size;
+        lsc->bufmin = size * 8 / 10;
         for (i = LSC_MAX_STM - 1; i >= 0; i--) {
-            lsc->stms[i].stat = LSC_STM_STAT_WAIT;
+            lsc->sinfo[i].stat = LSC_STM_STAT_WAIT;
         }
         lsc->used = 1;
     }
@@ -77,14 +71,14 @@ void LSC_Destroy(LscObj *lsc)
     }
 }
 
-void LSC_SetStmHndl(LscObj *lsc, void *stm)
+void LSC_SetStmHndl(LscObj *lsc, AdxStmObj *stm)
 {
-    lsc->stm = stm;
+    lsc->fp = stm;
 }
 
 int LSC_EntryFname(LscObj *lsc, const char *fname)
 {
-    return LSC_EntryFileRange(lsc, fname, 0, 0, 0xFFFFF);
+    return LSC_EntryFileRange(lsc, fname, 0, 0, ADXSTM_NSCT_ALL);
 }
 
 int LSC_EntryFileRange(LscObj *lsc, const char *fname, void *dir, int ofst, int nsct)
@@ -108,11 +102,11 @@ int LSC_EntryFileRange(LscObj *lsc, const char *fname, void *dir, int ofst, int 
         return -1;
     }
     last = (lsc->wpos + LSC_MAX_STM - 1) % LSC_MAX_STM;
-    stm = &lsc->stms[lsc->wpos];
+    stm = &lsc->sinfo[lsc->wpos];
     stm->fname = fname;
-    prev = lsc->stms[last].id;
+    prev = lsc->sinfo[last].id;
     id = 0;
-    if (prev != 0x7FFFFFFF) {
+    if (prev != LSC_MAX_STM_ID) {
         id = prev + 1;
     }
     stm->id = id;
@@ -171,11 +165,11 @@ void LSC_Stop(LscObj *lsc)
     }
     if (lsc->stat != LSC_STAT_STOP) {
         lsc->stat = LSC_STAT_STOP;
-        if (lsc->stm != 0 && lsc->reading == 1) {
-            ADXSTM_Stop(lsc->stm);
-            lsc->reading = 0;
+        if (lsc->fp != 0 && lsc->rdflg == 1) {
+            ADXSTM_Stop(lsc->fp);
+            lsc->rdflg = 0;
         }
-        lsc->stm_size = 0;
+        lsc->fsct = 0;
         LSC_ResetEntry(lsc);
         lsc->errcnt = 0;
     }
@@ -196,7 +190,7 @@ void LSC_Pause(LscObj *lsc, int sw)
 
 void LSC_ExecServer(void)
 {
-    LscObj *lsc = lsc_objs;
+    LscObj *lsc = lsc_obj;
     int i;
 
     for (i = LSC_MAX_OBJ - 1; i >= 0; i--, lsc++) {
@@ -226,7 +220,7 @@ int LSC_GetNumStm(LscObj *lsc)
 
 int LSC_GetStmId(LscObj *lsc, int no)
 {
-    int slot;
+    int pos;
 
     if (lsc == 0) {
         LSC_CallErrFunc("E0003: Illigal parameter lsc=NULL\n");
@@ -236,8 +230,8 @@ int LSC_GetStmId(LscObj *lsc, int no)
         LSC_CallErrFunc("E0009: Illigal parameter no=%d\n", no);
         return -1;
     }
-    slot = (lsc->rpos + no) % LSC_MAX_STM;
-    return lsc->stms[slot].id;
+    pos = (lsc->rpos + no) % LSC_MAX_STM;
+    return lsc->sinfo[pos].id;
 }
 
 const char *LSC_GetStmFname(LscObj *lsc, int id)
@@ -249,7 +243,7 @@ const char *LSC_GetStmFname(LscObj *lsc, int id)
         return 0;
     }
     for (i = 0; i < LSC_MAX_STM; i++) {
-        if (lsc->stms[i].id == id) {
+        if (lsc->sinfo[i].id == id) {
             break;
         }
     }
@@ -257,7 +251,7 @@ const char *LSC_GetStmFname(LscObj *lsc, int id)
         LSC_CallErrFunc("E0012: Can not find stream ID =%d\n", id);
         return 0;
     }
-    return lsc->stms[i].fname;
+    return lsc->sinfo[i].fname;
 }
 
 int LSC_GetStmStat(LscObj *lsc, int id)
@@ -269,7 +263,7 @@ int LSC_GetStmStat(LscObj *lsc, int id)
         return -1;
     }
     for (i = 0; i < LSC_MAX_STM; i++) {
-        if (lsc->stms[i].id == id) {
+        if (lsc->sinfo[i].id == id) {
             break;
         }
     }
@@ -277,7 +271,7 @@ int LSC_GetStmStat(LscObj *lsc, int id)
         LSC_CallErrFunc("E0012: Can not find stream ID =%d\n", id);
         return -1;
     }
-    return lsc->stms[i].stat;
+    return lsc->sinfo[i].stat;
 }
 
 int LSC_GetStmRdSct(LscObj *lsc, int id)
@@ -289,7 +283,7 @@ int LSC_GetStmRdSct(LscObj *lsc, int id)
         return 0;
     }
     for (i = 0; i < LSC_MAX_STM; i++) {
-        if (lsc->stms[i].id == id) {
+        if (lsc->sinfo[i].id == id) {
             break;
         }
     }
@@ -297,7 +291,7 @@ int LSC_GetStmRdSct(LscObj *lsc, int id)
         LSC_CallErrFunc("E0012: Can not find stream ID =%d\n", id);
         return 0;
     }
-    return lsc->stms[i].rdsct;
+    return lsc->sinfo[i].rdsct;
 }
 
 void LSC_SetFlowLimit(LscObj *lsc, int min)
@@ -306,11 +300,11 @@ void LSC_SetFlowLimit(LscObj *lsc, int min)
         LSC_CallErrFunc("E0003: Illigal parameter lsc=NULL\n");
         return;
     }
-    if (min < 0 || lsc->flow_max < min) {
+    if (min < 0 || lsc->bsize < min) {
         LSC_CallErrFunc("E0010: Illigal parameter min_val=%d\n", min);
         return;
     }
-    lsc->flow_min = min;
+    lsc->bufmin = min;
 }
 
 int LSC_GetFlowLimit(LscObj *lsc)
@@ -319,7 +313,7 @@ int LSC_GetFlowLimit(LscObj *lsc)
         LSC_CallErrFunc("E0003: Illigal parameter lsc=NULL\n");
         return -1;
     }
-    return lsc->flow_min;
+    return lsc->bufmin;
 }
 
 static LscStatFunc lsc_stat_func = 0;
@@ -332,7 +326,7 @@ static char lsc_err_msg[256] = {0};
 static char *volatile lsc_build = "\nLSC/PS2EE Ver.2.18 Build:Oct  6 2004 11:47:43\n";
 static char lsc_objs_tag[] = "MARK:lsc_obj";
 static int lsc_init_cnt = 0;
-static LscObj lsc_objs[LSC_MAX_OBJ] = {0};
+static LscObj lsc_obj[LSC_MAX_OBJ] = {0};
 
 void LSC_EntryChgStatFunc(LscStatFunc func, void *obj, void *usr)
 {
@@ -360,12 +354,10 @@ void LSC_SetLpFlg(LscObj *lsc, int loop)
         LSC_CallErrFunc("E0003: Illigal parameter lsc=NULL\n");
         return;
     }
-    lsc->loop = loop;
+    lsc->lpflg = loop;
 }
 
-/* The lock is a statement macro. GCC 2.96 does not make a call inside a loop statement, even
- * do-while(0), a sibling call, so LSC_LockCrs keeps its frame and jal while LSC_UnlockCrs's bare call
- * becomes a jump. */
+/* matching construct: a statement macro; natural (the bare call): 5 words differ */
 #define LSC_LOCK() do { SJCRS_Lock(); } while (0)
 
 void LSC_LockCrs(LscCrs *crs)
@@ -413,10 +405,10 @@ void LSC_Init(void)
 {
     LscCrs crs;
 
-    (void)lsc_build;
+    lsc_build;
     LSC_LockCrs(&crs);
     if (lsc_init_cnt == 0) {
-        memset(lsc_objs, 0, sizeof(lsc_objs));
+        memset(lsc_obj, 0, sizeof(lsc_obj));
         lsc_EntrySvrInt();
         LSC_EntryErrFunc(0, 0);
     }
@@ -430,21 +422,22 @@ void LSC_Finish(void)
     int i;
 
     if (--lsc_init_cnt == 0) {
-        lsc = lsc_objs;
+        lsc = lsc_obj;
         for (i = 0; i < LSC_MAX_OBJ; i++, lsc++) {
             if (lsc->used == 1) {
                 LSC_Destroy(lsc);
             }
         }
-        memset(lsc_objs, 0, sizeof(lsc_objs));
+        memset(lsc_obj, 0, sizeof(lsc_obj));
         lsc_DeleteSvrInt();
         LSC_EntryErrFunc(0, 0);
     }
 }
 
+/* Gives the next queued file to the stream, unless its name has changed since it was queued. */
 void lsc_StatWait(LscObj *lsc)
 {
-    LscStm *stm = &lsc->stms[lsc->rpos];
+    LscStm *stm = &lsc->sinfo[lsc->rpos];
     const char *fname;
     unsigned int len;
     unsigned int i;
@@ -453,8 +446,8 @@ void lsc_StatWait(LscObj *lsc)
     if (lsc->nstm <= 0) {
         return;
     }
-    ADXSTM_StopNw(lsc->stm);
-    ADXSTM_ReleaseFileNw(lsc->stm);
+    ADXSTM_StopNw(lsc->fp);
+    ADXSTM_ReleaseFileNw(lsc->fp);
     fname = stm->fname;
     len = strlen(fname);
     sum = 0;
@@ -465,15 +458,15 @@ void lsc_StatWait(LscObj *lsc)
         LSC_CallErrFunc("E0013: '%s' is different from entry file name.(LSC_ExecServer)\n", stm->fname);
         return;
     }
-    ADXSTM_BindFileNw(lsc->stm, stm->fname, stm->dir, stm->ofst, stm->nsct);
-    ADXSTM_SetEos(lsc->stm, stm->nsct);
-    lsc->stm_size = stm->nsct;
+    ADXSTM_BindFileNw(lsc->fp, stm->fname, stm->dir, stm->ofst, stm->nsct);
+    ADXSTM_SetEos(lsc->fp, stm->nsct);
+    lsc->fsct = stm->nsct;
     stm->rdsct = 0;
-    lsc->reading = 0;
-    ADXSTM_SetBufSize(lsc->stm, lsc->flow_min, lsc->flow_max);
-    ADXSTM_Seek(lsc->stm, 0);
-    ADXSTM_Start(lsc->stm);
-    lsc->reading = 1;
+    lsc->rdflg = 0;
+    ADXSTM_SetBufSize(lsc->fp, lsc->bufmin, lsc->bsize);
+    ADXSTM_Seek(lsc->fp, 0);
+    ADXSTM_Start(lsc->fp);
+    lsc->rdflg = 1;
     stm->stat = LSC_STM_STAT_READ;
 }
 
@@ -481,25 +474,26 @@ void lsc_StatRead(LscObj *lsc)
 {
     LscStm *stm;
 
-    if (lsc->stm == 0) {
+    if (lsc->fp == 0) {
         LSC_CallErrFunc("E0007: lsc->fp=NULL\n");
         return;
     }
-    stm = &lsc->stms[lsc->rpos];
-    switch (ADXSTM_GetStat(lsc->stm)) {
-    case 2:
-        stm->rdsct = ADXSTM_Tell(lsc->stm);
+    stm = &lsc->sinfo[lsc->rpos];
+    switch (ADXSTM_GetStat(lsc->fp)) {
+    case ADXSTM_STAT_READ:
+        stm->rdsct = ADXSTM_Tell(lsc->fp);
         break;
-    case 3:
-        stm->rdsct = lsc->stm_size;
+    case ADXSTM_STAT_READEND:
+        stm->rdsct = lsc->fsct;
         stm->stat = LSC_STM_STAT_END;
         break;
-    case 4:
+    case ADXSTM_STAT_ERROR:
         lsc->stat = LSC_STAT_ERROR;
         break;
     }
 }
 
+/* Takes the finished file off the queue; a looping queue gets it again at its end. */
 void lsc_EndStm(LscObj *lsc)
 {
     const char *fname = 0;
@@ -508,11 +502,11 @@ void lsc_EndStm(LscObj *lsc)
     int nsct = 0;
     LscStm *stm;
 
-    if (lsc->stm == 0) {
+    if (lsc->fp == 0) {
         return;
     }
-    if (lsc->loop == 1) {
-        stm = &lsc->stms[lsc->rpos];
+    if (lsc->lpflg == 1) {
+        stm = &lsc->sinfo[lsc->rpos];
         fname = stm->fname;
         dir = stm->dir;
         ofst = stm->ofst;
@@ -523,7 +517,7 @@ void lsc_EndStm(LscObj *lsc)
         LSC_CallStatFunc();
         lsc->stat = LSC_STAT_WAIT;
     }
-    if (lsc->loop == 1) {
+    if (lsc->lpflg == 1) {
         LSC_EntryFileRange(lsc, fname, dir, ofst, nsct);
     }
 }
@@ -531,13 +525,13 @@ void lsc_EndStm(LscObj *lsc)
 void lsc_ExecHndl(LscObj *lsc)
 {
     if (lsc->pause != 1 && lsc->stat == LSC_STAT_EXEC && lsc->nstm > 0) {
-        if (lsc->stms[lsc->rpos].stat == LSC_STM_STAT_READ) {
+        if (lsc->sinfo[lsc->rpos].stat == LSC_STM_STAT_READ) {
             lsc_StatRead(lsc);
         }
-        if (lsc->stms[lsc->rpos].stat == LSC_STM_STAT_END) {
+        if (lsc->sinfo[lsc->rpos].stat == LSC_STM_STAT_END) {
             lsc_EndStm(lsc);
         }
-        if (lsc->stms[lsc->rpos].stat == LSC_STM_STAT_WAIT) {
+        if (lsc->sinfo[lsc->rpos].stat == LSC_STM_STAT_WAIT) {
             lsc_StatWait(lsc);
         }
     }

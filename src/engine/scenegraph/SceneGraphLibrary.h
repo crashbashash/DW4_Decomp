@@ -2,12 +2,81 @@
 #define DW4_SCENE_GRAPH_LIBRARY_H
 
 #include <stdlib.h>
-#include "dw4/support/reflected.h"
+#include "dw4/attrs/igAlphaFunctionAttr.h"
+#include "dw4/attrs/igAlphaStateAttr.h"
+#include "dw4/attrs/igClearAttr.h"
+#include "dw4/attrs/igColorMaskAttr.h"
+#include "dw4/attrs/igDepthStateAttr.h"
+#include "dw4/attrs/igFogStateAttr.h"
+#include "dw4/attrs/igGenericAttrDefaultManager.h"
+#include "dw4/attrs/igGeometryAttr1_5.h"
+#include "dw4/attrs/igGeometryMaskAttr.h"
+#include "dw4/attrs/igGeometrySetAttr.h"
+#include "dw4/attrs/igLightingStateAttr.h"
+#include "dw4/attrs/igPixelPipelineModeAttr.h"
+#include "dw4/attrs/igStencilFunctionAttr.h"
+#include "dw4/attrs/igTextureMatrixStateAttr.h"
+#include "dw4/attrs/igTextureStateAttr.h"
+#include "dw4/attrs/igVertexBlendStateAttr.h"
+#include "dw4/attrs/igVisualContextAttrDefaultManager.h"
+#include "dw4/core/__internalObjectList.h"
+#include "dw4/core/igBoolMetaField.h"
+#include "dw4/core/igCharArrayMetaField.h"
+#include "dw4/core/igCompoundMetaField.h"
+#include "dw4/core/igDoubleMetaField.h"
+#include "dw4/core/igEnumMetaField.h"
+#include "dw4/core/igFloatMetaField.h"
+#include "dw4/core/igIntMetaField.h"
+#include "dw4/core/igLongMetaField.h"
+#include "dw4/core/igMemoryRefMetaField.h"
+#include "dw4/core/igObjectDirEntry.h"
+#include "dw4/core/igObjectRefMetaField.h"
+#include "dw4/core/igRawRefMetaField.h"
+#include "dw4/core/igResource.h"
+#include "dw4/core/igUnsignedCharArrayMetaField.h"
+#include "dw4/core/igUnsignedIntMetaField.h"
+#include "dw4/core/igUnsignedLongMetaField.h"
+#include "dw4/datapump/igBoolObject.h"
+#include "dw4/datapump/igFloatObject.h"
+#include "dw4/datapump/igIntObject.h"
+#include "dw4/gfx/igGenericCapabilityManager.h"
+#include "dw4/gfx/igPsx2MultiTextureExt.h"
+#include "dw4/gfx/igVisualContextCapabilityManager.h"
+#include "dw4/maths/igMatrix44fMetaField.h"
+#include "dw4/maths/igVec3fMetaField.h"
+#include "dw4/maths/igVec4fMetaField.h"
+#include "dw4/scenegraph/igActorInfo.h"
+#include "dw4/scenegraph/igAnimationCombinerBoneInfoPool.h"
+#include "dw4/scenegraph/igAnimationStatePool.h"
+#include "dw4/scenegraph/igBillboard.h"
+#include "dw4/scenegraph/igBlendMatrixSelect.h"
+#include "dw4/scenegraph/igBoundingBoxesMaker.h"
+#include "dw4/scenegraph/igCamera.h"
+#include "dw4/scenegraph/igCompressedAnimationSequenceQS.h"
+#include "dw4/scenegraph/igEnbayaAnimationState.h"
+#include "dw4/scenegraph/igEnbayaContextPool.h"
+#include "dw4/scenegraph/igEnbayaTransformSource.h"
+#include "dw4/scenegraph/igIniShaderFactory.h"
+#include "dw4/scenegraph/igLightSet.h"
+#include "dw4/scenegraph/igLightStateSet.h"
+#include "dw4/scenegraph/igLod.h"
+#include "dw4/scenegraph/igNonRefCountedAttrStackManagerList.h"
+#include "dw4/scenegraph/igOverrideAttrSet.h"
+#include "dw4/scenegraph/igPlanarShadowShader.h"
+#include "dw4/scenegraph/igProjectiveShadowShader.h"
+#include "dw4/scenegraph/igPsx2EnvironmentMapShader.h"
+#include "dw4/scenegraph/igSceneInfo.h"
+#include "dw4/scenegraph/igSegment.h"
+#include "dw4/scenegraph/igShaderInfo.h"
+#include "dw4/scenegraph/igSwitch.h"
+#include "dw4/scenegraph/igTransformList.h"
+#include "dw4/scenegraph/igTransformRecorder.h"
+#include "dw4/scenegraph/igTransformSequence1_5.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igTDataList.h"
 #include "dw4/gfx/igComponentEditInfo.h"
 #include "dw4/maths/igMath.h"
-#include "dw4/core/igUtils.h"
+#include "dw4/datapump/igUtils.h"
 #include "dw4/core/igTimer.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/core/igobject_release.h"
@@ -56,14 +125,13 @@
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/maths/igMatrix44fVu0.h"
 #include "dw4/attrs/igLightAttr.h"
-#include "dw4/gfx/GfxMetaEnums.h"
+#include "dw4/gfx/igGfx.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/core/igStringRef.h"
 #include "dw4/cri/sndf.h"
 #include "dw4/cri/cri_adxt.h"
 #include "dw4/core/igInternalStringPool.h"
 #include "dw4/maths/igMathConstants.h"
-#include "dw4/core/igInfo.h"
 #include "dw4/scenegraph/igCommonTraversal.h"
 #include "dw4/core/igDirectory.h"
 #include "dw4/core/igMemory.h"
@@ -90,6 +158,9 @@ extern igObjectList *g_attrStackManagerAttrMetas; /* the registered concrete att
 extern float g_outerFrustCullScaleInverse;
 extern float g_fullFrustCullScale;
 
+/* The places of a sequence's three kinds of keys in _interpolationMethod. */
+enum { TRANSLATION_KEYS, ROTATION_KEYS, SCALE_KEYS };
+
 static inline float keyLerp(float a, float b, float t) { return a + t * (b - a); }
 /* The cubic Bezier curve through p0 and p3 with control points p1 and p2, by repeated interpolation. */
 static inline float keyBezier(float p0, float p1, float p2, float p3, float t) {
@@ -97,6 +168,16 @@ static inline float keyBezier(float p0, float p1, float p2, float p3, float t) {
     float q1 = keyLerp(p1, p2, t);
     float q2 = keyLerp(p2, p3, t);
     return keyLerp(keyLerp(q0, q1, t), keyLerp(q1, q2, t), t);
+}
+
+/* Grows [min, max] to cover [boxMin, boxMax], one component at a time. */
+static inline void extendBox(igVec3f &min, igVec3f &max, const igVec3f &boxMin, const igVec3f &boxMax) {
+    if (boxMin[0] < min[0]) min[0] = boxMin[0];
+    if (boxMax[0] > max[0]) max[0] = boxMax[0];
+    if (boxMin[1] < min[1]) min[1] = boxMin[1];
+    if (boxMax[1] > max[1]) max[1] = boxMax[1];
+    if (boxMin[2] < min[2]) min[2] = boxMin[2];
+    if (boxMax[2] > max[2]) max[2] = boxMax[2];
 }
 
 /* The formats of a self-shadow map, by _shadowTexFormat. */
@@ -128,6 +209,13 @@ extern "C" const float g_blurTapOffsets[8][2];
 
 namespace Gap {
 namespace Sg {
+/* What a node's function answers for its children: only a stop goes up to the parent. */
+static inline IG_TRAVERSAL_RETURN stopOrContinue(IG_TRAVERSAL_RETURN result) {
+    if (result == IG_TRAVERSAL_STOP) {
+        return IG_TRAVERSAL_STOP;
+    }
+    return IG_TRAVERSAL_CONTINUE;
+}
 void igCreateSphereMap(igTextureCubeAttr *texture);
 int getMaxLightStateCount();
 int getLightStackCount(igMetaObject *meta);

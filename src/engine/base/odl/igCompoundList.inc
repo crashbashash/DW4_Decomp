@@ -8,7 +8,7 @@ igMetaField *igCompoundList::k_data;
 
 igMetaObject *igCompoundList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -16,7 +16,7 @@ igMetaObject *igCompoundList::getClassTypeSafe()
 void *igCompoundList::retrieveVTablePointer()
 {
     igCompoundList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igCompoundList::arkRegister()

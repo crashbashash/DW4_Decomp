@@ -1,15 +1,24 @@
-#ifndef DW4_IGVEC3FLIST_H
-#define DW4_IGVEC3FLIST_H
+#ifndef DW4_MATHS_IGVEC3FLIST_H
+#define DW4_MATHS_IGVEC3FLIST_H
 
-#include "dw4/support/gap_classes.h"
+#include "dw4/core/igTDataList.h"
+#include "dw4/core/igObjectMacros.h"
+#include "dw4/maths/igVec3f.h"
 
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-extern igMetaObject *g_igVec3fList_metaObject;
-#ifdef __cplusplus
+namespace Gap {
+namespace Math {
+/* 20 bytes */
+class igVec3fList : public Core::igTDataList<igVec3f> {
+public:
+    IG_OBJECT_DEFINE(igVec3fList)
+private:
+    static igMetaField *k_data;
+};
 }
-#endif
+}
+
+extern "C" {
+extern igMetaObject *g_igVec3fList_metaObject;
+}
 
 #endif

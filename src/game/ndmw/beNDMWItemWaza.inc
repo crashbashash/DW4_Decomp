@@ -12,7 +12,7 @@ beNDMWItemWaza *beNDMWItemWaza::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *beNDMWItemWaza::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *beNDMWItemWaza::getClassTypeSafe()
 void *beNDMWItemWaza::retrieveVTablePointer()
 {
     beNDMWItemWaza temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWItemWaza::arkRegister()

@@ -1,25 +1,38 @@
-#ifndef DW4_IGBITMAPFONT_H
-#define DW4_IGBITMAPFONT_H
+#ifndef DW4_GUI_IGBITMAPFONT_H
+#define DW4_GUI_IGBITMAPFONT_H
 
-#ifdef __cplusplus
-#include "dw4/maths/igVec2f.h"
+#include "dw4/gui/igFont.h"
+#include "dw4/attrs/igTextureBindAttr.h"
+#include "dw4/core/igObjectMacros.h"
+#include "dw4/core/igSmartPointer.h"
+#include "dw4/gui/igCharMetricsList.h"
 
-/* One character of a bitmap font (Alchemy's igGui/igBitmapFont.h). */
-class igCharMetrics {
+class igCharMetrics;
+class igVec2f;
+
+namespace Gap {
+namespace Gui {
+/* 36 bytes */
+class igBitmapFont : public igFont {
 public:
-    unsigned short charNumber;
-    float step;
-    igVec2f offset;
-    igVec2f size;
-    igVec2f texCoordMin;
-    igVec2f texCoordMax;
+    igSmartPointer<igCharMetricsList> _charMetricsList; /* +28 */
+    igSmartPointer<igTextureBindAttr> _textureBind; /* +32 */
+    IG_OBJECT_DEFINE(igBitmapFont)
+private:
+    static igMetaField *k_textureBind;
+protected:
+    static igMetaField *k_charMetricsList;
+public:
+    virtual void rasterize(igVertexArray *va, const char *string);
+    virtual void rasterize(igVertexArray *va, const unsigned short *string);
+    virtual int getCharTriangleCount(unsigned short c);
+    virtual float getCharWidth(unsigned short c);
+    virtual void userResetFields(bool resetPersistent);
+    int getCharMetricsIndex(unsigned short c);
+private:
+    void rasterizeChar(igVertexArray *va, int offset, const igVec2f &position, const igCharMetrics &c);
 };
-
-extern "C" {
-#endif
-
-#ifdef __cplusplus
 }
-#endif
+}
 
 #endif

@@ -1,3 +1,4 @@
+/* CRI M2V: start-up, the handles and their conditions. mpvinst.c gives these functions to MPV. */
 #include "dw4/cri/m2v.h"
 #include <string.h>
 #include "dw4/cri/mpv.h"
@@ -5,7 +6,13 @@
 static const char m2vlib_version[] = "\nCRI M2V/PS2EE Ver.1.945 Build:Oct  6 2004 11:36:26\n\0Append: GCC2096 SCE2810\n";
 
 /* nothing reads the default conditions and the build record */
-const int m2vlib_default_cond[MPV_COND_MAX] = {0, 1, 1, 0, 0, 0, 2, 0x7FFFFFFF, (int)MPV_MbCbFn};
+const int m2vlib_default_cond[MPV_COND_MAX] = {
+    [MPV_COND_RECOVER] = 1,
+    [2] = 1,
+    [MPV_COND_BUFFMT] = 2,
+    [MPV_COND_MBCB_INTERVAL] = 0x7FFFFFFF,
+    [MPV_COND_MBCB_FN] = (int)MPV_MbCbFn
+};
 const int m2vlib_build_inf[3] = {0x5A5A5A5A, sizeof(M2vLibWork), M2V_HN_SIZE};
 static const int m2vlib_endian_mark = 0x01020304;
 static const char *volatile m2vlib_version_ptr;
@@ -34,11 +41,12 @@ const char *M2V_GetVersionStr(void)
     return m2vlib_version;
 }
 
+/* Whether the stream is MPEG-2: a sequence extension follows its first sequence header. */
 int M2V_IsDecodable(char *buf, int size)
 {
     char *p;
 
-    p = MPV_SearchDelim(buf, size, 64);
+    p = MPV_SearchDelim(buf, size, MPV_DLM_SEQ);
     if (p == 0) {
         return 0;
     }
@@ -48,11 +56,11 @@ int M2V_IsDecodable(char *buf, int size)
         return 0;
     }
     buf = p;
-    p = MPV_SearchDelim(buf, size, -1);
+    p = MPV_SearchDelim(buf, size, MPV_DLM_ANY);
     if (p == 0) {
         return 0;
     }
-    if ((MPV_CheckDelim(p) & 0x10) == 0) {
+    if ((MPV_CheckDelim(p) & MPV_DLM_EXT) == 0) {
         return 0;
     }
     p += 4;
@@ -60,7 +68,7 @@ int M2V_IsDecodable(char *buf, int size)
     if (size <= 0) {
         return 0;
     }
-    return (*(unsigned char *)p >> 4) == 1;
+    return (*(unsigned char *)p >> 4) == M2V_EXTID_SEQUENCE;
 }
 
 void M2V_Init(int nobj, char *work, unsigned int size)
@@ -80,7 +88,7 @@ void m2vlib_InitObjTbl(void)
     M2vObj *hn = m2vlib_libwork.obj;
 
     for (i = 0; i < n; i++) {
-        hn->stat = 1;
+        hn->stat = M2V_HN_FREE;
         hn++;
     }
 }
@@ -112,8 +120,8 @@ void m2vlib_InitPicAtr(M2vPicAtr *picatr)
     picatr->time_code_pictures = 0;
     picatr->gsc_count = 0;
     picatr->shc_count = 0;
-    picatr->picture_structure = 3;
-    picatr->chroma_format = 1;
+    picatr->picture_structure = M2V_PICSTRUCT_FRAME;
+    picatr->chroma_format = M2V_CHROMA_420;
     picatr->chroma_pos_h = M2V_CHROMAPOS_COSITED;
     picatr->chroma_pos_v = M2V_CHROMAPOS_CENTRE;
     picatr->bit_rate = 0;
@@ -159,31 +167,29 @@ M2vObj *m2vlib_SearchFreeHn(void)
     int i;
 
     for (i = 0; i < m2vlib_libwork.nobj; i++, hn++) {
-        if (hn->stat == 1) {
+        if (hn->stat == M2V_HN_FREE) {
             return hn;
         }
     }
     return 0;
 }
 
-typedef struct M2vCondTbl { M2vCondFn fn[16]; } M2vCondTbl;
-
 M2vObj *m2vlib_InitHn(M2vObj *hn)
 {
-    *(M2vCondTbl *)hn->cond = *(M2vCondTbl *)m2vlib_libwork.cond;
+    memcpy(hn->cond, m2vlib_libwork.cond, sizeof(hn->cond));
     M2VHDEC_InitHn(hn);
     m2vlib_InitPicAtr(&hn->picatr);
-    hn->stat = 2;
+    hn->stat = M2V_HN_USED;
     return hn;
 }
 
 void M2V_Destroy(M2vObj *hn)
 {
     if (M2VLIB_CheckHn(hn) != 0) {
-        M2VERR_SetCode(0, 0xFF030201);
+        M2VERR_SetCode(0, MPV_ERR_HN(0x01));
         return;
     }
-    hn->stat = 1;
+    hn->stat = M2V_HN_FREE;
 }
 
 void M2V_MbCbFn(void)
@@ -194,7 +200,7 @@ void M2V_SetCond(M2vObj *hn, int no, M2vCondFn fn)
 {
     M2vCondFn *cond;
 
-    if (no == 8 && fn == 0) {
+    if (no == MPV_COND_MBCB_FN && fn == 0) {
         fn = mpvhook_MbCbFn;
     }
     if (hn == 0) {
@@ -202,7 +208,7 @@ void M2V_SetCond(M2vObj *hn, int no, M2vCondFn fn)
         cond = m2vlib_libwork.cond;
     } else {
         if (M2VLIB_CheckHn(hn) != 0) {
-            M2VERR_SetCode(0, 0xFF030202);
+            M2VERR_SetCode(0, MPV_ERR_HN(0x02));
             return;
         }
         cond = hn->cond;
@@ -214,16 +220,14 @@ void m2vlib_SetCondAll(int no, M2vCondFn fn)
 {
     M2vObj *hn;
     int n;
+    int i;
 
     n = m2vlib_libwork.nobj;
     hn = m2vlib_libwork.obj;
-    if (n > 0) {
-        do {
-            if (hn->stat == 2) {
-                hn->cond[no] = fn;
-            }
-            hn++;
-        } while (--n != 0);
+    for (i = 0; i < n; i++, hn++) {
+        if (hn->stat == M2V_HN_USED) {
+            hn->cond[no] = fn;
+        }
     }
 }
 
@@ -233,5 +237,5 @@ int M2VLIB_CheckHn(M2vObj *hn)
     if (hn == 0) {
         return -1;
     }
-    return hn->stat == 2 ? 0 : -1;
+    return hn->stat == M2V_HN_USED ? 0 : -1;
 }

@@ -1,5 +1,5 @@
-#ifndef DW4_PGMEMORYMANAGEMENT_H
-#define DW4_PGMEMORYMANAGEMENT_H
+#ifndef DW4_ENBAYA_PGMEMORYMANAGEMENT_H
+#define DW4_ENBAYA_PGMEMORYMANAGEMENT_H
 
 /* What the codec allocates with; a program may hand it its own. */
 class PgMemoryManagementInterface {

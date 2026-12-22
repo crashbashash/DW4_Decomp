@@ -1,10 +1,19 @@
 # Vtable slots whose owner needs more than one table to settle: the body sits in a class's table
 # and in the tables of its ancestors or subclasses, so its owner is the highest class holding it
 # at that slot. Reviewed, not generated. docs/engine/rtti-and-vtables.md gives the rule.
-0x0015c8f0	Gap::Gfx::igParticleArray::resetFields	engine
-0x0031eda0	Gap::Core::igArenaMemoryPool::vfunc_83	engine
-0x003208c0	Gap::Core::igArenaMemoryPool::vfunc_108	engine
-0x00324560	Gap::Core::igMallocMemoryPool::vfunc_83	engine
-0x00326310	Gap::Core::igPageMemoryPool::vfunc_83	engine
-0x00330fa0	Gap::Core::igStackMemoryPool::vfunc_83	engine
-0x00331560	Gap::Core::igAliasMemoryPool::vfunc_83	engine
+0x0015c8f0	Gap__Gfx__igParticleArray__userResetFields	engine
+0x002d0990	igAliasMemoryPool_GetLargestAvailableAllocationSize	engine
+0x0031d320	igArenaMemoryPool_GetLargestAvailableAllocationSize	engine
+0x0031eda0	igArenaMemoryPool_ImplementsGetMemorySize	engine
+0x003208c0	igArenaMemoryPool_SetPrivateArenaState	engine
+0x003227a0	igMallocMemoryPool_GetLargestAvailableAllocationSize	engine
+0x00324560	igMallocMemoryPool_ImplementsGetMemorySize	engine
+0x00326010	igPageMemoryPool_GetLargestAvailableAllocationSize	engine
+0x00326310	igPageMemoryPool_ImplementsGetMemorySize	engine
+0x003277d0	igStackMemoryPool_GetLargestAvailableAllocationSize	engine
+0x00330980	igPsx2Thread_SetType	engine
+0x00330990	igPsx2Thread_SetScope	engine
+0x003309a0	igPsx2Thread_SetState	engine
+0x00330fa0	igStackMemoryPool_ImplementsGetMemorySize	engine
+0x00331560	igAliasMemoryPool_ImplementsGetMemorySize	engine
+0x0045f1d0	igViewerGuiFactory_GetMeta	engine

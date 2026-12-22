@@ -12,7 +12,7 @@ igUnsignedCharMetaField *igUnsignedCharMetaField::_instantiateFromPool(igMemoryP
 
 igMetaObject *igUnsignedCharMetaField::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igUnsignedCharMetaField::getClassTypeSafe()
 void *igUnsignedCharMetaField::retrieveVTablePointer()
 {
     igUnsignedCharMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igUnsignedCharMetaField::arkRegister()

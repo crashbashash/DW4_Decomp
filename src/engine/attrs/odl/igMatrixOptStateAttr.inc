@@ -19,7 +19,7 @@ igMetaObject *igMatrixOptStateAttr::getClassTypeLazy()
 
 igMetaObject *igMatrixOptStateAttr::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -27,7 +27,7 @@ igMetaObject *igMatrixOptStateAttr::getClassTypeSafe()
 void *igMatrixOptStateAttr::retrieveVTablePointer()
 {
     igMatrixOptStateAttr temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igMatrixOptStateAttr::arkRegister()

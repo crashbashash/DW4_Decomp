@@ -17,8 +17,8 @@ int sceCdRead(unsigned int lbn, unsigned int sectors, void *buf, sceCdRMode *mod
     CdReadCommand *cmd = (CdReadCommand *)_sceCd_ncmdsdata;
     int size;
 
-    if (!(_sceCd_ee_read_mode & 1)) {
-        if (sceCdNcmdDiskReady() == 6) {
+    if (!(_sceCd_ee_read_mode & CD_READ_NO_READY_CHECK)) {
+        if (sceCdNcmdDiskReady() == SCECdNotReady) {
             return 0;
         }
     }
@@ -35,7 +35,7 @@ int sceCdRead(unsigned int lbn, unsigned int sectors, void *buf, sceCdRMode *mod
     cmd->curPos = _sceCd_Read_cur_pos;
     switch (mode->datapattern) {
     case SCECdSecS2048:
-        size = sectors << 11;
+        size = sectors * 2048;
         break;
     case SCECdSecS2328:
         size = sectors * 2328;
@@ -44,11 +44,11 @@ int sceCdRead(unsigned int lbn, unsigned int sectors, void *buf, sceCdRMode *mod
         size = sectors * 2340;
         break;
     default:
-        size = sectors << 11;
+        size = sectors * 2048;
         break;
     }
     _sceCd_Read_cur_pos[0] = 0;
-    if (!(_sceCd_ee_read_mode & 2)) {
+    if (!(_sceCd_ee_read_mode & CD_READ_NO_WRITEBACK)) {
         sceSifWriteBackDCache(buf, size);
     }
     sceSifWriteBackDCache(&_sceCd_rd_intr_data, sizeof(CdReadIntrData));

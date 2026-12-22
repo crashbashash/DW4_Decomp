@@ -1,7 +1,7 @@
 # The classes: how the engine's and the game's are written
 
 The game is C++ on Alchemy, Intrinsic's engine. Every reflected class has one declaration, in its library's namespace
-(`Gap::Core::igObject`, `Gap::Sg::igNode`, `Gap::Bec::beSound`). This page says where a declaration comes from, which conventions
+(`Gap::Core::igObject`, `Gap::Sg::igNode`, `Gap::Bec::beSound`). This page says where a class is declared and how to change it, which conventions
 the classes share, where this version of Alchemy differs from the public one, and which spellings the compiler needs.
 
 The public reference is the *kit*: the headers of a later Alchemy release (alchemy-kit_202309). DW4 was built with Alchemy 3.2, which is
@@ -9,46 +9,84 @@ older, so the kit gives names, types and access, and retail decides what exists,
 
 ## Where a class is declared
 
-`scripts/gen_type_headers.py` writes `include/dw4/support/reflected.h` from the reflection data and three hand-kept tables:
+Every class has a header of its own, `include/dw4/<library>/<Class>.h`; the game's are in `game/`, the menus' in `game/ndmw/`. The header is the source: what it says is the class.
 
-| Table | Row | What it gives |
-| --- | --- | --- |
-| `config/converted-classes.tsv` | `<class> <library> [<C++ base>]` | the class's namespace, and the kit template it derives from, if any |
-| `config/class-members.tsv` | `<class> <declaration> [ours]` | its members in order: object macros, `k_<field>` handles, inlines, functions, virtual slots, each with the kit's access |
-| `config/typed-fields.tsv` | `<class> <field> <C++ type>` | a field's real type where the reflection only knows its kind (`igSmartPointer<igVisualContext>`) |
+```cpp
+/* A node that holds other nodes. 32 bytes. */
+class igGroup : public igNode {
+public:
+    igSmartPointer<igNodeList> _childList;         /* +28 */
+    IG_OBJECT_DEFINE(igGroup)
+protected:
+    static igMetaField *k_childList;
+public:
+    virtual void userRelease();
+    inline int getChildCount() const { if (_childList != 0) { return _childList->getCount(); } return 0; }
+    ...
+```
 
-A class declares its own fields only, at their reflected offsets after its parent's size. Fields are public, since free functions read
-them; functions follow the kit (igObject's constructors and `_Meta` are protected). `include/dw4/support/gap_classes.h`, generated too,
-brings each class's name into `Gap` and to file scope, so `igNode` means `Gap::Sg::igNode` wherever it is written. A header that only
-names classes reads that one.
+- **The comments with numbers are checked.** `32 bytes` is the size the game registers, `+28` the field's place. What the class is for stands in front of its
+  size, in one sentence, unless its name and its base already say it.
+- **A class declares its own fields only**; its base has the ones before them. A gap is a `char _pad122[2];`, named after its place.
+- **Order:** the fields, the object macro, the handles of the fields (`k_<field>`), then the functions in the order of the kit's header. The order of the *virtual* functions decides their place in the vtable, so it is the original's.
+- **Access:** fields are public, since free functions read them. Functions follow the kit; igObject's constructors and `_Meta` are protected.
+- **Includes:** a header includes its base and whatever it needs complete. A source file includes the classes it uses.
+- **Bare names:** `igNode` means `Gap::Sg::igNode` everywhere. `include/dw4/support/gap_classes.h` declares every class in its namespace and has the `using` lines for its bare name. It is enough where only a pointer or a reference to a class is needed.
 
-Which class lies in which library is in the first table. Three things about the libraries are not obvious:
+Three things about the libraries are not obvious:
 
 - The DataPump library is `Gap::Utils` and the Base library `Gap::Opt`, as in the kit. `igIterateGraph` is in `Gap::Opt`: retail registers it
   there, though the kit has it in the scene graph.
 - `igBitMask` is a Core class that retail compiled into the scene graph's file.
 - The value classes (`igVec3f`, `igVec4f`, `igQuaternionf`, `igMatrix44f`, `igMatrix44d`) are outside `Gap`.
 
-`igCompiledGraph`, `igJoint` and `igSelfShadowShader` are not registered in DW4. They are declared by hand in
-`include/dw4/scenegraph/`. `igIntersect`, the ray and triangle test, is not registered either.
+`igCompiledGraph`, `igJoint` and `igSelfShadowShader` are declared in `include/dw4/scenegraph/` too, but the game does not register them. Nor does it register `igIntersect`,
+the ray and triangle test.
 
-## How a layout is recovered
+## Adding or changing a member
 
-`data/reflection.json` holds the reflected classes and their fields: a name, a byte offset and the kind of the field (its MetaField class).
-The generator turns that into declarations by these rules:
+Edit the class in its header. Then:
 
-- **A class declares its own fields after its parent's.** The parents are in `data/class-hierarchy.tsv`, from the registrar's base metaobject.
-- **The offsets decide where a field sits.** Gaps become `char _padN[K];`.
-- **The kind decides type and size.** A scalar takes its own size, not the distance to the next field: `igObjectRefMetaField._refCounted` is a `bool` at
-  +60 though the next field is at +64, and the code stores one byte. A vector or matrix is one, also at the end of a class, where no next
-  field shows its size. An array field takes its element type, and its count from the span. An inline struct reflection does not describe
-  (`igStructMetaField`) takes the distance.
-- **The registered size closes the class.** Every class registers its `sizeof`, which gives the length of a trailing array (igMersenneTwisterRandomNumber's
-  624 words) and the padding at the end. The generated comment says `sizeof N (registered instance size)`.
-- **Fields reflection leaves out** are in `config/SLUS-20836/authoritative-fields.tsv`, each with its evidence.
+| You | Also |
+| --- | --- |
+| rename a parameter | nothing. No name the compiler makes changes |
+| rename a member function | `python3 tools/apply_names.py --member igNode::oldName newName` does it everywhere: declaration, definition, calls, comments and the file's row. It only shows what it would do until `--apply` |
+| change a parameter's type, or add or remove a function | measure the rows of the files that define or expand it: `python3 tools/whole_file_rows.py --unit-va <va> --cxx --write`, then `python3 tools/compiler_names.py --write`. The types of the parameters are part of the compiler's name |
+| add or remove a virtual function | the same. It moves all later ones, in this class and in every class below it |
+| change a field's type | `python3 scripts/check_reflected_layout.py --write`. The type is in a table for other programs |
+| add a class | give it a header, a comment in front of it with what it is for and, last, its size (`/* A node that holds others. 32 bytes. */`), and three lines in `include/dw4/support/gap_classes.h` (`class igFoo;` in its library's namespace, `using Sg::igFoo;` and `using Gap::Sg::igFoo;` in the two lists behind); include the header where the class is used; then the same `--write` |
 
-`make reflected-check` compiles the header with the host's compiler and tests every offset, field size and class size. When the metadata's size for a field
-contradicts the offsets, the generator prints it.
+The name of a field that the game registers is the original's and stays; the check insists on it.
+
+The definition goes into the class's file, inside its namespace, as the kit's sources do. At the end:
+
+```sh
+python3 tools/check.py --function 0xVA --cand src/<folder>/<file>    # each file that uses what you changed
+make reflected-check                                                 # offsets and sizes
+make readable-check
+```
+
+**When an offset is wrong**, `make reflected-check` names the line, the class, the field and both offsets:
+
+```
+include/dw4/scenegraph/igNode.h:21: igNode::_flags is at 24; retail's reflection data has it at 20
+```
+
+The mistake is in this field or in one before it: a wrong type, a missing field, padding too much. A wrong field moves all behind it and every class derived from its own; the check names the first and counts the others.
+
+## How a layout is known
+
+The game describes its own classes: `data/reflection.json` has each registered class with its fields, their names, places and kinds, and `data/class-hierarchy.tsv` its base. The declarations follow from that by these rules, and
+`make reflected-check` holds them to it. It compiles all class headers with the host's `clang++` and compares every place and size with the game's.
+
+- **A class's fields come after its base's**, in the order of their places. What is left between them is padding.
+- **The kind of a field gives its size.** A scalar has its own size, not the distance to the next field: `_refCounted` of `igObjectRefMetaField` is a `bool` at +60 though the next field is at +64, and the code
+  stores one byte. An array's length follows from its span. A structure that is not described itself (`igStructMetaField`) takes the distance.
+- **The kind does not give the type.** An `igObjectRefMetaField` is a reference to some object; which class, the code has to show.
+- **The registered size closes the class.** It gives the length of an array at the end (the 624 words of `igMersenneTwisterRandomNumber`) and the padding there.
+- **A few fields are not described.** They are in `config/SLUS-20836/authoritative-fields.tsv`, each with its evidence. A field you find in a gap belongs there as well.
+
+Programs read the classes from two tables, `data/classes.tsv` and `data/class-fields.tsv`. The check writes them (`--write`) and fails when they are out of date; nothing in the source is made from them.
 
 ## Finding an object's class
 
@@ -97,7 +135,7 @@ of the class's file ([reflection registration](reflection-registration.md#genera
 ## Differences from the kit
 
 **Whose name.** An engine member's name is the kit's, or one the executable spells (a registered field, an enum, a message). Where neither
-has the member, the name is ours: its declaration says `/* our name */` (`ours` in `config/class-members.tsv`). An accessor named
+has the member, the name is ours: its declaration says `/* our name */`. An accessor named
 after its registered field is not marked, and an override is marked in the class that introduces it. In the classes the kit does not
 have (the PS2 ones among them), in the p2 library and in the game, member names are ours throughout, except where the executable spells
 them, and nothing is marked.
@@ -143,7 +181,7 @@ tables, render lists, textures) are one template, `include/dw4/gfx/igPsx2HandleP
 
 ## Spellings the compiler needs
 
-Each of these is the source shape that gives retail's code. More causes are in [understanding a resisting shape](understanding-shapes.md).
+Each of these is the source shape that gives retail's code. More causes are in [what the compilers react to](understanding-shapes.md).
 
 **References and fields**
 
@@ -180,14 +218,6 @@ registration and indexed by the node's handle.
 
 **Strings.** Two copies of one text in a file's data mean two source files, or a text inside an inline function, whose copy lies with the first file
 that has it.
-
-## Adding or changing a member
-
-1. Add or change its row in `config/class-members.tsv` (in the kit header's order) and, for a field, in `config/typed-fields.tsv`.
-2. Run `python3 scripts/gen_type_headers.py`.
-3. Write the definition inside the class's namespace block, as the kit's sources do, and call it as a member.
-4. Regenerate the touched files' rows with `tools/whole_file_rows.py --unit-va <va> --cxx --write`, then run `tools/compiler_names.py --write`.
-5. Check with `tools/check.py --changed-since main`, `make reflected-check` and `make readable-check`.
 
 ## Open questions
 

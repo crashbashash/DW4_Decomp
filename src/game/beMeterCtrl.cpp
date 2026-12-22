@@ -1,4 +1,7 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/beMeterCtrl.h"
+#include "dw4/game/beMeterCtrlInfo.h"
+#include "dw4/game/beMeterCtrlOneData.h"
 #include "dw4/game/listAppend.h"
 #include "dw4/core/igTDataList.h"
 #include "dw4/core/igObject.h"
@@ -55,7 +58,7 @@ void beMeterCtrl::setupMaxValue(beMeterCtrlOneData *data)
 /* Sets the meter's target value from a percentage of its maximum; any non-zero percentage shows at least 1. */
 static inline void SetNowPercent(beMeterCtrlOneData *one, float percent) {
     bool nonZero = (percent != 0.0f);
-    float value = (percent * one->_maxValueF) / 100.0f;
+    float value = percent * one->_maxValueF / 100.0f;
     if (value < 1.0f && nonZero) value = 1.0f;
     one->_nowValueF = value;
 }
@@ -158,7 +161,7 @@ bool beMeterCtrl::onMessageText(beBaseInfoRam *ram, const char *message) {
     case ADDPERCENT: {
         float maxValue = one->_maxValueF;
         float value = _messenger->getFloat(0);
-        value = (value * maxValue) / 100.0f;
+        value = value * maxValue / 100.0f;
         value += one->_nowValueF;
         if (value > one->_maxValueF) value = one->_maxValueF; else if (value < 0.0f) value = 0.0f;
         one->_nowValueF = value;

@@ -16,7 +16,7 @@ igMetaObject *beNDMWPanelObjectStat::getClassTypeLazy()
 
 igMetaObject *beNDMWPanelObjectStat::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -24,7 +24,7 @@ igMetaObject *beNDMWPanelObjectStat::getClassTypeSafe()
 void *beNDMWPanelObjectStat::retrieveVTablePointer()
 {
     beNDMWPanelObjectStat temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 }

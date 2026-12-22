@@ -1,6 +1,10 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/beWeapon.h"
+#include "dw4/game/beWeaponInfo.h"
+#include "dw4/scenegraph/igSkeleton.h"
 #include "dw4/game/igModelViewMatrixBoneSelectList.h"
 #include "dw4/game/beMemoryPool.h"
+#include "dw4/game/gameLimits.h"
 
 #pragma push
 #pragma readonly_strings on
@@ -22,7 +26,7 @@ void beWeapon::onAddRam(beBaseInfoRam *ram) {
     if (_attachDataList == 0) {
         igSmartPointer<beWeaponAttachDataList> list = beWeaponAttachDataList::_instantiateRefFromPool(userPool(this));
         _attachDataList = list;
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < MAX_PLAYERS; i++) {
             igSmartPointer<beWeaponAttachData> data = beWeaponAttachData::_instantiateRefFromPool(userPool(this));
             _attachDataList->append(data);
         }

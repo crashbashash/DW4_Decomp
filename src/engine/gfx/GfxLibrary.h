@@ -1,7 +1,54 @@
 #ifndef DW4_GFX_LIBRARY_H
 #define DW4_GFX_LIBRARY_H
 
-#include "dw4/support/reflected.h"
+#include "dw4/core/__internalObjectList.h"
+#include "dw4/core/igBoolArrayMetaField.h"
+#include "dw4/core/igCharList.h"
+#include "dw4/core/igCharMetaField.h"
+#include "dw4/core/igContextList.h"
+#include "dw4/core/igEnumArrayMetaField.h"
+#include "dw4/core/igFloatList.h"
+#include "dw4/core/igFloatMetaField.h"
+#include "dw4/core/igIntArrayMetaField.h"
+#include "dw4/core/igLongMetaField.h"
+#include "dw4/core/igMemoryRefMetaField.h"
+#include "dw4/core/igObjectRefArrayMetaField.h"
+#include "dw4/core/igResource.h"
+#include "dw4/core/igStructMetaField.h"
+#include "dw4/core/igUnsignedCharList.h"
+#include "dw4/core/igUnsignedCharMetaField.h"
+#include "dw4/core/igUnsignedIntArrayMetaField.h"
+#include "dw4/core/igUnsignedIntList.h"
+#include "dw4/core/igUnsignedLongMetaField.h"
+#include "dw4/core/igUnsignedShortList.h"
+#include "dw4/gfx/igExternalImageEntry.h"
+#include "dw4/gfx/igFileImagePng.h"
+#include "dw4/gfx/igGenericCapabilityManager.h"
+#include "dw4/gfx/igLineWidthExt.h"
+#include "dw4/gfx/igPrimLengthArray1_1.h"
+#include "dw4/gfx/igPsx2BlendEquationExt.h"
+#include "dw4/gfx/igPsx2Clut.h"
+#include "dw4/gfx/igPsx2DecalExt.h"
+#include "dw4/gfx/igPsx2DisableExt.h"
+#include "dw4/gfx/igPsx2Image.h"
+#include "dw4/gfx/igPsx2ImageConvert.h"
+#include "dw4/gfx/igPsx2IndexArray.h"
+#include "dw4/gfx/igPsx2MultiTextureExt.h"
+#include "dw4/gfx/igPsx2ParticleArray.h"
+#include "dw4/gfx/igPsx2PointSpriteExt.h"
+#include "dw4/gfx/igPsx2ScissorExt.h"
+#include "dw4/gfx/igPsx2UserUCodeExt.h"
+#include "dw4/gfx/igPsx2VertexArray2.h"
+#include "dw4/gfx/igPsx2VertexStream.h"
+#include "dw4/gfx/igTgaLoader.h"
+#include "dw4/gfx/igTrackedElementMetaField.h"
+#include "dw4/gfx/igVertexArray2Helper.h"
+#include "dw4/gfx/igVisualContextCapabilityManager.h"
+#include "dw4/gfx/igVisualContextList.h"
+#include "dw4/maths/igMatrix44fMetaField.h"
+#include "dw4/maths/igVec2fList.h"
+#include "dw4/maths/igVec4fMetaField.h"
+#include "dw4/maths/igVec4ucList.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/support/typecast.h"
 #include "dw4/core/igobject_release.h"
@@ -13,7 +60,7 @@
 #include "dw4/gfx/igParticleArray.h"
 #include "dw4/gfx/igPsx2VisualContext.h"
 #include "dw4/gfx/igVertexArray.h"
-#include "dw4/gfx/GfxMetaEnums.h"
+#include "dw4/gfx/igGfx.h"
 #include <string.h>
 #include <stdio.h>
 #include "dw4/support/softfloat.h"
@@ -116,16 +163,14 @@ extern "C" int text_igImageDirectory[4];
 struct NamedValue { const char *name; int value; };
 static inline igMemoryPool *poolOf(igObject *object, const igMemoryPoolHandle &handle) {
     igMemoryPool *pool = object->getMemoryPool();
-    return (g_useOwnerAllocator != 0) ? pool : igGetMemoryPool(handle);
+    return g_useOwnerAllocator ? pool : igGetMemoryPool(handle);
 }
 static inline igMemoryPool *poolOf(const igObject *object, const igMemoryPoolHandle &handle) {
     igMemoryPool *pool = object->getMemoryPool();
-    return (g_useOwnerAllocator != 0) ? pool : igGetMemoryPool(handle);
+    return g_useOwnerAllocator ? pool : igGetMemoryPool(handle);
 }
 
 struct ImageBlock16 { long long low; long long high; };
-
-/* Clears `record`; the second corner's texture coordinates become (1, 1). */
 
 /* The metaobjects custom vertex data may hold: none. */
 extern "C" igMetaObject *g_customListMetaObjects[2];

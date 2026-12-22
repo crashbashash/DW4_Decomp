@@ -1,7 +1,8 @@
 namespace Gap {
 namespace Sg {
 
-/* The child shown at a time, in seconds. The first call starts the clock. */
+/* The child shown at a time, in seconds. The first call starts the clock.
+ * A bug of the original: CLAMP puts seconds in {cycles} and runs on into BOUNCE, which takes them for a number of cycles. */
 igNode *igTimeSwitch::getNode(const double time)
 {
     double position;

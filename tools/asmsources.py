@@ -8,7 +8,8 @@ file in `src/` is refused, so an agent cannot turn an unmatched function into as
 
 A row is `symbol <TAB> path <TAB> evidence`: the function, the repository-relative `.S` file that
 defines it, and the anchor of its evidence in docs/engine/assembly-sources.md. A `.S` file's
-definitions are its `.globl` symbols that it also labels.
+definitions are its `.globl` symbols that it also labels, and the first argument of each `SYSCALL(name, number)`
+line, the macro libkernl's system-call stubs are written with.
 
 An EE GCC whole-file C unit keeps an assembly function in its own file instead, as a file-scope
 `__asm__("...");` block starting a line, in address order among the C (`gcc_functions`). The block
@@ -32,12 +33,15 @@ EXT = ".S"
 VU_EXT, VU_FOLDER = ".vsm", "src/engine/gfx/vu1/"
 VU_SYMBOL, VU_PROGRAMS, VU_BYTES = "p2VuMicrocode", VU_FOLDER + "programs.tsv", 109184
 
-_GLOBL_RE = re.compile(r"^\s*\.globl\s+([A-Za-z_.$][\w.$]*)", re.M)
+_GLOBL_RE = re.compile(r"^(?:\s*\.globl\s+|SYSCALL\(\s*)([A-Za-z_.$][\w.$]*)", re.M)
+_STUB_RE = re.compile(r"^SYSCALL\(\s*([A-Za-z_.$][\w.$]*)", re.M)
 _LABEL_RE = re.compile(r"^([A-Za-z_.$][\w.$]*):", re.M)
 _COMMENT_RE = re.compile(r"/\*.*?\*/", re.S)
-# where a file's data starts behind a function: it runs to the next function
 # an instruction line, to tell the words ahead of the first function from the directives there
 _INSTRUCTION_RE = re.compile(r"^[ \t]+[a-z][\w.]*(?=[ \t]|$)[^\n]*", re.M)
+# a preprocessor macro with its continuation lines, whose instructions belong to the functions that use it
+_MACRO_RE = re.compile(r"^#[ \t]*define(?:[^\n\\]|\\.|\\\n)*", re.M)
+# where a file's data starts behind a function: it runs to the next function
 _DATA_RE = re.compile(r"^[ \t]*\.(?:bss|data|rdata|section)\b", re.M)
 
 
@@ -62,14 +66,14 @@ def load(path=TABLE):
 def definitions(text):
     """The symbols an assembly file defines: `.globl` names it also labels, in file order."""
     text = _COMMENT_RE.sub(" ", text)
-    labels = set(_LABEL_RE.findall(text))
+    labels = set(_LABEL_RE.findall(text)) | set(_STUB_RE.findall(text))
     return [name for name in _GLOBL_RE.findall(text) if name in labels]
 
 
 def extract(text, name):
     """`text` with every function except `name` blanked: a function runs from its `.globl` line to
-    the next function's `.globl` line, and what precedes the first one (`.set` modes, includes) is
-    kept for all. The data behind a function and the instructions ahead of the first one belong to
+    the next function's `.globl` line (or `SYSCALL` line, for both), and what precedes the first one
+    (`.set` modes, includes, macros) is kept for all. The data behind a function and the instructions ahead of the first one belong to
     none: they are the file's own data-only unit (tools/eegcc_compile.py, `--data-only`). Line breaks survive, so the assembler's line numbers
     still point into the file."""
     names = definitions(text)
@@ -80,7 +84,7 @@ def extract(text, name):
         if found.group(1) in names and _COMMENT_RE.sub(" ", text[:found.start()]).count("/*") == 0:
             starts.append((found.start(), found.group(1)))
     out = list(text)
-    comments = [found.span() for found in _COMMENT_RE.finditer(text)]
+    comments = [found.span() for pattern in (_COMMENT_RE, _MACRO_RE) for found in pattern.finditer(text)]
     for found in _INSTRUCTION_RE.finditer(text, 0, starts[0][0]):
         if not any(lo <= found.start() < hi for lo, hi in comments):
             out[found.start():found.end()] = " " * (found.end() - found.start())

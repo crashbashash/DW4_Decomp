@@ -1,6 +1,6 @@
 /* CRI PS2RNA (PS2RNA Ver.1.30): the ADX renderer whose voices play on the IOP. Each handle feeds its
  * channels from EE stream joints to IOP ones through DTR transfers; its settings are kept twice,
- * as set and as last sent, and the DTX send callback turns every difference into an IOP command.
+ * as set (ee_) and as last sent (iop_), and the DTX send callback turns every difference into an IOP command.
  * With voices set up but none to play, the library is off and every entry point does nothing. */
 #include "dw4/cri/sj.h"
 #include "dw4/cri/ps2rna.h"
@@ -19,16 +19,22 @@
 #define PS2RNA_RMT_WKSIZE 256           /* IOP work per SJRMT */
 #define PS2RNA_UNI_WKSIZE 256           /* EE work per SJUNI */
 #define PS2RNA_PSJ_BUFSIZE 0x4000       /* IOP buffer per voice */
+#define PS2RNA_DTX_ID 1
 #define PS2RNA_DTX_HEAPSIZE 2256
 #define PS2RNA_DEF_SFREQ 48000
 #define PS2RNA_BIT_PER_SMPL 16
 #define PS2RNA_MIN_OUTVOL (-999)
 #define PS2RNA_MAX_OUTPAN 15
+#define PS2RNA_MAX_PORT 2
+#define PS2RNA_MAX_CMD 128              /* commands in one exchange */
+#define PS2RNA_DTX_BSIZE 2176           /* sizeof(Ps2RnaCmdList) and the DTX trailer, rounded up */
+#define PS2RNA_IOP_VOICE_WKSIZE 1024    /* IOP work of the renderer per voice */
 
 /* DTX remote procedures on the IOP side */
-enum {
+enum Ps2RnaRpc {
     PS2RNA_RPC_CREATE = 8,
     PS2RNA_RPC_DESTROY = 9,
+    PS2RNA_RPC_INIT = 10,
     PS2RNA_RPC_OUTMODE = 11,
     PS2RNA_RPC_INIT_PORT = 12,
     PS2RNA_RPC_FINISH_PORT = 13,
@@ -38,11 +44,40 @@ enum {
     PS2RNA_RPC_CLOSE_PORT = 17
 };
 
-/* ps2rna_port_mode: which output ports the IOP reported */
-enum { PS2RNA_PORT_BOTH = 2 };
+/* The commands the send callback queues for the IOP, one per setting. */
+enum Ps2RnaCmdCode {
+    PS2RNA_CMD_PLAY = 2,
+    PS2RNA_CMD_NCH = 3,
+    PS2RNA_CMD_SFREQ = 4,
+    PS2RNA_CMD_OUTVOL = 5,
+    PS2RNA_CMD_STOPFLAG = 8,
+    PS2RNA_CMD_OUTPAN = 9,
+    PS2RNA_CMD_AUXSW = 10,
+    PS2RNA_CMD_OUTMODE = 11,
+    PS2RNA_CMD_DUALSW = 12,
+    PS2RNA_CMD_OUTBALANCE = 13
+};
+
+typedef struct Ps2RnaCmd {
+    short op;   /* Ps2RnaCmdCode */
+    void *id;   /* the IOP handle, 0 for the output mode */
+    int val;
+    int val2;
+} Ps2RnaCmd;
+
+/* The block one DTX exchange carries to the IOP. */
+typedef struct Ps2RnaCmdList {
+    int ncmd;
+    int rsv[3];
+    Ps2RnaCmd cmd[PS2RNA_MAX_CMD];
+} Ps2RnaCmdList;
+
+/* ps2rna_port_mode, the output ports the IOP reported: port 0, port 1 or both. */
+#define PS2RNA_PORT_BOTH 2
 
 static char *volatile ps2rna_ver_ptr = "\nPS2RNA Ver.1.30 Build:Oct  6 2004 11:47:43\n";
-/* The gain in 1/256 for each tenth of a decibel of attenuation; silent from 48.2 dB on. */
+/* The gain in 1/256 for each tenth of a decibel of attenuation, 256 * 10^(-i / 200) rounded down; silent from 48.2 dB
+ * on. */
 static int ps2rna_vol_tbl[1000] = {
     256, 253, 250, 247, 244, 241, 238, 236, 233, 230, 228, 225, 222, 220, 217, 215, 212, 210, 208, 205, 203, 201, 198,
     196, 194, 191, 189, 187, 185, 183, 181, 179, 177, 175, 173, 171, 169, 167, 165, 163, 161, 159, 157, 156, 154, 152,
@@ -65,23 +100,23 @@ static int ps2rna_nvoice = 0;
 static int ps2rna_iop_wksize = 0;
 static int ps2rna_setup_voice = 0;
 static void *ps2rna_iop_heap = 0;
-static int ps2rna_iop_work = 0;
+static char *ps2rna_iop_work = 0;
 static signed char ps2rna_iop_alloced = 0;
 static int ps2rna_rna_heap_size = 0;
 static void *ps2rna_rna_heap = 0;
-static int ps2rna_rna_work = 0;
+static void *ps2rna_rna_work = 0;
 static int ps2rna_rna_nvoice = 0;
 static int ps2rna_nste = 0;
 static int ps2rna_nmono = 0;
 static int ps2rna_aux_on = 0;
 static int ps2rna_outmode = 0;
-static int ps2rna_sent_outmode = 0;
-static int ps2rna_port_on[2] = {0};
+static int ps2rna_iop_outmode = 0;
+static int ps2rna_port_on[PS2RNA_MAX_PORT] = {0};
 static int ps2rna_port_mode = 0;
 static int ps2rna_init_cnt = 0;
-static int ps2rna_dtx_eewk = 0;
+static char *ps2rna_dtx_eewk = 0;
 static void *ps2rna_dtx_heap = 0;
-static int ps2rna_dtx_iopwk = 0;
+static char *ps2rna_dtx_iopwk = 0;
 static Ps2RnaPsj ps2rna_psj[PS2RNA_MAX_PSJ] = {0};
 static char ps2rna_psj_buf[PS2RNA_MAX_PSJ][PS2RNA_UNI_WKSIZE] = {0};
 /* nothing reads this */
@@ -125,7 +160,7 @@ void PS2RNA_SetupVoice(int nste, int nmono)
 void ps2rna_init_psj(void)
 {
     Ps2RnaPsj *psj;
-    int work;
+    char *work;
     int i;
 
     if (ps2rna_setup_voice == 0) {
@@ -133,14 +168,15 @@ void ps2rna_init_psj(void)
         ps2rna_iop_wksize = PS2RNA_DEF_IOP_WKSIZE;
     }
     if (ps2rna_iop_heap == 0) {
-        ps2rna_iop_heap = sceSifAllocIopHeap(ps2rna_iop_wksize + 64);
+        ps2rna_iop_heap = sceSifAllocIopHeap(ps2rna_iop_wksize + DTX_ALIGN);
         if (ps2rna_iop_heap == 0) {
-            ADXMSG_PrintErr("PS2RNA: E01112903: Failed, sceSifAllocIopHeap(%d) in ps2rna_init_psj\n", ps2rna_iop_wksize + 64);
+            ADXMSG_PrintErr("PS2RNA: E01112903: Failed, sceSifAllocIopHeap(%d) in ps2rna_init_psj\n",
+                            ps2rna_iop_wksize + DTX_ALIGN);
             for (;;) {
             }
         }
-        ADXMSG_PrintErr("PS2RNA: sceSifAllocIopHeap(%d) ret=0x%08x\n", ps2rna_iop_wksize + 64, ps2rna_iop_heap);
-        ps2rna_iop_work = ((int)ps2rna_iop_heap + 64) & ~63;
+        ADXMSG_PrintErr("PS2RNA: sceSifAllocIopHeap(%d) ret=0x%08x\n", ps2rna_iop_wksize + DTX_ALIGN, ps2rna_iop_heap);
+        ps2rna_iop_work = DTX_ALIGN_WORK(ps2rna_iop_heap);
         ps2rna_iop_alloced = 1;
     }
     memset(ps2rna_psj, 0, sizeof(ps2rna_psj));
@@ -148,34 +184,34 @@ void ps2rna_init_psj(void)
     for (i = 0; i < ps2rna_nvoice; i++) {
         psj = &ps2rna_psj[i];
         psj->used = 0;
-        if (work & 63) {
+        if ((int)work & (DTX_ALIGN - 1)) {
             ADXMSG_PrintErr("E0110101: ps2rna_init_psj wk size error\n");
             for (;;) {
             }
         }
-        psj->sjrmt = SJUNI_CreateRmt(1, work, PS2RNA_RMT_WKSIZE);
+        psj->sjrmt = SJUNI_CreateRmt(SJUNI_MODE_JOIN, work, PS2RNA_RMT_WKSIZE);
         work += PS2RNA_RMT_WKSIZE;
         if (psj->sjrmt == 0) {
             ADXMSG_PrintErr("E0110102: ps2rna_init_psj: can't creat SJUNI_CreaetRmt\n");
             for (;;) {
             }
         }
-        if (work & 63) {
+        if ((int)work & (DTX_ALIGN - 1)) {
             ADXMSG_PrintErr("E0110103: ps2rna_init_psj: wk size error\n");
             for (;;) {
             }
         }
-        psj->sjuni = SJUNI_Create(1, ps2rna_psj_buf[i], PS2RNA_UNI_WKSIZE);
+        psj->sjuni = SJUNI_Create(SJUNI_MODE_JOIN, ps2rna_psj_buf[i], PS2RNA_UNI_WKSIZE);
         if (psj->sjuni == 0) {
             ADXMSG_PrintErr("E0110104: ps2rna_init_psj: can't creat SJUNI_Creaet\n");
             for (;;) {
             }
         }
         psj->ck.len = PS2RNA_PSJ_BUFSIZE;
-        psj->ck.data = (char *)work;
-        psj->sjuni->vtbl->putChunk(psj->sjuni, SJ_LIN_FREE, &psj->ck);
+        psj->ck.data = work;
+        SJ_PutChunk(psj->sjuni, SJ_LIN_FREE, &psj->ck);
         work += PS2RNA_PSJ_BUFSIZE;
-        psj->sjx = SJX_Create(psj->sjuni, psj->sjrmt, 1);
+        psj->sjx = SJX_Create(psj->sjuni, psj->sjrmt, SJ_LIN_DATA);
         if (psj->sjx == 0) {
             ADXMSG_PrintErr("E0110105: ps2rna_init_psj: can't creat SJX_Create\n");
             for (;;) {
@@ -195,7 +231,7 @@ void ps2rna_finish_psj(void)
             SJRMT_Destroy(psj->sjrmt);
         }
         if (psj->sjuni != 0) {
-            psj->sjuni->vtbl->destroy(psj->sjuni);
+            SJ_Destroy(psj->sjuni);
         }
         if (psj->sjx != 0) {
             SJX_Destroy(psj->sjx);
@@ -236,181 +272,158 @@ void ps2rna_release_psj(Ps2RnaPsj *psj)
 void ps2rna_rcvcbf(void *obj, void *buf, int size)
 {
     int *reply = buf;
-    int n;
+    int spin;
 
     if (reply == 0) {
         for (;;) {
         }
     }
-    n = *reply;
-    if (n > 0) {
-        while (--n) {
+    spin = *reply;
+    if (spin > 0) {
+        while (--spin) {
         }
     }
 }
 
-#define PS2RNA_DTX_BSIZE 2176
-#define PS2RNA_RPC_INIT 10
-
-/* The commands the send callback queues for the IOP, one per setting that differs from what it was last told. */
-enum {
-    PS2RNA_CMD_PLAY = 2,
-    PS2RNA_CMD_NCH = 3,
-    PS2RNA_CMD_SFREQ = 4,
-    PS2RNA_CMD_OUTVOL = 5,
-    PS2RNA_CMD_STOPFLAG = 8,
-    PS2RNA_CMD_OUTPAN = 9,
-    PS2RNA_CMD_AUXSW = 10,
-    PS2RNA_CMD_OUTMODE = 11,
-    PS2RNA_CMD_DUALSW = 12,
-    PS2RNA_CMD_OUTBALANCE = 13
-};
-
-/* One DTX command: the opcode is a halfword, then the IOP handle and up to two arguments. */
-typedef struct Ps2RnaCmd {
-    short op;
-    void *id;
-    int val;
-    int val2;
-} Ps2RnaCmd;
-
-void ps2rna_sndcbf(void *obj, void *data, int size)
+/* The DTX send callback: queues a command for each setting that differs from what the IOP was last told, a stop
+ * before the settings and a start after them. What does not fit waits for the next exchange.
+ * matching construct: the gotos; natural (break): 224 words differ */
+void ps2rna_sndcbf(void *obj, void *buf, int size)
 {
-    int *buf = data;
+    Ps2RnaCmdList *list = buf;
+    Ps2RnaCmd *cmd = list->cmd;
     Ps2Rna *rna;
+    int ncmd = 0;
     int i;
-    int j;
-    int k;
-    Ps2RnaCmd *cmd;
+    int ch;
 
-    cmd = (Ps2RnaCmd *)(buf + 4);
-    j = 0;
     for (i = 0; i < PS2RNA_MAX_OBJ; i++) {
         rna = &ps2rna_obj[i];
         if (rna->used != 1) {
             continue;
         }
-        if (j == 128) {
-            goto end;
+        if (ncmd == PS2RNA_MAX_CMD) {
+            goto full;
         }
-        if (ps2rna_outmode != ps2rna_sent_outmode) {
-            cmd[j].op = PS2RNA_CMD_OUTMODE;
-            cmd[j].id = 0;
-            cmd[j].val = ps2rna_outmode;
-            ps2rna_sent_outmode = ps2rna_outmode;
-            j++;
+        if (ps2rna_outmode != ps2rna_iop_outmode) {
+            cmd[ncmd].op = PS2RNA_CMD_OUTMODE;
+            cmd[ncmd].id = 0;
+            cmd[ncmd].val = ps2rna_outmode;
+            ps2rna_iop_outmode = ps2rna_outmode;
+            ncmd++;
         }
-        if (j == 128) {
-            goto end;
+        if (ncmd == PS2RNA_MAX_CMD) {
+            goto full;
         }
-        if (rna->stopflag != rna->sent_stopflag) {
-            cmd[j].op = PS2RNA_CMD_STOPFLAG;
-            cmd[j].id = rna->id;
-            cmd[j].val = rna->stopflag;
-            rna->sent_stopflag = rna->stopflag;
-            j++;
+        if (rna->ee_stopflag != rna->iop_stopflag) {
+            cmd[ncmd].op = PS2RNA_CMD_STOPFLAG;
+            cmd[ncmd].id = rna->ioprna;
+            cmd[ncmd].val = rna->ee_stopflag;
+            rna->iop_stopflag = rna->ee_stopflag;
+            ncmd++;
         }
-        if (j == 128) {
-            goto end;
+        if (ncmd == PS2RNA_MAX_CMD) {
+            goto full;
         }
-        if (rna->playsw == 0 && rna->sent_playsw == 1) {
-            cmd[j].op = PS2RNA_CMD_PLAY;
-            cmd[j].id = rna->id;
-            cmd[j].val = rna->playsw;
-            rna->sent_playsw = rna->playsw;
-            j++;
+        if (rna->ee_plysw == 0 && rna->iop_plysw == 1) {
+            cmd[ncmd].op = PS2RNA_CMD_PLAY;
+            cmd[ncmd].id = rna->ioprna;
+            cmd[ncmd].val = rna->ee_plysw;
+            rna->iop_plysw = rna->ee_plysw;
+            ncmd++;
         }
-        if (j == 128) {
-            goto end;
+        if (ncmd == PS2RNA_MAX_CMD) {
+            goto full;
         }
-        if (rna->auxsw != rna->sent_auxsw) {
-            cmd[j].op = PS2RNA_CMD_AUXSW;
-            cmd[j].id = rna->id;
-            cmd[j].val = rna->auxsw;
-            rna->sent_auxsw = rna->auxsw;
-            j++;
+        if (rna->ee_auxsw != rna->iop_auxsw) {
+            cmd[ncmd].op = PS2RNA_CMD_AUXSW;
+            cmd[ncmd].id = rna->ioprna;
+            cmd[ncmd].val = rna->ee_auxsw;
+            rna->iop_auxsw = rna->ee_auxsw;
+            ncmd++;
         }
-        if (j == 128) {
-            goto end;
+        if (ncmd == PS2RNA_MAX_CMD) {
+            goto full;
         }
-        if (rna->dualsw != rna->sent_dualsw) {
-            cmd[j].op = PS2RNA_CMD_DUALSW;
-            cmd[j].id = rna->id;
-            cmd[j].val = rna->dualsw;
-            rna->sent_dualsw = rna->dualsw;
-            j++;
+        if (rna->ee_dualsw != rna->iop_dualsw) {
+            cmd[ncmd].op = PS2RNA_CMD_DUALSW;
+            cmd[ncmd].id = rna->ioprna;
+            cmd[ncmd].val = rna->ee_dualsw;
+            rna->iop_dualsw = rna->ee_dualsw;
+            ncmd++;
         }
-        if (j == 128) {
-            goto end;
+        if (ncmd == PS2RNA_MAX_CMD) {
+            goto full;
         }
-        if (rna->nch != rna->sent_nch) {
-            cmd[j].op = PS2RNA_CMD_NCH;
-            cmd[j].id = rna->id;
-            cmd[j].val = rna->nch;
-            rna->sent_nch = rna->nch;
-            j++;
+        if (rna->ee_nch != rna->iop_nch) {
+            cmd[ncmd].op = PS2RNA_CMD_NCH;
+            cmd[ncmd].id = rna->ioprna;
+            cmd[ncmd].val = rna->ee_nch;
+            rna->iop_nch = rna->ee_nch;
+            ncmd++;
         }
-        if (j == 128) {
-            goto end;
+        if (ncmd == PS2RNA_MAX_CMD) {
+            goto full;
         }
-        if (rna->sfreq != rna->sent_sfreq) {
-            cmd[j].op = PS2RNA_CMD_SFREQ;
-            cmd[j].val = rna->sfreq;
-            rna->sent_sfreq = rna->sfreq;
-            cmd[j].id = rna->id;
-            j++;
+        if (rna->ee_sfreq != rna->iop_sfreq) {
+            cmd[ncmd].op = PS2RNA_CMD_SFREQ;
+            cmd[ncmd].val = rna->ee_sfreq;
+            rna->iop_sfreq = rna->ee_sfreq;
+            cmd[ncmd].id = rna->ioprna;
+            ncmd++;
         }
-        if (j == 128) {
-            goto end;
+        if (ncmd == PS2RNA_MAX_CMD) {
+            goto full;
         }
-        if (rna->outvol != rna->sent_outvol) {
-            int vol = ps2rna_vol_tbl[-rna->outvol];
-            cmd[j].op = PS2RNA_CMD_OUTVOL;
-            cmd[j].id = rna->id;
-            cmd[j].val = 0;
-            cmd[j].val2 = vol;
-            rna->sent_outvol = rna->outvol;
-            j++;
+        if (rna->ee_vol != rna->iop_vol) {
+            int gain = ps2rna_vol_tbl[-rna->ee_vol];
+
+            cmd[ncmd].op = PS2RNA_CMD_OUTVOL;
+            cmd[ncmd].id = rna->ioprna;
+            cmd[ncmd].val = 0;
+            cmd[ncmd].val2 = gain;
+            rna->iop_vol = rna->ee_vol;
+            ncmd++;
         }
-        if (j == 128) {
-            goto end;
+        if (ncmd == PS2RNA_MAX_CMD) {
+            goto full;
         }
-        if (j == 127) {
-            goto end;
+        if (ncmd == PS2RNA_MAX_CMD - 1) {
+            goto full;
         }
-        for (k = 0; k < rna->nch; k++) {
-            if (rna->outpan[k] != rna->sent_outpan[k]) {
-                cmd[j].op = PS2RNA_CMD_OUTPAN;
-                cmd[j].id = rna->id;
-                cmd[j].val = k;
-                cmd[j].val2 = rna->outpan[k];
-                rna->sent_outpan[k] = rna->outpan[k];
-                j++;
+        for (ch = 0; ch < rna->ee_nch; ch++) {
+            if (rna->ee_pan[ch] != rna->iop_pan[ch]) {
+                cmd[ncmd].op = PS2RNA_CMD_OUTPAN;
+                cmd[ncmd].id = rna->ioprna;
+                cmd[ncmd].val = ch;
+                cmd[ncmd].val2 = rna->ee_pan[ch];
+                rna->iop_pan[ch] = rna->ee_pan[ch];
+                ncmd++;
             }
         }
-        if (rna->outbalance != rna->sent_outbalance) {
-            cmd[j].op = PS2RNA_CMD_OUTBALANCE;
-            cmd[j].val = rna->outbalance;
-            rna->sent_outbalance = rna->outbalance;
-            cmd[j].id = rna->id;
-            j++;
+        if (rna->ee_balance != rna->iop_balance) {
+            cmd[ncmd].op = PS2RNA_CMD_OUTBALANCE;
+            cmd[ncmd].val = rna->ee_balance;
+            rna->iop_balance = rna->ee_balance;
+            cmd[ncmd].id = rna->ioprna;
+            ncmd++;
         }
-        if (j == 128) {
-            goto end;
+        if (ncmd == PS2RNA_MAX_CMD) {
+            goto full;
         }
-        if (rna->playsw == 1 && rna->sent_playsw == 0) {
-            cmd[j].op = PS2RNA_CMD_PLAY;
-            cmd[j].id = rna->id;
-            cmd[j].val = rna->playsw;
-            rna->sent_playsw = rna->playsw;
-            j++;
+        if (rna->ee_plysw == 1 && rna->iop_plysw == 0) {
+            cmd[ncmd].op = PS2RNA_CMD_PLAY;
+            cmd[ncmd].id = rna->ioprna;
+            cmd[ncmd].val = rna->ee_plysw;
+            rna->iop_plysw = rna->ee_plysw;
+            ncmd++;
         }
-        if (j == 128) {
-            goto end;
+        if (ncmd == PS2RNA_MAX_CMD) {
+            goto full;
         }
     }
-end:
-    *buf = j;
+full:
+    list->ncmd = ncmd;
 }
 
 void PS2RNA_Init(void)
@@ -429,18 +442,19 @@ void PS2RNA_Init(void)
         ps2rna_init_psj();
         memset(ps2rna_dtx_eebuf, 0, PS2RNA_DTX_HEAPSIZE);
         ps2rna_dtx_bsize = PS2RNA_DTX_BSIZE;
-        ps2rna_dtx_eewk = ((int)ps2rna_dtx_eebuf + 64) & ~63;
+        ps2rna_dtx_eewk = DTX_ALIGN_WORK(ps2rna_dtx_eebuf);
         if (ps2rna_dtx_heap == 0) {
             ps2rna_dtx_heap = sceSifAllocIopHeap(PS2RNA_DTX_HEAPSIZE);
             if (ps2rna_dtx_heap == 0) {
-                ADXMSG_PrintErr("PS2RNA: E01112902: Failed, sceSifAllocIopHeap(%d) in PS2RNA_Init.", PS2RNA_DTX_HEAPSIZE);
+                ADXMSG_PrintErr("PS2RNA: E01112902: Failed, sceSifAllocIopHeap(%d) in PS2RNA_Init.",
+                                PS2RNA_DTX_HEAPSIZE);
                 for (;;) {
                 }
             }
         }
         ADXMSG_PrintErr("PS2RNA: sceSifAllocIopHeap(%d) ret=0x%08x\n", PS2RNA_DTX_HEAPSIZE, ps2rna_dtx_heap);
-        ps2rna_dtx_iopwk = ((int)ps2rna_dtx_heap + 64) & ~63;
-        ps2rna_dtx = DTX_Create(1, (char *)ps2rna_dtx_eewk, ps2rna_dtx_iopwk, ps2rna_dtx_bsize);  /* the work areas are aligned as addresses */
+        ps2rna_dtx_iopwk = DTX_ALIGN_WORK(ps2rna_dtx_heap);
+        ps2rna_dtx = DTX_Create(PS2RNA_DTX_ID, ps2rna_dtx_eewk, ps2rna_dtx_iopwk, ps2rna_dtx_bsize);
         if (ps2rna_dtx == 0) {
             ADXMSG_PrintErr("E0100302: PS2RNA_Init can't create DTX\n");
             for (;;) {
@@ -450,7 +464,7 @@ void PS2RNA_Init(void)
         DTX_SetSndCbf(ps2rna_dtx, ps2rna_sndcbf, 0);
         if (ps2rna_rna_heap == 0) {
             ps2rna_rna_nvoice = ps2rna_nvoice;
-            ps2rna_rna_heap_size = ps2rna_nvoice * 1024 + 64;
+            ps2rna_rna_heap_size = ps2rna_nvoice * PS2RNA_IOP_VOICE_WKSIZE + DTX_ALIGN;
             ps2rna_rna_heap = sceSifAllocIopHeap(ps2rna_rna_heap_size);
             if (ps2rna_rna_heap == 0) {
                 ADXMSG_PrintErr("E02041101: Failed, sceSifAllocIopHeap(%d) in PS2RNA_Init.", ps2rna_rna_heap_size);
@@ -459,9 +473,9 @@ void PS2RNA_Init(void)
             }
             ADXMSG_PrintErr("PS2RNA: sceSifAllocIopHeap(%d) ret=0x%08x\n", ps2rna_rna_heap_size, ps2rna_rna_heap);
         }
-        ps2rna_rna_work = ((int)ps2rna_rna_heap + 63) & ~63;
+        ps2rna_rna_work = (void *)(((int)ps2rna_rna_heap + DTX_ALIGN - 1) & ~(DTX_ALIGN - 1));
         prm[0] = ps2rna_rna_nvoice;
-        prm[1] = ps2rna_rna_work;
+        prm[1] = (int)ps2rna_rna_work;
         prm[2] = ps2rna_rna_heap_size;
         DTX_CallUrpc(PS2RNA_RPC_INIT, prm, 3, 0, 0);
     }
@@ -472,7 +486,7 @@ void PS2RNA_SendOutMode(int outmode)
 {
     int arg;
 
-    if (ps2rna_setup_voice != 1 || ps2rna_nvoice > 0) {
+    if (!PS2RNA_IS_OFF()) {
         arg = outmode;
         DTX_CallUrpc(PS2RNA_RPC_OUTMODE, &arg, 1, 0, 0);
     }
@@ -481,7 +495,7 @@ void PS2RNA_SendOutMode(int outmode)
 /* Tells the IOP the output rate (CRI CFG's BASE_SFREQ, else 48 kHz) and opens the ports it reports. */
 void ps2rna_init_port(void)
 {
-    int value;
+    int base_sfreq;
     int sfreq;
     int reply;
     int mode;
@@ -489,14 +503,14 @@ void ps2rna_init_port(void)
     if (PS2RNA_IS_OFF()) {
         return;
     }
-    if (CRICFG_Read("BASE_SFREQ", &value) == 0) {
-        sfreq = value;
+    if (CRICFG_Read("BASE_SFREQ", &base_sfreq) == 0) {
+        sfreq = base_sfreq;
     } else {
         sfreq = PS2RNA_DEF_SFREQ;
     }
     ps2rna_port_mode = mode = DTX_CallUrpc(PS2RNA_RPC_INIT_PORT, &sfreq, 1, &reply, 1);
     ps2rna_outmode = 0;
-    ps2rna_sent_outmode = 0;
+    ps2rna_iop_outmode = 0;
     if (mode == PS2RNA_PORT_BOTH) {
         ps2rna_port_on[0] = 1;
         ps2rna_port_on[1] = 1;
@@ -508,7 +522,7 @@ void ps2rna_init_port(void)
 
 void ps2rna_finish_port(void)
 {
-    if (ps2rna_setup_voice != 1 || ps2rna_nvoice > 0) {
+    if (!PS2RNA_IS_OFF()) {
         DTX_CallUrpc(PS2RNA_RPC_FINISH_PORT, 0, 0, 0, 0);
         ps2rna_port_on[0] = 0;
         ps2rna_port_on[1] = 0;
@@ -517,7 +531,7 @@ void ps2rna_finish_port(void)
 
 void PS2RNA_StartAux(void)
 {
-    if ((ps2rna_setup_voice != 1 || ps2rna_nvoice > 0) && ps2rna_aux_on != 1) {
+    if (!PS2RNA_IS_OFF() && ps2rna_aux_on != 1) {
         DTX_CallUrpc(PS2RNA_RPC_START_AUX, 0, 0, 0, 0);
         ps2rna_aux_on = 1;
     }
@@ -525,7 +539,7 @@ void PS2RNA_StartAux(void)
 
 void PS2RNA_StopAux(void)
 {
-    if (ps2rna_setup_voice != 1 || ps2rna_nvoice > 0) {
+    if (!PS2RNA_IS_OFF()) {
         if (ps2rna_aux_on != 0) {
             DTX_CallUrpc(PS2RNA_RPC_STOP_AUX, 0, 0, 0, 0);
             ps2rna_aux_on = 0;
@@ -539,25 +553,25 @@ void PS2RNA_SetAuxSw(Ps2Rna *rna, int sw)
     if (PS2RNA_IS_OFF()) {
         return;
     }
-    if (rna->auxsw == sw) {
+    if (rna->ee_auxsw == sw) {
         return;
     }
     if (ps2rna_aux_on == 0 && sw == 1) {
         return;
     }
-    rna->auxsw = sw;
+    rna->ee_auxsw = sw;
 }
 
 void PS2RNA_SetDualSw(Ps2Rna *rna, int sw)
 {
-    if ((ps2rna_setup_voice != 1 || ps2rna_nvoice > 0) && ps2rna_port_mode == PS2RNA_PORT_BOTH && rna->dualsw != sw) {
-        rna->dualsw = sw;
+    if (!PS2RNA_IS_OFF() && ps2rna_port_mode == PS2RNA_PORT_BOTH && rna->ee_dualsw != sw) {
+        rna->ee_dualsw = sw;
     }
 }
 
 signed char PS2RNA_GetDualSw(Ps2Rna *rna)
 {
-    return rna->sent_dualsw;
+    return rna->iop_dualsw;
 }
 
 void PS2RNA_OpenPort(unsigned int port)
@@ -567,7 +581,7 @@ void PS2RNA_OpenPort(unsigned int port)
     if (PS2RNA_IS_OFF()) {
         return;
     }
-    if (port < 2 && ps2rna_port_on[port] != 1) {
+    if (port < PS2RNA_MAX_PORT && ps2rna_port_on[port] != 1) {
         arg[0] = port;
         DTX_CallUrpc(PS2RNA_RPC_OPEN_PORT, arg, 1, 0, 0);
         ps2rna_port_on[port] = 1;
@@ -581,7 +595,7 @@ void PS2RNA_ClosePort(unsigned int port)
     if (PS2RNA_IS_OFF()) {
         return;
     }
-    if (port < 2 && ps2rna_port_on[port] != 0) {
+    if (port < PS2RNA_MAX_PORT && ps2rna_port_on[port] != 0) {
         arg[0] = port;
         DTX_CallUrpc(PS2RNA_RPC_CLOSE_PORT, arg, 1, 0, 0);
         ps2rna_port_on[port] = 0;
@@ -590,10 +604,9 @@ void PS2RNA_ClosePort(unsigned int port)
 
 int PS2RNA_IsPortOpen(unsigned int port)
 {
-    int on;
+    int on = 0;
 
-    on = 0;
-    if (port < 2) {
+    if (port < PS2RNA_MAX_PORT) {
         on = ps2rna_port_on[port];
     }
     return on;
@@ -601,7 +614,7 @@ int PS2RNA_IsPortOpen(unsigned int port)
 
 void PS2RNA_Finish(void)
 {
-    if (ps2rna_setup_voice == 1 && ps2rna_nvoice <= 0) {
+    if (PS2RNA_IS_OFF()) {
         return;
     }
     if (--ps2rna_init_cnt == 0) {
@@ -619,7 +632,7 @@ void PS2RNA_Finish(void)
     }
 }
 
-Ps2Rna *PS2RNA_Create(SfdSj **sjo, int nch)
+Ps2Rna *PS2RNA_Create(SjObj **sjo, int nch)
 {
     int arg[4];
     int reply;
@@ -628,7 +641,6 @@ Ps2Rna *PS2RNA_Create(SfdSj **sjo, int nch)
     int j;
     int k;
     Ps2Rna *rna;
-    int sv;
 
     for (i = 0; i < PS2RNA_MAX_OBJ; i++) {
         rna = &ps2rna_obj[i];
@@ -639,9 +651,8 @@ Ps2Rna *PS2RNA_Create(SfdSj **sjo, int nch)
     if (i == PS2RNA_MAX_OBJ) {
         return 0;
     }
-    sv = ps2rna_setup_voice;
-    if (sv == 1 && ps2rna_nvoice <= 0) {
-        rna->used = sv;
+    if (PS2RNA_IS_OFF()) {
+        rna->used = 1;
         return rna;
     }
     memset(rna, 0, sizeof(*rna));
@@ -665,8 +676,8 @@ Ps2Rna *PS2RNA_Create(SfdSj **sjo, int nch)
     for (i = 0; i < nch; i++) {
         arg[2 + i] = (int)rna->psj[i]->sjrmt;
     }
-    rna->id = (void *)DTX_CallUrpc(PS2RNA_RPC_CREATE, arg, 4, &reply, 1);
-    if (rna->id == 0) {
+    rna->ioprna = (void *)DTX_CallUrpc(PS2RNA_RPC_CREATE, arg, 4, &reply, 1);
+    if (rna->ioprna == 0) {
         ADXMSG_PrintErr("E0100401: can't create PS2RNA of IOP\n");
         return 0;
     }
@@ -678,8 +689,8 @@ Ps2Rna *PS2RNA_Create(SfdSj **sjo, int nch)
                 if (rna->dtr[k] != 0) {
                     DTR_Destroy(rna->dtr[k]);
                 }
-                if (rna->id != 0) {
-                    arg[0] = (int)rna->id;
+                if (rna->ioprna != 0) {  /* A bug of the original: destroyed once per channel */
+                    arg[0] = (int)rna->ioprna;
                     DTX_CallUrpc(PS2RNA_RPC_DESTROY, arg, 1, 0, 0);
                 }
                 if (rna->psj[k] != 0) {
@@ -692,29 +703,29 @@ Ps2Rna *PS2RNA_Create(SfdSj **sjo, int nch)
     for (i = 0; i < nch; i++) {
         rna->sjo[i] = sjo[i];
     }
-    rna->playsw = 0;
-    rna->sent_playsw = 0;
-    rna->nch = nch;
-    rna->sent_nch = nch;
-    rna->auxsw = 0;
-    rna->sent_auxsw = 0;
-    rna->outvol = 0;
-    rna->sent_outvol = 0;
-    rna->dualsw = ps2rna_port_mode;
-    rna->sent_dualsw = ps2rna_port_mode;
-    rna->stopflag = 0;
-    rna->sent_stopflag = 0;
+    rna->ee_plysw = 0;
+    rna->iop_plysw = 0;
+    rna->ee_nch = nch;
+    rna->iop_nch = nch;
+    rna->ee_auxsw = 0;
+    rna->iop_auxsw = 0;
+    rna->ee_vol = 0;
+    rna->iop_vol = 0;
+    rna->ee_dualsw = ps2rna_port_mode;
+    rna->iop_dualsw = ps2rna_port_mode;
+    rna->ee_stopflag = 0;
+    rna->iop_stopflag = 0;
     for (i = 0; i < nch; i++) {
-        rna->outpan[i] = 0;
-        rna->sent_outpan[i] = 0;
+        rna->ee_pan[i] = 0;
+        rna->iop_pan[i] = 0;
     }
-    rna->transsw = 0;
-    rna->trans_stopped = 1;
-    rna->outbalance = 0;
-    rna->sent_outbalance = 0;
-    rna->pad36 = 0;
-    rna->ring_size = sjo[0]->vtbl->getNumData(sjo[0], 1) + sjo[0]->vtbl->getNumData(sjo[0], 0);
-    rna->psj_bufsize = PS2RNA_PSJ_BUFSIZE;
+    rna->trnsw = 0;
+    rna->dtrstop_flg = 1;
+    rna->ee_balance = 0;
+    rna->iop_balance = 0;
+    rna->rsv = 0;
+    rna->obuf_size = SJ_GetNumData(sjo[0], SJ_LIN_DATA) + SJ_GetNumData(sjo[0], SJ_LIN_FREE);
+    rna->iop_buf_size = PS2RNA_PSJ_BUFSIZE;
     rna->used = 1;
     return rna;
 }
@@ -724,13 +735,13 @@ void PS2RNA_Destroy(Ps2Rna *rna)
     int arg[4];
     int i;
 
-    if (ps2rna_setup_voice != 1 || ps2rna_nvoice > 0) {
+    if (!PS2RNA_IS_OFF()) {
         for (i = 0; i < rna->maxnch; i++) {
             if (rna->dtr[i] != 0) {
                 DTR_Destroy(rna->dtr[i]);
             }
         }
-        arg[0] = (int)rna->id;
+        arg[0] = (int)rna->ioprna;
         DTX_CallUrpc(PS2RNA_RPC_DESTROY, arg, 1, 0, 0);
         for (i = 0; i < rna->maxnch; i++) {
             if (rna->psj[i] != 0) {
@@ -743,7 +754,7 @@ void PS2RNA_Destroy(Ps2Rna *rna)
 
 void PS2RNA_Start(void)
 {
-    if (ps2rna_setup_voice != 1 || ps2rna_nvoice > 0) {
+    if (!PS2RNA_IS_OFF()) {
         ADXMSG_PrintErr("PS2RNA_Start: not implemented\n");
     }
 }
@@ -760,35 +771,37 @@ void PS2RNA_Stop(Ps2Rna *rna)
     PS2RNA_SetPlaySw(rna, 0);
 }
 
+/* Switches a handle's transfers to the IOP. They stop at once; on means only that ps2rna_exec_one starts them as soon as the
+ * IOP's buffers are empty. */
 void PS2RNA_SetTransSw(Ps2Rna *rna, int sw)
 {
-    int nch = rna->nch;
+    int nch = rna->ee_nch;
     int i;
 
     if (PS2RNA_IS_OFF()) {
         return;
     }
-    rna->transsw = sw;
+    rna->trnsw = sw;
     if (sw == 1) {
         return;
     }
     for (i = 0; i < nch; i++) {
         DTR_Stop(rna->dtr[i]);
-        rna->trans_stopped = 1;
-        rna->transsw = 0;
+        rna->dtrstop_flg = 1;
+        rna->trnsw = 0;
     }
 }
 
 void PS2RNA_SetPlaySw(Ps2Rna *rna, int sw)
 {
-    if (ps2rna_setup_voice != 1 || ps2rna_nvoice > 0) {
-        rna->playsw = sw;
+    if (!PS2RNA_IS_OFF()) {
+        rna->ee_plysw = sw;
     }
 }
 
 void PS2RNA_SetOutMode(int outmode)
 {
-    if (ps2rna_setup_voice != 1 || ps2rna_nvoice > 0) {
+    if (!PS2RNA_IS_OFF()) {
         ps2rna_outmode = outmode;
     }
 }
@@ -803,28 +816,28 @@ int PS2RNA_GetOutMode(void)
 
 void PS2RNA_SetStopFlag(Ps2Rna *rna, int flag)
 {
-    if (ps2rna_setup_voice != 1 || ps2rna_nvoice > 0) {
-        rna->stopflag = flag;
+    if (!PS2RNA_IS_OFF()) {
+        rna->ee_stopflag = flag;
     }
 }
 
 void PS2RNA_ClearBuf(void)
 {
-    if (ps2rna_setup_voice != 1 || ps2rna_nvoice > 0) {
+    if (!PS2RNA_IS_OFF()) {
         ADXMSG_PrintErr("PS2RNA_ClearBuf: not implemented\n");
     }
 }
 
 void PS2RNA_SetPcmType(void)
 {
-    if (ps2rna_setup_voice != 1 || ps2rna_nvoice > 0) {
+    if (!PS2RNA_IS_OFF()) {
         ADXMSG_PrintErr("PS2RNA_SetPcmType: not implemented\n");
     }
 }
 
 void PS2RNA_GetTime(Ps2Rna *rna, int *ncount, int *tscale)
 {
-    if (ps2rna_setup_voice != 1 || ps2rna_nvoice > 0) {
+    if (!PS2RNA_IS_OFF()) {
         *ncount = 0;
         *tscale = PS2RNA_DEF_SFREQ;
     }
@@ -832,60 +845,58 @@ void PS2RNA_GetTime(Ps2Rna *rna, int *ncount, int *tscale)
 
 int PS2RNA_GetNumData(Ps2Rna *rna)
 {
-    SfdSj *sjuni;
+    SjObj *sjuni;
 
     if (PS2RNA_IS_OFF()) {
         return 0;
     }
     sjuni = rna->psj[0]->sjuni;
-    return (PS2RNA_PSJ_BUFSIZE - sjuni->vtbl->getNumData(sjuni, SJ_LIN_FREE)) / 2;
+    return (PS2RNA_PSJ_BUFSIZE - SJ_GetNumData(sjuni, SJ_LIN_FREE)) / 2;
 }
 
+/* The samples (2 bytes each) that the first channel's IOP buffer has room for; the others are filled in step. */
 int PS2RNA_GetNumRoom(Ps2Rna *rna)
 {
-    SfdSj *sjuni;
+    SjObj *sjuni;
 
     if (PS2RNA_IS_OFF()) {
         return 0;
     }
     sjuni = rna->psj[0]->sjuni;
-    return sjuni->vtbl->getNumData(sjuni, SJ_LIN_FREE) / 2;
+    return SJ_GetNumData(sjuni, SJ_LIN_FREE) / 2;
 }
 
+/* Once every channel's IOP buffer is empty, starts the transfers of a handle that waits for them. */
 void ps2rna_exec_one(Ps2Rna *rna)
 {
-    SfdSjChunk ck;
+    SjChunk ck;
     int nfree;
     int i;
 
-    if (rna->transsw != 1) {
+    if (rna->trnsw != 1) {
         return;
     }
     nfree = 0;
-    for (i = 0; i < rna->nch; i++) {
-        if (DTR_GetStat(rna->dtr[i]) != 1) {
-            if (rna->psj[i]->sjuni->vtbl->getNumData(rna->psj[i]->sjuni, SJ_LIN_FREE) == rna->psj_bufsize) {
+    for (i = 0; i < rna->ee_nch; i++) {
+        if (DTR_GetStat(rna->dtr[i]) != DTR_STAT_EXEC) {
+            if (SJ_GetNumData(rna->psj[i]->sjuni, SJ_LIN_FREE) == rna->iop_buf_size) {
                 nfree++;
             }
         }
     }
-    if (nfree != rna->nch) {
+    if (nfree != rna->ee_nch) {
         return;
     }
-    i = 0;
-    if (nfree <= 0) {
-        return;
-    }
-    for (i = 0; i < rna->nch; i++) {
-        rna->psj[i]->sjuni->vtbl->getChunk(rna->psj[i]->sjuni, SJ_LIN_FREE, 0x7fffffff, &ck);
-        rna->psj[i]->sjuni->vtbl->putChunk(rna->psj[i]->sjuni, SJ_LIN_FREE, &ck);
-        rna->psj[i]->sjuni->vtbl->getChunk(rna->psj[i]->sjuni, SJ_LIN_FREE, 0x7fffffff, &ck);
-        if (ck.len != rna->psj_bufsize) {
+    for (i = 0; i < rna->ee_nch; i++) {
+        SJ_GetChunk(rna->psj[i]->sjuni, SJ_LIN_FREE, SJCK_LEN_MAX, &ck);
+        SJ_PutChunk(rna->psj[i]->sjuni, SJ_LIN_FREE, &ck);
+        SJ_GetChunk(rna->psj[i]->sjuni, SJ_LIN_FREE, SJCK_LEN_MAX, &ck);
+        if (ck.len != rna->iop_buf_size) {
             for (;;) {
             }
         }
-        rna->psj[i]->sjuni->vtbl->putChunk(rna->psj[i]->sjuni, SJ_LIN_FREE, &ck);
-        rna->stopflag = 0;
+        SJ_PutChunk(rna->psj[i]->sjuni, SJ_LIN_FREE, &ck);
+        rna->ee_stopflag = 0;
         DTR_Start(rna->dtr[i]);
     }
 }
@@ -910,35 +921,35 @@ void PS2RNA_ExecServer(void)
 
 void PS2RNA_SetStartSmpl(void)
 {
-    if (ps2rna_setup_voice != 1 || ps2rna_nvoice > 0) {
+    if (!PS2RNA_IS_OFF()) {
         ADXMSG_PrintErr("PS2RNA_SetStartSmpl: not implemented\n");
     }
 }
 
 void PS2RNA_SetNumChan(Ps2Rna *rna, int nch)
 {
-    if (ps2rna_setup_voice != 1 || ps2rna_nvoice > 0) {
-        rna->nch = nch;
+    if (!PS2RNA_IS_OFF()) {
+        rna->ee_nch = nch;
     }
 }
 
 void PS2RNA_SetSfreq(Ps2Rna *rna, int sfreq)
 {
-    if (ps2rna_setup_voice != 1 || ps2rna_nvoice > 0) {
-        rna->sfreq = sfreq;
+    if (!PS2RNA_IS_OFF()) {
+        rna->ee_sfreq = sfreq;
     }
 }
 
 void PS2RNA_SetOutVol(Ps2Rna *rna, int vol)
 {
-    if (ps2rna_setup_voice != 1 || ps2rna_nvoice > 0) {
+    if (!PS2RNA_IS_OFF()) {
         if (vol > 0) {
             vol = 0;
         }
         if (vol < PS2RNA_MIN_OUTVOL) {
             vol = PS2RNA_MIN_OUTVOL;
         }
-        rna->outvol = vol;
+        rna->ee_vol = vol;
     }
 }
 
@@ -946,7 +957,7 @@ void PS2RNA_SetOutPan(Ps2Rna *rna, int ch, int pan)
 {
     int clamped;
 
-    if (ps2rna_setup_voice != 1 || ps2rna_nvoice > 0) {
+    if (!PS2RNA_IS_OFF()) {
         clamped = -PS2RNA_MAX_OUTPAN;
         if (pan >= -PS2RNA_MAX_OUTPAN) {
             clamped = pan;
@@ -954,20 +965,20 @@ void PS2RNA_SetOutPan(Ps2Rna *rna, int ch, int pan)
         if (clamped > PS2RNA_MAX_OUTPAN) {
             clamped = PS2RNA_MAX_OUTPAN;
         }
-        rna->outpan[ch] = clamped;
+        rna->ee_pan[ch] = clamped;
     }
 }
 
 void PS2RNA_SetOutBalance(Ps2Rna *rna, int balance)
 {
-    if (ps2rna_setup_voice != 1 || ps2rna_nvoice > 0) {
-        rna->outbalance = balance;
+    if (!PS2RNA_IS_OFF()) {
+        rna->ee_balance = balance;
     }
 }
 
 void PS2RNA_SetBitPerSmpl(Ps2Rna *rna, int bps)
 {
-    if (ps2rna_setup_voice == 1 && ps2rna_nvoice <= 0) {
+    if (PS2RNA_IS_OFF()) {
         return;
     }
     if (bps != PS2RNA_BIT_PER_SMPL) {
@@ -989,7 +1000,7 @@ int PS2RNA_GetSfreq(Ps2Rna *rna)
     if (PS2RNA_IS_OFF()) {
         return 0;
     }
-    return rna->sfreq;
+    return rna->ee_sfreq;
 }
 
 int PS2RNA_GetOutVol(Ps2Rna *rna)
@@ -997,7 +1008,7 @@ int PS2RNA_GetOutVol(Ps2Rna *rna)
     if (PS2RNA_IS_OFF()) {
         return 0;
     }
-    return rna->outvol;
+    return rna->ee_vol;
 }
 
 int PS2RNA_GetOutPan(Ps2Rna *rna, int ch)
@@ -1005,7 +1016,7 @@ int PS2RNA_GetOutPan(Ps2Rna *rna, int ch)
     if (PS2RNA_IS_OFF()) {
         return 0;
     }
-    return rna->outpan[ch];
+    return rna->ee_pan[ch];
 }
 
 int PS2RNA_GetOutBalance(Ps2Rna *rna)
@@ -1013,7 +1024,7 @@ int PS2RNA_GetOutBalance(Ps2Rna *rna)
     if (PS2RNA_IS_OFF()) {
         return 0;
     }
-    return rna->outbalance;
+    return rna->ee_balance;
 }
 
 int PS2RNA_GetBitPerSmpl(void)
@@ -1035,7 +1046,7 @@ int PS2RNA_IsOverflow(void)
 
 void PS2RNA_ClearOverflow(void)
 {
-    if (ps2rna_setup_voice != 1 || ps2rna_nvoice > 0) {
+    if (!PS2RNA_IS_OFF()) {
         ADXMSG_PrintErr("PS2RNA_ClearOverflow: not implemented\n");
     }
 }
@@ -1055,7 +1066,7 @@ int PS2RNA_DiscardData(Ps2Rna *rna, int nsmpl)
 
 void PS2RNA_SetTotalNumSmpl(void)
 {
-    if (ps2rna_setup_voice != 1 || ps2rna_nvoice > 0) {
+    if (!PS2RNA_IS_OFF()) {
         ADXMSG_PrintErr("PS2RNA_SetTotalNumSmpl: not implemented\n");
     }
 }
@@ -1069,7 +1080,7 @@ int PS2RNA_SetStmHdInfo(Ps2Rna *rna, char *info)
     return 0;
 }
 
-SfdSj *PS2RNA_GetSjUni(Ps2Rna *rna, int ch)
+SjObj *PS2RNA_GetSjUni(Ps2Rna *rna, int ch)
 {
     if (PS2RNA_IS_OFF()) {
         return 0;

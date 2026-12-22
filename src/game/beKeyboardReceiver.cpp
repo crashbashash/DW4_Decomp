@@ -1,4 +1,4 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beKeyboardReceiver.h"
 
 namespace Gap {
 namespace Bec {

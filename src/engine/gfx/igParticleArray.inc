@@ -247,16 +247,16 @@ namespace Gap {
 namespace Gfx {
 
 /* Moves the array to `time` and writes its particles `offset` to `offset + num` for drawing, configuring the array for
- * the first visual context when it has none. `status` is 0 when there is something to draw, 1 past the end of the
- * array's life or without a context, 2 before its start. Returns 0 only without a context. */
+ * the first visual context when it has none. `status` is one of
+ * PARTICLES_*. Returns 0 only without a context. */
 int igParticleArray::update(unsigned int num, unsigned int offset, int *status, float time) {
     _currentTime = time;
-    if (!(time <= _particleLifeEnd + _particleLifetimeEndOffset)) {
-        *status = 1;
+    if (time > _particleLifeEnd + _particleLifetimeEndOffset) {
+        *status = PARTICLES_OVER;
         return 1;
     }
     if (time < _particleLifeStart) {
-        *status = 2;
+        *status = PARTICLES_NOT_STARTED;
         return 1;
     }
     g_particleUpdateCount++;
@@ -267,7 +267,7 @@ int igParticleArray::update(unsigned int num, unsigned int offset, int *status, 
                 configure(_particleFormat, _maxNum, _context, _particleLifeStart, _particleLifeEnd);
             }
         } else {
-            *status = 1;
+            *status = PARTICLES_OVER;
             return 0;
         }
     }
@@ -293,7 +293,7 @@ int igParticleArray::update(unsigned int num, unsigned int offset, int *status, 
         writeParticles(hasLifetime, IG_GFX_PARTICLE_COORD_NONE);
     }
     _setConstant = true;
-    *status = 0;
+    *status = PARTICLES_ALIVE;
     return 1;
 }
 

@@ -41,5 +41,17 @@ void igTransform::reset()
         _m.makeIdentity();
     }
 }
+
+void igTransform::setMatrix(const igMatrix44f *matrix)
+{
+    _m = *matrix;
+}
+
+void igTransform::update(long long time)
+{
+    if (_transformInput != 0) {
+        _transformInput->getMatrix(_m, time);
+    }
+}
 }
 }

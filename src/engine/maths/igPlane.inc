@@ -104,12 +104,12 @@ IG_MATH_CONTAINMENT_RESULTS igPlane::igPlaneContainsAABox(const igVolume *planeV
         return IG_MATH_CONTAINMENT_RESULTS_NONE;
     }
     switch (plane->_octant) {
-    case 7:
+    case IG_MATH_SPATIAL_REGION_XN_YN_ZN:
         if (igPlaneContainsVec(plane, box->_min)) {
             return IG_MATH_CONTAINMENT_RESULTS_ALL;
         }
         return igPlaneContainsVec(plane, box->_max) ? IG_MATH_CONTAINMENT_RESULTS_PARTIAL : IG_MATH_CONTAINMENT_RESULTS_NONE;
-    case 6: {
+    case IG_MATH_SPATIAL_REGION_XN_YN_ZP: {
         igVec3f outer(box->_min[0], box->_min[1], box->_max[2]);
         if (igPlaneContainsVec(plane, outer)) {
             return IG_MATH_CONTAINMENT_RESULTS_ALL;
@@ -117,7 +117,7 @@ IG_MATH_CONTAINMENT_RESULTS igPlane::igPlaneContainsAABox(const igVolume *planeV
         igVec3f inner(box->_max[0], box->_max[1], box->_min[2]);
         return igPlaneContainsVec(plane, inner) ? IG_MATH_CONTAINMENT_RESULTS_PARTIAL : IG_MATH_CONTAINMENT_RESULTS_NONE;
     }
-    case 5: {
+    case IG_MATH_SPATIAL_REGION_XN_YP_ZN: {
         igVec3f outer(box->_min[0], box->_max[1], box->_min[2]);
         if (igPlaneContainsVec(plane, outer)) {
             return IG_MATH_CONTAINMENT_RESULTS_ALL;
@@ -125,7 +125,7 @@ IG_MATH_CONTAINMENT_RESULTS igPlane::igPlaneContainsAABox(const igVolume *planeV
         igVec3f inner(box->_max[0], box->_min[1], box->_max[2]);
         return igPlaneContainsVec(plane, inner) ? IG_MATH_CONTAINMENT_RESULTS_PARTIAL : IG_MATH_CONTAINMENT_RESULTS_NONE;
     }
-    case 4: {
+    case IG_MATH_SPATIAL_REGION_XN_YP_ZP: {
         igVec3f outer(box->_min[0], box->_max[1], box->_max[2]);
         if (igPlaneContainsVec(plane, outer)) {
             return IG_MATH_CONTAINMENT_RESULTS_ALL;
@@ -133,7 +133,7 @@ IG_MATH_CONTAINMENT_RESULTS igPlane::igPlaneContainsAABox(const igVolume *planeV
         igVec3f inner(box->_max[0], box->_min[1], box->_min[2]);
         return igPlaneContainsVec(plane, inner) ? IG_MATH_CONTAINMENT_RESULTS_PARTIAL : IG_MATH_CONTAINMENT_RESULTS_NONE;
     }
-    case 3: {
+    case IG_MATH_SPATIAL_REGION_XP_YN_ZN: {
         igVec3f outer(box->_max[0], box->_min[1], box->_min[2]);
         if (igPlaneContainsVec(plane, outer)) {
             return IG_MATH_CONTAINMENT_RESULTS_ALL;
@@ -141,7 +141,7 @@ IG_MATH_CONTAINMENT_RESULTS igPlane::igPlaneContainsAABox(const igVolume *planeV
         igVec3f inner(box->_min[0], box->_max[1], box->_max[2]);
         return igPlaneContainsVec(plane, inner) ? IG_MATH_CONTAINMENT_RESULTS_PARTIAL : IG_MATH_CONTAINMENT_RESULTS_NONE;
     }
-    case 2: {
+    case IG_MATH_SPATIAL_REGION_XP_YN_ZP: {
         igVec3f outer(box->_max[0], box->_min[1], box->_max[2]);
         if (igPlaneContainsVec(plane, outer)) {
             return IG_MATH_CONTAINMENT_RESULTS_ALL;
@@ -149,7 +149,7 @@ IG_MATH_CONTAINMENT_RESULTS igPlane::igPlaneContainsAABox(const igVolume *planeV
         igVec3f inner(box->_min[0], box->_max[1], box->_min[2]);
         return igPlaneContainsVec(plane, inner) ? IG_MATH_CONTAINMENT_RESULTS_PARTIAL : IG_MATH_CONTAINMENT_RESULTS_NONE;
     }
-    case 1: {
+    case IG_MATH_SPATIAL_REGION_XP_YP_ZN: {
         igVec3f outer(box->_max[0], box->_max[1], box->_min[2]);
         if (igPlaneContainsVec(plane, outer)) {
             return IG_MATH_CONTAINMENT_RESULTS_ALL;
@@ -157,7 +157,7 @@ IG_MATH_CONTAINMENT_RESULTS igPlane::igPlaneContainsAABox(const igVolume *planeV
         igVec3f inner(box->_min[0], box->_min[1], box->_max[2]);
         return igPlaneContainsVec(plane, inner) ? IG_MATH_CONTAINMENT_RESULTS_PARTIAL : IG_MATH_CONTAINMENT_RESULTS_NONE;
     }
-    case 0:
+    case IG_MATH_SPATIAL_REGION_XP_YP_ZP:
         if (igPlaneContainsVec(plane, box->_max)) {
             return IG_MATH_CONTAINMENT_RESULTS_ALL;
         }

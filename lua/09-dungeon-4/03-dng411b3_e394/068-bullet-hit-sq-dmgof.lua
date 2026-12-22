@@ -36,11 +36,7 @@ if local_3 == 0 and local_2 == 1 and be:MDLgetBulletBoxNo() == 0 then
         local_3 = 1
     end
 end
-if local_3 == 0 and local_2 == 1 then
-    if be:MDLgetBulletBoxNo() ~= 1 then
-        if be:MDLgetBulletBoxNo() == 2 then
-        end
-    end
+if local_3 == 0 and local_2 == 1 and (be:MDLgetBulletBoxNo() == 1 or be:MDLgetBulletBoxNo() == 2) then
     if be:MDLgetBulletKind() < 40035 then
         if shootRamNo == 0 then
             be:MDLsetSeq("SQ_DMGP0")
@@ -206,11 +202,7 @@ if local_3 == 0 then
                     be:sd("MODELCTRL", "i_bosshp16", 0, "SQ_CLOSE")
                 end
             end
-            if local_2 == 0 then
-                if damageRank ~= 1 then
-                    if damageRank == 2 then
-                    end
-                end
+            if local_2 == 0 and (damageRank == 1 or damageRank == 2) then
                 local stunTime = be:BLTgetStunTime(damageValue, isCritical)
                 if stunTime > 0 then
                     be:MDLsetSD("SETSTUN", "I<" .. stunTime .. ">")

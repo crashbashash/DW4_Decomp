@@ -23,7 +23,7 @@ igMetaObject *bePadManager::getClassTypeLazy()
 
 igMetaObject *bePadManager::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -31,7 +31,7 @@ igMetaObject *bePadManager::getClassTypeSafe()
 void *bePadManager::retrieveVTablePointer()
 {
     bePadManager temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 }
 }

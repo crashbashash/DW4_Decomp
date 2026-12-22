@@ -1,0 +1,5 @@
+# The data only this version has, and the sizes its link defines as symbols (tools/versiontables.py).
+0x00000595	__small_data_size__	recovered-global
+0x00038477	__uninitialized_data_size__	recovered-global
+0x000d2fe4	__initialized_data_size__	recovered-global
+0x00383300	__code_size__	recovered-global

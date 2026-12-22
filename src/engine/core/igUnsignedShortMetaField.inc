@@ -3,9 +3,7 @@ namespace Core {
 
 int igUnsignedShortMetaField::setMemoryByString(void *dstMem, const char *strVal, igDirectory *dir)
 {
-    int consumed;
-
-    consumed = 0;
+    int consumed = 0;
     sscanf(strVal, "%hd%n", (unsigned short *)dstMem, &consumed);
     return consumed;
 }
@@ -14,12 +12,13 @@ igStringRef igUnsignedShortMetaField::getStringFromMemory(const void *srcMem, ig
 {
     char buffer[1024];
 
+    /* A bug of the original: the number is printed as signed */
     sprintf(buffer, "%hd", *(const unsigned short *)srcMem);
     return igStringRef(buffer);
 }
 
 unsigned short igUnsignedShortMetaField::computeSize() {
-    return 2;
+    return sizeof(unsigned short);
 }
 
 void igUnsignedShortMetaField::setDefault(unsigned short def)
@@ -46,7 +45,7 @@ void igUnsignedShortMetaField::__bootstrapDestruct()
 }
 
 int igUnsignedShortMetaField::computeRequiredAlignment() {
-    return 2;
+    return sizeof(unsigned short);
 }
 }
 }

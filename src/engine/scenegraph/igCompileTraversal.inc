@@ -174,7 +174,7 @@ igMatrix44f *compileTransformMatrix(igTransform *self, igCompileTraversal *trave
         }
         info->_parentIdx = traversal->_mvmList->find(top, 0);
         info->_boneIndex = traversal->_currentBoneIndex;
-        traversal->_currentBoneIndex = traversal->_currentBoneIndex + 1;
+        traversal->_currentBoneIndex++;
         if (self->isOfType(igJoint::getClassMeta())) {
             if (traversal->_jointChainCount_ == 1) {
                 info->_isJointChainStart = true;
@@ -222,32 +222,17 @@ IG_TRAVERSAL_RETURN compileChildrenAndPopMatrix(igMatrix44f *matrix, igTransform
 }
 
 /* The first joint of a chain keeps the index of the matrix the chain hangs from. */
-IG_TRAVERSAL_RETURN igCompileTraverseJoint(igTraversal *base, igObject *object) {
+IG_TRAVERSAL_RETURN igCompileTraverseJoint(igTraversal *trav, igObject *object) {
     igJoint *joint = (igJoint *)object;
-    igCompileTraversal *traversal = (igCompileTraversal *)base;
+    igCompileTraversal *traversal = (igCompileTraversal *)trav;
     traversal->_jointChainCount_++;
     if (traversal->_jointChainCount_ == 1) {
         traversal->_jointBaseMvmIndex = traversal->_mvmList->find((igModelViewMatrixAttr *)traversal->_attrStack->getTop(igModelViewMatrixAttr::getClassMeta()), 0);
     }
-    IG_TRAVERSAL_RETURN result = igCompileTraverseTransform((igCompileTraversal *)base, joint);
+    IG_TRAVERSAL_RETURN result = igCompileTraverseTransform((igCompileTraversal *)trav, joint);
     traversal->_jointChainCount_--;
     return result;
 }
-}
-}
-
-/* Grows [min, max] to cover [boxMin, boxMax], one component at a time. */
-static inline void extendBox(igVec3f &min, igVec3f &max, const igVec3f &boxMin, const igVec3f &boxMax) {
-    if (boxMin[0] < min[0]) min[0] = boxMin[0];
-    if (boxMax[0] > max[0]) max[0] = boxMax[0];
-    if (boxMin[1] < min[1]) min[1] = boxMin[1];
-    if (boxMax[1] > max[1]) max[1] = boxMax[1];
-    if (boxMin[2] < min[2]) min[2] = boxMin[2];
-    if (boxMax[2] > max[2]) max[2] = boxMax[2];
-}
-
-namespace Gap {
-namespace Sg {
 
 /* Extends the compiled bound by the geometry and hands it to the sorter. A geometry whose vertices blend by a matrix
  * list, or by a bone palette, gets an identity model-view matrix of its own in the compiled lists. */
@@ -264,7 +249,7 @@ IG_TRAVERSAL_RETURN igCompileTraverseGeometry(igTraversal *trav, igObject *objec
     max[0] = max[1] = max[2] = -1e20f;
     igAttrList *attrs = geometry->_attributes;
     int i;
-    /* matching construct: `found` declared after `i` gives it s3 (retail); declared first the two swap s3 and s4 */
+    /* matching construct: `found` is declared after `i`; the other way round the two swap registers */
     bool found = false;
     for (i = 0; i < count; i++) {
         igVec3f attrMin;
@@ -299,8 +284,7 @@ IG_TRAVERSAL_RETURN igCompileTraverseGeometry(igTraversal *trav, igObject *objec
         return IG_TRAVERSAL_CONTINUE;
     }
     {
-        /* matching construct: the meta in a local before the stack test, and `hasList` before `restore` (s4 and s3); with
-         * the getter called at both uses the function is 8 bytes longer */
+        /* matching construct: the class in a local, and `hasList` before `restore`; asked for at both uses it is 8 bytes longer */
         igMetaObject *listMeta = igVertexBlendMatrixListAttr::getClassMeta();
         bool hasList = !traversal->_attrStack->getStack(listMeta)->isEmpty();
         igAttr *restore = 0;
@@ -410,10 +394,7 @@ IG_TRAVERSAL_RETURN igCompileTraverseModelViewMatrixBoneSelect(igTraversal *trav
     manager->pushAttr(mvm);
     IG_TRAVERSAL_RETURN result = igTraverseGroup(traversal, select);
     manager->popAttr(mvm);
-    if (result == IG_TRAVERSAL_STOP) {
-        return IG_TRAVERSAL_STOP;
-    }
-    return IG_TRAVERSAL_CONTINUE;
+    return stopOrContinue(result);
 }
 }
 }
@@ -445,18 +426,13 @@ IG_TRAVERSAL_RETURN igCompileTraverseBlendMatrixSelect(igTraversal *trav, igObje
     traversal->_bmpaList->append(palette);
     palette->release();
     setMatrixCount(palette, select->_blendMatrixIndices->getCount());
-    int i = 0;
-    while (i < select->_blendMatrixIndices->getCount()) {
+    for (int i = 0; i < select->_blendMatrixIndices->getCount(); i++) {
         palette->_matrixIndices[i] = select->_blendMatrixIndices->get(i);
-        i++;
     }
     manager->pushAttr(palette);
     IG_TRAVERSAL_RETURN result = igCommonTraverseAttributeSet(traversal, select);
     manager->popAttr(palette);
-    if (result == IG_TRAVERSAL_STOP) {
-        return IG_TRAVERSAL_STOP;
-    }
-    return IG_TRAVERSAL_CONTINUE;
+    return stopOrContinue(result);
 }
 
 IG_TRAVERSAL_RETURN igCompileTraverseCompiledGraph(igTraversal *trav, igObject *object) {
@@ -465,10 +441,7 @@ IG_TRAVERSAL_RETURN igCompileTraverseCompiledGraph(igTraversal *trav, igObject *
     if (graph->_attributes->getCount() > 0) {
         graph->reset();
     }
-    if (igTraverseGroup(traversal, graph) == IG_TRAVERSAL_STOP) {
-        return IG_TRAVERSAL_STOP;
-    }
-    return IG_TRAVERSAL_CONTINUE;
+    return stopOrContinue(igTraverseGroup(traversal, graph));
 }
 
 IG_TRAVERSAL_RETURN igCompileTraverseActor(igTraversal *traversal, igObject *object) {

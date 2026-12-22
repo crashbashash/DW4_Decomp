@@ -7,7 +7,7 @@ igMetaField *igPsx2DecalExt::k_offsetUnits;
 
 igMetaObject *igPsx2DecalExt::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -15,7 +15,7 @@ igMetaObject *igPsx2DecalExt::getClassTypeSafe()
 void *igPsx2DecalExt::retrieveVTablePointer()
 {
     igPsx2DecalExt temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igPsx2DecalExt::arkRegister()

@@ -13,7 +13,7 @@ igMetaObject *igLongList::getClassTypeLazy()
 
 igMetaObject *igLongList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *igLongList::getClassTypeSafe()
 void *igLongList::retrieveVTablePointer()
 {
     igLongList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igLongList::arkRegister()

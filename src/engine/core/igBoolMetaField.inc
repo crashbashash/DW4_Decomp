@@ -3,11 +3,8 @@ namespace Core {
 
 int igBoolMetaField::setMemoryByString(void *dstMem, const char *strVal, igDirectory *dir)
 {
-    int consumed;
-    int number;
-
-    consumed = 0;
-    number = 0;
+    int consumed = 0;
+    int number = 0;
     sscanf(strVal, "%d%n", &number, &consumed);
     if (consumed > 0) {
         *(bool *)dstMem = number != 0;

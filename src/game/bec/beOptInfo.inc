@@ -9,7 +9,7 @@ igMetaField *beOptInfo::k_libAsm;
 
 igMetaObject *beOptInfo::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -17,7 +17,7 @@ igMetaObject *beOptInfo::getClassTypeSafe()
 void *beOptInfo::retrieveVTablePointer()
 {
     beOptInfo temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beOptInfo::arkRegister()

@@ -28,7 +28,7 @@ igMetaObject *igLightAttr::getClassTypeLazy()
 
 igMetaObject *igLightAttr::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -36,7 +36,7 @@ igMetaObject *igLightAttr::getClassTypeSafe()
 void *igLightAttr::retrieveVTablePointer()
 {
     igLightAttr temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igLightAttr::arkRegister()
@@ -89,8 +89,8 @@ void igLightAttr::arkRegisterInitialize()
         igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->setDefault(-1);
         metaField->_persistent = 0;
-        metaField->_deepCopyMethod = 4;
-        metaField->_shallowCopyMethod = 4;
+        metaField->_deepCopyMethod = igMetaField::kCopyByNoCopy;
+        metaField->_shallowCopyMethod = igMetaField::kCopyByNoCopy;
         metaField->_isAlikeShallowMethod = 3;
     }
     {
@@ -100,7 +100,7 @@ void igLightAttr::arkRegisterInitialize()
     }
     {
         igVec4fMetaField *metaField = (igVec4fMetaField *)metaObject->getIndexedMetaField(start + 3);
-        metaField->setDefault(igVec4f(0.6000000238418579f, 0.6000000238418579f, 0.6000000238418579f, 1.0f));
+        metaField->setDefault(igVec4f(0.6f, 0.6f, 0.6f, 1.0f));
         metaField->_invarianceFunction = igLightAttr::lightChanged;
     }
     {
@@ -148,8 +148,8 @@ void igLightAttr::arkRegisterInitialize()
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 13);
         metaField->_metaObject = igVisualContext::getClassTypeLazy();
         metaField->_persistent = 0;
-        metaField->_deepCopyMethod = 1;
-        metaField->_shallowCopyMethod = 1;
+        metaField->_deepCopyMethod = igMetaField::kCopyByReference;
+        metaField->_shallowCopyMethod = igMetaField::kCopyByReference;
         metaField->_isAlikeShallowMethod = 3;
     }
     {

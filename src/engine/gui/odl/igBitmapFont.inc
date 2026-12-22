@@ -14,7 +14,7 @@ igMetaObject *igBitmapFont::getClassTypeLazy()
 
 igMetaObject *igBitmapFont::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -22,7 +22,7 @@ igMetaObject *igBitmapFont::getClassTypeSafe()
 void *igBitmapFont::retrieveVTablePointer()
 {
     igBitmapFont temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igBitmapFont::arkRegister()

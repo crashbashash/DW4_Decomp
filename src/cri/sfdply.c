@@ -1,3 +1,6 @@
+/* SFPLY: the SFD handle, its states and its server step. MWSFD creates a handle (SFD_Create), starts and stops it, and calls
+ * SFD_ExecOne each frame: that runs every stream module once and moves the handle from one state to the next.
+ * SFD_GetFrm hands out the frame that is due. */
 #include "dw4/cri/sfdply.h"
 #include "dw4/cri/sj.h"
 #include "dw4/cri/mcp.h"
@@ -5,133 +8,175 @@
 #include "dw4/cri/uty.h"
 #include "dw4/cri/sfd.h"
 
-typedef void (*SfdCntFn)(SfdPly *h, int arg, int *counter);
-typedef void (*SfdTmrFn)(SfdPly *h, int arg, SfdPlyInf *tmr);
+typedef void (*SfdPicFn)(SfdPly *hn, int ptype, SfdPlyInf *inf); /* SFD_COND_DEC_FN, SFD_COND_SKIP_FN */
 
-void (*SFPLY_ResetPtsm)(SfdPtsm *ptsm) = 0;
-int (*sfmps_audio_fn)(void *obj, SfmpsWrInf *inf) = 0;
+void (*SFPLY_ResetPtsm)(SfdPtsm *ptsm) = 0; /* nobody sets it */
+int (*sfmps_audio_fn)(void *obj, SfmpsWrInf *inf) = 0; /* nor this one, which sfmps.c calls */
 static unsigned int sfply_last_hnctrl_wksiz = 0;
-static void (*sfply_vbin_nest)(SfdPly *h, SfdFrameInfo *frm) = 0;
+static void (*sfply_vbin_nest)(SfdPly *hn, SfdFrameInfo *frm) = 0;
 
-/* The default conditions, by SFD_COND number. The mark that ends them stands at 97, but sfply_ChkCondDfl looks at 96. */
+#define COND_TBL_MARK 0x5A5A5A5A
+#define HN_WORK_MIN (sizeof(SfdPly) + 32) /* the handle begins at a multiple of 32 */
+
+/* The conditions a new handle starts with; those left out are 0. */
 const int SFPLY_cond_dfl[SFD_COND_NUM + 4] = {
-    /*  0 */ 1, 1, 1, 1, 1, 1, 1, 0, 0, 0,
-    /* 10 */ 0, 0, 1, 1, 0, 1, 0, 1, -3, 1,
-    /* 20 */ -4, 1, 0, 3, 4096, 0, 1, 60, 1, -1,
-    /* 30 */ -1, 0, 0, 0, 0, 0, 0, 0, 1, 1,
-    /* 40 */ -30000, -14000, 8000, 59940, 4000, 4000, 41, 0, 0, 0,
-    /* 50 */ 0, 5, 0, 5, 35820000, 0, 0, 0, 0x7FFFFFFF, 0,
-    /* 60 */ 0, 1, 10, 16683, 200000, 0, 0, 1, 66732, 133464,
-    /* 70 */ 512000, 1, 1, 0, 0, 0, 0, 0, 0, 1,
-    /* 80 */ 1, -1, -1, 0, 0, 0, 0, 0, 0, 0,
-    /* 90 */ 0, 0, 0, 0, 0, 0, 0, 0x5A5A5A5A, 0, 0
+    [SFD_COND_DEC_RECOVER] = 1,
+    [SFD_COND_DEC_COND2] = 1,
+    [SFD_COND_DEC_IPIC] = 1,
+    [SFD_COND_DEC_PPIC] = 1,
+    [SFD_COND_DEC_BPIC] = 1,
+    [SFD_COND_VIDEO] = 1,
+    [SFD_COND_AUDIO] = 1,
+    [12] = 1,
+    [13] = 1,
+    [SFD_COND_SYNCMODE] = SFD_SYNCMODE_VSYNC,
+    [17] = 1,
+    [18] = -3,
+    [19] = 1,
+    [SFD_COND_ETIME] = SFD_ETIME_NONE,
+    [SFD_COND_ETUNIT] = 1,
+    [SFD_COND_PREP_NFRM] = 3,
+    [24] = 4096,
+    [SFD_COND_REPORT_ADXT_ERR] = 1,
+    [SFD_COND_ADXT_SVR_FREQ] = 60,
+    [SFD_COND_ADJUST_Y16] = 1,
+    [SFD_COND_VIDEO_CH] = -1,
+    [SFD_COND_AUDIO_CH] = -1,
+    [SFD_COND_MAX_SKIP] = 1,
+    [SFD_COND_NEVER_SKIP] = 1,
+    [40] = -30000,
+    [41] = -14000,
+    [SFD_COND_DEC_LEAD_TIME] = 8000,
+    [SFD_COND_DEC_LEAD_UNIT] = 59940,
+    [SFD_COND_GETFRM_LEAD] = 4000,
+    [SFD_COND_DRAW_LEAD] = 4000,
+    [SFD_COND_SYNC_MARGIN] = 41,
+    [SFD_COND_STAGNANT_SEC] = 5,
+    [SFD_COND_TC_GAP_SEC] = 5,
+    [SFD_COND_LIMIT_TIME] = 35820000, /* 9 h 57 min */
+    [58] = 0x7FFFFFFF,
+    [SFD_COND_TIMER_CH] = 1,
+    [SFD_COND_TST_MOVAVE_RANGE] = 10,
+    [SFD_COND_TST_TOLERANCE] = 16683,
+    [SFD_COND_TST_EXCESS_ERR] = 200000,
+    [SFD_COND_BPA] = 1,
+    [SFD_COND_BPA_ON_USEC] = 66732,
+    [SFD_COND_BPA_OFF_USEC] = 133464,
+    [SFD_COND_BPA_OFF_SIZE] = 512000,
+    [SFD_COND_TIME_BY_VBIN] = 1,
+    [SFD_COND_TST] = 1,
+    [SFD_COND_VIDEO_AUTO_OFF] = 1,
+    [SFD_COND_AUDIO_AUTO_OFF] = 1,
+    [81] = -1,
+    [82] = -1,
+    [97] = COND_TBL_MARK
 };
 
-int SFPL2_Pause(SfdPly *h, unsigned int mode);
-int sfpl2_PauseExec(SfdPly *h, int mode);
-int sfpl2_TrPause(SfdPly *h, int value);
+int SFPL2_Pause(SfdPly *hn, unsigned int mode);
+int sfpl2_PauseExec(SfdPly *hn, int mode);
+int sfpl2_TrPause(SfdPly *hn, int mode);
 void sfply_ChkCondDfl(void);
-void sfply_ExecOne(SfdPly *h);
-void sfply_ExecOneSub(SfdPly *h);
-int sfply_TrExecServer(SfdPly *h);
-int sfply_StatStop(SfdPly *h);
-int sfply_StatPrep(SfdPly *h);
-int sfply_IsPrepEnd(SfdPly *h);
-void sfply_AdjustPrepEnd(SfdPly *h);
-void sfply_FixAvPlay(SfdPly *h);
-void sfply_AdjustSyncMode(SfdPly *h);
-void sfply_AdjustEtrg(SfdPly *h);
-int sfply_StatStby(SfdPly *h);
-int sfply_StatPlay(SfdPly *h);
-int sfply_StatFin(SfdPly *h);
-int sfply_IsStartSync(SfdPly *h);
-int sfply_ChkBpa(SfdPly *h);
-int sfply_IsBpaOn(SfdPly *h);
-int sfply_IsBpaOff(SfdPly *h);
-int sfply_IsAnyoneTerm(SfdPly *h);
-int sfply_EnoughViData(SfdPly *h);
-int sfply_EnoughAiData(SfdPly *h);
-int sfply_ChkFin(SfdPly *h);
-int sfply_IsEtime(SfdPly *h);
-int sfply_IsEtrg(SfdPly *h);
-int sfply_IsStagnant(SfdPly *h);
-int sfply_IsPlayTimeAutoStop(SfdPly *h);
-int sfply_Fin(SfdPly *h);
+void sfply_ExecOne(SfdPly *hn);
+void sfply_ExecOneSub(SfdPly *hn);
+int sfply_TrExecServer(SfdPly *hn);
+int sfply_StatStop(SfdPly *hn);
+int sfply_StatPrep(SfdPly *hn);
+int sfply_IsPrepEnd(SfdPly *hn);
+void sfply_AdjustPrepEnd(SfdPly *hn);
+void sfply_FixAvPlay(SfdPly *hn);
+void sfply_AdjustSyncMode(SfdPly *hn);
+void sfply_AdjustEtrg(SfdPly *hn);
+int sfply_StatStby(SfdPly *hn);
+int sfply_StatPlay(SfdPly *hn);
+int sfply_StatFin(SfdPly *hn);
+int sfply_IsStartSync(SfdPly *hn);
+int sfply_ChkBpa(SfdPly *hn);
+int sfply_IsBpaOn(SfdPly *hn);
+int sfply_IsBpaOff(SfdPly *hn);
+int sfply_IsAnyoneTerm(SfdPly *hn);
+int sfply_EnoughViData(SfdPly *hn);
+int sfply_EnoughAiData(SfdPly *hn);
+int sfply_ChkFin(SfdPly *hn);
+int sfply_IsEtime(SfdPly *hn);
+int sfply_IsEtrg(SfdPly *hn);
+int sfply_IsStagnant(SfdPly *hn);
+int sfply_IsPlayTimeAutoStop(SfdPly *hn);
+int sfply_Fin(SfdPly *hn);
 int sfply_ChkCrePara(SfdCrePrm *prm);
 int sfply_SearchFreeHn(void);
 SfdPly *sfply_InitHn(SfdCrePrm *prm, int arg);
-void sfply_InitMvInf(SfdMvInf *rec);
-void sfply_InitPlyInf(SfdPlyInf *tmr);
+void sfply_InitMvInf(SfdMvInf *inf);
+void sfply_InitPlyInf(SfdPlyInf *inf);
 void sfply_InitFlowCnt(long long *cnt);
 void sfply_InitTmrInf(SfdTmrInf *tmr);
-int sfply_TrCreate(SfdPly *h);
-int sfply_TrDestroy(SfdPly *h);
-int sfply_Start(SfdPly *h);
-int sfply_TrStart(SfdPly *h);
+int sfply_TrCreate(SfdPly *hn);
+int sfply_TrDestroy(SfdPly *hn);
+int sfply_Start(SfdPly *hn);
+int sfply_TrStart(SfdPly *hn);
 void SFPLY_SetResetFlg(int on);
-int sfply_TrStop(SfdPly *h);
-int sfply_ResetHn(SfdPly *h);
+int sfply_TrStop(SfdPly *hn);
+int sfply_ResetHn(SfdPly *hn);
 
 int SFD_GetPaStat(void *sfd) {
-    SfdPly *h = sfd;
-    if (SFLIB_CheckHn(h) != 0) {
-        sfd_ReportError(0, 0xFF000141);
+    SfdPly *hn = sfd;
+    if (SFLIB_CheckHn(hn) != 0) {
+        SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_GET_PA_STAT));
         return 0;
     }
-    return h->pause;
+    return hn->pause;
 }
 
 int SFD_Pause(void *sfd, int sw) {
-    SfdPly *h = sfd;
+    SfdPly *hn = sfd;
     int mode;
     int pause;
     int result;
-    if (SFLIB_CheckHn(h) != 0) {
-        return sfd_ReportError(0, 0xFF000142);
+    if (SFLIB_CheckHn(hn) != 0) {
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_PAUSE));
     }
-    pause = h->pause;
+    pause = hn->pause;
     if (sw == 0) {
         if (pause == 0) {
             return 0;
         }
-        mode = 0;
+        mode = SFD_PAUSE_OFF;
     } else if (pause == 0) {
-        mode = 1;
+        mode = SFD_PAUSE_ON;
     } else {
-        mode = 2;
+        mode = SFD_PAUSE_STEP;
     }
-    h->pause = sw;
-    result = SFPL2_Pause(h, mode);
-    h->pending = 1;
+    hn->pause = sw;
+    result = SFPL2_Pause(hn, mode);
+    hn->pending = 1;
     return result;
 }
 
-int SFPL2_Pause(SfdPly *h, unsigned int mode) {
+int SFPL2_Pause(SfdPly *hn, unsigned int mode) {
     int r = 0;
     switch (mode) {
-    case 2:
-        if (h->stat == 4) r = sfpl2_PauseExec(h, mode);
+    case SFD_PAUSE_STEP:
+        if (hn->stat == SFD_STAT_PLAY) r = sfpl2_PauseExec(hn, mode);
         break;
-    case 1:
-        if (++h->pauseCnt == mode) r = sfpl2_PauseExec(h, mode);
+    case SFD_PAUSE_ON:
+        if (++hn->pauseCnt == 1) r = sfpl2_PauseExec(hn, mode);
         break;
-    case 0:
-        if (--h->pauseCnt == 0) r = sfpl2_PauseExec(h, 0);
+    case SFD_PAUSE_OFF:
+        if (--hn->pauseCnt == 0) r = sfpl2_PauseExec(hn, SFD_PAUSE_OFF);
         break;
     }
     return r;
 }
 
-int sfpl2_PauseExec(SfdPly *h, int mode) {
-    if (h->reqStat != 3 && h->reqStat != 4) {
+int sfpl2_PauseExec(SfdPly *hn, int mode) {
+    if (hn->reqStat != SFD_STAT_STBY && hn->reqStat != SFD_STAT_PLAY) {
         return 0;
     }
-    SFTIM_Pause(h, mode);
-    return sfpl2_TrPause(h, mode);
+    SFTIM_Pause(hn, mode);
+    return sfpl2_TrPause(hn, mode);
 }
 
-int sfpl2_TrPause(SfdPly *h, int value) {
-    int result = SFTRN_CallTrtTrif(h, 7, 8, value, 0);
+int sfpl2_TrPause(SfdPly *hn, int mode) {
+    int result = SFTRN_CallTrtTrif(hn, SFD_TR_AUDIO_OUT, SFD_TRF_PAUSE, mode, 0);
     if (result != 0) {
         return result;
     }
@@ -139,59 +184,60 @@ int sfpl2_TrPause(SfdPly *h, int value) {
 }
 
 int SFD_Standby(void *sfd) {
-    SfdPly *h = sfd;
-    if (SFLIB_CheckHn(h) != 0) {
-        return sfd_ReportError(0, 0xFF000143);
+    SfdPly *hn = sfd;
+    if (SFLIB_CheckHn(hn) != 0) {
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_STANDBY));
     }
-    return SFPL2_Standby(h);
+    return SFPL2_Standby(hn);
 }
 
 int SFPL2_Standby(void *sfd) {
-    SfdPly *h = sfd;
-    h->reqStat = 3;
+    SfdPly *hn = sfd;
+    hn->reqStat = SFD_STAT_STBY;
     return 0;
 }
 
 int SFD_SetSpeed(void *sfd, int value) {
-    SfdPly *h = sfd;
-    if (SFLIB_CheckHn(h) != 0) {
-        return sfd_ReportError(0, 0xFF000144);
+    SfdPly *hn = sfd;
+    if (SFLIB_CheckHn(hn) != 0) {
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_SET_SPEED));
     }
-    SFTIM_SetSpeed(h, value);
-    SFAOAP_SetSpeed(h, value);
+    SFTIM_SetSpeed(hn, value);
+    SFAOAP_SetSpeed(hn, value);
     return 0;
 }
 
 int SFD_SetAudioCh(void *sfd, int value) {
-    SfdPly *h = sfd;
-    if (SFLIB_CheckHn(h) != 0) {
-        return sfd_ReportError(0, 0xFF000145);
+    SfdPly *hn = sfd;
+    if (SFLIB_CheckHn(hn) != 0) {
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_SET_AUDIO_CH));
     }
-    SFD_SetCond(h, 30, value);
+    SFD_SetCond(hn, SFD_COND_AUDIO_CH, value);
     return 0;
 }
 
 int SFD_SetVideoCh(void *sfd, int value) {
-    SfdPly *h = sfd;
-    if (SFLIB_CheckHn(h) != 0) {
-        return sfd_ReportError(0, 0xFF000146);
+    SfdPly *hn = sfd;
+    if (SFLIB_CheckHn(hn) != 0) {
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_SET_VIDEO_CH));
     }
-    SFD_SetCond(h, 29, value);
+    SFD_SetCond(hn, SFD_COND_VIDEO_CH, value);
     return 0;
 }
 
-void sfmpvps2_Init(void) {
+void SFPLY_Init(void) {
     sfply_ChkCondDfl();
     sfply_vbin_nest = 0;
 }
 
 void sfply_ChkCondDfl(void) {
-    if (SFPLY_cond_dfl[96] != 0x5A5A5A5A) {
-        sfd_ReportError(0, 0xFF000201);
+    /* A bug of the original: the mark is one entry further, so every SFD_Init records this error */
+    if (SFPLY_cond_dfl[96] != COND_TBL_MARK) {
+        SFLIB_SetErr(0, SFD_ERR_COND_TBL);
     }
 }
 
-void SFD_VsyncSvr(void) {
+void SFD_VbIn(void) {
     SFTIM_VbIn();
 }
 
@@ -199,17 +245,17 @@ void SFD_VbOut(void) {
 }
 
 int SFD_IsHnSvrWait(void *sfd) {
-    SfdPly *h = sfd;
-    if (h->stat < 1 || h->stat > 4) return 1;
-    return h->pending == 0;
+    SfdPly *hn = sfd;
+    if (hn->stat < SFD_STAT_STOP || hn->stat > SFD_STAT_PLAY) return 1;
+    return hn->pending == 0;
 }
 
-int SFD_IsSvrDone(void) {
-    SfdPly **slot = sfd_lib.hn;
+int SFD_IsSvrWait(void) {
+    SfdPly **slot = SFLIB_libwork.hn;
     int i;
-    for (i = 0; i < 8; i++) {
-        SfdPly *h = *slot++;
-        if (h != 0 && SFD_IsHnSvrWait(h) == 0) {
+    for (i = 0; i < SFD_NHN; i++) {
+        SfdPly *hn = *slot++;
+        if (hn != 0 && SFD_IsHnSvrWait(hn) == 0) {
             return 0;
         }
     }
@@ -217,299 +263,311 @@ int SFD_IsSvrDone(void) {
 }
 
 int SFD_ExecOne(void *sfd) {
-    SfdPly *h = sfd;
-    if (SFLIB_CheckHn(h) != 0) {
-        return sfd_ReportError(0, 0xFF000138);
+    SfdPly *hn = sfd;
+    if (SFLIB_CheckHn(hn) != 0) {
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_EXEC_ONE));
     }
-    sfply_ExecOne(h);
+    sfply_ExecOne(hn);
     return 0;
 }
 
 void SFD_ExecServer(void) {
-    SfdPly **slot = sfd_lib.hn;
+    SfdPly **slot = SFLIB_libwork.hn;
     int i;
-    for (i = 0; i < 8; i++) {
-        SfdPly *h = *slot++;
-        if (h != 0) {
-            sfply_ExecOne(h);
+    for (i = 0; i < SFD_NHN; i++) {
+        SfdPly *hn = *slot++;
+        if (hn != 0) {
+            sfply_ExecOne(hn);
         }
     }
     SFPLY_DecideSvrStat();
 }
 
-void sfply_ExecOne(SfdPly *h) {
-    int st = h->stat;
+/* One server step of a handle, if anything has changed since the last (pending): from the preparation on the stream modules run,
+ * then the state moves on. The step's run time is noted. */
+void sfply_ExecOne(SfdPly *hn) {
+    int st = hn->stat;
     long start;
-    if (st < 1 || st > 4) return;
-    if (h->pending == 0) return;
-    h->pending = 0;
+    if (st < SFD_STAT_STOP || st > SFD_STAT_PLAY) return;
+    if (hn->pending == 0) return;
+    hn->pending = 0;
     start = UTY_GetTmr();
-    if (st >= 2 && st <= 4) {
-        sfply_ExecOneSub(h);
+    if (st >= SFD_STAT_PREP && st <= SFD_STAT_PLAY) {
+        sfply_ExecOneSub(hn);
     }
-    st = h->stat;
+    st = hn->stat;
     switch (st) {
-    case 0:
+    case SFD_STAT_FREE:
         break;
-    case 1:
-        st = sfply_StatStop(h);
+    case SFD_STAT_STOP:
+        st = sfply_StatStop(hn);
         break;
-    case 2:
-        st = sfply_StatPrep(h);
+    case SFD_STAT_PREP:
+        st = sfply_StatPrep(hn);
         break;
-    case 3:
-        st = sfply_StatStby(h);
+    case SFD_STAT_STBY:
+        st = sfply_StatStby(hn);
         break;
-    case 4:
-        st = sfply_StatPlay(h);
+    case SFD_STAT_PLAY:
+        st = sfply_StatPlay(hn);
         break;
-    case 6:
-        st = sfply_StatFin(h);
+    case SFD_STAT_FIN:
+        st = sfply_StatFin(hn);
         break;
     }
-    h->stat = st;
-    SFTMR_AddTsum(&h->tmr.tsum[5], UTY_GetTmr() - start);
+    hn->stat = st;
+    SFTMR_AddTsum(&hn->tmr.tsum[SFD_TMR_SERVER], UTY_GetTmr() - start);
 }
 
-void sfply_ExecOneSub(SfdPly *h) {
-    sfply_TrExecServer(h);
-    SFSEE_ExecServer(h);
+void sfply_ExecOneSub(SfdPly *hn) {
+    sfply_TrExecServer(hn);
+    SFSEE_ExecServer(hn);
 }
 
-int sfply_TrExecServer(SfdPly *h) {
-    return SFTRN_CallTrSetup(h, 2);
+int sfply_TrExecServer(SfdPly *hn) {
+    return SFTRN_CallTrSetup(hn, SFD_TRF_EXEC_SERVER);
 }
 
-int sfply_StatStop(SfdPly *h) {
-    int req = h->reqStat;
-    int st = h->stat;
-    if (req >= 2 && (req < 5 || req == 6)) {
-        st = 2;
+/* The next state of a handle that is stopped: it prepares as soon as a later state is asked for, and goes on to that from
+ * there. */
+int sfply_StatStop(SfdPly *hn) {
+    int req = hn->reqStat;
+    int st = hn->stat;
+    if (req >= SFD_STAT_PREP && (req <= SFD_STAT_PLAY || req == SFD_STAT_FIN)) {
+        st = SFD_STAT_PREP;
     }
     return st;
 }
 
-int sfply_StatPrep(SfdPly *h) {
-    int st = h->stat;
-    int req = h->reqStat;
-    if (sfply_IsPrepEnd(h) == 0) {
+int sfply_StatPrep(SfdPly *hn) {
+    int st = hn->stat;
+    int req = hn->reqStat;
+    if (sfply_IsPrepEnd(hn) == 0) {
         return st;
     }
-    sfply_AdjustPrepEnd(h);
+    sfply_AdjustPrepEnd(hn);
     switch (req) {
-    case 2:
-        st = 2;
+    case SFD_STAT_PREP:
+        st = SFD_STAT_PREP;
         break;
-    case 3:
-        st = 3;
+    case SFD_STAT_STBY:
+        st = SFD_STAT_STBY;
         break;
-    case 4:
-    case 6:
-        if (sfply_IsStartSync(h) != 0) {
-            st = 4;
-            sfply_TrStart(h);
+    case SFD_STAT_PLAY:
+    case SFD_STAT_FIN:
+        if (sfply_IsStartSync(hn) != 0) {
+            st = SFD_STAT_PLAY;
+            sfply_TrStart(hn);
         } else {
-            st = 3;
+            st = SFD_STAT_STBY;
         }
         break;
     }
     return st;
 }
 
-int sfply_IsPrepEnd(SfdPly *h) {
-    int audio, video;
-    if (SFSET_GetCond(h, 5) == 0) {
-        audio = 1;
-    } else {
-        audio = SFTRN_GetPrepFlg(h, 6);
-        audio |= SFTRN_GetTermFlg(h, 6);
-    }
-    if (SFSET_GetCond(h, 6) == 0) {
+int sfply_IsPrepEnd(SfdPly *hn) {
+    int video, audio;
+    if (SFSET_GetCond(hn, SFD_COND_VIDEO) == 0) {
         video = 1;
     } else {
-        video = SFTRN_GetPrepFlg(h, 7);
-        video |= SFTRN_GetTermFlg(h, 7);
+        video = SFTRN_GetPrepFlg(hn, SFD_TR_VIDEO_OUT);
+        video |= SFTRN_GetTermFlg(hn, SFD_TR_VIDEO_OUT);
     }
-    if (audio != 0 && video != 0) return 1;
+    if (SFSET_GetCond(hn, SFD_COND_AUDIO) == 0) {
+        audio = 1;
+    } else {
+        audio = SFTRN_GetPrepFlg(hn, SFD_TR_AUDIO_OUT);
+        audio |= SFTRN_GetTermFlg(hn, SFD_TR_AUDIO_OUT);
+    }
+    if (video != 0 && audio != 0) return 1;
     return 0;
 }
 
-void sfply_AdjustPrepEnd(SfdPly *h) {
-    sfply_FixAvPlay(h);
-    sfply_AdjustSyncMode(h);
-    sfply_AdjustEtrg(h);
+void sfply_AdjustPrepEnd(SfdPly *hn) {
+    sfply_FixAvPlay(hn);
+    sfply_AdjustSyncMode(hn);
+    sfply_AdjustEtrg(hn);
 }
 
-void sfply_FixAvPlay(SfdPly *h) {
-    int *c = h->cond;
-    if (c[SFD_COND_VIDEO] == 1 && SFBUF_GetWTot(h, 1) == 0 && SFBUF_GetRTot(h, 1) == 0) {
+void sfply_FixAvPlay(SfdPly *hn) {
+    int *c = hn->cond;
+    if (c[SFD_COND_VIDEO] == 1 && SFBUF_GetWTot(hn, SFD_BUF_VIDEO) == 0 && SFBUF_GetRTot(hn, SFD_BUF_VIDEO) == 0) {
         c[SFD_COND_VIDEO] = 0;
     }
-    if (c[SFD_COND_AUDIO] == 1 && SFBUF_GetWTot(h, 2) == 0 && SFBUF_GetRTot(h, 2) == 0) {
+    if (c[SFD_COND_AUDIO] == 1 && SFBUF_GetWTot(hn, SFD_BUF_AUDIO) == 0 && SFBUF_GetRTot(hn, SFD_BUF_AUDIO) == 0) {
         c[SFD_COND_AUDIO] = 0;
     }
-    SFSEE_FixAvPlay(h, c[SFD_COND_VIDEO], c[SFD_COND_AUDIO]);
+    SFSEE_FixAvPlay(hn, c[SFD_COND_VIDEO], c[SFD_COND_AUDIO]);
 }
 
-void sfply_AdjustSyncMode(SfdPly *h) {
-    int *c = h->cond;
-    if (c[SFD_COND_AUDIO] == 0 && c[SFD_COND_SYNCMODE] == 2) {
-        SFSET_SetCond(h, SFD_COND_SYNCMODE, 1);
+void sfply_AdjustSyncMode(SfdPly *hn) {
+    int *c = hn->cond;
+    if (c[SFD_COND_AUDIO] == 0 && c[SFD_COND_SYNCMODE] == SFD_SYNCMODE_AUDIO) {
+        SFSET_SetCond(hn, SFD_COND_SYNCMODE, SFD_SYNCMODE_VSYNC);
     }
-    if (c[SFD_COND_VIDEO] == 0 && c[SFD_COND_SYNCMODE] == 1) {
-        SFSET_SetCond(h, SFD_COND_SYNCMODE, 2);
+    if (c[SFD_COND_VIDEO] == 0 && c[SFD_COND_SYNCMODE] == SFD_SYNCMODE_VSYNC) {
+        SFSET_SetCond(hn, SFD_COND_SYNCMODE, SFD_SYNCMODE_AUDIO);
     }
 }
 
-void sfply_AdjustEtrg(SfdPly *h) {
-    int *c = h->cond;
-    unsigned int mask;
-    int value;
-    mask = 0;
+/* A movie of one kind ends with that kind's output, whatever SFD_COND_ETRG says. */
+void sfply_AdjustEtrg(SfdPly *hn) {
+    int *c = hn->cond;
+    unsigned int streams; /* 1 audio, 2 video */
+    int etrg;
+    streams = 0;
     if (c[SFD_COND_AUDIO] == 1)
-        mask = 1;
+        streams = 1;
     if (c[SFD_COND_VIDEO] == 1)
-        mask |= 2;
-    switch (mask) {
+        streams |= 2;
+    switch (streams) {
     case 1:
-        value = 1;
+        etrg = SFD_ETRG_AUDIO;
         break;
     case 2:
-        value = 2;
+        etrg = SFD_ETRG_VIDEO;
         break;
     case 3:
-        value = SFSET_GetCond(h, 25);
-        if (value == 0 && (UTY_IsTmrVoid() != 0 || SFSET_GetCond(h, 72) == 0))
-            value = 3;
+        etrg = SFSET_GetCond(hn, SFD_COND_ETRG);
+        if (etrg == SFD_ETRG_BOTH && (UTY_IsTmrVoid() != 0 || SFSET_GetCond(hn, SFD_COND_TST) == 0))
+            etrg = SFD_ETRG_EITHER;
         break;
     default:
-        value = 3;
+        etrg = SFD_ETRG_EITHER;
         break;
     }
-    SFSET_SetCond(h, 25, value);
+    SFSET_SetCond(hn, SFD_COND_ETRG, etrg);
 }
 
-int sfply_StatStby(SfdPly *h) {
-    int st = h->stat;
-    switch (h->reqStat) {
-    case 2:
-        st = 2;
+int sfply_StatStby(SfdPly *hn) {
+    int st = hn->stat;
+    switch (hn->reqStat) {
+    case SFD_STAT_PREP:
+        st = SFD_STAT_PREP;
         break;
-    case 3:
-        st = 3;
+    case SFD_STAT_STBY:
+        st = SFD_STAT_STBY;
         break;
-    case 4:
-    case 6:
-        if (sfply_IsStartSync(h) != 0) {
-            st = 4;
-            sfply_TrStart(h);
+    case SFD_STAT_PLAY:
+    case SFD_STAT_FIN:
+        if (sfply_IsStartSync(hn) != 0) {
+            st = SFD_STAT_PLAY;
+            sfply_TrStart(hn);
         }
         break;
     }
     return st;
 }
 
-int sfply_StatPlay(SfdPly *h) {
+/* The next state of a handle that plays: it stays there until the end is reached or asked for. (sfply_ChkFin and sfply_ChkBpa
+ * set hn->stat themselves.) */
+int sfply_StatPlay(SfdPly *hn) {
     int req;
     int st;
-    if (sfply_ChkFin(h) != 0 || sfply_ChkBpa(h) != 0) {
-        return h->stat;
+    if (sfply_ChkFin(hn) != 0 || sfply_ChkBpa(hn) != 0) {
+        return hn->stat;
     }
-    req = h->reqStat;
-    st = h->stat;
-    if (req >= 2) {
-        if (req < 5) {
+    req = hn->reqStat;
+    st = hn->stat;
+    if (req >= SFD_STAT_PREP) {
+        if (req <= SFD_STAT_PLAY) {
             return st;
         }
-        if (req == 6) {
-            st = 6;
+        if (req == SFD_STAT_FIN) {
+            st = SFD_STAT_FIN;
         }
     }
     return st;
 }
 
-int sfply_StatFin(SfdPly *h) {
-    return h->stat;
+int sfply_StatFin(SfdPly *hn) {
+    return hn->stat;
 }
 
-int sfply_IsStartSync(SfdPly *h) {
-    int *c = h->cond;
-    SfdTim *d = &h->tim;
-    if (c[14] == 0) return 1;
+int sfply_IsStartSync(SfdPly *hn) {
+    int *c = hn->cond;
+    SfdTim *tim = &hn->tim;
+    if (c[SFD_COND_USR_DRAW_TIME] == 0) return 1;
     if (c[SFD_COND_VIDEO] == 0) return 1;
-    if (d->disp_sync_cnt != 0) return 1;
-    if (d->count >= c[45]) return 1;
-    return sfply_IsEtrg(h) != 0;
+    if (tim->disp_sync_cnt != 0) return 1;
+    if (tim->wait_time >= c[SFD_COND_DRAW_LEAD]) return 1;
+    return sfply_IsEtrg(hn) != 0;
 }
 
-int sfply_ChkBpa(SfdPly *h) {
-    char lock[16];
-    SfdPlyInf *t = &h->plyInf;
+/* BPA: playback pauses by itself while data is missing. */
+int sfply_ChkBpa(SfdPly *hn) {
+    int cs;
+    SfdPlyInf *inf = &hn->plyInf;
     int result;
-    sfd_Lock(lock);
+    SFLIB_LockCs(&cs);
     result = 0;
-    if (t->bpaActive == 0) {
-        if (sfply_IsBpaOn(h) != 0) {
-            t->bpaActive = 1;
-            t->noSupply++;
-            result = SFPL2_Pause(h, 1);
+    if (inf->bpaActive == 0) {
+        if (sfply_IsBpaOn(hn) != 0) {
+            inf->bpaActive = 1;
+            inf->noSupply++;
+            result = SFPL2_Pause(hn, SFD_PAUSE_ON);
         }
-    } else if (sfply_IsBpaOff(h) != 0) {
-        t->bpaActive = 0;
-        result = SFPL2_Pause(h, 0);
+    } else if (sfply_IsBpaOff(hn) != 0) {
+        inf->bpaActive = 0;
+        result = SFPL2_Pause(hn, SFD_PAUSE_OFF);
     }
-    sfd_Unlock(lock);
+    SFLIB_UnlockCs(&cs);
     return result;
 }
 
-int sfply_IsBpaOn(SfdPly *h) {
-    SfdPlyInf *t = &h->plyInf;
-    int v[2];
-    SfdTim *d;
-    int a, b;
-    if (SFSET_GetCond(h, 67) == 0) return 0;
-    if (SFSET_GetCond(h, 15) == 0) return 0;
-    if (h->pause != 0) return 0;
-    if (h->stat != 4) return 0;
-    if (sfply_IsAnyoneTerm(h) != 0) return 0;
-    if (SFSET_GetCond(h, 5) == 1 && t->vidShort == 0) return 0;
-    if (SFSET_GetCond(h, 6) == 1 && SFBUF_RingGetDataSiz(h, 2) > 0) return 0;
-    if (SFTRN_IsSetup(h, 1) != 0 && SFBUF_RingGetDataSiz(h, 0) > 0) return 0;
-    if (SFSET_GetCond(h, 5) == 1 && sfply_EnoughViData(h) != 0) return 0;
-    SFTIM_GetTime(h, &v[0], &v[1]);
-    d = &h->tim;
-    a = d->dec_unit;
-    b = d->dec_time;
-    b -= UTY_MulDiv(SFSET_GetCond(h, 68), a, 1000000);
-    if (v[0] <= 0 || b <= 0) return 0;
-    return SFD_CmpTime(v[0], v[1], b, a) == 0;
+/* Whether playback has to pause for want of data: it is playing, no stream has ended, the video ring holds no whole picture and
+ * the others nothing, and the clock has come closer to the last decoded frame than SFD_COND_BPA_ON_USEC. */
+int sfply_IsBpaOn(SfdPly *hn) {
+    SfdPlyInf *inf = &hn->plyInf;
+    int time, unit;
+    SfdTim *tim;
+    int decunit, dectime;
+    if (SFSET_GetCond(hn, SFD_COND_BPA) == 0) return 0;
+    if (SFSET_GetCond(hn, SFD_COND_SYNCMODE) == SFD_SYNCMODE_NONE) return 0;
+    if (hn->pause != 0) return 0;
+    if (hn->stat != SFD_STAT_PLAY) return 0;
+    if (sfply_IsAnyoneTerm(hn) != 0) return 0;
+    if (SFSET_GetCond(hn, SFD_COND_VIDEO) == 1 && inf->vidShort == 0) return 0;
+    if (SFSET_GetCond(hn, SFD_COND_AUDIO) == 1 && SFBUF_RingGetDataSiz(hn, SFD_BUF_AUDIO) > 0) return 0;
+    if (SFTRN_IsSetup(hn, SFD_TR_SYSTEM) != 0 && SFBUF_RingGetDataSiz(hn, SFD_BUF_SYSTEM) > 0) return 0;
+    if (SFSET_GetCond(hn, SFD_COND_VIDEO) == 1 && sfply_EnoughViData(hn) != 0) return 0;
+    SFTIM_GetTime(hn, &time, &unit);
+    tim = &hn->tim;
+    decunit = tim->dec_unit;
+    dectime = tim->dec_time;
+    dectime -= UTY_MulDiv(SFSET_GetCond(hn, SFD_COND_BPA_ON_USEC), decunit, 1000000);
+    if (time <= 0 || dectime <= 0) return 0;
+    return SFD_CmpTime(time, unit, dectime, decunit) == 0;
 }
 
-int sfply_IsBpaOff(SfdPly *h) {
-    int v[2];
-    SfdTim *d;
-    int a, b;
-    if (sfply_IsAnyoneTerm(h) != 0) return 1;
-    if (SFSET_GetCond(h, 5) == 1 && sfply_EnoughViData(h) != 0) return 1;
-    if (SFSET_GetCond(h, 6) == 1 && sfply_EnoughAiData(h) != 0) return 1;
-    SFTIM_GetTime(h, &v[0], &v[1]);
-    d = &h->tim;
-    a = d->dec_unit;
-    b = d->dec_time;
-    return SFD_CmpTime(v[0], v[1], b - UTY_MulDiv(SFSET_GetCond(h, 69), a, 1000000), a) != 0;
+/* Whether the pause for want of data ends: the end of a stream is known, one of the rings is well filled again, or enough video
+ * is decoded ahead of the clock (SFD_COND_BPA_OFF_USEC). */
+int sfply_IsBpaOff(SfdPly *hn) {
+    int time, unit;
+    SfdTim *tim;
+    int decunit, dectime;
+    if (sfply_IsAnyoneTerm(hn) != 0) return 1;
+    if (SFSET_GetCond(hn, SFD_COND_VIDEO) == 1 && sfply_EnoughViData(hn) != 0) return 1;
+    if (SFSET_GetCond(hn, SFD_COND_AUDIO) == 1 && sfply_EnoughAiData(hn) != 0) return 1;
+    SFTIM_GetTime(hn, &time, &unit);
+    tim = &hn->tim;
+    decunit = tim->dec_unit;
+    dectime = tim->dec_time;
+    return SFD_CmpTime(time, unit, dectime - UTY_MulDiv(SFSET_GetCond(hn, SFD_COND_BPA_OFF_USEC), decunit, 1000000), decunit) != 0;
 }
 
-int sfply_IsAnyoneTerm(SfdPly *h) {
+int sfply_IsAnyoneTerm(SfdPly *hn) {
     int result;
-    unsigned int ch;
-    if (SFSET_GetCond(h, 5) != 0 && SFTRN_GetTermFlg(h, 6) != 0) {
+    unsigned int index;
+    if (SFSET_GetCond(hn, SFD_COND_VIDEO) != 0 && SFTRN_GetTermFlg(hn, SFD_TR_VIDEO_OUT) != 0) {
         return 1;
     }
-    if (SFSET_GetCond(h, 6) != 0 && SFTRN_GetTermFlg(h, 7) != 0) {
+    if (SFSET_GetCond(hn, SFD_COND_AUDIO) != 0 && SFTRN_GetTermFlg(hn, SFD_TR_AUDIO_OUT) != 0) {
         return 1;
     }
-    for (ch = 0; ch < 8; ch++) {
-        result = SFBUF_GetTermFlg(h, ch);
+    for (index = 0; index < SFD_BUF_NUM; index++) {
+        result = SFBUF_GetTermFlg(hn, index);
         if (result != 0) {
             return 1;
         }
@@ -517,171 +575,171 @@ int sfply_IsAnyoneTerm(SfdPly *h) {
     return result;
 }
 
-int sfply_EnoughViData(SfdPly *h) {
-    SfdSupplyPrm *e = &h->buf[h->trn[2].bufIn].u.ring.sup;
-    SfdSj *sj = e->sj;
-    int v = sj->vtbl->getNumData(sj, 1);
-    if (v < e->size * 80 / 100 && v < SFSET_GetCond(h, 70)) {
+int sfply_EnoughViData(SfdPly *hn) {
+    SfdSupplyPrm *sup = &hn->buf[hn->trn[SFD_TR_VIDEO].bufIn].u.ring.sup;
+    SjObj *sj = sup->sj;
+    int size = SJ_GetNumData(sj, SJ_LIN_DATA);
+    if (size < sup->size * 80 / 100 && size < SFSET_GetCond(hn, SFD_COND_BPA_OFF_SIZE)) {
         return 0;
     }
     return 1;
 }
 
-int sfply_EnoughAiData(SfdPly *h) {
-    SfdSupplyPrm *e = &h->buf[h->trn[3].bufIn].u.ring.sup;
-    SfdSj *sj = e->sj;
-    if (sj->vtbl->getNumData(sj, 1) < e->size * 80 / 100) {
+int sfply_EnoughAiData(SfdPly *hn) {
+    SfdSupplyPrm *sup = &hn->buf[hn->trn[SFD_TR_AUDIO].bufIn].u.ring.sup;
+    SjObj *sj = sup->sj;
+    if (SJ_GetNumData(sj, SJ_LIN_DATA) < sup->size * 80 / 100) {
         return 0;
     }
     return 1;
 }
 
-int sfply_ChkFin(SfdPly *h) {
-    if (sfply_IsEtime(h) != 0 || sfply_IsEtrg(h) != 0 || sfply_IsStagnant(h) != 0 || sfply_IsPlayTimeAutoStop(h) != 0) {
-        return sfply_Fin(h);
+int sfply_ChkFin(SfdPly *hn) {
+    if (sfply_IsEtime(hn) != 0 || sfply_IsEtrg(hn) != 0 || sfply_IsStagnant(hn) != 0 || sfply_IsPlayTimeAutoStop(hn) != 0) {
+        return sfply_Fin(hn);
     }
     return 0;
 }
 
-int sfply_IsEtime(SfdPly *h) {
-    int *c = h->cond;
-    int first;
-    int second;
-    int request;
-    int value;
-    request = c[SFD_COND_ETIME];
-    value = c[SFD_COND_ETUNIT];
-    if (request == -4) {
+int sfply_IsEtime(SfdPly *hn) {
+    int *c = hn->cond;
+    int time;
+    int unit;
+    int etime;
+    int etunit;
+    etime = c[SFD_COND_ETIME];
+    etunit = c[SFD_COND_ETUNIT];
+    if (etime == SFD_ETIME_NONE) {
         return 0;
     }
-    SFTIM_GetTime(h, &first, &second);
-    if (first < 0) {
+    SFTIM_GetTime(hn, &time, &unit);
+    if (time < 0) {
         return 0;
     }
-    return UTY_CmpTime(first, second, request, value) == 0;
+    return UTY_CmpTime(time, unit, etime, etunit) == 0;
 }
 
-int sfply_IsEtrg(SfdPly *h) {
-    int *c = h->cond;
-    int check6;
-    int check7;
-    unsigned int mode;
+int sfply_IsEtrg(SfdPly *hn) {
+    int *c = hn->cond;
+    int vidEnd;
+    int audEnd;
+    unsigned int etrg;
     int result;
     if (c[SFD_COND_AUDIO] == 0 && c[SFD_COND_VIDEO] == 0) {
         return 1;
     }
-    check6 = SFTRN_GetTermFlg(h, 6);
-    check7 = SFTRN_GetTermFlg(h, 7);
-    mode = SFSET_GetCond(h, 25);
+    vidEnd = SFTRN_GetTermFlg(hn, SFD_TR_VIDEO_OUT);
+    audEnd = SFTRN_GetTermFlg(hn, SFD_TR_AUDIO_OUT);
+    etrg = SFSET_GetCond(hn, SFD_COND_ETRG);
     result = 0;
-    switch (mode) {
-    case 0:
-        result = check7 & check6;
+    switch (etrg) {
+    case SFD_ETRG_BOTH:
+        result = audEnd & vidEnd;
         break;
-    case 1:
-        result = check7;
+    case SFD_ETRG_AUDIO:
+        result = audEnd;
         break;
-    case 2:
-        result = check6;
+    case SFD_ETRG_VIDEO:
+        result = vidEnd;
         break;
-    case 3:
-        result = check7 | check6;
+    case SFD_ETRG_EITHER:
+        result = audEnd | vidEnd;
         break;
     }
     return result;
 }
 
-int sfply_IsStagnant(SfdPly *h) {
-    SfdPlyInf *t = &h->plyInf;
-    if (h->stat != 4 || h->pause == 1 || t->bpaActive == 1) return 0;
-    return SFTIM_IsStagnant(h) != 0;
+int sfply_IsStagnant(SfdPly *hn) {
+    SfdPlyInf *inf = &hn->plyInf;
+    if (hn->stat != SFD_STAT_PLAY || hn->pause == 1 || inf->bpaActive == 1) return 0;
+    return SFTIM_IsStagnant(hn) != 0;
 }
 
-int sfply_IsPlayTimeAutoStop(SfdPly *h) {
-    SfdPlyInf *t = &h->plyInf;
-    int v[2];
-    if (h->stat != 4 || h->pause == 1 || t->bpaActive == 1) return 0;
-    if (SFTIM_GetTimeSub(h, &v[0], &v[1]) != 0) return 0;
-    if (v[0] < 0) return 0;
-    return SFD_CmpTime(SFSET_GetCond(h, 54), 1000, v[0], v[1]) != 0;
+int sfply_IsPlayTimeAutoStop(SfdPly *hn) {
+    SfdPlyInf *inf = &hn->plyInf;
+    int time, unit;
+    if (hn->stat != SFD_STAT_PLAY || hn->pause == 1 || inf->bpaActive == 1) return 0;
+    if (SFTIM_GetTimeSub(hn, &time, &unit) != 0) return 0;
+    if (time < 0) return 0;
+    return SFD_CmpTime(SFSET_GetCond(hn, SFD_COND_LIMIT_TIME), 1000, time, unit) != 0;
 }
 
-int sfply_Fin(SfdPly *h) {
-    int ok = sfply_TrStop(h);
+int sfply_Fin(SfdPly *hn) {
+    int ok = sfply_TrStop(hn);
     if (ok == 0) {
-        h->reqStat = 6;
+        hn->reqStat = SFD_STAT_FIN;
     }
     return ok;
 }
 
 int SFPLY_DecideSvrStat(void) {
     int count[3];
-    int lock;
+    int cs;
     SfdPly **slot;
     int i;
-    int kind;
-    sfd_Lock(&lock);
-    count[0] = 0;
-    count[1] = 0;
-    count[2] = 0;
-    slot = sfd_lib.hn;
-    for (i = 0; i < 8; i++) {
-        SfdPly *h = *slot++;
-        if (h != 0) {
-            int st = h->stat;
-            if (st == 0) {
-                kind = 0;
-            } else if (st == 6 || st < 0) {
-                kind = 2;
+    int stat;
+    SFLIB_LockCs(&cs);
+    count[SFD_SVRSTAT_IDLE] = 0;
+    count[SFD_SVRSTAT_BUSY] = 0;
+    count[SFD_SVRSTAT_END] = 0;
+    slot = SFLIB_libwork.hn;
+    for (i = 0; i < SFD_NHN; i++) {
+        SfdPly *hn = *slot++;
+        if (hn != 0) {
+            int st = hn->stat;
+            if (st == SFD_STAT_FREE) {
+                stat = SFD_SVRSTAT_IDLE;
+            } else if (st == SFD_STAT_FIN || st < 0) {
+                stat = SFD_SVRSTAT_END;
             } else {
-                kind = 1;
+                stat = SFD_SVRSTAT_BUSY;
             }
-            count[kind]++;
+            count[stat]++;
         }
     }
-    if (count[1] != 0) {
-        kind = 1;
-    } else if (count[2] != 0) {
-        kind = 2;
+    if (count[SFD_SVRSTAT_BUSY] != 0) {
+        stat = SFD_SVRSTAT_BUSY;
+    } else if (count[SFD_SVRSTAT_END] != 0) {
+        stat = SFD_SVRSTAT_END;
     } else {
-        kind = 0;
+        stat = SFD_SVRSTAT_IDLE;
     }
-    sfd_lib.sysStat = kind;
-    sfd_Unlock(&lock);
-    return kind;
+    SFLIB_libwork.sysStat = stat;
+    SFLIB_UnlockCs(&cs);
+    return stat;
 }
 
 void *SFD_Create(SfdCrePrm *prm, int arg) {
-    SfdPly **handles = sfd_lib.hn;
+    SfdPly **handles = SFLIB_libwork.hn;
     int slot;
-    SfdPly *h;
+    SfdPly *hn;
     if (sfply_ChkCrePara(prm) != 0) {
         return 0;
     }
     slot = sfply_SearchFreeHn();
     if (slot == -1) {
-        sfd_ReportError(0, 0xFF000206);
+        SFLIB_SetErr(0, SFD_ERR_NO_FREE_HN);
         return 0;
     }
-    h = sfply_InitHn(prm, arg);
-    handles[slot] = h;
-    return h;
+    hn = sfply_InitHn(prm, arg);
+    handles[slot] = hn;
+    return hn;
 }
 
 int sfply_ChkCrePara(SfdCrePrm *prm) {
     if (prm->bufWork == 0) {
-        return sfd_ReportError(0, 0xFF000204);
+        return SFLIB_SetErr(0, SFD_ERR_NO_BUFWORK);
     }
-    if (prm->workSize < 0x3718U) {
-        return sfd_ReportError(0, 0xFF000205);
+    if (prm->workSize < HN_WORK_MIN) {
+        return SFLIB_SetErr(0, SFD_ERR_WORK_SIZE);
     }
     return 0;
 }
 
 int sfply_SearchFreeHn(void) {
-    SfdPly **slot = sfd_lib.hn;
+    SfdPly **slot = SFLIB_libwork.hn;
     int i;
-    for (i = 0; i < 8; i++) {
+    for (i = 0; i < SFD_NHN; i++) {
         if (*slot++ == 0) {
             return i;
         }
@@ -689,70 +747,69 @@ int sfply_SearchFreeHn(void) {
     return -1;
 }
 
-/* Builds a player handle in the caller's work area: the work size must stay the same for every handle
- * (at most 28208 bytes), and the handle starts at the first 32-byte boundary of the work. */
+/* Builds a handle in the caller's work area, which has the same size for every handle. */
 SfdPly *sfply_InitHn(SfdCrePrm *prm, int arg) {
-    SfdPly *h;
+    SfdPly *hn;
     char *work = prm->work;
     unsigned int wksiz = prm->workSize;
     unsigned int ndw = wksiz >> 2;
 
     if (work == 0)
         return 0;
-    if (wksiz == 0 || wksiz > 28208)
+    if (wksiz == 0 || wksiz > 2 * HN_WORK_MIN)
         return 0;
     if (sfply_last_hnctrl_wksiz != 0 && sfply_last_hnctrl_wksiz != wksiz)
         return 0;
     sfply_last_hnctrl_wksiz = wksiz;
     UTY_MemsetDword(work, 0, ndw);
-    h = (SfdPly *)(((unsigned int)work + 31) & ~31);
-    h->stat = h->reqStat = 0;
+    hn = (SfdPly *)(((unsigned int)work + 31) & ~31);
+    hn->stat = hn->reqStat = SFD_STAT_FREE;
     prm->bufWork = (char *)(((unsigned int)prm->bufWork + 31) & ~31);
-    h->cre = *prm;
-    h->pause = 0;
-    h->pending = 1;
-    h->pauseCnt = 0;
-    SFHDS_InitFhd(&h->hdr);
-    sfply_InitMvInf(&h->mvInf);
-    sfply_InitPlyInf(&h->plyInf);
-    sfply_InitTmrInf(&h->tmr);
-    sfd_ClearErr(&h->err);
-    MEM_Copy(h->cond, sfd_lib.cond, sizeof(h->cond));
-    MEM_Copy(h->cond2, sfd_lib.cond, sizeof(h->cond2));
-    SFTIM_InitHn(h, &h->tim);
-    if (SFBUF_InitHn(h, h->buf, prm) != 0)
+    hn->cre = *prm;
+    hn->pause = 0;
+    hn->pending = 1;
+    hn->pauseCnt = 0;
+    SFHDS_InitFhd(&hn->hdr);
+    sfply_InitMvInf(&hn->mvInf);
+    sfply_InitPlyInf(&hn->plyInf);
+    sfply_InitTmrInf(&hn->tmr);
+    SFLIB_InitErrInf(&hn->err);
+    MEM_Copy(hn->cond, SFLIB_libwork.cond, sizeof(hn->cond));
+    MEM_Copy(hn->cond2, SFLIB_libwork.cond, sizeof(hn->cond2));
+    SFTIM_InitHn(hn, &hn->tim);
+    if (SFBUF_InitHn(hn, hn->buf, prm) != 0)
         return 0;
-    SFTRN_InitHn(h, h->trn, prm, arg);
-    SFSEE_InitHn(&h->see);
-    if (sfply_TrCreate(h) != 0)
+    SFTRN_InitHn(hn, hn->trn, prm, arg);
+    SFSEE_InitHn(&hn->see);
+    if (sfply_TrCreate(hn) != 0)
         return 0;
-    h->reqStat = 1;
-    h->stat = 1;
-    return h;
+    hn->reqStat = SFD_STAT_STOP;
+    hn->stat = SFD_STAT_STOP;
+    return hn;
 }
 
-void sfply_InitMvInf(SfdMvInf *rec) {
-    UTY_MemsetDword(rec, 0, 16);
-    rec->width = 0;
-    rec->height = 0;
-    rec->mbWidth = 0;
-    rec->mbHeight = 0;
-    rec->bitRate = 0;
-    rec->frameRate = 0;
-    rec->muxRate = 0;
-    rec->vbvSize = 0;
-    rec->fixedFlag = 1;
-    rec->audioBound = -1;
-    rec->videoBound = -1;
-    rec->privateBound = -1;
+void sfply_InitMvInf(SfdMvInf *inf) {
+    UTY_MemsetDword(inf, 0, sizeof(SfdMvInf) / 4);
+    inf->width = 0;
+    inf->height = 0;
+    inf->mbWidth = 0;
+    inf->mbHeight = 0;
+    inf->bitRate = 0;
+    inf->frameRate = 0;
+    inf->muxRate = 0;
+    inf->vbvSize = 0;
+    inf->fixedFlag = 1;
+    inf->audioBound = -1;
+    inf->videoBound = -1;
+    inf->privateBound = -1;
 }
 
 void sfply_InitPlyInf(SfdPlyInf *inf) {
-    UTY_MemsetDword(inf, 0, 40);
+    UTY_MemsetDword(inf, 0, sizeof(SfdPlyInf) / 4);
     inf->numTotalDec = 0;
     inf->numSkip = 0;
-    inf->rsv[0] = 0;
-    inf->rsv[1] = 0;
+    inf->dctCnt[0] = 0;
+    inf->dctCnt[1] = 0;
     inf->numSkipEmptyB = 0;
     inf->frmOut = 0;
     inf->bpaActive = 0;
@@ -766,97 +823,97 @@ void sfply_InitPlyInf(SfdPlyInf *inf) {
     sfply_InitFlowCnt(&inf->audSjWr);
 }
 
+/* One of the three-counter groups at the end of SfdPlyInf. */
 void sfply_InitFlowCnt(long long *cnt) {
     cnt[0] = 0;
     cnt[1] = 0;
     cnt[2] = 0;
 }
 
+/* The run times: 0 for all pictures, 1 to 4 by picture type (I, P, B, D), 5 for the whole server step. */
 void sfply_InitTmrInf(SfdTmrInf *tmr) {
-    SfdTsum *e;
     int i;
-    UTY_MemsetDword(tmr, 0, 48);
-    e = tmr->tsum;
-    for (i = 4; i >= 0; i--) {
-        SFTMR_InitTsum(e++);
+    UTY_MemsetDword(tmr, 0, sizeof(SfdTmrInf) / 4); /* words */
+    for (i = 0; i < SFD_TMR_SERVER; i++) {
+        SFTMR_InitTsum(&tmr->tsum[i]);
     }
-    SFTMR_InitTsum(&tmr->tsum[5]);
+    SFTMR_InitTsum(&tmr->tsum[SFD_TMR_SERVER]);
 }
 
-void SFPLY_AddDecPic(SfdPly *h, int delta, int arg) {
-    int *counter = &h->plyInf.numTotalDec;
-    SfdCntFn fn;
-    *counter += delta;
-    fn = (SfdCntFn)SFSET_GetCond(h, 36);
+void SFPLY_AddDecPic(SfdPly *hn, int delta, int ptype) {
+    SfdPlyInf *inf = &hn->plyInf;
+    SfdPicFn fn;
+    inf->numTotalDec += delta;
+    fn = (SfdPicFn)SFSET_GetCond(hn, SFD_COND_DEC_FN);
     if (fn != 0) {
-        fn(h, arg, counter);
+        fn(hn, ptype, inf);
     }
 }
 
-void SFPLY_AddSkipPic(void *sfd, int delta, int arg) {
-    SfdPly *h = sfd;
-    SfdPlyInf *t = &h->plyInf;
-    SfdTmrFn fn;
-    t->numSkip += delta;
-    fn = (SfdTmrFn)SFSET_GetCond(h, 37);
+void SFPLY_AddSkipPic(void *sfd, int delta, int ptype) {
+    SfdPly *hn = sfd;
+    SfdPlyInf *inf = &hn->plyInf;
+    SfdPicFn fn;
+    inf->numSkip += delta;
+    fn = (SfdPicFn)SFSET_GetCond(hn, SFD_COND_SKIP_FN);
     if (fn != 0) {
-        fn(h, arg, t);
+        fn(hn, ptype, inf);
     }
 }
 
-int sfply_TrCreate(SfdPly *h) {
-    return SFTRN_CallTrSetup(h, 3);
+int sfply_TrCreate(SfdPly *hn) {
+    return SFTRN_CallTrSetup(hn, SFD_TRF_CREATE);
 }
 
 int SFD_Destroy(void *sfd) {
-    SfdPly *h = sfd;
+    SfdPly *hn = sfd;
     int result;
     SfdPly **handles;
     int i;
-    if (SFLIB_CheckHn(h) != 0) {
-        return sfd_ReportError(0, 0xFF000131);
+    if (SFLIB_CheckHn(hn) != 0) {
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_DESTROY));
     }
-    SFPLY_Stop(h);
-    SFHDS_FinishFhd(&h->hdr);
-    SFBUF_DestroySj(h);
-    result = sfply_TrDestroy(h);
-    handles = sfd_lib.hn;
-    for (i = 0; i < 8; i++) {
-        if (handles[i] == h) {
+    SFPLY_Stop(hn);
+    SFHDS_FinishFhd(&hn->hdr);
+    SFBUF_DestroySj(hn);
+    result = sfply_TrDestroy(hn);
+    handles = SFLIB_libwork.hn;
+    for (i = 0; i < SFD_NHN; i++) {
+        if (handles[i] == hn) {
             handles[i] = 0;
         }
     }
     return result;
 }
 
-int sfply_TrDestroy(SfdPly *h) {
-    h->stat = 0;
-    h->reqStat = 0;
-    return SFTRN_CallTrSetup(h, 4);
+int sfply_TrDestroy(SfdPly *hn) {
+    hn->stat = SFD_STAT_FREE;
+    hn->reqStat = SFD_STAT_FREE;
+    return SFTRN_CallTrSetup(hn, SFD_TRF_DESTROY);
 }
 
 int SFD_Start(void *sfd) {
-    SfdPly *h = sfd;
+    SfdPly *hn = sfd;
     int result;
-    if (SFLIB_CheckHn(h) != 0) {
-        return sfd_ReportError(0, 0xFF000132);
+    if (SFLIB_CheckHn(hn) != 0) {
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_START));
     }
-    if (SFSET_GetCond(h, 47) == 1) {
-        result = SFPL2_Standby(h);
+    if (SFSET_GetCond(hn, SFD_COND_HEAD_ANALY) == 1) {
+        result = SFPL2_Standby(hn);
     } else {
-        result = sfply_Start(h);
+        result = sfply_Start(hn);
     }
-    h->pending = 1;
+    hn->pending = 1;
     return result;
 }
 
-int sfply_Start(SfdPly *h) {
-    h->reqStat = 4;
+int sfply_Start(SfdPly *hn) {
+    hn->reqStat = SFD_STAT_PLAY;
     return 0;
 }
 
-int sfply_TrStart(SfdPly *h) {
-    int result = SFTRN_CallTrtTrif(h, 7, 6, 0, 0);
+int sfply_TrStart(SfdPly *hn) {
+    int result = SFTRN_CallTrtTrif(hn, SFD_TR_AUDIO_OUT, SFD_TRF_START, 0, 0);
     if (result != 0) {
         return result;
     }
@@ -864,56 +921,57 @@ int sfply_TrStart(SfdPly *h) {
 }
 
 int SFD_Stop(void *sfd) {
-    SfdPly *h = sfd;
+    SfdPly *hn = sfd;
     int result;
-    if (SFLIB_CheckHn(h) != 0) {
-        return sfd_ReportError(0, 0xFF000133);
+    if (SFLIB_CheckHn(hn) != 0) {
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_STOP));
     }
-    result = SFPLY_Stop(h);
-    h->pending = 1;
+    result = SFPLY_Stop(hn);
+    hn->pending = 1;
     return result;
 }
 
 int SFPLY_Stop(void *sfd) {
-    SfdPly *h = sfd;
+    SfdPly *hn = sfd;
     int result;
-    if (h->stat == 1) {
+    if (hn->stat == SFD_STAT_STOP) {
         return 0;
     }
-    result = sfply_TrStop(h);
+    result = sfply_TrStop(hn);
     if (result != 0) {
         return result;
     }
-    h->reqStat = 0;
-    h->stat = 0;
+    hn->reqStat = SFD_STAT_FREE;
+    hn->stat = SFD_STAT_FREE;
     SFPLY_SetResetFlg(1);
-    result = sfply_ResetHn(h);
+    result = sfply_ResetHn(hn);
     SFPLY_SetResetFlg(0);
     return result;
 }
 
 void SFPLY_SetResetFlg(int on) {
-    sfd_lib.reset.active = on;
+    SFLIB_libwork.reset.active = on;
 }
 
 int SFPLY_GetResetFlg(void) {
-    return sfd_lib.reset.active;
+    return SFLIB_libwork.reset.active;
 }
 
-int sfply_TrStop(SfdPly *h) {
+int sfply_TrStop(SfdPly *hn) {
     int result;
-    if (h->stat == 4) {
-        result = SFTRN_CallTrtTrif(h, 7, 7, 0, 0);
+    if (hn->stat == SFD_STAT_PLAY) {
+        result = SFTRN_CallTrtTrif(hn, SFD_TR_AUDIO_OUT, SFD_TRF_STOP, 0, 0);
         if (result != 0) {
             return result;
         }
     }
-    h->stat = 1;
-    h->reqStat = 1;
+    hn->stat = SFD_STAT_STOP;
+    hn->reqStat = SFD_STAT_STOP;
     return 0;
 }
 
-int sfply_ResetHn(SfdPly *h) {
+/* Builds the handle anew in the same work area. What the application has set on it is read before and set again after. */
+int sfply_ResetHn(SfdPly *hn) {
     int nmpv;
     SfdCrePrm prm;
     SfdBufStat inf;
@@ -921,7 +979,7 @@ int sfply_ResetHn(SfdPly *h) {
     int mpvcond[16];
     SfdPtsm ptsm;
     int keepsup;
-    int supadr = 0;
+    int supply = 0;
     SfdErrFn errfn;
     void *errobj;
     SfdTimeFn usrtimefn;
@@ -941,24 +999,24 @@ int sfply_ResetHn(SfdPly *h) {
     int ptssiz;
     int ret;
 
-    prm = h->cre;
-    keepsup = h->cond[SFD_COND_KEEPSUP];
+    prm = hn->cre;
+    keepsup = hn->cond[SFD_COND_KEEPSUP];
     if (keepsup) {
-        SFD_GetWritePtr(h, &inf);
-        supadr = inf.tailLen;
+        SFD_GetWritePtr(hn, &inf);
+        supply = inf.tailLen;
     }
-    SFHDS_FinishFhd(&h->hdr);
-    SFBUF_DestroySj(h);
-    errfn = h->err.func;
-    errobj = h->err.obj;
-    ptsm = h->tim.ptsm;
-    usrtimefn = h->tim.timefn[4];
-    extfn = h->tim.clock_get;
-    extwrap = h->tim.clock_wrap;
-    extobj = h->tim.clock_ctx;
-    isskipfn = h->tim.isSkipFn;
-    speed = h->tim.speed;
-    see = h->see.rec;
+    SFHDS_FinishFhd(&hn->hdr);
+    SFBUF_DestroySj(hn);
+    errfn = hn->err.func;
+    errobj = hn->err.obj;
+    ptsm = hn->tim.ptsm;
+    usrtimefn = hn->tim.timefn[SFD_SYNCMODE_USR_FN];
+    extfn = hn->tim.ext_fn;
+    extwrap = hn->tim.ext_wrap;
+    extobj = hn->tim.ext_obj;
+    isskipfn = hn->tim.isSkipFn;
+    speed = hn->tim.speed;
+    see = hn->see.rec;
     if (see != 0) {
         byterate = see->byterate;
         fsize = see->fsize;
@@ -972,134 +1030,136 @@ int sfply_ResetHn(SfdPly *h) {
         fsize = 0;
         byterate = 0;
     }
-    ptsque = &h->buf[1].u.ring.ptsque;
+    ptsque = &hn->buf[SFD_BUF_VIDEO].u.ring.ptsque;
     ptssiz = ptsque->size * sizeof(SfdItem);
     ptsent = ptsque->items;
-    nmpv = SFMPV_SaveCond(h, mpvcond, sizeof(mpvcond));
-    ret = sfply_TrDestroy(h);
+    nmpv = SFMPV_SaveCond(hn, mpvcond, sizeof(mpvcond));
+    ret = sfply_TrDestroy(hn);
     if (ret != 0) {
         return ret;
     }
-    MEM_Copy(cond, h->cond2, sizeof(cond));
-    h = sfply_InitHn(&prm, 0);
-    if (h == 0) {
-        return sfd_ReportError(0, 0xFF000202);
+    MEM_Copy(cond, hn->cond2, sizeof(cond));
+    hn = sfply_InitHn(&prm, 0);
+    if (hn == 0) {
+        return SFLIB_SetErr(0, SFD_ERR_RESET);
     }
-    MEM_Copy(h->cond, cond, sizeof(cond));
-    MEM_Copy(h->cond2, cond, sizeof(cond));
-    SFMPV_RestoreCond(h, mpvcond, nmpv);
+    MEM_Copy(hn->cond, cond, sizeof(cond));
+    MEM_Copy(hn->cond2, cond, sizeof(cond));
+    SFMPV_RestoreCond(hn, mpvcond, nmpv);
     if (keepsup) {
-        ret = SFD_GetWritePtr(h, &inf);
+        ret = SFD_GetWritePtr(hn, &inf);
         if (ret != 0) {
             return ret;
         }
-        ret = SFD_AddWritePtr(h, supadr, inf.tailLen);
+        ret = SFD_AddWritePtr(hn, supply, inf.tailLen);
         if (ret != 0) {
             return ret;
         }
-        SFD_TermSupply(h);
+        SFD_TermSupply(hn);
     }
     if (errfn != 0) {
-        SFD_SetErrFn(h, errfn, errobj);
+        SFD_SetErrFn(hn, errfn, errobj);
     }
     if (usrtimefn != 0) {
-        SFD_SetUsrTimeFn(h, usrtimefn);
+        SFD_SetUsrTimeFn(hn, usrtimefn);
     }
     if (extfn != 0) {
-        SFD_SetExtClockFn(h, extfn, extwrap, extobj);
+        SFD_SetExtClockFn(hn, extfn, extwrap, extobj);
     }
     if (isskipfn != 0) {
-        SFD_SetUsrIsSkipFn(h, isskipfn);
+        SFD_SetUsrIsSkipFn(hn, isskipfn);
     }
-    if (speed != 1000) {
-        SFD_SetSpeed(h, speed);
+    if (speed != SFTIM_SPEED_NORMAL) {
+        SFD_SetSpeed(hn, speed);
     }
     if (ptsm.mgr != 0) {
-        h->tim.ptsm = ptsm;
+        hn->tim.ptsm = ptsm;
         if (SFPLY_ResetPtsm != 0) {
             SFPLY_ResetPtsm(&ptsm);
         }
     }
     if (see != 0) {
-        SFD_EntrySeek(h, see);
-        SFD_SetByteRate(h, byterate);
-        SFD_SetFileSize(h, fsize);
-        SFD_SetTotTime(h, tottime, tunit);
-        SFD_SetSeekPos(h, seekpos);
+        SFD_EntrySeek(hn, see);
+        SFD_SetByteRate(hn, byterate);
+        SFD_SetFileSize(hn, fsize);
+        SFD_SetTotTime(hn, tottime, tunit);
+        SFD_SetSeekPos(hn, seekpos);
     }
     if (ptsent != 0) {
-        SFD_SetVideoPts(h, ptsent, ptssiz);
+        SFD_SetVideoPts(hn, ptsent, ptssiz);
     }
     return 0;
 }
 
 int SFD_GetWritePtr(void *sfd, SfdBufStat *inf) {
-    SfdPly *h = sfd;
-    if (SFLIB_CheckHn(h) != 0) {
-        return sfd_ReportError(0, 0xFF000134);
+    SfdPly *hn = sfd;
+    if (SFLIB_CheckHn(hn) != 0) {
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_GET_WRITE_PTR));
     }
-    return SFTRN_CallTrtTrif(h, 0, 9, (int)inf, 0);
+    return SFTRN_CallTrtTrif(hn, SFD_TR_INPUT, SFD_TRF_GET_WRITE, (int)inf, 0);
 }
 
-int SFD_AddWritePtr(void *sfd, int a, int b) {
-    SfdPly *h = sfd;
-    if (SFLIB_CheckHn(h) != 0) {
-        return sfd_ReportError(0, 0xFF000135);
+int SFD_AddWritePtr(void *sfd, int len, int tail) {
+    SfdPly *hn = sfd;
+    if (SFLIB_CheckHn(hn) != 0) {
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_ADD_WRITE_PTR));
     }
-    return SFTRN_CallTrtTrif(h, 0, 10, a, b);
+    return SFTRN_CallTrtTrif(hn, SFD_TR_INPUT, SFD_TRF_ADD_WRITE, len, tail);
 }
 
 int SFD_TermSupply(void *sfd) {
-    SfdPly *h = sfd;
+    SfdPly *hn = sfd;
     int id;
-    if (SFLIB_CheckHn(h) != 0) {
-        return sfd_ReportError(0, 0xFF000135);
+    if (SFLIB_CheckHn(hn) != 0) {
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_ADD_WRITE_PTR));
     }
-    id = h->trn[0].bufOut[0];
-    if (SFBUF_GetTermFlg(h, id) == 1) {
+    id = hn->trn[SFD_TR_INPUT].bufOut[0];
+    if (SFBUF_GetTermFlg(hn, id) == 1) {
         return 0;
     }
-    SFBUF_SetTermFlg(h, id, 1);
-    h->pending = 1;
+    SFBUF_SetTermFlg(hn, id, 1);
+    hn->pending = 1;
     return 0;
 }
 
-int SFPLY_IsTermSupply(SfdPly *h) {
-    return SFBUF_GetTermFlg(h, h->trn[0].bufOut[0]) != 0;
+int SFPLY_IsTermSupply(SfdPly *hn) {
+    return SFBUF_GetTermFlg(hn, hn->trn[SFD_TR_INPUT].bufOut[0]) != 0;
 }
 
+/* Hands out the frame that is due, or 0 in *out. It stays the application's until SFD_RelFrm. (sfply_vbin_nest is a hook that is
+ * told of each frame.) */
 int SFD_GetFrm(void *sfd, SfdFrameInfo **out) {
-    SfdPly *h = sfd;
+    SfdPly *hn = sfd;
     int result;
     SfdFrameInfo *frm;
     *out = 0;
-    if (SFLIB_CheckHn(h) != 0) {
-        return sfd_ReportError(0, 0xFF000136);
+    if (SFLIB_CheckHn(hn) != 0) {
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_GET_FRM));
     }
-    result = SFTRN_CallTrtTrif(h, 6, 11, (int)out, 0);
+    result = SFTRN_CallTrtTrif(hn, SFD_TR_VIDEO_OUT, SFD_TRF_GET_READ, (int)out, 0);
     frm = *out;
     if (frm != 0) {
-        h->plyInf.frmOut = 1;
+        hn->plyInf.frmOut = 1;
     }
     if (sfply_vbin_nest != 0) {
-        sfply_vbin_nest(h, frm);
+        sfply_vbin_nest(hn, frm);
     }
     return result;
 }
 
 int SFD_RelFrm(void *sfd, SfdFrameInfo *frm) {
-    SfdPly *h = sfd;
-    if (SFLIB_CheckHn(h) != 0) {
-        return sfd_ReportError(0, 0xFF000137);
+    SfdPly *hn = sfd;
+    if (SFLIB_CheckHn(hn) != 0) {
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_REL_FRM));
     }
-    h->plyInf.frmOut = 0;
-    return SFTRN_CallTrtTrif(h, 6, 12, (int)frm, 0);
+    hn->plyInf.frmOut = 0;
+    return SFTRN_CallTrtTrif(hn, SFD_TR_VIDEO_OUT, SFD_TRF_ADD_READ, (int)frm, 0);
 }
 
 int SFD_SetSupplySj(void *sfd, SfdSupplyPrm *prm) {
-    SfdPly *h = sfd;
-    if (SFLIB_CheckHn(h) != 0) {
-        return sfd_ReportError(0, 0xFF000139);
+    SfdPly *hn = sfd;
+    if (SFLIB_CheckHn(hn) != 0) {
+        return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_SET_SUPPLY_SJ));
     }
-    return SFBUF_SetSupplySj(h, prm);
+    return SFBUF_SetSupplySj(hn, prm);
 }

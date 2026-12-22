@@ -1,42 +1,43 @@
-/* libdma: the EE DMA controller's channels and their environment (libdma.a's libdma.o). */
-
+/* libdma.c - the DMA controller: its channels and their environment (libdma.a libdma.o). The renderer sends its
+ * lists with it. */
+#include "dw4/sony/eeregs.h"
 #include "dw4/sony/libdma.h"
 #include "dw4/sony/libkernl.h"
 
-#define D_CTRL (*(volatile unsigned int *)0x1000e000)
-#define D_STAT (*(volatile unsigned int *)0x1000e010)
-#define D_PCR (*(volatile unsigned int *)0x1000e020)
-#define D_SQWC (*(volatile unsigned int *)0x1000e030)
-#define D_RBSR (*(volatile unsigned int *)0x1000e040)
-#define D_RBOR (*(volatile unsigned int *)0x1000e050)
-#define D_STADR (*(volatile unsigned int *)0x1000e060)
-#define D_ENABLER (*(volatile unsigned int *)0x1000f520)
-#define D_ENABLEW (*(volatile unsigned int *)0x1000f590)
-
-#define D_CHCR_STR 0x100
-#define D_ENABLE_CPND 0x10000
-#define DMA_CHANNELS 10
+/* Dn_CHCR's MOD and DIR fields */
+enum { DMA_MOD_NORMAL, DMA_MOD_CHAIN, DMA_MOD_INTERLEAVE };
+enum { DMA_DIR_TO_MEMORY, DMA_DIR_FROM_MEMORY };
 
 unsigned int sceDmaPause(sceDmaChan *d);
 int sceDmaPutEnv(sceDmaEnv *env);
 
 static char __ps2_libinfo__[16] = "PsIIlibdma  2800";
 
-static sceDmaChan *dch[DMA_CHANNELS] = {
-    (sceDmaChan *)0x10008000, (sceDmaChan *)0x10009000, (sceDmaChan *)0x1000a000, (sceDmaChan *)0x1000b000,
-    (sceDmaChan *)0x1000b400, (sceDmaChan *)0x1000c000, (sceDmaChan *)0x1000c400, (sceDmaChan *)0x1000c800,
-    (sceDmaChan *)0x1000d000, (sceDmaChan *)0x1000d400,
+static sceDmaChan *dch[DMAC_CHANNELS] = {
+    (sceDmaChan *)0x10008000, /* DMAC_VIF0 */
+    (sceDmaChan *)0x10009000, /* DMAC_VIF1 */
+    (sceDmaChan *)0x1000a000, /* DMAC_GIF */
+    (sceDmaChan *)0x1000b000, /* DMAC_IPU_FROM */
+    (sceDmaChan *)0x1000b400, /* DMAC_IPU_TO */
+    (sceDmaChan *)0x1000c000, /* DMAC_SIF0 */
+    (sceDmaChan *)0x1000c400, /* DMAC_SIF1 */
+    (sceDmaChan *)0x1000c800, /* DMAC_SIF2 */
+    (sceDmaChan *)0x1000d000, /* DMAC_SPR_FROM */
+    (sceDmaChan *)0x1000d400, /* DMAC_SPR_TO */
 };
 
 static sceDmaEnv sceDmaCurrentEnv;
 
-/* Spins while the channel runs; after about 16M polls it reports and pauses it. */
+/* polls before a wait gives up */
+#define DMA_TIMEOUT 0x1000000
+
+/* Spins while the channel runs; when it takes too long, says so and pauses it. */
 static void WaitDma(sceDmaChan *d)
 {
-    int n = 0x1000000;
+    int polls = DMA_TIMEOUT;
 
     while (*(volatile unsigned int *)&d->chcr.word & D_CHCR_STR) {
-        if (--n < 0) {
+        if (--polls < 0) {
             scePrintf("libdma: sync timeout\n");
             sceDmaPause(d);
         }
@@ -46,10 +47,10 @@ static void WaitDma(sceDmaChan *d)
 /* Spins until the channel's address passes addr, with the same timeout as WaitDma. */
 static void WatchDma(sceDmaChan *d, unsigned int addr, int limit)
 {
-    int n = limit ? limit : 0x1000000;
+    int polls = limit ? limit : DMA_TIMEOUT;
 
     while (*(volatile unsigned int *)&d->madr < addr) {
-        if (--n < 0) {
+        if (--polls < 0) {
             scePrintf("libdma: sync timeout\n");
             sceDmaPause(d);
         }
@@ -57,38 +58,32 @@ static void WatchDma(sceDmaChan *d, unsigned int addr, int limit)
 }
 
 /* Channels sceDmaReset clears: not SIF0..SIF2 (5..7), which the IOP side owns. */
-static const int isclr[DMA_CHANNELS] = {1, 1, 1, 1, 1, 0, 0, 0, 1, 1};
+static const int isclr[DMAC_CHANNELS] = {1, 1, 1, 1, 1, 0, 0, 0, 1, 1};
 /* D_CTRL STS, STD and MFD field codes for a channel number. */
-static const unsigned char ststbl[DMA_CHANNELS] = {0, 0, 0, 3, 0, 1, 0, 0, 2, 0};
-static const unsigned char stdtbl[DMA_CHANNELS] = {0, 1, 2, 0, 0, 0, 3, 0, 0, 0};
-static const unsigned char mfdtbl[DMA_CHANNELS] = {0, 2, 3, 0, 0, 0, 0, 0, 0, 0};
+static const unsigned char ststbl[DMAC_CHANNELS] = {0, 0, 0, 3, 0, 1, 0, 0, 2, 0};
+static const unsigned char stdtbl[DMAC_CHANNELS] = {0, 1, 2, 0, 0, 0, 3, 0, 0, 0};
+static const unsigned char mfdtbl[DMAC_CHANNELS] = {0, 2, 3, 0, 0, 0, 0, 0, 0, 0};
 
-/* A scratchpad address (0x7xxxxxxx) becomes the DMAC's SPR form (bit 31 set). */
+/* An address for the controller, which writes the scratchpad (0x70000000) as bit 31. */
 static unsigned int CheckAddress(unsigned int addr)
 {
     if ((addr >> 28) == 7) {
         addr &= 0x0fffffff;
-        addr |= 0x80000000;
+        addr |= DMA_ADDR_SPR;
     }
     return addr;
 }
 
 static void memclr(char *p, int size)
 {
-    int n = size - 1;
-
-    if (size != 0) {
-        do {
-            *p = 0;
-            n--;
-            p++;
-        } while (n != -1);
+    while (size--) {
+        *p++ = 0;
     }
 }
 
 sceDmaChan *sceDmaGetChan(unsigned int id)
 {
-    if (id < DMA_CHANNELS) {
+    if (id < DMAC_CHANNELS) {
         return dch[id];
     }
     return 0;
@@ -96,11 +91,11 @@ sceDmaChan *sceDmaGetChan(unsigned int id)
 
 int sceDmaReset(int enable)
 {
-    int was_enabled = D_CTRL & 1;
+    int was_enabled = D_CTRL & D_CTRL_DMAE;
     int i;
     sceDmaEnv env;
 
-    for (i = 0; i < DMA_CHANNELS; i++) {
+    for (i = 0; i < DMAC_CHANNELS; i++) {
         if (isclr[i]) {
             sceDmaChan *d = dch[i];
 
@@ -110,16 +105,19 @@ int sceDmaReset(int enable)
             d->sadr = 0;
         }
     }
+    /* clear what is pending, then write back the enabled interrupts, which turns them off */
     D_STAT = 0xff1f;
     D_STAT = D_STAT & 0xff1f0000;
     memclr((char *)&env, sizeof(env));
     sceDmaPutEnv(&env);
     if (enable == 1) {
-        D_CTRL = D_CTRL | 1;
+        D_CTRL = D_CTRL | D_CTRL_DMAE;
     }
     return was_enabled;
 }
 
+/* Puts the environment into the controller's registers and remembers it for sceDmaGetEnv. Returns 0, or -1 to -4 for a
+ * channel or a release cycle that does not exist; the registers stay as they are then. */
 int sceDmaPutEnv(sceDmaEnv *env)
 {
     unsigned int ctrl, pcr, sqwc, rbor, rbsr;
@@ -129,27 +127,31 @@ int sceDmaPutEnv(sceDmaEnv *env)
     sqwc = D_SQWC;
     rbor = D_RBOR;
     rbsr = D_RBSR;
-    if (env->sts >= DMA_CHANNELS) {
+    if (env->sts >= DMAC_CHANNELS) {
         return -1;
     }
-    if (env->std >= DMA_CHANNELS) {
+    if (env->std >= DMAC_CHANNELS) {
         return -2;
     }
-    if (env->mfd >= DMA_CHANNELS) {
+    if (env->mfd >= DMAC_CHANNELS) {
         return -3;
     }
-    if (env->rcycle >= 7) {
+    if (env->rcycle >= 7) { /* 0: the bus is never released */
         return -4;
     }
-    ctrl = (ctrl & ~0x30) | (ststbl[env->sts] << 4);
-    ctrl = (ctrl & ~0xc0) | (stdtbl[env->std] << 6);
-    ctrl = (ctrl & ~0xc) | (mfdtbl[env->mfd] << 2);
+    /* the stall control's source and drain and the drain of the memory ring, two bits each */
+    ctrl = (ctrl & ~(3 << D_CTRL_STS_SHIFT)) | (ststbl[env->sts] << D_CTRL_STS_SHIFT);
+    ctrl = (ctrl & ~(3 << D_CTRL_STD_SHIFT)) | (stdtbl[env->std] << D_CTRL_STD_SHIFT);
+    ctrl = (ctrl & ~(3 << D_CTRL_MFD_SHIFT)) | (mfdtbl[env->mfd] << D_CTRL_MFD_SHIFT);
     if (env->rcycle) {
-        ctrl |= 2;
-        ctrl = (ctrl & ~0x300) | ((env->rcycle - 1) << 8);
+        ctrl |= D_CTRL_RELE;
+        /* the field has a third bit, which this does not clear */
+        ctrl = (ctrl & ~(3 << D_CTRL_RCYC_SHIFT)) | ((env->rcycle - 1) << D_CTRL_RCYC_SHIFT);
     } else {
-        ctrl &= ~2;
+        ctrl &= ~D_CTRL_RELE;
     }
+    /* the channels that go first and those whose end the processor waits for; how many quadwords the interleaved
+     * transfer takes and skips in turn; the ring in memory: its address and its size as a mask */
     pcr = (env->express << 16) | env->notify;
     sqwc = (env->tqwc << 16) | env->sqwc;
     rbor = (unsigned int)env->rbadr;
@@ -177,7 +179,7 @@ unsigned int sceDmaPutStallAddr(unsigned int addr)
     return old;
 }
 
-/* Chain mode from the tag at tag. */
+/* Sends the chain that starts with the tag at `tag`. */
 void sceDmaSend(sceDmaChan *d, void *tag)
 {
     unsigned int addr = CheckAddress((unsigned int)tag);
@@ -187,12 +189,12 @@ void sceDmaSend(sceDmaChan *d, void *tag)
         d->tadr = addr;
     }
     d->qwc = 0;
-    d->chcr.f.MOD = 1;
-    d->chcr.f.DIR = 1;
+    d->chcr.f.MOD = DMA_MOD_CHAIN;
+    d->chcr.f.DIR = DMA_DIR_FROM_MEMORY;
     d->chcr.f.STR = 1;
 }
 
-/* Normal mode: qwc quadwords from addr. */
+/* Sends `qwc` quadwords from `addr`. */
 void sceDmaSendN(sceDmaChan *d, void *addr, int qwc)
 {
     unsigned int madr = CheckAddress((unsigned int)addr);
@@ -202,12 +204,12 @@ void sceDmaSendN(sceDmaChan *d, void *addr, int qwc)
         d->madr = madr;
     }
     d->qwc = qwc;
-    d->chcr.f.MOD = 0;
-    d->chcr.f.DIR = 1;
+    d->chcr.f.MOD = DMA_MOD_NORMAL;
+    d->chcr.f.DIR = DMA_DIR_FROM_MEMORY;
     d->chcr.f.STR = 1;
 }
 
-/* Interleave mode. */
+/* Sends `qwc` quadwords in interleave mode, which D_SQWC sets: some sent, some skipped, in turn. */
 void sceDmaSendI(sceDmaChan *d, void *addr, int qwc)
 {
     unsigned int madr = CheckAddress((unsigned int)addr);
@@ -217,18 +219,18 @@ void sceDmaSendI(sceDmaChan *d, void *addr, int qwc)
         d->madr = madr;
     }
     d->qwc = qwc;
-    d->chcr.f.MOD = 2;
-    d->chcr.f.DIR = 1;
+    d->chcr.f.MOD = DMA_MOD_INTERLEAVE;
+    d->chcr.f.DIR = DMA_DIR_FROM_MEMORY;
     d->chcr.f.STR = 1;
 }
 
-/* Chain mode into memory: the destination tags come from the source side. */
+/* Receives a chain: each destination tag arrives with the data. */
 void sceDmaRecv(sceDmaChan *d)
 {
     WaitDma(d);
     d->qwc = 0;
-    d->chcr.f.MOD = 1;
-    d->chcr.f.DIR = 0;
+    d->chcr.f.MOD = DMA_MOD_CHAIN;
+    d->chcr.f.DIR = DMA_DIR_TO_MEMORY;
     d->chcr.f.STR = 1;
 }
 
@@ -241,8 +243,8 @@ void sceDmaRecvN(sceDmaChan *d, void *addr, int qwc)
         d->madr = madr;
     }
     d->qwc = qwc;
-    d->chcr.f.MOD = 0;
-    d->chcr.f.DIR = 0;
+    d->chcr.f.MOD = DMA_MOD_NORMAL;
+    d->chcr.f.DIR = DMA_DIR_TO_MEMORY;
     d->chcr.f.STR = 1;
 }
 
@@ -255,8 +257,8 @@ void sceDmaRecvI(sceDmaChan *d, void *addr, int qwc)
         d->madr = madr;
     }
     d->qwc = qwc;
-    d->chcr.f.MOD = 2;
-    d->chcr.f.DIR = 0;
+    d->chcr.f.MOD = DMA_MOD_INTERLEAVE;
+    d->chcr.f.DIR = DMA_DIR_TO_MEMORY;
     d->chcr.f.STR = 1;
 }
 
@@ -264,7 +266,7 @@ void sceDmaRecvI(sceDmaChan *d, void *addr, int qwc)
 int sceDmaSync(sceDmaChan *d, int mode, int timeout)
 {
     if (mode == 1) {
-        return (d->chcr.word >> 8) & 1;
+        return d->chcr.f.STR;
     }
     WaitDma(d);
     return 0;
@@ -292,7 +294,7 @@ unsigned int sceDmaPause(sceDmaChan *d)
     if (!(enable & D_ENABLE_CPND)) {
         D_ENABLEW = enable | D_ENABLE_CPND;
     }
-    D_CTRL;
+    D_CTRL; /* a read, so that the hold has reached the controller */
     old = *(volatile unsigned int *)&d->chcr.word;
     d->chcr.word = old & ~D_CHCR_STR;
     D_ENABLEW = enable;

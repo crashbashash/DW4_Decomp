@@ -13,7 +13,7 @@ igMetaObject *igRadioGroupSelectedObserver::getClassTypeLazy()
 
 igMetaObject *igRadioGroupSelectedObserver::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *igRadioGroupSelectedObserver::getClassTypeSafe()
 void *igRadioGroupSelectedObserver::retrieveVTablePointer()
 {
     igRadioGroupSelectedObserver temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igRadioGroupSelectedObserver::arkRegister()

@@ -24,8 +24,10 @@ import re
 import tempfile
 import threading
 
+import project
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CACHE_DIR = os.path.join(ROOT, "build", "cache")
+CACHE_DIR = os.path.join(ROOT, project.build("cache"))
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 VERSION = 1
 
@@ -135,12 +137,11 @@ def source_sha(path):
     return sha(*[os.path.basename(p) + fresh_sha(p) for p in paths])
 
 
-def unit_profile_sha(va, flags_default, mwcc_default, unit_objects=None, units=None, unit_flags=None,
-                     unit_compilers=None, symbols=None):
+def unit_profile_sha(va, flags_default, mwcc_default, unit_objects=None, units=None, symbols=None):
     """Digest of the build profile that applies to the function at `va`: the unit-objects group it belongs to (owner, emitted
     bodies, externals, duplicates, exception tables) and, for the owner and every member and duplicate of that group, the
-    unit profile row of config/SLUS-20836/units.tsv (compiler path and content digest, flags, exception mode, status), the content
-    of each session prelude its flags name, the per-function override rows and what they resolve to. Mirrors what
+    unit profile row of config/SLUS-20836/units.tsv (compiler path and content digest, flags, exception mode), the content
+    of each session prelude its flags name, and what it resolves to. Mirrors what
     tools/verify.py and tools/linkgen.py look up by address (tools/unitprofiles.resolve); a resolution error is part of the
     digest too.
 
@@ -150,44 +151,38 @@ def unit_profile_sha(va, flags_default, mwcc_default, unit_objects=None, units=N
     import unitprofiles
     group = unitobjects.group_for(va, unit_objects)
     if group is None:
-        return _profile_sha(None, va, flags_default, mwcc_default, units, unit_flags, unit_compilers, symbols)
-    # the tables resolve() reads; a reloaded table (the tests clear the caches) is a new object, so a new key
-    tables = (unitprofiles.load(units) if units is not None
-              else unitprofiles.load(unitprofiles.units_path(symbols) or "/nonexistent/units.tsv"),
-              unitprofiles.unitflags.load_rows(unit_flags or unitprofiles.unitflags.DEFAULT_PATH),
-              unitprofiles.unitcompilers.load_rows(unit_compilers or unitprofiles.unitcompilers.DEFAULT_PATH))
-    key = ("g", id(group), tuple(map(id, tables)), flags_default, mwcc_default, units, unit_flags, unit_compilers, symbols)
+        return _profile_sha(None, va, flags_default, mwcc_default, units, symbols)
+    # the table resolve() reads; a reloaded table (the tests clear the caches) is a new object, so a new key
+    table = unitprofiles.load(units if units is not None
+                              else unitprofiles.units_path(symbols) or "/nonexistent/units.tsv")
+    key = ("g", id(group), id(table), flags_default, mwcc_default, units, symbols)
     with _memo_lock:
         hit = _memo.get(key)
     # the held objects keep their ids from being reused while the entry lives
-    if hit is not None and hit[0] is group and all(a is b for a, b in zip(hit[1], tables)):
+    if hit is not None and hit[0] is group and hit[1] is table:
         return hit[2]
-    digest = _profile_sha(group, group.owner, flags_default, mwcc_default, units, unit_flags, unit_compilers, symbols)
+    digest = _profile_sha(group, group.owner, flags_default, mwcc_default, units, symbols)
     with _memo_lock:
-        _memo[key] = (group, tables, digest)
+        _memo[key] = (group, table, digest)
     return digest
 
 
-def _profile_sha(group, owner, flags_default, mwcc_default, units, unit_flags, unit_compilers, symbols):
+def _profile_sha(group, owner, flags_default, mwcc_default, units, symbols):
     import cc
     import unitprofiles
     members = set(group.members) | {address for _name, address in group.duplicates} if group else {owner}
     parts = [repr(group)]
     for m in sorted(members | {owner}):
         parts.append("%x %s" % (m, unitprofiles.profile_key(m, flags_default, mwcc_default, units=units,
-                                                           unit_flags=unit_flags, unit_compilers=unit_compilers,
                                                            symbols=symbols)))
         try:
-            res = unitprofiles.resolve(m, flags_default, mwcc_default, units=units, unit_flags=unit_flags,
-                                       unit_compilers=unit_compilers, symbols=symbols)
+            profile = unitprofiles.resolve(m, flags_default, mwcc_default, units=units, symbols=symbols).profile
         except ValueError:
             continue
-        for profile in (res.profile, res.override):
-            if profile is not None:
-                parts.append("compiler-bytes %s %s" % (profile.compiler, file_sha(profile.compiler)))
-                # a session prelude (tools/cc.py) is part of the compile: its bytes, like the compiler's
-                for prelude in cc.split_session_preludes(profile.flags)[1]:
-                    parts.append("session-prelude-bytes %s %s" % (prelude, file_sha(cc.session_prelude_path(prelude))))
+        parts.append("compiler-bytes %s %s" % (profile.compiler, file_sha(profile.compiler)))
+        # a session prelude (tools/cc.py) is part of the compile: its bytes, like the compiler's
+        for prelude in cc.split_session_preludes(profile.flags)[1]:
+            parts.append("session-prelude-bytes %s %s" % (prelude, file_sha(cc.session_prelude_path(prelude))))
     return sha(*parts)
 
 
@@ -213,7 +208,7 @@ def build_inputs_sha(elf, symbols, unit_objects=None, extra_files=()):
         "ee-gcc-2.9-as210", tree_sha(os.path.join(ROOT, "local", "ee-gcc2.9-991111-01-as210")),
         "wibo", file_sha(os.path.join(ROOT, "local", "wibo")),
     ]
-    # the profile tables (units.tsv, the per-function compiler and flag overrides, unit-objects) are NOT hashed whole: adding a
+    # the profile tables (units.tsv, unit-objects) are NOT hashed whole: adding a
     # row for one unit must not invalidate the others, so each result's key carries its own unit's rows instead
     # (unit_profile_sha). The tables every unit's resolution reads are hashed whole: the switch tables, the layout, the retail
     # exception records, the compiler runtime addresses, the data names and the compiler-name map.
@@ -223,7 +218,7 @@ def build_inputs_sha(elf, symbols, unit_objects=None, extra_files=()):
     # libkernl's kernel patches (tools/kpatch.py): their sources are .c files the src-headers digest leaves out,
     # and their bytes are the owner files' data
     parts += ["kernel-patches", tree_sha(os.path.join(ROOT, "src", "sony", "libkernl", "kpatch")),
-              file_sha(os.path.join(cfg, "SLUS-20836", "kernel-patches.tsv")),
+              file_sha(os.path.join(ROOT, project.table("kernel-patches.tsv"))),
               file_sha(os.path.join(cfg, "kernel-patch.ld"))]
     for p in extra_files:
         parts += [os.path.basename(p), file_sha(p)]

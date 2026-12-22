@@ -29,6 +29,7 @@ Usage:
   p2s_ram.py state.p2s --list
   p2s_ram.py state.p2s --extract eeMemory.bin --out /tmp/ram.bin
   p2s_ram.py state.p2s --extract Screenshot.png --out /tmp/shot.png
+  p2s_ram.py state.p2s --base 0x100000 --out /tmp/ram.bin   # without the kernel's low megabyte: byte 0 is 0x100000
   p2s_ram.py state.p2s                     # list, then extract eeMemory.bin to a temp file
 
 As a module:
@@ -123,6 +124,7 @@ def main():
     ap.add_argument("state")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--extract", metavar="ENTRY", default="eeMemory.bin")
+    ap.add_argument("--base", type=lambda s: int(s, 0), default=0, help="leave out what is below this address")
     ap.add_argument("--out")
     a = ap.parse_args()
 
@@ -133,7 +135,7 @@ def main():
     if a.list:
         return 0
 
-    data = read_entry(a.state, a.extract)
+    data = read_entry(a.state, a.extract)[a.base:]
     out = a.out or os.path.join(tempfile.gettempdir(),
                                 os.path.basename(a.state) + "." + a.extract)
     with open(out, "wb") as f:

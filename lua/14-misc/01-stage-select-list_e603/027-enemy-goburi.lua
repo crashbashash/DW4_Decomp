@@ -5,8 +5,7 @@ if ramNo == 0 then
     for i = 0, 40 do
         be:BLTcalcSkillUp(1, isCritical)
     end
-end
-if ramNo == 1 then
+elseif ramNo == 1 then
     for i = 0, 500 do
         be:BLTcalcSkillUp(1, isCritical)
     end

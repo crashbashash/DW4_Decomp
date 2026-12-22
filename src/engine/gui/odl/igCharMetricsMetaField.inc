@@ -6,7 +6,7 @@ igCharMetricsMetaField *igCharMetricsMetaField::_MetaField;
 
 igMetaObject *igCharMetricsMetaField::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -14,7 +14,7 @@ igMetaObject *igCharMetricsMetaField::getClassTypeSafe()
 void *igCharMetricsMetaField::retrieveVTablePointer()
 {
     igCharMetricsMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igCharMetricsMetaField::arkRegister()

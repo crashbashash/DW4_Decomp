@@ -55,7 +55,7 @@ igPsx2Controller *igPsx2Controller::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igPsx2Controller::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -63,7 +63,7 @@ igMetaObject *igPsx2Controller::getClassTypeSafe()
 void *igPsx2Controller::retrieveVTablePointer()
 {
     igPsx2Controller temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igPsx2Controller::arkRegister()

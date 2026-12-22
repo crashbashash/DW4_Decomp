@@ -13,12 +13,9 @@ unsigned short igEnumArrayMetaField::computeSize()
 
 void igEnumArrayMetaField::setDefault(int val)
 {
-    int *mem;
-    int i;
-
     setDefaultMemory(0);
-    mem = (int *)_default;
-    for (i = 0; i < getNum(); i++) {
+    int *mem = (int *)_default;
+    for (int i = 0; i < getNum(); i++) {
         mem[i] = val;
     }
 }

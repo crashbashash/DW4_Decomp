@@ -33,46 +33,46 @@ if be:MATisPlayer() == 1 and be:FLGisOn(20) == 0 and be:DMgetCount() <= 0 then
     be:DMsetSD("MODELCTRL", "n_leomon", 0, "SQ_KYRO", 120)
     be:DMsetSD("MODELCTRL", "n_leomon", 0, "SQ_TALK", 240)
     be:DMchkSD("MODELCTRL", "n_leomon", 0, "ISSEQNAME", "SQ_TALK", "==0")
-    funcOpenMessage("talk", "n_leomon", "I")
+    funcOpenMessage("talk", "n_leomon", "レオモン")
     mswk30101 = "TALKFONT02/font00/I<12>"
     funcOneMessage(mswk30101)
-    funcCloseMessage("talk", "n_leomon", "I", 0, "demo")
+    funcCloseMessage("talk", "n_leomon", "レオモン", 0, "demo")
     be:DMsetSD("MODELCTRL", "n_leomon", 0, "SQ_TALK", 30)
     be:DMchkSD("MODELCTRL", "n_leomon", 0, "ISSEQNAME", "SQ_TALK", "==0")
-    funcOpenMessage("talk", "n_leomon", "I")
+    funcOpenMessage("talk", "n_leomon", "レオモン")
     mswk30102 = "TALKFONT02/font00/I<13>"
     funcOneMessage(mswk30102)
-    funcCloseMessage("talk", "n_leomon", "I", 0, "demo")
+    funcCloseMessage("talk", "n_leomon", "レオモン", 0, "demo")
     be:DMsetSD("MODELCTRL", "n_leomon", 0, "SQ_TALK", 30)
     be:DMchkSD("MODELCTRL", "n_leomon", 0, "ISSEQNAME", "SQ_TALK", "==0")
-    funcOpenMessage("talk", "n_leomon", "I")
+    funcOpenMessage("talk", "n_leomon", "レオモン")
     mswk30103 = "TALKFONT02/font00/I<14>"
     funcOneMessage(mswk30103)
-    funcCloseMessage("talk", "n_leomon", "I", 0, "demo")
+    funcCloseMessage("talk", "n_leomon", "レオモン", 0, "demo")
     be:DMsetSD("MODELCTRL", "n_leomon", 0, "SQ_TALK", 30)
     be:DMchkSD("MODELCTRL", "n_leomon", 0, "ISSEQNAME", "SQ_TALK", "==0")
-    funcOpenMessage("talk", "n_leomon", "I")
+    funcOpenMessage("talk", "n_leomon", "レオモン")
     mswk30104 = "TALKFONT02/font00/I<15>"
     funcOneMessage(mswk30104)
-    funcCloseMessage("talk", "n_leomon", "I", 0, "demo")
+    funcCloseMessage("talk", "n_leomon", "レオモン", 0, "demo")
     be:DMsetSD("MODELCTRL", "n_leomon", 0, "SQ_TALK", 30)
     be:DMchkSD("MODELCTRL", "n_leomon", 0, "ISSEQNAME", "SQ_TALK", "==0")
-    funcOpenMessage("talk", "n_leomon", "I")
+    funcOpenMessage("talk", "n_leomon", "レオモン")
     mswk30105 = "TALKFONT02/font00/I<16>"
     funcOneMessage(mswk30105)
     mswk30106 = "TALKFONT02/font00/I<17>"
     funcOneMessage(mswk30106)
     mswk30107 = "TALKFONT02/font00/I<18>"
     funcOneMessage(mswk30107)
-    funcCloseMessage("talk", "n_leomon", "I", 0, "demo")
+    funcCloseMessage("talk", "n_leomon", "レオモン", 0, "demo")
     be:DMsetSD("MODELCTRL", "n_leomon", 0, "SQ_TALK", 60)
     be:DMchkSD("MODELCTRL", "n_leomon", 0, "ISSEQNAME", "SQ_TALK", "==0")
-    funcOpenMessage("talk", "n_leomon", "I")
+    funcOpenMessage("talk", "n_leomon", "レオモン")
     mswk30108 = "TALKFONT02/font00/I<19>"
     funcOneMessage(mswk30108)
     mswk30109 = "TALKFONT02/font00/I<20>"
     funcOneMessage(mswk30109)
-    funcCloseMessage("talk", "n_leomon", "I", 0, "demo")
+    funcCloseMessage("talk", "n_leomon", "レオモン", 0, "demo")
     be:DMsetSD("MODELCTRL", "n_leomon", 0, "SQ_EXIT", 20)
     be:DMchkSD("MODELCTRL", "n_leomon", 0, "ISRUN", "!=0")
     local local_0

@@ -16,14 +16,10 @@ void igStencilFunctionAttr::synchronizeDefault(igVisualContext *vc)
     setFunction(vc->getStencilFunc());
 }
 
-/* Setter for the reflected _func field (the stencil compare function enum). */
-
 void igStencilFunctionAttr::setFunction(IG_GFX_STENCIL_FUNCTION func)
 {
     _func = func;
 }
-
-/* Setter for the reflected _refVal field (the stencil reference value). */
 
 void igStencilFunctionAttr::setRefVal(unsigned int refVal)
 {

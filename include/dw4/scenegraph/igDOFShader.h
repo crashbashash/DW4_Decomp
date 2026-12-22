@@ -1,7 +1,7 @@
-#ifndef DW4_IGDOFSHADER_H
-#define DW4_IGDOFSHADER_H
+#ifndef DW4_SCENEGRAPH_IGDOFSHADER_H
+#define DW4_SCENEGRAPH_IGDOFSHADER_H
 
-#include "dw4/support/reflected.h"
+#include "dw4/scenegraph/igGroup.h"
 
 namespace Gap {
 namespace Sg {

@@ -1,7 +1,26 @@
-#ifndef DW4_P2TEXTURE_H
-#define DW4_P2TEXTURE_H
+#ifndef DW4_P2_P2TEXTURE_H
+#define DW4_P2_P2TEXTURE_H
 
 #include "dw4/p2/p2core.h"
+
+/* P2Texture.format: a GS pixel storage mode, or a palette of 32-bit colours. */
+enum p2TextureFormat {
+    P2_TEXTURE_FORMAT_CT32,
+    P2_TEXTURE_FORMAT_CT24,
+    P2_TEXTURE_FORMAT_CT16,
+    P2_TEXTURE_FORMAT_CT16S,
+    P2_TEXTURE_FORMAT_T8,
+    P2_TEXTURE_FORMAT_T4,
+    P2_TEXTURE_FORMAT_T8H,
+    P2_TEXTURE_FORMAT_T4HL,
+    P2_TEXTURE_FORMAT_T4HH,
+    P2_TEXTURE_FORMAT_Z32,
+    P2_TEXTURE_FORMAT_Z24,
+    P2_TEXTURE_FORMAT_Z16,
+    P2_TEXTURE_FORMAT_Z16S,
+    P2_TEXTURE_FORMAT_PALETTE16,        /* 8 by 2 colours */
+    P2_TEXTURE_FORMAT_PALETTE256        /* 16 by 16 colours */
+};
 
 /* The state byte of a texture record. */
 typedef struct P2TextureFlags {
@@ -34,7 +53,7 @@ typedef struct P2Texture {
     unsigned short width;
     unsigned short height;
     unsigned short blocks;              /* its size in VRAM blocks */
-    unsigned short format;
+    unsigned short format;              /* enum p2TextureFormat */
     unsigned short alignMask;           /* the block alignment its size needs, less one */
     union {
         P2TextureFlags flags;           /* the byte as one object, for code that holds its address */
@@ -89,7 +108,8 @@ void p2SetTexture(P2Texture *texture);
 /* TEX1's level-of-detail fields: how the level is calculated (LCM), L and K. */
 void p2SetTextureLod(int lcm, int l, int k);
 
-P2Texture *p2LoadTexture(void *image, int width, int height, int format, int deferred);
+/* A texture of `image`, or, with a source other than P2_TEXTURE_SOURCE_IMAGE, of one of the display's buffers. */
+P2Texture *p2LoadTexture(void *image, int width, int height, int format, int source);
 int p2GetTextureHeight(P2Texture *texture);
 /* The base-2 logarithm of value, rounded down. */
 int p2Log2(int value);

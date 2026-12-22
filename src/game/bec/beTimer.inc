@@ -23,7 +23,7 @@ igMetaObject *beTimer::getClassTypeLazy()
 
 igMetaObject *beTimer::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -31,7 +31,7 @@ igMetaObject *beTimer::getClassTypeSafe()
 void *beTimer::retrieveVTablePointer()
 {
     beTimer temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beTimer::arkRegister()

@@ -20,7 +20,7 @@ igMetaObject *igSphere::getClassTypeLazy()
 
 igMetaObject *igSphere::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -28,7 +28,7 @@ igMetaObject *igSphere::getClassTypeSafe()
 void *igSphere::retrieveVTablePointer()
 {
     igSphere temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igSphere::arkRegister()

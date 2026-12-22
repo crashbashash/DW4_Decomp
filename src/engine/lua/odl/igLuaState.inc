@@ -7,7 +7,7 @@ igMetaField *igLuaState::k_memPool;
 
 igMetaObject *igLuaState::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -15,7 +15,7 @@ igMetaObject *igLuaState::getClassTypeSafe()
 void *igLuaState::retrieveVTablePointer()
 {
     igLuaState temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igLuaState::arkRegister()

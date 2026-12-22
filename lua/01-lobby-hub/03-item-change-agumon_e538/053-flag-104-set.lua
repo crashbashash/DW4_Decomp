@@ -24,20 +24,17 @@ elseif be:MDLgetRamNo() == 3 then
     for ramNo = 24, 43 do
         be:sd("MODELCTRL", "g_dcap", ramNo, "SQ_DDMG")
     end
-end
-if be:MDLgetRamNo() == 4 then
+elseif be:MDLgetRamNo() == 4 then
     be:FLGset(108, 1)
     for ramNo = 75, 115 do
         be:sd("MODELCTRL", "g_dcap", ramNo, "SQ_DDMG")
     end
-end
-if be:MDLgetRamNo() == 5 then
+elseif be:MDLgetRamNo() == 5 then
     be:FLGset(109, 1)
     for ramNo = 116, 117 do
         be:sd("MODELCTRL", "g_dcap", ramNo, "SQ_DDMG")
     end
-end
-if be:MDLgetRamNo() == 6 then
+elseif be:MDLgetRamNo() == 6 then
     be:FLGset(110, 1)
     for ramNo = 118, 161 do
         be:sd("MODELCTRL", "g_dcap", ramNo, "SQ_DDMG")

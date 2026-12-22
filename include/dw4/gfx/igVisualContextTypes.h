@@ -1,8 +1,8 @@
-#ifndef DW4_IGVISUALCONTEXTTYPES_H
-#define DW4_IGVISUALCONTEXTTYPES_H
+#ifndef DW4_GFX_IGVISUALCONTEXTTYPES_H
+#define DW4_GFX_IGVISUALCONTEXTTYPES_H
 
 #ifdef __cplusplus
-#include "dw4/gfx/GfxMetaEnums.h"
+#include "dw4/gfx/igGfx.h"
 
 /* The structures igVisualContext's slots take (alchemy-kit_202309 include/igGfx/igVisualContext.h), in the
  * revision DW4 was built from: the render destination format has no front-buffer, back-buffer, flag or
@@ -17,9 +17,6 @@ struct igRenderDestinationFormat {
     int _iStencilBitsPerPixel;
     float _fPixelAspectRatio;
 };
-
-/* igVideoFormat::_iVideoType (the kit's igGfx/igGfx.h). */
-enum IG_GFX_VIDEO_FORMAT { IG_GFX_VIDEO_FORMAT_NTSC, IG_GFX_VIDEO_FORMAT_PAL };
 
 /* The mode a visual context is set to or reports: full screen, interlaced with its field count and size, the
  * refresh rate in Hz (NTSC 59.94, PAL 50), the swap interval in vertical retraces and the video type (0 NTSC).

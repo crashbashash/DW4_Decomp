@@ -28,7 +28,7 @@ beNDMWLoadIntf2Diffselect *beNDMWLoadIntf2Diffselect::_instantiateFromPool(igMem
 
 igMetaObject *beNDMWLoadIntf2Diffselect::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -36,7 +36,7 @@ igMetaObject *beNDMWLoadIntf2Diffselect::getClassTypeSafe()
 void *beNDMWLoadIntf2Diffselect::retrieveVTablePointer()
 {
     beNDMWLoadIntf2Diffselect temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWLoadIntf2Diffselect::arkRegister()

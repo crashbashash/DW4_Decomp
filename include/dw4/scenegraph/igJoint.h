@@ -1,7 +1,8 @@
-#ifndef DW4_IGJOINT_H
-#define DW4_IGJOINT_H
+#ifndef DW4_SCENEGRAPH_IGJOINT_H
+#define DW4_SCENEGRAPH_IGJOINT_H
 
-#include "dw4/support/reflected.h"
+#include "dw4/datapump/igMatrixObject.h"
+#include "dw4/scenegraph/igTransform.h"
 
 namespace Gap {
 namespace Sg {

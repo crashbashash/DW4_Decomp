@@ -1,6 +1,7 @@
-#ifndef DW4_IGMEMORYPOOLLIST_H
-#define DW4_IGMEMORYPOOLLIST_H
+#ifndef DW4_CORE_IGMEMORYPOOLLIST_H
+#define DW4_CORE_IGMEMORYPOOLLIST_H
 
+#include <stddef.h>
 #include "dw4/support/gap_classes.h"
 
 /* The list the memory system keeps its pools in (alchemy-kit_202309 igCore/igMemoryPoolList.h): allocated, storage

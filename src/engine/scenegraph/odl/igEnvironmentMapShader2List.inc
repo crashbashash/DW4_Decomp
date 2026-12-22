@@ -12,7 +12,7 @@ igMetaObject *igEnvironmentMapShader2List::getClassTypeLazy()
 
 igMetaObject *igEnvironmentMapShader2List::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igEnvironmentMapShader2List::getClassTypeSafe()
 void *igEnvironmentMapShader2List::retrieveVTablePointer()
 {
     igEnvironmentMapShader2List temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igEnvironmentMapShader2List::arkRegister()

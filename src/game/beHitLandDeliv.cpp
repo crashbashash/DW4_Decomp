@@ -1,4 +1,7 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beHitLandDeliv.h"
+#include "dw4/game/beHitLandDelivInfo.h"
+#include "dw4/game/beHitLandDelivInfoRam.h"
+#include "dw4/game/beMessenger.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/maths/igMatrix44f.h"
 #include <math.h>
@@ -48,6 +51,7 @@ static inline void AppendTouching(beHitLandDeliv *self, beHitLandDelivInfoRam *r
     }
 }
 
+/* Keeps for the next wall check whether this one touched a wall. */
 static inline void SetTouching(beHitLandDelivInfoRam *ram, bool hitWall)
 {
     igVec3f touching;
@@ -59,6 +63,15 @@ static inline void SetTouching(beHitLandDelivInfoRam *ram, bool hitWall)
     ram->_pos = touching;
 }
 
+/* Tests a moving model against the walls and the floor of the stage, and puts it where it may be. The model's controller
+ * sends these messages under the model's name; beHitLandModel, which has the stage's surfaces, does the search.
+ *   HITWALL            -> moved, touched a wall. Looks in the direction of the last movement only; without one it does nothing
+ *   HITWALLFULL        -> the same. Looks all around, for a model that something else carries
+ *   HITFLOORCHECK      -> a floor is near enough to stand on, the model is on it or below it. Without any floor the answers
+ *                      are true, false, and below height 0 both true. Finds the floor and keeps its place
+ *   HITFLOORADJUST     puts the model on the floor HITFLOORCHECK found, if it found one
+ *   HITFLOOR           both at once
+ * The third answer of the wall checks is always false. */
 bool beHitLandDeliv::onMessageText(beBaseInfoRam *ramArg, const char *message)
 {
     beHitLandDelivInfoRam *ram = (beHitLandDelivInfoRam *)ramArg;
@@ -72,7 +85,8 @@ bool beHitLandDeliv::onMessageText(beBaseInfoRam *ramArg, const char *message)
             _messenger->selectGroup("HITLANDMODEL");
             _messenger->appendVec3(igVec3f(position));
             igVec3f direction(position[0] - ram->_oldPos[0], 0.0f, position[2] - ram->_oldPos[2]);
-            direction.normalize();            _messenger->appendVec3(igVec3f(direction));
+            direction.normalize();
+            _messenger->appendVec3(igVec3f(direction));
             AppendRayRange(this, ram);
             AppendTouching(this, ram);
             _messenger->dispatchSelected("CHECKWALL");
@@ -149,6 +163,8 @@ bool beHitLandDeliv::onMessageText(beBaseInfoRam *ramArg, const char *message)
             floorHit = _messenger->getBool(1);
             landPosOK = _messenger->getBool(2);
         }
+        /* No floor: the search answers with a height of -1 then. A model above height 0 is left where it is; one below is
+         * put back on 0, so that nothing falls out of the stage for ever. */
         if (floor[1] < 1.0f) {
             igVec3f current;
             TransformMatrix(ram).getTranslation(current);
@@ -174,6 +190,7 @@ bool beHitLandDeliv::onMessageText(beBaseInfoRam *ramArg, const char *message)
         if (kind != HITFLOOR) {
             break;
         }
+        /* fall through */
     }
     case HITFLOORADJUST:
         if (ram->_landPosOK) {

@@ -51,7 +51,6 @@ int igGraphPath::getDepth() const
 
 void igGraphPath::getTransformMatrix(int depth, igMatrix44f *mat, long long time) const
 {
-
     mat->makeIdentity();
     for (int i = 0; i < depth; i++) {
         igNode *node = _path->get(i);

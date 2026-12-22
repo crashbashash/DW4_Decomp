@@ -39,7 +39,8 @@ upstream file) per file, and spells instructions as mnemonics, never `.word`.
 
 ### libkernl syscall stubs
 
-The system-call stubs of Sony's libkernl: `src/sony/libkernl/klib.S`, each `li $3,N; syscall; jr $31; nop`.
+The system-call stubs of Sony's libkernl: `src/sony/libkernl/klib.S`, each `li $3,N; syscall; jr $31; nop`,
+one line of the macro `SYSCALL(name, N)`.
 
 * Sony's own build records it. The SDK 3.0.3 `libkernl.a` holds them in one member, `klib.o`, whose file symbols
   name `klib.s` and which has none of the compiler markers its C siblings carry. Its whole `.text` appears once in
@@ -54,49 +55,30 @@ The system-call stubs of Sony's libkernl: `src/sony/libkernl/klib.S`, each `li $
 
 `setjmp` (`0x129880`, 88 bytes) and `longjmp` (`0x1298d8`, 100 bytes): `src/newlib/setjmp.S`.
 
-* Upstream newlib ships them as assembly (`newlib/libc/machine/mips/setjmp.S`). Sony's file is
+* newlib ships them as assembly (`newlib/libc/machine/mips/setjmp.S`). Sony's file is
   that one with each callee-saved register stored as a quadword (`sq`/`lq`: the R5900's general
   registers are 128 bits wide) and `$f24`-`$f31` added after `s8`. The jmp_buf layout follows:
   `s0`-`s8` at 0-128, the floating-point registers at 144-172, then `sp` at 176 and `ra` at 192.
 * Sony's own build agrees: the `setjmp.o` of the `ee001003_1` toolchain's `libc.a` is DW4's bytes
   and records its source as `src/newlib/libc/machine/r5900/setjmp.S`.
 * No C can write them. setjmp stores the caller's callee-saved registers, `sp` and `ra`, and
-  longjmp restores them and returns into another frame. A compiler saves only the registers its own
-  body uses, in its own frame.
+  longjmp restores them and returns into another frame.
 * The delay slots are explicit `nop`s after `jr ra` and after longjmp's `bne`. `ee-as` fills both
-  slots in reorder mode, so the file is `.set noreorder`, as in other EE assembly.
-* The instructions are DW4's, byte for byte. What the assembler discards (comments, local label
-  names, register spellings, `.ent`/`.frame`) cannot be read back from the binary, so those follow
-  upstream, as matched C follows whatever spelling reproduces the code.
+  slots in reorder mode, so the file is `.set noreorder`.
 
 ### The R5900 string and memory routines
 
 `memchr`, `memcmp`, `memcpy`, `memmove`, `memset`, `strcat`, `strchr`, `strcmp`, `strcpy`, `strlen`,
-`strncat`, `strncmp` and `strncpy`: one `src/newlib/<name>.S` each, named as the archive members
-name them (`config/SLUS-20836/names/newlib.tsv`).
+`strncat`, `strncmp` and `strncpy`: one `.S` file each.
 
-* DW4 links them from the `libc.a` of Sony's EE toolchain release `ee001003_1` (2.96-ee-001003-1,
-  the compiler of the rest of newlib). Each member's `.text` is DW4's bytes exactly; `strcat.o`
-  differs only in its unrelocated `jal strcpy`.
-* Each member records its source as `src/newlib/libc/machine/r5900/<name>.S`. The C members of
-  the same archive record `.c` files (`libc/stdlib/strtol.c`) and carry the compiler's
-  `gcc2_compiled.`/`__gnu_compiled_c` symbols and an `.mdebug.eabi64` section; these carry none.
-* Their local labels are compiler-style (`$L3`, `$L9`, `$L14` in `strcat.o`), so the `.S` files
-  were most likely compiler output that was edited and kept as assembly. That is why plain C with
-  MMI `asm` statements comes close under the 2.9-ee releases and 2.96 but never matches.
-* No 2.96 C can produce ten of them. Every function ee-gcc 2.96 compiles at `-O2` starts with
-  `.p2align 3` and pads each loop top to 8 bytes, so its object's `.text` is 8-aligned: all 217 C
-  members of the same `libc.a` are. `memchr`, `memcmp`, `memcpy`, `memmove`, `memset`, `strcat`,
-  `strchr`, `strcmp`, `strcpy` and `strlen` are 4-aligned members with loop tops at 4 mod 8 (`memcpy`
-  at `+0x24`, `+0x5c`, `+0x8c` from an 8-aligned start). `strncmp` is 8-aligned but its loop at `+0x8c`
-  is not. `strncat` compares against `lui`/`ori` -1, which 2.96 writes `li` (`addiu`), and with
-  `strncpy` needs `psubb`, which has no C spelling. A 2026-11 search under the unit profile (newlib's
-  `memcpy.c` shapes with a TImode block, goto loops, 20 `-f` variants) was 164 to 180 bytes against
-  176 for `memcpy`, with no match, so all thirteen stay assembly.
-* `strcat` saves `ra` with `sq`, which no tried compiler emits; it is a non-leaf routine (it
-  calls `strcpy`).
-* The files keep the archive objects' own local labels (`$Ln`) and their `noreorder` delay slots,
-  and assemble to the archive's bytes.
+* newlib has them as assembly. The source release of the EE toolchain 2.9-ee-991111-01 holds
+  `newlib/libc/machine/r5900/<name>.S`, written in 1999 and free to copy and change by its own notice.
+* `memchr`, `memcmp`, `strchr`, `strcmp` and `strncmp` assemble unchanged to DW4's bytes and stand in
+  `src/third_party/newlib/libc/machine/r5900/`.
+* The other eight stand in `src/newlib/`: Sony lengthened their short loops, which the R5900 mishandles, with
+  `nop`s or by leaving the branch's delay slot to the assembler, and nothing else differs. The published text of these eight
+  does not even assemble with the EE's 2.96 assembler, which refuses such a loop.
+* DW4 links them from the `libc.a` of Sony's EE toolchain release `ee001003_1`, whose members' `.text` is DW4's bytes.
 
 ### The start-up file
 
@@ -120,7 +102,7 @@ name them (`config/SLUS-20836/names/newlib.tsv`).
   keeps 64-byte aligned, and a debug function one padding word longer in the executable than in the member.
 * No compiler writes them. They are kernel exception entries with no frame: each saves the general registers with
   `sq` through `k0`, reads HI, HI1, LO, LO1 and SA with `mfhi1`, `mflo1` and `mfsa`, reads Status, Cause, EPC and the
-  bad-address registers, points EPC at a stub, clears EXL in Status and leaves through `eret`; the stub calls the
+  bad-address registers, points EPC at a stub, clears IE in Status and leaves through `eret`; the stub calls the
   registered handler with `sp` at the frame and ends in a `syscall` (`-84`) or a `break`. `_kExitTLBHandler` is the
   function that system call reaches: the syscall table at `0x4822a8` installs it as call `0x54`. It clears IE, EXL and
   the mode bits in Status, restores EPC, HI, HI1, LO, LO1, SA and the registers with `lq`, sets IE, EXL and user mode

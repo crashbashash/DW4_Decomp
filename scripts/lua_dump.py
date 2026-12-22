@@ -21,9 +21,12 @@ Lua 4.0.1 binary format (lundump.c):
 All integers little-endian.
 
 Usage:
-  python3 lua_dump.py <blob> [--limit N] [--text]
-Finds every 0x1B"Lua" magic and disassembles each chunk.
+  python3 lua_dump.py <blob> [--limit=N]
+  python3 lua_dump.py NDMW.AFS --strings=OUT.jsonl
+Finds every 0x1B"Lua" magic and disassembles each chunk. With --strings the file is an archive, and a line is
+written for each chunk instead: its entry, place, source name and all its texts, to search in.
 """
+import json
 import struct
 import sys
 
@@ -231,29 +234,55 @@ def parse_chunk(data, off):
     return hdr, main, c
 
 
+def find_chunks(data):
+    """The offsets of the Lua chunks in `data`."""
+    starts, i = [], data.find(b"\x1bLua")
+    while i >= 0:
+        starts.append(i)
+        i = data.find(b"\x1bLua", i + 1)
+    return starts
+
+
+def all_strings(fn):
+    return fn["kstr"] + [s for sub in fn["kproto"] for s in all_strings(sub)]
+
+
+def write_strings(archive, out):
+    total = 0
+    count = struct.unpack_from("<I", archive, 4)[0]
+    for entry in range(count):
+        off, size = struct.unpack_from("<II", archive, 8 + entry * 8)
+        blob = archive[off:off + size]
+        for index, start in enumerate(find_chunks(blob)):
+            _header, fn, c = parse_chunk(blob, start)
+            out.write(json.dumps({"entry": entry, "chunk": index, "off": off + start, "size": c.pos - start,
+                                  "source": fn["source"], "line": fn["lineDefined"], "params": fn["numparams"],
+                                  "strings": all_strings(fn)}) + "\n")
+            total += 1
+    return total
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     flags = [a for a in sys.argv[1:] if a.startswith("--")]
-    limit = None
+    limit = strings = None
     for f in flags:
         if f.startswith("--limit="):
             limit = int(f.split("=")[1])
+        elif f.startswith("--strings="):
+            strings = f.split("=", 1)[1]
     if not args:
         print(__doc__)
         return
     path = args[0]
     data = open(path, "rb").read()
 
-    magic = b"\x1bLua"
-    starts = []
-    i = 0
-    while True:
-        j = data.find(magic, i)
-        if j < 0:
-            break
-        starts.append(j)
-        i = j + 1
+    if strings:
+        with open(strings, "w") as out:
+            print(f"{write_strings(data, out)} chunks -> {strings}")
+        return
 
+    starts = find_chunks(data)
     print(f"{path}: {len(starts)} Lua chunk(s)")
     if limit:
         starts = starts[:limit]

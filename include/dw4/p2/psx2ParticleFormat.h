@@ -1,7 +1,10 @@
-#ifndef DW4_PSX2PARTICLEFORMAT_H
-#define DW4_PSX2PARTICLEFORMAT_H
+#ifndef DW4_P2_PSX2PARTICLEFORMAT_H
+#define DW4_P2_PSX2PARTICLEFORMAT_H
 
 #include "dw4/p2/p2draw.h"
+
+/* What stands ahead of the rows in a particle block: the packet's mark and mask. */
+#define P2_PARTICLE_HEADER_BYTES 12
 
 /* The PS2 particle format an igPsx2ParticleArray keeps in _ps2ParticleFormat: how many terms of each
  * attribute a particle has (the value, its velocity, its acceleration; igParticleFormat names the attributes),
@@ -24,7 +27,7 @@ typedef struct Psx2ParticleFormat {
     float lifeEnd;
     int timeControlState;
     unsigned char sizeWords;            /* of a term of the size array: width, height, rotation, lifetime */
-    unsigned char verticesPerPrimitive;
+    unsigned char vectorsPerParticle;   /* in an array, at most: value, velocity, acceleration */
     unsigned char headerBytes;
     unsigned char tagBytes;
     unsigned char trailerBytes;
@@ -78,6 +81,40 @@ void p2DrawParticles(Psx2ParticleFormat *format, unsigned int count, unsigned in
 
 #ifdef __cplusplus
 }
+#endif
+
+#ifdef __cplusplus
+/* How many terms the size array has of each particle: the most any attribute in it has. */
+static inline int p2ParticleSizeTerms(const Psx2ParticleFormat *format) {
+    int count = format->widthCount > format->heightCount ? format->widthCount : format->heightCount;
+
+    count = count > format->rotationCount ? count : format->rotationCount;
+    return count > format->lifetimeCount ? count : format->lifetimeCount;
+}
+
+/* n without the particles that would start a primitive the batch cannot finish. */
+static inline unsigned int p2WholePrimitives(const Psx2ParticleFormat *format, unsigned int n) {
+    switch (format->primitive) {
+    case P2_PRIM_LINE:
+        if (n % 2) {
+            n -= n % 2;
+        }
+        break;
+    case P2_PRIM_TRIANGLE:
+        if (n % 3) {
+            n -= n % 3;
+        }
+        break;
+    case P2_PRIM_POINT:
+    case P2_PRIM_LINE_STRIP:
+    case P2_PRIM_TRIANGLE_STRIP:
+    case P2_PRIM_TRIANGLE_FAN:
+    case P2_PRIM_SPRITE:
+        break;
+    }
+    return n;
+}
+
 #endif
 
 #endif

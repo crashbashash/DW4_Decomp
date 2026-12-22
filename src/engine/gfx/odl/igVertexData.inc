@@ -45,7 +45,7 @@ igVertexData *igVertexData::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igVertexData::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -53,7 +53,7 @@ igMetaObject *igVertexData::getClassTypeSafe()
 void *igVertexData::retrieveVTablePointer()
 {
     igVertexData temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igVertexData::arkRegister()

@@ -12,7 +12,7 @@ igMetaObject *igTransformStack::getClassTypeLazy()
 
 igMetaObject *igTransformStack::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igTransformStack::getClassTypeSafe()
 void *igTransformStack::retrieveVTablePointer()
 {
     igTransformStack temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igTransformStack::arkRegister()

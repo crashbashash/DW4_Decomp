@@ -1,4 +1,4 @@
-"""scripts/seed_names_getvtable_slots.py: a table is read whole, however long, and no further than its end.
+"""scripts/dump_getvtable_vtables.py: a table is read whole, however long, and no further than its end.
 
 Run: python3 -m unittest discover -s tools -p 'test_getvtable_slots.py'
 """
@@ -9,7 +9,7 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
-from seed_names_getvtable_slots import table_words  # noqa: E402
+from dump_getvtable_vtables import table_words  # noqa: E402
 
 START = 0x520000
 CODE = [0x200000 + 0x10 * i for i in range(300)]

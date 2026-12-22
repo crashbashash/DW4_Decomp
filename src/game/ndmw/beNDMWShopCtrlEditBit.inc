@@ -13,7 +13,7 @@ beNDMWShopCtrlEditBit *beNDMWShopCtrlEditBit::_instantiateFromPool(igMemoryPool 
 
 igMetaObject *beNDMWShopCtrlEditBit::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *beNDMWShopCtrlEditBit::getClassTypeSafe()
 void *beNDMWShopCtrlEditBit::retrieveVTablePointer()
 {
     beNDMWShopCtrlEditBit temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWShopCtrlEditBit::arkRegister()

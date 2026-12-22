@@ -3,8 +3,8 @@ igRenderPackageList *g_sortedPackages;
 namespace Gap {
 namespace Sg {
 
-/* The qsort comparisons of the package indices: farthest first, by sorting key (the texture bind), and by sorting key
- * with the nearest first within one key. */
+/* The qsort comparisons of the package indices: farthest first, by sorting key (the texture bind), and by texture
+ * and distance. A bug of the original: farthest first serves SORT_OPAQUE_DISTANCE_FTB too, which is front to back. */
 static int comparePackageDistance(const void *a, const void *b) {
     float diff = g_sortedPackages->get(*(const int *)b)->_distance - g_sortedPackages->get(*(const int *)a)->_distance;
     if (diff > 0.0f) { return 1; }
@@ -16,14 +16,18 @@ static int comparePackageTexture(const void *a, const void *b) {
     return (igAttr *)packages[*(const int *)a]->_sortingCache - (igAttr *)packages[*(const int *)b]->_sortingCache;
 }
 
+/* Orders packages by distance, nearest first. A bug of the original: distance is meant to decide between packages with the
+ * same texture, but those compare as equal, and packages with different textures are ordered by distance alone. */
 static int comparePackageTextureDistance(const void *a, const void *b) {
-    int y = *(const int *)b;
-    int x = *(const int *)a;
+    int second = *(const int *)b;
+    int first = *(const int *)a;
     igRenderPackage *const *packages = g_sortedPackages->getArray();
-    int n = (igAttr *)packages[y]->_sortingCache - (igAttr *)packages[x]->_sortingCache;
-    if (n == 0) { return n; }
-    float diff = packages[x]->_distance - packages[y]->_distance;
-    return (diff > 0.0f) ? 1 : -1;
+    int textureOrder = (igAttr *)packages[second]->_sortingCache - (igAttr *)packages[first]->_sortingCache;
+    if (textureOrder == 0) {
+        return textureOrder;
+    }
+    float distance = packages[first]->_distance - packages[second]->_distance;
+    return distance > 0.0f ? 1 : -1;
 }
 
 /* Writes one attribute out by adding the empty geometry with it. */
@@ -74,8 +78,7 @@ void igSorter::sequentialStateReduce(igRenderPackageList *plist, igIntList *plis
             result->setCount(resultCount + attrCount + previousCount);
             igAttr **resultData = (igAttr **)result->_contents->getArray();
             _curList->setCount(attrCount);
-            /* matching construct: the attribute array is const itself; as a plain pointer, in either order, it swaps spill
-             * slots with the handles */
+            /* matching construct: the array is const itself; as a plain pointer it swaps stack slots with the handles */
             int *handles = (int *)_curList->getArray();
             igAttr *const *const attrs = stateAttrs->getArray();
             for (int j = 0; j < attrCount; j++) {
@@ -153,11 +156,7 @@ void igSorter::internalQuickSortCompareCachedValue(int left, int right)
         int j = right;
         int i = left;
         int middle = (left + right) / 2;
-        /* matching construct: the first test held as a bool; retail computes the value of this compare only (sltu, xori) and
-         * branches directly on the others. The kit's igTDataList quicksort, with this test as the other two, is 4 bytes
-         * longer */
-        bool inOrder = !(opaqueSortKey(this, left) > opaqueSortKey(this, middle));
-        if (!inOrder) {
+        if (opaqueSortKey(this, left) > opaqueSortKey(this, middle)) {
             _opaquePackageIndices->swap(left, middle);
         }
         if (opaqueSortKey(this, right) < opaqueSortKey(this, middle)) {
@@ -239,7 +238,7 @@ void igSorter::bubbleSortCompareCachedValue()
                 }
                 previous = key;
                 if (start == 0) {
-                    start = (i > 1) ? i - 1 : 1;
+                    start = i > 1 ? i - 1 : 1;
                 }
             }
             previous = key;

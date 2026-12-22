@@ -67,7 +67,7 @@ def build_iso(disc, out, image, boot_file, file_offset):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--version", default="SLUS-20836")
+    ap.add_argument("--version", default=project.VERSION)
     ap.add_argument("--disc", help="the disc image to copy (default: the *.iso in orig/<GAMEID>/)")
     ap.add_argument("--out", help="the new disc image (default: build/<GAMEID>/<GAMEID>.iso)")
     a = ap.parse_args(argv)

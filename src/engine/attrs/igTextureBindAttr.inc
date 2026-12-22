@@ -9,11 +9,8 @@ int igTextureBindAttr::getUnitCount(igCapabilityManager *capabilityManager)
     return capabilityManager->getCapability(IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES_PSX2);
 }
 
-/* Empty leaf in igTextureBindAttr vtable slot 26 (+0x68): a do-nothing default for a virtual this
- * attribute does not need. */
 void igTextureBindAttr::synchronizeDefault(igVisualContext *vc)
 {
-
 }
 
 void igTextureBindAttr::reset()
@@ -39,7 +36,6 @@ void igTextureBindAttr::applyFast(igVisualContext *vc)
 
 void igTextureBindAttr::apply(igVisualContext *vc)
 {
-
     if (_texture == 0) {
         APPLY_TO_VC(vc, setTexture(-1, _unitID));
         return;
@@ -85,7 +81,7 @@ void igTextureBindAttr::setFastApply(int enable) {
     int offset;
     int vtable = (int)igTextureBindAttr::getClassMeta()->getVTablePointer();
     offset = ((MemberFunctionWords *)&apply)->slotOffset;
-    if (g_igTextureBindAttr_slotsCached == 0) {
+    if (!g_igTextureBindAttr_slotsCached) {
         g_igTextureBindAttr_applySlotDefault = *(int *)(vtable + offset);
         BindApplyFunction applyFast = &igTextureBindAttr::applyFast;
         g_igTextureBindAttr_applySlotFast = *(int *)(vtable + ((MemberFunctionWords *)&applyFast)->slotOffset);

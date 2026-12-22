@@ -1,3 +1,4 @@
+#include "dw4/core/igThreadManager.h"
 #include "src/engine/lua/LuaLibrary.h"
 
 namespace Gap {
@@ -107,7 +108,7 @@ void igLuaState::setThreadLuaState(igLuaState *state) {
 /* Opens the Lua state in the object's memory pool with the standard libraries and the glue's. */
 void igLuaState::userInstantiate(bool fromPersistentObject) {
     igMemoryPool *pool = getMemoryPool();
-    pool = g_useOwnerAllocator != 0 ? pool : igGetMemoryPool(kIGMemoryPoolHandleLevel);
+    pool = g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleLevel);
     _memPool = pool;
     _luaState = lua_open(0, _memPool.get());
     if (!_Multithread) {

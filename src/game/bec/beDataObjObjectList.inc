@@ -12,7 +12,7 @@ beDataObjObjectList *beDataObjObjectList::_instantiateFromPool(igMemoryPool *poo
 
 igMetaObject *beDataObjObjectList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *beDataObjObjectList::getClassTypeSafe()
 void *beDataObjObjectList::retrieveVTablePointer()
 {
     beDataObjObjectList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beDataObjObjectList::arkRegister()

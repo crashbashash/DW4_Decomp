@@ -17,7 +17,7 @@ igMetaObject *igNode::getClassTypeLazy()
 
 igMetaObject *igNode::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -25,7 +25,7 @@ igMetaObject *igNode::getClassTypeSafe()
 void *igNode::retrieveVTablePointer()
 {
     igNode temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igNode::arkRegister()
@@ -70,12 +70,12 @@ void igNode::arkRegisterInitialize()
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->_metaObject = igNonRefCountedNodeList::getClassTypeLazy();
-        metaField->_resetMethod = 3;
+        metaField->_resetMethod = igMetaField::kResetByNoReset;
         metaField->_construct = 1;
         metaField->_persistent = 0;
-        metaField->_deepCopyMethod = 4;
-        metaField->_shallowCopyMethod = 4;
-        metaField->_constructCopyMethod = 4;
+        metaField->_deepCopyMethod = igMetaField::kCopyByNoCopy;
+        metaField->_shallowCopyMethod = igMetaField::kCopyByNoCopy;
+        metaField->_constructCopyMethod = igMetaField::kCopyByNoCopy;
     }
     {
         igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 3);

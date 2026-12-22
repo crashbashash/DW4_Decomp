@@ -1,7 +1,6 @@
 namespace Gap {
 namespace Attrs {
 
-/* Setter for the material's reflected _shininess field. */
 void igMaterialAttr::setShininess(float sh)
 {
     _shininess = sh;

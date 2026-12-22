@@ -32,11 +32,12 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
 import levers  # noqa: E402
+import project  # noqa: E402
 import unitprofiles  # noqa: E402
 import unitobjects  # noqa: E402
 import units  # noqa: E402
 
-CONFIG = "config/SLUS-20836"
+CONFIG = project.tables_dir()
 SYMBOLS = CONFIG + "/symbols.txt"
 _HEX = re.compile(r"^(?:0x)?([0-9a-fA-F]{1,8})$")
 _COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
@@ -158,7 +159,7 @@ def identity(va, size, symbol, match_addr, match_name):
 def state(va, function, match_addr, match_name):
     out = []
     if function:
-        for number, line in tsv_rows(os.path.join(ROOT, "data", "check-categories.tsv")):
+        for number, line in tsv_rows(os.path.join(ROOT, project.data("check-categories.tsv"))):
             if int(line.split("\t", 1)[0], 16) == va:
                 out.append("data/check-categories.tsv:%d  %s" % (number, line))
                 break
@@ -168,9 +169,9 @@ def state(va, function, match_addr, match_name):
         unit = unitprofiles.unit_for(va, table)
         if unit:
             compiler = table.compilers.get(unit.compiler, ("?",))[0]
-            out.append("units.tsv  %s 0x%08x-0x%08x %s (%s) %s exceptions=%s status=%s  %s"
+            out.append("units.tsv  %s 0x%08x-0x%08x %s (%s) %s exceptions=%s  %s"
                        % (unit.name, unit.lo, unit.hi, unit.compiler, compiler, unit.flags, unit.exceptions,
-                          unit.status, unit.source))
+                          unit.source))
         else:
             out.append("units.tsv: no unit covers it (default profile)")
     if va is not None:

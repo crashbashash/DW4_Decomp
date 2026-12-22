@@ -12,7 +12,7 @@ igMetaObject *igVertexBlendMatrixAttrPool::getClassTypeLazy()
 
 igMetaObject *igVertexBlendMatrixAttrPool::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igVertexBlendMatrixAttrPool::getClassTypeSafe()
 void *igVertexBlendMatrixAttrPool::retrieveVTablePointer()
 {
     igVertexBlendMatrixAttrPool temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igVertexBlendMatrixAttrPool::arkRegister()

@@ -57,7 +57,7 @@ The stock is made when a menu opens and its list is empty, so it stays until the
 - The donation steps begin at 1,000, 6,000, 26,000, 86,000, 206,000, 456,000, 956,000, 1,956,000 and 3,956,000 bits. Below the first there is no stock.
 - With two or more players, `WPU` takes the block at row 150 whatever the Digimon is. Alone, the block depends on the form (`DIGIMONNO`): 25 for 1, 4 and 12; 50 for 2, 7 and 14; 75 for 3 and 9; 100 for 6 and 10;
   125 for 8, 11 and 13; 0 for the rest.
-- Weapons and armour get a random revision and pockets by the first player's level ([items](item-database.md)).
+- Weapons and armour get a random revision and pockets by the first player's level ([items](../systems/items.md)).
 
 ## Open questions
 

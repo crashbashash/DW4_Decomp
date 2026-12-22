@@ -1,8 +1,10 @@
+/* CRI SFX: the handles of SFX and their settings. MWSFD makes one with each player (mwsfsfx.c). */
 #include "dw4/cri/sfx.h"
 #include "dw4/cri/sud.h"
 #include <string.h>
 #include "dw4/cri/sj.h"
 
+/* the application's error function, and how often it was called */
 typedef struct SfxCbSlot {
     SfxErrFn fn;
     void *obj;
@@ -14,7 +16,7 @@ typedef struct SfxLib {
     int maxhn;
     SfxCbSlot err;
     int ccirFx;
-    SfxHn hn[8];
+    SfxHn hn[SFX_MAX_HN];
     int pad984[4];
 } SfxLib;
 
@@ -26,11 +28,11 @@ static char *volatile sfx_version_ptr;
 char *sfx_GetVersionStr(void);
 void sfx_InitLibWork(void);
 SfxHn *sfx_SearchFreeHn(void);
-void sfx_InitHn(SfxHn *hn, int work, int wksize);
-int sfx_IsEnoughHnWorkSize(int wksize, int a, int b);
+void sfx_InitHn(SfxHn *hn, char *work, int wksize);
+int sfx_IsEnoughHnWorkSize(int wksize, int width, int height);
 void SFXSET_SetTblPtn(SfxHn *hn, int value);
 void sfxset_ShiftBufInfByLine(SfxPlane *plane, int lines);
-void sfx_ClipBufInf(SfxPlane *plane, int first, int second);
+void sfx_ClipBufInf(SfxPlane *plane, int top, int left);
 void SFXSUD_Init(void);
 void SFXSUD_Finish(void);
 
@@ -53,11 +55,11 @@ char *sfx_GetVersionStr(void) {
 }
 
 void sfx_InitLibWork(void) {
-    memset(&sfx_libwork, 0, 1000);
-    sfx_libwork.maxhn = 8;
+    memset(&sfx_libwork, 0, sizeof(sfx_libwork));
+    sfx_libwork.maxhn = SFX_MAX_HN;
     SFX_SetCcirFx(1);
     CFT_Init();
-    CFT_Ycc420rgbToArgb8888();
+    CFT_Ycc420plnToArgb8888Init();
 }
 
 void SFX_Finish(void) {
@@ -76,13 +78,13 @@ void SFX_SetErrFn(SfxErrFn fn, void *obj) {
     err->obj = obj;
 }
 
-SfxHn *SFX_Create(int work, int wksize, int a2, int a3) {
+SfxHn *SFX_Create(char *work, int wksize, int width, int height) {
     SfxHn *hn;
     SfxZHn *zhn;
-    void *ahn;
+    SfxaHn *ahn;
     hn = sfx_SearchFreeHn();
     if (hn == 0) return hn;
-    if (sfx_IsEnoughHnWorkSize(wksize, a2, a3) != 1) {
+    if (sfx_IsEnoughHnWorkSize(wksize, width, height) != 1) {
         SFXLIB_Error(0, 0, "E201194: sfx_InitHn: work size is short.");
         return 0;
     }
@@ -120,17 +122,17 @@ SfxHn *sfx_SearchFreeHn(void) {
     return 0;
 }
 
-void sfx_InitHn(SfxHn *hn, int work, int wksize) {
-    int base;
-    memset(hn, 0, 0x78);
-    base = (work + 31) & ~31;
+void sfx_InitHn(SfxHn *hn, char *work, int wksize) {
+    char *base;
+    memset(hn, 0, sizeof(SfxHn));
+    base = (char *)(((int)work + 31) & ~31);
     hn->width = 0;
     hn->height = 0;
     hn->zscale = 1;
     hn->used = 1;
-    hn->fxtype = 17;
+    hn->fxtype = SFX_COMPO_OPAQ;
     hn->zoffset = 0;
-    hn->tblPtn = 0;
+    hn->tblPtn = SFX_TBL_NONE;
     hn->tbl[0] = base;
     hn->tbl[1] = base + 0x400;
     hn->tbl[2] = base + 0x800;
@@ -139,15 +141,15 @@ void sfx_InitHn(SfxHn *hn, int work, int wksize) {
     hn->wksize = wksize;
     hn->splitField = -1;
     hn->cnvBottomUp = 0;
-    hn->compo = 0;
+    hn->compo = SFX_COMPO_AUTO;
 }
 
-int sfx_IsEnoughHnWorkSize(int wksize, int a, int b) {
-    return wksize >= 0x181F;
+int sfx_IsEnoughHnWorkSize(int wksize, int width, int height) {
+    return wksize >= SFX_WORK_SIZE;
 }
 
 void SFX_Destroy(SfxHn *hn) {
-    void *ahn;
+    SfxaHn *ahn;
     if (hn != 0) {
         ahn = hn->ahn;
         hn->used = 0;
@@ -158,7 +160,6 @@ void SFX_Destroy(SfxHn *hn) {
 }
 
 void SFXLIB_Error(void *obj, void *info, char *msg) {
-    /* Both callback words are read before the counter is bumped, as in retail. */
     SfxCbSlot *slot = &sfx_libwork.err;
     SfxErrFn fn = slot->fn;
     void *cbobj = slot->obj;
@@ -224,12 +225,12 @@ void SFX_SetUnitWidth(SfxHn *hn, int value) {
     hn->unitWidth = value;
 }
 
-void SFX_SetCnvTable(SfxHn *hn, int index, int value) {
-    SFXSET_SetTblPtn(hn, 100);
-    hn->tbl[index] = value;
+void SFX_SetCnvTable(SfxHn *hn, int index, void *table) {
+    SFXSET_SetTblPtn(hn, SFX_TBL_USER);
+    hn->tbl[index] = table;
 }
 
-int SFX_GetCnvTable(SfxHn *hn, int index) {
+void *SFX_GetCnvTable(SfxHn *hn, int index) {
     return hn->tbl[index];
 }
 
@@ -241,11 +242,12 @@ int SFXSET_GetTblPtn(SfxHn *hn) {
     return hn->tblPtn;
 }
 
+/* The tag SFXINFS of the movie's additional information; the Z handle takes SFXZ out of it. */
 void SFX_SetTagInf(SfxHn *hn, char *data, int size) {
     SfxChunk *zinf = &hn->zinf;
     SfxZHn *zhn;
-    SfdSjChunk in;
-    SfdSjChunk out;
+    SjChunk in;
+    SjChunk out;
     zinf->data = data;
     zinf->size = size;
     zhn = hn->zhn;
@@ -260,18 +262,17 @@ void SFX_SetTagInf(SfxHn *hn, char *data, int size) {
 
 void SFX_GetTagInf(SfxHn *hn, char **data, int *size) {
     SfxChunk *zinf = &hn->zinf;
-    char *value4;
-    int value8;
+    char *tag;
+    int len;
     if (zinf->valid != 1) {
         *data = 0;
         *size = 0;
         return;
     }
-    /* Both reads precede the stores: the outputs could alias the record. */
-    value4 = zinf->data;
-    value8 = zinf->size;
-    *size = value8;
-    *data = value4;
+    tag = zinf->data;
+    len = zinf->size;
+    *size = len;
+    *data = tag;
 }
 
 void SFX_SetOutZscale(SfxHn *hn, int value) {
@@ -298,8 +299,8 @@ void SFX_GetZclip(SfxHn *hn, float *zmin, float *zmax) {
     SFXZ_GetZclip(hn->zhn, zmin, zmax);
 }
 
-void SFX_GetZfrmRange(SfxHn *hn, SfxFrame *frm, int *first, int *second) {
-    SFXZ_GetZfrmRange(hn->zhn, frm->fno, first, second);
+void SFX_GetZfrmRange(SfxHn *hn, SfxFrame *frm, int *znear, int *zfar) {
+    SFXZ_GetZfrmRange(hn->zhn, frm->fno, znear, zfar);
 }
 
 void SFX_SetALumiPrm(SfxHn *hn, int lo, int hi, int mode) {
@@ -310,9 +311,9 @@ void SFX_GetALumiPrm(SfxHn *hn, int *lo, int *hi, int *mode) {
     SFXA_GetLumiPrm(hn->ahn, lo, hi, mode);
 }
 
-void SFX_SetAlp3Prm(SfxHn *hn, int a, int b, int c) {
-    SFXA_SetAlp3Prm(hn->ahn, a & 0xFF, b & 0xFF, c & 0xFF);
-    SFXSET_SetTblPtn(hn, 0);
+void SFX_SetAlp3Prm(SfxHn *hn, int alpha0, int alpha1, int alpha2) {
+    SFXA_SetAlp3Prm(hn->ahn, alpha0 & 0xFF, alpha1 & 0xFF, alpha2 & 0xFF);
+    SFXSET_SetTblPtn(hn, SFX_TBL_NONE);
 }
 
 void SFX_GetAlp3Prm(SfxHn *hn, unsigned char *alpha0, unsigned char *alpha1, unsigned char *alpha2) {
@@ -372,24 +373,25 @@ void SFX_SetMaxRowToYccPln(SfxFrame *frm, int height) {
     frm->plane[2].height = height >> 1;
 }
 
-void sfx_ClipFrame(SfxFrame *frm, int second, int first) {
-    first = first / 2 * 2;
-    second = second / 2 * 2;
-    sfx_ClipBufInf(&frm->plane[0], first, second);
-    sfx_ClipBufInf(&frm->plane[1], first >> 1, second >> 1);
-    sfx_ClipBufInf(&frm->plane[2], first >> 1, second >> 1);
+/* Leaves out the lines above top and the pixels before left, in even numbers for the chroma. */
+void sfx_ClipFrame(SfxFrame *frm, int left, int top) {
+    top = top / 2 * 2;
+    left = left / 2 * 2;
+    sfx_ClipBufInf(&frm->plane[0], top, left);
+    sfx_ClipBufInf(&frm->plane[1], top >> 1, left >> 1);
+    sfx_ClipBufInf(&frm->plane[2], top >> 1, left >> 1);
 }
 
-void sfx_ClipBufInf(SfxPlane *plane, int first, int second) {
-    plane->height = plane->height - first;
-    plane->addr = plane->addr + first * plane->pitch + second;
+void sfx_ClipBufInf(SfxPlane *plane, int top, int left) {
+    plane->height = plane->height - top;
+    plane->addr = plane->addr + top * plane->pitch + left;
 }
 
 void SFX_SetMaxAlpha(SfxHn *hn, int value) {
     unsigned int alpha;
     alpha = value & 0xFF;
     CFT_SetMaxAlpha(value);
-    SFXSET_SetTblPtn(hn, 0);
+    SFXSET_SetTblPtn(hn, SFX_TBL_NONE);
     SFX_SetAlp3Prm(hn, 0, alpha >> 1, alpha);
 }
 

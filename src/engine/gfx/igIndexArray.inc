@@ -28,10 +28,11 @@ unsigned int igIndexArray::reconfigure(unsigned int num, unsigned int usageFlags
     unsigned int i;
 
     unsigned int count = _numIndices;
-    count = (count < num) ? count : num;
+    count = count < num ? count : num;
     unsigned int *oldIndices32 = 0;
     unsigned short *oldIndices16 = 0;
     reset();
+    /* A bug of the original: the old indices are taken to have the new size, so a change of size converts them wrongly. */
     if (dataSize == IG_GFX_INDEX_SIZE_16_BIT) {
         oldIndices16 = (unsigned short *)_indexData;
     } else {
@@ -75,6 +76,7 @@ void igIndexArray::setIndex32(unsigned int indexNumber, unsigned int value)
     ((unsigned int *)_indexData)[indexNumber] = value;
 }
 
+/* A bug of the original: this and getIndex cut the position of a 16-bit index to 16 bits. */
 void igIndexArray::setIndex(unsigned int indexNumber, unsigned int value)
 {
     switch (_dataSize) {

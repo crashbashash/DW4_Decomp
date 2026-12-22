@@ -13,7 +13,7 @@ igMetaObject *igClippingStateAttr::getClassTypeLazy()
 
 igMetaObject *igClippingStateAttr::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *igClippingStateAttr::getClassTypeSafe()
 void *igClippingStateAttr::retrieveVTablePointer()
 {
     igClippingStateAttr temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igClippingStateAttr::arkRegister()

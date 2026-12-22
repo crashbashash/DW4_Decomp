@@ -43,22 +43,21 @@ if be:SYSgetDifficulty() == 0 then
             be:sd("GENERATER", nil, -1, "START", format("GBOX-E%02d", flagNo))
         end
     end
-end
-if be:SYSgetDifficulty() == 1 then
+elseif be:SYSgetDifficulty() == 1 then
     for flagNo = 1, 17 do
         if be:FLGisOn(flagNo + 122) ~= 1 then
             be:sd("GENERATER", nil, -1, "START", format("GBOX-H%02d", flagNo))
         end
     end
-end
-if be:SYSgetDifficulty() == 2 then
+elseif be:SYSgetDifficulty() == 2 then
     for flagNo = 1, 17 do
         if be:FLGisOn(flagNo + 122) ~= 1 then
             be:sd("GENERATER", nil, -1, "START", format("GBOX-V%02d", flagNo))
         end
     end
+else
+    be:MsgBox("エラー：難易度が想定外です。")
 end
-be:MsgBox("G[FïÕxªzèOÅ·B")
 if be:FLGisOn(100) == 1 then
     be:sd("MODELCTRL", "g_d4door", 0, "SQ_SILENTON", 1)
     be:sd("HITLANDMODEL", "doorwall01", 0, "OFFHIT")
@@ -99,32 +98,31 @@ if be:FLGisOn(140) == 1 then
     for flagNo = 0, 3 do
         be:sd("MODELCTRL", "g_dbutton2", flagNo, "SQ_ONLOOP")
     end
-end
-be:sd("MODELCTRL", "g_dbutton2", 3, "SQ_POWERON")
-if be:SYSgetPlayerNinzu() >= 2 then
-    be:sd("MODELCTRL", "g_dbutton2", 2, "SQ_POWERON")
 else
-    be:sd("MODELCTRL", "g_dbutton2", 2, "SQ_ONLOOP")
-    g_button03 = 1
-end
-if be:SYSgetPlayerNinzu() >= 3 then
-    be:sd("MODELCTRL", "g_dbutton2", 1, "SQ_POWERON")
-else
-    be:sd("MODELCTRL", "g_dbutton2", 1, "SQ_ONLOOP")
-    g_button02 = 1
-end
-if be:SYSgetPlayerNinzu() >= 4 then
-    be:sd("MODELCTRL", "g_dbutton2", 0, "SQ_POWERON")
-else
-    be:sd("MODELCTRL", "g_dbutton2", 0, "SQ_ONLOOP")
-    g_button01 = 1
-end
-if be:FLGisOn(140) == 1 then
-    if be:FLGisOn(106) == 1 then
+    be:sd("MODELCTRL", "g_dbutton2", 3, "SQ_POWERON")
+    if be:SYSgetPlayerNinzu() >= 2 then
+        be:sd("MODELCTRL", "g_dbutton2", 2, "SQ_POWERON")
+    else
+        be:sd("MODELCTRL", "g_dbutton2", 2, "SQ_ONLOOP")
+        g_button03 = 1
+    end
+    if be:SYSgetPlayerNinzu() >= 3 then
+        be:sd("MODELCTRL", "g_dbutton2", 1, "SQ_POWERON")
+    else
+        be:sd("MODELCTRL", "g_dbutton2", 1, "SQ_ONLOOP")
+        g_button02 = 1
+    end
+    if be:SYSgetPlayerNinzu() >= 4 then
+        be:sd("MODELCTRL", "g_dbutton2", 0, "SQ_POWERON")
+    else
+        be:sd("MODELCTRL", "g_dbutton2", 0, "SQ_ONLOOP")
+        g_button01 = 1
     end
 end
-be:sd("MODELCTRL", "g_d4door", 7, "SQ_SILENTON", 1)
-be:sd("HITLANDMODEL", "doorwall08", 0, "OFFHIT")
+if be:FLGisOn(140) ~= 1 or be:FLGisOn(106) == 1 then
+    be:sd("MODELCTRL", "g_d4door", 7, "SQ_SILENTON", 1)
+    be:sd("HITLANDMODEL", "doorwall08", 0, "OFFHIT")
+end
 if be:PLAYERgetPos() == 0 then
     be:sd("MODELCTRL", "g_d4door", 2, "SQ_SILENTON", 1)
     be:sd("HITLANDMODEL", "doorwall03", 0, "OFFHIT")

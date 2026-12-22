@@ -30,7 +30,7 @@ char *igTextureAttr::generateKey(bool stripPath, igMemoryPool *mp)
             name = getFileName((char *)image->getName());
         }
     }
-    sprintf(text, "%s %d %d %d %d %d %d %d %d", name, _bColor, getMagnificationFilter(), getMinificationFilter(), getWrapS(), getWrapT(), (long long)_mipmapMode, (long long)_source, (long long)_paging);
+    sprintf(text, "%s %d %d %d %d %d %d %d %d", name, _bColor, getMagnificationFilter(), getMinificationFilter(), getWrapS(), getWrapT(), _mipmapMode, _source, _paging);
     char *key = (char *)mp->malloc(strlen(text) + 1);
     strcpy(key, text);
     return key;
@@ -59,19 +59,15 @@ bool igTextureAttr::isKeyForAttr(char *key)
         }
         imageName = fileName;
     }
-    if (strcmp(name, imageName) == 0) {
-        if (bColor == _bColor) {
-            if ((magFilter == _magFilter) && (minFilter == _minFilter) && (wrapS == _wrapS) && (wrapT == _wrapT) && (mipmapMode == _mipmapMode) && (source == _source) && (paging == _paging)) {
-                return true;
-            }
-        }
+    if (strcmp(name, imageName) == 0 && bColor == _bColor && magFilter == _magFilter && minFilter == _minFilter && wrapS == _wrapS && wrapT == _wrapT
+        && mipmapMode == _mipmapMode && source == _source && paging == _paging) {
+        return true;
     }
     return false;
 }
 
 void igTextureAttr::synchronizeDefault(igVisualContext *vc)
 {
-
 }
 
 void igTextureAttr::postFileRead()
@@ -94,7 +90,7 @@ void igTextureAttr::apply(igVisualContext *vc)
             if (image == 0) {
                 return;
             }
-            _texId = APPLY_TO_VC(vc, createTexture(image->_px, image->_py, (IG_GFX_TEXTURE_FORMAT)image->_pfmt, (IG_GFX_TEXTURE_SOURCE)0, _mipmapMode, _imageCount));
+            _texId = APPLY_TO_VC(vc, createTexture(image->_px, image->_py, image->_pfmt, IG_GFX_TEXTURE_SOURCE_IMAGE, _mipmapMode, _imageCount));
             for (int level = 0; level < _imageCount; level++) {
                 igImage *levelImage;
                 if (level == 0) {
@@ -111,7 +107,7 @@ void igTextureAttr::apply(igVisualContext *vc)
             if (image == 0) {
                 return;
             }
-            _texId = APPLY_TO_VC(vc, createTexture(image->_px, image->_py, (IG_GFX_TEXTURE_FORMAT)image->_pfmt, (IG_GFX_TEXTURE_SOURCE)2, 0, 1));
+            _texId = APPLY_TO_VC(vc, createTexture(image->_px, image->_py, image->_pfmt, IG_GFX_TEXTURE_SOURCE_VIDEO, 0, 1));
             break;
         case IG_GFX_TEXTURE_SOURCE_BUFFER:
         case IG_GFX_TEXTURE_SOURCE_BUFFER_REF:
@@ -119,7 +115,7 @@ void igTextureAttr::apply(igVisualContext *vc)
             if (image == 0) {
                 return;
             }
-            _texId = APPLY_TO_VC(vc, createTexture(image->_px, image->_py, (IG_GFX_TEXTURE_FORMAT)image->_pfmt, (IG_GFX_TEXTURE_SOURCE)3, 0, 1));
+            _texId = APPLY_TO_VC(vc, createTexture(image->_px, image->_py, image->_pfmt, IG_GFX_TEXTURE_SOURCE_BUFFER, 0, 1));
             break;
         }
         _vc = vc;

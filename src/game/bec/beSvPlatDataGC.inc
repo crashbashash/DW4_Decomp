@@ -19,7 +19,7 @@ igMetaField *beSvPlatDataGC::k_comment;
 
 igMetaObject *beSvPlatDataGC::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -27,7 +27,7 @@ igMetaObject *beSvPlatDataGC::getClassTypeSafe()
 void *beSvPlatDataGC::retrieveVTablePointer()
 {
     beSvPlatDataGC temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beSvPlatDataGC::arkRegister()

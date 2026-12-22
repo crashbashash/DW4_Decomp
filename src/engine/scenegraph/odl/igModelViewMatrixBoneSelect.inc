@@ -12,7 +12,7 @@ igMetaField *igModelViewMatrixBoneSelect::k_matrixIndex;
 
 igMetaObject *igModelViewMatrixBoneSelect::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igModelViewMatrixBoneSelect::getClassTypeSafe()
 void *igModelViewMatrixBoneSelect::retrieveVTablePointer()
 {
     igModelViewMatrixBoneSelect temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igModelViewMatrixBoneSelect::arkRegister()

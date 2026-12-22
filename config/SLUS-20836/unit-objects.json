@@ -1084,168 +1084,462 @@
     "emitted": {},
     "data": {
       "@rodata": "0x004d2b58"
-    }
+    },
+    "source": "third_party/newlib/libm/math/e_acos.c"
   },
   "0x0011b3e8": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "@rodata": "0x004d2ce8"
-    }
+    },
+    "source": "third_party/newlib/libm/math/e_asin.c"
   },
   "0x0011ba40": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "@rodata": "0x004d2e38"
-    }
+    },
+    "source": "third_party/newlib/libm/math/e_atan2.c"
   },
   "0x0011bd80": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "@rodata": "0x004d2ee8"
-    }
+    },
+    "source": "third_party/newlib/libm/math/e_exp.c"
   },
   "0x0011c220": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "@rodata": "0x004d2fc8"
-    }
+    },
+    "source": "third_party/newlib/libm/math/e_fmod.c"
   },
   "0x0011c640": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "@rodata": "0x004d2fe0"
-    }
+    },
+    "source": "third_party/newlib/libm/math/e_log.c"
   },
   "0x0011cc48": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "@rodata": "0x004d30c0"
-    }
+    },
+    "source": "third_party/newlib/libm/math/e_log10.c"
   },
   "0x0011cdf8": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "@rodata": "0x004d3108"
-    }
+    },
+    "source": "third_party/newlib/libm/math/e_pow.c"
   },
   "0x0011dd48": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "@rodata": "0x004d32d8"
-    }
+    },
+    "source": "third_party/newlib/libm/math/e_rem_pio2.c"
+  },
+  "0x0011e300": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/e_sqrt.c"
+  },
+  "0x0011e620": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/ef_acos.c"
+  },
+  "0x0011ea48": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/ef_asin.c"
+  },
+  "0x0011ede8": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/ef_atan2.c"
   },
   "0x0011efc8": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "@rodata": "0x004d3528"
-    }
+    },
+    "source": "third_party/newlib/libm/math/ef_fmod.c"
   },
   "0x0011f198": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "@rodata": "0x004d3538"
-    }
+    },
+    "source": "third_party/newlib/libm/math/ef_log.c"
   },
   "0x0011f478": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "@rodata": "0x004d3568"
-    }
+    },
+    "source": "third_party/newlib/libm/math/ef_log10.c"
   },
   "0x0011f560": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "@rodata": "0x004d3580"
-    }
+    },
+    "source": "third_party/newlib/libm/math/ef_rem_pio2.c"
+  },
+  "0x0011f910": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/ef_sqrt.c"
   },
   "0x0011f9e0": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "@rodata": "0x004d3940"
-    }
+    },
+    "source": "third_party/newlib/libm/math/k_cos.c"
   },
   "0x0011fcb8": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "@rodata": "0x004d39a8"
-    }
+    },
+    "source": "third_party/newlib/libm/math/k_rem_pio2.c"
   },
   "0x00120808": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "@rodata": "0x004d3a18"
-    }
+    },
+    "source": "third_party/newlib/libm/math/k_sin.c"
   },
   "0x00120a40": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "@rodata": "0x004d3a88"
-    }
+    },
+    "source": "third_party/newlib/libm/math/k_tan.c"
+  },
+  "0x00120fa8": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/kf_cos.c"
   },
   "0x001210f8": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "@rodata": "0x004d3b18"
-    }
+    },
+    "source": "third_party/newlib/libm/math/kf_rem_pio2.c"
+  },
+  "0x00121960": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/kf_sin.c"
   },
   "0x00121a68": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "@rodata": "0x004d3b68"
-    }
+    },
+    "source": "third_party/newlib/libm/math/kf_tan.c"
   },
   "0x00121cf0": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "@rodata": "0x004d3bb0"
-    }
+    },
+    "source": "third_party/newlib/libm/math/s_atan.c"
   },
   "0x001221b8": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "@rodata": "0x004d3c60"
-    }
+    },
+    "source": "third_party/newlib/libm/math/s_ceil.c"
+  },
+  "0x001223c8": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/common/s_copysign.c"
+  },
+  "0x00122410": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/s_cos.c"
+  },
+  "0x00122538": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/s_fabs.c"
+  },
+  "0x00122570": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/common/s_finite.c"
   },
   "0x00122590": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "@rodata": "0x004d3c70"
-    }
+    },
+    "source": "third_party/newlib/libm/math/s_floor.c"
+  },
+  "0x001227a8": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/s_frexp.c"
+  },
+  "0x00122890": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/s_isinf.c"
+  },
+  "0x001228d8": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/s_isnan.c"
+  },
+  "0x00122918": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/s_ldexp.c"
   },
   "0x001229c8": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "@rodata": "0x004d3c88"
-    }
+    },
+    "source": "third_party/newlib/libm/common/s_scalbn.c"
+  },
+  "0x00122bb0": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/s_sin.c"
+  },
+  "0x00122ce8": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/s_tan.c"
   },
   "0x00122d90": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "@rodata": "0x004d3cb8"
-    }
+    },
+    "source": "third_party/newlib/libm/math/sf_atan.c"
+  },
+  "0x00123020": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/sf_ceil.c"
+  },
+  "0x001230f8": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/common/sf_copysign.c"
+  },
+  "0x00123138": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/sf_cos.c"
+  },
+  "0x00123210": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/sf_fabs.c"
+  },
+  "0x00123238": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/sf_floor.c"
+  },
+  "0x00123310": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/common/sf_scalbn.c"
+  },
+  "0x001233d8": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/sf_sin.c"
+  },
+  "0x001234c0": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/sf_tan.c"
+  },
+  "0x00123538": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/w_acos.c"
+  },
+  "0x00123550": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/w_asin.c"
+  },
+  "0x00123568": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/w_atan2.c"
+  },
+  "0x00123580": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/w_exp.c"
+  },
+  "0x00123598": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/w_fmod.c"
+  },
+  "0x001235b0": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/w_log.c"
+  },
+  "0x001235c8": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/w_log10.c"
+  },
+  "0x001235e0": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/w_pow.c"
+  },
+  "0x001235f8": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/w_sqrt.c"
+  },
+  "0x00123610": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/wf_acos.c"
+  },
+  "0x00123628": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/wf_asin.c"
+  },
+  "0x00123640": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/wf_atan2.c"
+  },
+  "0x00123658": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/wf_fmod.c"
+  },
+  "0x00123670": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/wf_log.c"
+  },
+  "0x00123688": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/wf_log10.c"
+  },
+  "0x001236a0": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libm/math/wf_sqrt.c"
+  },
+  "0x001236b8": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libc/stdlib/abort.c"
+  },
+  "0x001236d0": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libc/stdlib/atof.c"
+  },
+  "0x001236e8": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libc/stdlib/atoi.c"
+  },
+  "0x00123710": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libc/stdlib/atol.c"
   },
   "0x00123730": {
     "whole_file": true,
@@ -1254,12 +1548,19 @@
       "_impure_ptr": "0x004854a0"
     }
   },
+  "0x00123798": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libc/stdlib/mallocr.c"
+  },
   "0x00123850": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "errno": "0x0058d244"
-    }
+    },
+    "source": "third_party/newlib/libc/reent/closer.c"
   },
   "0x001238a8": {
     "whole_file": true,
@@ -1270,28 +1571,40 @@
       "@rodata": "0x004d3e20",
       "__mprec_bigtens": "0x004d4000",
       "__mprec_tens": "0x004d3f38"
-    }
+    },
+    "source": "third_party/newlib/libc/stdlib/dtoa.c"
+  },
+  "0x00124d40": {
+    "whole_file": true,
+    "emitted": {
+      "__env_unlock": "0x00124d48"
+    },
+    "data": {},
+    "source": "third_party/newlib/libc/stdlib/envlock.c"
   },
   "0x00124d50": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "_impure_ptr": "0x004854a0"
-    }
+    },
+    "source": "third_party/newlib/libc/errno/errno.c"
   },
   "0x00124d60": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "_impure_ptr": "0x004854a0"
-    }
+    },
+    "source": "third_party/newlib/libc/stdlib/exit.c"
   },
   "0x00124e10": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "_impure_ptr": "0x004854a0"
-    }
+    },
+    "source": "third_party/newlib/libc/stdio/fflush.c"
   },
   "0x00124f28": {
     "whole_file": true,
@@ -1304,7 +1617,32 @@
     },
     "data": {
       "_impure_ptr": "0x004854a0"
-    }
+    },
+    "source": "third_party/newlib/libc/stdio/findfp.c"
+  },
+  "0x001251c8": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libc/stdio/fiprintf.c"
+  },
+  "0x00125220": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libc/stdio/fprintf.c"
+  },
+  "0x00125278": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libc/stdio/fputs.c"
+  },
+  "0x001252c8": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libc/stdio/fread.c"
   },
   "0x001253e8": {
     "whole_file": true,
@@ -1317,14 +1655,28 @@
       "__malloc_sbrk_base": "0x004858c8",
       "__malloc_top_pad": "0x004858c0",
       "__malloc_trim_threshold": "0x004858b8"
-    }
+    },
+    "source": "third_party/newlib/libc/stdlib/mallocr.c"
   },
   "0x00125850": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "errno": "0x0058d244"
-    }
+    },
+    "source": "third_party/newlib/libc/reent/fstatr.c"
+  },
+  "0x001258b0": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libc/stdio/fvwrite.c"
+  },
+  "0x00125c90": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libc/stdio/fwalk.c"
   },
   "0x00125d28": {
     "whole_file": true,
@@ -1333,7 +1685,8 @@
     },
     "data": {
       "_impure_ptr": "0x004854a0"
-    }
+    },
+    "source": "third_party/newlib/libc/stdlib/getenv.c"
   },
   "0x00125d78": {
     "whole_file": true,
@@ -1343,7 +1696,8 @@
     "data": {
       "@data": "0x004851a8",
       "environ": "0x004851a4"
-    }
+    },
+    "source": "third_party/newlib/libc/stdlib/getenv_r.c"
   },
   "0x00125ee0": {
     "whole_file": true,
@@ -1356,14 +1710,22 @@
       "@rodata": "0x004d3e80",
       "_impure_ptr": "0x004854a0",
       "__mb_cur_max": "0x004854a8"
-    }
+    },
+    "source": "third_party/newlib/libc/locale/locale.c"
   },
   "0x00125fc8": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "errno": "0x0058d244"
-    }
+    },
+    "source": "third_party/newlib/libc/reent/lseekr.c"
+  },
+  "0x00126028": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libc/stdio/makebuf.c"
   },
   "0x00126180": {
     "whole_file": true,
@@ -1373,7 +1735,8 @@
     "data": {
       "__malloc_av_": "0x004854b0",
       "__malloc_current_mallinfo": "0x004858e0"
-    }
+    },
+    "source": "third_party/newlib/libc/stdlib/mallocr.c"
   },
   "0x00126308": {
     "whole_file": true,
@@ -1397,7 +1760,8 @@
       "__malloc_sbrk_base": "0x004858c8",
       "__malloc_top_pad": "0x004858c0",
       "@data": "0x004854b0"
-    }
+    },
+    "source": "third_party/newlib/libc/stdlib/mallocr.c"
   },
   "0x00126d28": {
     "whole_file": true,
@@ -1405,7 +1769,8 @@
     "data": {
       "__malloc_top_pad": "0x004858c0",
       "__malloc_trim_threshold": "0x004858b8"
-    }
+    },
+    "source": "third_party/newlib/libc/stdlib/mallocr.c"
   },
   "0x00126df8": {
     "whole_file": true,
@@ -1414,7 +1779,14 @@
       "__malloc_current_mallinfo": "0x004858e0",
       "__malloc_max_total_mem": "0x004858d8",
       "@rodata": "0x004d3ec8"
-    }
+    },
+    "source": "third_party/newlib/libc/stdlib/mallocr.c"
+  },
+  "0x00126ef0": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libc/stdlib/mbtowc_r.c"
   },
   "0x00127310": {
     "whole_file": true,
@@ -1453,7 +1825,8 @@
       "_calloc_r": "0x00123798",
       "dpdiv": "0x00230a18",
       "dpmul": "0x00230790"
-    }
+    },
+    "source": "third_party/newlib/libc/stdlib/mprec.c"
   },
   "0x001283f8": {
     "whole_file": true,
@@ -1466,7 +1839,8 @@
     "data": {
       "@rodata": "0x004d4050",
       "_impure_ptr": "0x004854a0"
-    }
+    },
+    "source": "third_party/newlib/libc/stdlib/mstats.c"
   },
   "0x001284c8": {
     "whole_file": true,
@@ -1475,7 +1849,14 @@
     },
     "data": {
       "_impure_ptr": "0x004854a0"
-    }
+    },
+    "source": "third_party/newlib/libc/stdio/printf.c"
+  },
+  "0x00128598": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libc/stdlib/qsort.c"
   },
   "0x00128f88": {
     "whole_file": true,
@@ -1484,14 +1865,16 @@
     },
     "data": {
       "_impure_ptr": "0x004854a0"
-    }
+    },
+    "source": "third_party/newlib/libc/stdlib/rand.c"
   },
   "0x00129008": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "errno": "0x0058d244"
-    }
+    },
+    "source": "third_party/newlib/libc/reent/readr.c"
   },
   "0x00129068": {
     "whole_file": true,
@@ -1505,7 +1888,8 @@
     "emitted": {},
     "data": {
       "__malloc_av_": "0x004854b0"
-    }
+    },
+    "source": "third_party/newlib/libc/stdlib/mallocr.c"
   },
   "0x00129670": {
     "whole_file": true,
@@ -1514,14 +1898,16 @@
     },
     "data": {
       "_impure_ptr": "0x004854a0"
-    }
+    },
+    "source": "third_party/newlib/libc/stdio/refill.c"
   },
   "0x00129828": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "errno": "0x0058d244"
-    }
+    },
+    "source": "third_party/newlib/libc/reent/sbrkr.c"
   },
   "0x00129940": {
     "whole_file": true,
@@ -1536,7 +1922,8 @@
     },
     "data": {
       "_impure_ptr": "0x004854a0"
-    }
+    },
+    "source": "third_party/newlib/libc/signal/signal.c"
   },
   "0x00129c28": {
     "whole_file": true,
@@ -1545,7 +1932,8 @@
     },
     "data": {
       "errno": "0x0058d244"
-    }
+    },
+    "source": "third_party/newlib/libc/reent/signalr.c"
   },
   "0x00129ca0": {
     "whole_file": true,
@@ -1554,7 +1942,8 @@
     },
     "data": {
       "_impure_ptr": "0x004854a0"
-    }
+    },
+    "source": "third_party/newlib/libc/stdio/snprintf.c"
   },
   "0x00129dd8": {
     "whole_file": true,
@@ -1563,7 +1952,8 @@
     },
     "data": {
       "_impure_ptr": "0x004854a0"
-    }
+    },
+    "source": "third_party/newlib/libc/stdio/sprintf.c"
   },
   "0x00129ef0": {
     "whole_file": true,
@@ -1572,28 +1962,72 @@
     },
     "data": {
       "_impure_ptr": "0x004854a0"
-    }
+    },
+    "source": "third_party/newlib/libc/stdio/sscanf.c"
+  },
+  "0x00129fa0": {
+    "whole_file": true,
+    "emitted": {
+      "__swrite": "0x0012a008",
+      "__sseek": "0x0012a088",
+      "__sclose": "0x0012a0f0"
+    },
+    "data": {},
+    "source": "third_party/newlib/libc/stdio/stdio.c"
   },
   "0x0012a110": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "_ctype_": "0x004d3d10"
-    }
+    },
+    "source": "third_party/newlib/libc/string/strcasecmp.c"
+  },
+  "0x0012a5e8": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libc/string/strcoll.c"
+  },
+  "0x0012a710": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libc/string/strcspn.c"
   },
   "0x0012a8c8": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "_ctype_": "0x004d3d10"
-    }
+    },
+    "source": "third_party/newlib/libc/string/strlwr.c"
   },
   "0x0012a918": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "_ctype_": "0x004d3d10"
-    }
+    },
+    "source": "third_party/newlib/libc/string/strncasecmp.c"
+  },
+  "0x0012af18": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libc/string/strpbrk.c"
+  },
+  "0x0012afa0": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libc/string/strrchr.c"
+  },
+  "0x0012aff0": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/newlib/libc/string/strstr.c"
   },
   "0x0012b078": {
     "whole_file": true,
@@ -1608,7 +2042,8 @@
       "__mprec_tens": "0x004d3f38",
       "__mprec_tinytens": "0x004d4028",
       "_impure_ptr": "0x004854a0"
-    }
+    },
+    "source": "third_party/newlib/libc/stdlib/strtod.c"
   },
   "0x0012bfe0": {
     "whole_file": true,
@@ -1618,7 +2053,8 @@
     "data": {
       "_ctype_": "0x004d3d10",
       "_impure_ptr": "0x004854a0"
-    }
+    },
+    "source": "third_party/newlib/libc/stdlib/strtol.c"
   },
   "0x0012c248": {
     "whole_file": true,
@@ -1628,21 +2064,24 @@
     "data": {
       "_ctype_": "0x004d3d10",
       "_impure_ptr": "0x004854a0"
-    }
+    },
+    "source": "third_party/newlib/libc/stdlib/strtoul.c"
   },
   "0x0012c4a8": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "_ctype_": "0x004d3d10"
-    }
+    },
+    "source": "third_party/newlib/libc/ctype/_tolower.c"
   },
   "0x0012c4c8": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "_ctype_": "0x004d3d10"
-    }
+    },
+    "source": "third_party/newlib/libc/ctype/_toupper.c"
   },
   "0x0012c4e8": {
     "whole_file": true,
@@ -1651,12 +2090,13 @@
     },
     "data": {
       "_impure_ptr": "0x004854a0"
-    }
+    },
+    "source": "third_party/newlib/libc/stdio/ungetc.c"
   },
   "0x0012c758": {
     "whole_file": true,
     "emitted": {
-      "__sbprintf_vfiprintf": "0x0012c7a0",
+      "__sbprintf": "0x0012c7a0",
       "vfiprintf": "0x0012c858",
       "_vfiprintf_r": "0x0012c8d0"
     },
@@ -1664,7 +2104,9 @@
       "@rodata": "0x004d4150",
       "__mb_cur_max": "0x004854a8",
       "_impure_ptr": "0x004854a0"
-    }
+    },
+    "symbol": "__sprint",
+    "source": "newlib/vfprintf.c"
   },
   "0x0012d4c8": {
     "whole_file": true,
@@ -1679,7 +2121,8 @@
       "@rodata": "0x004d4340",
       "__mb_cur_max": "0x004854a8",
       "_impure_ptr": "0x004854a0"
-    }
+    },
+    "source": "newlib/vfprintf.c"
   },
   "0x0012ef50": {
     "whole_file": true,
@@ -1689,14 +2132,16 @@
     "data": {
       "@rodata": "0x004d4550",
       "_ctype_": "0x004d3d10"
-    }
+    },
+    "source": "third_party/newlib/libc/stdio/vfscanf.c"
   },
   "0x0012fce0": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "_impure_ptr": "0x004854a0"
-    }
+    },
+    "source": "third_party/newlib/libc/stdio/vprintf.c"
   },
   "0x0012fd08": {
     "whole_file": true,
@@ -1705,7 +2150,8 @@
     },
     "data": {
       "_impure_ptr": "0x004854a0"
-    }
+    },
+    "source": "third_party/newlib/libc/stdio/vsnprintf.c"
   },
   "0x0012fde0": {
     "whole_file": true,
@@ -1714,21 +2160,24 @@
     },
     "data": {
       "_impure_ptr": "0x004854a0"
-    }
+    },
+    "source": "third_party/newlib/libc/stdio/vsprintf.c"
   },
   "0x0012fe90": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "errno": "0x0058d244"
-    }
+    },
+    "source": "third_party/newlib/libc/reent/writer.c"
   },
   "0x0012fef0": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "_impure_ptr": "0x004854a0"
-    }
+    },
+    "source": "third_party/newlib/libc/stdio/wsetup.c"
   },
   "0x00130000": {
     "whole_file": true,
@@ -2268,7 +2717,7 @@
       "apply__Q33Gap5Attrs19igAlphaFunctionAttrFPQ33Gap3Gfx15igVisualContext": "0x0013b6a0",
       "synchronizeDefault__Q33Gap5Attrs19igAlphaFunctionAttrFPQ33Gap3Gfx15igVisualContext": "0x0013b6f0",
       "setRefValue__Q33Gap5Attrs19igAlphaFunctionAttrFf": "0x0013b770",
-      "setAlphaFunc__Q33Gap5Attrs19igAlphaFunctionAttrF21IG_GFX_ALPHA_FUNCTION": "0x0013b780",
+      "setAlphaFunc__Q33Gap5Attrs19igAlphaFunctionAttrFQ33Gap3Gfx21IG_GFX_ALPHA_FUNCTION": "0x0013b780",
       "apply__Q33Gap5Attrs16igAlphaStateAttrFPQ33Gap3Gfx15igVisualContext": "0x0013b790",
       "synchronizeDefault__Q33Gap5Attrs16igAlphaStateAttrFPQ33Gap3Gfx15igVisualContext": "0x0013b7a0",
       "setState__Q33Gap5Attrs16igAlphaStateAttrFb": "0x0013b7f0",
@@ -2290,8 +2739,8 @@
       "getMeta__Q33Gap5Attrs19igBlendFunctionAttrCFv": "0x0013c2b0",
       "apply__Q33Gap5Attrs19igBlendFunctionAttrFPQ33Gap3Gfx15igVisualContext": "0x0013c2c0",
       "synchronizeDefault__Q33Gap5Attrs19igBlendFunctionAttrFPQ33Gap3Gfx15igVisualContext": "0x0013c350",
-      "setDestination__Q33Gap5Attrs19igBlendFunctionAttrF24IG_GFX_BLENDING_FUNCTION": "0x0013c400",
-      "setSource__Q33Gap5Attrs19igBlendFunctionAttrF24IG_GFX_BLENDING_FUNCTION": "0x0013c410",
+      "setDestination__Q33Gap5Attrs19igBlendFunctionAttrFQ33Gap3Gfx24IG_GFX_BLENDING_FUNCTION": "0x0013c400",
+      "setSource__Q33Gap5Attrs19igBlendFunctionAttrFQ33Gap3Gfx24IG_GFX_BLENDING_FUNCTION": "0x0013c410",
       "synchronizeCachedUnitID__Q33Gap5Attrs19igBlendFunctionAttrFPQ33Gap4Core8igObject": "0x0013c420",
       "setUnitID__Q33Gap5Attrs19igBlendFunctionAttrFs": "0x0013c430",
       "postFileRead__Q33Gap5Attrs19igBlendFunctionAttrFv": "0x0013c440",
@@ -2322,7 +2771,7 @@
       "apply__Q33Gap5Attrs27igCopyRenderDestinationAttrFPQ33Gap3Gfx15igVisualContext": "0x0013c940",
       "synchronizeDefault__Q33Gap5Attrs27igCopyRenderDestinationAttrFPQ33Gap3Gfx15igVisualContext": "0x0013ca50",
       "synchronizeDefault__Q33Gap5Attrs14igCullFaceAttrFPQ33Gap3Gfx15igVisualContext": "0x0013ca60",
-      "setMode__Q33Gap5Attrs14igCullFaceAttrF21IG_GFX_CULL_FACE_MODE": "0x0013cae0",
+      "setMode__Q33Gap5Attrs14igCullFaceAttrFQ33Gap3Gfx21IG_GFX_CULL_FACE_MODE": "0x0013cae0",
       "setState__Q33Gap5Attrs14igCullFaceAttrFb": "0x0013caf0",
       "apply__Q33Gap5Attrs14igCullFaceAttrFPQ33Gap3Gfx15igVisualContext": "0x0013cb00",
       "synchronizeDefault__Q33Gap5Attrs16igDepthStateAttrFPQ33Gap3Gfx15igVisualContext": "0x0013cb50",
@@ -2349,9 +2798,9 @@
       "configureVertexArray__Q33Gap5Attrs17igGeometryAttr1_5FRC14igVertexFormatUiUiPQ33Gap3Gfx15igVisualContext": "0x0013d070",
       "makeConcrete__Q33Gap5Attrs17igGeometryAttr1_5FPQ33Gap4Core12igMetaObject": "0x0013d180",
       "apply__Q33Gap5Attrs17igGeometryAttr1_5FPQ33Gap3Gfx15igVisualContext": "0x0013d2f0",
-      "configurePrimitive__Q33Gap5Attrs17igGeometryAttr1_5F11IG_GFX_DRAWUiUi": "0x0013d460",
+      "configurePrimitive__Q33Gap5Attrs17igGeometryAttr1_5FQ33Gap3Gfx11IG_GFX_DRAWUiUi": "0x0013d460",
       "intersectRay__Q33Gap5Attrs17igGeometryAttr1_5FPCQ33Gap4Math5igRayR7igVec3fR7igVec3fRiRiQ43Gap4Math5igRay10ISET_SIDESb": "0x0013d5a0",
-      "transformVectors__Q33Gap5Attrs17igGeometryAttr1_5F23IG_GFX_VERTEX_COMPONENTPQ33Gap3Gfx13igVertexArrayRC11igMatrix44f": "0x0013dbb0",
+      "transformVectors__Q33Gap5Attrs17igGeometryAttr1_5FQ33Gap3Gfx23IG_GFX_VERTEX_COMPONENTPQ33Gap3Gfx13igVertexArrayRC11igMatrix44f": "0x0013dbb0",
       "transform__Q33Gap5Attrs17igGeometryAttr1_5FRC11igMatrix44f": "0x0013dcd0",
       "setPrimitiveLength__Q33Gap5Attrs17igGeometryAttr1_5FUiUi": "0x0013de80",
       "getNumVerts__Q33Gap5Attrs17igGeometryAttr1_5CFv": "0x0013dfb0",
@@ -2418,7 +2867,7 @@
       "synchronizeDefault__Q33Gap5Attrs23igPixelPipelineModeAttrFPQ33Gap3Gfx15igVisualContext": "0x0013fac0",
       "apply__Q33Gap5Attrs17igPolygonModeAttrFPQ33Gap3Gfx15igVisualContext": "0x0013fb10",
       "synchronizeDefault__Q33Gap5Attrs17igPolygonModeAttrFPQ33Gap3Gfx15igVisualContext": "0x0013fb20",
-      "setMode__Q33Gap5Attrs17igPolygonModeAttrF18IG_GFX_RENDER_MODE": "0x0013fb70",
+      "setMode__Q33Gap5Attrs17igPolygonModeAttrFQ33Gap3Gfx18IG_GFX_RENDER_MODE": "0x0013fb70",
       "apply__Q33Gap5Attrs22igProjectionMatrixAttrFPQ33Gap3Gfx15igVisualContext": "0x0013fb80",
       "synchronizeDefault__Q33Gap5Attrs22igProjectionMatrixAttrFPQ33Gap3Gfx15igVisualContext": "0x0013fb90",
       "setMatrix__Q33Gap5Attrs22igProjectionMatrixAttrFRC11igMatrix44f": "0x0013fbf0",
@@ -2437,10 +2886,10 @@
       "reset__Q33Gap5Attrs26igSetRenderDestinationAttrFv": "0x001402c0",
       "apply__Q33Gap5Attrs16igShadeModelAttrFPQ33Gap3Gfx15igVisualContext": "0x001402f0",
       "synchronizeDefault__Q33Gap5Attrs16igShadeModelAttrFPQ33Gap3Gfx15igVisualContext": "0x00140300",
-      "setMode__Q33Gap5Attrs16igShadeModelAttrF19IG_GFX_SHADING_MODE": "0x00140350",
+      "setMode__Q33Gap5Attrs16igShadeModelAttrFQ33Gap3Gfx19IG_GFX_SHADING_MODE": "0x00140350",
       "apply__Q33Gap5Attrs21igStencilFunctionAttrFPQ33Gap3Gfx15igVisualContext": "0x00140370",
       "synchronizeDefault__Q33Gap5Attrs21igStencilFunctionAttrFPQ33Gap3Gfx15igVisualContext": "0x001403e0",
-      "setFunction__Q33Gap5Attrs21igStencilFunctionAttrF23IG_GFX_STENCIL_FUNCTION": "0x00140460",
+      "setFunction__Q33Gap5Attrs21igStencilFunctionAttrFQ33Gap3Gfx23IG_GFX_STENCIL_FUNCTION": "0x00140460",
       "setRefVal__Q33Gap5Attrs21igStencilFunctionAttrFUi": "0x00140470",
       "apply__Q33Gap5Attrs18igStencilStateAttrFPQ33Gap3Gfx15igVisualContext": "0x00140480",
       "synchronizeDefault__Q33Gap5Attrs18igStencilStateAttrFPQ33Gap3Gfx15igVisualContext": "0x00140490",
@@ -2489,7 +2938,7 @@
       "getMeta__Q33Gap5Attrs21igTextureFunctionAttrCFv": "0x00141350",
       "synchronizeDefault__Q33Gap5Attrs21igTextureFunctionAttrFPQ33Gap3Gfx15igVisualContext": "0x00141360",
       "getUnitCount__Q33Gap5Attrs21igTextureFunctionAttrFPQ33Gap3Gfx19igCapabilityManager": "0x001413e0",
-      "setStageType__Q33Gap5Attrs21igTextureFunctionAttrFi": "0x00141400",
+      "setStageType__Q33Gap5Attrs21igTextureFunctionAttrFQ43Gap3Gfx17igMultiTextureExt18TEXTURE_STAGE_TYPE": "0x00141400",
       "apply__Q33Gap5Attrs21igTextureFunctionAttrFPQ33Gap3Gfx15igVisualContext": "0x00141410",
       "apply__Q33Gap5Attrs19igTextureMatrixAttrFPQ33Gap3Gfx15igVisualContext": "0x001414d0",
       "synchronizeCachedUnitID__Q33Gap5Attrs19igTextureMatrixAttrFPQ33Gap4Core8igObject": "0x00141520",
@@ -2556,16 +3005,16 @@
       "getMeta__Q33Gap5Attrs24igTextureMatrixStateAttrCFv": "0x00142360",
       "getMeta__Q33Gap5Attrs19igTextureMatrixAttrCFv": "0x00142370",
       "getStageType__Q33Gap5Attrs21igTextureFunctionAttrCFv": "0x00142380",
-      "setFunctionType__Q33Gap5Attrs21igTextureFunctionAttrFi": "0x00142390",
+      "setFunctionType__Q33Gap5Attrs21igTextureFunctionAttrFQ43Gap3Gfx17igMultiTextureExt21TEXTURE_FUNCTION_TYPE": "0x00142390",
       "getFunctionType__Q33Gap5Attrs21igTextureFunctionAttrCFv": "0x001423a0",
       "getMeta__Q33Gap5Attrs17igTextureCubeAttrCFv": "0x001423b0",
-      "setMagnificationFilter__Q33Gap5Attrs13igTextureAttrF21IG_GFX_TEXTURE_FILTER": "0x001423c0",
-      "setMinificationFilter__Q33Gap5Attrs13igTextureAttrF21IG_GFX_TEXTURE_FILTER": "0x001423d0",
-      "setWrapS__Q33Gap5Attrs13igTextureAttrF19IG_GFX_TEXTURE_WRAP": "0x001423e0",
-      "setWrapT__Q33Gap5Attrs13igTextureAttrF19IG_GFX_TEXTURE_WRAP": "0x001423f0",
+      "setMagnificationFilter__Q33Gap5Attrs13igTextureAttrFQ33Gap3Gfx21IG_GFX_TEXTURE_FILTER": "0x001423c0",
+      "setMinificationFilter__Q33Gap5Attrs13igTextureAttrFQ33Gap3Gfx21IG_GFX_TEXTURE_FILTER": "0x001423d0",
+      "setWrapS__Q33Gap5Attrs13igTextureAttrFQ33Gap3Gfx19IG_GFX_TEXTURE_WRAP": "0x001423e0",
+      "setWrapT__Q33Gap5Attrs13igTextureAttrFQ33Gap3Gfx19IG_GFX_TEXTURE_WRAP": "0x001423f0",
       "setVisualContext__Q33Gap5Attrs13igTextureAttrFPQ33Gap3Gfx15igVisualContext": "0x00142400",
       "getMeta__Q33Gap5Attrs24igTextureCoordSourceAttrCFv": "0x00142480",
-      "setMode__Q33Gap5Attrs24igTextureCoordSourceAttrF27IG_GFX_TEXTURE_COORD_SOURCE": "0x00142490",
+      "setMode__Q33Gap5Attrs24igTextureCoordSourceAttrFQ33Gap3Gfx27IG_GFX_TEXTURE_COORD_SOURCE": "0x00142490",
       "setCoordIndex__Q33Gap5Attrs24igTextureCoordSourceAttrFi": "0x001424a0",
       "getMeta__Q33Gap5Attrs17igTextureBindAttrCFv": "0x001424b0",
       "setTexture__Q33Gap5Attrs17igTextureBindAttrFPQ33Gap5Attrs13igTextureAttr": "0x001424c0",
@@ -2575,8 +3024,8 @@
       "getMeta__Q33Gap5Attrs18igStencilStateAttrCFv": "0x00142570",
       "getMeta__Q33Gap5Attrs21igStencilFunctionAttrCFv": "0x00142580",
       "getRefVal__Q33Gap5Attrs21igStencilFunctionAttrCFv": "0x00142590",
-      "setOps__Q33Gap5Attrs21igStencilFunctionAttrF24IG_GFX_STENCIL_OPERATION24IG_GFX_STENCIL_OPERATION24IG_GFX_STENCIL_OPERATION": "0x001425a0",
-      "getOps__Q33Gap5Attrs21igStencilFunctionAttrCFR24IG_GFX_STENCIL_OPERATIONR24IG_GFX_STENCIL_OPERATIONR24IG_GFX_STENCIL_OPERATION": "0x001425b0",
+      "setOps__Q33Gap5Attrs21igStencilFunctionAttrFQ33Gap3Gfx24IG_GFX_STENCIL_OPERATIONQ33Gap3Gfx24IG_GFX_STENCIL_OPERATIONQ33Gap3Gfx24IG_GFX_STENCIL_OPERATION": "0x001425a0",
+      "getOps__Q33Gap5Attrs21igStencilFunctionAttrCFRQ33Gap3Gfx24IG_GFX_STENCIL_OPERATIONRQ33Gap3Gfx24IG_GFX_STENCIL_OPERATIONRQ33Gap3Gfx24IG_GFX_STENCIL_OPERATION": "0x001425b0",
       "setReadMask__Q33Gap5Attrs21igStencilFunctionAttrFUi": "0x001425d0",
       "setWriteMask__Q33Gap5Attrs21igStencilFunctionAttrFUi": "0x001425e0",
       "getMeta__Q33Gap5Attrs16igShadeModelAttrCFv": "0x001425f0",
@@ -3097,7 +3546,8 @@
     ],
     "externals": {
       "getValue__Q33Gap4Core10igRegistryFiPCcRbbb": "0x00306e50",
-      "getClassTypeLazy__Q33Gap3Gfx7igImageFv": "0x0014dfb0"
+      "getClassTypeLazy__Q33Gap3Gfx7igImageFv": "0x0014dfb0",
+      "setTextureStageFunc__Q33Gap3Gfx19igPsx2VisualContextFiQ33Gap3Gfx23IG_GFX_TEXTURE_FUNCTION": "0x0017c7a0"
     },
     "anon": [
       "0x00485910",
@@ -4869,11 +5319,11 @@
       "getClassMeta__Q33Gap3Gfx18igBlendEquationExtFv": "0x001547a0",
       "arkRegisterInitialize__Q33Gap3Gfx22igPsx2BlendEquationExtFv": "0x001547b0",
       "detectDriverDatabaseProperties__Q33Gap3Gfx19igCapabilityManagerFPQ33Gap4Core16igDriverDatabase": "0x00154860",
-      "loadBuffer__Q33Gap3Gfx6igClutF21IG_GFX_TEXTURE_FORMATUiPUc": "0x00154980",
-      "load__Q33Gap3Gfx6igClutF21IG_GFX_TEXTURE_FORMATUiPUc": "0x00154a80",
+      "loadBuffer__Q33Gap3Gfx6igClutFQ33Gap3Gfx21IG_GFX_TEXTURE_FORMATUiPUc": "0x00154980",
+      "load__Q33Gap3Gfx6igClutFQ33Gap3Gfx21IG_GFX_TEXTURE_FORMATUiPUc": "0x00154a80",
       "unScaleAlphaWork__Q33Gap3Gfx6igClutFv": "0x00154ad0",
       "unScaleAlpha__Q33Gap3Gfx6igClutFv": "0x00154b40",
-      "estimateClutSizeAndStride__Q33Gap3Gfx6igClutF21IG_GFX_TEXTURE_FORMATUiRiRi": "0x00154b80",
+      "estimateClutSizeAndStride__Q33Gap3Gfx6igClutFQ33Gap3Gfx21IG_GFX_TEXTURE_FORMATUiRiRi": "0x00154b80",
       "copy__Q33Gap3Gfx6igClutFPCQ33Gap3Gfx6igClutb": "0x00154c90",
       "scaleAlpha__Q33Gap3Gfx6igClutFv": "0x00154d40",
       "scaleAlphaWork__Q33Gap3Gfx6igClutFv": "0x00154d90",
@@ -4884,7 +5334,7 @@
       "load__Q33Gap3Gfx20igExternalImageEntryFPFPQ33Gap4Core18igExternalDirEntry_b": "0x00155130",
       "loadWork__Q33Gap3Gfx20igExternalImageEntryFPQ33Gap3Gfx7igImage": "0x001551f0",
       "initDefaults__Q33Gap3Gfx20igExternalImageEntryFv": "0x001552f0",
-      "getCapability__Q33Gap3Gfx26igGenericCapabilityManagerCF17IG_GFX_CAPABILITY": "0x00155330",
+      "getCapability__Q33Gap3Gfx26igGenericCapabilityManagerCFQ33Gap3Gfx17IG_GFX_CAPABILITY": "0x00155330",
       "getShaderConstantMeta__Q33Gap3Gfx15igVisualContextFUi": "0x00155340",
       "getMeta__Q33Gap4Core11igMetaFieldCFv": "0x00155490",
       "normalizeStateName__Q23Gap3GfxFPCc": "0x001554a0",
@@ -4905,10 +5355,10 @@
       "scaleCoordinate__Q23Gap3GfxFiif": "0x00156ae0",
       "setClut__Q33Gap3Gfx7igImageFPQ33Gap3Gfx6igClut": "0x00156b20",
       "scale__Q33Gap3Gfx7igImageFiiPQ33Gap3Gfx7igImage": "0x00156ba0",
-      "canConvert__Q33Gap3Gfx7igImageCF21IG_GFX_TEXTURE_FORMAT42igSmartPointer<Q33Gap3Gfx14igImageConvert>": "0x00157140",
-      "convert__Q33Gap3Gfx7igImageF21IG_GFX_TEXTURE_FORMATPCQ33Gap3Gfx7igImage": "0x00157200",
-      "platformConvert__Q33Gap3Gfx7igImageF21IG_GFX_TEXTURE_FORMATPCQ33Gap3Gfx7igImage": "0x00157980",
-      "setPixelFormat__Q33Gap3Gfx7igImageF21IG_GFX_TEXTURE_FORMAT": "0x00157990",
+      "canConvert__Q33Gap3Gfx7igImageCFQ33Gap3Gfx21IG_GFX_TEXTURE_FORMAT42igSmartPointer<Q33Gap3Gfx14igImageConvert>": "0x00157140",
+      "convert__Q33Gap3Gfx7igImageFQ33Gap3Gfx21IG_GFX_TEXTURE_FORMATPCQ33Gap3Gfx7igImage": "0x00157200",
+      "platformConvert__Q33Gap3Gfx7igImageFQ33Gap3Gfx21IG_GFX_TEXTURE_FORMATPCQ33Gap3Gfx7igImage": "0x00157980",
+      "setPixelFormat__Q33Gap3Gfx7igImageFQ33Gap3Gfx21IG_GFX_TEXTURE_FORMAT": "0x00157990",
       "reduce__Q33Gap3Gfx7igImageFPQ33Gap3Gfx7igImage": "0x00157a50",
       "reduceAux__Q33Gap3Gfx7igImageFPQ33Gap3Gfx7igImagei": "0x00157ad0",
       "setData__Q33Gap3Gfx7igImageFPvi": "0x00158400",
@@ -4924,26 +5374,26 @@
       "platformLoad__Q33Gap3Gfx7igImageFPCc": "0x001592a0",
       "platformSave__Q33Gap3Gfx7igImageFPQ33Gap4Core6igFile": "0x001592b0",
       "releaseDefaults__Q33Gap3Gfx7igImageFv": "0x001592c0",
-      "estimateImageSize__Q33Gap3Gfx7igImageF21IG_GFX_TEXTURE_FORMATUiUiRiRUiRi": "0x00159320",
+      "estimateImageSize__Q33Gap3Gfx7igImageFQ33Gap3Gfx21IG_GFX_TEXTURE_FORMATUiUiRiRUiRi": "0x00159320",
       "correctBytesPerRow__Q33Gap3Gfx7igImageFRi": "0x00159a70",
-      "estimateBitDepths__Q33Gap3Gfx7igImageF21IG_GFX_TEXTURE_FORMATRUiRUiRUiRUiRUiRUiRUi": "0x00159a80",
+      "estimateBitDepths__Q33Gap3Gfx7igImageFQ33Gap3Gfx21IG_GFX_TEXTURE_FORMATRUiRUiRUiRUiRUiRUiRUi": "0x00159a80",
       "guessPixelFormatFromNumComponents__Q33Gap3Gfx7igImageFUi": "0x00159f00",
-      "isIndexed__Q33Gap3Gfx7igImageF21IG_GFX_TEXTURE_FORMAT": "0x00159f70",
-      "isPacked__Q33Gap3Gfx7igImageF21IG_GFX_TEXTURE_FORMAT": "0x00159f80",
-      "isPackedSubByte__Q33Gap3Gfx7igImageF21IG_GFX_TEXTURE_FORMAT": "0x0015a010",
+      "isIndexed__Q33Gap3Gfx7igImageFQ33Gap3Gfx21IG_GFX_TEXTURE_FORMAT": "0x00159f70",
+      "isPacked__Q33Gap3Gfx7igImageFQ33Gap3Gfx21IG_GFX_TEXTURE_FORMAT": "0x00159f80",
+      "isPackedSubByte__Q33Gap3Gfx7igImageFQ33Gap3Gfx21IG_GFX_TEXTURE_FORMAT": "0x0015a010",
       "postFileRead__Q33Gap3Gfx7igImageFv": "0x0015a030",
       "postRead__Q33Gap3Gfx7igImageFv": "0x0015a0f0",
       "fixBytesPerRowAndReallocate__Q33Gap3Gfx7igImageFv": "0x0015a100",
-      "hasAlpha__Q33Gap3Gfx7igImageF21IG_GFX_TEXTURE_FORMAT": "0x0015a220",
-      "isUninterpreted__Q33Gap3Gfx7igImageF21IG_GFX_TEXTURE_FORMAT": "0x0015a270",
-      "scaleAlpha__Q33Gap3Gfx7igImageFPUci21IG_GFX_TEXTURE_FORMAT": "0x0015a280",
-      "unScaleAlpha__Q33Gap3Gfx7igImageFPUci21IG_GFX_TEXTURE_FORMAT": "0x0015a300",
+      "hasAlpha__Q33Gap3Gfx7igImageFQ33Gap3Gfx21IG_GFX_TEXTURE_FORMAT": "0x0015a220",
+      "isUninterpreted__Q33Gap3Gfx7igImageFQ33Gap3Gfx21IG_GFX_TEXTURE_FORMAT": "0x0015a270",
+      "scaleAlpha__Q33Gap3Gfx7igImageFPUciQ33Gap3Gfx21IG_GFX_TEXTURE_FORMAT": "0x0015a280",
+      "unScaleAlpha__Q33Gap3Gfx7igImageFPUciQ33Gap3Gfx21IG_GFX_TEXTURE_FORMAT": "0x0015a300",
       "unScaleAlpha__Q33Gap3Gfx7igImageFv": "0x0015a380",
-      "load__Q33Gap3Gfx7igImageFPv21IG_GFX_TEXTURE_FORMAT18IG_GFX_IMAGE_ORDERii": "0x0015a420",
-      "setComponentOrder__Q33Gap3Gfx7igImageF18IG_GFX_IMAGE_ORDER": "0x0015a500",
+      "load__Q33Gap3Gfx7igImageFPvQ33Gap3Gfx21IG_GFX_TEXTURE_FORMATQ33Gap3Gfx18IG_GFX_IMAGE_ORDERii": "0x0015a420",
+      "setComponentOrder__Q33Gap3Gfx7igImageFQ33Gap3Gfx18IG_GFX_IMAGE_ORDER": "0x0015a500",
       "setHeight__Q33Gap3Gfx7igImageFi": "0x0015a510",
       "setWidth__Q33Gap3Gfx7igImageFi": "0x0015a520",
-      "load__Q33Gap3Gfx7igImageFPv21IG_GFX_TEXTURE_FORMATii": "0x0015a530",
+      "load__Q33Gap3Gfx7igImageFPvQ33Gap3Gfx21IG_GFX_TEXTURE_FORMATii": "0x0015a530",
       "scaleAlpha__Q33Gap3Gfx7igImageFv": "0x0015a600",
       "makeTiledCompressedFormat__Q33Gap3Gfx7igImageFPCQ33Gap3Gfx7igImagePv": "0x0015a6a0",
       "makeTiledFormat__Q33Gap3Gfx7igImageFPCQ33Gap3Gfx7igImagePv": "0x0015a750",
@@ -4951,12 +5401,12 @@
       "alpha_8_To_luminance_8__Q33Gap3Gfx14igImageConvertFPUcPCUciPv": "0x0015ab50",
       "luminance_8_To_alpha_8__Q33Gap3Gfx14igImageConvertFPUcPCUciPv": "0x0015ab70",
       "pal_4_To_pal_8__Q33Gap3Gfx14igImageConvertFPUcPCUciPv": "0x0015ab90",
-      "estimateUnpackedFmt2__Q33Gap3Gfx7igImageF21IG_GFX_TEXTURE_FORMAT": "0x0015ac10",
+      "estimateUnpackedFmt2__Q33Gap3Gfx7igImageFQ33Gap3Gfx21IG_GFX_TEXTURE_FORMAT": "0x0015ac10",
       "setImageData__Q33Gap3Gfx13igImageLoaderFPQ33Gap3Gfx7igImagePv": "0x0015ad20",
-      "estimateImageSize__Q33Gap3Gfx13igImageLoaderFPQ33Gap3Gfx7igImage21IG_GFX_TEXTURE_FORMATUiUiRiRUiRi": "0x0015ad30",
+      "estimateImageSize__Q33Gap3Gfx13igImageLoaderFPQ33Gap3Gfx7igImageQ33Gap3Gfx21IG_GFX_TEXTURE_FORMATUiUiRiRUiRi": "0x0015ad30",
       "getExt__Q33Gap3Gfx12igImageUtilsFPCc": "0x0015ad50",
-      "configure__Q33Gap3Gfx12igIndexArrayFUiUi22IG_GFX_INDEX_DATA_SIZEPQ33Gap3Gfx15igVisualContext": "0x0015adb0",
-      "reconfigure__Q33Gap3Gfx12igIndexArrayFUiUi22IG_GFX_INDEX_DATA_SIZEPQ33Gap3Gfx15igVisualContext": "0x0015aea0",
+      "configure__Q33Gap3Gfx12igIndexArrayFUiUiQ33Gap3Gfx22IG_GFX_INDEX_DATA_SIZEPQ33Gap3Gfx15igVisualContext": "0x0015adb0",
+      "reconfigure__Q33Gap3Gfx12igIndexArrayFUiUiQ33Gap3Gfx22IG_GFX_INDEX_DATA_SIZEPQ33Gap3Gfx15igVisualContext": "0x0015aea0",
       "cache__Q33Gap3Gfx12igIndexArrayFv": "0x0015b050",
       "setIndex16__Q33Gap3Gfx12igIndexArrayFUiUs": "0x0015b060",
       "setIndex32__Q33Gap3Gfx12igIndexArrayFUiUi": "0x0015b080",
@@ -5048,14 +5498,14 @@
       "allocatePointSpriteMemory__Q33Gap3Gfx16igVertexArray1_1Fv": "0x0015f200",
       "freeAbstractBiNormalsAndTangentsMemory__Q33Gap3Gfx16igVertexArray1_1Fv": "0x0015f2f0",
       "allocateAbstractBiNormalsAndTangentsMemory__Q33Gap3Gfx16igVertexArray1_1Fv": "0x0015f350",
-      "matchesComponent__FPCQ33Gap3Gfx12igVertexData24IG_VERTEX_COMPONENT_TYPEUii": "0x0015f430",
-      "matchesUserID__FPCQ33Gap3Gfx12igVertexData24IG_VERTEX_COMPONENT_TYPEUiUi": "0x0015f460",
-      "findVertexData__Q33Gap3Gfx16igVertexDataListF24IG_VERTEX_COMPONENT_TYPEUi": "0x0015f4a0",
-      "findVertexDataByUserID__Q33Gap3Gfx16igVertexDataListF24IG_VERTEX_COMPONENT_TYPEUiUi": "0x0015f510",
-      "findVertexData__Q33Gap3Gfx14igVertexArray2CFUiUi": "0x0015f580",
+      "matchesComponent__FPCQ33Gap3Gfx12igVertexDataQ43Gap3Gfx12igVertexData24IG_VERTEX_COMPONENT_TYPEUii": "0x0015f430",
+      "matchesUserID__FPCQ33Gap3Gfx12igVertexDataQ43Gap3Gfx12igVertexData24IG_VERTEX_COMPONENT_TYPEUiUi": "0x0015f460",
+      "findVertexData__Q33Gap3Gfx16igVertexDataListFQ43Gap3Gfx12igVertexData24IG_VERTEX_COMPONENT_TYPEUi": "0x0015f4a0",
+      "findVertexDataByUserID__Q33Gap3Gfx16igVertexDataListFQ43Gap3Gfx12igVertexData24IG_VERTEX_COMPONENT_TYPEUiUi": "0x0015f510",
+      "findVertexData__Q33Gap3Gfx14igVertexArray2CFQ43Gap3Gfx12igVertexData24IG_VERTEX_COMPONENT_TYPEUi": "0x0015f580",
       "buildVertexDataList__Q33Gap3Gfx14igVertexArray2F44igSmartPointer<Q33Gap3Gfx16igVertexDataList>": "0x0015f660",
       "getCount__Q33Gap3Gfx14igVertexArray2CFUi": "0x0015f730",
-      "configure__Q33Gap3Gfx14igVertexArray2F11IG_GFX_DRAWPQ33Gap3Gfx12igIndexArrayPQ33Gap3Gfx17igPrimLengthArrayPQ33Gap3Gfx15igVisualContext": "0x0015f7d0",
+      "configure__Q33Gap3Gfx14igVertexArray2FQ33Gap3Gfx11IG_GFX_DRAWPQ33Gap3Gfx12igIndexArrayPQ33Gap3Gfx17igPrimLengthArrayPQ33Gap3Gfx15igVisualContext": "0x0015f7d0",
       "reset__Q33Gap3Gfx14igVertexStreamFv": "0x0015feb0",
       "configure__Q33Gap3Gfx20igVertexArray2HelperFRC14igVertexFormatUi": "0x0015ff10",
       "setUsageFlags__Q33Gap3Gfx20igVertexArray2HelperFUi": "0x00160cb0",
@@ -5094,11 +5544,11 @@
       "getVertexFormat__Q33Gap3Gfx20igVertexArray2HelperFP14igVertexFormat": "0x00162880",
       "getWeightCount__Q33Gap3Gfx20igVertexArray2HelperFPQ33Gap3Gfx12igVertexData": "0x00162b50",
       "getIndexCount__Q33Gap3Gfx20igVertexArray2HelperFPCQ33Gap3Gfx12igVertexData": "0x00162ca0",
-      "getMinValue__Q33Gap3Gfx20igVertexArray2HelperF24IG_VERTEX_COMPONENT_TYPERfi": "0x00162d50",
-      "getMaxValue__Q33Gap3Gfx20igVertexArray2HelperF24IG_VERTEX_COMPONENT_TYPERfi": "0x00163260",
+      "getMinValue__Q33Gap3Gfx20igVertexArray2HelperFQ43Gap3Gfx12igVertexData24IG_VERTEX_COMPONENT_TYPERfi": "0x00162d50",
+      "getMaxValue__Q33Gap3Gfx20igVertexArray2HelperFQ43Gap3Gfx12igVertexData24IG_VERTEX_COMPONENT_TYPERfi": "0x00163260",
       "floatToFixedPoint__Q23Gap3GfxFfUi": "0x00163770",
       "fixedPointToFloat__Q23Gap3GfxFii": "0x00163800",
-      "compressVertexData__Q33Gap3Gfx20igVertexArray2HelperF24IG_VERTEX_COMPONENT_TYPEibbii": "0x00163810",
+      "compressVertexData__Q33Gap3Gfx20igVertexArray2HelperFQ43Gap3Gfx12igVertexData24IG_VERTEX_COMPONENT_TYPEibbii": "0x00163810",
       "__dt__48igSmartPointer<Q33Gap4Core19igUnsignedShortList>Fv": "0x00164870",
       "__dt__40igSmartPointer<Q33Gap4Core11igShortList>Fv": "0x001648f0",
       "__dt__39igSmartPointer<Q33Gap4Core10igCharList>Fv": "0x00164970",
@@ -5128,17 +5578,17 @@
       "setBlendingMatrices__Q33Gap3Gfx15igVisualContextFUiPC11igMatrix44f": "0x00165d30",
       "getBlendingMatricesCount__Q33Gap3Gfx15igVisualContextFv": "0x00165e40",
       "softwareBlendVertex__Q33Gap3Gfx15igVisualContextFPCQ33Gap3Gfx13igVertexArray": "0x00165e50",
-      "resetToDefault__Q33Gap3Gfx15igVisualContextFi": "0x00166400",
+      "resetToDefault__Q33Gap3Gfx15igVisualContextFQ33Gap3Gfx20IG_GFX_DEFAULT_STATE": "0x00166400",
       "setDitherState__Q33Gap3Gfx15igVisualContextFb": "0x00166a60",
       "updateFrameRateDisplay__Q33Gap3Gfx15igVisualContextFff": "0x00166a70",
       "outputText__Q33Gap3Gfx15igVisualContextFiiPCc": "0x00166c70",
       "updatePrimitiveCountDisplay__Q33Gap3Gfx15igVisualContextFf": "0x00166c80",
-      "drawNonIndexed__Q33Gap3Gfx15igVisualContextF11IG_GFX_DRAWii": "0x00166c90",
+      "drawNonIndexed__Q33Gap3Gfx15igVisualContextFQ33Gap3Gfx11IG_GFX_DRAWii": "0x00166c90",
       "findFirst__Q33Gap3Gfx15igVisualContextFv": "0x00166d40",
       "loadDefaultDriverDatabase__Q33Gap3Gfx15igVisualContextFv": "0x00166de0",
-      "setVertexPipelineMode__Q33Gap3Gfx15igVisualContextFi": "0x00166f90",
+      "setVertexPipelineMode__Q33Gap3Gfx15igVisualContextFQ33Gap3Gfx27IG_GFX_VERTEX_PIPELINE_MODE": "0x00166f90",
       "getVertexPipelineMode__Q33Gap3Gfx15igVisualContextCFv": "0x00166fa0",
-      "setPixelPipelineMode__Q33Gap3Gfx15igVisualContextF26IG_GFX_PIXEL_PIPELINE_MODE": "0x00166fb0",
+      "setPixelPipelineMode__Q33Gap3Gfx15igVisualContextFQ33Gap3Gfx26IG_GFX_PIXEL_PIPELINE_MODE": "0x00166fb0",
       "getPixelPipelineMode__Q33Gap3Gfx15igVisualContextCFv": "0x00166fc0",
       "getLastError__Q33Gap3Gfx15igVisualContextFv": "0x00166fd0",
       "setVertexArray__Q33Gap3Gfx15igVisualContextFPQ33Gap3Gfx14igVertexArray2Ui": "0x00166fe0",
@@ -5147,7 +5597,7 @@
       "setViewMatrixHint__Q33Gap3Gfx15igVisualContextFRC11igMatrix44f": "0x00167170",
       "getViewMatrixHint__Q33Gap3Gfx15igVisualContextCFR11igMatrix44f": "0x001671a0",
       "getViewMatrixInverse__Q33Gap3Gfx15igVisualContextFR11igMatrix44f": "0x001671b0",
-      "getCapability__Q33Gap3Gfx32igVisualContextCapabilityManagerCF17IG_GFX_CAPABILITY": "0x00167210",
+      "getCapability__Q33Gap3Gfx32igVisualContextCapabilityManagerCFQ33Gap3Gfx17IG_GFX_CAPABILITY": "0x00167210",
       "configure__Q33Gap3Gfx20igPrimLengthArray1_1FUiiPQ33Gap3Gfx15igVisualContext": "0x00167240",
       "setPrimLength__Q33Gap3Gfx20igPrimLengthArray1_1FUiUi": "0x001672b0",
       "getPrimLength__Q33Gap3Gfx20igPrimLengthArray1_1CFUi": "0x001672d0",
@@ -5163,7 +5613,7 @@
       "copy__Q33Gap3Gfx14igFileImagePngFPCQ33Gap3Gfx7igImageb": "0x001673c0",
       "getMeta__Q33Gap3Gfx7igImageCFv": "0x00167400",
       "cleanup__Q33Gap3Gfx14igFileImagePngFP14png_struct_defP15png_info_structP15png_info_structPPUcPUcbb": "0x00167410",
-      "estimatePixelFormat__Q33Gap3Gfx14igFileImagePngFiiP18png_color_8_structP21IG_GFX_TEXTURE_FORMAT": "0x00167540",
+      "estimatePixelFormat__Q33Gap3Gfx14igFileImagePngFiiP18png_color_8_structPQ33Gap3Gfx21IG_GFX_TEXTURE_FORMAT": "0x00167540",
       "load__Q33Gap3Gfx14igFileImagePngFPCc": "0x00167860",
       "setReadTransforms__Q33Gap3Gfx14igFileImagePngFP14png_struct_defP15png_info_struct": "0x001681c0",
       "toggleComponentOrder__Q33Gap3Gfx14igFileImagePngFv": "0x001682c0",
@@ -5173,7 +5623,7 @@
       "isBufEmpty__Q33Gap3Gfx11igTgaLoaderFv": "0x00168400",
       "getNextChar__Q33Gap3Gfx11igTgaLoaderFv": "0x00168420",
       "cGetPixel__Q33Gap3Gfx11igTgaLoaderFPUc": "0x00168480",
-      "estimateImageFormat__Q33Gap3Gfx11igTgaLoaderFiiR21IG_GFX_TEXTURE_FORMATRiR18IG_GFX_IMAGE_ORDERRb": "0x00168570",
+      "estimateImageFormat__Q33Gap3Gfx11igTgaLoaderFiiRQ33Gap3Gfx21IG_GFX_TEXTURE_FORMATRiRQ33Gap3Gfx18IG_GFX_IMAGE_ORDERRb": "0x00168570",
       "load__Q33Gap3Gfx11igTgaLoaderFPQ33Gap4Core11igStringObjPQ33Gap3Gfx7igImage": "0x001686e0",
       "initializeRenderDestinations__Q33Gap3Gfx19igPsx2VisualContextFv": "0x001690d0",
       "uninitializeRenderDestinations__Q33Gap3Gfx19igPsx2VisualContextFi": "0x00169260",
@@ -5185,7 +5635,7 @@
       "setRenderDestinationSize__Q33Gap3Gfx19igPsx2VisualContextFiii": "0x00169b70",
       "getCurrentRenderDestination__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x00169bb0",
       "getRenderDestinationType__Q33Gap3Gfx19igPsx2VisualContextCFi": "0x00169bc0",
-      "setClearType__Q33Gap3Gfx19igPsx2VisualContextFi": "0x00169be0",
+      "setClearType__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx39IG_GFX_CLEARRENDERDESTINATION_TYPE_PSX2": "0x00169be0",
       "clearRenderDestination__Q33Gap3Gfx19igPsx2VisualContextFUi": "0x00169c20",
       "copyRenderDestinationToTexture__Q33Gap3Gfx19igPsx2VisualContextFiiiiiiii": "0x00169c50",
       "copyRenderDestinationToMemory__Q33Gap3Gfx19igPsx2VisualContextFiPQ33Gap3Gfx7igImageiiii": "0x00169e30",
@@ -5209,7 +5659,7 @@
       "updateScissor__Q33Gap3Gfx19igPsx2VisualContextFv": "0x0016a520",
       "setScissor__Q33Gap3Gfx19igPsx2VisualContextFiiii": "0x0016a780",
       "getScissor__Q33Gap3Gfx19igPsx2VisualContextCFRiRiRiRi": "0x0016a7c0",
-      "setScissorType__Q33Gap3Gfx19igPsx2VisualContextF19IG_GFX_SCISSOR_TYPE": "0x0016a7f0",
+      "setScissorType__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx19IG_GFX_SCISSOR_TYPE": "0x0016a7f0",
       "reset__16igPsx2ClutRecordFv": "0x0016a800",
       "initializeCluts__Q33Gap3Gfx19igPsx2VisualContextFv": "0x0016a860",
       "uninitializeCluts__Q33Gap3Gfx19igPsx2VisualContextFi": "0x0016a9f0",
@@ -5224,7 +5674,7 @@
       "userRelease__Q33Gap3Gfx19igPsx2VisualContextFv": "0x0016b8f0",
       "open__Q33Gap3Gfx19igPsx2VisualContextFv": "0x0016b990",
       "reset__Q33Gap3Gfx19igPsx2VisualContextFv": "0x0016c4a0",
-      "getCapability__Q33Gap3Gfx19igPsx2VisualContextCF17IG_GFX_CAPABILITY": "0x0016c570",
+      "getCapability__Q33Gap3Gfx19igPsx2VisualContextCFQ33Gap3Gfx17IG_GFX_CAPABILITY": "0x0016c570",
       "uninitializeRenderLists__Q33Gap3Gfx19igPsx2VisualContextFi": "0x0016c650",
       "createRenderList__Q33Gap3Gfx19igPsx2VisualContextFv": "0x0016c790",
       "deleteRenderList__Q33Gap3Gfx19igPsx2VisualContextFi": "0x0016c8f0",
@@ -5252,8 +5702,8 @@
       "getPrimLengthArray__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x0016d2f0",
       "setIndexArray__Q33Gap3Gfx19igPsx2VisualContextFPQ33Gap3Gfx12igIndexArray": "0x0016d300",
       "getIndexArray__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x0016d3a0",
-      "draw__Q33Gap3Gfx19igPsx2VisualContextF11IG_GFX_DRAWii": "0x0016d3b0",
-      "drawMultiple__Q33Gap3Gfx19igPsx2VisualContextF20IG_GFX_DRAW_MULTIPLEiii": "0x0016d660",
+      "draw__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx11IG_GFX_DRAWii": "0x0016d3b0",
+      "drawMultiple__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx20IG_GFX_DRAW_MULTIPLEiii": "0x0016d660",
       "drawVertices__Q33Gap3Gfx19igPsx2VisualContextFUiiPCfPCfPFe_iPFe_i": "0x0016d910",
       "setMultiPassTexCoordArrays__Q33Gap3Gfx19igPsx2VisualContextFi": "0x0016db20",
       "beginDraw__Q33Gap3Gfx19igPsx2VisualContextFv": "0x0016dbe0",
@@ -5271,12 +5721,12 @@
       "initDefaults__Q33Gap3Gfx11igPsx2ImageFv": "0x0016e380",
       "releaseDefaults__Q33Gap3Gfx11igPsx2ImageFv": "0x0016e390",
       "copy__Q33Gap3Gfx11igPsx2ImageFPCQ33Gap3Gfx7igImageb": "0x0016e3a0",
-      "platformConvert__Q33Gap3Gfx11igPsx2ImageF21IG_GFX_TEXTURE_FORMATPCQ33Gap3Gfx7igImage": "0x0016e3e0",
+      "platformConvert__Q33Gap3Gfx11igPsx2ImageFQ33Gap3Gfx21IG_GFX_TEXTURE_FORMATPCQ33Gap3Gfx7igImage": "0x0016e3e0",
       "platformLoad__Q33Gap3Gfx11igPsx2ImageFPCc": "0x0016e660",
       "platformLoad__Q33Gap3Gfx11igPsx2ImageFPQ33Gap4Core6igFile": "0x0016e8f0",
       "platformSave__Q33Gap3Gfx11igPsx2ImageFPQ33Gap4Core6igFile": "0x0016eab0",
       "oldLoad__Q33Gap3Gfx11igPsx2ImageFPQ33Gap4Core6igFile": "0x0016ece0",
-      "load__Q33Gap3Gfx11igPsx2ImageFPv21IG_GFX_TEXTURE_FORMAT18IG_GFX_IMAGE_ORDERii": "0x0016eea0",
+      "load__Q33Gap3Gfx11igPsx2ImageFPvQ33Gap3Gfx21IG_GFX_TEXTURE_FORMATQ33Gap3Gfx18IG_GFX_IMAGE_ORDERii": "0x0016eea0",
       "swapRGBA8888__Q33Gap3Gfx18igPsx2ImageConvertFPUciPUi": "0x0016ef60",
       "swapRGB888__Q33Gap3Gfx18igPsx2ImageConvertFPUciPUi": "0x0016ef70",
       "swapRGBA5551__Q33Gap3Gfx18igPsx2ImageConvertFPUciPUi": "0x0016ef80",
@@ -5288,8 +5738,8 @@
       "swapLA44__Q33Gap3Gfx18igPsx2ImageConvertFPUciPUi": "0x0016f200",
       "swapRGBA3328__Q33Gap3Gfx18igPsx2ImageConvertFPUciPUi": "0x0016f240",
       "toggleComponentOrder__Q33Gap3Gfx11igPsx2ImageFv": "0x0016f250",
-      "getConversionFn__Q33Gap3Gfx18igPsx2ImageConvertF18IG_GFX_IMAGE_ORDER21IG_GFX_TEXTURE_FORMAT21IG_GFX_TEXTURE_FORMATii": "0x0016f290",
-      "getPackConversionFn__Q33Gap3Gfx18igPsx2ImageConvertF18IG_GFX_IMAGE_ORDER21IG_GFX_TEXTURE_FORMATb": "0x0016f5b0",
+      "getConversionFn__Q33Gap3Gfx18igPsx2ImageConvertFQ33Gap3Gfx18IG_GFX_IMAGE_ORDERQ33Gap3Gfx21IG_GFX_TEXTURE_FORMATQ33Gap3Gfx21IG_GFX_TEXTURE_FORMATii": "0x0016f290",
+      "getPackConversionFn__Q33Gap3Gfx18igPsx2ImageConvertFQ33Gap3Gfx18IG_GFX_IMAGE_ORDERQ33Gap3Gfx21IG_GFX_TEXTURE_FORMATb": "0x0016f5b0",
       "pal_8_To_rgba_8888__Q33Gap3Gfx18igPsx2ImageConvertFPUcPCUciPv": "0x0016f690",
       "rgba_5551_To_rgba_8888__Q33Gap3Gfx18igPsx2ImageConvertFPUcPCUciPv": "0x0016f700",
       "rgb_565_To_rgb_888__Q33Gap3Gfx18igPsx2ImageConvertFPUcPCUciPv": "0x0016f780",
@@ -5325,7 +5775,7 @@
       "uninitializeLighting__Q33Gap3Gfx19igPsx2VisualContextFi": "0x00170510",
       "setLightingState__Q33Gap3Gfx19igPsx2VisualContextFb": "0x001706d0",
       "getLightingState__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x00170740",
-      "createLight__Q33Gap3Gfx19igPsx2VisualContextF17IG_GFX_LIGHT_TYPE": "0x00170750",
+      "createLight__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx17IG_GFX_LIGHT_TYPE": "0x00170750",
       "deleteLight__Q33Gap3Gfx19igPsx2VisualContextFi": "0x001708e0",
       "setLightState__Q33Gap3Gfx19igPsx2VisualContextFib": "0x001709d0",
       "getLightState__Q33Gap3Gfx19igPsx2VisualContextCFi": "0x00170b00",
@@ -5361,42 +5811,42 @@
       "setMaterial__Q33Gap3Gfx19igPsx2VisualContextFRC7igVec4fRC7igVec4fRC7igVec4fRC7igVec4ff": "0x00171cd0",
       "setMaterialSlot__Q33Gap3Gfx19igPsx2VisualContextFi": "0x001720d0",
       "setMaterialSpecularState__Q33Gap3Gfx19igPsx2VisualContextFb": "0x00172100",
-      "setMaterialColorMode__Q33Gap3Gfx19igPsx2VisualContextFi": "0x00172130",
+      "setMaterialColorMode__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx25IG_GFX_MATERIAL_COMPONENT": "0x00172130",
       "getMaterialColorMode__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x00172220",
       "setSceneAmbient__Q33Gap3Gfx19igPsx2VisualContextFRC7igVec4f": "0x00172230",
       "getSceneAmbient__Q33Gap3Gfx19igPsx2VisualContextCFR7igVec4f": "0x00172300",
       "commitMaterial__Q33Gap3Gfx19igPsx2VisualContextFP10p2Material": "0x00172330",
-      "setStackSize__Q33Gap3Gfx19igPsx2VisualContextF19IG_GFX_MATRIX_STACKi": "0x00172370",
-      "getStackSize__Q33Gap3Gfx19igPsx2VisualContextCF19IG_GFX_MATRIX_STACK": "0x00172550",
-      "pushMatrix__Q33Gap3Gfx19igPsx2VisualContextF19IG_GFX_MATRIX_STACK": "0x00172600",
-      "popMatrix__Q33Gap3Gfx19igPsx2VisualContextF19IG_GFX_MATRIX_STACK": "0x00172910",
-      "setMatrix__Q33Gap3Gfx19igPsx2VisualContextF19IG_GFX_MATRIX_STACKRC11igMatrix44f": "0x00172b00",
-      "pushPreMultiply__Q33Gap3Gfx19igPsx2VisualContextF19IG_GFX_MATRIX_STACKRC11igMatrix44f": "0x001731a0",
-      "pushPostMultiply__Q33Gap3Gfx19igPsx2VisualContextF19IG_GFX_MATRIX_STACKRC11igMatrix44f": "0x00173550",
-      "preMultiply__Q33Gap3Gfx19igPsx2VisualContextF19IG_GFX_MATRIX_STACKRC11igMatrix44f": "0x00173900",
-      "postMultiply__Q33Gap3Gfx19igPsx2VisualContextF19IG_GFX_MATRIX_STACKRC11igMatrix44f": "0x00173b30",
-      "getMatrix__Q33Gap3Gfx19igPsx2VisualContextCF19IG_GFX_MATRIX_STACKR11igMatrix44f": "0x00173d60",
+      "setStackSize__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx19IG_GFX_MATRIX_STACKi": "0x00172370",
+      "getStackSize__Q33Gap3Gfx19igPsx2VisualContextCFQ33Gap3Gfx19IG_GFX_MATRIX_STACK": "0x00172550",
+      "pushMatrix__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx19IG_GFX_MATRIX_STACK": "0x00172600",
+      "popMatrix__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx19IG_GFX_MATRIX_STACK": "0x00172910",
+      "setMatrix__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx19IG_GFX_MATRIX_STACKRC11igMatrix44f": "0x00172b00",
+      "pushPreMultiply__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx19IG_GFX_MATRIX_STACKRC11igMatrix44f": "0x001731a0",
+      "pushPostMultiply__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx19IG_GFX_MATRIX_STACKRC11igMatrix44f": "0x00173550",
+      "preMultiply__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx19IG_GFX_MATRIX_STACKRC11igMatrix44f": "0x00173900",
+      "postMultiply__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx19IG_GFX_MATRIX_STACKRC11igMatrix44f": "0x00173b30",
+      "getMatrix__Q33Gap3Gfx19igPsx2VisualContextCFQ33Gap3Gfx19IG_GFX_MATRIX_STACKR11igMatrix44f": "0x00173d60",
       "setMatrixPsx2__Q33Gap3Gfx19igPsx2VisualContextFiPCf": "0x00173ed0",
       "getMatrixPsx2__Q33Gap3Gfx19igPsx2VisualContextFiPf": "0x00173fd0",
       "setTextureMatrixState__Q33Gap3Gfx19igPsx2VisualContextFib": "0x00174030",
       "initializeState__Q33Gap3Gfx19igPsx2VisualContextFv": "0x00174090",
-      "resetToDefault__Q33Gap3Gfx19igPsx2VisualContextFi": "0x00174140",
+      "resetToDefault__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx20IG_GFX_DEFAULT_STATE": "0x00174140",
       "setNormalizeNormalsState__Q33Gap3Gfx19igPsx2VisualContextFb": "0x00174300",
       "getNormalizeNormalsState__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x00174360",
       "setVertexBlendingState__Q33Gap3Gfx19igPsx2VisualContextFb": "0x00174370",
       "getVertexBlendingState__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x001743b0",
       "setBlendingState__Q33Gap3Gfx19igPsx2VisualContextFb": "0x001743c0",
       "getBlendingState__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x00174430",
-      "setBlendingSource__Q33Gap3Gfx19igPsx2VisualContextF24IG_GFX_BLENDING_FUNCTION": "0x00174440",
-      "setBlendingDestination__Q33Gap3Gfx19igPsx2VisualContextF24IG_GFX_BLENDING_FUNCTION": "0x00174470",
+      "setBlendingSource__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx24IG_GFX_BLENDING_FUNCTION": "0x00174440",
+      "setBlendingDestination__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx24IG_GFX_BLENDING_FUNCTION": "0x00174470",
       "getBlendingSource__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x001744a0",
       "getBlendingDestination__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x001744b0",
-      "setBlendingSourceDestination__Q33Gap3Gfx19igPsx2VisualContextF24IG_GFX_BLENDING_FUNCTION24IG_GFX_BLENDING_FUNCTION": "0x001744c0",
-      "setBlendingStageFunc__Q33Gap3Gfx19igPsx2VisualContextF24IG_GFX_BLENDING_FUNCTION24IG_GFX_BLENDING_FUNCTIONUci": "0x00174510",
+      "setBlendingSourceDestination__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx24IG_GFX_BLENDING_FUNCTIONQ33Gap3Gfx24IG_GFX_BLENDING_FUNCTION": "0x001744c0",
+      "setBlendingStageFunc__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx24IG_GFX_BLENDING_FUNCTIONQ33Gap3Gfx24IG_GFX_BLENDING_FUNCTIONUci": "0x00174510",
       "applyBlendEquation__Q33Gap3Gfx19igPsx2VisualContextFi": "0x00174640",
       "setAlphaTestState__Q33Gap3Gfx19igPsx2VisualContextFb": "0x001746e0",
       "getAlphaTestState__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x00174760",
-      "setAlphaFunc__Q33Gap3Gfx19igPsx2VisualContextF21IG_GFX_ALPHA_FUNCTION": "0x00174770",
+      "setAlphaFunc__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx21IG_GFX_ALPHA_FUNCTION": "0x00174770",
       "getAlphaFunc__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x001747a0",
       "setAlphaRefValue__Q33Gap3Gfx19igPsx2VisualContextFf": "0x001747b0",
       "getAlphaRefValue__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x001747e0",
@@ -5405,18 +5855,18 @@
       "getMatrixOptimizationState__Q33Gap3Gfx19igPsx2VisualContextFv": "0x001748c0",
       "setViewportClippingState__Q33Gap3Gfx19igPsx2VisualContextFb": "0x001748d0",
       "getViewportClippingState__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x00174940",
-      "setClippingType__Q33Gap3Gfx19igPsx2VisualContextFi": "0x00174950",
+      "setClippingType__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx25IG_GFX_CLIPPING_TYPE_PSX2": "0x00174950",
       "setColorMask__Q33Gap3Gfx19igPsx2VisualContextFbbbb": "0x00174990",
       "getColorMask__Q33Gap3Gfx19igPsx2VisualContextCFRbRbRbRb": "0x001749c0",
-      "setShadingMode__Q33Gap3Gfx19igPsx2VisualContextF19IG_GFX_SHADING_MODE": "0x001749f0",
+      "setShadingMode__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx19IG_GFX_SHADING_MODE": "0x001749f0",
       "getShadingMode__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x00174a60",
       "setCullFaceState__Q33Gap3Gfx19igPsx2VisualContextFb": "0x00174a70",
       "getCullFaceState__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x00174b00",
-      "setCullFaceMode__Q33Gap3Gfx19igPsx2VisualContextF21IG_GFX_CULL_FACE_MODE": "0x00174b10",
+      "setCullFaceMode__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx21IG_GFX_CULL_FACE_MODE": "0x00174b10",
       "getCullFaceMode__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x00174bb0",
       "setDepthTestState__Q33Gap3Gfx19igPsx2VisualContextFb": "0x00174bc0",
       "getDepthTestState__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x00174c40",
-      "setDepthTestFunction__Q33Gap3Gfx19igPsx2VisualContextFi": "0x00174c50",
+      "setDepthTestFunction__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx26IG_GFX_DEPTH_TEST_FUNCTION": "0x00174c50",
       "getDepthTestFunction__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x00174d60",
       "setDepthWriteState__Q33Gap3Gfx19igPsx2VisualContextFb": "0x00174d70",
       "getDepthWriteState__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x00174da0",
@@ -5425,22 +5875,22 @@
       "getStencilState__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x00174e90",
       "setStencilRefVal__Q33Gap3Gfx19igPsx2VisualContextFUi": "0x00174ea0",
       "getStencilRefVal__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x00174ed0",
-      "setStencilFunc__Q33Gap3Gfx19igPsx2VisualContextF23IG_GFX_STENCIL_FUNCTION": "0x00174ee0",
+      "setStencilFunc__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx23IG_GFX_STENCIL_FUNCTION": "0x00174ee0",
       "getStencilFunc__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x00174f90",
-      "setStencilOps__Q33Gap3Gfx19igPsx2VisualContextF24IG_GFX_STENCIL_OPERATION24IG_GFX_STENCIL_OPERATION24IG_GFX_STENCIL_OPERATION": "0x00174fa0",
-      "getStencilOps__Q33Gap3Gfx19igPsx2VisualContextCFR24IG_GFX_STENCIL_OPERATIONR24IG_GFX_STENCIL_OPERATIONR24IG_GFX_STENCIL_OPERATION": "0x00174fb0",
+      "setStencilOps__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx24IG_GFX_STENCIL_OPERATIONQ33Gap3Gfx24IG_GFX_STENCIL_OPERATIONQ33Gap3Gfx24IG_GFX_STENCIL_OPERATION": "0x00174fa0",
+      "getStencilOps__Q33Gap3Gfx19igPsx2VisualContextCFRQ33Gap3Gfx24IG_GFX_STENCIL_OPERATIONRQ33Gap3Gfx24IG_GFX_STENCIL_OPERATIONRQ33Gap3Gfx24IG_GFX_STENCIL_OPERATION": "0x00174fb0",
       "setStencilReadMask__Q33Gap3Gfx19igPsx2VisualContextFUi": "0x00174fc0",
       "getStencilReadMask__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x00174fd0",
       "setStencilWriteMask__Q33Gap3Gfx19igPsx2VisualContextFUi": "0x00174fe0",
       "getStencilWriteMask__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x00174ff0",
-      "setRenderMode__Q33Gap3Gfx19igPsx2VisualContextF18IG_GFX_RENDER_MODE": "0x00175000",
+      "setRenderMode__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx18IG_GFX_RENDER_MODE": "0x00175000",
       "getRenderMode__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x00175080",
       "setRenderSides__Q33Gap3Gfx19igPsx2VisualContextFi": "0x00175090",
       "setFogState__Q33Gap3Gfx19igPsx2VisualContextFb": "0x001750c0",
       "getFogState__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x00175130",
       "setFogDensity__Q33Gap3Gfx19igPsx2VisualContextFf": "0x00175140",
       "getFogDensity__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x001751a0",
-      "setFogMode__Q33Gap3Gfx19igPsx2VisualContextF15IG_GFX_FOG_MODE": "0x001751b0",
+      "setFogMode__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx15IG_GFX_FOG_MODE": "0x001751b0",
       "getFogMode__Q33Gap3Gfx19igPsx2VisualContextCFv": "0x00175210",
       "setFogColor__Q33Gap3Gfx19igPsx2VisualContextFRC7igVec4f": "0x00175220",
       "getFogColor__Q33Gap3Gfx19igPsx2VisualContextCFR7igVec4f": "0x001752e0",
@@ -5455,7 +5905,7 @@
       "setColorClampState__Q33Gap3Gfx19igPsx2VisualContextFb": "0x001755e0",
       "setAlphaBlendingControl__Q33Gap3Gfx19igPsx2VisualContextFb": "0x00175640",
       "setAlphaBlendingCorrection__Q33Gap3Gfx19igPsx2VisualContextFb": "0x00175670",
-      "setPixelPipelineMode__Q33Gap3Gfx19igPsx2VisualContextF26IG_GFX_PIXEL_PIPELINE_MODE": "0x001756a0",
+      "setPixelPipelineMode__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx26IG_GFX_PIXEL_PIPELINE_MODE": "0x001756a0",
       "setDitherState__Q33Gap3Gfx19igPsx2VisualContextFb": "0x00175730",
       "setDitherMatrix__Q33Gap3Gfx19igPsx2VisualContextFx": "0x00175790",
       "setMultiPassCount__Q33Gap3Gfx19igPsx2VisualContextFi": "0x001757c0",
@@ -5471,7 +5921,7 @@
       "setParticle__Q33Gap3Gfx19igPsx2ParticleArrayFPC16igParticleRecordUi": "0x00175f40",
       "setLifeStart__Q33Gap3Gfx19igPsx2ParticleArrayFf": "0x00176200",
       "setLifeEnd__Q33Gap3Gfx19igPsx2ParticleArrayFf": "0x00176240",
-      "setTimeControlState__Q33Gap3Gfx19igPsx2ParticleArrayFi": "0x00176280",
+      "setTimeControlState__Q33Gap3Gfx19igPsx2ParticleArrayFQ33Gap3Gfx34IG_GFX_PARTICLE_ARRAY_LIFE_CONTROL": "0x00176280",
       "createParticleBlock__Q33Gap3Gfx19igPsx2ParticleArrayFv": "0x001762d0",
       "makeAbstract__Q33Gap3Gfx19igPsx2ParticleArrayFPQ33Gap4Core12igMetaObject": "0x001765f0",
       "releaseDefaults__Q33Gap3Gfx19igPsx2ParticleArrayFv": "0x00176760",
@@ -5495,11 +5945,11 @@
       "getRadian__Q33Gap3Gfx20igPsx2PointSpriteExtCFUi": "0x00176fc0",
       "prepareVertexArray__Q33Gap3Gfx19igPsx2VisualContextFPPvPPvii": "0x00177010",
       "prepareVertexStream__Q33Gap3Gfx19igPsx2VisualContextFPQ33Gap3Gfx18igPsx2VertexStreamPb": "0x001774c0",
-      "getStatistic__Q33Gap3Gfx19igPsx2VisualContextFUi": "0x001778e0",
-      "getStatisticCapability__Q33Gap3Gfx19igPsx2VisualContextFUi": "0x001778f0",
-      "setStatistic__Q33Gap3Gfx19igPsx2VisualContextFUib": "0x00177930",
+      "getStatistic__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx16IG_GFX_STATISTIC": "0x001778e0",
+      "getStatisticCapability__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx16IG_GFX_STATISTIC": "0x001778f0",
+      "setStatistic__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx16IG_GFX_STATISTICb": "0x00177930",
       "getStatistic__Q33Gap3Gfx19igPsx2VisualContextFv": "0x001779e0",
-      "getStatisticValue__Q33Gap3Gfx19igPsx2VisualContextFi": "0x00177de0",
+      "getStatisticValue__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx16IG_GFX_STATISTIC": "0x00177de0",
       "resetStatisticCaptures__Q33Gap3Gfx19igPsx2VisualContextFv": "0x001788a0",
       "releaseStatisticCaptures__Q33Gap3Gfx19igPsx2VisualContextFi": "0x001788e0",
       "printStatisticCapture__Q33Gap3Gfx19igPsx2VisualContextFP17StatisticsCapture": "0x00178970",
@@ -5511,11 +5961,11 @@
       "uninitializeTextures__Q33Gap3Gfx19igPsx2VisualContextFi": "0x0017a540",
       "createFrameBufferTextures__Q33Gap3Gfx19igPsx2VisualContextFv": "0x0017a7e0",
       "freeFrameBufferTextures__Q33Gap3Gfx19igPsx2VisualContextFi": "0x0017a870",
-      "getAvailableTextureMemory__Q33Gap3Gfx19igPsx2VisualContextCFi": "0x0017a8e0",
+      "getAvailableTextureMemory__Q33Gap3Gfx19igPsx2VisualContextCFQ33Gap3Gfx21IG_GFX_TEXTURE_MEMORY": "0x0017a8e0",
       "setTextureStageState__Q33Gap3Gfx19igPsx2VisualContextFib": "0x0017a8f0",
       "getTextureStageState__Q33Gap3Gfx19igPsx2VisualContextCFi": "0x0017a9d0",
-      "createTexture__Q33Gap3Gfx19igPsx2VisualContextFii21IG_GFX_TEXTURE_FORMAT21IG_GFX_TEXTURE_SOURCEUi": "0x0017aa00",
-      "createTexture__Q33Gap3Gfx19igPsx2VisualContextFii21IG_GFX_TEXTURE_FORMAT21IG_GFX_TEXTURE_SOURCEUiUi": "0x0017aa10",
+      "createTexture__Q33Gap3Gfx19igPsx2VisualContextFiiQ33Gap3Gfx21IG_GFX_TEXTURE_FORMATQ33Gap3Gfx21IG_GFX_TEXTURE_SOURCEUi": "0x0017aa00",
+      "createTexture__Q33Gap3Gfx19igPsx2VisualContextFiiQ33Gap3Gfx21IG_GFX_TEXTURE_FORMATQ33Gap3Gfx21IG_GFX_TEXTURE_SOURCEUiUi": "0x0017aa10",
       "allocateTexture__Q33Gap3Gfx19igPsx2VisualContextFiiiiUiUi": "0x0017aa20",
       "setTextureComponentSize__Q33Gap3Gfx19igPsx2VisualContextFiUiUibb": "0x0017af40",
       "setTextureComponentSize__Q33Gap3Gfx19igPsx2VisualContextFiUiUiUiUibb": "0x0017af50",
@@ -5533,21 +5983,21 @@
       "setTextureSource__Q33Gap3Gfx19igPsx2VisualContextFiPQ33Gap3Gfx7igImageUi": "0x0017be80",
       "getTextureImage__Q33Gap3Gfx19igPsx2VisualContextCFi": "0x0017c4d0",
       "setTextureSource__Q33Gap3Gfx19igPsx2VisualContextFii": "0x0017c4f0",
-      "setTextureMinificationFilter__Q33Gap3Gfx19igPsx2VisualContextFi21IG_GFX_TEXTURE_FILTER": "0x0017c500",
-      "setTextureMagnificationFilter__Q33Gap3Gfx19igPsx2VisualContextFi21IG_GFX_TEXTURE_FILTER": "0x0017c560",
+      "setTextureMinificationFilter__Q33Gap3Gfx19igPsx2VisualContextFiQ33Gap3Gfx21IG_GFX_TEXTURE_FILTER": "0x0017c500",
+      "setTextureMagnificationFilter__Q33Gap3Gfx19igPsx2VisualContextFiQ33Gap3Gfx21IG_GFX_TEXTURE_FILTER": "0x0017c560",
       "getTextureMinificationFilter__Q33Gap3Gfx19igPsx2VisualContextCFi": "0x0017c5c0",
       "getTextureMagnificationFilter__Q33Gap3Gfx19igPsx2VisualContextCFi": "0x0017c5e0",
-      "setTextureAddressingMode__Q33Gap3Gfx19igPsx2VisualContextFi19IG_GFX_TEXTURE_WRAP19IG_GFX_TEXTURE_WRAP": "0x0017c600",
-      "getTextureAddressingMode__Q33Gap3Gfx19igPsx2VisualContextCFiR19IG_GFX_TEXTURE_WRAPR19IG_GFX_TEXTURE_WRAP": "0x0017c6a0",
+      "setTextureAddressingMode__Q33Gap3Gfx19igPsx2VisualContextFiQ33Gap3Gfx19IG_GFX_TEXTURE_WRAPQ33Gap3Gfx19IG_GFX_TEXTURE_WRAP": "0x0017c600",
+      "getTextureAddressingMode__Q33Gap3Gfx19igPsx2VisualContextCFiRQ33Gap3Gfx19IG_GFX_TEXTURE_WRAPRQ33Gap3Gfx19IG_GFX_TEXTURE_WRAP": "0x0017c6a0",
       "resetTextureStages__Q33Gap3Gfx19igPsx2VisualContextFv": "0x0017c6e0",
       "setTextureMatrixProjectiveState__Q33Gap3Gfx19igPsx2VisualContextFib": "0x0017c710",
       "getTextureMatrixProjectiveState__Q33Gap3Gfx19igPsx2VisualContextFi": "0x0017c790",
-      "setTextureStageFunc__Q33Gap3Gfx19igPsx2VisualContextFii": "0x0017c7a0",
-      "setTextureFuncAndColorComponent__Q33Gap3Gfx19igPsx2VisualContextFib": "0x0017c880",
-      "setTextureStageFuncAndColorComponent__Q33Gap3Gfx19igPsx2VisualContextFiib": "0x0017c8a0",
+      "setTextureStageFunc__Q33Gap3Gfx19igPsx2VisualContextFiQ33Gap3Gfx23IG_GFX_TEXTURE_FUNCTION": "0x0017c7a0",
+      "setTextureFuncAndColorComponent__Q33Gap3Gfx19igPsx2VisualContextFQ33Gap3Gfx23IG_GFX_TEXTURE_FUNCTIONb": "0x0017c880",
+      "setTextureStageFuncAndColorComponent__Q33Gap3Gfx19igPsx2VisualContextFiQ33Gap3Gfx23IG_GFX_TEXTURE_FUNCTIONb": "0x0017c8a0",
       "getTextureStageFunc__Q33Gap3Gfx19igPsx2VisualContextCFi": "0x0017c980",
-      "setTextureStageCoordSource__Q33Gap3Gfx19igPsx2VisualContextFi27IG_GFX_TEXTURE_COORD_SOURCEi": "0x0017c9b0",
-      "getTextureStageCoordSource__Q33Gap3Gfx19igPsx2VisualContextCFiR27IG_GFX_TEXTURE_COORD_SOURCERi": "0x0017cb40",
+      "setTextureStageCoordSource__Q33Gap3Gfx19igPsx2VisualContextFiQ33Gap3Gfx27IG_GFX_TEXTURE_COORD_SOURCEi": "0x0017c9b0",
+      "getTextureStageCoordSource__Q33Gap3Gfx19igPsx2VisualContextCFiRQ33Gap3Gfx27IG_GFX_TEXTURE_COORD_SOURCERi": "0x0017cb40",
       "getSharedClut__Q33Gap3Gfx19igPsx2VisualContextFiPi": "0x0017cb80",
       "createSharedClut__Q33Gap3Gfx19igPsx2VisualContextFiiPPi": "0x0017ccb0",
       "setTextureRegion__Q33Gap3Gfx19igPsx2VisualContextFiiiiiiPQ33Gap3Gfx7igImage": "0x0017cee0",
@@ -5584,7 +6034,7 @@
       "bindMultiPassTexCoords__Q33Gap3Gfx19igPsx2VisualContextFPQ33Gap3Gfx16igVertexDataListi": "0x0017e980",
       "drawVertexData__Q33Gap3Gfx19igPsx2VisualContextFPQ33Gap3Gfx16igVertexDataListiiiib": "0x0017eb90",
       "drawVertexArray2__Q33Gap3Gfx19igPsx2VisualContextFiUiii": "0x0017f080",
-      "configure__Q33Gap3Gfx18igPsx2VertexArray2F11IG_GFX_DRAWPQ33Gap3Gfx12igIndexArrayPQ33Gap3Gfx17igPrimLengthArrayPQ33Gap3Gfx15igVisualContext": "0x0017f2b0",
+      "configure__Q33Gap3Gfx18igPsx2VertexArray2FQ33Gap3Gfx11IG_GFX_DRAWPQ33Gap3Gfx12igIndexArrayPQ33Gap3Gfx17igPrimLengthArrayPQ33Gap3Gfx15igVisualContext": "0x0017f2b0",
       "releaseDefaults__Q33Gap3Gfx18igPsx2VertexArray2Fv": "0x0017f560",
       "reset__Q33Gap3Gfx18igPsx2VertexArray2Fv": "0x0017f570",
       "userRegister__Q33Gap3Gfx18igPsx2VertexStreamFv": "0x0017f5a0",
@@ -5636,7 +6086,7 @@
       "isCurrent__Q33Gap3Gfx15igVisualContextCFv": "0x00180da0",
       "activate__Q33Gap3Gfx15igVisualContextFv": "0x00180db0",
       "deactivate__Q33Gap3Gfx15igVisualContextFv": "0x00180dc0",
-      "drawIndexed__Q33Gap3Gfx15igVisualContextF11IG_GFX_DRAWiiii": "0x00180dd0",
+      "drawIndexed__Q33Gap3Gfx15igVisualContextFQ33Gap3Gfx11IG_GFX_DRAWiiii": "0x00180dd0",
       "getMeta__Q33Gap3Gfx11igTgaLoaderCFv": "0x00180de0",
       "getMeta__Q33Gap3Gfx14igFileImagePngCFv": "0x00180df0",
       "getMeta__Q33Gap3Gfx32igVisualContextCapabilityManagerCFv": "0x00180e00",
@@ -5655,7 +6105,7 @@
       "getMeta__Q33Gap3Gfx15igParticleArrayCFv": "0x00180f20",
       "setLifeStart__Q33Gap3Gfx15igParticleArrayFf": "0x00180f30",
       "setLifeEnd__Q33Gap3Gfx15igParticleArrayFf": "0x00180f40",
-      "setTimeControlState__Q33Gap3Gfx15igParticleArrayFi": "0x00180f50",
+      "setTimeControlState__Q33Gap3Gfx15igParticleArrayFQ33Gap3Gfx34IG_GFX_PARTICLE_ARRAY_LIFE_CONTROL": "0x00180f50",
       "getMeta__Q33Gap3Gfx12igIndexArrayCFv": "0x00180f60",
       "getMeta__Q33Gap3Gfx26igGenericCapabilityManagerCFv": "0x00180f70",
       "getMeta__Q33Gap3Gfx20igExternalImageEntryCFv": "0x00180f80",
@@ -5731,7 +6181,6 @@
       "updateParticles<3,3,2,7igVec2f>__FfiUiPCvUiPQ33Gap3Gfx13igVertexArrayPQ33Gap3Gfx16igPointSpriteExt_v": "0x00185fb0",
       "updateParticles<3,3,3,f>__FfiUiPCvUiPQ33Gap3Gfx13igVertexArrayPQ33Gap3Gfx16igPointSpriteExt_v": "0x00186300",
       "updateParticles<3,3,3,7igVec2f>__FfiUiPCvUiPQ33Gap3Gfx13igVertexArrayPQ33Gap3Gfx16igPointSpriteExt_v": "0x00186660",
-      "__sinit_GfxLibrary.cpp": "0x0051fe80",
       "__dt__Q33Gap4Core13igNamedObjectFv": "0x00131bc0",
       "__dt__42igSmartPointer<Q33Gap4Core13igPointerList>Fv": "0x00135430",
       "__dt__42igSmartPointer<Q33Gap3Gfx14igVertexArray2>Fv": "0x00137360",
@@ -5739,8 +6188,9 @@
       "setUsageFlags__Q33Gap3Gfx13igVertexArrayFUi": "0x0013f800",
       "setSpriteSize__Q33Gap3Gfx16igPointSpriteExtFf": "0x0013fb00",
       "getScissorType__Q33Gap3Gfx15igVisualContextCFv": "0x00140050",
-      "setSpriteSizeSpace__Q33Gap3Gfx16igPointSpriteExtF24IG_GFX_SPRITE_SIZE_SPACE": "0x00140360",
-      "getMeta__Q33Gap4Core13igNamedObjectCFv": "0x00142b60"
+      "setSpriteSizeSpace__Q33Gap3Gfx16igPointSpriteExtFQ33Gap3Gfx24IG_GFX_SPRITE_SIZE_SPACE": "0x00140360",
+      "getMeta__Q33Gap4Core13igNamedObjectCFv": "0x00142b60",
+      "__sinit_GfxLibrary.cpp": "0x0051fe80"
     },
     "data": {
       "igContext_GetPublishedMetaObject": "0x0014a170",
@@ -6414,7 +6864,6 @@
       "kIGMemoryPoolHandleDriverData": "0x005870b8",
       "kIGMemoryPoolHandleImage": "0x005870e8",
       "kIGMemoryPoolHandleClut": "0x005870c0",
-      "_heap_size": "0x01f00000",
       "__vt__Q33Gap3Gfx12igIndexArray": "0x00526760",
       "__vt__Q33Gap3Gfx16igPsx2IndexArray": "0x00526ad0",
       "__vt__Q33Gap3Gfx10igPsx2Clut": "0x00526a60",
@@ -6664,13 +7113,6 @@
       "__vt__Q33Gap3Gfx25igTrackedElementMetaField": "0x00526ec0",
       "g_spriteSizeModes__Q23Gap3Gfx": "0x004df6b0",
       "g_textureStageFunctions": "0x004df5e0",
-      "blendEquationsSource0": "0x0048a570",
-      "blendEquationsSource1": "0x0048a660",
-      "blendEquationsSource11": "0x0048ab10",
-      "blendEquationsSource4": "0x0048a750",
-      "blendEquationsSource5": "0x0048a840",
-      "blendEquationsSource8": "0x0048a930",
-      "blendEquationsSource9": "0x0048aa20",
       "g_blendEquationTables": "0x0048ac00",
       "g_indexedTextureFormatNibblesPerPixel": "0x0048aca0",
       "g_minFrameTime": "0x0048a470",
@@ -6717,7 +7159,14 @@
       "g_statistics": "0x00560d20",
       "g_statisticsTime": "0x00560ee8",
       "g_textureBytesAllocated": "0x00560ef8",
-      "g_visualContexts": "0x00560758"
+      "g_visualContexts": "0x00560758",
+      "blendConstant": "0x0048ab10",
+      "blendDestinationAlpha": "0x0048a930",
+      "blendOne": "0x0048a660",
+      "blendOneMinusDestinationAlpha": "0x0048aa20",
+      "blendOneMinusSourceAlpha": "0x0048a840",
+      "blendSourceAlpha": "0x0048a750",
+      "blendZero": "0x0048a570"
     },
     "anon": [
       "0x004882d0",
@@ -8405,7 +8854,7 @@
       "arkRegisterUser__Q33Gap4Math7igAABoxFv": "0x0018a8e0",
       "userRegister__Q33Gap4Math7igAABoxFv": "0x0018a8f0",
       "getCorners__Q33Gap4Math7igAABoxCFP7igVec3f": "0x0018aaa0",
-      "getCorner__Q33Gap4Math7igAABoxCF22IG_MATH_SPATIAL_REGIONR7igVec3f": "0x0018ab70",
+      "getCorner__Q33Gap4Math7igAABoxCFQ33Gap4Math22IG_MATH_SPATIAL_REGIONR7igVec3f": "0x0018ab70",
       "transform__Q33Gap4Math7igAABoxFRC11igMatrix44f": "0x0018ac80",
       "igAABoxIntersectSphere__Q33Gap4Math7igAABoxFPCQ33Gap4Math8igVolumePCQ33Gap4Math8igVolume": "0x0018afa0",
       "igAABoxIntersectAABox__Q33Gap4Math7igAABoxFPCQ33Gap4Math8igVolumePCQ33Gap4Math8igVolume": "0x0018b050",
@@ -8531,12 +8980,12 @@
       "getGetCenterFunction__Q33Gap4Math8igVolumeFPQ33Gap4Core12igMetaObject": "0x0018fba0",
       "setIntersectionFunction__Q33Gap4Math8igVolumeFPQ33Gap4Core12igMetaObjectPQ33Gap4Core12igMetaObjectPFPCQ33Gap4Math8igVolumePCQ33Gap4Math8igVolume_b": "0x0018fbc0",
       "setExtendByFunction__Q33Gap4Math8igVolumeFPQ33Gap4Core12igMetaObjectPQ33Gap4Core12igMetaObjectPFPQ33Gap4Math8igVolumePCQ33Gap4Math8igVolume_v": "0x0018fc30",
-      "setContainsFunction__Q33Gap4Math8igVolumeFPQ33Gap4Core12igMetaObjectPQ33Gap4Core12igMetaObjectPFPCQ33Gap4Math8igVolumePCQ33Gap4Math8igVolume_27IG_MATH_CONTAINMENT_RESULTS": "0x0018fca0",
+      "setContainsFunction__Q33Gap4Math8igVolumeFPQ33Gap4Core12igMetaObjectPQ33Gap4Core12igMetaObjectPFPCQ33Gap4Math8igVolumePCQ33Gap4Math8igVolume_Q33Gap4Math27IG_MATH_CONTAINMENT_RESULTS": "0x0018fca0",
       "setRayIntersectionFunction__Q33Gap4Math8igVolumeFPQ33Gap4Core12igMetaObjectPFPCQ33Gap4Math8igVolumePCQ33Gap4Math5igRay_b": "0x0018fd10",
       "setExtendByRayFunction__Q33Gap4Math8igVolumeFPQ33Gap4Core12igMetaObjectPFPQ33Gap4Math8igVolumePCQ33Gap4Math5igRay_v": "0x0018fd50",
-      "setContainsRayFunction__Q33Gap4Math8igVolumeFPQ33Gap4Core12igMetaObjectPFPCQ33Gap4Math8igVolumePCQ33Gap4Math5igRay_27IG_MATH_CONTAINMENT_RESULTS": "0x0018fd90",
+      "setContainsRayFunction__Q33Gap4Math8igVolumeFPQ33Gap4Core12igMetaObjectPFPCQ33Gap4Math8igVolumePCQ33Gap4Math5igRay_Q33Gap4Math27IG_MATH_CONTAINMENT_RESULTS": "0x0018fd90",
       "setExtendByVecFunction__Q33Gap4Math8igVolumeFPQ33Gap4Core12igMetaObjectPFPQ33Gap4Math8igVolumeRC7igVec3f_v": "0x0018fdd0",
-      "setContainsVecFunction__Q33Gap4Math8igVolumeFPQ33Gap4Core12igMetaObjectPFPCQ33Gap4Math8igVolumeRC7igVec3f_27IG_MATH_CONTAINMENT_RESULTS": "0x0018fe10",
+      "setContainsVecFunction__Q33Gap4Math8igVolumeFPQ33Gap4Core12igMetaObjectPFPCQ33Gap4Math8igVolumeRC7igVec3f_Q33Gap4Math27IG_MATH_CONTAINMENT_RESULTS": "0x0018fe10",
       "setTransformFunction__Q33Gap4Math8igVolumeFPQ33Gap4Core12igMetaObjectPFPQ33Gap4Math8igVolumeRC11igMatrix44f_v": "0x0018fe50",
       "setEmptyFunction__Q33Gap4Math8igVolumeFPQ33Gap4Core12igMetaObjectPFPQ33Gap4Math8igVolume_v": "0x0018fe90",
       "setIsEmptyFunction__Q33Gap4Math8igVolumeFPQ33Gap4Core12igMetaObjectPFPCQ33Gap4Math8igVolume_b": "0x0018fed0",
@@ -8600,8 +9049,8 @@
       "transformVector__7igVec3fFRC7igVec3fRC11igMatrix44f": "0x00192f50",
       "transformPoint__7igVec3fFRC7igVec3fRC11igMatrix44f": "0x00192fc0",
       "bezierInterpolate__7igVec3fFfRC7igVec3fRC7igVec3fRC7igVec3fRC7igVec3f": "0x001930f0",
-      "packColor__7igVec4fCF25IG_MATH_COLORSPACE_FORMAT": "0x001931b0",
-      "unpackColor__7igVec4fF25IG_MATH_COLORSPACE_FORMATUi": "0x00193540",
+      "packColor__7igVec4fCFQ33Gap4Math25IG_MATH_COLORSPACE_FORMAT": "0x001931b0",
+      "unpackColor__7igVec4fFQ33Gap4Math25IG_MATH_COLORSPACE_FORMATUi": "0x00193540",
       "transformPoint__7igVec4fFRC7igVec3fRC11igMatrix44f": "0x00193c50",
       "getMeta__Q33Gap4Math17igVec4ucMetaFieldCFv": "0x00193d00",
       "getGenericMetaField__Q33Gap4Math17igVec4ucMetaFieldCFv": "0x00193d10",
@@ -8648,12 +9097,12 @@
       "getElementSize__Q33Gap4Core39igTDataList<PFPCQ33Gap4Math8igVolume_b>CFv": "0x00193fa0",
       "getElementSize__Q33Gap4Core38igTDataList<PFPQ33Gap4Math8igVolume_v>CFv": "0x00193fb0",
       "getElementSize__Q33Gap4Core53igTDataList<PFPQ33Gap4Math8igVolumeRC11igMatrix44f_v>CFv": "0x00193fc0",
-      "getElementSize__Q33Gap4Core77igTDataList<PFPCQ33Gap4Math8igVolumeRC7igVec3f_27IG_MATH_CONTAINMENT_RESULTS>CFv": "0x00193fd0",
+      "getElementSize__Q33Gap4Core88igTDataList<PFPCQ33Gap4Math8igVolumeRC7igVec3f_Q33Gap4Math27IG_MATH_CONTAINMENT_RESULTS>CFv": "0x00193fd0",
       "getElementSize__Q33Gap4Core48igTDataList<PFPQ33Gap4Math8igVolumeRC7igVec3f_v>CFv": "0x00193fe0",
-      "getElementSize__Q33Gap4Core86igTDataList<PFPCQ33Gap4Math8igVolumePCQ33Gap4Math5igRay_27IG_MATH_CONTAINMENT_RESULTS>CFv": "0x00193ff0",
+      "getElementSize__Q33Gap4Core97igTDataList<PFPCQ33Gap4Math8igVolumePCQ33Gap4Math5igRay_Q33Gap4Math27IG_MATH_CONTAINMENT_RESULTS>CFv": "0x00193ff0",
       "getElementSize__Q33Gap4Core57igTDataList<PFPQ33Gap4Math8igVolumePCQ33Gap4Math5igRay_v>CFv": "0x00194000",
       "getElementSize__Q33Gap4Core58igTDataList<PFPCQ33Gap4Math8igVolumePCQ33Gap4Math5igRay_b>CFv": "0x00194010",
-      "getElementSize__Q33Gap4Core89igTDataList<PFPCQ33Gap4Math8igVolumePCQ33Gap4Math8igVolume_27IG_MATH_CONTAINMENT_RESULTS>CFv": "0x00194020",
+      "getElementSize__Q33Gap4Core100igTDataList<PFPCQ33Gap4Math8igVolumePCQ33Gap4Math8igVolume_Q33Gap4Math27IG_MATH_CONTAINMENT_RESULTS>CFv": "0x00194020",
       "getElementSize__Q33Gap4Core60igTDataList<PFPQ33Gap4Math8igVolumePCQ33Gap4Math8igVolume_v>CFv": "0x00194030",
       "getElementSize__Q33Gap4Core61igTDataList<PFPCQ33Gap4Math8igVolumePCQ33Gap4Math8igVolume_b>CFv": "0x00194040",
       "getElementType__Q33Gap4Core34igTObjectList<Q33Gap4Math7igAABox>CFv": "0x00194050",
@@ -8661,12 +9110,12 @@
       "getElementType__Q33Gap4Core35igTObjectList<Q33Gap4Math8igVolume>CFv": "0x00194070",
       "clean__Q33Gap4Core61igTDataList<PFPCQ33Gap4Math8igVolumePCQ33Gap4Math8igVolume_b>Fv": "0x00194080",
       "clean__Q33Gap4Core60igTDataList<PFPQ33Gap4Math8igVolumePCQ33Gap4Math8igVolume_v>Fv": "0x001940b0",
-      "clean__Q33Gap4Core89igTDataList<PFPCQ33Gap4Math8igVolumePCQ33Gap4Math8igVolume_27IG_MATH_CONTAINMENT_RESULTS>Fv": "0x001940e0",
+      "clean__Q33Gap4Core100igTDataList<PFPCQ33Gap4Math8igVolumePCQ33Gap4Math8igVolume_Q33Gap4Math27IG_MATH_CONTAINMENT_RESULTS>Fv": "0x001940e0",
       "clean__Q33Gap4Core58igTDataList<PFPCQ33Gap4Math8igVolumePCQ33Gap4Math5igRay_b>Fv": "0x00194110",
       "clean__Q33Gap4Core57igTDataList<PFPQ33Gap4Math8igVolumePCQ33Gap4Math5igRay_v>Fv": "0x00194140",
-      "clean__Q33Gap4Core86igTDataList<PFPCQ33Gap4Math8igVolumePCQ33Gap4Math5igRay_27IG_MATH_CONTAINMENT_RESULTS>Fv": "0x00194170",
+      "clean__Q33Gap4Core97igTDataList<PFPCQ33Gap4Math8igVolumePCQ33Gap4Math5igRay_Q33Gap4Math27IG_MATH_CONTAINMENT_RESULTS>Fv": "0x00194170",
       "clean__Q33Gap4Core48igTDataList<PFPQ33Gap4Math8igVolumeRC7igVec3f_v>Fv": "0x001941a0",
-      "clean__Q33Gap4Core77igTDataList<PFPCQ33Gap4Math8igVolumeRC7igVec3f_27IG_MATH_CONTAINMENT_RESULTS>Fv": "0x001941d0",
+      "clean__Q33Gap4Core88igTDataList<PFPCQ33Gap4Math8igVolumeRC7igVec3f_Q33Gap4Math27IG_MATH_CONTAINMENT_RESULTS>Fv": "0x001941d0",
       "clean__Q33Gap4Core53igTDataList<PFPQ33Gap4Math8igVolumeRC11igMatrix44f_v>Fv": "0x00194200",
       "clean__Q33Gap4Core38igTDataList<PFPQ33Gap4Math8igVolume_v>Fv": "0x00194230",
       "clean__Q33Gap4Core39igTDataList<PFPCQ33Gap4Math8igVolume_b>Fv": "0x00194260",
@@ -9968,18 +10417,18 @@
       "addBoneInfo__Q33Gap2Sg19igAnimationCombinerFPQ33Gap2Sg27igAnimationCombinerBoneInfoi": "0x001ad5c0",
       "recomputeBoneListBases__Q33Gap2Sg19igAnimationCombinerFv": "0x001ad770",
       "endCycleMatchTarget__Q33Gap2Sg19igAnimationCombinerFPQ33Gap2Sg16igAnimationState": "0x001ad860",
-      "add__Q33Gap2Sg19igAnimationCombinerFPQ33Gap2Sg11igAnimationiiiPCibPQ33Gap2Sg18igAnimationBinding": "0x001ad990",
-      "add__Q33Gap2Sg19igAnimationCombinerFPQ33Gap2Sg11igAnimationiiiPCib": "0x001adec0",
+      "add__Q33Gap2Sg19igAnimationCombinerFPQ33Gap2Sg11igAnimationQ43Gap2Sg16igAnimationState11CombineModeQ43Gap2Sg16igAnimationState14TransitionModeQ43Gap2Sg16igAnimationState6StatusPCibPQ33Gap2Sg18igAnimationBinding": "0x001ad990",
+      "add__Q33Gap2Sg19igAnimationCombinerFPQ33Gap2Sg11igAnimationQ43Gap2Sg16igAnimationState11CombineModeQ43Gap2Sg16igAnimationState14TransitionModeQ43Gap2Sg16igAnimationState6StatusPCib": "0x001adec0",
       "removeAll__Q33Gap2Sg19igAnimationCombinerFv": "0x001adf70",
       "set__7igVec3fFfff": "0x001ae1a0",
       "set__7igVec4fFffff": "0x001ae1b0",
       "__as__44igSmartPointer<Q33Gap2Sg17igTransformSource>FPQ33Gap2Sg17igTransformSource": "0x001ae1d0",
       "__as__43igSmartPointer<Q33Gap2Sg16igAnimationState>FPQ33Gap2Sg16igAnimationState": "0x001ae250",
       "remove__Q33Gap2Sg19igAnimationCombinerFPQ33Gap2Sg16igAnimationState": "0x001ae2d0",
-      "add__Q33Gap2Sg19igAnimationCombinerFPQ33Gap2Sg11igAnimationiiiPCibxffx": "0x001ae660",
+      "add__Q33Gap2Sg19igAnimationCombinerFPQ33Gap2Sg11igAnimationQ43Gap2Sg16igAnimationState11CombineModeQ43Gap2Sg16igAnimationState14TransitionModeQ43Gap2Sg16igAnimationState6StatusPCibxffx": "0x001ae660",
       "userRelease__Q33Gap2Sg19igAnimationCombinerFv": "0x001ae6f0",
       "configured__Q33Gap2Sg19igAnimationCombinerCFv": "0x001ae740",
-      "add__Q33Gap2Sg19igAnimationCombinerFPQ33Gap2Sg11igAnimationiii": "0x001ae750",
+      "add__Q33Gap2Sg19igAnimationCombinerFPQ33Gap2Sg11igAnimationQ43Gap2Sg16igAnimationState11CombineModeQ43Gap2Sg16igAnimationState14TransitionModeQ43Gap2Sg16igAnimationState6Status": "0x001ae750",
       "addPausedFromCacheMatrix__Q33Gap2Sg19igAnimationCombinerFPQ33Gap2Sg19igAnimationCombiner": "0x001ae780",
       "resolve__Q33Gap2Sg19igAnimationDatabaseFPCc": "0x001aea60",
       "resolveInList__Q33Gap2Sg19igAnimationDatabaseFPQ33Gap4Core12igObjectListPQ33Gap4Core11igDirectoryPQ33Gap4Core8igObject": "0x001aedd0",
@@ -10320,7 +10769,7 @@
       "begin__Q33Gap2Sg20igIntersectTraversalFPQ33Gap2Sg6igNode": "0x001cea90",
       "end__Q33Gap2Sg20igIntersectTraversalFPQ33Gap2Sg6igNode": "0x001ceaa0",
       "intersect__Q33Gap2Sg20igIntersectTraversalFPQ33Gap2Sg6igNode": "0x001ceab0",
-      "intersectRay__Q33Gap2Sg20igIntersectTraversalFPQ33Gap5Attrs6igAttrPCQ33Gap4Math5igRayR7igVec3fR7igVec3fRiRiib": "0x001cef70",
+      "intersectRay__Q33Gap2Sg20igIntersectTraversalFPQ33Gap5Attrs6igAttrPCQ33Gap4Math5igRayR7igVec3fR7igVec3fRiRiQ43Gap4Math5igRay10ISET_SIDESb": "0x001cef70",
       "getIndexArray__Q33Gap5Attrs15igGeometryAttr2Fv": "0x001cf950",
       "igIntersectNode__Q23Gap2SgFPQ33Gap2Sg11igTraversalPQ33Gap4Core8igObject": "0x001cf980",
       "igIntersectGroup__Q23Gap2SgFPQ33Gap2Sg11igTraversalPQ33Gap4Core8igObject": "0x001cf990",
@@ -10491,10 +10940,10 @@
       "insertKeyFrame__Q33Gap2Sg22igTransformSequence1_5Fi": "0x001dda90",
       "getMatrix__Q33Gap2Sg22igTransformSequence1_5CFiP11igMatrix44f": "0x001ddde0",
       "userRegister__Q33Gap2Sg22igTransformSequence1_5Fv": "0x001ddfd0",
-      "setInterpolationMethod__Q33Gap2Sg22igTransformSequence1_5FiUi": "0x001de040",
-      "getInterpolationMethod__Q33Gap2Sg22igTransformSequence1_5CFi": "0x001de470",
+      "setInterpolationMethod__Q33Gap2Sg22igTransformSequence1_5FQ33Gap4Math17IG_MATH_TRANSFORMQ33Gap4Math21IG_MATH_INTERPOLATION": "0x001de040",
+      "getInterpolationMethod__Q33Gap2Sg22igTransformSequence1_5CFQ33Gap4Math17IG_MATH_TRANSFORM": "0x001de470",
       "setComponentChannels__Q33Gap2Sg22igTransformSequence1_5FUc": "0x001de4e0",
-      "setInterpolationData__Q33Gap2Sg22igTransformSequence1_5FiiPC7igVec3fPC7igVec3f": "0x001de9c0",
+      "setInterpolationData__Q33Gap2Sg22igTransformSequence1_5FiQ33Gap4Math17IG_MATH_TRANSFORMPC7igVec3fPC7igVec3f": "0x001de9c0",
       "getEulerRotation__Q33Gap2Sg22igTransformSequence1_5CFi": "0x001deb20",
       "constructInterpolatedTranslation__Q33Gap2Sg22igTransformSequence1_5CFR7igVec3fiif": "0x001deb50",
       "constructInterpolatedMatrix__Q33Gap2Sg22igTransformSequence1_5CFR11igMatrix44fiif": "0x001dec40",
@@ -10743,7 +11192,7 @@
       "__dt__46igSmartPointer<Q33Gap2Sg19igEnbayaContextPool>Fv": "0x001e3e70",
       "__dt__47igSmartPointer<Q33Gap2Sg20igAnimationStatePool>Fv": "0x001e3ef0",
       "__dt__58igSmartPointer<Q33Gap2Sg31igAnimationCombinerBoneInfoPool>Fv": "0x001e3f70",
-      "__sinit_SceneGraphLibrary.cpp": "0x00520cf0",
+      "__dt__11igStringRefFv": "0x00130720",
       "__dt__43igSmartPointer<Q33Gap5Attrs13igTextureList>Fv": "0x00131aa0",
       "__dt__Q33Gap4Core6igInfoFv": "0x00131b20",
       "getClassMeta__Q33Gap4Core6igInfoFv": "0x00131c50",
@@ -10752,7 +11201,7 @@
       "getClassMeta__Q33Gap5Utils26igNonRefCountedObjectStackFv": "0x001462f0",
       "clean__Q33Gap5Utils35igTDataStack<PQ33Gap4Core8igObject>Fv": "0x001493b0",
       "__dt__46igSmartPointer<Q33Gap4Core17igObjectStringMap>Fv": "0x0014dd40",
-      "__dt__11igStringRefFv": "0x00130720"
+      "__sinit_SceneGraphLibrary.cpp": "0x00520cf0"
     },
     "data": {
       "DAT_0048d8c0": "0x0048d8c0",
@@ -13067,19 +13516,19 @@
       "getUnitCount__Q33Gap5Attrs6igAttrFPQ33Gap3Gfx19igCapabilityManager",
       "reset__Q33Gap5Attrs6igAttrFv",
       "setHeight__Q33Gap3Gfx7igImageFi",
-      "setMagnificationFilter__Q33Gap5Attrs13igTextureAttrF21IG_GFX_TEXTURE_FILTER",
+      "setMagnificationFilter__Q33Gap5Attrs13igTextureAttrFQ33Gap3Gfx21IG_GFX_TEXTURE_FILTER",
       "setMatrix__Q33Gap5Attrs18igTexGenMatrixAttrFRC11igMatrix44f",
-      "setMinificationFilter__Q33Gap5Attrs13igTextureAttrF21IG_GFX_TEXTURE_FILTER",
-      "setMode__Q33Gap5Attrs24igTextureCoordSourceAttrF27IG_GFX_TEXTURE_COORD_SOURCE",
-      "setOps__Q33Gap5Attrs21igStencilFunctionAttrF24IG_GFX_STENCIL_OPERATION24IG_GFX_STENCIL_OPERATION24IG_GFX_STENCIL_OPERATION",
+      "setMinificationFilter__Q33Gap5Attrs13igTextureAttrFQ33Gap3Gfx21IG_GFX_TEXTURE_FILTER",
+      "setMode__Q33Gap5Attrs24igTextureCoordSourceAttrFQ33Gap3Gfx27IG_GFX_TEXTURE_COORD_SOURCE",
+      "setOps__Q33Gap5Attrs21igStencilFunctionAttrFQ33Gap3Gfx24IG_GFX_STENCIL_OPERATIONQ33Gap3Gfx24IG_GFX_STENCIL_OPERATIONQ33Gap3Gfx24IG_GFX_STENCIL_OPERATION",
       "setRegion__Q33Gap5Attrs14igViewportAttrFiiiiff",
       "setCoordIndex__Q33Gap5Attrs24igTextureCoordSourceAttrFi",
       "setTexture__Q33Gap5Attrs17igTextureBindAttrFPQ33Gap5Attrs13igTextureAttr",
       "setTexture__Q33Gap5Attrs19igTextureUnloadAttrFPQ33Gap5Attrs13igTextureAttr",
       "setUsageFlags__Q33Gap3Gfx13igVertexArrayFUi",
       "setWidth__Q33Gap3Gfx7igImageFi",
-      "setWrapS__Q33Gap5Attrs13igTextureAttrF19IG_GFX_TEXTURE_WRAP",
-      "setWrapT__Q33Gap5Attrs13igTextureAttrF19IG_GFX_TEXTURE_WRAP",
+      "setWrapS__Q33Gap5Attrs13igTextureAttrFQ33Gap3Gfx19IG_GFX_TEXTURE_WRAP",
+      "setWrapT__Q33Gap5Attrs13igTextureAttrFQ33Gap3Gfx19IG_GFX_TEXTURE_WRAP",
       "set__Q33Gap5Attrs11igColorAttrFRC7igVec4f",
       "synchronizeDefault__Q33Gap5Attrs6igAttrFPQ33Gap3Gfx15igVisualContext"
     ],
@@ -13102,8 +13551,8 @@
       "getValue__Q33Gap4Core10igRegistryFiPCcR11igStringRefPCcb": "0x00306910",
       "merge__Q33Gap4Core10igRegistryFPQ33Gap4Core10igRegistryb": "0x003061c0",
       "_instantiateFromPool__Q33Gap3Gfx7igImageFPQ33Gap4Core12igMemoryPool": "0x0014df70",
-      "convert__Q33Gap3Gfx7igImageF21IG_GFX_TEXTURE_FORMATPCQ33Gap3Gfx7igImage": "0x00157200",
-      "load__Q33Gap3Gfx7igImageFPv21IG_GFX_TEXTURE_FORMATii": "0x0015a530",
+      "convert__Q33Gap3Gfx7igImageFQ33Gap3Gfx21IG_GFX_TEXTURE_FORMATPCQ33Gap3Gfx7igImage": "0x00157200",
+      "load__Q33Gap3Gfx7igImageFPvQ33Gap3Gfx21IG_GFX_TEXTURE_FORMATii": "0x0015a530",
       "setName__Q33Gap3Gfx7igImageF11igStringRef": "0x00156340",
       "append__Q33Gap5Utils14igDataPumpInfoFPQ33Gap5Utils10igDataPump": "0x001e6780",
       "Enbaya_Initialize": "0x00280250"
@@ -13537,9 +13986,9 @@
       "p2FreeVuProgramNames": "0x001eb570",
       "p2SetComponentLayout": "0x001eb5e0",
       "p2GetComponentFixedScale": "0x001eb650",
-      "p2GetComponentScale": "0x001eb6a0",
+      "p2GetComponentOffset": "0x001eb6a0",
       "p2GetComponentSize": "0x001eb730",
-      "p2UploadComponentScales": "0x001eb810",
+      "p2UploadComponentOffsets": "0x001eb810",
       "p2DebugBreak": "0x001eba30",
       "p2ArmBreakpoint": "0x001eba74",
       "p2SetFrameMode": "0x001ebaf0",
@@ -13657,11 +14106,11 @@
       "p2StatDisplayListVertices": "0x00569260",
       "p2StatFourWeightBlendVertices": "0x00562d38",
       "p2StatMask": "0x0056bad8",
-      "p2StatVertexCount1": "0x00569270",
-      "p2StatVertexCount16": "0x00569290",
-      "p2StatVertexCount2": "0x00569280",
-      "p2StatVertexCount4": "0x00569278",
-      "p2StatVertexCount8": "0x00569288",
+      "p2StatFastPathVertices": "0x00569270",
+      "p2StatVu1MultiPassVertices": "0x00569290",
+      "p2StatLitPathVertices": "0x00569280",
+      "p2StatFastLitPathVertices": "0x00569278",
+      "p2StatVu1BlendVertices": "0x00569288",
       "p2TexturePatchMarker": "0x00490c60",
       "p2TextureStages": "0x0056c0e0",
       "p2VertexCount": "0x00569250",
@@ -13832,7 +14281,7 @@
       "p2UnpackBytePairs": "0x001f0e70",
       "p2UnpackBytes": "0x001f0fa0",
       "p2SetTexCoordArray": "0x001f10c0",
-      "p2SetSpriteByteArray": "0x001f10e0",
+      "p2SetSpriteRotationArray": "0x001f10e0",
       "p2SetVertexArrays": "0x001f10f0",
       "p2DrawPoints": "0x001f1120",
       "p2DrawLines": "0x001f14b0",
@@ -13875,14 +14324,14 @@
       "p2PrimitiveChanges": "0x005692a0",
       "p2PrimitiveCount": "0x00569258",
       "p2ProgramFlags": "0x00562c70",
-      "p2SpriteBytes": "0x00569308",
+      "p2SpriteRotations": "0x00569308",
       "p2SpriteSizeMode": "0x00569220",
       "p2StatMask": "0x0056bad8",
-      "p2StatVertexCount1": "0x00569270",
-      "p2StatVertexCount16": "0x00569290",
-      "p2StatVertexCount2": "0x00569280",
-      "p2StatVertexCount4": "0x00569278",
-      "p2StatVertexCount8": "0x00569288",
+      "p2StatFastPathVertices": "0x00569270",
+      "p2StatVu1MultiPassVertices": "0x00569290",
+      "p2StatLitPathVertices": "0x00569280",
+      "p2StatFastLitPathVertices": "0x00569278",
+      "p2StatVu1BlendVertices": "0x00569288",
       "p2StripGifTag": "0x00490e60",
       "p2StripHeaderReset": "0x0055498c",
       "p2StripTag": "0x00490e40",
@@ -13959,7 +14408,8 @@
       "p2BlendWeightCount": "0x0048dce0",
       "p2CurrentPassState": "0x0056b020",
       "p2DirtyFlags": "0x00491478",
-      "p2ExtraPassCount": "0x0056b058"
+      "p2ExtraPassCount": "0x0056b058",
+      "p2ControlPrograms": "0x0056b440"
     }
   },
   "0x001f6f50": {
@@ -14072,11 +14522,11 @@
       "p2StatPassSetupsSent": "0x0056b5f0",
       "p2StatStateSends": "0x0056b5a8",
       "p2StatTextureMemoryUsed": "0x0056c070",
-      "p2StatVertexCount1": "0x00569270",
-      "p2StatVertexCount16": "0x00569290",
-      "p2StatVertexCount2": "0x00569280",
-      "p2StatVertexCount4": "0x00569278",
-      "p2StatVertexCount8": "0x00569288",
+      "p2StatFastPathVertices": "0x00569270",
+      "p2StatVu1MultiPassVertices": "0x00569290",
+      "p2StatLitPathVertices": "0x00569280",
+      "p2StatFastLitPathVertices": "0x00569278",
+      "p2StatVu1BlendVertices": "0x00569288",
       "p2StatVertexFormatsSent": "0x0056b5d0",
       "p2StatVif1DmaCount": "0x00569148",
       "p2StatVif1DmaQuadwords": "0x00569158",
@@ -14187,8 +14637,8 @@
       "p2MatrixNop": "0x0056b010",
       "p2MatrixTag": "0x00491310",
       "p2MatrixUnpack": "0x00491320",
-      "p2NormalArrayMask": "0x0056af70",
-      "p2NormalArraySource": "0x0056af68",
+      "p2LightingFeatures": "0x0056af70",
+      "p2LightingVariantKey": "0x0056af68",
       "p2ProgramFlags": "0x00562c70",
       "p2SpotInfiniteLightVariants": "0x00491250",
       "p2SpotLightVariants": "0x00491210",
@@ -14216,8 +14666,8 @@
       "p2CopyContext1ToContext2": "0x001fc350",
       "p2StagesTextured": "0x001fc430",
       "p2StagesUseVertexColour": "0x001fc510",
-      "p2StagesUseOddCombineMode": "0x001fc5d0",
-      "p2GetPassCombineMode": "0x001fc680",
+      "p2StagesUseTexgenNormals": "0x001fc5d0",
+      "p2GetPassTexgenMode": "0x001fc680",
       "p2WritePassPacket": "0x001fc770",
       "p2GetPassPrims": "0x001fca50",
       "p2UploadTex0Context2": "0x001fcb00",
@@ -14251,13 +14701,14 @@
       "p2Tex0UploadStmask": "0x00491378",
       "p2Tex0UploadTag": "0x00491360",
       "p2Tex0UploadUnpack": "0x00491380",
-      "p2TextureCombineMode": "0x0056c020",
+      "p2TexgenMode": "0x0056c020",
       "p2TextureFunction": "0x0056c080",
       "p2VariantsBit30": "0x0056b440",
       "p2VertexFormat": "0x00569228",
       "p2VuBuffers": "0x00491490",
       "p2CurrentPassState": "0x0056b020",
-      "p2CurrentParticleFormat": "0x0056b060"
+      "p2CurrentParticleFormat": "0x0056b060",
+      "p2ControlPrograms": "0x0056b440"
     },
     "anon": [
       "0x004e5160",
@@ -14308,7 +14759,7 @@
       "p2DmaCurrentPacket": "0x00568f00",
       "p2DrawPipeline": "0x00569230",
       "p2ProgramFlags": "0x00562c70",
-      "p2SpriteBytes": "0x00569308",
+      "p2SpriteRotations": "0x00569308",
       "p2VertexFormat": "0x00569228"
     },
     "anon": [
@@ -14378,7 +14829,7 @@
       "p2SentLightingFunctionsCode": "0x0056b780",
       "p2SentPassSetup": "0x0056b610",
       "p2SentVuBufferLayout": "0x0056b730",
-      "p2SpriteBytes": "0x00569308",
+      "p2SpriteRotations": "0x00569308",
       "p2SpriteSizeMode": "0x00569220",
       "p2StatBlendMatricesSent": "0x0056b5d8",
       "p2StatFunctionTablesSent": "0x0056b5b0",
@@ -14391,41 +14842,10 @@
       "p2StatVertexFormatsSent": "0x0056b5d0",
       "p2StatVuBufferLayoutsSent": "0x0056b5e8",
       "p2StateCacheStatus": "0x0056b608",
-      "p2TextureCombineMode": "0x0056c020",
+      "p2TexgenMode": "0x0056c020",
       "p2VariantLists": "0x0056b460",
       "p2VariantSlots": "0x0056b4a0",
-      "p2VariantsBit0": "0x0056b078",
-      "p2VariantsBit1": "0x0056b080",
-      "p2VariantsBit10": "0x0056b3e0",
-      "p2VariantsBit11": "0x0056b0f0",
-      "p2VariantsBit12": "0x0056b100",
-      "p2VariantsBit13": "0x0056b160",
-      "p2VariantsBit14": "0x0056b1c0",
-      "p2VariantsBit15": "0x0056b220",
-      "p2VariantsBit16": "0x0056b400",
-      "p2VariantsBit17": "0x0056b268",
-      "p2VariantsBit18": "0x0056b260",
-      "p2VariantsBit19": "0x0056b290",
-      "p2VariantsBit2": "0x0056b110",
-      "p2VariantsBit20": "0x0056b270",
-      "p2VariantsBit21": "0x0056b420",
-      "p2VariantsBit22": "0x0056b2d0",
-      "p2VariantsBit23": "0x0056b310",
-      "p2VariantsBit24": "0x0056b278",
-      "p2VariantsBit25": "0x0056b330",
-      "p2VariantsBit26": "0x0056b370",
-      "p2VariantsBit27": "0x0056b380",
-      "p2VariantsBit28": "0x0056b3a0",
-      "p2VariantsBit29": "0x0056b3b0",
-      "p2VariantsBit3": "0x0056b090",
       "p2VariantsBit30": "0x0056b440",
-      "p2VariantsBit31": "0x0056b430",
-      "p2VariantsBit4": "0x0056b098",
-      "p2VariantsBit5": "0x0056b0a0",
-      "p2VariantsBit6": "0x0056b0e0",
-      "p2VariantsBit7": "0x0056b130",
-      "p2VariantsBit8": "0x0056b170",
-      "p2VariantsBit9": "0x0056b0e8",
       "p2VariantsFirstSetup": "0x004915a8",
       "p2VertexArrayMask": "0x0056b478",
       "p2VifBase": "0x0056bf18",
@@ -14447,8 +14867,40 @@
       "p2ConstantColour": "0x00569240",
       "p2DrawPipeline": "0x00569230",
       "p2FogMode": "0x00562cb8",
-      "p2NormalArrayMask": "0x0056af70",
-      "p2VertexFormat": "0x00569228"
+      "p2LightingFeatures": "0x0056af70",
+      "p2VertexFormat": "0x00569228",
+      "p2BlendPrograms": "0x0056b110",
+      "p2CalcPrograms": "0x0056b3b0",
+      "p2ClipPrimitivePrograms": "0x0056b2d0",
+      "p2ClipSetupPrograms": "0x0056b3a0",
+      "p2ClipTrivialPrograms": "0x0056b310",
+      "p2ClippedPrograms": "0x0056b380",
+      "p2ControlPrograms": "0x0056b440",
+      "p2ConvertColourPrograms": "0x0056b098",
+      "p2DecompressionPrograms": "0x0056b078",
+      "p2DirectionalLightPrograms": "0x0056b160",
+      "p2FogPrograms": "0x0056b278",
+      "p2InfiniteLightPrograms": "0x0056b130",
+      "p2KickPrograms": "0x0056b330",
+      "p2KickSpritePrograms": "0x0056b370",
+      "p2LocalLightPrograms": "0x0056b1c0",
+      "p2LocalObjectLightPrograms": "0x0056b170",
+      "p2ModelViewPrograms": "0x0056b0f0",
+      "p2NormalizePrograms": "0x0056b0e0",
+      "p2ParticlePrograms": "0x0056b080",
+      "p2PassOutputPrograms": "0x0056b430",
+      "p2ProjectionPrograms": "0x0056b260",
+      "p2SavePrograms": "0x0056b420",
+      "p2SaveTexgenMode4Programs": "0x0056b3e0",
+      "p2SaveTexgenPrograms": "0x0056b400",
+      "p2ScaleColourPrograms": "0x0056b270",
+      "p2SetColourPrograms": "0x0056b090",
+      "p2SpotLightPrograms": "0x0056b220",
+      "p2SpritePrograms": "0x0056b290",
+      "p2TexgenMode4Programs": "0x0056b0e8",
+      "p2TexgenPrograms": "0x0056b100",
+      "p2TextureMatrixPrograms": "0x0056b268",
+      "p2Vu0VariantPrograms": "0x0056b0a0"
     },
     "anon": []
   },
@@ -14555,7 +15007,7 @@
       "p2SentVuBufferLayout": "0x0056b730",
       "p2SpriteSizeMode": "0x00569220",
       "p2StatMask": "0x0056bad8",
-      "p2TextureCombineMode": "0x0056c020",
+      "p2TexgenMode": "0x0056c020",
       "p2TextureFunction": "0x0056c080",
       "p2VertexArrayMask": "0x0056b478",
       "p2Vu0Program": "0x0056c320",
@@ -14582,10 +15034,10 @@
       "p2FogMode": "0x00562cb8",
       "p2LightingMode": "0x0056aed0",
       "p2MultiPassBlockSize": "0x00491658",
-      "p2NormalArraySource": "0x0056af68",
+      "p2LightingVariantKey": "0x0056af68",
       "p2PolygonMode": "0x00490d38",
       "p2ProgramFlags": "0x00562c70",
-      "p2SpriteBytes": "0x00569308",
+      "p2SpriteRotations": "0x00569308",
       "p2VertexFormat": "0x00569228",
       "p2VuBuffers": "0x00491490"
     }
@@ -14674,7 +15126,7 @@
       "p2AllocTextureRecord": "0x00208210",
       "p2FreeTextureRecord": "0x002082b0",
       "p2InitTextures": "0x002082f0",
-      "p2TextureUploadDone": "0x00208430",
+      "p2TextureDrawingDone": "0x00208430",
       "p2TextureLoadDone": "0x002084a0",
       "p2SetTexture": "0x002084e0",
       "p2SetTextureMipmapLevels": "0x00208830",
@@ -14727,7 +15179,7 @@
       "p2CurrentProgram": "0x00569330",
       "p2DirtyFlags": "0x00491478",
       "p2ProgramFlags": "0x00562c70",
-      "p2TextureCombineMode": "0x0056c020",
+      "p2TexgenMode": "0x0056c020",
       "p2TextureFunction": "0x0056c080",
       "p2StatTextureMemoryUsed": "0x0056c070",
       "p2CopySetupRegisters": "0x00491830",
@@ -14880,8 +15332,8 @@
     "emitted": {
       "p2SetVifRowScale": "0x0020e3c0",
       "p2GetVifRowScale": "0x0020e3d0",
-      "p2SetVifMask": "0x0020e3e0",
-      "p2GetVifMask": "0x0020e3f0"
+      "p2SetVifMode": "0x0020e3e0",
+      "p2GetVifMode": "0x0020e3f0"
     },
     "data": {
       "p2DisplayListMode": "0x00568e50",
@@ -14899,7 +15351,7 @@
       "p2VifInitUnpack": "0x00496590",
       "p2VifInitUnpackMasked": "0x004965b0",
       "p2VifInitUnpackVector3": "0x00496598",
-      "p2VifMask": "0x0056c658",
+      "p2VifMode": "0x0056c658",
       "p2VifNop": "0x0056c660",
       "p2VifRowScale": "0x0056c650"
     }
@@ -16362,33 +16814,184 @@
     ],
     "symbol": "_libIGOpt_Init__3GapFv"
   },
+  "0x0022e440": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/libgcc/libgcc2.c"
+  },
   "0x0022e4b8": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "@rodata": "0x004e7fa8"
-    }
+    },
+    "source": "third_party/libgcc/libgcc2.c"
   },
   "0x0022eb50": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "@rodata": "0x004e80a8"
-    }
+    },
+    "source": "third_party/libgcc/libgcc2.c"
   },
   "0x0022f1e0": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "@rodata": "0x004e81a8"
-    }
+    },
+    "source": "third_party/libgcc/libgcc2.c"
   },
   "0x0022f760": {
     "whole_file": true,
     "emitted": {},
     "data": {
       "@rodata": "0x004e82a8"
-    }
+    },
+    "source": "third_party/libgcc/libgcc2.c"
+  },
+  "0x0022fcc8": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/libgcc/libgcc2.c"
+  },
+  "0x0022fd70": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/libgcc/libgcc2.c"
+  },
+  "0x0022fe58": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/libgcc/libgcc2.c"
+  },
+  "0x0022ff70": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/libgcc/libgcc2.c"
+  },
+  "0x0022ffe8": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/libgcc/libgcc2.c"
+  },
+  "0x00230110": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/libgcc/libgcc2.c"
+  },
+  "0x00230150": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "libgcc/fp-bit.c"
+  },
+  "0x00230208": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "libgcc/fp-bit.c"
+  },
+  "0x00230268": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/libgcc/config/fp-bit.c"
+  },
+  "0x00230298": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/libgcc/config/fp-bit.c"
+  },
+  "0x002302d8": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "libgcc/fp-bit.c"
+  },
+  "0x002303b0": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "libgcc/fp-bit.c"
+  },
+  "0x00230470": {
+    "whole_file": true,
+    "emitted": {
+      "dpadd": "0x002306d0",
+      "dpsub": "0x00230728"
+    },
+    "data": {
+      "__thenan_df": "0x004e83a8"
+    },
+    "source": "third_party/libgcc/config/fp-bit.c"
+  },
+  "0x00230790": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {
+      "__thenan_df": "0x004e83a8"
+    },
+    "source": "libgcc/fp-bit.c"
+  },
+  "0x00230a18": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {
+      "__thenan_df": "0x004e83a8"
+    },
+    "source": "libgcc/fp-bit.c"
+  },
+  "0x00230b58": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/libgcc/config/fp-bit.c"
+  },
+  "0x00230c78": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/libgcc/config/fp-bit.c"
+  },
+  "0x00230cc8": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/libgcc/config/fp-bit.c"
+  },
+  "0x00230d80": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/libgcc/config/fp-bit.c"
+  },
+  "0x00230e20": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/libgcc/config/fp-bit.c"
+  },
+  "0x00230e50": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/libgcc/config/fp-bit.c"
+  },
+  "0x00230ea8": {
+    "whole_file": true,
+    "emitted": {},
+    "data": {},
+    "source": "third_party/libgcc/config/fp-bit.c"
   },
   "0x00230f50": {
     "whole_file": true,
@@ -19304,7 +19907,6 @@
       "g_resultFailure": "0x004fb418",
       "g_atstreamFullReload": "0x00554990",
       "_PrintfForStdOut__Q33Gap4Core8igOutput": "0x0055499c",
-      "g_startupFlagB": "0x005549a0",
       "g_igPsx2_resetIopServices": "0x005549b8",
       "g_atstreamTextReady": "0x00554be8",
       "g_atfilePrefixSet": "0x00554bec",
@@ -19321,7 +19923,8 @@
       "DAT_00587d08": "0x00587d08",
       "DAT_0058c790": "0x0058c790",
       "g_igViewerSceneInfoManager_metaObject": "0x0058c790",
-      "globalViewer__Q23Gap6Viewer": "0x0056df80"
+      "globalViewer__Q23Gap6Viewer": "0x0056df80",
+      "g_unreadStartupFlag": "0x005549a0"
     },
     "anon": [
       "0x00498728",
@@ -20012,7 +20615,8 @@
     },
     "data": {
       "@data": "0x004a52c8",
-      "@rodata": "0x004ee3a0"
+      "@rodata": "0x004ee3a0",
+      "adxsjd_header_hook": "0x004a52d0"
     },
     "anon": []
   },
@@ -20213,8 +20817,8 @@
       "ADXT_SetStmEos": "0x0026b238"
     },
     "data": {
-      "@data": "0x004a8e48",
-      "@rodata": "0x004ee4c0"
+      "@rodata": "0x004ee4c0",
+      "adxt_stm_eos": "0x004a8e48"
     },
     "anon": []
   },
@@ -20337,7 +20941,7 @@
       "adxt_vsync_cnt": "0x0049c8f0",
       "@rodata": "0x004ee4c8",
       "@bss": "0x0056dfc0",
-      "@data": "0x004a8e4c"
+      "@data": "0x004a8e48"
     }
   },
   "0x0026da28": {
@@ -21170,7 +21774,7 @@
       "getRunBytes__20PgAnimationStreamImpFv": "0x0027f310",
       "getLaterKey__21PgAnimationContextImpFi": "0x0027f350",
       "getEarlierKey__21PgAnimationContextImpFi": "0x0027f3b0",
-      "computeNextKeys__21PgAnimationContextImpFiffi": "0x0027f410",
+      "computeNextKeys__21PgAnimationContextImpFiffb": "0x0027f410",
       "computeFirstKeys__21PgAnimationContextImpFifPSc": "0x0027f510",
       "moveTo__21PgAnimationContextImpFf": "0x0027f5c0",
       "getKeyframes__21PgAnimationContextImpFifPP10PgKeyframePP10PgKeyframe": "0x0027fa60",
@@ -21288,12 +21892,12 @@
       "SNDF_SendControl": "0x002825e0",
       "SNDF_SendCtrlChange": "0x002827a0",
       "SNDF_SetMasterParam": "0x002829f0",
-      "SNDF_SetChannelParam": "0x00282ab8",
-      "SNDF_StartSound": "0x00282c20",
-      "SNDF_StopSound": "0x00282d10",
-      "SNDF_ReleaseSound": "0x00282d88",
-      "SNDF_SetSoundPanVol": "0x00282e00",
-      "SNDF_StartChannelSound": "0x00282ed0",
+      "SNDF_SetCurveSound": "0x00282ab8",
+      "SNDF_PrepareSound": "0x00282c20",
+      "SNDF_PlaySound": "0x00282d10",
+      "SNDF_StopSound": "0x00282d88",
+      "SNDF_SetSoundPosition": "0x00282e00",
+      "SNDF_SendSoundControl": "0x00282ed0",
       "SNDF_SetSoundPitch": "0x00282f70"
     },
     "data": {
@@ -21309,10 +21913,10 @@
       "CFT_GetOptimizeSpeed": "0x00283048",
       "CFT_Init": "0x00283058",
       "CFT_Finish": "0x00283090",
-      "CFT_GetVersionStr": "0x00283098",
+      "cft_GetMaxAlphaPtr": "0x00283098",
       "CFT_SetMaxAlpha": "0x002830a8",
       "CFT_GetMaxAlpha": "0x002830d0",
-      "CFT_Ycc420rgbToArgb8888": "0x002830f0",
+      "CFT_Ycc420plnToArgb8888Init": "0x002830f0",
       "CFT_Ycc420plnToYcc422pix2": "0x002830f8",
       "CFT_Ycc420plnToY84C44": "0x00283100",
       "CFT_InitYcc420mbToArgb8888": "0x00283108",
@@ -21324,12 +21928,12 @@
       "CFT_Ycc420plnToZ32": "0x00283138",
       "CFT_Ycc420mbToZ32": "0x00283140",
       "CFT_Argb8888mbToZ32": "0x00283148",
-      "cft_MakeYccTbl": "0x002846c0",
+      "CFT_MakeArgb8888AlpLumiTbl": "0x002846c0",
       "CFT_MakeYcc422ColAdjTbl": "0x00284dc0",
       "CFT_MakeArgb8888ColAdjTbl": "0x00284dc8",
       "cft_MergeArgb8888mbAlpha": "0x00284e80",
-      "cft_MakeAlpha3Tbl": "0x00284910",
-      "cft_MakeAlpha3TblBlack": "0x00284b68",
+      "CFT_MakeArgb8888Alp3110Tbl": "0x00284910",
+      "CFT_MakeArgb8888Alp3211Tbl": "0x00284b68",
       "cft_CopyMbAlphaToArgb8888": "0x00284f30",
       "cft_CopyMbAlphaToArgb8888mb": "0x00285040"
     },
@@ -21369,7 +21973,17 @@
       "mpvhook_GetLinkFlg": "0x00285488"
     },
     "data": {
-      "@data": "0x004bcbf8"
+      "@data": "0x004bcbf8",
+      "mpvhook_fn_Create": "0x004bcc0c",
+      "mpvhook_fn_Destroy": "0x004bcc10",
+      "mpvhook_fn_Finish": "0x004bcc08",
+      "mpvhook_fn_GetVersionStr": "0x004bcbfc",
+      "mpvhook_fn_Init": "0x004bcc04",
+      "mpvhook_fn_IsDecodable": "0x004bcc00",
+      "mpvhook_fn_MbCbFn": "0x004bcc18",
+      "mpvhook_fn_SetCond": "0x004bcc14",
+      "mpvhook_fn_SetErrFunc": "0x004bcc1c",
+      "mpvhook_installed": "0x004bcbf8"
     }
   },
   "0x002854b0": {
@@ -21499,37 +22113,37 @@
       "UTY_MemcpyDword": "0x0028b350",
       "UTY_MemsetByte": "0x0028b460",
       "UTY_MemsetDword": "0x0028b530",
-      "mpsutl_Init": "0x0028b5f8",
-      "mpsutl_Finish": "0x0028b600"
+      "MPSDEC_Init": "0x0028b5f8",
+      "MPSDEC_Finish": "0x0028b600"
     },
     "data": {}
   },
   "0x0028b608": {
     "whole_file": true,
     "emitted": {
-      "MPS_SetSysHdFn": "0x0028b660",
-      "MPS_SetAuxFn": "0x0028b6b0",
+      "MPS_SetSystemFn": "0x0028b660",
+      "MPS_SetPsMapFn": "0x0028b6b0",
       "MPS_SetPesFn": "0x0028b700",
-      "MPS_DecodeChunk": "0x0028b750",
-      "mpsdmx_Decode": "0x0028b7f8",
-      "mpsdmx_DecodeUnit": "0x0028b918",
-      "mpsdmx_ParsePack": "0x0028ba20",
-      "mpsdmx_ParseSysHd": "0x0028be88",
-      "mpsdmx_ParsePes": "0x0028c6f8",
-      "MPS_GetStartCodeKind": "0x0028d360",
+      "MPS_DecHd": "0x0028b750",
+      "MPSDEC_DecHdMpeg1": "0x0028b7f8",
+      "mpsdec_DecOneHd": "0x0028b918",
+      "mpsdec_DecPackHd": "0x0028ba20",
+      "mpsdec_DecSysHd": "0x0028be88",
+      "mpsdec_DecPketHd": "0x0028c6f8",
+      "MPS_CheckDelim": "0x0028d360",
       "MPS_IsMpeg1": "0x0028d3d0",
       "mpsdmx_SearchStartCode": "0x0028d430",
-      "mpsdmx_Init": "0x0028d498",
-      "mpsdmx_Finish": "0x0028d4a0"
+      "MPSGET_Init": "0x0028d498",
+      "MPSGET_Finish": "0x0028d4a0"
     },
     "data": {}
   },
   "0x0028d4a8": {
     "whole_file": true,
     "emitted": {
-      "MPS_GetSysHdOfKind": "0x0028d510",
-      "MPS_GetSysHd": "0x0028d5c0",
-      "MPS_GetPesInf": "0x0028d658",
+      "MPS_GetSysHd": "0x0028d510",
+      "MPS_GetLastSysHd": "0x0028d5c0",
+      "MPS_GetPketHd": "0x0028d658",
       "MPS_GetVersionStr": "0x0028d6d8",
       "MPS_Init": "0x0028d6e8",
       "mpslib_InitLibWork": "0x0028d760",
@@ -21545,15 +22159,15 @@
       "MPS_Create": "0x0028da88",
       "mpslib_SearchFreeHn": "0x0028dac0",
       "mpslib_InitHn": "0x0028db18",
-      "mps_ResetPackHd": "0x0028dbb8",
+      "mpslib_InitPack": "0x0028dbb8",
       "mpslib_InitSys": "0x0028dbd0",
-      "mps_ResetPesInf": "0x0028dbf8",
+      "mpslib_InitPket": "0x0028dbf8",
       "MPS_Destroy": "0x0028dc28"
     },
     "data": {
       "cri_mps_version": "0x004f2998",
-      "mps_curhn": "0x00573f0c",
-      "mps_work": "0x004bcc68",
+      "mpslib_hn_last": "0x00573f0c",
+      "MPSLIB_libwork": "0x004bcc68",
       "mps_endian_mark": "0x004f29e8",
       "mps_version_ptr": "0x00573f08",
       "@bss": "0x00573f08",
@@ -21577,21 +22191,21 @@
   "0x0028ea10": {
     "whole_file": true,
     "emitted": {
-      "mpv_ResetErr": "0x0028ea30",
-      "MPV_EntryErrFunc": "0x0028ea48",
+      "MPVERR_InitErrInf": "0x0028ea30",
+      "MPV_SetErrFunc": "0x0028ea48",
       "MPV_GetErrInf": "0x0028eab8",
-      "mpv_ReportError": "0x0028eb38",
-      "mpv_CallErrFn": "0x0028eb88",
+      "MPVERR_SetCode": "0x0028eb38",
+      "mpverr_SetCodeSub": "0x0028eb88",
       "MPV_DecodeFrm": "0x0028ebc0",
       "MPV_SkipFrm": "0x0028ec70",
       "MPVFRM_Init": "0x0028ed20",
-      "MPV_DecPicSj": "0x0028ed28",
+      "MPV_DecodeFrmSj": "0x0028ed28",
       "MPV_SkipFrmSj": "0x0028ed30",
-      "MPV_GetPicInf": "0x0028ede8",
+      "MPV_GetPicAtr": "0x0028ede8",
       "MPV_GetBitRate": "0x0028eef0",
       "MPV_GetVbvBufSiz": "0x0028ef50",
       "MPV_GetLinkFlg": "0x0028f018",
-      "mpvapi_Init": "0x0028f090"
+      "MPVHDEC_Init": "0x0028f090"
     },
     "data": {
       "@data": "0x004bccb8"
@@ -21607,13 +22221,13 @@
       "mpvhdec_GetCurDelim": "0x0028f2f0",
       "MPV_DecodePicAtr": "0x0028f360",
       "mpvhdec_GetCodec": "0x0028f400",
-      "mpv_DecSeqHdr": "0x0028f4a8",
+      "mpvhdec_DecShcSj": "0x0028f4a8",
       "mpvhdec_DecGscSj": "0x0028fb60",
-      "mpv_DecPicHdr": "0x0028fdd0",
+      "mpvhdec_DecPscSj": "0x0028fdd0",
       "mpvhdec_DecEscSj": "0x00290370",
       "mpvhdec_DecUdscSj": "0x00290430",
       "mpvhdec_AnalyUd": "0x00290520",
-      "mpv_ScanUsrTags": "0x002906e8",
+      "mpvhdec_DecSeqUdsc": "0x002906e8",
       "MPVHDEC_GoNextDelim": "0x002907f0",
       "MPV_GoNextDelimSj": "0x00290898",
       "mpvhdec_RecoverSj": "0x002909f0",
@@ -21636,13 +22250,13 @@
       "mpvlib_ChkCacheMode": "0x00290d20",
       "MPVLIB_ConvIix": "0x00290d28",
       "MPVLIB_ConvOix": "0x00290d48",
-      "mpv_InitClampTable": "0x00290d68",
-      "mpv_BuildClampTable": "0x00290db8",
+      "MPVCMC_Init": "0x00290d68",
+      "mpvcmc_InitClip0255": "0x00290db8",
       "mpvlib_InitObjTbl": "0x00290e40",
-      "mpv_BindHnBuffers": "0x00290e88",
-      "mpv_InitHw": "0x00290ec0",
+      "mpvlib_InitObj": "0x00290e88",
+      "mpvlib_InitUseLib": "0x00290ec0",
       "mpvlib_InitWork": "0x00290ec8",
-      "mpv_ResetPicInf": "0x00290f70",
+      "mpvlib_InitPicAtr": "0x00290f70",
       "MPV_Finish": "0x00291020",
       "MPV_Create": "0x00291048",
       "mpvlib_SearchFreeHn": "0x002910a0",
@@ -21657,20 +22271,20 @@
       "MPV_GetCond": "0x00291368",
       "MPVLIB_CheckHn": "0x002913f8",
       "mpv_IsLowerReady": "0x00291420",
-      "mpv_InitLower": "0x00291438",
-      "mpv_FinishLower": "0x00291468",
-      "mpvcmc_OneMakeMbTa": "0x00291480",
-      "mpvcmc_BiMakeMbTa": "0x00291498",
-      "mpv_SetLowerCond": "0x002914b0",
-      "mpv_StartLower": "0x002914d8",
-      "mpv_GetLowerInf": "0x002915a0",
-      "mpv_MulDiv": "0x002916e0",
+      "MPVM2V_Init": "0x00291438",
+      "MPVM2V_Finish": "0x00291468",
+      "MPVM2V_Create": "0x00291480",
+      "MPVM2V_Destroy": "0x00291498",
+      "MPVM2V_SetCond": "0x002914b0",
+      "MPVM2V_DecodePicAtr": "0x002914d8",
+      "mpvm2v_CopyPicAtr": "0x002915a0",
+      "UTY_MulAbDivC": "0x002916e0",
       "UTY_MulDiv": "0x002916f8",
       "UTY_MulDivRound": "0x00291768",
       "UTY_MulDivRound64": "0x00291818"
     },
     "data": {
-      "mpv_clamp_table": "0x004bcce0",
+      "mpv_clip_0_255_tbl": "0x004bcce0",
       "@bss": "0x00573f10",
       "@data": "0x004bccd0",
       "@rodata": "0x004f2a00"
@@ -21682,18 +22296,18 @@
       "mwsfcre_CalcFrmRes": "0x002919a8",
       "mwsfcre_CalcWorkFrmBuf": "0x002919f8",
       "mwsfcre_ConvBufFmtFromMwsfd": "0x00291af8",
-      "mpv_GetFixedWorkSizes": "0x00291b48",
-      "mwsfcre_GetAlignMargin": "0x00291b68",
+      "mwsfcre_CalcWorkHn": "0x00291b48",
+      "mwsfcre_CalcWorkFname": "0x00291b68",
       "mwPlyCalcWorkSfd": "0x00291b70",
       "mwPlyCalcWorkCompo": "0x00291c28",
       "mwPlyCalcWorkCprmSfd": "0x00291c80",
-      "MPV_SetFrameBuffers": "0x00291ce0",
+      "mwPlySetFrmBuf": "0x00291ce0",
       "MWSFCRE_SetSupplySj": "0x00291d30",
       "mwsfcre_MallocRfb": "0x00291e00",
       "mwsfcre_MallocTab": "0x00291f10",
       "mwsfcre_CreateSfd": "0x00292078",
-      "mwsfcre_IsOutFmtDirect": "0x00292790",
-      "mwPlySetSysPicUsrBuf": "0x002927c8",
+      "mwsfcre_IsUseAdxt": "0x00292790",
+      "mwsfcre_SetupPicUsrDat": "0x002927c8",
       "mwsfcre_AttachPicUsrBuf": "0x002927f8",
       "mwPlyAttachPicUsrBuf": "0x002928e0",
       "MWSFCRE_DestroySfd": "0x00292958",
@@ -21706,7 +22320,7 @@
       "mwsfcre_CheckCprm": "0x00292fe8",
       "mwsfcre_MallocCompoWork": "0x00293050",
       "mwSfdDestroy": "0x00293118",
-      "mwsfd_SetOption": "0x00293220",
+      "mwsfd_SetPackSize": "0x00293220",
       "mwPlyGetHdrInf": "0x00293230",
       "mwsfcre_DecideFtypeByHdrInf": "0x002933f8",
       "mwsfdcre_IsPlayableByHdrInf": "0x00293448",
@@ -21726,13 +22340,13 @@
       "@rodata": "0x004f2ab0",
       "@bss": "0x005777b8",
       "@data": "0x004bd0e0",
-      "sfadx_handler": "0x004f4b18",
-      "sfaoap_handler": "0x004f4b70",
-      "sfmps_handler": "0x004f4d88",
-      "sfsup_handler": "0x004f4d50",
-      "sfuo_handler": "0x004f5278",
-      "sfvom_handler": "0x004f52b0",
-      "sfmpv_handler": "0x004f4dd0"
+      "SFD_tr_ad_adxt": "0x004f4b18",
+      "SFD_tr_ao_auto_p": "0x004f4b70",
+      "SFD_tr_sd_mps": "0x004f4d88",
+      "SFD_tr_in_mem": "0x004f4d50",
+      "SFD_tr_uo": "0x004f5278",
+      "SFD_tr_vo_manu": "0x004f52b0",
+      "SFD_tr_vd_mpv": "0x004f4dd0"
     }
   },
   "0x00293730": {
@@ -21741,16 +22355,16 @@
       "mwPlyGetFrmSync": "0x00293788",
       "MWSFD_GetFrmSync": "0x002937d8",
       "mwPlyGetCurFrm": "0x002937e0",
-      "mwply_UpdateUsrLen": "0x00293958",
-      "mwply_ApplyItemType3": "0x002939a8",
-      "mwply_SetFrmInf": "0x00293a20",
+      "mwsffrm_CheckConcat": "0x00293958",
+      "mwsffrm_CheckColAdjByFrm": "0x002939a8",
+      "mwl_convFrmInfFromSFD": "0x00293a20",
       "mwply_GetFrmUsrData": "0x00293bd8",
-      "mwply_MulDivMs": "0x00293c70",
+      "mwsffrm_CalcFrmCnt": "0x00293c70",
       "mwl_convBufFmtFromSFD": "0x00293ca0",
       "mwl_convPtypeFromSFD": "0x00293ce0",
       "mwsffrm_DecideFrmType": "0x00293d48",
       "mwply_SetPicInf": "0x00293df0",
-      "mwply_UpdatePicUsrData": "0x00293e38",
+      "mwsffrm_SavePicUsrDat": "0x00293e38",
       "MWSFD_GetPicUsrDat": "0x00293f38",
       "MWSFD_IsEnablePicUsr": "0x00293f50",
       "mwPlyCalcYccPlane": "0x00293f60",
@@ -21763,24 +22377,24 @@
       "mwPlyGetNextPicUsr": "0x00294240",
       "MWSFD_GetLastFrmCnt": "0x002942e0",
       "mwPlyGetNumSkipDisp": "0x00294308",
-      "mwPlyGetCurPicHdrInfo": "0x00294348",
+      "mwPlyGetTotalFrmNum": "0x00294348",
       "mwsffrm_AnalyTotalFrm": "0x00294360",
-      "mwply_GetPicInf": "0x00294390",
-      "mwPlyGetCurPicCompoMode": "0x002944b0",
-      "mwply_GetPicCompoMode": "0x002944f0",
-      "mwply_GetMuxKind1": "0x00294568",
-      "mwply_GetMuxKind2": "0x00294598",
-      "mwply_ResetPicLog": "0x002945c8",
-      "mwply_SetPicUsrCb": "0x00294648",
-      "mwply_LogPic": "0x00294698",
-      "mwply_IsPicItemType3": "0x002947d0",
-      "mwply_IsCurPicItemTypeThree": "0x00294838",
-      "mwply_GetLogItemTypeThree": "0x002948a0",
-      "mwply_GetCurPicHdrInfo": "0x002948b8",
-      "mwply_GetLogHdrInfo": "0x00294920",
-      "mwply_GetCurPicCompoMode": "0x00294938",
-      "mwply_GetLogCompoMode": "0x002949a0",
-      "mwply_GetLogPos": "0x002949b8",
+      "MWSFFRM_AnalyTotalFrmNum": "0x00294390",
+      "mwPlyGetFxType": "0x002944b0",
+      "mwsffrm_AnalyFxType": "0x002944f0",
+      "mwsffrm_AnalyNumAud": "0x00294568",
+      "mwsffrm_AnalyNumVid": "0x00294598",
+      "MWSFFRM_InitSfhInfTable": "0x002945c8",
+      "MWSFFRM_SetShfCbFn": "0x00294648",
+      "mwsffrm_AnalySofdecHeader": "0x00294698",
+      "mwsffrm_AnalyCcs": "0x002947d0",
+      "mwsffrm_IsCurFrmCcs": "0x00294838",
+      "mwsffrm_GetSfhInfCcs": "0x002948a0",
+      "mwsffrm_GetCurMaxFrm": "0x002948b8",
+      "mwsffrm_GetSfhInfMaxFrm": "0x00294920",
+      "mwsffrm_GetCurFxType": "0x00294938",
+      "mwsffrm_GetSfhInfFxType": "0x002949a0",
+      "mwsffrm_GetCurSfhNo": "0x002949b8",
       "mwPlyGetNumRemainFrm": "0x002949c0"
     },
     "data": {
@@ -21814,17 +22428,18 @@
       "mwply_ExecTime": "0x00295320"
     },
     "data": {
-      "mwsfsvr_vsync_cnt2": "0x004be8ac",
+      "mwg_vcnt": "0x004be8ac",
       "@bss": "0x00577820",
       "@data": "0x004bd250",
       "@rodata": "0x004f3310",
-      "sfadx_handler": "0x004f4b18",
-      "sfaoap_handler": "0x004f4b70",
-      "sfmps_handler": "0x004f4d88",
-      "sfsup_handler": "0x004f4d50",
-      "sfuo_handler": "0x004f5278",
-      "sfvom_handler": "0x004f52b0",
-      "sfmpv_handler": "0x004f4dd0"
+      "SFD_tr_ad_adxt": "0x004f4b18",
+      "SFD_tr_ao_auto_p": "0x004f4b70",
+      "SFD_tr_sd_mps": "0x004f4d88",
+      "SFD_tr_in_mem": "0x004f4d50",
+      "SFD_tr_uo": "0x004f5278",
+      "SFD_tr_vo_manu": "0x004f52b0",
+      "SFD_tr_vd_mpv": "0x004f4dd0",
+      "mwsfd_init_flag": "0x004bd254"
     }
   },
   "0x00295358": {
@@ -21837,7 +22452,7 @@
       "mwPlyTermSupply": "0x002954b0",
       "mw_sfd_start_ex": "0x002954c8",
       "mwsfd_InitForStart": "0x002955c0",
-      "mwPlyStartFname": "0x002955d0",
+      "mwSfdStartFname": "0x002955d0",
       "mwSfdStartFnameSub": "0x00295658",
       "mwSfdStartMem": "0x002956d8",
       "mwSfdStartSj": "0x00295788",
@@ -21851,7 +22466,7 @@
       "mwply_SetFnameAll": "0x00295be0",
       "mwply_SetFnameRange": "0x00295c00",
       "mwply_SetAfsRange": "0x00295c50",
-      "mwply_OpenSctRange": "0x00295cc8",
+      "mwPlyStartSct": "0x00295cc8",
       "mwPlyStartFnameRange": "0x00295d30"
     },
     "data": {
@@ -21910,8 +22525,8 @@
       "mwPlyGetAdxtHn": "0x002963e8",
       "mwPlyGetNumDropFrm": "0x00296438",
       "mwPlyGetNumSkipDec": "0x002964a0",
-      "mwPlySetBpicSkip": "0x00296500",
-      "mwPlySetPpicSkip": "0x00296518",
+      "mwPlySetPpicSkip": "0x00296500",
+      "mwPlySetBpicSkip": "0x00296518",
       "mwply_SetPicSkip": "0x00296530",
       "mwPlySetAudioCh": "0x002965a8",
       "mwPlyGetAudioCh": "0x00296628",
@@ -21965,13 +22580,13 @@
       "mwPlySetFloatSpeed": "0x002974a0",
       "mwply_SetVideoAutoOff": "0x00297540",
       "mwply_SetAudioAutoOff": "0x00297560",
-      "mwply_SetCond73": "0x00297580",
+      "mwply_SetHeadBrokenLink": "0x00297580",
       "mwply_SetSystemEndcodeSkip": "0x002975a0",
       "mwply_SetVideoEndcodeSkip": "0x002975c0",
       "mwply_SetSeqHdrData": "0x002975e0",
       "mwply_SetSeqHdrCbFn": "0x00297628",
       "mwply_SetPesCbFn": "0x00297670",
-      "mwply_SetCond95": "0x002976b8",
+      "mwply_SetSeqSizeCbFn": "0x002976b8",
       "mwply_SetStmObject": "0x00297700",
       "mwPlySetTimerCh": "0x00297718",
       "mwPlyGetTimerCh": "0x00297758"
@@ -22026,11 +22641,11 @@
       "MWSFTAG_CreateAinfSj": "0x00298288",
       "MWSFTAG_DestroyAinfSj": "0x002982e8",
       "MWSFTAG_SetAinfSj": "0x00298318",
-      "mwsfsfx_ResetAddInf": "0x00298378",
+      "MWSFTAG_InitTagInf": "0x00298378",
       "MWSFTAG_ResetAinfSj": "0x00298398",
       "MWSFTAG_SetTagInf": "0x002983c8",
-      "mwsfsfx_UpdateAddInf": "0x00298420",
-      "mwsfd_GetCriTags": "0x00298468",
+      "MWSFTAG_UpdateTagInf": "0x00298420",
+      "mwsftag_GetAinfFromSj": "0x00298468",
       "mwPlyAttachAddInfBuf": "0x002985b8",
       "mwsftag_GetSFXinfFromAinf": "0x00298618",
       "MWSFTAG_ClearUsrSj": "0x002986c0",
@@ -22066,7 +22681,7 @@
       "MWSFD_SetMaxAlpha": "0x00298c80",
       "MWSFD_GetMaxAlpha": "0x00298ce8",
       "MWSFD_SetZTblCbFn": "0x00298d48",
-      "mwsfsfx_SetCompoMode": "0x00298d78",
+      "MWSFSFX_DecideCompoMode": "0x00298d78",
       "mwPlySetCnvBottomUp": "0x00298de0",
       "mwPlyGetCnvBottomUp": "0x00298e48",
       "MWSFD_SetOptimizeSpeed": "0x00298ea8"
@@ -22120,15 +22735,15 @@
       "mwsst_CalcWork": "0x00299930",
       "mwsst_CreateExt": "0x00299998",
       "mwsst_DestroyExt": "0x002999f0",
-      "mwsst_Start": "0x00299a38",
-      "mwsst_Stop": "0x00299a90",
-      "mwsst_GetStat": "0x00299ae8",
-      "mwsst_Call32": "0x00299b50",
-      "mwsst_Pause": "0x00299bc0",
-      "mwsst_Call40": "0x00299c20",
-      "mwsst_Call44": "0x00299c80",
+      "MWSST_StartSj": "0x00299a38",
+      "MWSST_Stop": "0x00299a90",
+      "MWSST_GetStat": "0x00299ae8",
+      "MWSST_GetTime": "0x00299b50",
+      "MWSST_Pause": "0x00299bc0",
+      "MWSST_SetOutVol": "0x00299c20",
+      "MWSST_GetOutVol": "0x00299c80",
       "MWSST_Create": "0x00299ce8",
-      "MWSST_Restart": "0x00299e08",
+      "MWSST_Reset": "0x00299e08",
       "MWSST_Destroy": "0x00299eb8",
       "mwsst_GetCb": "0x00299f58",
       "mwsst_GetCbTbl": "0x00299f68",
@@ -22136,7 +22751,7 @@
       "mwsst_IsActive": "0x00299f88"
     },
     "data": {
-      "mwsfd_input_cb_tbl": "0x004be8a0",
+      "mwsstmng": "0x004be8a0",
       "E303111_MWSST_Create_worksize_is_short": "0x004f4988",
       "E303112_MWSST_Create_cant_create_SJ": "0x004f49b8",
       "E303112_MWSST_Create_cant_create_corehn": "0x004f49e0",
@@ -22168,8 +22783,8 @@
       "mwsfsvr_LockDev": "0x0029a298",
       "mwsfsvr_UnlockDev": "0x0029a2b8",
       "MWSFSVM_Lock": "0x0029a2d0",
-      "mwsfsvr_UnlockEtc": "0x0029a2f0",
-      "MWSFSVM_Unlock": "0x0029a308",
+      "MWSFSVM_Unlock": "0x0029a2f0",
+      "MWSFSVM_TestAndSet": "0x0029a308",
       "MWSFSVM_Error": "0x0029a320",
       "MWSFSVM_GotoIdleBorder": "0x0029a3b8",
       "mwPlyEntryErrFn": "0x0029a3d0",
@@ -22177,28 +22792,28 @@
       "MWSFSVR_IsEndDec": "0x0029a400",
       "MWSFSVR_CheckForceSvrBdr": "0x0029a428",
       "mwsfsvr_ExecForceSvrBdr": "0x0029a450",
-      "mwply_UpdateStat": "0x0029a4b8",
+      "mwlSfdExecDecSvrPrep": "0x0029a4b8",
       "mwply_ApplyCompoMode": "0x0029a558",
       "mwply_CheckPrepared": "0x0029a570",
       "mwply_CheckPreparedSst": "0x0029a598",
       "mwply_CheckPreparedStm": "0x0029a690",
-      "mwsfsvr_StartStm": "0x0029a718",
+      "mwsfd_StartStm": "0x0029a718",
       "mwlSfdExecDecSvrPlaying": "0x0029a7d8",
       "mwSfdExecDecSvrHndl": "0x0029a868",
-      "mwsfsvr_CheckStmErr": "0x0029a8e0",
-      "mwsfsvr_VsyncSvr": "0x0029a948",
-      "mwsfsvr_MainSvr": "0x0029a990",
-      "mwsfsvr_IdleSvr": "0x0029aa10",
+      "mwsfd_CheckFsErr": "0x0029a8e0",
+      "MWSFSVR_VsyncThrdProc": "0x0029a948",
+      "MWSFSVR_MainThrdProc": "0x0029a990",
+      "MWSFSVR_IdleThrdProc": "0x0029aa10",
       "mwsfsvr_IsDecSvr": "0x0029aa78",
       "mwsfsvr_ExecVsync": "0x0029aa98",
-      "mwsfsvr_VsyncProc": "0x0029aab8",
+      "mwSfdVsync": "0x0029aab8",
       "mwsfsvr_SetSvrHooks": "0x0029ab58",
       "mwsfsvr_CallPreSvr": "0x0029abb0",
       "mwsfsvr_CallPostSvr": "0x0029abe0",
       "mwsfsvr_SetIdleHook": "0x0029ac10",
       "mwsfsvr_CallIdle": "0x0029ac48",
-      "mwsfsvr_ExecServer": "0x0029ac78",
-      "mwPlyExecSvrHndl": "0x0029ad40",
+      "MWSFSVR_DecodeServer": "0x0029ac78",
+      "mwSfdExecSvrHndl": "0x0029ad40",
       "mwsfd_ExecSvrHndl": "0x0029ade0",
       "MWSFSVR_Vint": "0x0029aea0",
       "mwsfsvr_Exec": "0x0029aec0",
@@ -22219,7 +22834,8 @@
       "@rodata": "0x004f4a10",
       "mwsfd_init_flag": "0x004bd254",
       "@bss": "0x0057f980",
-      "@data": "0x004be8a8"
+      "@data": "0x004be8a8",
+      "mwg_vcnt": "0x004be8ac"
     }
   },
   "0x0029b068": {
@@ -22317,7 +22933,9 @@
       "@rodata": "0x004f4b18",
       "@bss": "0x0057fa90",
       "@data": "0x004be8b8",
-      "sfd_lib": "0x004be8d8"
+      "SFLIB_libwork": "0x004be8d8",
+      "SFD_tr_ad_adxt": "0x004f4b18",
+      "sfadxt_stat": "0x004be8b8"
     }
   },
   "0x0029cee8": {
@@ -22347,7 +22965,8 @@
       "SFAOAP_Seek": "0x0029d498"
     },
     "data": {
-      "@rodata": "0x004f4b70"
+      "@rodata": "0x004f4b70",
+      "SFD_tr_ao_auto_p": "0x004f4b70"
     }
   },
   "0x0029d4a0": {
@@ -22376,7 +22995,7 @@
       "SFBUF_GetRingSj": "0x0029dd58",
       "SFBUF_RingGetWrite": "0x0029dd80",
       "SFBUF_RingGetRead": "0x0029dd98",
-      "sfbuf_GetStat": "0x0029ddb0",
+      "sfbuf_RingGetSub": "0x0029ddb0",
       "SFBUF_RingAddWrite": "0x0029de58",
       "SFBUF_RingAddRead": "0x0029de70",
       "sfbuf_RingAddSub": "0x0029de88",
@@ -22446,16 +23065,16 @@
       "sfcre_AnalyAdxAlign4": "0x0029f918",
       "SFCRE_AnalyMpaBitrate": "0x0029f9f0",
       "SFCRE_AnalyAauSiz": "0x0029fa68",
-      "sfana_ChkMpa": "0x0029fb20",
+      "sfcre_AnalyMpa": "0x0029fb20",
       "sfcre_SerachMpaAau": "0x0029fbc8",
       "sfcre_ReadAauHdr": "0x0029fc98",
       "sfcre_AnalyAudio": "0x0029f690",
       "sfcre_AnalyMpv": "0x0029fd18"
     },
     "data": {
-      "sfadx_handler": "0x004f4b18",
-      "sfmps_handler": "0x004f4d88",
-      "sfmpv_handler": "0x004f4dd0",
+      "SFD_tr_ad_adxt": "0x004f4b18",
+      "SFD_tr_sd_mps": "0x004f4d88",
+      "SFD_tr_vd_mpv": "0x004f4dd0",
       "@bss": "0x0057fab8",
       "@data": "0x004be8c0",
       "@rodata": "0x004f4ba8"
@@ -22471,7 +23090,7 @@
       "sfhds_IsPrvate2PketStart": "0x0029ff98",
       "sfhds_ReadLong": "0x0029ffc0",
       "SFHDS_IsSfdHeader": "0x0029fff0",
-      "sfhdr_SetHdr": "0x002a0048",
+      "sfhds_SetHdrRaw": "0x002a0048",
       "sfhds_SetHdrSeek": "0x002a0110",
       "sfhds_CopyFhd": "0x002a0150",
       "SFHDS_ReprocessHdr": "0x002a0220",
@@ -22498,54 +23117,56 @@
   "0x002a0988": {
     "whole_file": true,
     "emitted": {
-      "SFD_IsHnSize": "0x002a0998",
+      "SFD_IsVersionCompatible": "0x002a0998",
       "SFD_Init": "0x002a09a8",
-      "sfd_InitLib": "0x002a0a10",
-      "sfd_InitResetInf": "0x002a0ad0",
+      "sflib_InitLibWork": "0x002a0a10",
+      "sflib_InitResetPara": "0x002a0ad0",
       "SFD_Finish": "0x002a0ae0",
-      "sfd_InitErr": "0x002a0b88",
-      "sfd_ClearErr": "0x002a0ba0",
-      "sfd_ReportError": "0x002a0bb8",
-      "sfd_RecordError": "0x002a0c28",
+      "sflib_InitErr": "0x002a0b88",
+      "SFLIB_InitErrInf": "0x002a0ba0",
+      "SFLIB_SetErr": "0x002a0bb8",
+      "sflib_SetErrSub": "0x002a0c28",
       "SFD_SetErrFn": "0x002a0c68",
-      "sfd_SetErrFn": "0x002a0d00",
+      "sflib_SetErrFnSub": "0x002a0d00",
       "SFD_GetErrInf": "0x002a0d10",
       "SFLIB_CheckHn": "0x002a0dd8",
-      "sfd_InitSj": "0x002a0df8",
-      "sfd_FinishSj": "0x002a0e10",
-      "sfd_InitModules": "0x002a0e28",
-      "sfd_FinishModules": "0x002a0e48",
-      "sfd_InitOther": "0x002a0e60",
-      "sfd_FinishOther": "0x002a0e68",
-      "sfd_Lock": "0x002a0e70",
-      "sfd_Unlock": "0x002a0e88"
+      "sflib_InitBaseLib": "0x002a0df8",
+      "sflib_FinishBaseLib": "0x002a0e10",
+      "sflib_InitSub": "0x002a0e28",
+      "sflib_FinishSub": "0x002a0e48",
+      "sflib_InitCs": "0x002a0e60",
+      "sflib_FinishCs": "0x002a0e68",
+      "SFLIB_LockCs": "0x002a0e70",
+      "SFLIB_UnlockCs": "0x002a0e88"
     },
     "data": {
       "SFPLY_cond_dfl": "0x004f4ea0",
       "@bss": "0x00580d58",
       "@data": "0x004be8d0",
-      "@rodata": "0x004f4d00"
+      "@rodata": "0x004f4d00",
+      "SFLIB_libwork": "0x004be8d8"
     }
   },
   "0x002a0ea0": {
     "whole_file": true,
     "emitted": {
-      "sfsup_Finish": "0x002a0ea8",
-      "sfsup_ExecServer": "0x002a0eb0",
-      "sfsup_Create": "0x002a0ed8",
-      "sfsup_Destroy": "0x002a0ee0",
-      "sfsup_Prep": "0x002a0ee8",
-      "sfsup_Start": "0x002a0ef0",
-      "sfsup_Stop": "0x002a0ef8",
-      "sfsup_Pause": "0x002a0f00",
-      "sfsup_GetWrite": "0x002a0f08",
-      "sfsup_AddWrite": "0x002a0f28",
-      "sfsup_GetRead": "0x002a0f50",
-      "sfsup_AddRead": "0x002a0f70",
-      "sfsup_LoadRec": "0x002a0f90"
+      "SFMEM_Finish": "0x002a0ea8",
+      "SFMEM_ExecServer": "0x002a0eb0",
+      "SFMEM_Create": "0x002a0ed8",
+      "SFMEM_Destroy": "0x002a0ee0",
+      "SFMEM_Standby": "0x002a0ee8",
+      "SFMEM_Start": "0x002a0ef0",
+      "SFMEM_Stop": "0x002a0ef8",
+      "SFMEM_Pause": "0x002a0f00",
+      "SFMEM_GetWrite": "0x002a0f08",
+      "SFMEM_AddWrite": "0x002a0f28",
+      "SFMEM_GetRead": "0x002a0f50",
+      "SFMEM_AddRead": "0x002a0f70",
+      "SFMEM_Seek": "0x002a0f90"
     },
     "data": {
-      "@rodata": "0x004f4d50"
+      "@rodata": "0x004f4d50",
+      "SFD_tr_in_mem": "0x004f4d50"
     }
   },
   "0x002a0f98": {
@@ -22559,29 +23180,29 @@
       "SFMPS_ExecServer": "0x002a1110",
       "sfmps_ExecServerSub": "0x002a1128",
       "sfmps_SetSysHdFn": "0x002a11a0",
-      "sfmps_Demux": "0x002a1200",
+      "sfmps_DecodeSomeUnit": "0x002a1200",
       "sfmps_RingGetRead": "0x002a12f8",
       "sfmps_RingAddRead": "0x002a1360",
-      "sfmps_DemuxChunk": "0x002a1380",
+      "sfmps_DecodeOneUnit": "0x002a1380",
       "sfmps_SkipNext": "0x002a1650",
       "sfmps_IsZero": "0x002a1730",
       "sfmps_IsEndOfRingBuf": "0x002a1770",
       "sfmps_GetSupSj": "0x002a17d0",
-      "sfmps_PutPes": "0x002a17f8",
+      "sfmps_CopyPketData": "0x002a17f8",
       "sfmps_PutAndNotify": "0x002a1970",
       "sfmps_CopyAudio": "0x002a19e0",
       "sfmps_CopyVideo": "0x002a1b50",
       "sfmps_AutoVchPlay": "0x002a1d28",
       "sfmps_CopyPrvate": "0x002a1db0",
-      "sfmps_PutUoch": "0x002a1e50",
+      "sfmps_CopyUsrSj": "0x002a1e50",
       "sfmps_CopySj": "0x002a1f28",
       "sfmps_ExecCopySj": "0x002a1fd0",
       "sfmps_CopyPadding": "0x002a2040",
-      "sfmps_PutEs": "0x002a2048",
-      "sfmps_SetOutEnd": "0x002a21d8",
+      "sfmps_CopyDstBuft": "0x002a2048",
+      "sfmps_SetTermDst": "0x002a21d8",
       "sfmps_GetTermDst": "0x002a2248",
       "sfmps_Concat": "0x002a22b8",
-      "sfmps_ChkEnd": "0x002a22d0",
+      "sfmps_ChkSupply": "0x002a22d0",
       "sfmps_IsEffectiveEndcode": "0x002a2418",
       "sfmps_ChkInEnd": "0x002a2468",
       "sfmps_ProcPrep": "0x002a24d0",
@@ -22592,12 +23213,12 @@
       "sfmps_AdjustAvPlay": "0x002a26e0",
       "sfmps_GetStmNum": "0x002a27d8",
       "sfmps_SetMvInf": "0x002a2888",
-      "sfmps_SetPicRec": "0x002a2920",
+      "sfmps_SetMpsHd": "0x002a2920",
       "sfmps_UpdateOther": "0x002a29d0",
       "sfmps_SetMpsRaw": "0x002a29d8",
       "sfmps_AddTotals": "0x002a2a90",
       "SFMPS_Create": "0x002a2b10",
-      "sfmps_ResetPrm": "0x002a2bd8",
+      "sfmps_InitInf": "0x002a2bd8",
       "sfmps_ErrFn": "0x002a2c60",
       "SFMPS_Destroy": "0x002a2c78",
       "sfmps_DestroySub": "0x002a2cc8",
@@ -22617,10 +23238,11 @@
     },
     "data": {
       "sfmps_audio_fn": "0x004beb1c",
-      "sfmps_mps_work": "0x00580d60",
+      "sfmps_libwork": "0x00580d60",
       "@bss": "0x00580d60",
       "@data": "0x004beb00",
-      "@rodata": "0x004f4d88"
+      "@rodata": "0x004f4d88",
+      "SFD_tr_sd_mps": "0x004f4d88"
     }
   },
   "0x002a2f30": {
@@ -22761,10 +23383,11 @@
     "data": {
       "SFTIM_prate": "0x004f5060",
       "sfmpv_work": "0x00581570",
-      "sfadx_handler": "0x004f4b18",
+      "SFD_tr_ad_adxt": "0x004f4b18",
       "@bss": "0x00581570",
       "@data": "0x004beb08",
-      "@rodata": "0x004f4dd0"
+      "@rodata": "0x004f4dd0",
+      "SFD_tr_vd_mpv": "0x004f4dd0"
     }
   },
   "0x002a8b50": {
@@ -22791,7 +23414,7 @@
       "SFD_GetSceErrMessage": "0x002a99b8",
       "mpegError": "0x002a99c8",
       "sfmpvp_PutVibuf": "0x002a9a30",
-      "sfmpvps2_ExecIpu": "0x002a9ad0",
+      "mpegNodata": "0x002a9ad0",
       "mpegStopDMA": "0x002a9b78",
       "mpegRestartDMA": "0x002a9ba0",
       "SFMPVP_Destroy": "0x002a9bc8",
@@ -22799,7 +23422,7 @@
       "sfmpvp_RestoreMpvp": "0x002a9c78",
       "SFMPVP_Put": "0x002a9ca0",
       "SFMPVP_Unput": "0x002a9d10",
-      "sfmpvps2_StopIpu": "0x002a9d70",
+      "SFMPVP_Flush": "0x002a9d70",
       "copy2area": "0x002a9dc8",
       "SFMPVP_DecodeFrmSj": "0x002a9ef8",
       "SFMPVP_GetFrameCount": "0x002aa040",
@@ -22827,12 +23450,12 @@
       "SFD_SetSpeed": "0x002aa548",
       "SFD_SetAudioCh": "0x002aa5b8",
       "SFD_SetVideoCh": "0x002aa628",
-      "sfmpvps2_Init": "0x002aa698",
+      "SFPLY_Init": "0x002aa698",
       "sfply_ChkCondDfl": "0x002aa6c0",
-      "SFD_VsyncSvr": "0x002aa708",
+      "SFD_VbIn": "0x002aa708",
       "SFD_VbOut": "0x002aa720",
       "SFD_IsHnSvrWait": "0x002aa728",
-      "SFD_IsSvrDone": "0x002aa750",
+      "SFD_IsSvrWait": "0x002aa750",
       "SFD_ExecOne": "0x002aa7b8",
       "SFD_ExecServer": "0x002aa810",
       "sfply_ExecOne": "0x002aa868",
@@ -22896,7 +23519,9 @@
       "sfply_vbin_nest": "0x004beb24",
       "@rodata": "0x004f4ea0",
       "@data": "0x004beb18",
-      "sfd_lib": "0x004be8d8"
+      "SFLIB_libwork": "0x004be8d8",
+      "SFPLY_cond_dfl": "0x004f4ea0",
+      "sfmps_audio_fn": "0x004beb1c"
     }
   },
   "0x002ac6d0": {
@@ -22968,7 +23593,7 @@
       "SFD_GetSofdecHeader": "0x002adf78"
     },
     "data": {
-      "sfd_lib": "0x004be8d8",
+      "SFLIB_libwork": "0x004be8d8",
       "DAT_004bea88": "0x004bea88"
     }
   },
@@ -23043,7 +23668,7 @@
     },
     "data": {
       "SFTIM_prate": "0x004f5060",
-      "sfd_lib": "0x004be8d8",
+      "SFLIB_libwork": "0x004be8d8",
       "sftim_a_sample": "0x004beb30",
       "sftim_as_pts": "0x004beb28",
       "sftim_tc2time": "0x004f5088",
@@ -23136,7 +23761,8 @@
       "SFUO_Seek": "0x002b1408"
     },
     "data": {
-      "@rodata": "0x004f5278"
+      "@rodata": "0x004f5278",
+      "SFD_tr_uo": "0x004f5278"
     }
   },
   "0x002b1410": {
@@ -23162,7 +23788,8 @@
       "SFVOM_Seek": "0x002b16d8"
     },
     "data": {
-      "@rodata": "0x004f52b0"
+      "@rodata": "0x004f52b0",
+      "SFD_tr_vo_manu": "0x004f52b0"
     }
   },
   "0x002b16e0": {
@@ -23247,7 +23874,7 @@
       "SFXA_Destroy": "0x002b3030",
       "SFXA_MakeAlpLumiTbl": "0x002b3058",
       "SFXA_MakeAlp3110Tbl": "0x002b3098",
-      "SFXA_MakeAlp3Tbl": "0x002b30c0",
+      "SFXA_MakeAlp3211Tbl": "0x002b30c0",
       "SFXA_IsNeedUpdateLumiTbl": "0x002b30e8",
       "SFXA_SetLumiPrm": "0x002b30f0",
       "SFXA_GetLumiPrm": "0x002b3110",
@@ -23274,7 +23901,7 @@
       "SFXCNV_MakeCcirFromY": "0x002b3548",
       "sfxcnv_MakeAlpLumiTbl": "0x002b3600",
       "sfxcnv_MakeAlp3110Tbl": "0x002b3620",
-      "sfxcnv_MakeAlp3Tbl": "0x002b3640",
+      "sfxcnv_MakeAlp3211Tbl": "0x002b3640",
       "sfxcnv_MakeColAdjTbl": "0x002b3660",
       "sfxcnv_MakeYuv422ColAdjTbl": "0x002b3678",
       "SFX_MakeTblZ16": "0x002b3690",
@@ -23629,8 +24256,8 @@
       "arkRegisterInternal__Q33Gap4Core11igStringObjFv": "0x002b9630",
       "getClassMetaSafe__Q33Gap4Core11igStringObjFv": "0x002b96a0",
       "arkRegisterInitialize__Q33Gap4Core11igStringObjFv": "0x002b96b0",
-      "createCopy__Q33Gap4Core17igStringMetaFieldCFQ43Gap4Core8igObject10CopyMethod": "0x002b97f0",
       "_instantiateFromPool__Q33Gap4Core17igStringMetaFieldFPQ33Gap4Core12igMemoryPool": "0x002b9750",
+      "createCopy__Q33Gap4Core17igStringMetaFieldCFQ43Gap4Core8igObject10CopyMethod": "0x002b97f0",
       "getClassTypeSafe__Q33Gap4Core17igStringMetaFieldFv": "0x002b9870",
       "retrieveVTablePointer__Q33Gap4Core17igStringMetaFieldFv": "0x002b98c0",
       "arkRegister__Q33Gap4Core17igStringMetaFieldFv": "0x002b9940",
@@ -23772,8 +24399,8 @@
       "arkRegisterInternal__Q33Gap4Core17igObjectStringMapFv": "0x002bcd40",
       "getClassMetaSafe__Q33Gap4Core17igObjectStringMapFv": "0x002bcdc0",
       "arkRegisterInitialize__Q33Gap4Core17igObjectStringMapFv": "0x002bcdd0",
-      "createCopy__Q33Gap4Core20igObjectRefMetaFieldCFQ43Gap4Core8igObject10CopyMethod": "0x002bcf30",
       "_instantiateFromPool__Q33Gap4Core20igObjectRefMetaFieldFPQ33Gap4Core12igMemoryPool": "0x002bce90",
+      "createCopy__Q33Gap4Core20igObjectRefMetaFieldCFQ43Gap4Core8igObject10CopyMethod": "0x002bcf30",
       "getClassTypeSafe__Q33Gap4Core20igObjectRefMetaFieldFv": "0x002bcfb0",
       "retrieveVTablePointer__Q33Gap4Core20igObjectRefMetaFieldFv": "0x002bd000",
       "arkRegister__Q33Gap4Core20igObjectRefMetaFieldFv": "0x002bd0c0",
@@ -24873,11 +25500,11 @@
       "attemptResolve__Q33Gap4Core11igDirectoryFPQ33Gap4Core11igDirectoryPv": "0x002d83b0",
       "contains__Q33Gap4Core11igDirectoryFPv": "0x002d8460",
       "addObjectCallback__FPQ33Gap4Core8igObjectPQ33Gap4Core11igMetaFieldPv": "0x002d8520",
-      "addObject__Q33Gap4Core11igDirectoryFPQ33Gap4Core8igObjectPCci": "0x002d8620",
+      "addObject__Q33Gap4Core11igDirectoryFPQ33Gap4Core8igObjectPCcQ43Gap4Core10igDirEntry13ResolveMethod": "0x002d8620",
       "binaryFind__Q33Gap4Core11igDirectoryCFPCQ33Gap4Core14igRefMetaFieldPCv": "0x002d86b0",
-      "addObjectRef__Q33Gap4Core11igDirectoryFPQ33Gap4Core8igObjectPCci": "0x002d87b0",
-      "addMemoryRef__Q33Gap4Core11igDirectoryFPQ33Gap4Core20igMemoryRefMetaFieldPvPQ33Gap4Core11igMetaFieldiPCcib": "0x002d8a80",
-      "addRawRef__Q33Gap4Core11igDirectoryFPvPCci": "0x002d8d00",
+      "addObjectRef__Q33Gap4Core11igDirectoryFPQ33Gap4Core8igObjectPCcQ43Gap4Core10igDirEntry13ResolveMethod": "0x002d87b0",
+      "addMemoryRef__Q33Gap4Core11igDirectoryFPQ33Gap4Core20igMemoryRefMetaFieldPvPQ33Gap4Core11igMetaFieldiPCcQ43Gap4Core10igDirEntry13ResolveMethodb": "0x002d8a80",
+      "addRawRef__Q33Gap4Core11igDirectoryFPvPCcQ43Gap4Core10igDirEntry13ResolveMethod": "0x002d8d00",
       "getMeta__Q33Gap4Core10igDirEntryCFv": "0x002d8e60",
       "findRefByEntryName__Q33Gap4Core11igDirectoryCFPCc": "0x002d8e70",
       "findObjectRefByEntryName__Q33Gap4Core11igDirectoryCFPCc": "0x002d8eb0",
@@ -25937,7 +26564,7 @@
       "hash__Q33Gap4Core13igSymbolTableCFUi": "0x0030e140",
       "addHashSymbol__Q33Gap4Core13igSymbolTableFUiUii": "0x0030e190",
       "rehash__Q33Gap4Core13igSymbolTableFi": "0x0030e2a0",
-      "setPriority__Q33Gap4Core8igThreadFi": "0x0030e430",
+      "setPriority__Q33Gap4Core8igThreadFQ43Gap4Core8igThread8Priority": "0x0030e430",
       "initDefaults__Q33Gap4Core19igPsx2ThreadManagerFv": "0x0030e450",
       "userRegister__Q33Gap4Core15igThreadManagerFv": "0x0030e480",
       "userUnregister__Q33Gap4Core15igThreadManagerFv": "0x0030e540",
@@ -26447,12 +27074,12 @@
       "wakeup__Q33Gap4Core12igPsx2ThreadFv": "0x0032fba0",
       "suspend__Q33Gap4Core12igPsx2ThreadFv": "0x0032fbf0",
       "resume__Q33Gap4Core12igPsx2ThreadFv": "0x0032fc40",
-      "setPriority__Q33Gap4Core12igPsx2ThreadFi": "0x0032fc90",
+      "setPriority__Q33Gap4Core12igPsx2ThreadFQ43Gap4Core8igThread8Priority": "0x0032fc90",
       "terminateFromInterrupt__Q33Gap4Core12igPsx2ThreadFv": "0x0032fd50",
       "wakeupFromInterrupt__Q33Gap4Core12igPsx2ThreadFv": "0x0032fe90",
       "suspendFromInterrupt__Q33Gap4Core12igPsx2ThreadFv": "0x0032fee0",
       "resumeFromInterrupt__Q33Gap4Core12igPsx2ThreadFv": "0x0032ff30",
-      "setPriorityFromInterrupt__Q33Gap4Core12igPsx2ThreadFi": "0x0032ff80",
+      "setPriorityFromInterrupt__Q33Gap4Core12igPsx2ThreadFQ43Gap4Core8igThread8Priority": "0x0032ff80",
       "activate__Q33Gap4Core12igPsx2ThreadFv": "0x00330040",
       "isActive__Q33Gap4Core12igPsx2ThreadCFv": "0x003301f0",
       "deactivate__Q33Gap4Core12igPsx2ThreadFv": "0x00330240",
@@ -27221,8 +27848,6 @@
       "k_releaseOnReset__Q33Gap4Core20igMemoryRefMetaField": "0x00585db0",
       "k_resetMethod__Q33Gap4Core20igMemoryRefMetaField": "0x00585db8",
       "k_shallowCopyMethod__Q33Gap4Core20igMemoryRefMetaField": "0x00585d90",
-      "g_igMemoryRefMetaField_unresolvedFieldRefWarned": "0x00554c20",
-      "g_igMemoryRefMetaField_unresolvedRefWarned": "0x00554c24",
       "g_igMemoryRefMetaField_vtable": "0x00532a50",
       "_Meta__Q33Gap4Core10igMetaEnum": "0x00585d60",
       "k_name__Q33Gap4Core10igMetaEnum": "0x00585d68",
@@ -29919,6 +30544,8 @@
       "0x00554c08",
       "0x00554c18",
       "0x00554c1c",
+      "0x00554c20",
+      "0x00554c24",
       "0x00554c34",
       "0x00554c38",
       "0x00554c3c",
@@ -31174,10 +31801,10 @@
     },
     "stripped": [
       "getMeta__Q23Gap12igMovieCodecCFv",
-      "setComponentOrder__Q33Gap3Gfx7igImageF18IG_GFX_IMAGE_ORDER",
+      "setComponentOrder__Q33Gap3Gfx7igImageFQ33Gap3Gfx18IG_GFX_IMAGE_ORDER",
       "setHeight__Q33Gap3Gfx7igImageFi",
-      "setMagnificationFilter__Q33Gap5Attrs13igTextureAttrF21IG_GFX_TEXTURE_FILTER",
-      "setMinificationFilter__Q33Gap5Attrs13igTextureAttrF21IG_GFX_TEXTURE_FILTER",
+      "setMagnificationFilter__Q33Gap5Attrs13igTextureAttrFQ33Gap3Gfx21IG_GFX_TEXTURE_FILTER",
+      "setMinificationFilter__Q33Gap5Attrs13igTextureAttrFQ33Gap3Gfx21IG_GFX_TEXTURE_FILTER",
       "setTexture__Q33Gap5Attrs17igTextureBindAttrFPQ33Gap5Attrs13igTextureAttr",
       "setWidth__Q33Gap3Gfx7igImageFi"
     ],
@@ -39564,7 +40191,9 @@
     },
     "symbol": "prepare__Q33Gap3Bec9beAction2Fv",
     "externals": {
-      "appendMatrix__Q33Gap3Bec11beMessengerFRC11igMatrix44f": "0x0038f5b0"
+      "appendMatrix__Q33Gap3Bec11beMessengerFRC11igMatrix44f": "0x0038f5b0",
+      "add__Q33Gap2Sg19igAnimationCombinerFPQ33Gap2Sg11igAnimationQ43Gap2Sg16igAnimationState11CombineModeQ43Gap2Sg16igAnimationState14TransitionModeQ43Gap2Sg16igAnimationState6Status": "0x001ae750",
+      "add__Q33Gap2Sg19igAnimationCombinerFPQ33Gap2Sg11igAnimationQ43Gap2Sg16igAnimationState11CombineModeQ43Gap2Sg16igAnimationState14TransitionModeQ43Gap2Sg16igAnimationState6StatusPCibxffx": "0x001ae660"
     },
     "stripped": [
       "getMeta__Q33Gap2Sg7igActorCFv",
@@ -40743,7 +41372,7 @@
       "runMuteki__Q33Gap3Bec11beModelCtrlFPQ33Gap3Bec13beBaseInfoRamPQ33Gap3Bec19beModelCtrlInfoWorkPQ33Gap3Bec17beModelCtrlMUTEKI": "0x00395070",
       "updateMuteki__Q33Gap3Bec11beModelCtrlFPQ33Gap3Bec13beBaseInfoRamPQ33Gap3Bec19beModelCtrlInfoWork": "0x003951e0",
       "runCommands__Q33Gap3Bec11beModelCtrlFPQ33Gap3Bec15beModelCtrlInfoPQ33Gap3Bec13beBaseInfoRamPQ33Gap3Bec19beModelCtrlInfoWork": "0x00395250",
-      "updateDirection__Q33Gap3Bec11beModelCtrlFPQ33Gap3Bec10beBaseInfoPQ33Gap3Bec13beBaseInfoRamPQ33Gap3Bec19beModelCtrlInfoWorki": "0x003956e0",
+      "updateDirection__Q33Gap3Bec11beModelCtrlFPQ33Gap3Bec10beBaseInfoPQ33Gap3Bec13beBaseInfoRamPQ33Gap3Bec19beModelCtrlInfoWorkb": "0x003956e0",
       "updateRam__Q33Gap3Bec11beModelCtrlFPQ33Gap3Bec13beBaseInfoRam": "0x00395b50",
       "onUpdateRam__Q33Gap3Bec11beModelCtrlFPQ33Gap3Bec13beBaseInfoRam": "0x003960e0",
       "findSeqLabel__Q33Gap3Bec11beModelCtrlFPQ33Gap3Bec19beModelCtrlInfoWork": "0x003960f0",
@@ -41715,7 +42344,7 @@
       "resizeAndSetCount__Q33Gap4Core10igDataListFiUi": "0x002d6790"
     },
     "stripped": [
-      "setSpriteSizeSpace__Q33Gap3Gfx16igPointSpriteExtF24IG_GFX_SPRITE_SIZE_SPACE"
+      "setSpriteSizeSpace__Q33Gap3Gfx16igPointSpriteExtFQ33Gap3Gfx24IG_GFX_SPRITE_SIZE_SPACE"
     ],
     "duplicates": {
       "hasChildren__Q33Gap2Sg7igGroupFv": "0x001e2840",
@@ -42048,7 +42677,8 @@
       "__RTTI__Q33Gap4Core13igNamedObject": "0x005000d0",
       "__RTTI__Q33Gap4Core8igObject": "0x004ffe48",
       "__RTTI__Q33Gap7Insight13igInfoManager": "0x00500788",
-      "__vt__Q33Gap3Bec11beDBManager": "0x0053bb70"
+      "__vt__Q33Gap3Bec11beDBManager": "0x0053bb70",
+      "@STRING@getName__Q33Gap4Core13igNamedObjectCFv": "0x004e0858"
     },
     "symbol": "searchInt__Q33Gap3Bec13beDataObjListCFPCc",
     "anon": [
@@ -43581,7 +44211,7 @@
       "getMeta__Q33Gap3Bec22beNDMWShinkaObjectListCFv": "0x003cb220",
       "getMeta__Q33Gap3Bec16beNDMWShinkaCtrlCFv": "0x003cb230",
       "getMeta__Q33Gap3Bec18beNDMWItemBaseListCFv": "0x003cb240",
-      "use__Q33Gap3Bec14beNDMWItemBaseFPQ33Gap3Bec13beNDMWGameRami": "0x003cb250",
+      "use__Q33Gap3Bec14beNDMWItemBaseFPQ33Gap3Bec17beBaseInfoManageri": "0x003cb250",
       "pack__Q33Gap3Bec14beNDMWItemBaseFv": "0x003cb260",
       "unpack__Q33Gap3Bec14beNDMWItemBaseFi": "0x003cb270",
       "getMeta__Q33Gap3Bec23beNDMWLoadCtrl2CtrlDataCFv": "0x003cb280",
@@ -47660,64 +48290,6 @@
       "g_mdlEntity": "0x0058a1e0",
       "g_txtCallNo": "0x0058a220",
       "g_playerModelRow": "0x004cec70",
-      "g_loadMessageLines_404": "0x004cd0f0",
-      "g_loadMessageLines_10500": "0x004cd150",
-      "g_loadMessageLines_20500": "0x004cd1b0",
-      "g_loadMessageLines_30500": "0x004cd210",
-      "g_loadMessageLines_504": "0x004cd270",
-      "g_loadMessageLines_10504": "0x004cd2a0",
-      "g_loadMessageLines_20504": "0x004cd2d0",
-      "g_loadMessageLines_30504": "0x004cd300",
-      "g_loadMessageLines_400": "0x004cd330",
-      "g_loadMessageLines_10400": "0x004cd350",
-      "g_loadMessageLines_20400": "0x004cd370",
-      "g_loadMessageLines_30400": "0x004cd390",
-      "g_loadMessageLines_401": "0x004cd3b0",
-      "g_loadMessageLines_10401": "0x004cd3e0",
-      "g_loadMessageLines_20401": "0x004cd410",
-      "g_loadMessageLines_30401": "0x004cd440",
-      "g_loadMessageLines_403": "0x004cd470",
-      "g_loadMessageLines_100C": "0x004cd4a0",
-      "g_loadMessageLines_1100C": "0x004cd4d0",
-      "g_loadMessageLines_2100C": "0x004cd500",
-      "g_loadMessageLines_3100C": "0x004cd530",
-      "g_loadMessageLines_110": "0x004cd560",
-      "g_loadMessageLines_10110": "0x004cd580",
-      "g_loadMessageLines_20110": "0x004cd5a0",
-      "g_loadMessageLines_30110": "0x004cd5c0",
-      "g_loadMessageLines_10": "0x004cd5e0",
-      "g_loadMessageLines_10010": "0x004cd600",
-      "g_loadMessageLines_20010": "0x004cd620",
-      "g_loadMessageLines_30010": "0x004cd640",
-      "g_loadMessageLines_300": "0x004cd660",
-      "g_loadMessageLines_10300": "0x004cd680",
-      "g_loadMessageLines_20300": "0x004cd6a0",
-      "g_loadMessageLines_30300": "0x004cd6c0",
-      "g_loadMessageLines_301": "0x004cd6e0",
-      "g_loadMessageLines_10301": "0x004cd700",
-      "g_loadMessageLines_20301": "0x004cd720",
-      "g_loadMessageLines_30301": "0x004cd740",
-      "g_loadMessageLines_302": "0x004cd760",
-      "g_loadMessageLines_10302": "0x004cd780",
-      "g_loadMessageLines_20302": "0x004cd7a0",
-      "g_loadMessageLines_30302": "0x004cd7c0",
-      "g_loadMessageLines_303": "0x004cd7e0",
-      "g_loadMessageLines_10303": "0x004cd800",
-      "g_loadMessageLines_20303": "0x004cd820",
-      "g_loadMessageLines_30303": "0x004cd840",
-      "g_loadMessageLines_1100": "0x004cd860",
-      "g_loadMessageLines_11100": "0x004cd880",
-      "g_loadMessageLines_21100": "0x004cd8a0",
-      "g_loadMessageLines_31100": "0x004cd8c0",
-      "g_loadMessageLines_102E": "0x004cd8e0",
-      "g_loadMessageLines_1102E": "0x004cd900",
-      "g_loadMessageLines_2102E": "0x004cd920",
-      "g_loadMessageLines_3102E": "0x004cd940",
-      "g_loadMessageLines_F0001": "0x004cd960",
-      "g_loadMessageLines_F0002": "0x004cd9c0",
-      "g_loadMessageLines_F0004": "0x004cd9e0",
-      "g_loadMessageLines_F0007": "0x004cda00",
-      "g_loadMessageLines_F0006": "0x004cda20",
       "g_loadMessageTable": "0x004cda40",
       "g_loadFontNames": "0x004ceb30",
       "__RTTI__Q33Gap3Bec15beNDMWLoadCtrl2": "0x00518308",
@@ -47727,7 +48299,65 @@
       "__RTTI__Q33Gap7Insight13igInfoManager": "0x00500788",
       "__vt__Q33Gap3Bec15beNDMWLoadCtrl2": "0x0053e900",
       "@STRING@callText__Q33Gap3Bec24beNDMWLoadIntf2TextOrderFii": "0x00517a18",
-      "@STRING@callText__Q33Gap3Bec24beNDMWLoadIntf2TextOrderFii@0": "0x00517a28"
+      "@STRING@callText__Q33Gap3Bec24beNDMWLoadIntf2TextOrderFii@0": "0x00517a28",
+      "g_difficultyLines1P": "0x004cd470",
+      "g_lineWindow1Lines1P": "0x004cd330",
+      "g_lineWindow1Lines2P": "0x004cd350",
+      "g_lineWindow1Lines3P": "0x004cd370",
+      "g_lineWindow1Lines4P": "0x004cd390",
+      "g_lineWindow2Lines1P": "0x004cd3b0",
+      "g_lineWindow2Lines2P": "0x004cd3e0",
+      "g_lineWindow2Lines3P": "0x004cd410",
+      "g_lineWindow2Lines4P": "0x004cd440",
+      "g_lowerStatusLines1P": "0x004cd560",
+      "g_lowerStatusLines2P": "0x004cd580",
+      "g_lowerStatusLines3P": "0x004cd5a0",
+      "g_lowerStatusLines4P": "0x004cd5c0",
+      "g_messageAnswerLines1P": "0x004cd270",
+      "g_messageAnswerLines2P": "0x004cd2a0",
+      "g_messageAnswerLines3P": "0x004cd2d0",
+      "g_messageAnswerLines4P": "0x004cd300",
+      "g_messageWindowLines1P": "0x004cd0f0",
+      "g_messageWindowLines2P": "0x004cd150",
+      "g_messageWindowLines3P": "0x004cd1b0",
+      "g_messageWindowLines4P": "0x004cd210",
+      "g_noCardLines1P": "0x004cd8e0",
+      "g_noCardLines2P": "0x004cd900",
+      "g_noCardLines3P": "0x004cd920",
+      "g_noCardLines4P": "0x004cd940",
+      "g_optionCameraLines": "0x004cd9c0",
+      "g_optionCountryHeaderLines": "0x004cda20",
+      "g_optionCountryLines": "0x004cda00",
+      "g_optionHeaderLines": "0x004cd960",
+      "g_optionLightLines": "0x004cd9e0",
+      "g_saveArea1Lines1P": "0x004cd660",
+      "g_saveArea1Lines2P": "0x004cd680",
+      "g_saveArea1Lines3P": "0x004cd6a0",
+      "g_saveArea1Lines4P": "0x004cd6c0",
+      "g_saveArea2Lines1P": "0x004cd6e0",
+      "g_saveArea2Lines2P": "0x004cd700",
+      "g_saveArea2Lines3P": "0x004cd720",
+      "g_saveArea2Lines4P": "0x004cd740",
+      "g_saveArea3Lines1P": "0x004cd760",
+      "g_saveArea3Lines2P": "0x004cd780",
+      "g_saveArea3Lines3P": "0x004cd7a0",
+      "g_saveArea3Lines4P": "0x004cd7c0",
+      "g_saveArea4Lines1P": "0x004cd7e0",
+      "g_saveArea4Lines2P": "0x004cd800",
+      "g_saveArea4Lines3P": "0x004cd820",
+      "g_saveArea4Lines4P": "0x004cd840",
+      "g_slotNameLines1P": "0x004cd860",
+      "g_slotNameLines2P": "0x004cd880",
+      "g_slotNameLines3P": "0x004cd8a0",
+      "g_slotNameLines4P": "0x004cd8c0",
+      "g_slotTitleLines1P": "0x004cd4a0",
+      "g_slotTitleLines2P": "0x004cd4d0",
+      "g_slotTitleLines3P": "0x004cd500",
+      "g_slotTitleLines4P": "0x004cd530",
+      "g_upperStatusLines1P": "0x004cd5e0",
+      "g_upperStatusLines2P": "0x004cd600",
+      "g_upperStatusLines3P": "0x004cd620",
+      "g_upperStatusLines4P": "0x004cd640"
     },
     "anon": [
       "0x004ffe30",
@@ -47982,15 +48612,15 @@
       "0x005182e0"
     ],
     "duplicates": {
+      "__dt__36igSmartPointer<Q33Gap4Core8igObject>Fv": "0x001363f0",
       "__dt__40igSmartPointer<Q33Gap3Bec12beUnicodeObj>Fv": "0x003832d0",
-      "__dt__44igSmartPointer<Q33Gap3Bec16beNDMWItemWeapon>Fv": "0x003d9d50",
-      "__dt__47igSmartPointer<Q33Gap3Bec19beNDMWItemBlueArmor>Fv": "0x003d9cd0",
-      "__dt__49igSmartPointer<Q33Gap3Bec21beNDMWItemYellowArmor>Fv": "0x003d9c50",
-      "__dt__49igSmartPointer<Q33Gap3Bec21beNDMWItemAbilityChip>Fv": "0x003d9bd0",
-      "__dt__42igSmartPointer<Q33Gap3Bec14beNDMWItemDisk>Fv": "0x003b9ba0",
       "__dt__42igSmartPointer<Q33Gap3Bec14beNDMWDegiData>Fv": "0x003e9010",
+      "__dt__42igSmartPointer<Q33Gap3Bec14beNDMWItemDisk>Fv": "0x003b9ba0",
+      "__dt__44igSmartPointer<Q33Gap3Bec16beNDMWItemWeapon>Fv": "0x003d9d50",
       "__dt__46igSmartPointer<Q33Gap3Bec18beBaseInfoDataList>Fv": "0x0033e9c0",
-      "__dt__42igSmartPointer<Q33Gap3Bec14beNDMWItemBase>Fv": "0x001363f0"
+      "__dt__47igSmartPointer<Q33Gap3Bec19beNDMWItemBlueArmor>Fv": "0x003d9cd0",
+      "__dt__49igSmartPointer<Q33Gap3Bec21beNDMWItemAbilityChip>Fv": "0x003d9bd0",
+      "__dt__49igSmartPointer<Q33Gap3Bec21beNDMWItemYellowArmor>Fv": "0x003d9c50"
     },
     "symbol": "configure__Q33Gap3Bec24beNDMWLoadIntf2TextOrderFPCcPCcPCcii",
     "externals": {
@@ -48182,7 +48812,7 @@
       "addMainPocketBonus__Q33Gap3Bec13beNDMWGameRamFPQ33Gap3Bec13beDataObjListPiPCc": "0x003fa1e0",
       "addSubSlotBonus__Q33Gap3Bec13beNDMWGameRamFPQ33Gap3Bec13beDataObjListPiPCcb": "0x003fa2c0",
       "calcMaxPoints__Q33Gap3Bec13beNDMWGameRamFiib": "0x003fa3b0",
-      "calcAttribute__Q33Gap3Bec13beNDMWGameRamFiii": "0x003fa850",
+      "calcAttribute__Q33Gap3Bec13beNDMWGameRamFii9Attribute": "0x003fa850",
       "recomputeStats__Q33Gap3Bec13beNDMWGameRamFib": "0x003fab90",
       "__dt__42igSmartPointer<Q33Gap3Bec14beNDMWItemWaza>Fv": "0x003fc670",
       "findTechniqueRow__Q33Gap3Bec13beNDMWGameRamFPQ33Gap3Bec13beDataObjListiPi": "0x003fc6f0",
@@ -48243,8 +48873,6 @@
       "g_skillGainTable": "0x004cf390",
       "g_skillGainThresholds": "0x004cf590",
       "g_weaponGrowFields": "0x004cf5c0",
-      "g_raiseFirstValue": "0x004cf600",
-      "g_raiseSecondValue": "0x004cf620",
       "@STRING@getDBEneatk__Q33Gap3Bec13beNDMWGameRamFv": "0x005194b0",
       "@STRING@getDBEneatk__Q33Gap3Bec13beNDMWGameRamFv@0": "0x005194a8",
       "@STRING@getDBEneatk__Q33Gap3Bec13beNDMWGameRamFv@1": "0x00519498",
@@ -48263,7 +48891,9 @@
       "__RTTI__Q33Gap4Core13igNamedObject": "0x005000d0",
       "__RTTI__Q33Gap4Core8igObject": "0x004ffe48",
       "__RTTI__Q33Gap7Insight13igInfoManager": "0x00500788",
-      "__vt__Q33Gap3Bec13beNDMWGameRam": "0x0053ea40"
+      "__vt__Q33Gap3Bec13beNDMWGameRam": "0x0053ea40",
+      "g_raiseHp": "0x004cf620",
+      "g_raisePercent": "0x004cf600"
     },
     "anon": [
       "0x004cf100",
@@ -49320,13 +49950,13 @@
       "__dt__36igSmartPointer<Q33Gap4Core8igObject>Fv": "0x001363f0",
       "__dt__37igSmartPointer<Q33Gap4Core9igIntList>Fv": "0x00150eb0",
       "__dt__39igSmartPointer<Q33Gap4Core10igBoolList>Fv": "0x00226990",
-      "__dt__40igSmartPointer<Q33Gap3Bec12beNDMWWindow>Fv": "0x003b90a0",
+      "__dt__40igSmartPointer<Q33Gap4Core11igStringObj>Fv": "0x001489a0",
       "__dt__42igSmartPointer<Q33Gap3Bec14beNDMWItemBase>Fv": "0x003c1520",
       "__dt__42igSmartPointer<Q33Gap3Bec14beNDMWItemDisk>Fv": "0x003b9ba0",
+      "__dt__44igSmartPointer<Q33Gap3Bec16beNDMWWindowCtrl>Fv": "0x003b90a0",
       "__dt__44igSmartPointer<Q33Gap4Core15igStringRefList>Fv": "0x001c6460",
       "__dt__46igSmartPointer<Q33Gap3Bec18beNDMWItemBaseList>Fv": "0x003b6090",
       "__dt__47igSmartPointer<Q33Gap3Bec19beNDMWStatusTitle03>Fv": "0x003b7fe0",
-      "__dt__40igSmartPointer<Q33Gap4Core11igStringObj>Fv": "0x001489a0",
       "append__Q33Gap4Core15igStringRefListF11igStringRef": "0x001ca620",
       "get__Q33Gap4Core15igStringRefListCFi": "0x001c64e0",
       "set__Q33Gap4Core12igObjectListFiPQ33Gap4Core8igObject": "0x003e9160"
@@ -50208,10 +50838,9 @@
     "duplicates": {
       "__dt__11igStringRefFv": "0x00130720",
       "__dt__37igSmartPointer<Q33Gap4Core9igIntList>Fv": "0x00150eb0",
-      "__dt__40igSmartPointer<Q33Gap4Core11igStringObj>Fv": "0x001489a0",
-      "__dt__49igSmartPointer<Q33Gap3Bec21beNDMWItemAbilityChip>Fv": "0x003d9bd0",
       "__dt__39igSmartPointer<Q33Gap4Core10igBoolList>Fv": "0x00226990",
-      "__dt__40igSmartPointer<Q33Gap3Bec12beNDMWWindow>Fv": "0x003b90a0",
+      "__dt__40igSmartPointer<Q33Gap4Core11igStringObj>Fv": "0x001489a0",
+      "__dt__44igSmartPointer<Q33Gap3Bec16beNDMWWindowCtrl>Fv": "0x003b90a0",
       "__dt__44igSmartPointer<Q33Gap4Core15igStringRefList>Fv": "0x001c6460",
       "__dt__46igSmartPointer<Q33Gap3Bec18beNDMWItemBaseList>Fv": "0x003b6090",
       "__dt__46igSmartPointer<Q33Gap3Bec18beNDMWShopSelect00>Fv": "0x00411080",
@@ -50222,6 +50851,7 @@
       "__dt__47igSmartPointer<Q33Gap3Bec19beNDMWStatusTitle02>Fv": "0x0040ece0",
       "__dt__47igSmartPointer<Q33Gap3Bec19beNDMWStatusTitle03>Fv": "0x003b7fe0",
       "__dt__48igSmartPointer<Q33Gap3Bec20beNDMWStatusSelectE1>Fv": "0x00411100",
+      "__dt__49igSmartPointer<Q33Gap3Bec21beNDMWItemAbilityChip>Fv": "0x003d9bd0",
       "__dt__49igSmartPointer<Q33Gap3Bec21beNDMWStatusCtrlEquip>Fv": "0x0040ebe0",
       "append__Q33Gap4Core15igStringRefListF11igStringRef": "0x001ca620",
       "get__Q33Gap4Core15igStringRefListCFi": "0x001c64e0"
@@ -50660,7 +51290,7 @@
     },
     "symbol": "playPickupEffect__Q33Gap3Bec13beNDMWMdlItemFii",
     "stripped": [
-      "use__Q33Gap3Bec14beNDMWItemBaseFPQ33Gap3Bec13beNDMWGameRami"
+      "use__Q33Gap3Bec14beNDMWItemBaseFPQ33Gap3Bec17beBaseInfoManageri"
     ]
   },
   "0x00443110": {
@@ -51061,23 +51691,23 @@
       "getRecordBool__Q33Gap3Bec14beNDMWItemBaseFPQ33Gap3Bec17beBaseInfoManagerPCc": "0x00447c60",
       "getRecordString__Q33Gap3Bec14beNDMWItemBaseFPQ33Gap3Bec17beBaseInfoManagerPCc": "0x00447cb0",
       "getRevisionColor__Q33Gap3Bec14beNDMWItemBaseFP7igVec3fPQ33Gap3Bec14beNDMWItemBase": "0x00447d00",
-      "getPrice__Q33Gap3Bec28beNDMWItemRevisionPocketBaseFPQ33Gap3Bec12beNDMWStatusPCc": "0x00447ed0",
+      "getPrice__Q33Gap3Bec14beNDMWItemBaseFPQ33Gap3Bec17beBaseInfoManagerPCc": "0x00447ed0",
       "indexOfRecNo__Q33Gap3Bec14beNDMWItemBaseFPQ33Gap4Core12igObjectListi": "0x00448050",
-      "rollRevision__Q33Gap3Bec22beNDMWItemRevisionBaseFPQ33Gap3Bec12beNDMWStatusUi": "0x004480a0",
-      "rollPocket__Q33Gap3Bec28beNDMWItemRevisionPocketBaseFPQ33Gap3Bec12beNDMWStatusi": "0x00448190",
+      "rollRevision__Q33Gap3Bec22beNDMWItemRevisionBaseFPQ33Gap3Bec17beBaseInfoManagerUi": "0x004480a0",
+      "rollPocket__Q33Gap3Bec28beNDMWItemRevisionPocketBaseFPQ33Gap3Bec17beBaseInfoManageri": "0x00448190",
       "getDataBase__Q33Gap3Bec16beNDMWItemWeaponFPQ33Gap3Bec17beBaseInfoManager": "0x004482a0",
       "set__Q33Gap3Bec16beNDMWItemWeaponFiii": "0x004482c0",
-      "setRandom__Q33Gap3Bec16beNDMWItemWeaponFiPQ33Gap3Bec12beNDMWStatusi": "0x004482e0",
+      "setRandom__Q33Gap3Bec16beNDMWItemWeaponFiPQ33Gap3Bec17beBaseInfoManageri": "0x004482e0",
       "pack__Q33Gap3Bec16beNDMWItemWeaponFv": "0x00448360",
       "unpack__Q33Gap3Bec16beNDMWItemWeaponFi": "0x004483b0",
       "getDataBase__Q33Gap3Bec19beNDMWItemBlueArmorFPQ33Gap3Bec17beBaseInfoManager": "0x004483f0",
       "set__Q33Gap3Bec19beNDMWItemBlueArmorFiii": "0x00448410",
-      "setRandom__Q33Gap3Bec19beNDMWItemBlueArmorFiPQ33Gap3Bec12beNDMWStatusi": "0x00448430",
+      "setRandom__Q33Gap3Bec19beNDMWItemBlueArmorFiPQ33Gap3Bec17beBaseInfoManageri": "0x00448430",
       "pack__Q33Gap3Bec19beNDMWItemBlueArmorFv": "0x004484b0",
       "unpack__Q33Gap3Bec19beNDMWItemBlueArmorFi": "0x00448500",
       "getDataBase__Q33Gap3Bec21beNDMWItemYellowArmorFPQ33Gap3Bec17beBaseInfoManager": "0x00448540",
       "set__Q33Gap3Bec21beNDMWItemYellowArmorFii": "0x00448560",
-      "setRandom__Q33Gap3Bec21beNDMWItemYellowArmorFiPQ33Gap3Bec12beNDMWStatusi": "0x00448580",
+      "setRandom__Q33Gap3Bec21beNDMWItemYellowArmorFiPQ33Gap3Bec17beBaseInfoManageri": "0x00448580",
       "pack__Q33Gap3Bec21beNDMWItemYellowArmorFv": "0x004485d0",
       "unpack__Q33Gap3Bec21beNDMWItemYellowArmorFi": "0x00448610",
       "getDataBase__Q33Gap3Bec21beNDMWItemAbilityChipFPQ33Gap3Bec17beBaseInfoManager": "0x00448640",
@@ -51088,10 +51718,10 @@
       "set__Q33Gap3Bec14beNDMWItemDiskFi": "0x00448710",
       "pack__Q33Gap3Bec14beNDMWItemDiskFv": "0x00448730",
       "unpack__Q33Gap3Bec14beNDMWItemDiskFi": "0x00448770",
-      "use__Q33Gap3Bec14beNDMWItemDiskFPQ33Gap3Bec13beNDMWGameRami": "0x004487a0",
+      "use__Q33Gap3Bec14beNDMWItemDiskFPQ33Gap3Bec17beBaseInfoManageri": "0x004487a0",
       "getDataBase__Q33Gap3Bec17beNDMWItemInstantFPQ33Gap3Bec17beBaseInfoManager": "0x00448ab0",
       "set__Q33Gap3Bec17beNDMWItemInstantFi": "0x00448ad0",
-      "use__Q33Gap3Bec17beNDMWItemInstantFPQ33Gap3Bec13beNDMWGameRami": "0x00448ae0",
+      "use__Q33Gap3Bec17beNDMWItemInstantFPQ33Gap3Bec17beBaseInfoManageri": "0x00448ae0",
       "getDataBase__Q33Gap3Bec19beNDMWItemImportantFPQ33Gap3Bec17beBaseInfoManager": "0x00448ee0",
       "set__Q33Gap3Bec19beNDMWItemImportantFi": "0x00448f00",
       "getDataBase__Q33Gap3Bec14beNDMWItemWazaFPQ33Gap3Bec17beBaseInfoManager": "0x00448f10",
@@ -51194,7 +51824,7 @@
     "duplicates": {
       "pack__Q33Gap3Bec14beNDMWItemBaseFv": "0x003cb260",
       "unpack__Q33Gap3Bec14beNDMWItemBaseFi": "0x003cb270",
-      "use__Q33Gap3Bec14beNDMWItemBaseFPQ33Gap3Bec13beNDMWGameRami": "0x003cb250"
+      "use__Q33Gap3Bec14beNDMWItemBaseFPQ33Gap3Bec17beBaseInfoManageri": "0x003cb250"
     }
   },
   "0x00448fd0": {
@@ -54270,8 +54900,8 @@
     "data": {
       "@data": "0x004851a0"
     },
-    "source": "newlib/environ.c",
-    "stripped": []
+    "stripped": [],
+    "source": "third_party/newlib/libc/stdlib/environ.c"
   },
   "0x004851b0": {
     "whole_file": true,
@@ -54279,24 +54909,24 @@
       "@data": "0x004851b0",
       "@rodata": "0x004d3e78"
     },
-    "source": "newlib/impure.c",
-    "stripped": []
+    "stripped": [],
+    "source": "third_party/newlib/libc/reent/impure.c"
   },
   "0x004d3c80": {
     "whole_file": true,
     "data": {
       "@rodata": "0x004d3c80"
     },
-    "source": "newlib/s_infconst.c",
-    "stripped": []
+    "stripped": [],
+    "source": "third_party/newlib/libm/math/s_infconst.c"
   },
   "0x004d3d10": {
     "whole_file": true,
     "data": {
       "@rodata": "0x004d3d10"
     },
-    "source": "newlib/ctype_.c",
-    "stripped": []
+    "stripped": [],
+    "source": "third_party/newlib/libc/ctype/ctype_.c"
   },
   "0x004e83a8": {
     "whole_file": true,
@@ -54304,7 +54934,7 @@
       "@rodata": "0x004e83a8"
     },
     "stripped": [],
-    "source": "libgcc/_thenan_df.c"
+    "source": "third_party/libgcc/config/fp-bit.c"
   },
   "0x00559700": {
     "whole_file": true,

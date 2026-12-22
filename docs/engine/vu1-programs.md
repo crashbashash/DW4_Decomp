@@ -65,7 +65,7 @@ Addresses are in quadwords.
 | `0x1b` | the current colour | `p2SetColour` |
 | `0x1c` | x: half the sprite size | `p2SetSpriteHalfSize` |
 | `0x1d` | colour scale | `p2SetColorScaler` |
-| `0x1e` | the fixed-point offsets of positions, normals, texture coordinates and weights | `p2UploadComponentScales` |
+| `0x1e` | the fixed-point offsets of positions, normals, texture coordinates and weights | `p2UploadComponentOffsets` |
 | `0x1f` | fog scale, offset and enable | `p2UploadFog` |
 | `0x20` | clip result (below) | the `TRANS` programs |
 | `0x21` | function table 1 | `p2SendRenderState` |
@@ -141,7 +141,7 @@ matrix that turns and moves.
 The two matrices at `0x04` and `0x06` overlap: a normal matrix lies over the last two rows of a product. The one program
 that wants both is `TRANS_MVPN`. `p2SelectVariantTables` puts it in only when no lighting and no texture-coordinate
 program stands between its two features, and `p2BuildFunctionTables` asks for the normals only for lights in eye space and
-for combine modes 1 and 3. That leaves draws in several passes, which the game does not make (*Several passes*).
+for the texgen modes 1 and 3. That leaves draws in several passes, which the game does not make (*Several passes*).
 
 ## Transforms
 
@@ -252,7 +252,7 @@ four weights come from the shininess (`p2UpdateLights`). `DECOMPRESSION_INFINITE
 
 In the `_MC_` variants of these programs the vertex colour takes the place of the material colour the letters name. The
 only call of `setMaterialColorMode` in the source sets mode 0, which turns that off, so these variants are not known to
-run. They differ from the rule in several places, and a port that enables them has to choose:
+run. They differ from the rule in several places:
 
 * `LIGHT_INFINITE_4_MC_A` and `_MC_E` never set the address they write to. It is still the normals' from `EXECUTE_PATH`,
   so the lit colours go over the normals and the vertex colours stay as they were.
@@ -281,7 +281,7 @@ matrix whole and reads no weight. The `_NORMAL` variants also turn the normals, 
 `TRANS_MT_NONPROJECTIVE` multiplies s, t and z, with 1 for w, by the matrix at `0x10` and stores the new s and t.
 `TRANS_MT_PROJECTIVE` divides them by the new w.
 
-The `TEXGEN` programs make texture coordinates with the matrix at `0x14`. The combine mode picks one:
+The `TEXGEN` programs make texture coordinates with the matrix at `0x14`. The texgen mode picks one:
 
 | mode | program | texture coordinate |
 | --- | --- | --- |

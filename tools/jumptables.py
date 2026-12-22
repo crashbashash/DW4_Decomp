@@ -47,15 +47,16 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import project  # noqa: E402
 import retailasm  # noqa: E402
 from retailasm import eff_addr, imm  # noqa: E402
 
-VADDR_BASE, FILE_BASE = 0x100000, 0x80
+VADDR_BASE, FILE_BASE = project.IMAGE["start"], project.IMAGE["file_offset"]
 ROOT = os.path.dirname(HERE)
-ELF_DEFAULT = os.path.join(ROOT, "orig", "SLUS-20836", "SLUS_208.36")
-SYMBOLS_DEFAULT = os.path.join(os.path.dirname(HERE), "config", "SLUS-20836", "symbols.txt")
-CONFIG_DEFAULT = os.path.join(os.path.dirname(HERE), "config", "SLUS-20836", "jumptables.txt")
-POOLS_DEFAULT = os.path.join(os.path.dirname(HERE), "config", "SLUS-20836", "rodata-pools.tsv")
+ELF_DEFAULT = os.path.join(ROOT, project.ELF)
+SYMBOLS_DEFAULT = os.path.join(os.path.dirname(HERE), project.table("symbols.txt"))
+CONFIG_DEFAULT = os.path.join(os.path.dirname(HERE), project.table("jumptables.txt"))
+POOLS_DEFAULT = os.path.join(os.path.dirname(HERE), project.table("rodata-pools.tsv"))
 
 LOADS = ("lw", "lhu", "lbu", "lh", "lb")
 MEMOP = re.compile(r"^(-?\w+)\((\w+)\)$")

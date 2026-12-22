@@ -26,8 +26,7 @@ void SJCRS_EndSvr(void)
     sjcrs_svr_cnt--;
 }
 
-/* Clears the word after the server count; nothing in the executable calls it. Retail leaves the word's
- * address in v0 and stores through it, the code of a function that returns that address. */
+/* Nothing calls it. */
 int *SJCRS_ClearWord(void)
 {
     sjcrs_word = 0;

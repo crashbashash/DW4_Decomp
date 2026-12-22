@@ -28,7 +28,7 @@ igMetaField *beSvPlatDataPS2::k_image;
 
 igMetaObject *beSvPlatDataPS2::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -36,7 +36,7 @@ igMetaObject *beSvPlatDataPS2::getClassTypeSafe()
 void *beSvPlatDataPS2::retrieveVTablePointer()
 {
     beSvPlatDataPS2 temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beSvPlatDataPS2::arkRegister()

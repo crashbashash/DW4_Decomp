@@ -5,7 +5,7 @@ igMetaObject *igVectorMorphing::_Meta;
 
 igMetaObject *igVectorMorphing::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -13,7 +13,7 @@ igMetaObject *igVectorMorphing::getClassTypeSafe()
 void *igVectorMorphing::retrieveVTablePointer()
 {
     igVectorMorphing temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igVectorMorphing::arkRegister()

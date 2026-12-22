@@ -3,11 +3,8 @@ namespace Core {
 
 int igUnsignedCharMetaField::setMemoryByString(void *dstMem, const char *strVal, igDirectory *dir)
 {
-    int consumed;
-    int parsed;
-
-    consumed = 0;
-    parsed = 0;
+    int consumed = 0;
+    int parsed = 0;
     sscanf(strVal, "%u%n", &parsed, &consumed);
     *(char *)dstMem = parsed;
     return consumed;
@@ -22,7 +19,7 @@ igStringRef igUnsignedCharMetaField::getStringFromMemory(const void *srcMem, igD
 }
 
 unsigned short igUnsignedCharMetaField::computeSize() {
-    return 1;
+    return sizeof(unsigned char);
 }
 
 void igUnsignedCharMetaField::setDefault(unsigned char def)
@@ -31,7 +28,7 @@ void igUnsignedCharMetaField::setDefault(unsigned char def)
 }
 
 int igUnsignedCharMetaField::computeRequiredAlignment() {
-    return 1;
+    return sizeof(unsigned char);
 }
 }
 }

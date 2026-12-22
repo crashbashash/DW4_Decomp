@@ -1,3 +1,5 @@
+/* sdr_main.c - the sound chip's remote calls: sceSdRemote sends one of libsd's calls to sdr.irx on the IOP (libsdr.a
+ * sdr_main.o). */
 #include "dw4/support/eekernel_gp.h"
 #include "dw4/sony/sif.h"
 #include "dw4/sony/libsdr.h"
@@ -7,6 +9,7 @@ typedef char *ArgList;
 #define ARGS_START(args, last) ((args) = (ArgList)__builtin_next_arg(last) - (8 - __builtin_args_info(0)) * 8)
 #define ARGS_NEXT(args, type) ((args) += 8, *(type *)((args) - 8))
 
+/* one row of a batch, as libsd takes it */
 typedef struct {
     unsigned short func;
     unsigned short entry;
@@ -15,7 +18,7 @@ typedef struct {
 
 #define SD_REMOTE_SERVER 0x80000701
 
-/* sdrcmd.h command ids sdr.irx dispatches on */
+/* the calls sdr.irx knows that need more than their numbers sent on */
 #define rSdSetEffectAttr 0x8130
 #define rSdGetEffectAttr 0x8140
 #define rSdSetTransIntrHandler 0x8160
@@ -82,6 +85,13 @@ sceSifEndFunc sceSdCallBack(sceSifEndFunc func)
     return prev;
 }
 
+/* Sends the call `command` with up to six arguments (sceSdRemote(block, command, ...)). With `block` 0 it returns at
+ * once, and the function given to sceSdCallBack is called at the end; otherwise it waits. Returns the call's answer.
+ *
+ * Most calls go as their numbers, sixteen words there and four back. Exceptions: those that set or read the effect
+ * attributes send or receive a structure, a batch sends its whole list, and a user command sends what its arguments
+ * point to. The handlers of the two interrupts run on this side, so they are kept here and only the call goes over;
+ * it returns the handler it replaces. */
 int sceSdRemote(int block, ...)
 {
     int ret, i;
@@ -98,6 +108,7 @@ int sceSdRemote(int block, ...)
     for (i = 1; i < 7; i++) {
         sbuff[i] = ARGS_NEXT(args, int);
     }
+    /* block 0 is the RPC's mode 1, "do not wait" */
     if (mode == 0) {
         mode = 1;
         end = sceSdEndFunc;
@@ -123,6 +134,7 @@ int sceSdRemote(int block, ...)
         _sce_sdr_spu2IntrArg = (void *)sbuff[2];
         _sce_sdr_spu2IntrGp = GetGp();
     }
+    /* the end function runs with the global pointer it was registered under */
     ret = 0;
     if (command == rSdSetEffectAttr || command == rSdSetEffectMode || command == rSdSetEffectModeParams) {
         if (end != 0) gp = SetGp(sceSdEndGp);
@@ -140,6 +152,8 @@ int sceSdRemote(int block, ...)
         unsigned int results;
         int resultsSize;
 
+        /* list, number of rows, results, their size: the row ahead of the list carries the number. Without a place
+         * for the results the last one comes back as the answer. */
         batch = (SdBatch *)sbuff[1];
         batch[0].entry = sbuff[2];
         if (command == rSdProcBatchEx2) {

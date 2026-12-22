@@ -7,7 +7,7 @@ Register-colouring diagnosis for ANY single function (the general entry point of
 What it does, in order:
   1. resolves the function (a symbol name from config/SLUS-20836/symbols.txt, a VA such as 0x1c5870, or a member the
      compiler-name map binds: its compiler name or `Class::method`) and picks the compiler and flags the build uses for it (its
-     config/SLUS-20836/units.tsv profile or a provisional per-function row; --flags/--compiler override), then runs
+     config/SLUS-20836/units.tsv profile; --flags/--compiler override), then runs
      tools/verify.py on the candidate and prints its instruction diff, aligned so that one extra or missing instruction does
      not shift every later pair. The function is compared on its own, outside its unit row, so the candidate may be the whole
      file (the colouring pass that fits the function is used) or a test file with just the function; it is looked up under
@@ -52,6 +52,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import project                # noqa: E402
 import regalloc_trace as rt   # noqa: E402
 import regalloc_sim as sim    # noqa: E402
 
@@ -64,7 +65,7 @@ USE, DEF = 1, 2             # IR operand flag bits
 
 
 # ----------------------------------------------------------------------------------------------------------- verify + asm
-SYMBOLS = os.path.join(ROOT, "config", "SLUS-20836", "symbols.txt")
+SYMBOLS = os.path.join(ROOT, project.table("symbols.txt"))
 
 
 def member_names(spec, names):
@@ -103,7 +104,7 @@ def resolve(spec):
     if len(hits) > 1:
         raise SystemExit("%r names %d members: %s" % (spec, len(hits), ", ".join(hits)))
     if not hits:
-        raise SystemExit("unknown function %r: not in config/SLUS-20836/symbols.txt nor in the compiler-name map; a member "
+        raise SystemExit("unknown function %r: not in " + project.table("symbols.txt") + " nor in the compiler-name map; a member "
                          "the build does not bind yet is given as its retail function with --as %s" % (spec, spec))
     va = bound[hits[0]][0]
     return va, by_va[va][0], by_va[va][1], hits[0]
@@ -170,13 +171,12 @@ def standalone_inputs(va, name, defined):
 
 
 def build_profile(va):
-    """-> (compiler path, flags) the build would use for the function at `va` (its units.tsv profile, or the provisional
-    per-function override when one exists, as tools/verify.py compiles it)."""
+    """-> (compiler path, flags) the build would use for the function at `va` (its units.tsv profile, as
+    tools/verify.py compiles it)."""
     import verify, unitobjects, unitprofiles
     group = unitobjects.group_for(va, None)
     owner = group.owner if group else va
-    res = unitprofiles.resolve(owner, verify.FLAGS_DEFAULT, verify.MWCC_DEFAULT, symbols=SYMBOLS)
-    profile = res.override or res.profile
+    profile = unitprofiles.resolve(owner, verify.FLAGS_DEFAULT, verify.MWCC_DEFAULT, symbols=SYMBOLS).profile
     return profile.compiler, unitprofiles.command_flags(profile)
 
 

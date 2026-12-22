@@ -18,6 +18,6 @@ if 1 == 1 then
         funcCloseMessage("mess", "n_recorder")
         be:DMrun()
     else
-        be:MsgBox("fobOFïbÌ§äÉ²¯ª èÜ·")
+        be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
 end

@@ -61,7 +61,7 @@ void igParticleArray::setLifeEnd(float time) {
     _particleLifeEnd = time;
 }
 
-void igParticleArray::setTimeControlState(int state) {
+void igParticleArray::setTimeControlState(IG_GFX_PARTICLE_ARRAY_LIFE_CONTROL state) {
     _timeControlState = state;
 }
 }

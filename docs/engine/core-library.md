@@ -1,32 +1,15 @@
-# Alchemy core: the `CoreLibrary` unit
+# Alchemy's core library
 
 Alchemy's core library (`Gap::Core`) is the bottom layer of the engine: the object model and reflection, typed
 lists, memory pools, interned strings, files and media, the PS2 platform classes and the diagnostics. In the
-retail image it is one source file, the unit `alchemy-core_CoreLibrary` at `0x2b5d50..0x331f30`, rebuilt as
-`src/engine/core/CoreLibrary.cpp`. This page is the map; the mechanisms have their own documents, linked from
-each section.
+original it was compiled as one file (`0x2b5d50..0x331f30`). This page is the map: which file holds what. How things work is in the pages it links to.
 
 ## Source layout
 
-- **One unit, one profile.** `config/SLUS-20836/units.tsv` has a single `whole file` row for the range: MWCC
-  `b52`, `-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup`, exceptions off
-  ([build profiles](build-profiles.md)). Its `config/SLUS-20836/unit-objects.json` row is keyed `0x002b5d50`
-  (`symbol` `_libIGCore_Init`, `whole_file`) and lists every emitted body, the dead-stripped
-  destructor copies, the data the file defines and the static initialiser `__sinit_CoreLibrary.cpp`
-  ([whole-file units](emitted-functions.md#whole-file-units),
-  [Alchemy library initialisers](emitted-functions.md#the-alchemy-library-initialisers)).
-- **`CoreLibrary.cpp`** is only includes: `CoreLibrary.h`, then the `.inc` fragments in retail address order.
-- **`CoreLibrary.h`** includes the library's class headers and declares the few things several fragments share. What one
-  file uses, its structures, macros and Sony's headers, is in that file. The classes themselves come from the generated
-  `include/dw4/support/reflected.h` ([the classes](classes.md)); `igTDataList<T>` is `include/dw4/core/igTDataList.h`, and
-  `igSmartPointer<T>` `include/dw4/core/igSmartPointer.h`.
-- **`igArenaChunk.h`** and **`igMemoryPoolMacros.h`** are private headers: the blocks and the reports of the arena,
-  malloc and page pools.
-- **`include/dw4/core/igMemoryPool.h`** is the memory pool's class (slots 0-96). It is shared outside
-  core: `src/movie/igCriMovieCodec.cpp` and, through `include/dw4/lua/lua_game_state.h`, the Lua units
-  `src/lua/lmem.c` and `src/lua/lstate.c`. Those build with `-Dlong=int`, so the slots with a 64-bit argument or
-  return have an `#ifndef long` arm that keeps the slot without its signature. A change to this header is
-  checked against all three users, not core alone.
+- **One unit.** `src/engine/core/CoreLibrary.cpp` only includes: `CoreLibrary.h`, then the files' fragments in the order of the original. It is compiled as one file with exceptions off ([build profiles](build-profiles.md)), and one row in `units.tsv` and `unit-objects.json` stands for all of it
+  ([whole-file units](emitted-functions.md#whole-file-units)).
+- **Headers.** Each class has a generated header, `include/dw4/core/<Class>.h` ([the classes](classes.md)). `CoreLibrary.h` includes the classes the library uses and declares the few things several fragments share; what one file uses is in that file. `igArenaChunk.h` and `igMemoryPoolMacros.h` are for the pools only.
+- **`include/dw4/core/igMemoryPool.h`** is also used outside: by the movie codec and, through `lua_game_state.h`, by two files of Lua. Those are compiled with `-Dlong=int`, so functions with a 64-bit argument have a second form there without it.
 - **One fragment for each file of the original**, in retail order ([the fragments of a
   library](emitted-functions.md#the-fragments-of-a-library)):
 
@@ -57,12 +40,7 @@ each section.
   `igPsx2Iop` and `p2Memory` are names for their content, not from the kit. `igResult.inc` and
   `igMemoryPoolHandles.inc` have no functions: their data stand between those of their neighbours in the alphabet.
 
-### Proving a change
-
-The verdict is the whole file's: `python3 tools/check.py --no-cache --function 0x2b5d50 --cand
-src/engine/core/CoreLibrary.cpp` compiles the unit under its profile and checks every body, its relocations
-and the unit's data. A change to `CoreLibrary.h` is covered by that run (no other source includes it); a
-change to `igMemoryPool.h` also needs the movie codec's and the two Lua units' rows checked.
+A change anywhere is checked for the whole unit: `python3 tools/check.py --no-cache --function 0x2b5d50 --cand src/engine/core/CoreLibrary.cpp`. A change to `igMemoryPool.h` also needs its other users checked.
 
 ## Class families
 
@@ -143,8 +121,8 @@ The kit's `igInternalStringPool` keeps the interned strings: their text in `igSt
 `igThread`/`igPsx2Thread` (managed by `igPsx2ThreadManager`), `igSemaphore`/`igPsx2Semaphore`
 (`igScopeLock` holds one for a scope), `igTimer`/`igLongTimer`/`igPsx2LongTimer`,
 `igQueue`/`igStandardQueue` (service threads) and `igPsx2IopRpcConnection` (a bound SIF RPC
-client). The inventory of the platform classes and their interfaces is generated in
-[platform seam](platform-seam.md); what touches hardware is in [platform boundary](platform-boundary.md).
+client). All PS2 classes and what they stand for are in
+[platform boundary](platform-boundary.md).
 
 ### Diagnostics
 
@@ -153,24 +131,8 @@ client). The inventory of the platform classes and their interfaces is generated
 (`LocationRecord`) and `igSymbolTable` (`SymbolRecord`) map addresses to names; `igReportHandler` sorts
 notices, warnings and errors and prints them through `igOutput` (to a file when one is set); `igErrorHandler` is the error singleton.
 
-## Naming
-
-- **Functions** are members with the kit's names where the kit has them. The symbol table lists them as `<Class>_<Method>`
-  or by their C++ name.
-- **Slots** have one name, in the class that introduces them and in every override.
-- **Data** follow the data-name rules in [naming](naming.md): `g_<Class>_vtable`, `g_<Class>_metaObject`,
-  `<Class>_className`, `g_<Class>_callbackList`, `g_<Class>_ctorTable`, `g_<Class>_fieldTable`,
-  `g_<Class>_fieldDescriptors`, `g_<Class>_fieldOffsets` (`config/SLUS-20836/data-names.tsv`).
-- **`config/SLUS-20836/names/CoreNames.tsv`** is the core overlay: address, name, module, confidence and the
-  evidence (assert strings, the slot a body fills, registrar arguments, the body itself); medium rows
-  record the alternative considered. The object-model overlays `ObjectModel.tsv` and `MetaFieldSlots.tsv`
-  cover the meta-field family. Applying names: [naming](naming.md).
-
 ## What is open
 
-- **Resisting shapes.** [Understanding a resisting shape](understanding-shapes.md) records the causes found in
-  this unit (most entries name `CoreLibrary.cpp`); its open entry for core is the malloc pool's free path
-  (`0x3236a0`), which matches on PS2 only with a variable its GameCube sibling reuses.
 - **The thread entry's argument.** `igPsx2Thread::threadEntry` (`0x32f7f0`), which `igPsx2Thread::activate` gives the kernel,
   runs the thread's function and retires the thread. Retail widens the incoming argument from 32 to 64 bits
   (`dsll32`/`dsrl32`) and uses it as the thread object without narrowing it. The only form found that does so passes

@@ -1,6 +1,6 @@
 /* p2packet.h - writing the current VIF1 packet. The types of what a packet holds are in p2dma.h. */
-#ifndef DW4_P2PACKET_H
-#define DW4_P2PACKET_H
+#ifndef DW4_P2_P2PACKET_H
+#define DW4_P2_P2PACKET_H
 
 #include "dw4/p2/dmaChannel.h"
 #include "dw4/p2/p2core.h"
@@ -24,6 +24,17 @@ inline void p2ReserveVif1(unsigned int room) {
             p2GrowDisplayList();
         } else {
             p2SubmitDmaPacket(P2_DMA_VIF1);
+        }
+    }
+}
+
+/* The same when the packet of `channel` is full. */
+inline void p2HandOverFullPacket(int channel) {
+    if (p2DmaCurrentPacket[channel]->cursor >= p2DmaCurrentPacket[channel]->limit) {
+        if (p2DisplayListMode != 0) {
+            p2GrowDisplayList();
+        } else {
+            p2SubmitDmaPacket(channel);
         }
     }
 }

@@ -12,7 +12,7 @@ igMetaObject *igShaderFactoryList::getClassTypeLazy()
 
 igMetaObject *igShaderFactoryList::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igShaderFactoryList::getClassTypeSafe()
 void *igShaderFactoryList::retrieveVTablePointer()
 {
     igShaderFactoryList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igShaderFactoryList::arkRegister()

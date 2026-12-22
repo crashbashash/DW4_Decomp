@@ -12,7 +12,7 @@ igVisualContextAttrDefaultManager *igVisualContextAttrDefaultManager::_instantia
 
 igMetaObject *igVisualContextAttrDefaultManager::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -20,7 +20,7 @@ igMetaObject *igVisualContextAttrDefaultManager::getClassTypeSafe()
 void *igVisualContextAttrDefaultManager::retrieveVTablePointer()
 {
     igVisualContextAttrDefaultManager temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igVisualContextAttrDefaultManager::arkRegister()
@@ -62,8 +62,8 @@ void igVisualContextAttrDefaultManager::arkRegisterInitialize()
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->_metaObject = igVisualContext::getClassTypeLazy();
         metaField->_persistent = 0;
-        metaField->_deepCopyMethod = 1;
-        metaField->_shallowCopyMethod = 1;
+        metaField->_deepCopyMethod = igMetaField::kCopyByReference;
+        metaField->_shallowCopyMethod = igMetaField::kCopyByReference;
     }
     metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }

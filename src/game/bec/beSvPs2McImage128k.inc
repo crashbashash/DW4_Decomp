@@ -7,7 +7,7 @@ igMetaField *beSvPs2McImage128k::k_data;
 
 igMetaObject *beSvPs2McImage128k::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -15,7 +15,7 @@ igMetaObject *beSvPs2McImage128k::getClassTypeSafe()
 void *beSvPs2McImage128k::retrieveVTablePointer()
 {
     beSvPs2McImage128k temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beSvPs2McImage128k::arkRegister()

@@ -14,16 +14,19 @@
 #include "dw4/cri/sj.h"
 #include "dw4/cri/lsc.h"
 #include "dw4/cri/ps2rna.h"
+#include "dw4/cri/pl2enc.h"
 
-#define ADXT_OBUF_SIZE 8192         /* bytes of output per channel */
-#define ADXT_OBUF_DIST 8288         /* stride between channel buffers, ADXT_OBUF_SIZE plus the extra area */
-#define ADXT_CH_WORK 16576          /* output work per channel: two ADXT_OBUF_DIST halves */
-#define ADXT_IBUF_XLEN 36
-#define ADXT_FNBUF_LEN 292          /* file name buffer, plus the extra area, after ibuf */
-#define ADXT_PL2_WORK 1024          /* Pro Logic II work ahead of a handle's own work */
+#define ADXT_CALC_OBUFSIZE(nch) ((nch) * ADXT_CH_WORK)
+#define ADXT_FNBUF_LEN 292          /* the file name buffer after ibuf, and ADXT_IBUF_XLEN */
+#define ADXT_WORK_ALIGN 64
 #define ADXT_TIME_RESYNC_MS 60.0f
+#define ADXT_RELOAD_RATIO 0.85f     /* a handle reloads once its input buffer is less full than this */
+#define ADXT_NTSC_TSCALE 5994       /* V-syncs in 100 seconds */
+#define ADXT_PAL_TSCALE 5000
+#define ADXT_PAL_SVRFREQ 50
 #define ADXT_MEM_SIZE 0x40000000    /* an in-memory stream of unknown length */
 
+/* The numbers in an ACX file are big-endian. */
 #define BSWAP32(x) ((((x) >> 24) & 0xff) | (((x) >> 8) & 0xff00) | (((x) << 8) & 0xff0000) | ((x) << 24))
 
 enum AdxtTmode {
@@ -32,11 +35,20 @@ enum AdxtTmode {
     ADXT_TMODE_PAL = 2
 };
 
+/* Where a server pass stands; anything but IDLE keeps another one out. */
+enum AdxtSvrPhase {
+    ADXT_SVR_IDLE = 0,
+    ADXT_SVR_DECODE = 1,
+    ADXT_SVR_HANDLES = 2,
+    ADXT_SVR_RENDER = 3
+};
+
 /* adxtinit.c's V-sync count, read volatile in adxtsvr.c and adxps2.c, plain here */
 extern int adxt_vsync_cnt;
-/* The server's phase: 0 idle, 1 entered, 2 handles, 3 renderer; read and written through a full address. */
+/* End-of-stream margin handed to each ADXT stream. */
+int adxt_stm_eos = 25;
 static int adxt_time_mode = 0;
-static volatile int adxt_svr_phase = 0;
+static volatile int adxt_svr_phase = 0;     /* AdxtSvrPhase */
 static int adxt_def_svrfreq = 0;
 static int adxt_svrfreq = 0;
 static AdxtHookFunc adxt_detach_ahx = 0;
@@ -45,23 +57,21 @@ static AdxtHookFunc adxt_stop_func = 0;
 AdxtHookFunc adxt_detach_pl2 = 0;
 static int adxt_time_resync_cnt = 0;
 static int adxt_dbg_time_sw = 1;
-/* nothing reads this */
-static int adxt_dbg_time_reserved[9] = {0};
-
+/* nothing reads these two */
+static int adxt_dbg_time_reserved = 0;
+static int adxt_dbg_time_reserved2[8] = {0};
 static int adxt_time_unit = 0;  /* V-syncs per 100 seconds */
 static float adxt_time_diff = 0;
-static char adxt_hdr_dataid[16];
-
-void ADXSJD_EntryDecFunc(AdxSjdObj *sjd, AdxtDecFunc func, void *obj);
+static char adxt_hdr_dataid[ADX_DATAID_LEN];
 
 /* Prints how much of channel 0's output sits in the EE-side SJ and in the IOP-side SJ. */
 void adxt_disp_rna_stat(AdxtObj *adxt)
 {
     Ps2Rna *rna = adxt->rna;
     void *sjrmt = PS2RNA_GetSjRmt(rna, 0);
-    SfdSj *sjuni = PS2RNA_GetSjUni(rna, 0);
-    int ntmp1 = sjuni->vtbl->getNumData(sjuni, SJ_LIN_DATA);
-    int ntmp0 = sjuni->vtbl->getNumData(sjuni, SJ_LIN_FREE);
+    SjObj *sjuni = PS2RNA_GetSjUni(rna, 0);
+    int ntmp1 = SJ_GetNumData(sjuni, SJ_LIN_DATA);
+    int ntmp0 = SJ_GetNumData(sjuni, SJ_LIN_FREE);
     int niop1 = SJRMT_GetNumData(sjrmt, SJ_LIN_DATA);
     int niop0 = SJRMT_GetNumData(sjrmt, SJ_LIN_FREE);
 
@@ -70,16 +80,18 @@ void adxt_disp_rna_stat(AdxtObj *adxt)
     scePrintf("stat=%4d, ttl=%4d\n", adxt->stat, ntmp1 + ntmp0 + niop1 + niop0);
 }
 
+/* Creates a playback handle for up to maxnch channels in the application's work area. That holds the output buffers, one per
+ * channel, then the input buffer in whole sectors with its extra bytes, then the file name. The parts are made in the order the
+ * sound goes through them: file stream (stm) - input joint (sjf) - decoder (sjd) - output joints (sjo) - renderer (rna); lsc
+ * keeps the input buffer filled. If one cannot be made, all are destroyed and the result is 0. */
 AdxtObj *ADXT_Create(int maxnch, char *work, int worksize)
 {
     AdxtObj *adxt;
-    char *buf;
-    int rest;
+    char *buf = (char *)(((int)work + ADXT_WORK_ALIGN - 1) & ~(ADXT_WORK_ALIGN - 1));
+    int rest = worksize - (buf - work);
     int i;
     int id;
 
-    buf = (char *)(((int)work + 63) & ~63);
-    rest = worksize - (buf - work);
     if (maxnch < 0 || work == 0 || worksize < 0) {
         ADXERR_CallErrFunc1("E02080804 ADXT_Create: parameter error");
         return 0;
@@ -93,54 +105,60 @@ AdxtObj *ADXT_Create(int maxnch, char *work, int worksize)
         ADXERR_CallErrFunc1("E03100801 ADXT_Create: Too many handles.\n");
         return 0;
     }
+    /* divides the work area */
     adxt = &adxt_obj[id];
     memset(adxt, 0, sizeof(AdxtObj));
     adxt->maxnch = maxnch;
-    adxt->ibuf = buf + maxnch * ADXT_CH_WORK;
+    adxt->ibuf = buf + ADXT_CALC_OBUFSIZE(maxnch);
     adxt->obuf = buf;
     adxt->obufsize = ADXT_OBUF_SIZE;
     adxt->obufdist = ADXT_OBUF_DIST;
-    adxt->ibufbsize = (rest - maxnch * ADXT_CH_WORK - ADXT_FNBUF_LEN) / ADXT_SCT_LEN * ADXT_SCT_LEN;
-    adxt->ibufxsize = ADXT_IBUF_XLEN;
-    adxt->fnbuf = adxt->ibuf + (adxt->ibufbsize + adxt->ibufxsize);
+    adxt->ibuflen = (rest - ADXT_CALC_OBUFSIZE(maxnch) - ADXT_FNBUF_LEN) / ADXT_SCT_LEN * ADXT_SCT_LEN;
+    adxt->ibufxlen = ADXT_IBUF_XLEN;
+    adxt->fnbuf = adxt->ibuf + (adxt->ibuflen + adxt->ibufxlen);
     adxt->sji = 0;
-    adxt->sjf = SJRBF_Create(adxt->ibuf, adxt->ibufbsize, adxt->ibufxsize);
+    adxt->sjf = SJRBF_Create(adxt->ibuf, adxt->ibuflen, adxt->ibufxlen);
     if (adxt->sjf == 0) {
-        goto fail;
+        ADXT_Destroy(adxt);
+        return 0;
     }
     adxt->stm = ADXSTM_Create(adxt->sjf, 0);
     if (adxt->stm == 0) {
-        goto fail;
+        ADXT_Destroy(adxt);
+        return 0;
     }
     for (i = 0; i < maxnch; i++) {
         adxt->sjo[i] = SJRBF_Create(adxt->obuf + adxt->obufdist * i * 2, adxt->obufsize * 2,
                                     (adxt->obufdist - adxt->obufsize) * 2);
         if (adxt->sjo[i] == 0) {
-            goto fail;
+            ADXT_Destroy(adxt);
+            return 0;
         }
     }
     adxt->sjd = ADXSJD_Create(adxt->sjf, maxnch, adxt->sjo);
     if (adxt->sjd == 0) {
-        goto fail;
+        ADXT_Destroy(adxt);
+        return 0;
     }
     adxt->rna = ADXRNA_Create(adxt->sjo, maxnch);
     if (adxt->rna == 0) {
-        goto fail;
+        ADXT_Destroy(adxt);
+        return 0;
     }
     adxt->lsc = LSC_Create(adxt->sjf);
     if (adxt->lsc == 0) {
-fail:
         ADXT_Destroy(adxt);
         return 0;
     }
     LSC_SetStmHndl(adxt->lsc, adxt->stm);
+    /* the settings of a new handle */
     ADXCRS_Lock();
     adxt->outvol = 0;
-    adxt->maxsct = adxt->ibufbsize / ADXT_SCT_LEN;
+    adxt->maxsct = adxt->ibuflen / ADXT_SCT_LEN;
     adxt->svrfreq = adxt_def_svrfreq;
-    adxt->minsct = (float)adxt->maxsct * 0.85f;
+    adxt->minsct = (float)adxt->maxsct * ADXT_RELOAD_RATIO;
     for (i = 0; i < maxnch; i++) {
-        adxt->outpan[i] = -128;
+        adxt->outpan[i] = ADXT_PAN_AUTO;
     }
     adxt->outbalance = 0;
     adxt->lpflg = 1;
@@ -163,12 +181,12 @@ fail:
 /* A stereo handle with Dolby Pro Logic II attached, its work at the head of the buffer. */
 AdxtObj *ADXT_CreatePl2(char *work, int worksize)
 {
-    AdxtObj *adxt = ADXT_Create(2, work + ADXT_PL2_WORK, worksize - ADXT_PL2_WORK);
+    AdxtObj *adxt = ADXT_Create(ADXT_MAX_NCH, work + PL2ENC_WORK_SIZE, worksize - PL2ENC_WORK_SIZE);
 
     if (adxt == 0) {
         return 0;
     }
-    ADXT_AttachPl2(adxt, work, ADXT_PL2_WORK);
+    ADXT_AttachPl2(adxt, work, PL2ENC_WORK_SIZE);
     return adxt;
 }
 
@@ -230,25 +248,25 @@ void ADXT_Destroy(AdxtObj *adxt)
     }
     ADXCRS_Lock();
     if (adxt->sjf != 0) {
-        SfdSj *sj = adxt->sjf;
+        SjObj *sj = adxt->sjf;
         adxt->sjf = 0;
-        sj->vtbl->destroy(sj);
+        SJ_Destroy(sj);
     }
     for (i = 0; i < adxt->maxnch; i++) {
         if (adxt->sjo[i] != 0) {
-            SfdSj *sj = adxt->sjo[i];
+            SjObj *sj = adxt->sjo[i];
             adxt->sjo[i] = 0;
-            sj->vtbl->destroy(sj);
+            SJ_Destroy(sj);
         }
         if (adxt->ampsji[i] != 0) {
-            SfdSj *sj = adxt->ampsji[i];
+            SjObj *sj = adxt->ampsji[i];
             adxt->ampsji[i] = 0;
-            sj->vtbl->destroy(sj);
+            SJ_Destroy(sj);
         }
         if (adxt->ampsjo[i] != 0) {
-            SfdSj *sj = adxt->ampsjo[i];
+            SjObj *sj = adxt->ampsjo[i];
             adxt->ampsjo[i] = 0;
-            sj->vtbl->destroy(sj);
+            SJ_Destroy(sj);
         }
     }
     if (adxt->amp != 0) {
@@ -279,24 +297,24 @@ void ADXT_CloseAllHandles(void)
 }
 
 /* Starts decoding from an input SJ: clears the outputs and the playback counters. */
-void adxt_start_sj(AdxtObj *adxt, SfdSj *sji)
+void adxt_start_sj(AdxtObj *adxt, SjObj *sji)
 {
     int i;
 
     for (i = 0; i < adxt->maxnch; i++) {
-        adxt->sjo[i]->vtbl->reset(adxt->sjo[i]);
+        SJ_Reset(adxt->sjo[i]);
     }
     ADXSJD_SetInSj(adxt->sjd, sji);
     adxt->sji = sji;
     ADXSJD_Start(adxt->sjd);
     adxt->stat = ADXT_STAT_DECINFO;
-    adxt->lesct = 0x7fffffff;
+    adxt->lesct = ADXSTM_NO_EOS;
     adxt->trpnsmpl = -1;
     adxt->lpcnt = 0;
     adxt->pstready_flag = 0;
-    adxt->vtime = 0;
+    adxt->tvofst = 0;
     adxt->decofst = 0;
-    adxt->vbase = adxt_vsync_cnt;
+    adxt->svcnt = adxt_vsync_cnt;
     if (adxt->amp != 0) {
         ADXAMP_Start(adxt->amp);
     }
@@ -316,7 +334,7 @@ void adxt_start_stm(AdxtObj *adxt, char *fname, void *dir, int ofst, int nsct)
     adxt_start_sj(adxt, adxt->sjf);
 }
 
-void ADXT_StartSj(AdxtObj *adxt, SfdSj *sj)
+void ADXT_StartSj(AdxtObj *adxt, SjObj *sj)
 {
     if (adxt == 0 || sj == 0) {
         ADXERR_CallErrFunc1("E02080812 ADXT_StartSj: parameter error");
@@ -333,7 +351,7 @@ void ADXT_StartSj(AdxtObj *adxt, SfdSj *sj)
 /* Stops the renderer and the decoder, leaving a seamless file list to the caller. */
 void ADXT_StopWithoutLsc(AdxtObj *adxt)
 {
-    SfdSj *sji;
+    SjObj *sji;
 
     ADXCRS_Lock();
     ADXRNA_SetTransSw(adxt->rna, 0);
@@ -344,7 +362,7 @@ void ADXT_StopWithoutLsc(AdxtObj *adxt)
         sji = adxt->sji;
         if (sji != 0) {
             adxt->sji = 0;
-            sji->vtbl->destroy(sji);
+            SJ_Destroy(sji);
         }
     }
     if (adxt->amp != 0) {
@@ -372,7 +390,7 @@ void ADXT_Stop(AdxtObj *adxt)
     if (adxt->pmode == ADXT_PMODE_SLFILE) {
         LSC_Stop(adxt->lsc);
         if (adxt->sji != 0) {
-            adxt->sji->vtbl->reset(adxt->sji);
+            SJ_Reset(adxt->sji);
         }
     }
     ADXT_StopWithoutLsc(adxt);
@@ -390,9 +408,9 @@ int ADXT_GetStat(AdxtObj *adxt)
 void ADXT_SetTimeMode(int mode)
 {
     if (mode == ADXT_TMODE_NTSC) {
-        adxt_time_unit = 5994;
+        adxt_time_unit = ADXT_NTSC_TSCALE;
     } else if (mode == ADXT_TMODE_PAL) {
-        adxt_time_unit = 5000;
+        adxt_time_unit = ADXT_PAL_TSCALE;
     }
     adxt_time_mode = mode;
 }
@@ -423,7 +441,7 @@ void ADXT_GetTimeSfreq2(AdxtObj *adxt, int *ncount, int *tscale)
         *tscale = ADXSJD_GetSfreq(adxt->sjd);
         ndec = ADXSJD_GetDecNumSmpl(adxt->sjd);
         nrna = ADXRNA_GetNumData(adxt->rna);
-        *ncount = ndec - (nrna - adxt->pad_nsmpl + ADXT_GetNumSmplObuf(adxt, 0)) + adxt->decofst;
+        *ncount = ndec - (nrna - adxt->flush_nsmpl + ADXT_GetNumSmplObuf(adxt, 0)) + adxt->decofst;
     } else if (adxt->stat == ADXT_STAT_PLAYEND) {
         *ncount = ADXSJD_GetTotalNumSmpl(adxt->sjd);
         *tscale = ADXSJD_GetSfreq(adxt->sjd);
@@ -461,9 +479,9 @@ void ADXT_GetTime(AdxtObj *adxt, int *ncount, int *tscale)
     adxt_time_diff = 0;
     if (adxt->stat == ADXT_STAT_PLAYING || adxt->stat == ADXT_STAT_DECEND) {
         if (adxt->pause_flag == 0) {
-            *ncount = (adxt_vsync_cnt - adxt->vbase) * 100 + adxt->vtime;
+            *ncount = (adxt_vsync_cnt - adxt->svcnt) * 100 + adxt->tvofst;
         } else {
-            *ncount = adxt->vtime;
+            *ncount = adxt->tvofst;
         }
         ADXT_GetTimeSfreq2(adxt, &nsmpl, &sfreq);
         diff = ((float)nsmpl / (float)sfreq - (float)*ncount / (float)adxt_time_unit) * 1000.0f;
@@ -476,15 +494,15 @@ void ADXT_GetTime(AdxtObj *adxt, int *ncount, int *tscale)
                 adxt_time_mode = mode;
                 adxt_time_adjust_trap();
             }
-            adxt->vtime = (float)nsmpl / (float)sfreq * (float)adxt_time_unit;
-            adxt->vbase = adxt_vsync_cnt;
+            adxt->tvofst = (float)nsmpl / (float)sfreq * (float)adxt_time_unit;
+            adxt->svcnt = adxt_vsync_cnt;
         }
     } else if (adxt->stat == ADXT_STAT_PLAYEND) {
         nsmpl = ADXSJD_GetTotalNumSmpl(adxt->sjd);
         sfreq = ADXSJD_GetSfreq(adxt->sjd);
         nsmpl *= 16 / ADXSJD_GetOutBps(adxt->sjd);
         *ncount = (int)((float)nsmpl / (float)sfreq * (float)adxt_time_unit);
-        *ncount += (int)(adxt->vtime + 1);
+        *ncount += (int)(adxt->tvofst + 1);
     } else {
         *ncount = 0;
     }
@@ -562,7 +580,7 @@ int ADXT_GetFmtBps(AdxtObj *adxt)
     return 0;
 }
 
-/* -128 asks for the header's pan; a stereo stream then puts its channels 15 to either side. */
+/* The pan is added to the one the header asks for; ADXT_PAN_AUTO puts a stereo stream's channels to either side. */
 void ADXT_SetOutPan(AdxtObj *adxt, int ch, int pan)
 {
     int defpan;
@@ -573,17 +591,17 @@ void ADXT_SetOutPan(AdxtObj *adxt, int ch, int pan)
         return;
     }
     defpan = ADXSJD_GetDefPan(adxt->sjd, ch);
-    if (defpan == -128) {
-        defpan = 0;
+    if (defpan == ADXT_PAN_AUTO) {
+        defpan = ADXT_PAN_CENTER;
     }
     if (adxt_output_mono != 0) {
-        outpan = 0;
+        outpan = ADXT_PAN_CENTER;
     } else {
-        if (pan == -128) {
+        if (pan == ADXT_PAN_AUTO) {
             if (ADXSJD_GetNumChan(adxt->sjd) == 2) {
-                outpan = (ch == 0) ? -15 : 15;
+                outpan = (ch == 0) ? ADXT_PAN_LEFT : ADXT_PAN_RIGHT;
             } else {
-                outpan = 0;
+                outpan = ADXT_PAN_CENTER;
             }
             outpan += defpan;
         } else {
@@ -613,17 +631,17 @@ void ADXT_SetOutBalance(AdxtObj *adxt, int balance)
         ADXERR_CallErrFunc1("E02080870 ADXT_SetOutBalance: parameter error");
         return;
     }
-    if (balance < -15) {
-        adxt->outbalance = -15;
-    } else if (balance >= 16) {
-        adxt->outbalance = 15;
+    if (balance < ADXT_PAN_LEFT) {
+        adxt->outbalance = ADXT_PAN_LEFT;
+    } else if (balance > ADXT_PAN_RIGHT) {
+        adxt->outbalance = ADXT_PAN_RIGHT;
     } else {
         adxt->outbalance = balance;
     }
     if (adxt_output_mono == 0) {
         ADXRNA_SetOutBalance(adxt->rna, adxt->outbalance);
     } else {
-        ADXRNA_SetOutBalance(adxt->rna, -128);
+        ADXRNA_SetOutBalance(adxt->rna, ADXT_PAN_AUTO);
     }
 }
 
@@ -678,13 +696,11 @@ char *ADXT_GetDataId(AdxtObj *adxt)
 char *ADXT_GetHdrDataId(unsigned char *hdr)
 {
     short pan[8];
-    struct {
-        short volume;
-        int ainfsiz;
-    } ainf;
+    short outvol;
+    int ainflen;
 
-    ADX_DecodeInfoAinf(hdr, ADXT_SCT_LEN, &ainf.ainfsiz, adxt_hdr_dataid, &ainf.volume, pan);
-    return (ainf.ainfsiz != 0) ? adxt_hdr_dataid : 0;
+    ADX_DecodeInfoAinf(hdr, ADXT_SCT_LEN, &ainflen, adxt_hdr_dataid, &outvol, pan);
+    return (ainflen != 0) ? adxt_hdr_dataid : 0;
 }
 
 void ADXT_SetDefSvrFreq(int freq)
@@ -703,7 +719,7 @@ void ADXT_SetSvrFreq(AdxtObj *adxt, int freq)
     adxt_svrfreq = freq;
 }
 
-/* Reloads once the input buffer holds `time` seconds of ADX data (18-byte frames of 32 samples). */
+/* Reloads once the input buffer holds less than `time` seconds of ADX data. */
 void ADXT_SetReloadTime(AdxtObj *adxt, float time, int nch, int sfreq)
 {
     int nsct;
@@ -712,10 +728,10 @@ void ADXT_SetReloadTime(AdxtObj *adxt, float time, int nch, int sfreq)
         ADXERR_CallErrFunc1("E02080838 ADXT_SetReloadTime: parameter error");
         return;
     }
-    nsct = (int)(time * (float)sfreq) / 32 * nch * 18 / ADXT_SCT_LEN;
+    nsct = (int)(time * (float)sfreq) / ADX_BLK_SMPL * nch * ADX_BLK_LEN / ADXT_SCT_LEN;
     adxt->minsct = nsct < adxt->maxsct ? nsct : adxt->maxsct;
     if (adxt->stm != 0) {
-        ADXSTM_SetBufSize(adxt->stm, adxt->minsct << 11, adxt->maxsct << 11);
+        ADXSTM_SetBufSize(adxt->stm, adxt->minsct * ADXT_SCT_LEN, adxt->maxsct * ADXT_SCT_LEN);
     }
 }
 
@@ -730,10 +746,10 @@ void ADXT_ResetReloadTime(AdxtObj *adxt)
     }
     maxsct = adxt->maxsct;
     stm = adxt->stm;
-    /* The constant is 0x3F599999, one ulp below 0.85f: it is folded from 1.0f - 0.15f. */
+    /* one unit below ADXT_RELOAD_RATIO */
     adxt->minsct = maxsct * (1.0f - 0.15f);
     if (stm != 0) {
-        ADXSTM_SetBufSize(stm, adxt->minsct << 11, maxsct << 11);
+        ADXSTM_SetBufSize(stm, adxt->minsct * ADXT_SCT_LEN, maxsct * ADXT_SCT_LEN);
     }
 }
 
@@ -756,7 +772,7 @@ short ADXT_GetReloadSct(AdxtObj *adxt)
 
 int ADXT_GetNumSctIbuf(AdxtObj *adxt)
 {
-    SfdSj *sji;
+    SjObj *sji;
 
     if (adxt == 0) {
         ADXERR_CallErrFunc1("E02080834 ADXT_GetNumSctIbuf: parameter error");
@@ -764,14 +780,14 @@ int ADXT_GetNumSctIbuf(AdxtObj *adxt)
     }
     sji = adxt->sji;
     if (sji != 0) {
-        return sji->vtbl->getNumData(sji, SJ_LIN_DATA) / ADXT_SCT_LEN;
+        return SJ_GetNumData(sji, SJ_LIN_DATA) / ADXT_SCT_LEN;
     }
     return 0;
 }
 
 int ADXT_GetNumSmplObuf(AdxtObj *adxt, int ch)
 {
-    SfdSj *sjo;
+    SjObj *sjo;
 
     if (adxt == 0 || ch < 0) {
         ADXERR_CallErrFunc1("E02080837 ADXT_GetNumSmplObuf: parameter error");
@@ -779,7 +795,7 @@ int ADXT_GetNumSmplObuf(AdxtObj *adxt, int ch)
     }
     sjo = adxt->sjo[ch];
     if (sjo != 0) {
-        return sjo->vtbl->getNumData(sjo, SJ_LIN_DATA) / 2;
+        return SJ_GetNumData(sjo, SJ_LIN_DATA) / 2;
     }
     return 0;
 }
@@ -787,19 +803,18 @@ int ADXT_GetNumSmplObuf(AdxtObj *adxt, int ch)
 /* Seconds of sound the input buffer holds. */
 float ADXT_GetIbufRemainTime(AdxtObj *adxt)
 {
-    float time;
+    float time = 0.0f;
     int nbyte;
     int nch;
 
-    time = 0.0f;
     if (adxt == 0) {
         ADXERR_CallErrFunc1("E02080835 ADXT_GetIbufRemainTime: parameter error");
         return -1.0f;
     }
     if (ADXT_GetStat(adxt) >= ADXT_STAT_PREP && adxt->sji != 0) {
-        nbyte = adxt->sji->vtbl->getNumData(adxt->sji, SJ_LIN_DATA);
+        nbyte = SJ_GetNumData(adxt->sji, SJ_LIN_DATA);
         nch = ADXT_GetNumChan(adxt);
-        time = (float)(nbyte / (nch * 18) * 32) / (float)ADXT_GetSfreq(adxt);
+        time = (float)(nbyte / (nch * ADX_BLK_LEN) * ADX_BLK_SMPL) / (float)ADXT_GetSfreq(adxt);
     }
     return time;
 }
@@ -807,7 +822,7 @@ float ADXT_GetIbufRemainTime(AdxtObj *adxt)
 /* Whether the input buffer holds at least the reload size. */
 int ADXT_IsIbufSafety(AdxtObj *adxt)
 {
-    SfdSj *sji;
+    SjObj *sji;
 
     if (adxt == 0) {
         ADXERR_CallErrFunc1("E02080836 ADXT_IsIbufSafety: parameter error");
@@ -815,7 +830,7 @@ int ADXT_IsIbufSafety(AdxtObj *adxt)
     }
     sji = adxt->sji;
     if (sji != 0) {
-        if (sji->vtbl->getNumData(sji, SJ_LIN_DATA) < adxt->minsct << 11) {
+        if (SJ_GetNumData(sji, SJ_LIN_DATA) < adxt->minsct * ADXT_SCT_LEN) {
             return 0;
         }
         return 1;
@@ -837,32 +852,32 @@ int ADXT_IsCompleted(AdxtObj *adxt)
     return adxt->stat == ADXT_STAT_PLAYEND;
 }
 
-/* One server pass over every handle, guarded against re-entry; the renderer runs twice below 51 calls a second. */
+/* One pass over every handle, guarded against re-entry; at the PAL rate and below the renderer runs twice. */
 void ADXT_ExecServer(void)
 {
     int i;
 
     ADXCRS_Lock();
-    if (adxt_svr_phase != 0) {
+    if (adxt_svr_phase != ADXT_SVR_IDLE) {
         ADXCRS_Unlock();
         return;
     }
-    adxt_svr_phase = 1;
+    adxt_svr_phase = ADXT_SVR_DECODE;
     ADXCRS_Unlock();
     ADXCRS_Lock();
     ADXSJD_ExecServer();
-    adxt_svr_phase = 2;
+    adxt_svr_phase = ADXT_SVR_HANDLES;
     for (i = 0; i < ADXT_MAX_OBJ; i++) {
         if (adxt_obj[i].used == 1) {
             ADXT_ExecHndl(&adxt_obj[i]);
         }
     }
-    adxt_svr_phase = 3;
+    adxt_svr_phase = ADXT_SVR_RENDER;
     ADXRNA_ExecServer();
-    if (adxt_svrfreq < 51) {
+    if (adxt_svrfreq <= ADXT_PAL_SVRFREQ) {
         ADXRNA_ExecServer();
     }
-    adxt_svr_phase = 0;
+    adxt_svr_phase = ADXT_SVR_IDLE;
     ADXCRS_Unlock();
 }
 
@@ -910,7 +925,7 @@ void ADXT_SetLpFlg(AdxtObj *adxt, int flg)
     adxt->lpflg = flg;
 }
 
-SfdSj *ADXT_GetInputSj(AdxtObj *adxt)
+SjObj *ADXT_GetInputSj(AdxtObj *adxt)
 {
     if (adxt == 0) {
         ADXERR_CallErrFunc1("E02080833 ADXT_GetInputSj: parameter error");
@@ -960,13 +975,13 @@ void ADXT_Pause(AdxtObj *adxt, int sw)
             ADXRNA_SetPlaySw(adxt->rna, 0);
         } else {
             ADXRNA_SetPlaySw(adxt->rna, 1);
-            adxt->vbase = adxt_vsync_cnt;
+            adxt->svcnt = adxt_vsync_cnt;
         }
         mode = adxt_time_mode;
         adxt_time_mode = ADXT_TMODE_STD;
         ADXT_GetTime(adxt, &ncount, &tscale);
         adxt_time_mode = mode;
-        adxt->vtime = (float)ncount / (float)tscale * (float)adxt_time_unit;
+        adxt->tvofst = (float)ncount / (float)tscale * (float)adxt_time_unit;
     }
     ADXCRS_Unlock();
 }
@@ -1056,8 +1071,8 @@ int ADXT_DiscardSmpl(AdxtObj *adxt, int nsmpl)
     adxt_time_mode = ADXT_TMODE_STD;
     ADXT_GetTime(adxt, &ncount, &tscale);
     adxt_time_mode = mode;
-    adxt->vtime = (float)ncount / (float)tscale * (float)adxt_time_unit;
-    adxt->vbase = adxt_vsync_cnt;
+    adxt->tvofst = (float)ncount / (float)tscale * (float)adxt_time_unit;
+    adxt->svcnt = adxt_vsync_cnt;
     return ndiscard;
 }
 
@@ -1123,86 +1138,87 @@ void ADXT_EntryDecFunc(AdxtObj *adxt, AdxtDecFunc func, void *obj)
     ADXSJD_EntryDecFunc(adxt->sjd, func, obj);
 }
 
-/* Whether the data starts with an ADX header (0x8000 then its length); returns the length. */
+/* Whether the data starts with an ADX header; hdrlen gets its length. */
 int ADXT_IsHeader(unsigned char *buf, int len, int *hdrlen)
 {
-    short ofst;
-    signed char type;
-    signed char bsize;
-    signed char bits;
+    short hdrlen16;
+    signed char code;
+    signed char bps;
+    signed char blklen;
     signed char nch;
     int nsmpl;
     int blksmpl;
     int sfreq;
-    unsigned short word;
+    unsigned short mark;
 
     if (len < 2) {
         return 0;
     }
-    word = *(unsigned short *)buf;
-    if ((unsigned short)((word >> 8) | (word << 8)) != 0x8000) {
+    mark = *(unsigned short *)buf;
+    if ((unsigned short)((mark >> 8) | (mark << 8)) != ADX_MARK_HEADER) {
         return 0;
     }
-    if (ADX_DecodeInfo(buf, len, &ofst, &type, &bsize, &bits, &nch, &sfreq, &nsmpl, &blksmpl) < 0) {
+    if (ADX_DecodeInfo(buf, len, &hdrlen16, &code, &bps, &blklen, &nch, &sfreq, &nsmpl, &blksmpl) < 0) {
         return 0;
     }
-    *hdrlen = ofst;
+    *hdrlen = hdrlen16;
     return 1;
 }
 
-/* Whether the data starts with an ADX footer (0x8001). */
+/* Whether the data starts with an ADX footer; ftrlen gets all of len. */
 int ADXT_IsEndcode(unsigned char *buf, int len, int *ftrlen)
 {
-    unsigned short word;
+    unsigned short mark;
 
     if (len < 2) {
         return 0;
     }
-    word = *(unsigned short *)buf;
-    if ((unsigned short)((word >> 8) | (word << 8)) != 0x8001) {
+    mark = *(unsigned short *)buf;
+    if ((unsigned short)((mark >> 8) | (mark << 8)) != ADX_MARK_FOOTER) {
         return 0;
     }
     *ftrlen = len;
     return 1;
 }
 
-/* Mono output centres every channel and drops the balance; the handles' settings are reapplied. */
+/* Puts silence for nsmpl samples, as zero blocks, into the input, in two chunks when it wraps; returns how much fit. */
 int ADXT_InsertSilence(AdxtObj *adxt, int nch, int nsmpl)
 {
-    SfdSj *sj;
-    SfdSjChunk ck;
-    SfdSjChunk rest;
-    int flen;
+    SjObj *sji;
+    SjChunk ck;
+    SjChunk rest;
+    int blkset;  /* one block of every channel */
     int total;
     int done;
-    int n;
+    int nbyte;
     int nblk;
 
-    sj = adxt->sji;
-    if (sj == 0) {
+    sji = adxt->sji;
+    if (sji == 0) {
         return 0;
     }
-    nblk = nsmpl / 32;
-    flen = nch * 18;
-    total = nblk * flen;
+    nblk = nsmpl / ADX_BLK_SMPL;
+    blkset = nch * ADX_BLK_LEN;
+    total = nblk * blkset;
     done = 0;
-    sj->vtbl->getChunk(sj, 0, total, &ck);
-    n = ck.len / flen * flen;
-    memset(ck.data, 0, n);
-    SJ_SplitChunk(&ck, n, &ck, &rest);
-    sj->vtbl->putChunk(sj, 1, &ck);
-    sj->vtbl->ungetChunk(sj, 0, &rest);
-    done += n;
-    sj->vtbl->getChunk(sj, 0, total - done, &ck);
-    n = ck.len / flen * flen;
-    memset(ck.data, 0, n);
-    SJ_SplitChunk(&ck, n, &ck, &rest);
-    sj->vtbl->putChunk(sj, 1, &ck);
-    sj->vtbl->ungetChunk(sj, 0, &rest);
-    done += n;
-    return done / flen * 32;
+    SJ_GetChunk(sji, SJ_LIN_FREE, total, &ck);
+    nbyte = ck.len / blkset * blkset;
+    memset(ck.data, 0, nbyte);
+    SJ_SplitChunk(&ck, nbyte, &ck, &rest);
+    SJ_PutChunk(sji, SJ_LIN_DATA, &ck);
+    SJ_UngetChunk(sji, SJ_LIN_FREE, &rest);
+    done += nbyte;
+    SJ_GetChunk(sji, SJ_LIN_FREE, total - done, &ck);
+    nbyte = ck.len / blkset * blkset;
+    memset(ck.data, 0, nbyte);
+    SJ_SplitChunk(&ck, nbyte, &ck, &rest);
+    SJ_PutChunk(sji, SJ_LIN_DATA, &ck);
+    SJ_UngetChunk(sji, SJ_LIN_FREE, &rest);
+    done += nbyte;
+    return done / blkset * ADX_BLK_SMPL;
 }
 
+/* Mono output centres every channel and drops the balance; the handles' settings are reapplied. */
 void ADXT_SetOutputMono(int flag)
 {
     AdxtObj *adxt;
@@ -1262,7 +1278,7 @@ void ADXT_StartAfs(AdxtObj *adxt, int ptid, int flid)
         return;
     }
     if (adxt->stm == 0) {
-        ADXERR_ItoA2(ptid, flid, idstr, 16);
+        ADXERR_ItoA2(ptid, flid, idstr, sizeof(idstr));
         ADXERR_CallErrFunc2("E8101202 ADXT_StartAfs: can't open ", idstr);
         adxt->ercode = ADXT_ERR_SHRTBUF;
         adxt->stat = ADXT_STAT_ERROR;
@@ -1299,7 +1315,7 @@ void ADXT_StartFnameRange(AdxtObj *adxt, char *fname, int ofst, int nsct)
 
 void ADXT_StartFname(AdxtObj *adxt, char *fname)
 {
-    ADXT_StartFnameRange(adxt, fname, 0, 0xfffff);
+    ADXT_StartFnameRange(adxt, fname, 0, ADXSTM_NSCT_ALL);
 }
 
 void ADXT_StartMem(AdxtObj *adxt, char *data)
@@ -1309,7 +1325,7 @@ void ADXT_StartMem(AdxtObj *adxt, char *data)
 
 void ADXT_StartMem2(AdxtObj *adxt, char *data, int size)
 {
-    SfdSj *sj;
+    SjObj *sj;
 
     if (adxt == 0 || data == 0 || size < 0) {
         ADXERR_CallErrFunc1("E02080809 ADXT_StartMem2: parameter error");
@@ -1332,7 +1348,7 @@ void ADXT_StartMem2(AdxtObj *adxt, char *data, int size)
 /* Plays stream `no` of an ACX file in memory. */
 void ADXT_StartMemIdx(AdxtObj *adxt, AcxHeader *acx, int no)
 {
-    SfdSj *sj;
+    SjObj *sj;
 
     if (adxt == 0 || acx == 0 || no < 0) {
         ADXERR_CallErrFunc1("E02080810 ADXT_StartMemIdx: parameter error");

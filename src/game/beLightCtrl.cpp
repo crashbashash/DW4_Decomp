@@ -1,4 +1,6 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/beLightCtrl.h"
+#include "dw4/game/beLightCtrlInfo.h"
+#include "dw4/game/beMessenger.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/maths/igMath.h"
 #include "dw4/attrs/igLightAttr.h"

@@ -2,7 +2,7 @@ bool g_ViewerLibrary_registered;
 
 void Gap::_libIGViewer_Init()
 {
-    if (g_ViewerLibrary_registered == 0) {
+    if (!g_ViewerLibrary_registered) {
         g_ViewerLibrary_registered = 1;
     }
 }

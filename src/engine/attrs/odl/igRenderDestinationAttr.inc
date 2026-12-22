@@ -80,7 +80,7 @@ igMetaObject *igRenderDestinationAttr::getClassTypeLazy()
 
 igMetaObject *igRenderDestinationAttr::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -88,7 +88,7 @@ igMetaObject *igRenderDestinationAttr::getClassTypeSafe()
 void *igRenderDestinationAttr::retrieveVTablePointer()
 {
     igRenderDestinationAttr temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igRenderDestinationAttr::arkRegister()
@@ -147,8 +147,8 @@ void igRenderDestinationAttr::arkRegisterInitialize()
         igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 2);
         metaField->setDefault(-1);
         metaField->_persistent = 0;
-        metaField->_deepCopyMethod = 4;
-        metaField->_shallowCopyMethod = 4;
+        metaField->_deepCopyMethod = igMetaField::kCopyByNoCopy;
+        metaField->_shallowCopyMethod = igMetaField::kCopyByNoCopy;
         metaField->_isAlikeShallowMethod = 3;
     }
     {
@@ -204,8 +204,8 @@ void igRenderDestinationAttr::arkRegisterInitialize()
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 13);
         metaField->_metaObject = igVisualContext::getClassTypeLazy();
         metaField->_persistent = 0;
-        metaField->_deepCopyMethod = 1;
-        metaField->_shallowCopyMethod = 1;
+        metaField->_deepCopyMethod = igMetaField::kCopyByReference;
+        metaField->_shallowCopyMethod = igMetaField::kCopyByReference;
         metaField->_isAlikeShallowMethod = 3;
     }
     metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);

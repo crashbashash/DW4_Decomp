@@ -14,7 +14,7 @@ igExternalInfoEntry *igExternalInfoEntry::_instantiateFromPool(igMemoryPool *poo
 
 igMetaObject *igExternalInfoEntry::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -22,7 +22,7 @@ igMetaObject *igExternalInfoEntry::getClassTypeSafe()
 void *igExternalInfoEntry::retrieveVTablePointer()
 {
     igExternalInfoEntry temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igExternalInfoEntry::arkRegister()

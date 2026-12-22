@@ -1,5 +1,5 @@
-#ifndef DW4_CLASSREGISTRATION_H
-#define DW4_CLASSREGISTRATION_H
+#ifndef DW4_SUPPORT_CLASSREGISTRATION_H
+#define DW4_SUPPORT_CLASSREGISTRATION_H
 
 /* What registers the classes of a whole library (alchemy-kit_202309 declares one a library, igCore.h's
  * libIGCore_arkRegister). */

@@ -1,3 +1,5 @@
+/* CRI SRD (sector read): one read request at a time, for the disc or for a host file, carried out by the file-system
+ * server, and host-file calls that can share its lock. DVCI and HTCI make the requests. */
 #include <string.h>
 #include "dw4/sony/libkernl.h"
 #include "dw4/sony/libcdvd.h"
@@ -5,22 +7,32 @@
 #include "dw4/cri/svm.h"
 #include "dw4/cri/cri_srd.h"
 
+enum SrdDevType {
+    SRD_DEVTYPE_DVD = 1,
+    SRD_DEVTYPE_HST = 2
+};
+
+#define SRD_MAX_HST_WAIT 0x9000         /* polls before srd_wait_hst gives up */
+#define SRD_MAX_SVR_WAIT 0x19640000     /* turns before SRD_WaitForExecServer does, about ten seconds */
+#define SRD_MAX_LOCK_WAIT 1000
+#define SRD_SCT_LEN 2048
+
 struct SrdObj {
     signed char used;        /* 0x00 */
-    signed char devtype;     /* 0x01: 1 DVD, 2 host */
-    signed char stat;        /* 0x02 */
-    signed char mode;        /* 0x03 */
+    signed char devtype;     /* 0x01: SrdDevType */
+    signed char stat;        /* 0x02: SrdStat */
+    signed char mode;        /* 0x03: never read */
     int abort_request;       /* 0x04 */
     int lsn;                 /* 0x08 */
-    int sectors;             /* 0x0c */
+    int nsct;                /* 0x0c */
     void *buf;               /* 0x10 */
     sceCdRMode rmode;        /* 0x14 */
     void *host_buf;          /* 0x18 */
-    int pad1c;
-    long long host_size;     /* 0x20 */
+    int rsv;
+    long long host_size;     /* 0x20: bytes */
     long long host_sector;   /* 0x28 */
     int fd;                  /* 0x30 */
-    int error;               /* 0x34 */
+    int error;               /* 0x34: what the failed call returned */
 };
 
 static SrdObj srd_obj = {0};
@@ -60,7 +72,7 @@ SrdObj *SRD_Create(void)
     if (srd_obj.used == 0) {
         srd_reset_obj();
         srd_obj.used = 1;
-        srd_obj.stat = 0;
+        srd_obj.stat = SRD_STAT_STOP;
         srd_obj.mode = -1;
         srd_obj.abort_request = 0;
         srd_create_cnt++;
@@ -70,13 +82,13 @@ SrdObj *SRD_Create(void)
     return srd;
 }
 
-void SRD_Destroy(SrdObj *h)
+void SRD_Destroy(SrdObj *srd)
 {
     SVM_LockVar();
-    if (h != &srd_obj) {
-        scePrintf("SRD: SRD_Destroy, invalidate srd handle. hn=%0x, srd_obj=%08x\r\n", h, &srd_obj);
+    if (srd != &srd_obj) {
+        scePrintf("SRD: SRD_Destroy, invalidate srd handle. hn=%0x, srd_obj=%08x\r\n", srd, &srd_obj);
     } else {
-        if (h->stat != 0 && h->stat != 3 && h->stat != 9) {
+        if (srd->stat != SRD_STAT_STOP && srd->stat != SRD_STAT_COMPLETE && srd->stat != SRD_STAT_ERROR) {
             scePrintf("SRD: invalid SRD_Destroy.\r\n");
         }
         srd_reset_obj();
@@ -86,31 +98,30 @@ void SRD_Destroy(SrdObj *h)
     SVM_UnlockVar();
 }
 
-int SRD_ReqRdDvd(SrdObj *srd, int lsn, int sectors, void *buf, sceCdRMode *mode)
+int SRD_ReqRdDvd(SrdObj *srd, int lsn, int nsct, void *buf, sceCdRMode *mode)
 {
-    int ret;
+    int queued = 0;
     int busy;
 
-    ret = 0;
     SRD_SetHistory(0x1200);
-    busy = sceCdSync(1);
+    busy = sceCdSync(SRD_CD_POLL);
     SRD_SetHistory(0x1201);
     if (busy == 1) {
         return 0;
     }
     SVM_LockVar();
-    if (srd->stat == 0 || srd->stat == 3 || srd->stat == 9) {
-        srd->devtype = 1;
-        srd->stat = 1;
+    if (srd->stat == SRD_STAT_STOP || srd->stat == SRD_STAT_COMPLETE || srd->stat == SRD_STAT_ERROR) {
+        srd->devtype = SRD_DEVTYPE_DVD;
+        srd->stat = SRD_STAT_REQ;
         srd->lsn = lsn;
         srd->rmode = *mode;
-        srd->sectors = sectors;
+        srd->nsct = nsct;
         srd->buf = buf;
         srd->abort_request = 0;
-        ret = 1;
+        queued = 1;
     }
     SVM_UnlockVar();
-    return ret;
+    return queued;
 }
 
 int SRD_ReqRdHst(SrdObj *srd, int fd, long long sector, long long size, void *buf)
@@ -118,9 +129,9 @@ int SRD_ReqRdHst(SrdObj *srd, int fd, long long sector, long long size, void *bu
     int queued = 0;
 
     SVM_LockVar();
-    if (srd->stat == 0 || srd->stat == 3 || srd->stat == 9) {
-        srd->devtype = 2;
-        srd->stat = 1;
+    if (srd->stat == SRD_STAT_STOP || srd->stat == SRD_STAT_COMPLETE || srd->stat == SRD_STAT_ERROR) {
+        srd->devtype = SRD_DEVTYPE_HST;
+        srd->stat = SRD_STAT_REQ;
         queued = 1;
         srd->fd = fd;
         srd->host_buf = buf;
@@ -148,45 +159,41 @@ void srd_wait(void)
 void srd_wait_dvd(SrdObj *srd)
 {
     SRD_SetHistory(0x1300);
-    sceCdSync(0);
+    sceCdSync(SRD_CD_WAIT);
     SRD_SetHistory(0x1301);
 }
 
-void srd_wait_hst(SrdObj *f)
+void srd_wait_hst(SrdObj *srd)
 {
-    int busy;
-    int ret;
-    int count;
+    int busy = 1;
+    int result;
+    int ntry = 0;
 
-    busy = 1;
-    count = 0;
     for (;;) {
         if (busy != 1) {
             return;
         }
         SRD_SetHistory(0x1100);
-        ret = SRD_SceIoctl(f->fd, 1, &busy);
+        result = SRD_SceIoctl(srd->fd, SRD_IOCTL_EXECUTING, &busy);
         SRD_SetHistory(0x1101);
-        if (ret < 0) {
-            f->stat = 9;
-            f->error = ret;
+        if (result < 0) {
+            srd->stat = SRD_STAT_ERROR;
+            srd->error = result;
             return;
         }
         srd_wait();
-        if (++count > 0x9000) {
+        if (++ntry > SRD_MAX_HST_WAIT) {
             scePrintf("SRD: srd_wait_hst timeout.\r\n");
             return;
         }
     }
 }
 
-void SRD_WaitComplete(SrdObj *h)
+void SRD_WaitComplete(SrdObj *srd)
 {
     short i;
-    int stat;
-    SrdObj *srd;
 
-    for (i = 0; i < 1000; i++) {
+    for (i = 0; i < SRD_MAX_LOCK_WAIT; i++) {
         SVM_Lock();
         if (srd_enter_fg == 1) {
             SVM_Unlock();
@@ -197,17 +204,15 @@ void SRD_WaitComplete(SrdObj *h)
         SVM_Unlock();
         break;
     }
-    stat = h->stat;
-    if (stat == 2) {
-        srd = &srd_obj;
-        if (srd->devtype == 1) {
-            srd_wait_dvd(h);
+    if (srd->stat == SRD_STAT_READ) {
+        if (srd_obj.devtype == SRD_DEVTYPE_DVD) {
+            srd_wait_dvd(srd);
         }
-        if (srd->devtype == stat) {
-            srd_wait_hst(h);
+        if (srd_obj.devtype == SRD_DEVTYPE_HST) {
+            srd_wait_hst(srd);
         }
-        if (h->stat != 9) {
-            h->stat = 3;
+        if (srd->stat != SRD_STAT_ERROR) {
+            srd->stat = SRD_STAT_COMPLETE;
             srd_debug_rded_cnt++;
         }
     }
@@ -219,27 +224,29 @@ void SRD_WaitCompleteVoid(void)
     SRD_WaitComplete(&srd_obj);
 }
 
-void SRD_Break(SrdObj *object)
+void SRD_Break(SrdObj *srd)
 {
     SVM_LockVar();
-    if (object == 0) {
+    if (srd == 0) {
         scePrintf("SRD: SRD_Break handle is NULL\r\n");
-    } else if (object->abort_request == 1) {
+    } else if (srd->abort_request == 1) {
         scePrintf("SRD: Already Break!\r\n");
     } else {
-        object->abort_request = 1;
+        srd->abort_request = 1;
     }
     SVM_UnlockVar();
 }
 
-int srd_check_dvd_error(SrdObj *h)
+/* Whether the drive reports an error for the running read. -1 is no answer; why 0x20 is let pass is not known. The
+ * SRD_SetHistory numbers are marks for SRD's debug print. */
+int srd_check_dvd_error(SrdObj *srd)
 {
     int err;
 
     if (srd_geterror_call == 0) {
         return 0;
     }
-    if (h->stat != 2) {
+    if (srd->stat != SRD_STAT_READ) {
         return 0;
     }
     srd_debug_geterror = 1;
@@ -256,8 +263,8 @@ int srd_check_dvd_error(SrdObj *h)
     }
     srd_debug_geterror = 0;
     if (err != 0 && err != -1) {
-        if (err != 32) {
-            h->error = err;
+        if (err != 0x20) {
+            srd->error = err;
             scePrintf("SRD: Drive Error (sceCdGetError = 0x%x)\r\n", err);
             return 1;
         }
@@ -265,14 +272,14 @@ int srd_check_dvd_error(SrdObj *h)
     return 0;
 }
 
-void SRD_SetSpindlCtrl(unsigned char value)
+void SRD_SetSpindlCtrl(unsigned char speed)
 {
-    srd_spindlctrl = value;
+    srd_spindlctrl = speed;
 }
 
-void SRD_SetSpindlCtrlSw(int value)
+void SRD_SetSpindlCtrlSw(int sw)
 {
-    srd_spindlctrl_sw = value;
+    srd_spindlctrl_sw = sw;
 }
 
 unsigned char SRD_GetSpindlCtrl(void)
@@ -285,122 +292,117 @@ int SRD_GetSpindlCtrlSw(void)
     return srd_spindlctrl_sw;
 }
 
+/* The server step of a disc read: carries out a stop that was asked for, starts a request, and looks whether the running read
+ * has ended. rmode is Sony's read mode; its spindle speed can be set for all reads. The SRD_SetHistory numbers are marks for
+ * SRD's debug print. */
 void srd_exec_dvd(SrdObj *srd)
 {
     int busy;
-    int result;
+    int failed;
 
     if (srd->abort_request == 1) {
         switch (srd->stat) {
-        case 2:
+        case SRD_STAT_READ:
             SRD_SetHistory(0x1600);
             busy = sceCdBreak();
             SRD_SetHistory(0x1601);
             if (busy == 0)
                 scePrintf("SRD: sceCdBreak is fail. %d\n", srd_debug_geterror);
             SRD_SetHistory(0x1700);
-            sceCdSync(0);
+            sceCdSync(SRD_CD_WAIT);
             SRD_SetHistory(0x1701);
-            srd->stat = 0;
+            srd->stat = SRD_STAT_STOP;
             srd_debug_rded_cnt++;
             break;
-        case 1:
-        case 3:
-        case 9:
-            srd->stat = 0;
+        case SRD_STAT_REQ:
+        case SRD_STAT_COMPLETE:
+        case SRD_STAT_ERROR:
+            srd->stat = SRD_STAT_STOP;
             break;
-        case 0:
-        case 4:
-        case 5:
-        case 6:
-        case 7:
-        case 8:
+        case SRD_STAT_STOP:
             break;
         }
         srd->abort_request = 0;
     }
-    if (srd->stat == 1) {
+    if (srd->stat == SRD_STAT_REQ) {
         SRD_SetHistory(0x1800);
         if (srd_spindlctrl_sw == 1)
             srd->rmode.spindlctrl = srd_spindlctrl;
-        busy = sceCdRead(srd->lsn, srd->sectors, srd->buf, &srd->rmode);
+        busy = sceCdRead(srd->lsn, srd->nsct, srd->buf, &srd->rmode);
         SRD_SetHistory(0x1801);
         if (busy == 1) {
             srd_debug_rdbg_cnt++;
-            srd->stat = 2;
+            srd->stat = SRD_STAT_READ;
         } else {
-            srd->stat = 9;
+            srd->stat = SRD_STAT_ERROR;
             srd->error = -1;
         }
     }
-    if (srd->stat == 2) {
+    if (srd->stat == SRD_STAT_READ) {
         SRD_SetHistory(0x1900);
-        busy = sceCdSync(1);
+        busy = sceCdSync(SRD_CD_POLL);
         SRD_SetHistory(0x1901);
-        result = srd_check_dvd_error(srd);
+        failed = srd_check_dvd_error(srd);
         if (busy == 0) {
-            srd->stat = (result == 1) ? 9 : 3;
+            srd->stat = (failed == 1) ? SRD_STAT_ERROR : SRD_STAT_COMPLETE;
             srd_debug_rded_cnt++;
         }
     }
 }
 
+/* The same for a file of the host. Sony's read returns at once, and an ioctl tells when it has ended. The SRD_SetHistory numbers
+ * are marks for SRD's debug print. */
 void srd_exec_hst(SrdObj *srd)
 {
-    long ret;
+    long result;
     int busy;
 
     if (srd->abort_request == 1) {
         switch (srd->stat) {
-        case 2:
+        case SRD_STAT_READ:
             srd_wait_hst(srd);
-            srd->stat = 0;
+            srd->stat = SRD_STAT_STOP;
             srd_debug_rded_cnt++;
             /* fall through */
-        case 1:
-        case 3:
-        case 9:
-            srd->stat = 0;
+        case SRD_STAT_REQ:
+        case SRD_STAT_COMPLETE:
+        case SRD_STAT_ERROR:
+            srd->stat = SRD_STAT_STOP;
             break;
-        case 0:
-        case 4:
-        case 5:
-        case 6:
-        case 7:
-        case 8:
+        case SRD_STAT_STOP:
             break;
         }
         srd->abort_request = 0;
     }
-    if (srd->stat == 1) {
+    if (srd->stat == SRD_STAT_REQ) {
         SRD_SetHistory(0x2000);
-        ret = SRD_SceLseek(srd->fd, srd->host_sector << 11, 0);
+        result = SRD_SceLseek(srd->fd, srd->host_sector * SRD_SCT_LEN, SCE_SEEK_SET);
         SRD_SetHistory(0x2001);
-        if (ret < 0) {
-            srd->stat = 9;
-            srd->error = (int) ret;
+        if (result < 0) {
+            srd->stat = SRD_STAT_ERROR;
+            srd->error = (int)result;
         }
         SRD_SetHistory(0x2100);
-        ret = SRD_SceRead(srd->fd, srd->host_buf, srd->host_size);
+        result = SRD_SceRead(srd->fd, srd->host_buf, srd->host_size);
         SRD_SetHistory(0x2101);
-        if (ret >= 0) {
-            srd->stat = 2;
+        if (result >= 0) {
+            srd->stat = SRD_STAT_READ;
             srd_debug_rdbg_cnt++;
         } else {
-            srd->stat = 9;
-            srd->error = (int) ret;
+            srd->stat = SRD_STAT_ERROR;
+            srd->error = (int)result;
         }
     }
-    if (srd->stat == 2) {
+    if (srd->stat == SRD_STAT_READ) {
         SRD_SetHistory(0x2200);
-        if (SRD_SceIoctl(srd->fd, 1, &busy) < 0) {
+        if (SRD_SceIoctl(srd->fd, SRD_IOCTL_EXECUTING, &busy) < 0) {
             SRD_SetHistory(0x2201);
-            srd->stat = 9;
+            srd->stat = SRD_STAT_ERROR;
             srd->error = -1;
         } else {
             SRD_SetHistory(0x2202);
             if (busy == 0) {
-                srd->stat = 3;
+                srd->stat = SRD_STAT_COMPLETE;
                 srd_debug_rded_cnt++;
             }
         }
@@ -419,7 +421,7 @@ void SRD_ExecServer(void)
     if (SVM_TestAndSet(&srd_enter_fg) == 0) {
         return;
     }
-    if (srd->devtype == 1) {
+    if (srd->devtype == SRD_DEVTYPE_DVD) {
         if (srd_dvd_exec_locked == 1) {
             SVM_LockDev();
         }
@@ -428,7 +430,7 @@ void SRD_ExecServer(void)
             SVM_UnlockDev();
         }
     }
-    if (srd->devtype == 2) {
+    if (srd->devtype == SRD_DEVTYPE_HST) {
         if (srd_hst_exec_locked == 1) {
             SVM_LockDev();
         }
@@ -455,40 +457,40 @@ void SRD_WaitForExecServer(void)
     srd_wait_svr_cnt = 0;
     while (srd_enter_fg == 1) {
         srd_wait_svr_cnt++;
-        if (srd_wait_svr_cnt > 0x19640000) {
+        if (srd_wait_svr_cnt > SRD_MAX_SVR_WAIT) {
             scePrintf("SRD: SRD_WaitForExecServer timeout.(10sec)\n");
             break;
         }
     }
 }
 
-void SRD_LockedForDvdExec(int value)
+void SRD_LockedForDvdExec(int sw)
 {
     SRD_WaitForExecServer();
-    srd_dvd_exec_locked = (signed char)value;
+    srd_dvd_exec_locked = (signed char)sw;
 }
 
-void SRD_LockedForHstExec(int value)
+void SRD_LockedForHstExec(int sw)
 {
     SRD_WaitForExecServer();
-    srd_hst_exec_locked = (char)value;
+    srd_hst_exec_locked = (char)sw;
 }
 
-void SRD_LockedForGetError(int value)
+void SRD_LockedForGetError(int sw)
 {
     SRD_WaitForExecServer();
-    srd_geterror_locked = (char)value;
+    srd_geterror_locked = (char)sw;
 }
 
-void SRD_CallForGetError(int value)
+void SRD_CallForGetError(int sw)
 {
     SRD_WaitForExecServer();
-    srd_geterror_call = (char)value;
+    srd_geterror_call = (char)sw;
 }
 
 void SRD_SetError(void)
 {
-    srd_obj.stat = 9;
+    srd_obj.stat = SRD_STAT_ERROR;
 }
 
 int SRD_GetReadStatusDvd(void)
@@ -496,7 +498,7 @@ int SRD_GetReadStatusDvd(void)
     int busy;
 
     SRD_SetHistory(0x2300);
-    busy = sceCdSync(1);
+    busy = sceCdSync(SRD_CD_POLL);
     SRD_SetHistory(0x2301);
     return busy;
 }
@@ -505,10 +507,10 @@ int SRD_GetReadStatusHost(void)
 {
     int status;
 
-    if (srd_obj.stat == 2) {
+    if (srd_obj.stat == SRD_STAT_READ) {
         SVM_Lock();
         SRD_SetHistory(0x2400);
-        if (SRD_SceIoctl(srd_obj.fd, 1, &status) < 0) {
+        if (SRD_SceIoctl(srd_obj.fd, SRD_IOCTL_EXECUTING, &status) < 0) {
             SRD_SetHistory(0x2401);
         } else {
             SRD_SetHistory(0x2402);
@@ -524,10 +526,10 @@ int SRD_GetReadStatusHost(void)
 
 int SRD_GetReadStatus(void)
 {
-    if (srd_obj.devtype == 1) {
+    if (srd_obj.devtype == SRD_DEVTYPE_DVD) {
         return SRD_GetReadStatusDvd() * 2;
     }
-    if (srd_obj.devtype == 2) {
+    if (srd_obj.devtype == SRD_DEVTYPE_HST) {
         return SRD_GetReadStatusHost();
     }
     return 0;
@@ -539,10 +541,10 @@ int SRD_DebugPrint(void)
     scePrintf(" srd_enter_fg       = %d\n", srd_enter_fg);
     scePrintf(" srd_debug_geterror = %d\n", srd_debug_geterror);
     scePrintf(" srd_obj.stat       = %d\n", srd_obj.stat);
-    if (srd_obj.devtype == 1) {
+    if (srd_obj.devtype == SRD_DEVTYPE_DVD) {
         scePrintf(" srd_obj.devtype    = DVD\n");
     }
-    if (srd_obj.devtype == 2) {
+    if (srd_obj.devtype == SRD_DEVTYPE_HST) {
         scePrintf(" srd_obj.devtype    = HOST\n");
     }
     scePrintf(" Read Status(DVD=2/HST=1) = %d\n", SRD_GetReadStatus());
@@ -559,6 +561,8 @@ int SRD_GetReadBeginCount(void)
     return srd_debug_rdbg_cnt;
 }
 
+/* Marks for the debug print, to see where a hang was: the last two are kept. Each call into Sony's libraries has a number of its
+ * own, set before it, and one more after it. */
 void SRD_SetHistory(int value)
 {
     srd_history_pre = srd_history;
@@ -570,10 +574,10 @@ int SRD_GetHistory(void)
     return srd_history;
 }
 
-void SRD_SetFilesystem64(int mode)
+void SRD_SetFilesystem64(int sw)
 {
-    srd_filesystem64 = mode;
-    if (mode == 1) {
+    srd_filesystem64 = sw;
+    if (sw == 1) {
         scePrintf("SRD: 64bit Host filesystem.\r\n");
     }
 }
@@ -583,11 +587,11 @@ int SRD_GetFilesystem64(void)
     return srd_filesystem64;
 }
 
-void SRD_SetLockHost(int value)
+void SRD_SetLockHost(int sw)
 {
-    srd_hst_exec_locked = (char)value;
+    srd_hst_exec_locked = (char)sw;
     srd_host_lock = srd_hst_exec_locked;
-    if (value == 1) {
+    if (sw == 1) {
         scePrintf("SRD: Enable HostLock\r\n");
     }
 }
@@ -611,15 +615,16 @@ void srd_sw_unlock(void)
     }
 }
 
+/* Moves the disc drive's head to a sector ahead of a read. Returns the drive's error, or 0: when the seek has begun, but also
+ * when SRD is busy with another call and nothing was done. The two history values tell the debug print where SRD was last,
+ * before and after Sony's call. */
 int SRD_SetDvdSeekPos(int lsn)
 {
     int ok;
-    int err;
-    int ret;
+    int err = 0;
+    int result = SVM_TestAndSet(&srd_enter_fg);
 
-    ret = SVM_TestAndSet(&srd_enter_fg);
-    err = 0;
-    if (ret != 0) {
+    if (result != 0) {
         SRD_SetHistory(0x9600);
         ok = sceCdSeek(lsn);
         SRD_SetHistory(0x9601);
@@ -627,81 +632,80 @@ int SRD_SetDvdSeekPos(int lsn)
             err = sceCdGetError();
         }
         srd_enter_fg = 0;
-        ret = err;
+        result = err;
     }
-    return ret;
+    return result;
 }
 
-/* Seek on a host file: the 64-bit seek when the host mode word is 1, else the 32-bit seek, whose int
-   result widens into the long. */
+/* The host-file calls, one at a time when the host lock is on. */
 long long SRD_SceLseek(int fd, long long offset, int whence)
 {
-    long long ret;
+    long long result;
 
     srd_sw_lock();
     if (srd_filesystem64 == 1) {
-        ret = sceLseek64(fd, offset, whence);
-        if (ret < 0) {
-            scePrintf("SRD: sceLseek64 error = %d\r\n", ret);
+        result = sceLseek64(fd, offset, whence);
+        if (result < 0) {
+            scePrintf("SRD: sceLseek64 error = %d\r\n", result);
         }
     } else {
-        ret = sceLseek(fd, offset, whence);
-        if (ret < 0) {
-            scePrintf("SRD: sceLseek error = %d\r\n", ret);
+        result = sceLseek(fd, offset, whence);
+        if (result < 0) {
+            scePrintf("SRD: sceLseek error = %d\r\n", result);
         }
     }
     srd_sw_unlock();
-    return ret;
+    return result;
 }
 
 int SRD_SceIoctl(int fd, int cmd, int *result)
 {
-    int ret;
+    int error;
 
     srd_sw_lock();
-    ret = sceIoctl(fd, cmd, result);
-    if (ret < 0) {
-        scePrintf("SRD: sceIoctl error = %d\r\n", ret);
+    error = sceIoctl(fd, cmd, result);
+    if (error < 0) {
+        scePrintf("SRD: sceIoctl error = %d\r\n", error);
     }
     srd_sw_unlock();
-    return ret;
+    return error;
 }
 
 int SRD_SceOpen(const char *name, int flags)
 {
-    int ret;
+    int result;
 
     srd_sw_lock();
-    ret = sceOpen(name, flags);
-    if (ret < 0) {
-        scePrintf("SRD: sceOpen error = %d\r\n", ret);
+    result = sceOpen(name, flags);
+    if (result < 0) {
+        scePrintf("SRD: sceOpen error = %d\r\n", result);
     }
     srd_sw_unlock();
-    return ret;
+    return result;
 }
 
 int SRD_SceClose(int fd)
 {
-    int ret;
+    int result;
 
     srd_sw_lock();
-    ret = sceClose(fd);
-    if (ret < 0) {
-        scePrintf("SRD: sceClose error = %d\r\n", ret);
+    result = sceClose(fd);
+    if (result < 0) {
+        scePrintf("SRD: sceClose error = %d\r\n", result);
     }
     srd_sw_unlock();
-    return ret;
+    return result;
 }
 
 int SRD_SceRead(int fd, void *buf, int size)
 {
-    int ret;
+    int result;
 
     srd_sw_lock();
-    ret = sceRead(fd, buf, size);
-    if (ret < 0) {
-        scePrintf("SRD: sceRead error = %d\r\n", ret);
+    result = sceRead(fd, buf, size);
+    if (result < 0) {
+        scePrintf("SRD: sceRead error = %d\r\n", result);
     }
     srd_sw_unlock();
-    return ret;
+    return result;
 }

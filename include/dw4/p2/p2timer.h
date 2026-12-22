@@ -6,8 +6,8 @@
  * milliseconds relative to the alarm before it, and the timer 0 compare interrupt signals each alarm
  * as its delay runs out. The waiting code of the renderer adds the clock time it spends blocked to
  * the counters below, which the statistics block reports. */
-#ifndef DW4_P2TIMER_H
-#define DW4_P2TIMER_H
+#ifndef DW4_P2_P2TIMER_H
+#define DW4_P2_P2TIMER_H
 
 #ifdef __cplusplus
 extern "C" {

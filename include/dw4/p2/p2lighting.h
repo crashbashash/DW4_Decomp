@@ -4,8 +4,8 @@
  * them in eight light slots and two material slots. Registering or switching one marks the
  * lighting dirty, and the next draw rebuilds the light tables and the constant block the VU1
  * light programs read. */
-#ifndef DW4_P2LIGHTING_H
-#define DW4_P2LIGHTING_H
+#ifndef DW4_P2_P2LIGHTING_H
+#define DW4_P2_P2LIGHTING_H
 
 #define P2_LIGHT_SLOTS 8
 #define P2_MATERIAL_SLOTS 2
@@ -14,6 +14,35 @@ enum p2LightType {
     P2_LIGHT_DIRECTIONAL,
     P2_LIGHT_POINT,
     P2_LIGHT_SPOT
+};
+
+/* p2LightingMode, with P2_CAP_COLOUR_MATERIAL on: which colour of the material the vertex colour replaces. */
+enum p2ColourMaterial {
+    P2_COLOUR_IS_NONE,
+    P2_COLOUR_IS_AMBIENT,
+    P2_COLOUR_IS_EMISSION,
+    P2_COLOUR_IS_SPECULAR,
+    P2_COLOUR_IS_DIFFUSE,
+    P2_COLOUR_IS_AMBIENT_AND_DIFFUSE
+};
+
+/* The matrices VU1 keeps, by p2SetMatrix's slot. */
+enum p2MatrixSlot {
+    P2_MATRIX_MODEL_VIEW = 0,
+    P2_MATRIX_NORMAL = 2,               /* what lighting keeps in p2NormalMatrix */
+    P2_MATRIX_PROJECTION = 3,
+    P2_MATRIX_TEXTURE = 4,
+    P2_MATRIX_TEXGEN = 5
+};
+
+/* p2LightingProgramBits: which VU1 program brings the lights into the object's space, CALC_* in p2VuProgramList. */
+enum {
+    P2_LIGHT_CALC_INFINITE_4 = 0x400,
+    P2_LIGHT_CALC_INFINITE_4_SPEC = 0x800,
+    P2_LIGHT_CALC_POINT_N = 0xC00,
+    P2_LIGHT_CALC_POINT_N_LINEAR = 0x1000,
+    P2_LIGHT_CALC_POINT_N_INFINITE_4 = 0x1400,
+    P2_LIGHT_CALC_POINT_N_LINEAR_INFINITE_4 = 0x1800
 };
 
 /* p2Light.flags, kept by the visual context's light setters */
@@ -120,15 +149,14 @@ int p2LightingBlockQuadwords(void);
 float *p2WriteLights(float *packet, int linearAttenuation);
 void p2WriteDirectionalLightColors(float **cursor, char colorIsAmbient);
 void p2WriteDirectionalLights(float rows[][4]);
-/* Uploads a matrix to the renderer's VU1 matrix `slot` (3 projection, 0 model-view, 4 texture, 5 texture
- * generation, 2 the one lighting keeps in p2NormalMatrix). */
+/* Uploads a matrix to the renderer's VU1 matrix `slot`. */
 void p2SetMatrix(int slot, const float *matrix);
 float p2AdjointMatrix(const float *m, float *adjoint);
 void p2InvertMatrix(const float *m, float *inverse);
-extern int p2NormalArrayMask;
-extern int p2NormalArraySource;
+extern int p2LightingFeatures;
+extern int p2LightingVariantKey;
 extern int p2LightingMode;
-/* Which VU1 matrix slots were uploaded since the lights last used them. */
+/* Which VU1 matrices were uploaded since the lights last used them; nothing reads it. */
 extern int p2MatricesChanged;
 
 #ifdef __cplusplus

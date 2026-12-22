@@ -13,7 +13,7 @@ beModelCtrlInfoRideOn2 *beModelCtrlInfoRideOn2::_instantiateFromPool(igMemoryPoo
 
 igMetaObject *beModelCtrlInfoRideOn2::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *beModelCtrlInfoRideOn2::getClassTypeSafe()
 void *beModelCtrlInfoRideOn2::retrieveVTablePointer()
 {
     beModelCtrlInfoRideOn2 temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beModelCtrlInfoRideOn2::arkRegister()

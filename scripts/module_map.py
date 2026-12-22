@@ -30,6 +30,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
+import project  # noqa: E402
 import regions  # noqa: E402
 
 LABELS = [(r.lo, r.hi, r.label, r.evidence) for r in regions.load() if r.build != "data"]
@@ -37,7 +38,7 @@ LABELS = [(r.lo, r.hi, r.label, r.evidence) for r in regions.load() if r.build !
 
 def syms():
     out = []
-    for line in open(os.path.join(ROOT, "config", "SLUS-20836", "symbols.txt")):
+    for line in open(os.path.join(ROOT, project.table("symbols.txt"))):
         m = re.match(r"([0-9a-f]{8}) ([0-9a-f]{6}) (\S+)", line)
         if m:
             out.append((int(m.group(1), 16), int(m.group(2), 16), m.group(3)))
@@ -51,7 +52,7 @@ def unnamed(name):
 
 def strings_by_function(table):
     """{function address: [string, ...]} from every string's xrefs, which are instruction addresses."""
-    path = os.path.join(ROOT, "data", "strings.json")
+    path = os.path.join(ROOT, project.data("strings.json"))
     data = json.load(open(path))["strings"]
     starts = [a for a, _s, _n in table]
     out = defaultdict(list)

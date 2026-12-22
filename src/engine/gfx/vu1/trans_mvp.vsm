@@ -185,7 +185,7 @@ last:
 
 #define mask            VI05
 
-    ; One vertex too many was tested for an odd count: keep its flags out of `anyOutside`.
+    ; One vertex too many was tested for an odd count: keep its flags out of `someOutside`.
     NOP                                     ILW.x chain, SAVED_CHAIN(VI00)
     ADDq.z depth, VF00, Q                   SQI.xyzw colourA, (writeColour++)
     NOP                                     IADDIU mask, VI00, FIRST_OF_2

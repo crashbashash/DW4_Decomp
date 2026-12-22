@@ -1,6 +1,5 @@
 namespace Gap {
 namespace Core {
-
 int igMemoryPoolContextInfo::getMemoryPoolInfoCount() const
 {
     return _memoryPoolInfos->getCount();
@@ -56,10 +55,8 @@ igMemoryPoolInfo *igMemoryPoolContextInfo::findMemoryPoolInfoByHandleName(const 
     if (strncmp(handleName, "kIGMemoryPool", 13) == 0) {
         handleName += 13;
     }
-    if (strncmp(handleName, "Handle", 6) == 0) {
-        if (strlen(handleName) != 6) {
-            handleName += 6;
-        }
+    if (strncmp(handleName, "Handle", 6) == 0 && strlen(handleName) != 6) {
+        handleName += 6;
     }
     for (int i = 0; i < count; i++) {
         igMemoryPoolInfo *info = _memoryPoolInfos->get(i);
@@ -69,10 +66,8 @@ igMemoryPoolInfo *igMemoryPoolContextInfo::findMemoryPoolInfoByHandleName(const 
                 if (strncmp(infoHandle, "kIGMemoryPool", 13) == 0) {
                     infoHandle += 13;
                 }
-                if (strncmp(infoHandle, "Handle", 6) == 0) {
-                    if (strlen(handleName) != 6) {
-                        infoHandle += 6;
-                    }
+                if (strncmp(infoHandle, "Handle", 6) == 0 && strlen(handleName) != 6) {
+                    infoHandle += 6;
                 }
                 if (strcmp(infoHandle, handleName) == 0) {
                     return info;
@@ -83,12 +78,10 @@ igMemoryPoolInfo *igMemoryPoolContextInfo::findMemoryPoolInfoByHandleName(const 
     return 0;
 }
 
-/* The smart pointer is declared and never assigned: retail clears its slot on entry and releases it on every
- * return, so the source had the local with its use compiled out. */
+/* `unused` leaves its mark in the code (cleared on entry, released on return): the original declares it too. */
 igResult igMemoryPoolContextInfo::loadFromRegistry(igRegistry *registry, const char *sectionName)
 {
     igSmartPointer<igObject> unused;
-    int sectionHandle;
     if (registry == 0) {
         registry = ArkCore->getRegistry();
     }
@@ -98,7 +91,7 @@ igResult igMemoryPoolContextInfo::loadFromRegistry(igRegistry *registry, const c
     if (sectionName == 0 || *sectionName == 0) {
         sectionName = g_memoryPoolsSectionName;
     }
-    sectionHandle = registry->findSection(sectionName, false);
+    int sectionHandle = registry->findSection(sectionName, false);
     if (sectionHandle == -1) {
         return g_resultFailure;
     }
@@ -116,8 +109,7 @@ static inline const char *poolInfoName(igMemoryPoolInfo *info) {
 
 namespace Gap {
 namespace Core {
-
-/* Read every key of the section (the memory pools section by default) as a memory pool info: the key names the
+/* Reads every key of the section (the memory pools section by default) as a memory pool info: the key names the
  * info and its value names the section the info reads its settings from. An info the context already holds is reset
  * first; a new one is added once it has read. An info that takes over another info's handle replaces it. */
 igResult igMemoryPoolContextInfo::loadFromRegistry(igRegistry *registry, int sectionHandle)
@@ -160,8 +152,7 @@ igResult igMemoryPoolContextInfo::loadFromRegistry(igRegistry *registry, int sec
                 poolInfo->setScope(0);
                 created = false;
             }
-            igMemoryPoolInfo *info = poolInfo;
-            if (info->loadFromRegistry(registry, infoSection->getBuffer()) == g_resultSuccess) {
+            if (poolInfo->loadFromRegistry(registry, infoSection->getBuffer()) == g_resultSuccess) {
                 if (poolInfo->getName() == 0 || *poolInfo->getName() == 0) {
                     poolInfo->setName(key->getBuffer());
                 }
@@ -181,7 +172,6 @@ igResult igMemoryPoolContextInfo::loadFromRegistry(igRegistry *registry, int sec
     return g_resultSuccess;
 }
 
-/* Print the context's name, then each of its memory pool infos after a blank line. */
 void igMemoryPoolContextInfo::dump()
 {
     int count = getMemoryPoolInfoCount();

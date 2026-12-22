@@ -6,11 +6,28 @@
 #define MPS_HN_FREE 1
 #define MPS_HN_USED 2
 
-/* start-code classes MPS_GetStartCodeKind returns */
+/* start-code classes MPS_CheckDelim returns */
 #define MPS_SC_PACK 0x10000     /* pack header, 00 00 01 BA */
 #define MPS_SC_SYSHDR 0x20000   /* system header, 00 00 01 BB */
 #define MPS_SC_PES 0x40000      /* PES packet, stream id 0xBC and up */
 #define MPS_SC_END 0x80000      /* program end, 00 00 01 B9 */
+
+/* stream ids of the packets, the last byte of their start code */
+enum {
+    MPS_STMID_PSMAP = 0xBC,      /* the first id of a packet; a program stream map in MPEG-2 */
+    MPS_STMID_PRV1 = 0xBD,       /* private stream 1 */
+    MPS_STMID_PADDING = 0xBE,
+    MPS_STMID_PRV2 = 0xBF,       /* private stream 2; the CRI header of a movie is in one */
+    MPS_STMID_AUDIO = 0xC0,
+    MPS_STMID_VIDEO = 0xE0,
+    MPS_NSTM_AUDIO = 32,
+    MPS_NSTM_VIDEO = 16
+};
+
+/* The library's error codes: a function was called without a handle or with a free one; the part and the function's number. */
+#define MPS_ERR_LIB_HN(no) (0xFF020100 | (no))
+#define MPS_ERR_GET_HN(no) (0xFF020200 | (no))
+#define MPS_ERR_DEC_HN(no) (0xFF020300 | (no))
 
 /* an error callback and the last error code reported to it */
 typedef struct MpsErr {
@@ -90,7 +107,7 @@ typedef void (*MpsSysHdFn)(void *obj, MpsSysHdInf *inf);
 struct MpsHn {
     int stat;                 /* 0: MPS_HN_FREE or MPS_HN_USED */
     MpsErr err;               /* 4 */
-    int pesSw;                /* 16: handed to the PES parser */
+    int pketLenSize;          /* 16: bytes of a packet's length field: 2, as MPEG has it, else 4 */
     int rsv0;                 /* 20: the reserved words are cleared by mpslib_InitHn and read nowhere */
     MpsPackHd pack;           /* 24 */
     MpsSysHd sysHd;           /* 40: the last system header */
@@ -103,8 +120,8 @@ struct MpsHn {
     int rsv4;                 /* 224 */
     MpsSysHdFn sysHdFn;       /* 228 */
     void *sysHdObj;           /* 232 */
-    MpsCbFn auxFn;            /* 236: installed by MPS_SetAuxFn; no MPS code calls it */
-    void *auxObj;             /* 240 */
+    MpsCbFn psMapFn;          /* 236: for the program stream map; nothing calls it */
+    void *psMapObj;           /* 240 */
     MpsCbFn pesFn;            /* 244: called with the stream id after each PES packet */
     void *pesObj;             /* 248 */
     int f252;
@@ -121,25 +138,25 @@ void UTY_MemcpyByte(void *dst, void *src, unsigned int n);
 void UTY_MemcpyDword(void *dst, void *src, unsigned int n);
 void UTY_MemsetByte(void *dst, char value, unsigned int count);
 void UTY_MemsetDword(void *dst, int value, unsigned int count);
-void mpsutl_Init(void);
-void mpsutl_Finish(void);
+void MPSDEC_Init(void);
+void MPSDEC_Finish(void);
 
-void mpsdmx_Init(void);
-void mpsdmx_Finish(void);
-int mpsdmx_Decode(MpsHn *mps, unsigned char *pos, int n, int *len, int *flags);
-int MPS_GetStartCodeKind(unsigned char *p);
+void MPSGET_Init(void);
+void MPSGET_Finish(void);
+int MPSDEC_DecHdMpeg1(MpsHn *mps, unsigned char *pos, int n, int *len, int *flags);
+int MPS_CheckDelim(unsigned char *p);
 
-int MPS_SetPesSw(MpsHn *mps, int sw);
-void MPS_SetSysHdFn(MpsHn *mps, MpsSysHdFn fn, void *obj);
-void MPS_SetAuxFn(MpsHn *mps, MpsCbFn fn, void *obj);
+int MPS_SetPketLenField(MpsHn *mps, int size);
+void MPS_SetSystemFn(MpsHn *mps, MpsSysHdFn fn, void *obj);
+void MPS_SetPsMapFn(MpsHn *mps, MpsCbFn fn, void *obj);
 void MPS_SetPesFn(MpsHn *mps, MpsCbFn fn, void *obj);
-int MPS_DecodeChunk(MpsHn *mps, unsigned char *pos, int n, int *len, int *flags);
+int MPS_DecHd(MpsHn *mps, unsigned char *pos, int n, int *len, int *flags);
 int MPS_IsMpeg1(unsigned char *buf, int size);
 
 int MPS_GetPackHd(MpsHn *mps, MpsPackHd *out);
-int MPS_GetSysHdOfKind(MpsHn *mps, MpsSysHd *out, int kind);
-int MPS_GetSysHd(MpsHn *mps, MpsSysHd *out);
-int MPS_GetPesInf(MpsHn *mps, MpsPesInf *out);
+int MPS_GetSysHd(MpsHn *mps, MpsSysHd *out, int kind);
+int MPS_GetLastSysHd(MpsHn *mps, MpsSysHd *out);
+int MPS_GetPketHd(MpsHn *mps, MpsPesInf *out);
 const char *MPS_GetVersionStr(void);
 int MPS_Init(int nhn, MpsWork *work);
 int mpslib_InitLibWork(int nhn, MpsWork *work);

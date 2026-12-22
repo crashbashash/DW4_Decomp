@@ -25,20 +25,9 @@
 #include "dw4/p2/p2timer.h"
 #include "dw4/p2/p2viewport.h"
 #include "dw4/p2/p2watchdog.h"
-
-/* CSR's FIELD bit: set while the odd field is shown. */
-enum {
-    P2_GS_CSR_FIELD = 0x2000
-};
-
-/* p2DmaWatchFlags bits of the waits here */
-enum {
-    P2_WATCH_SWAPBUFFERS = 0x4,
-    P2_WATCH_FINISH_SEQUENCE = 0x8
-};
+#include "dw4/core/igMemoryPoolHandles.h"
 
 enum {
-    P2_HEAP_DISPLAY_PACKET = 20,
     P2_DISPLAY_PACKET_SIZE = 0x360
 };
 
@@ -118,7 +107,7 @@ void p2RecordFrameTime(p2FinishFunc *finish, int arg) {
     }
 }
 
-/* The four VIF codes of the quadword at n. */
+/* The four VIF codes of the quadword from doubleword n on. */
 static inline p2VifCode *p2DisplayPacketCodes(int n) {
     return (p2VifCode *)&p2DisplayPacket[n];
 }
@@ -138,28 +127,33 @@ static inline void p2SetXyz(p2GsXyz &xyz, short x, short y) {
     xyz.field.z = 0;
 }
 
+/* The registers p2BuildDisplayPacket sets once, and those it sets for a sprite: texture and position of two corners. */
+#define P2_DISPLAY_SETUP_REGISTERS 11
+#define P2_SPRITE_REGISTERS 4
+
 /* Builds the packet that shows a drawn frame: the frame buffer just drawn becomes the texture of sprites that cover the
  * display buffer, filtered down when antialiasing draws into a larger buffer. The buffer is copied whole or in strips
  * as wide as it is cleared in. The packet is built once and sent at every swap. */
 void p2BuildDisplayPacket(void) {
-    int registers[11] = { P2_GS_REG_DTHE,   P2_GS_REG_TEX0_1,  P2_GS_REG_TEST_1,    P2_GS_REG_ZBUF_1,
-                          P2_GS_REG_PRMODE, P2_GS_REG_FRAME_1, P2_GS_REG_SCISSOR_1, P2_GS_REG_XYOFFSET_1,
-                          P2_GS_REG_TEX1_1, P2_GS_REG_CLAMP_1, P2_GS_REG_TEXFLUSH };
-    int spriteRegisters[4] = { P2_GS_REG_UV, P2_GS_REG_XYZ3, P2_GS_REG_UV, P2_GS_REG_XYZ2 };
+    int registers[P2_DISPLAY_SETUP_REGISTERS] = {
+        P2_GS_REG_DTHE, P2_GS_REG_TEX0_1, P2_GS_REG_TEST_1, P2_GS_REG_ZBUF_1, P2_GS_REG_PRMODE, P2_GS_REG_FRAME_1,
+        P2_GS_REG_SCISSOR_1, P2_GS_REG_XYOFFSET_1, P2_GS_REG_TEX1_1, P2_GS_REG_CLAMP_1, P2_GS_REG_TEXFLUSH
+    };
+    int spriteRegisters[P2_SPRITE_REGISTERS] = { P2_GS_REG_UV, P2_GS_REG_XYZ3, P2_GS_REG_UV, P2_GS_REG_XYZ2 };
     p2GifTag tag = { 1, 1, 0, 0, 1, P2_PRIM_SPRITE, 0, 0, 0xEEEEEEEEEEEEEEEEULL };
     p2VifCode unpack = { P2_VIF_UNPACK_RELATIVE, 0, P2_VIF_UNPACK_V4 };
     p2VifCode nop = { P2_VIF_NOP };
     p2VifCode programCall = { 0, 0, P2_VIF_MSCAL };
     p2VifCode flusha = { 0, 0, P2_VIF_FLUSHA };
     int strips;
-    int quad;
-    int size;
+    int next;
 
     bool antialias = (p2GetDisplayFlags() & P2_DISPLAY_ANTIALIAS) != 0;
     strips = p2ClearWidth != 0 && !antialias ? p2Display.width / p2ClearWidth : 1;
 
     /* the display buffer is centred in the drawing space, in 12.4 fixed point */
-    const int origin[2] = { (2048 - (p2Display.width >> 1)) << 4, (2048 - (p2Display.height >> 1)) << 4 };
+    const int origin[2] = { p2CentredOffset(p2Display.width), p2CentredOffset(p2Display.height) };
+    /* the registers as they are, to change only the fields that matter below */
     p2GsBitField dthe = p2CurrentGsRegisters->dthe.field;
     p2GsTex0 tex0 = p2CurrentGsRegisters->tex0[0];
     p2GsTex1Field tex1 = p2CurrentGsRegisters->tex1[0].field;
@@ -171,11 +165,12 @@ void p2BuildDisplayPacket(void) {
     p2GsXyoffsetField xyoffset = p2CurrentGsRegisters->xyoffset[0].field;
     p2GsClamp clamp = p2CurrentGsRegisters->clamp[0];
 
-    quad = 0;
+    next = 0;
     if (p2DisplayPacket == 0) {
         p2DisplayPacket =
-            (p2DisplayPacketData *)Memory_AllocateAligned16(P2_DISPLAY_PACKET_SIZE, P2_HEAP_DISPLAY_PACKET);
+            (p2DisplayPacketData *)Memory_AllocateAligned16(P2_DISPLAY_PACKET_SIZE, kIGMemoryPoolHandleDriverDataID);
     }
+    int size;
     for (size = 1; size < p2DrawBufferWidth(antialias); size <<= 1) {
     }
     int width = size;
@@ -183,30 +178,34 @@ void p2BuildDisplayPacket(void) {
     }
     int height = size;
 
-    unpack.num = strips * 4 + 12;
+    /* the codes, and a GIF tag for the setup registers and the sprites behind them, each an address and its data */
+    unpack.num = strips * P2_SPRITE_REGISTERS + P2_DISPLAY_SETUP_REGISTERS + 1;
     p2DisplayPacketCodes(0)[0] = nop;
     p2DisplayPacketCodes(0)[1] = nop;
     p2DisplayPacketCodes(0)[2] = nop;
     p2DisplayPacketCodes(0)[3] = unpack;
     tag.nreg = 1;
-    tag.nloop = strips * 4 + 11;
+    tag.nloop = strips * P2_SPRITE_REGISTERS + P2_DISPLAY_SETUP_REGISTERS;
     *(p2GifTag *)&p2DisplayPacket[2] = tag;
 
+    /* dithering on, as the display buffer may have fewer bits */
     dthe.on = 1;
     p2DisplayPacket[4].dthe = dthe;
     p2DisplayPacket[5].word = registers[0];
 
+    /* the texture is the drawn buffer */
     tex0.field.tbp0 = 0;
     tex0.field.tbw = p2CurrentGsRegisters->frame[0].field.fbw;
     tex0.field.psm = p2CurrentGsRegisters->frame[0].field.psm;
     tex0.field.tw = p2Log2(width);
     tex0.field.th = p2Log2(height);
-    tex0.field.tfx = 1;
+    tex0.field.tfx = P2_TFX_DECAL;
     p2DisplayPacket[6].word = tex0.word;
     p2DisplayPacket[7].word = registers[1];
 
+    /* depth is neither tested nor written */
     test.zte = 1;
-    test.ztst = 1;
+    test.ztst = P2_ZTST_ALWAYS;
     p2DisplayPacket[8].test = test;
     p2DisplayPacket[9].word = registers[2];
 
@@ -214,6 +213,7 @@ void p2BuildDisplayPacket(void) {
     p2DisplayPacket[10].zbuf = zbuf;
     p2DisplayPacket[11].word = registers[3];
 
+    /* textured by pixels, without fog */
     prmode.iip = 1;
     prmode.tme = 1;
     prmode.fge = 0;
@@ -221,6 +221,7 @@ void p2BuildDisplayPacket(void) {
     p2DisplayPacket[12].prmode = prmode;
     p2DisplayPacket[13].word = registers[4];
 
+    /* into all of the display buffer */
     frame.fbp = p2Display.secondBufferPage;
     frame.fbw = p2Display.width / 64;
     if (p2GetDisplayFlags() & P2_DISPLAY_32_BACK_16_FRONT) {
@@ -241,8 +242,9 @@ void p2BuildDisplayPacket(void) {
     p2DisplayPacket[18].xyoffset = xyoffset;
     p2DisplayPacket[19].word = registers[7];
 
-    tex1.mmag = 1;
-    tex1.mmin = 1;
+    /* filtered, and not across the edges */
+    tex1.mmag = P2_FILTER_LINEAR;
+    tex1.mmin = P2_FILTER_LINEAR;
     p2DisplayPacket[20].tex1 = tex1;
     p2DisplayPacket[21].word = registers[8];
 
@@ -252,56 +254,61 @@ void p2BuildDisplayPacket(void) {
     p2DisplayPacket[23].word = registers[9];
     p2DisplayPacket[24].word = 0;
     p2DisplayPacket[25].word = registers[10];
-    quad += 26;
+    next += 26;
 
+    /* a sprite for each strip: texture and screen position of its lower left and its upper right corner. The rows of
+     * the texture run against those of the screen */
     p2GsUvField uv;
     if (strips > 1) {
         for (int i = 0; i < strips; i++) {
-            uv.u = (p2ClearWidth * i) << 4;
-            uv.v = p2Display.height << 4;
-            p2DisplayPacket[quad].uv = uv;
-            p2DisplayPacket[quad + 1].word = spriteRegisters[0];
-            quad += 2;
-            p2SetXyz(p2DisplayPacket[quad].xyz, origin[0] + ((p2ClearWidth * i) << 4),
-                     (p2Display.height << 4) + origin[1]);
-            p2DisplayPacket[quad + 1].word = spriteRegisters[1];
-            quad += 2;
-            uv.u = (p2ClearWidth + p2ClearWidth * i) << 4;
+            uv.u = (p2ClearWidth * i) << P2_GS_SUBPIXEL_BITS;
+            uv.v = p2Display.height << P2_GS_SUBPIXEL_BITS;
+            p2DisplayPacket[next].uv = uv;
+            p2DisplayPacket[next + 1].word = spriteRegisters[0];
+            next += 2;
+            p2SetXyz(p2DisplayPacket[next].xyz, origin[0] + ((p2ClearWidth * i) << P2_GS_SUBPIXEL_BITS),
+                     (p2Display.height << P2_GS_SUBPIXEL_BITS) + origin[1]);
+            p2DisplayPacket[next + 1].word = spriteRegisters[1];
+            next += 2;
+            uv.u = (p2ClearWidth + p2ClearWidth * i) << P2_GS_SUBPIXEL_BITS;
             uv.v = 0;
-            p2DisplayPacket[quad].uv = uv;
-            p2DisplayPacket[quad + 1].word = spriteRegisters[2];
-            quad += 2;
-            p2SetXyz(p2DisplayPacket[quad].xyz, origin[0] + ((p2ClearWidth + p2ClearWidth * i) << 4), origin[1]);
-            p2DisplayPacket[quad + 1].word = spriteRegisters[3];
-            quad += 2;
+            p2DisplayPacket[next].uv = uv;
+            p2DisplayPacket[next + 1].word = spriteRegisters[2];
+            next += 2;
+            p2SetXyz(p2DisplayPacket[next].xyz, origin[0] + ((p2ClearWidth + p2ClearWidth * i) << P2_GS_SUBPIXEL_BITS), origin[1]);
+            p2DisplayPacket[next + 1].word = spriteRegisters[3];
+            next += 2;
         }
     } else {
         uv.u = 0;
-        uv.v = (p2DrawBufferHeight(antialias) - 1) << 4;
-        p2DisplayPacket[quad].uv = uv;
-        p2DisplayPacket[quad + 1].word = spriteRegisters[0];
-        quad += 2;
-        p2SetXyz(p2DisplayPacket[quad].xyz, origin[0], (p2Display.height << 4) + origin[1]);
-        p2DisplayPacket[quad + 1].word = spriteRegisters[1];
-        quad += 2;
-        uv.u = (p2DrawBufferWidth(antialias) - 1) << 4;
+        uv.v = (p2DrawBufferHeight(antialias) - 1) << P2_GS_SUBPIXEL_BITS;
+        p2DisplayPacket[next].uv = uv;
+        p2DisplayPacket[next + 1].word = spriteRegisters[0];
+        next += 2;
+        p2SetXyz(p2DisplayPacket[next].xyz, origin[0], (p2Display.height << P2_GS_SUBPIXEL_BITS) + origin[1]);
+        p2DisplayPacket[next + 1].word = spriteRegisters[1];
+        next += 2;
+        uv.u = (p2DrawBufferWidth(antialias) - 1) << P2_GS_SUBPIXEL_BITS;
         uv.v = 0;
-        p2DisplayPacket[quad].uv = uv;
-        p2DisplayPacket[quad + 1].word = spriteRegisters[2];
-        quad += 2;
-        p2SetXyz(p2DisplayPacket[quad].xyz, (p2Display.width << 4) + origin[0], origin[1]);
-        p2DisplayPacket[quad + 1].word = spriteRegisters[3];
-        quad += 2;
+        p2DisplayPacket[next].uv = uv;
+        p2DisplayPacket[next + 1].word = spriteRegisters[2];
+        next += 2;
+        p2SetXyz(p2DisplayPacket[next].xyz, (p2Display.width << P2_GS_SUBPIXEL_BITS) + origin[0], origin[1]);
+        p2DisplayPacket[next + 1].word = spriteRegisters[3];
+        next += 2;
     }
 
+    /* the program that hands the registers to the GS */
     programCall.immediate = p2GetVuProgramAddress(p2GsRegisterProgram);
-    p2DisplayPacketCodes(quad)[0] = nop;
-    p2DisplayPacketCodes(quad)[1] = flusha;
-    p2DisplayPacketCodes(quad)[2] = programCall;
-    p2DisplayPacketCodes(quad)[3] = flusha;
-    p2DisplayPacketQwc = (unsigned int)(quad + 2) >> 1;
+    p2DisplayPacketCodes(next)[0] = nop;
+    p2DisplayPacketCodes(next)[1] = flusha;
+    p2DisplayPacketCodes(next)[2] = programCall;
+    p2DisplayPacketCodes(next)[3] = flusha;
+    p2DisplayPacketQwc = (unsigned int)(next + 2) >> 1;
 }
 
+/* Starts frame counting and swapping. The semaphores, the predicates' names and the display packet are made only the
+ * first time the display is opened. */
 void p2InitSwap(void) {
     struct SemaParam param = { 0, 5, 0, 2, 0, 0 };
 
@@ -379,25 +386,37 @@ void p2QueueDisplayPacket(void) {
     p2DisplayPacketTag.qwc = p2DisplayPacketQwc;
     *tag++ = p2DisplayPacketTag;
     p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (char *)tag;
-    p2DirtyFlags |= P2_DIRTY_GS_REGISTERS;
-    p2GsDirtyRegisters |= P2_GS_BIT(P2_GS_TEX0_1) | P2_GS_BIT(P2_GS_CLAMP_1) | P2_GS_BIT(P2_GS_TEX1_1) | P2_GS_BIT(P2_GS_XYOFFSET_1) | P2_GS_BIT(P2_GS_PRMODE) | P2_GS_BIT(P2_GS_TEXFLUSH) | ((long long)0x50A1 << 32);
+    p2MarkGsRegisters(P2_GS_BIT(P2_GS_TEX0_1) | P2_GS_BIT(P2_GS_CLAMP_1) | P2_GS_BIT(P2_GS_TEX1_1) |
+                      P2_GS_BIT(P2_GS_XYOFFSET_1) | P2_GS_BIT(P2_GS_PRMODE) | P2_GS_BIT(P2_GS_TEXFLUSH) |
+                      P2_GS_BIT(P2_GS_SCISSOR_1) | P2_GS_BIT(P2_GS_DTHE) | P2_GS_BIT(P2_GS_TEST_1) |
+                      P2_GS_BIT(P2_GS_FRAME_1) | P2_GS_BIT(P2_GS_ZBUF_1));
 }
 
-/* Ends the frame: waits while too many frames are queued ahead of the display, then either leaves
- * the flip to the vertical-blank handler or shows the new frame at once. */
-void p2SwapBuffers(void) {
-    long long start;
+static inline int p2ShownBufferPage(void) {
+    return p2Display.displayBuffer ? p2Display.secondBufferPage : 0;
+}
 
+/* p2GsScanmskField.msk: the GS leaves out every second line. */
+enum { P2_SCANMSK_SKIP_EVEN = 2, P2_SCANMSK_SKIP_ODD = 3 };
+
+/* Ends the frame and makes the other buffer the one that is drawn into.
+ *
+ * What a buffer is depends on the display: there are two in memory, except in frame mode with frameCount 1. There the frame is
+ * in memory once, and its even lines are the one buffer and its odd ones the other. */
+void p2SwapBuffers(void) {
     int displayFlags = p2GetDisplayFlags();
     p2FramesSwapped += 1;
     if (displayFlags != 0) {
         p2QueueDisplayPacket();
     }
+    /* The display: the vertical-blank handler shows the new frame, and the CPU waits here while it is too far ahead of it. Without
+     * the handler the new frame is shown at once. */
     if (p2SwapOnVsync != 0) {
         DIntr();
         p2DmaWatchFlags.busy |= P2_WATCH_SWAPBUFFERS;
         EIntr();
         while (p2FramesSwapped > p2FramesShown + p2SwapLatency) {
+            long long start;
             long long end;
             p2ReadClock(&start);
             p2BlockOnSema(p2SwapSema);
@@ -414,22 +433,24 @@ void p2SwapBuffers(void) {
         p2FrameDrawn = 0;
         if (displayFlags == 0) {
             p2Display.displayBuffer ^= 1;
-            p2GsDispfb2.field.fbp = p2Display.displayBuffer ? p2Display.secondBufferPage : 0;
-            p2GsDispfb1.field.fbp = p2Display.displayBuffer ? p2Display.secondBufferPage : 0;
+            p2GsDispfb2.field.fbp = p2ShownBufferPage();
+            p2GsDispfb1.field.fbp = p2ShownBufferPage();
             p2writeGSPrivRegister(GSPRIV_DISPFB2);
             p2writeGSPrivRegister(GSPRIV_DISPFB1);
         }
     }
+    /* The drawing: the next frame goes into the other buffer. */
     if (p2Display.singleBuffered == 0) {
         p2Display.drawBuffer = !p2Display.drawBuffer;
+        /* its packets wait until that buffer is off the screen */
         if (p2Display.interlaced != 0 && (p2Display.frameCount == 1 || p2Display.frameMode == 0)) {
             p2AddDmaPredicate(P2_DMA_VIF1, swapbuffersDrawPredicate, p2Display.drawBuffer);
         }
         if (p2Display.frameMode != 0 && p2Display.frameCount == 1) {
             if (p2Display.drawBuffer == 0) {
-                p2CurrentGsRegisters->scanmsk.field.msk = 3;
+                p2CurrentGsRegisters->scanmsk.field.msk = P2_SCANMSK_SKIP_ODD;
             } else {
-                p2CurrentGsRegisters->scanmsk.field.msk = 2;
+                p2CurrentGsRegisters->scanmsk.field.msk = P2_SCANMSK_SKIP_EVEN;
             }
             p2SendGsRegister(P2_GS_SCANMSK);
         }
@@ -437,53 +458,49 @@ void p2SwapBuffers(void) {
             if (p2Display.frameMode != 0 && p2Display.frameCount == 1) {
                 p2CurrentGsRegisters->frame[0].field.fbp = 0;
             } else {
-                p2CurrentGsRegisters->frame[0].field.fbp = (p2Display.drawBuffer != 0) ? p2Display.secondBufferPage : 0;
+                p2CurrentGsRegisters->frame[0].field.fbp = p2Display.drawBuffer != 0 ? p2Display.secondBufferPage : 0;
             }
         }
+        /* both GS contexts draw into it */
         p2GsRegisterSet *registers = p2CurrentGsRegisters;
         registers->frame[1].half[0] = registers->frame[0].half[0];
         registers->frame[1].half[1] = registers->frame[0].half[1];
         p2SendGsRegister(P2_GS_FRAME_1);
         p2SendGsRegister(P2_GS_FRAME_2);
         if (p2Display.frameMode == 0 && p2Display.frameCount == 2) {
-            p2UploadViewport();
+            p2UploadViewport(); /* it is half a line lower in the second buffer */
         }
+    }
+}
+
+/* Takes the frame drawn last as shown, from the second vertical blank after a swap on, or at any without a swap
+ * interval. */
+static inline void p2ShowDueFrame(void) {
+    if (p2FrameDrawn != 0 && (p2VsyncsSinceSwap >= 2 || p2SwapInterval == 0)) {
+        p2VsyncsSinceSwap = 0;
+        p2FramesShown += 1;
+        p2VsyncSwapPending = 1;
+        p2FrameDrawn = 0;
+        p2ReadClock(&p2FrameStartTime);
     }
 }
 
 /* The vertical-blank handler: counts the vertical blanks and, when the display flips here, shows the
  * frame drawn last once the swap interval has passed. */
 void p2VsyncHandler(void) {
-    struct SemaParam status;
-    int displayBuffer;
-    int page;
-
     p2VsyncsWaited += 1;
     p2VsyncsSinceSwap += 1;
     p2Vsyncs += 1;
     if (p2SwapOnVsync != 0) {
         long long csr = p2readGSPrivRegister(GSPRIV_CSR);
         if (p2Display.singleBuffered != 0) {
-            if (p2FrameDrawn != 0 && (p2VsyncsSinceSwap >= 2 || p2SwapInterval == 0)) {
-                p2VsyncsSinceSwap = 0;
-                p2FramesShown += 1;
-                p2VsyncSwapPending = 1;
-                p2FrameDrawn = 0;
-                p2ReadClock(&p2FrameStartTime);
-            }
+            p2ShowDueFrame();
         } else if (p2Display.frameCount == 1) {
             if (p2Display.frameMode != 0) {
                 p2Display.displayBuffer = csr & P2_GS_CSR_FIELD;
-                page = 0;
-                p2GsDispfb2.field.fbp = page;
-                p2GsDispfb1.field.fbp = page;
-                if (p2FrameDrawn != 0 && (p2VsyncsSinceSwap >= 2 || p2SwapInterval == 0)) {
-                    p2VsyncsSinceSwap = 0;
-                    p2FramesShown += 1;
-                    p2VsyncSwapPending = 1;
-                    p2FrameDrawn = 0;
-                    p2ReadClock(&p2FrameStartTime);
-                }
+                p2GsDispfb2.field.fbp = 0;
+                p2GsDispfb1.field.fbp = 0;
+                p2ShowDueFrame();
             }
         } else if (p2Display.frameMode != 0 || p2Display.interlaced == 0) {
             if (p2FrameDrawn != 0 && (p2VsyncsSinceSwap >= 2 || p2SwapInterval == 0)) {
@@ -491,14 +508,8 @@ void p2VsyncHandler(void) {
                 p2FramesShown += 1;
                 p2Display.displayBuffer ^= 1;
                 if (p2GetDisplayFlags() == 0) {
-                    displayBuffer = p2Display.displayBuffer;
-                    p2GsDispfb2.field.fbp = (displayBuffer != 0) ? p2Display.secondBufferPage : 0;
-                    if (displayBuffer != 0) {
-                        page = p2Display.secondBufferPage;
-                    } else {
-                        page = 0;
-                    }
-                    p2GsDispfb1.field.fbp = page;
+                    p2GsDispfb2.field.fbp = p2ShownBufferPage();
+                    p2GsDispfb1.field.fbp = p2ShownBufferPage();
                 }
                 p2VsyncSwapPending = 1;
                 p2FrameDrawn = 0;
@@ -508,27 +519,12 @@ void p2VsyncHandler(void) {
                    (p2Display.displayBuffer == 0 && !(csr & P2_GS_CSR_FIELD))) {
             p2Display.displayBuffer ^= 1;
             if (p2GetDisplayFlags() == 0) {
-                displayBuffer = p2Display.displayBuffer;
-                p2GsDispfb2.field.fbp = (displayBuffer != 0) ? p2Display.secondBufferPage : 0;
-                if (displayBuffer != 0) {
-                    page = p2Display.secondBufferPage;
-                } else {
-                    page = 0;
-                }
-                p2GsDispfb1.field.fbp = page;
+                p2GsDispfb2.field.fbp = p2ShownBufferPage();
+                p2GsDispfb1.field.fbp = p2ShownBufferPage();
             }
-            if (p2FrameDrawn != 0 && (p2VsyncsSinceSwap >= 2 || p2SwapInterval == 0)) {
-                p2VsyncsSinceSwap = 0;
-                p2FramesShown += 1;
-                p2VsyncSwapPending = 1;
-                p2FrameDrawn = 0;
-                p2ReadClock(&p2FrameStartTime);
-            }
+            p2ShowDueFrame();
         }
-        iReferSemaStatus(p2SwapSema, &status);
-        if (status.currentCount != status.maxCount) {
-            iSignalSema(p2SwapSema);
-        }
+        p2SignalSemaFromHandler(p2SwapSema);
         p2writeGSPrivRegister(GSPRIV_DISPFB2);
         p2writeGSPrivRegister(GSPRIV_DISPFB1);
         p2TryStartDmaPacket(P2_DMA_VIF1);
@@ -537,8 +533,6 @@ void p2VsyncHandler(void) {
 
 /* The GS FINISH handler: calls the finish functions queued behind the packet that just finished. */
 void p2FinishHandler(void) {
-    struct SemaParam status;
-
     if (p2FinishHead != 0) {
         long long sequence = p2FinishHead->sequence;
         while (p2FinishHead && sequence == p2FinishHead->sequence) {
@@ -555,10 +549,7 @@ void p2FinishHandler(void) {
         }
     }
     p2PreviousFinishFuncDone = 1;
-    iReferSemaStatus(p2FinishFuncSema, &status);
-    if (status.currentCount != status.maxCount) {
-        iSignalSema(p2FinishFuncSema);
-    }
+    p2SignalSemaFromHandler(p2FinishFuncSema);
     p2TryStartDmaPacket(P2_DMA_VIF1);
     p2TryStartDmaPacket(P2_DMA_GIF);
 }
@@ -600,13 +591,13 @@ int p2NewFinishSequence(int signal) {
 
 /* Waits until the GS has reached finish sequence `sequence`. */
 void p2WaitFinishSequence(unsigned int sequence) {
-    long long start;
 
     p2FlushVif1Packet();
     DIntr();
     p2DmaWatchFlags.busy |= P2_WATCH_FINISH_SEQUENCE;
     EIntr();
     while (p2FinishSequenceDone < sequence) {
+        long long start;
         long long end;
         p2ReadClock(&start);
         p2BlockOnSema(p2FinishSema);
@@ -622,14 +613,9 @@ void p2WaitFinishSequence(unsigned int sequence) {
 
 /* The GS SIGNAL handler: the GS has reached the finish sequence in SIGLBLID. */
 void p2GsSignalHandler(void) {
-    struct SemaParam status;
-
     p2GsSignalCount += 1;
     p2FinishSequenceDone = (int)p2readGSPrivRegister(GSPRIV_SIGLBLID);
-    iReferSemaStatus(p2FinishSema, &status);
-    if (status.currentCount != status.maxCount) {
-        iSignalSema(p2FinishSema);
-    }
+    p2SignalSemaFromHandler(p2FinishSema);
 }
 
 /* Submits the current VIF1 packet if anything was written to it or it carries the finish predicate. */

@@ -33,7 +33,7 @@ igDriverDatabase *igDriverDatabase::_instantiateFromPool(igMemoryPool *pool)
 
 igMetaObject *igDriverDatabase::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -41,7 +41,7 @@ igMetaObject *igDriverDatabase::getClassTypeSafe()
 void *igDriverDatabase::retrieveVTablePointer()
 {
     igDriverDatabase temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igDriverDatabase::arkRegister()
@@ -111,30 +111,30 @@ void igDriverDatabase::arkRegisterInitialize()
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 6);
         metaField->_metaObject = igFile::getClassTypeLazy();
         metaField->_persistent = 0;
-        metaField->_deepCopyMethod = 3;
-        metaField->_shallowCopyMethod = 3;
+        metaField->_deepCopyMethod = igMetaField::kCopyByReset;
+        metaField->_shallowCopyMethod = igMetaField::kCopyByReset;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 7);
         metaField->_metaObject = igStringObj::getClassTypeLazy();
         metaField->_construct = 1;
         metaField->_persistent = 0;
-        metaField->_deepCopyMethod = 3;
-        metaField->_shallowCopyMethod = 3;
+        metaField->_deepCopyMethod = igMetaField::kCopyByReset;
+        metaField->_shallowCopyMethod = igMetaField::kCopyByReset;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 8);
         metaField->_metaObject = igStringObj::getClassTypeLazy();
         metaField->_construct = 1;
         metaField->_persistent = 0;
-        metaField->_deepCopyMethod = 3;
-        metaField->_shallowCopyMethod = 3;
+        metaField->_deepCopyMethod = igMetaField::kCopyByReset;
+        metaField->_shallowCopyMethod = igMetaField::kCopyByReset;
     }
     {
         igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 9);
         metaField->_persistent = 0;
-        metaField->_deepCopyMethod = 3;
-        metaField->_shallowCopyMethod = 3;
+        metaField->_deepCopyMethod = igMetaField::kCopyByReset;
+        metaField->_shallowCopyMethod = igMetaField::kCopyByReset;
     }
     {
         igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 10);
@@ -143,8 +143,8 @@ void igDriverDatabase::arkRegisterInitialize()
     {
         igRawRefMetaField *metaField = (igRawRefMetaField *)metaObject->getIndexedMetaField(start + 11);
         metaField->_persistent = 0;
-        metaField->_deepCopyMethod = 3;
-        metaField->_shallowCopyMethod = 3;
+        metaField->_deepCopyMethod = igMetaField::kCopyByReset;
+        metaField->_shallowCopyMethod = igMetaField::kCopyByReset;
     }
     metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }

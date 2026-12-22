@@ -2,7 +2,7 @@ bool g_CoreLibrary_registered;
 
 void Gap::_libIGCore_Init()
 {
-    if (g_CoreLibrary_registered == 0) {
+    if (!g_CoreLibrary_registered) {
         g_CoreLibrary_registered = 1;
         igThreadManager::arkRegister();
         igThreadList::arkRegister();

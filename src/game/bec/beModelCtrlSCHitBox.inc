@@ -17,7 +17,7 @@ beModelCtrlSCHitBox *beModelCtrlSCHitBox::_instantiateFromPool(igMemoryPool *poo
 
 igMetaObject *beModelCtrlSCHitBox::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -25,7 +25,7 @@ igMetaObject *beModelCtrlSCHitBox::getClassTypeSafe()
 void *beModelCtrlSCHitBox::retrieveVTablePointer()
 {
     beModelCtrlSCHitBox temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beModelCtrlSCHitBox::arkRegister()

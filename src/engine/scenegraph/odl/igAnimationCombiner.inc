@@ -19,7 +19,7 @@ igMetaField *igAnimationCombiner::k_cleanStatesTransitionMargin;
 
 igMetaObject *igAnimationCombiner::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -27,7 +27,7 @@ igMetaObject *igAnimationCombiner::getClassTypeSafe()
 void *igAnimationCombiner::retrieveVTablePointer()
 {
     igAnimationCombiner temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igAnimationCombiner::arkRegister()

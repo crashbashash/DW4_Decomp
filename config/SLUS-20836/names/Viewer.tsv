@@ -1,11 +1,11 @@
 # The viewer library (src/engine/viewer): the names of the kit's own source, sources/lib/viewer.
 # Columns: <va>  <name>  <module>  <confidence>  <evidence>.
 0x0045eda0	igViewerGuiFactory_CreateCursor	engine	high	the kit viewer library's igViewerGuiFactory::createCursor: body, callers or vtable slot agree
-0x0045edd0	igViewerGuiFactory_ResetFields	engine	high	the kit viewer library's igViewerGuiFactory::userResetFields: body, callers or vtable slot agree
+0x0045edd0	igViewerGuiFactory_UserResetFields	engine	high	the kit viewer library's igViewerGuiFactory::userResetFields: body, callers or vtable slot agree
 0x0045f200	igViewerRenderer_ObjectsTraverseNodeSelectFunction	engine	high	the kit viewer library's igViewerRenderer::ObjectsTraverseNodeSelectFunction: body, callers or vtable slot agree
 0x0045f780	igViewerRenderer_Draw	engine	high	the kit viewer library's igViewerRenderer::draw: body, callers or vtable slot agree
 0x0045f930	igViewerRenderer_ResetParameters	engine	high	the kit viewer library's igViewerRenderer::resetParameters: body, callers or vtable slot agree
-0x0045fd70	igViewerRenderer_ResetFields	engine	high	the kit viewer library's igViewerRenderer::userResetFields: body, callers or vtable slot agree
+0x0045fd70	igViewerRenderer_UserResetFields	engine	high	the kit viewer library's igViewerRenderer::userResetFields: body, callers or vtable slot agree
 0x004601e0	igViewerRenderer_UpdatePerspective	engine	high	the kit viewer library's igViewerRenderer::updatePerspective: body, callers or vtable slot agree
 0x004602c0	igViewerRenderer_UpdateSorterParameters	engine	high	the kit viewer library's igViewerRenderer::updateSorterParameters: body, callers or vtable slot agree
 0x004608a0	igViewerRenderer_UpdateLightState	engine	high	the kit viewer library's igViewerRenderer::updateLightState: body, callers or vtable slot agree
@@ -14,7 +14,7 @@
 0x00460f90	igViewerSceneInfoManagerController_Notify	engine	high	the kit viewer library's igViewerSceneInfoManagerController::notify: body, callers or vtable slot agree
 0x004612a0	igViewerSceneInfoManager_ComputeTimeFactor	engine	high	the kit viewer library's igViewerSceneInfoManager::computeTimeFactor: body, callers or vtable slot agree
 0x004612b0	igViewerSceneInfoManager_UpdateDrawTime	engine	high	the kit viewer library's igViewerSceneInfoManager::updateDrawTime: body, callers or vtable slot agree
-0x004614b0	igViewerSceneInfoManager_ResetFields	engine	high	the kit viewer library's igViewerSceneInfoManager::userResetFields: body, callers or vtable slot agree
+0x004614b0	igViewerSceneInfoManager_UserResetFields	engine	high	the kit viewer library's igViewerSceneInfoManager::userResetFields: body, callers or vtable slot agree
 0x00461c70	igViewerSceneInfoManager_RegisterToInsight	engine	high	the kit viewer library's igViewerSceneInfoManager::registerToInsight: body, callers or vtable slot agree
 0x00462090	igViewerSceneInfoManager_UnRegisterFromInsight	engine	high	the kit viewer library's igViewerSceneInfoManager::unRegisterFromInsight: body, callers or vtable slot agree
 0x004622a0	igViewerSceneInfoManager_RemoveAllInfos	engine	high	the kit viewer library's igViewerSceneInfoManager::removeAllInfos: body, callers or vtable slot agree
@@ -48,8 +48,8 @@
 0x00463400	igViewerSceneInfoManager_UpdateCameraMenu	engine	high	the kit viewer library's igViewerSceneInfoManager::updateCameraMenu: body, callers or vtable slot agree
 0x00463410	igViewerAction_DoIt	engine	high	the kit viewer library's igViewerAction::doIt: body, callers or vtable slot agree
 0x00463490	igStatisticsItem_Notify	engine	high	the kit viewer library's igStatisticsItem::notify: body, callers or vtable slot agree
-0x004634a0	igViewerStatisticsManager_ConstructFields	engine	high	the kit viewer library's igViewerStatisticsManager::userAllocateFields: body, callers or vtable slot agree
-0x004634b0	igViewerStatisticsManager_DestructFields	engine	high	the kit viewer library's igViewerStatisticsManager::userDeallocateFields: body, callers or vtable slot agree
+0x004634a0	igViewerStatisticsManager_UserAllocateFields	engine	high	the kit viewer library's igViewerStatisticsManager::userAllocateFields: body, callers or vtable slot agree
+0x004634b0	igViewerStatisticsManager_UserDeallocateFields	engine	high	the kit viewer library's igViewerStatisticsManager::userDeallocateFields: body, callers or vtable slot agree
 0x00463560	igViewerWrapper_Construct	engine	high	the kit viewer library's igViewerWrapper::igViewerWrapper: body, callers or vtable slot agree
 0x00463910	igViewerWrapper_Destruct	engine	high	the kit viewer library's igViewerWrapper::~igViewerWrapper: body, callers or vtable slot agree
 0x00463b30	igViewerWrapper_InitializeDrawing	engine	high	the kit viewer library's igViewerWrapper::initializeDrawing: body, callers or vtable slot agree
@@ -69,7 +69,7 @@
 0x004648b0	igViewManager_FitSelected	engine	high	the kit viewer library's igViewManager::fitSelected: body, callers or vtable slot agree
 0x00464af0	igViewManager_Sharpen	engine	high	the kit viewer library's igViewManager::sharpen: body, callers or vtable slot agree
 0x00464c60	igViewManager_DumpMatrix	engine	high	the kit viewer library's igViewManager::dumpMatrix: body, callers or vtable slot agree
-0x00464f70	igViewManager_ResetFields	engine	high	the kit viewer library's igViewManager::userResetFields: body, callers or vtable slot agree
+0x00464f70	igViewManager_UserResetFields	engine	high	the kit viewer library's igViewManager::userResetFields: body, callers or vtable slot agree
 0x00464fa0	igViewMode_Notify	engine	high	the kit viewer library's igViewMode::notify: body, callers or vtable slot agree
 0x00465080	igViewMode_Stop	engine	high	the kit viewer library's igViewMode::stop: body, callers or vtable slot agree
 0x00465090	igViewMode_Start	engine	high	the kit viewer library's igViewMode::start: body, callers or vtable slot agree

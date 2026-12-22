@@ -1,4 +1,5 @@
-#include "dw4/support/reflected.h"
+#include "dw4/game/libNdmwRuntimePlugin.h"
+#include "dw4/insight/igInsightCore.h"
 #include "dw4/game/ndmw/beNDMWGameRam.h"
 #include "dw4/game/ndmw/beNDMWLoadCtrl2.h"
 #include "dw4/game/ndmw/beNDMWLoadIntf2.h"

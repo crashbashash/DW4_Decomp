@@ -11,13 +11,31 @@ extern "C" {
 
 typedef struct SrdObj SrdObj;
 
+/* The one request: asked for, reading, and its end. */
+enum SrdStat {
+    SRD_STAT_STOP = 0,
+    SRD_STAT_REQ = 1,
+    SRD_STAT_READ = 2,
+    SRD_STAT_COMPLETE = 3,
+    SRD_STAT_ERROR = 9
+};
+
+/* The host-file ioctl (Sony's SCE_FS_EXECUTING) that tells whether a read without waiting still runs. */
+#define SRD_IOCTL_EXECUTING 1
+/* sceCdSync modes. */
+#define SRD_CD_WAIT 0
+#define SRD_CD_POLL 1
+/* sceCdRMode.spindlctrl: the nominal speed. */
+#define SRD_CD_SPIN_NOM 1
+
+
 /* nonzero: reads use srd_spindlctrl as the disc spindle speed */
 extern int srd_spindlctrl_sw;
 extern unsigned char srd_spindlctrl;
 
 SrdObj *SRD_Create(void);
 void SRD_Destroy(SrdObj *srd);
-int SRD_ReqRdDvd(SrdObj *srd, int lsn, int sectors, void *buf, sceCdRMode *mode);
+int SRD_ReqRdDvd(SrdObj *srd, int lsn, int nsct, void *buf, sceCdRMode *mode);
 int SRD_ReqRdHst(SrdObj *srd, int fd, long long sector, long long size, void *buf);
 char SRD_GetStat(SrdObj *srd);
 void SRD_Break(SrdObj *srd);
@@ -26,8 +44,10 @@ void SRD_WaitCompleteVoid(void);
 int SRD_IsExecute(void);
 void SRD_ExecServer(void);
 void SRD_WaitForExecServer(void);
+/* A trace word for finding hangs: every Sony call stands between two of these, xx00 before it and xx01 (or on)
+ * after. */
 void SRD_SetHistory(int value);
-void SRD_SetFilesystem64(int mode);
+void SRD_SetFilesystem64(int sw);
 int SRD_GetFilesystem64(void);
 void SRD_SetLockHost(int sw);
 int SRD_GetLockHost(void);
@@ -37,6 +57,19 @@ int SRD_SceIoctl(int fd, int cmd, int *result);
 int SRD_SceOpen(const char *name, int flags);
 int SRD_SceClose(int fd);
 int SRD_SceRead(int fd, void *buf, int size);
+
+void SRD_SetSpindlCtrl(unsigned char speed);
+void SRD_SetSpindlCtrlSw(int sw);
+unsigned char SRD_GetSpindlCtrl(void);
+int SRD_GetSpindlCtrlSw(void);
+signed char SRD_GetDevTypeNow(void);
+int SRD_GetErrCode(void);
+int SRD_GetReadStatus(void);
+int SRD_GetReadStatusDvd(void);
+int SRD_GetReadStatusHost(void);
+int SRD_GetReadBeginCount(void);
+int SRD_GetReadEndCount(void);
+int SRD_GetHistory(void);
 
 #ifdef __cplusplus
 }

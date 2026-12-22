@@ -13,7 +13,7 @@ igActiveComponentsObserver *igActiveComponentsObserver::_instantiateFromPool(igM
 
 igMetaObject *igActiveComponentsObserver::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -21,7 +21,7 @@ igMetaObject *igActiveComponentsObserver::getClassTypeSafe()
 void *igActiveComponentsObserver::retrieveVTablePointer()
 {
     igActiveComponentsObserver temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igActiveComponentsObserver::arkRegister()

@@ -1,4 +1,11 @@
-#include "dw4/support/reflected.h"
+#include "dw4/attrs/igBlendStateAttr.h"
+#include "dw4/attrs/igGeometryAttr.h"
+#include "dw4/attrs/igTextureStateAttr.h"
+#include "dw4/insight/igInsightCore.h"
+#include "dw4/movie/igMovieManager.h"
+#include "dw4/scenegraph/igCamera.h"
+#include "dw4/scenegraph/igGeometry.h"
+#include "dw4/scenegraph/igTransform.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/maths/igVec3f.h"
@@ -46,9 +53,9 @@ bool igMovieInfo::_useExactPath;
  * frame; a size of -1 is one tile across the frame. */
 bool igMovieInfo::getTiles(igMovieInfo *mi, int &tileWidth, int &tileHeight, int &hTiles, int &vTiles) {
     int size = mi->getTileWidth();
-    tileWidth = (size != -1) ? size : IG_MOVIE_DEFAULT_TILE_WIDTH;
+    tileWidth = size != -1 ? size : IG_MOVIE_DEFAULT_TILE_WIDTH;
     size = mi->getTileHeight();
-    tileHeight = (size != -1) ? size : IG_MOVIE_DEFAULT_TILE_HEIGHT;
+    tileHeight = size != -1 ? size : IG_MOVIE_DEFAULT_TILE_HEIGHT;
     if (tileWidth == -1) {
         tileWidth = mi->getWidth();
         hTiles = 1;

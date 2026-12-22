@@ -1,24 +1,38 @@
+/* CRI HTCI: the cvFs device for files of the host PC of a development kit, read through SRD. Its file cache keeps the
+ * listed files open. The game reads from the disc only. */
 #include "dw4/cri/cri_cvfs.h"
 #include <string.h>
 #include "dw4/cri/svm.h"
 #include "dw4/cri/cri_srd.h"
 #include "dw4/cri/htci.h"
 #include "dw4/cri/adxmsg.h"
+#include "dw4/sony/sifdev.h"
+
+#define HTCI_MAX_OBJ 13
+#define HTCI_SCT_SHIFT 11               /* log2(CVFS_SCT_LEN) */
+#define HTCI_ROOT_DIR_SIZE 264
+#define HTCI_LIST_SIZE 4096             /* the longest file list */
+#define HTCI_PATH_SIZE 256
+#define HTCI_MAX_STOP_WAIT 0x63fff6     /* turns before htCiStopTr gives up */
+#define HTCI_OPEN_NOWAIT 0x8001         /* SCE_NOWAIT | SCE_RDONLY: a read returns at once */
+/* What sceOpen returns besides a descriptor and an error. */
+#define HTCI_ERR_IOP_VERSION 0x10004
+#define HTCI_ERR_MAX_FD 19
 
 typedef struct HtCiFile {
     signed char used;       /* 0x00 */
-    signed char cached;     /* 0x01 */
-    signed char state;      /* 0x02 */
+    signed char cached;     /* 0x01: found in the file cache, whose descriptor it uses */
+    signed char stat;       /* 0x02: CvFsStat */
     signed char rsv;        /* 0x03 */
-    long long size;         /* 0x08 */
+    long long size;         /* 0x08: bytes */
     int nsct;               /* 0x10 */
     int end_fg;             /* 0x14 */
-    int fd;                 /* 0x18 */
-    int pos;                /* 0x1c */
+    int fd;                 /* 0x18: Sony's descriptor */
+    int pos;                /* 0x1c: in sectors */
     char *buf;              /* 0x20 */
-    int req;                /* 0x24 */
-    int done;               /* 0x28 */
-    SrdObj *stm;            /* 0x2c */
+    int reqsct;             /* 0x24: sectors the last read asked for, and those it gave */
+    int rdsct;              /* 0x28 */
+    SrdObj *srd;            /* 0x2c: the read in flight */
 } HtCiFile;
 
 typedef struct HtCiFileLoc {
@@ -26,54 +40,58 @@ typedef struct HtCiFileLoc {
     int size;
 } HtCiFileLoc;
 
+/* The file cache in the application's buffer: nent open files, then nent names of fnamelen + 1 bytes. */
 typedef struct HtCiTable {
-    int files;
-    unsigned int nfiles;
+    int files;              /* HtCiFileLoc *; an int, as in DVCI */
+    unsigned int nfile;
     int nent;
-    int namelen;
+    int fnamelen;
 } HtCiTable;
 
+/* The entries that fit in size bytes, and the name of one. */
+#define HTCI_FCACHE_NENT(size, fnamelen) ((size) / (sizeof(HtCiFileLoc) + (fnamelen) + 1))
+#define HTCI_FCACHE_FNAME(files, no) \
+    ((char *)(files) + (htci_dir_table.nent * sizeof(HtCiFileLoc) + (htci_dir_table.fnamelen + 1) * (no)))
+
 void htCiExecServer(void);
-void htCiEntryErrFunc(void (*callback)(void *context, const char *message, void *detail), void *context);
+void htCiEntryErrFunc(CvFsErrFn func, void *obj);
 int htCiGetFileSize(const char *fname);
 HtCiFile *htCiOpen(const char *fname, void *atr, int rw);
-void htCiClose(HtCiFile *h);
-int htCiSeek(HtCiFile *h, int offset, int origin);
-int htCiTell(HtCiFile *h);
-int htCiReqRd(HtCiFile *h, int nsct, char *buf);
-void htCiStopTr(HtCiFile *h);
-int htCiGetStat(HtCiFile *h);
+void htCiClose(HtCiFile *fh);
+int htCiSeek(HtCiFile *fh, int offset, int origin);
+int htCiTell(HtCiFile *fh);
+int htCiReqRd(HtCiFile *fh, int nsct, char *buf);
+void htCiStopTr(HtCiFile *fh);
+int htCiGetStat(HtCiFile *fh);
 int htCiGetSctLen(void);
-int htCiGetNumTr(HtCiFile *h);
+int htCiGetNumTr(HtCiFile *fh);
 int htCiIsExistFileOnHost(const char *name);
 int htCiOptFn1(void *obj, int code);
 
 static char *volatile htci_build = "\nHTCI/PS2EE Ver.2.69 Build:Oct  6 2004 11:47:42\n";
-static void (*htci_err_func)(void *context, const char *message, void *detail) = 0;
+static CvFsErrFn htci_err_func = 0;
 static void *htci_err_obj = 0;
 static int htci_lock = 0;
 static CvFsVtbl htci_vtbl = {
-    htCiExecServer, (CvFsEntryErrFuncFn)htCiEntryErrFunc, htCiGetFileSize, 0,
+    htCiExecServer, htCiEntryErrFunc, htCiGetFileSize, 0,
     (CvFsOpenFn)htCiOpen, (CvFsFdFn)htCiClose, (CvFsSeekFn)htCiSeek, (CvFsFdIntFn)htCiTell,
     (CvFsXferFn)htCiReqRd, 0, (CvFsFdFn)htCiStopTr, (CvFsFdIntFn)htCiGetStat,
     (CvFsFdIntFn)htCiGetSctLen, 0, (CvFsFdIntFn)htCiGetNumTr, 0,
     htCiIsExistFileOnHost, 0, 0, 0, 0, 0, 0, 0, htCiOptFn1, 0
 };
-static HtCiFile htci_files[13] = {0};
-static char htci_path[304] = {0};
+static HtCiFile htci_files[HTCI_MAX_OBJ] = {0};
+static char htci_path[CVFS_PATH_SIZE] = {0};
 static HtCiTable htci_dir_table = {0};
-static int htci_open_mode = 0x8001;
-static int htci_option = 0;
-static char htci_root_dir[264];
+static int htci_open_mode = HTCI_OPEN_NOWAIT;
+static int htci_debug_level = 0;
+static char htci_root_dir[HTCI_ROOT_DIR_SIZE];
 static char htci_prefix[40];
-static char htci_dir_buf[4096];
+static char htci_list_buf[HTCI_LIST_SIZE];
 
 long htCiGetFileSize64(const char *fname);
-void htCiStopTr(HtCiFile *h);
-int htCiGetStat(HtCiFile *h);
 void htci_conv_fname(const char *name, char *out);
-int htci_analysis_flist(char *buf, char *list, int n, int nameLen);
-int open_file_all(HtCiFileLoc *files, int n);
+int htci_analysis_flist(char *buf, char *list, int nent, int fnamelen);
+int open_file_all(HtCiFileLoc *files, int nfile);
 int close_file_all(void);
 void htci_init_flist(void);
 void htci_get_finf(const char *name, HtCiFileLoc *loc);
@@ -106,81 +124,90 @@ CvFsVtbl *htCiGetInterface(void)
     return &htci_vtbl;
 }
 
+/* A short pause, 256 turns of an empty loop, between two looks at a transfer. */
 void htci_wait(void)
 {
     int count;
-    /* matching construct: with `count >= 0` the compiler removes the loop */
+
+    /* matching construct: > -1; natural (>= 0): 6 words differ */
     for (count = 0x1FFF; count > -1; count -= 32) {
     }
 }
 
-void htci_call_errfn(void *detail, const char *message)
+void htci_call_errfn(void *fh, const char *msg)
 {
     if (htci_err_func != 0) {
-        htci_err_func(htci_err_obj, message, detail);
+        htci_err_func(htci_err_obj, msg, fh);
     }
 }
 
 int htci_is_exec_hn(void)
 {
     int i;
-    for (i = 0; i < 13; i++) {
-        if (htci_files[i].used == 1 && htci_files[i].state == 2) {
+
+    for (i = 0; i < HTCI_MAX_OBJ; i++) {
+        if (htci_files[i].used == 1 && htci_files[i].stat == CVFS_STAT_TRANSFER) {
             return 1;
         }
     }
     return 0;
 }
 
-int htci_is_exec_hn_one(HtCiFile *h)
+/* Whether a read of the file is still running, by asking Sony's driver; no when the driver reports an error.
+ * A bug of the original: the driver gives 1 while it runs (srd_wait_hst), so the answer is the wrong way round. Nothing calls
+ * this. The two history values are marks for SRD's debug print. */
+int htci_is_exec_hn_one(HtCiFile *fh)
 {
     int result;
-    int ret;
+    int busy;
+
     SRD_SetHistory(0x4000);
-    result = SRD_SceIoctl(h->fd, 1, &h->end_fg);
+    result = SRD_SceIoctl(fh->fd, SRD_IOCTL_EXECUTING, &fh->end_fg);
     SRD_SetHistory(0x4001);
-    ret = 0;
+    busy = 0;
     if (result >= 0) {
-        ret = h->end_fg != 1;
+        busy = fh->end_fg != 1;
     }
-    return ret;
+    return busy;
 }
 
-void htci_zero_padding(HtCiFile *h, int nsct)
+/* Clears what the last sector of a read has past the end of the file. */
+void htci_zero_padding(HtCiFile *fh, int nsct)
 {
-    unsigned long long end;
-    int n;
-    end = ((unsigned long long)h->pos + h->req) << 11;
-    if (h->size < end) {
-        n = end - h->size;
-        memset(h->buf + (h->req << 11) - n, 0, n);
+    unsigned long long end = ((unsigned long long)fh->pos + fh->reqsct) * CVFS_SCT_LEN;
+    int npad;
+
+    if (fh->size < end) {
+        npad = end - fh->size;
+        memset(fh->buf + (fh->reqsct * CVFS_SCT_LEN) - npad, 0, npad);
     }
 }
 
-void htCiExecHndl(HtCiFile *h)
+void htCiExecHndl(HtCiFile *fh)
 {
-    if (h->stm == 0)
+    if (fh->srd == 0) {
         return;
+    }
     SVM_LockVar();
-    switch (SRD_GetStat(h->stm)) {
-    case 9:
-        h->state = 3;
-        SRD_Destroy(h->stm);
-        h->stm = 0;
+    switch (SRD_GetStat(fh->srd)) {
+    case SRD_STAT_ERROR:
+        fh->stat = CVFS_STAT_ERROR;
+        SRD_Destroy(fh->srd);
+        fh->srd = 0;
         break;
-    case 3:
-        h->done = h->req;
-        h->pos += h->req;
-        h->state = 1;
-        SRD_Destroy(h->stm);
-        h->stm = 0;
+    case SRD_STAT_COMPLETE:
+        fh->rdsct = fh->reqsct;
+        fh->pos += fh->reqsct;
+        fh->stat = CVFS_STAT_COMPLETE;
+        SRD_Destroy(fh->srd);
+        fh->srd = 0;
         break;
-    case 0:
-        h->state = 0;
-        SRD_Destroy(h->stm);
-        h->stm = 0;
+    case SRD_STAT_STOP:
+        fh->stat = CVFS_STAT_STOP;
+        SRD_Destroy(fh->srd);
+        fh->srd = 0;
         break;
-    case 1: case 2: case 4: case 5: case 6: case 7: case 8:
+    case SRD_STAT_REQ: case SRD_STAT_READ:
         break;
     }
     SVM_UnlockVar();
@@ -189,8 +216,9 @@ void htCiExecHndl(HtCiFile *h)
 void htCiExecServer(void)
 {
     int i;
+
     if (SVM_TestAndSet(&htci_lock) != 0) {
-        for (i = 0; i < 13; i++) {
+        for (i = 0; i < HTCI_MAX_OBJ; i++) {
             if (htci_files[i].used == 1) {
                 htCiExecHndl(&htci_files[i]);
             }
@@ -199,16 +227,18 @@ void htCiExecServer(void)
     }
 }
 
-void htCiEntryErrFunc(void (*callback)(void *context, const char *message, void *detail), void *context)
+void htCiEntryErrFunc(CvFsErrFn func, void *obj)
 {
-    htci_err_func = callback;
-    htci_err_obj = context;
+    htci_err_func = func;
+
+    htci_err_obj = obj;
 }
 
 int htCiIsExistFileOnHost(const char *name)
 {
     HtCiFileLoc loc;
     int fd;
+
     if (name == 0) {
         return 0;
     }
@@ -216,7 +246,7 @@ int htCiIsExistFileOnHost(const char *name)
     if (loc.size == 0) {
         htci_conv_fname(name, htci_path);
         SRD_SetHistory(0x4200);
-        fd = SRD_SceOpen(htci_path, 1);
+        fd = SRD_SceOpen(htci_path, SCE_RDONLY);
         SRD_SetHistory(0x4201);
         if (fd < 0) {
             return 0;
@@ -233,11 +263,15 @@ int htCiGetFileSize(const char *fname)
     return htCiGetFileSize64(fname);
 }
 
+/* The size of a file on the host in bytes, 0 when it cannot be opened: from the cache, or by a seek to its end. The
+ * SRD_SetHistory numbers are marks for SRD's debug print. */
 long htCiGetFileSize64(const char *fname)
 {
     HtCiFileLoc loc;
+
     long size;
     int fd;
+
     if (fname == 0) {
         htci_call_errfn(0, "E0092704:fname is null.(htCiGetFileSize)");
         return 0;
@@ -246,28 +280,28 @@ long htCiGetFileSize64(const char *fname)
     if (loc.size == 0) {
         htci_conv_fname(fname, htci_path);
         SRD_SetHistory(0x4400);
-        fd = SRD_SceOpen(htci_path, 1);
+        fd = SRD_SceOpen(htci_path, SCE_RDONLY);
         SRD_SetHistory(0x4401);
         if (fd < 0) {
             ADXMSG_PrintErr("HTCI: sceOpen failed. \"%s\"\n", htci_path);
             htci_call_errfn(0, "E0092705:sceOpen fail.(htCiGetFileSize)");
             return 0;
         }
-        if (fd == 0x10004) {
+        if (fd == HTCI_ERR_IOP_VERSION) {
             ADXMSG_PrintErr("HTCI: sceOpen failed. IOP Module version is invalid.\n");
             htci_call_errfn(0, "E0082101:sceOpen fail.(htCiGetFileSize)");
             return 0;
         }
-        if (fd == 19) {
+        if (fd == HTCI_ERR_MAX_FD) {
             ADXMSG_PrintErr("HTCI: sceOpen failed. file desc is insufficient.\n");
             htci_call_errfn(0, "E0082101:sceOpen fail.(htCiGetFileSize)");
             return 0;
         }
         SRD_SetHistory(0x4600);
-        SRD_SceLseek(fd, 0, 0);
+        SRD_SceLseek(fd, 0, SCE_SEEK_SET);
         SRD_SetHistory(0x4601);
         SRD_SetHistory(0x4600);
-        size = SRD_SceLseek(fd, 0, 2);
+        size = SRD_SceLseek(fd, 0, SCE_SEEK_END);
         SRD_SetHistory(0x4601);
         if (size < 0) {
             htci_call_errfn(0, "E0092706:sceLseek fail.(htCiGetFileSize)");
@@ -289,17 +323,20 @@ long htCiGetFileSize64(const char *fname)
     return size;
 }
 
+/* The size of an open file by a seek to its end; 0 when that fails. The next read seeks for itself. The SRD_SetHistory numbers
+ * are marks for SRD's debug print. */
 long htci_get_fsize_opened(int fd)
 {
     long result;
+
     SRD_SetHistory(0x4700);
-    result = SRD_SceLseek(fd, 0, 0);
+    result = SRD_SceLseek(fd, 0, SCE_SEEK_SET);
     SRD_SetHistory(0x4701);
     if (result < 0) {
         return 0;
     }
     SRD_SetHistory(0x4800);
-    result = SRD_SceLseek(fd, 0, 2);
+    result = SRD_SceLseek(fd, 0, SCE_SEEK_END);
     SRD_SetHistory(0x4801);
     if (result < 0) {
         return 0;
@@ -311,7 +348,8 @@ HtCiFile *htci_alloc(void)
 {
     HtCiFile *found = 0;
     int i;
-    for (i = 0; i < 13; i++) {
+
+    for (i = 0; i < HTCI_MAX_OBJ; i++) {
         if (htci_files[i].used == 0) {
             found = &htci_files[i];
         }
@@ -319,26 +357,28 @@ HtCiFile *htci_alloc(void)
     return found;
 }
 
-void htci_free(HtCiFile *h)
+void htci_free(HtCiFile *fh)
 {
-    memset(h, 0, sizeof(HtCiFile));
+    memset(fh, 0, sizeof(HtCiFile));
 }
 
 HtCiFile *htCiOpen(const char *fname, void *atr, int rw)
 {
     HtCiFileLoc loc;
-    HtCiFile *h;
+
+    HtCiFile *fh;
+
     memset(&loc, 0, sizeof(loc));
     if (fname == 0) {
         htci_call_errfn(0, "E0092708:fname is null.(htCiOpen)");
         return 0;
     }
-    if (rw != 0) {
+    if (rw != CVFS_OPEN_RD) {
         htci_call_errfn(0, "E0092709:rw is illigal.(htCiOpen)");
         return 0;
     }
-    h = htci_alloc();
-    if (h == 0) {
+    fh = htci_alloc();
+    if (fh == 0) {
         htci_call_errfn(0, "E0092710:not enough handle resource.(htCiOpen)");
         return 0;
     }
@@ -346,197 +386,200 @@ HtCiFile *htCiOpen(const char *fname, void *atr, int rw)
     if (loc.size == 0) {
         htci_conv_fname(fname, htci_path);
         ADXPS2_PrintfWarn("HTCI: File cache was not hit. \"%s\"\n", fname);
-        h->size = htCiGetFileSize64(fname);
-        if (h->size == 0) {
+        fh->size = htCiGetFileSize64(fname);
+        if (fh->size == 0) {
             return 0;
         }
         SRD_SetHistory(0x4900);
-        h->fd = SRD_SceOpen(htci_path, htci_open_mode);
+        fh->fd = SRD_SceOpen(htci_path, htci_open_mode);
         SRD_SetHistory(0x4901);
-        if (h->fd < 0) {
+        if (fh->fd < 0) {
             htci_call_errfn(0, "E0092711:sceOpen fail.(htCiOpen)");
-            htci_free(h);
+            htci_free(fh);
             return 0;
         }
-        h->cached = 0;
+        fh->cached = 0;
     } else {
-        h->cached = 1;
-        h->fd = loc.fd;
-        h->size = loc.size;
+        fh->cached = 1;
+        fh->fd = loc.fd;
+        fh->size = loc.size;
     }
-    h->pos = 0;
-    h->buf = 0;
-    h->req = 0;
-    h->nsct = (h->size + 2047) >> 11;
-    h->end_fg = 0;
-    h->state = 0;
-    h->used = 1;
-    return h;
+    fh->pos = 0;
+    fh->buf = 0;
+    fh->reqsct = 0;
+    fh->nsct = (fh->size + 2047) >> 11;
+    fh->end_fg = 0;
+    fh->stat = CVFS_STAT_STOP;
+    fh->used = 1;
+    return fh;
 }
 
-void htCiClose(HtCiFile *h)
+void htCiClose(HtCiFile *fh)
 {
     int result;
-    if (h != 0) {
-        if ((unsigned char)h->state >= 2) {
-            htCiStopTr(h);
+
+    if (fh != 0) {
+        if ((unsigned char)fh->stat >= CVFS_STAT_TRANSFER) {
+            htCiStopTr(fh);
         }
-        if (h->cached == 0) {
+        if (fh->cached == 0) {
             SRD_SetHistory(0x5000);
-            result = SRD_SceClose(h->fd);
+            result = SRD_SceClose(fh->fd);
             SRD_SetHistory(0x5001);
             if (result < 0) {
                 ADXPS2_PrintfWarn("HTCI: Failed sceClose\n");
             }
         }
-        h->used = 0;
-        htci_free(h);
+        fh->used = 0;
+        htci_free(fh);
     }
 }
 
-int htCiSeek(HtCiFile *h, int offset, int origin)
+int htCiSeek(HtCiFile *fh, int offset, int origin)
 {
-    int position;
-    if (h == 0) {
-        htci_call_errfn(h, "E0092712:handl is null.");
+    int pos;
+
+    if (fh == 0) {
+        htci_call_errfn(fh, "E0092712:handl is null.");
         return 0;
     }
-    if (origin == 0) {
-        h->pos = offset;
-    } else if (origin == 2) {
-        h->pos = h->nsct + offset;
-    } else if (origin == 1) {
-        h->pos += offset;
+    if (origin == CVFS_SEEK_SET) {
+        fh->pos = offset;
+    } else if (origin == CVFS_SEEK_END) {
+        fh->pos = fh->nsct + offset;
+    } else if (origin == CVFS_SEEK_CUR) {
+        fh->pos += offset;
     }
-    position = h->pos;
-    h->done = 0;
-    if (position >= h->nsct) {
-        position = h->nsct;
+    pos = fh->pos;
+    fh->rdsct = 0;
+    if (pos >= fh->nsct) {
+        pos = fh->nsct;
     }
-    if (position < 0) {
-        position = 0;
+    if (pos < 0) {
+        pos = 0;
     }
-    h->pos = position;
-    return position;
+    fh->pos = pos;
+    return pos;
 }
 
-int htCiTell(HtCiFile *h)
+int htCiTell(HtCiFile *fh)
 {
-    if (h == 0) {
+    if (fh == 0) {
         htci_call_errfn(0, "E0092712:handl is null.");
         return 0;
     }
-    return h->pos;
+    return fh->pos;
 }
 
-int htCiReqRd(HtCiFile *h, int nsct, char *buf)
+int htCiReqRd(HtCiFile *fh, int nsct, char *buf)
 {
     unsigned long nbyte;
-    if (h == 0) {
-        htci_call_errfn(h, "E0092712:handl is null.");
+
+    if (fh == 0) {
+        htci_call_errfn(fh, "E0092712:handl is null.");
         return 0;
     }
     if (nsct < 0) {
-        htci_call_errfn(h, "E0092713:nsct < 0.(htCiReqRd)");
+        htci_call_errfn(fh, "E0092713:nsct < 0.(htCiReqRd)");
         return 0;
     }
     if (buf == 0) {
-        htci_call_errfn(h, "E0092714:buf is null.(htCiReqRd)");
+        htci_call_errfn(fh, "E0092714:buf is null.(htCiReqRd)");
         return 0;
     }
     if (htci_is_exec_hn() == 1) {
         return 0;
     }
-    if (h->state == 2) {
+    if (fh->stat == CVFS_STAT_TRANSFER) {
         return 0;
     }
     if (nsct == 0) {
-        h->state = 1;
+        fh->stat = CVFS_STAT_COMPLETE;
         return 0;
     }
-    h->stm = SRD_Create();
-    if (h->stm == 0) {
+    fh->srd = SRD_Create();
+    if (fh->srd == 0) {
         return 0;
     }
-    h->buf = buf;
-    h->req = (nsct < h->nsct - h->pos) ? nsct : h->nsct - h->pos;
-    nbyte = nsct << 11;
-    if (h->size < nbyte) {
-        nbyte = h->size;
+    fh->buf = buf;
+    fh->reqsct = (nsct < fh->nsct - fh->pos) ? nsct : fh->nsct - fh->pos;
+    nbyte = nsct * CVFS_SCT_LEN;
+    if (fh->size < nbyte) {
+        nbyte = fh->size;
     }
-    htci_zero_padding(h, h->req);
-    if (SRD_ReqRdHst(h->stm, h->fd, h->pos, nbyte, buf) == 0) {
+    htci_zero_padding(fh, fh->reqsct);
+    if (SRD_ReqRdHst(fh->srd, fh->fd, fh->pos, nbyte, buf) == 0) {
         return 0;
     }
-    if (htci_open_mode == 1) {
+    if (htci_open_mode == SCE_RDONLY) {
         SRD_WaitForExecServer();
         SRD_ExecServer();
-        h->pos += h->req;
-        SRD_Destroy(h->stm);
-        h->stm = 0;
-        h->state = 1;
-        h->done = h->req;
+        fh->pos += fh->reqsct;
+        SRD_Destroy(fh->srd);
+        fh->srd = 0;
+        fh->stat = CVFS_STAT_COMPLETE;
+        fh->rdsct = fh->reqsct;
     } else {
-        h->state = 2;
-        h->done = 0;
+        fh->stat = CVFS_STAT_TRANSFER;
+        fh->rdsct = 0;
     }
-    h->end_fg = 0;
-    return h->req;
+    fh->end_fg = 0;
+    return fh->reqsct;
 }
 
-void htCiStopTr(HtCiFile *h)
+void htCiStopTr(HtCiFile *fh)
 {
-    int i;
-    i = 0;
-    if (h == 0) {
+    int ntry = 0;
+
+    if (fh == 0) {
         htci_call_errfn(0, "E0082401:handl is null.");
         return;
     }
-    if ((unsigned char)h->state < 2) {
+    if ((unsigned char)fh->stat < CVFS_STAT_TRANSFER) {
         return;
     }
-    if (h->stm != 0) {
-        SRD_Break(h->stm);
+    if (fh->srd != 0) {
+        SRD_Break(fh->srd);
     }
     while (1) {
         SRD_ExecServer();
         htCiExecServer();
-        htCiGetStat(h);
-        if (h->state != 2) {
+        htCiGetStat(fh);
+        if (fh->stat != CVFS_STAT_TRANSFER) {
             break;
         }
-        if (++i > 0x63fff6) {
+        if (++ntry > HTCI_MAX_STOP_WAIT) {
             ADXMSG_PrintErr("HTCI: htCiStopTr timeout.\r\n");
             break;
         }
         htci_wait();
     }
-    h->state = 0;
-    h->done = 0;
+    fh->stat = CVFS_STAT_STOP;
+    fh->rdsct = 0;
 }
 
-int htCiGetStat(HtCiFile *h)
+int htCiGetStat(HtCiFile *fh)
 {
-    if (h == 0) {
+    if (fh == 0) {
         htci_call_errfn(0, "E0092712:handl is null.");
         return 0;
     }
-    return h->state;
+    return fh->stat;
 }
 
 int htCiGetSctLen(void)
 {
-    return 0x800;
+    return CVFS_SCT_LEN;
 }
 
-int htCiGetNumTr(HtCiFile *h)
+int htCiGetNumTr(HtCiFile *fh)
 {
-    if (h == 0) {
+    if (fh == 0) {
         htci_call_errfn(0, "E0092712:handl is null.");
         return 0;
     }
-    if (h->state == 1) {
-        return h->done << 11;
+    if (fh->stat == CVFS_STAT_COMPLETE) {
+        return fh->rdsct * CVFS_SCT_LEN;
     }
     return 0;
 }
@@ -546,59 +589,57 @@ long htci_get_filesize64(const char *fname)
     return htCiGetFileSize64(fname);
 }
 
-int htci_getnumtr_upper(h)
-    HtCiFile *h;
+int htci_getnumtr_upper(HtCiFile *fh)
 {
-    unsigned long long size = (long long)h->done << 11;
-    return (long long)(h->size < size ? h->size : size) >> 32;
+    unsigned long long size = (long long)fh->rdsct << HTCI_SCT_SHIFT;
+
+    return (long long)(fh->size < size ? fh->size : size) >> 32;
 }
 
-int htci_getnumtr_lower(h)
-    HtCiFile *h;
+int htci_getnumtr_lower(HtCiFile *fh)
 {
-    unsigned long long size = (long long)h->done << 11;
-    return (int)((h->size < size ? h->size : size) & 0xFFFFFFFF);
+    unsigned long long size = (long long)fh->rdsct << HTCI_SCT_SHIFT;
+
+    return (int)((fh->size < size ? fh->size : size) & 0xFFFFFFFF);
 }
 
-int htci_filesize_upper(fname)
-    const char *fname;
+int htci_filesize_upper(const char *fname)
 {
-    return htci_get_filesize64(fname) >> 0x20;
+    return htci_get_filesize64(fname) >> 32;
 }
 
-int htci_filesize_lower(fname)
-    const char *fname;
+int htci_filesize_lower(const char *fname)
 {
     return (int)(htci_get_filesize64(fname) & 0xFFFFFFFF);
 }
 
 int htCiOptFn1(void *obj, int code)
 {
-    int result;
-    result = 0;
+    int result = 0;
+
     if (obj == 0) {
         return 0;
     }
     switch (code) {
-    case 200:
+    case CVFS_OPT_NUM_TR64_HIGH:
         result = htci_getnumtr_upper(obj);
         break;
-    case 201:
+    case CVFS_OPT_NUM_TR64_LOW:
         result = htci_getnumtr_lower(obj);
         break;
-    case 202:
+    case CVFS_OPT_FILE_SIZE64_HIGH:
         result = htci_filesize_upper(obj);
         break;
-    case 203:
+    case CVFS_OPT_FILE_SIZE64_LOW:
         result = htci_filesize_lower(obj);
         break;
-    case 204:
+    case CVFS_OPT_FILE_SIZE_EX64_HIGH:
         result = htci_filesize_upper(obj);
         break;
-    case 205:
+    case CVFS_OPT_FILE_SIZE_EX64_LOW:
         result = htci_filesize_lower(obj);
         break;
-    case 299:
+    case CVFS_OPT_FSYS64_INFO:
         result = 1;
         break;
     }
@@ -607,9 +648,9 @@ int htCiOptFn1(void *obj, int code)
 
 int htci_is_inc_colon(const char *path)
 {
-    unsigned int len;
+    unsigned int len = strlen(path);
     unsigned int i;
-    len = strlen(path);
+
     if (len > 16) {
         len = 16;
     }
@@ -624,6 +665,7 @@ int htci_is_inc_colon(const char *path)
 int htci_is_bgn_host(const char *tag)
 {
     char buf[6];
+
     memset(buf, 0, 6);
     memcpy(buf, tag, 4);
     buf[5] = 0;
@@ -635,6 +677,7 @@ void htci_conv_fname(const char *name, char *out)
     char c;
     int len;
     int i;
+
     out[0] = 0;
     if (htci_is_inc_colon(name) == 0) {
         strcpy(out, htci_prefix);
@@ -657,21 +700,21 @@ void htci_conv_fname(const char *name, char *out)
 
 char htci_conv_cmp(char c)
 {
-    return ((c ^ 0x5C) != 0) ? c : 0x2F;
+    return ((c ^ '\\') != 0) ? c : '/';
 }
 
 int htci_charicmp(char a, char b)
 {
-    int ca;
-    ca = htci_conv_cmp(a);
+    int ca = htci_conv_cmp(a);
+
     return ((ca ^ htci_conv_cmp(b)) != 0) ? -1 : 0;
 }
 
 int htci_stricmp(const char *a, const char *b)
 {
-    int len;
+    int len = strlen(a);
     int i;
-    len = strlen(a);
+
     if (len != strlen(b)) {
         return -1;
     }
@@ -683,83 +726,84 @@ int htci_stricmp(const char *a, const char *b)
     return 0;
 }
 
-int htci_analysis_flist(char *buf, char *list, int n, int nameLen)
+/* Enters the names of a file list, one per line, into the cache in buf; returns how many. The list is changed. */
+int htci_analysis_flist(char *buf, char *list, int nent, int fnamelen)
 {
-    int i;
-    int start;
-    int count;
+    int pos = 0;
+    int start = 0;
+    int count = 0;
     int len;
-    char *dst;
-    i = 0;
-    count = 0;
-    start = 0;
-    while (list[i] != 0) {
-        if (list[i] == '\\') {
-            list[i] = '/';
+    char *fname;
+
+    while (list[pos] != 0) {
+        if (list[pos] == '\\') {
+            list[pos] = '/';
         }
-        if (list[i] == '\n' || list[i] == '\r' || list[i] == 0) {
-            if (list[i + 1] == '\n' || list[i + 1] == '\r' || list[i + 1] == 0) {
-                i++;
+        if (list[pos] == '\n' || list[pos] == '\r' || list[pos] == 0) {
+            if (list[pos + 1] == '\n' || list[pos + 1] == '\r' || list[pos + 1] == 0) {
+                pos++;
             }
-            len = i - start;
-            if (list[i - 1] == '\n' || list[i - 1] == '\r') {
-                list[i - 1] = 0;
+            len = pos - start;
+            if (list[pos - 1] == '\n' || list[pos - 1] == '\r') {
+                list[pos - 1] = 0;
             }
-            dst = buf + (n * sizeof(HtCiFileLoc) + count * (nameLen + 1));
-            memcpy(dst, list + start, len);
-            if (dst[len - 1] != 0) {
-                dst[len] = 0;
+            fname = buf + (nent * sizeof(HtCiFileLoc) + count * (fnamelen + 1));
+            memcpy(fname, list + start, len);
+            if (fname[len - 1] != 0) {
+                fname[len] = 0;
             }
-            start = i + 1;
+            start = pos + 1;
             count++;
-            if (count == n) {
+            if (count == nent) {
                 break;
             }
         }
-        i++;
+        pos++;
     }
     if (htci_dir_table.files == 0) {
         htci_dir_table.files = (int)buf;
-        htci_dir_table.nfiles = count;
-        htci_dir_table.nent = n;
-        htci_dir_table.namelen = nameLen;
+        htci_dir_table.nfile = count;
+        htci_dir_table.nent = nent;
+        htci_dir_table.fnamelen = fnamelen;
     }
     return count;
 }
 
 int htci_load_flist(const char *name, void *buf)
 {
-    char path[256];
+    char path[HTCI_PATH_SIZE];
     int fd;
+
     long size;
-    int ret;
-    memset(path, 0, 256);
+    int result;
+
+    memset(path, 0, HTCI_PATH_SIZE);
     htci_conv_fname(name, path);
     SRD_SetHistory(0x6000);
-    fd = SRD_SceOpen(path, 1);
+    fd = SRD_SceOpen(path, SCE_RDONLY);
     SRD_SetHistory(0x6001);
     if (fd < 0) {
         return 0;
     }
     SRD_SetHistory(0x6100);
-    size = SRD_SceLseek(fd, 0, 2);
+    size = SRD_SceLseek(fd, 0, SCE_SEEK_END);
     SRD_SetHistory(0x6101);
     if (size < 0) {
         return 0;
     }
     SRD_SetHistory(0x6200);
-    ret = SRD_SceLseek(fd, 0, 0);
+    result = SRD_SceLseek(fd, 0, SCE_SEEK_SET);
     SRD_SetHistory(0x6201);
-    if (ret < 0) {
+    if (result < 0) {
         return 0;
     }
-    if (size > 4096) {
-        size = 4096;
+    if (size > HTCI_LIST_SIZE) {
+        size = HTCI_LIST_SIZE;
     }
     SRD_SetHistory(0x6300);
-    ret = SRD_SceRead(fd, buf, size);
+    result = SRD_SceRead(fd, buf, size);
     SRD_SetHistory(0x6301);
-    if (ret < 0) {
+    if (result < 0) {
         SRD_SetHistory(0x6500);
         SRD_SceClose(fd);
         SRD_SetHistory(0x6501);
@@ -771,28 +815,28 @@ int htci_load_flist(const char *name, void *buf)
     return 1;
 }
 
-int open_file_all(HtCiFileLoc *files, int n)
+/* Opens every cached file; returns how many there were. */
+int open_file_all(HtCiFileLoc *files, int nfile)
 {
-    char path[256];
+    char path[HTCI_PATH_SIZE];
     char *name;
     int i;
     int fd;
-    int opened;
-    int failed;
-    opened = 0;
-    failed = 0;
-    memset(path, 0, 256);
-    if (n > 13) {
-        n = 13;
+    int opened = 0;
+    int failed = 0;
+
+    memset(path, 0, HTCI_PATH_SIZE);
+    if (nfile > HTCI_MAX_OBJ) {
+        nfile = HTCI_MAX_OBJ;
     }
-    for (i = 0; i < n; i++) {
-        name = (char *)files + (htci_dir_table.nent * 8 + (htci_dir_table.namelen + 1) * i);
+    for (i = 0; i < nfile; i++) {
+        name = HTCI_FCACHE_FNAME(files, i);
         htci_conv_fname(name, path);
         if (name[0] == 0) {
             continue;
         }
         SRD_SetHistory(0x6600);
-        fd = SRD_SceOpen(path, 1);
+        fd = SRD_SceOpen(path, SCE_RDONLY);
         SRD_SetHistory(0x6601);
         if (fd < 0) {
             failed++;
@@ -807,41 +851,43 @@ int open_file_all(HtCiFileLoc *files, int n)
         SRD_SceClose(fd);
         SRD_SetHistory(0x6801);
         SRD_SetHistory(0x6700);
-        SRD_SceOpen(path, htci_open_mode);
+        SRD_SceOpen(path, htci_open_mode);  /* taken to give the same descriptor again */
         SRD_SetHistory(0x6701);
     }
     ADXPS2_PrintfWarn("HTCI: Total %d files.\n", opened);
     if (failed > 0) {
-        ADXMSG_PrintErr("HTCI: Error, Can't load all cache file.%c", 10);
+        ADXMSG_PrintErr("HTCI: Error, Can't load all cache file.%c", '\n');
     }
     return opened;
 }
 
 int close_file_all(void)
 {
-    char path[256];
+    char path[HTCI_PATH_SIZE];
+
     HtCiFileLoc *files;
     char *name;
     unsigned int i;
-    unsigned int n;
+    unsigned int nfile;
     int closed;
-    int ret;
+    int result;
+
     closed = 0;
     files = (HtCiFileLoc *)htci_dir_table.files;
     if (files == 0) {
         return 0;
     }
-    n = htci_dir_table.nfiles;
-    for (i = 0; i < n; i++) {
-        name = (char *)files + (htci_dir_table.nent * 8 + (htci_dir_table.namelen + 1) * i);
+    nfile = htci_dir_table.nfile;
+    for (i = 0; i < nfile; i++) {
+        name = HTCI_FCACHE_FNAME(files, i);
         htci_conv_fname(name, path);
         if (name[0] == 0) {
             continue;
         }
         SRD_SetHistory(0x6900);
-        ret = SRD_SceClose(files[i].fd);
+        result = SRD_SceClose(files[i].fd);
         SRD_SetHistory(0x6901);
-        if (ret < 0) {
+        if (result < 0) {
             ADXMSG_PrintErr("HTCI: \"%s\" can't Close.(sceClose)\n", path);
         } else {
             ADXMSG_PrintErr("HTCI: \"%s\" Closed.(sceClose)\n", path);
@@ -853,14 +899,15 @@ int close_file_all(void)
     return 1;
 }
 
-void get_fstate(HtCiFileLoc *out, const char *name, HtCiFileLoc *entries, int n)
+void get_fstate(HtCiFileLoc *out, const char *name, HtCiFileLoc *files, int nfile)
 {
     int i;
-    for (i = 0; i < n; i++) {
-        const char *entryName = (char *)entries + (htci_dir_table.nent * sizeof(HtCiFileLoc) + i * (htci_dir_table.namelen + 1));
-        if (htci_stricmp(name, entryName) == 0) {
-            out->fd = entries[i].fd;
-            out->size = entries[i].size;
+
+    for (i = 0; i < nfile; i++) {
+        const char *fname = HTCI_FCACHE_FNAME(files, i);
+        if (htci_stricmp(name, fname) == 0) {
+            out->fd = files[i].fd;
+            out->size = files[i].size;
             return;
         }
     }
@@ -878,16 +925,17 @@ void htci_get_finf(const char *name, HtCiFileLoc *loc)
     loc->fd = 0;
     loc->size = 0;
     if (htci_dir_table.files != 0) {
-        get_fstate(loc, name, (HtCiFileLoc *)htci_dir_table.files, htci_dir_table.nfiles);
+        get_fstate(loc, name, (HtCiFileLoc *)htci_dir_table.files, htci_dir_table.nfile);
     }
 }
 
-int htCiLoadFcache(const char *path, void *buf, unsigned int size, int nameLen)
+int htCiLoadFcache(const char *path, void *buf, unsigned int size, int fnamelen)
 {
-    int n;
+    int nfile;
     int found;
     int stride;
-    memset(htci_dir_buf, 0, 4096);
+
+    memset(htci_list_buf, 0, HTCI_LIST_SIZE);
     if (htci_dir_table.files == 0) {
         htci_init_flist();
     }
@@ -904,20 +952,21 @@ int htCiLoadFcache(const char *path, void *buf, unsigned int size, int nameLen)
         return 0;
     }
     memset(buf, 0, size);
-    if (htci_load_flist(path, htci_dir_buf) == 0) {
+    if (htci_load_flist(path, htci_list_buf) == 0) {
         ADXPS2_PrintfWarn("HTCI: Can't read filelist file.(%s)\n", path);
         htci_call_errfn(0, "E0111501:can't read filelist.(htCiLoadDirInfo)");
         return 0;
     }
-    n = htci_analysis_flist(buf, htci_dir_buf, size / (nameLen + 9), nameLen);
-    stride = nameLen + 1;
-    found = open_file_all(buf, n);
-    return size / (nameLen + 9) * 8 + found * stride;
+    nfile = htci_analysis_flist(buf, htci_list_buf, HTCI_FCACHE_NENT(size, fnamelen), fnamelen);
+    stride = fnamelen + 1;
+    found = open_file_all(buf, nfile);
+    return HTCI_FCACHE_NENT(size, fnamelen) * sizeof(HtCiFileLoc) + found * stride;
 }
 
 int htCiIsExistFcache(const char *name)
 {
     HtCiFileLoc loc;
+
     htci_get_finf(name, &loc);
     return loc.size != 0;
 }
@@ -925,11 +974,11 @@ int htCiIsExistFcache(const char *name)
 void htCiSetOpenMode(int mode)
 {
     if (mode == 0) {
-        htci_open_mode = 0x8001;
+        htci_open_mode = HTCI_OPEN_NOWAIT;
     } else if (mode == 1) {
-        htci_open_mode = 1;
+        htci_open_mode = SCE_RDONLY;
     } else {
-        htci_open_mode = 0x8001;
+        htci_open_mode = HTCI_OPEN_NOWAIT;
     }
 }
 
@@ -971,15 +1020,15 @@ int htci_get_opmode(void)
     return htci_open_mode;
 }
 
-void htCiSetOutputDebugLevel(int value)
+void htCiSetOutputDebugLevel(int level)
 {
-    htci_option = value;
+    htci_debug_level = level;
 }
 
 int htCiGetOutputDebugLevel(void)
 {
-    return htci_option;
+    return htci_debug_level;
 }
 
-static char htci_root_dir[264] = {0};
+static char htci_root_dir[HTCI_ROOT_DIR_SIZE] = {0};
 static char htci_prefix[40] = {0};

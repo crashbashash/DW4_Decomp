@@ -11,9 +11,8 @@ int igStringArrayMetaField::readRawFieldMemory(void *fieldMem, const void *srcMe
     igStringRef *field = (igStringRef *)fieldMem;
     const char *src = (const char *)srcMem;
     const char *start = src;
-    int i;
 
-    for (i = 0; i < getNum(); i++) {
+    for (int i = 0; i < getNum(); i++) {
         src += igStringMetaField::readRawFieldMemory(field, src, dir, endianSwap);
         field++;
     }
@@ -25,23 +24,19 @@ int igStringArrayMetaField::writeRawFieldMemory(const void *fieldMem, void *dstM
     const igStringRef *field = (const igStringRef *)fieldMem;
     char *dst = (char *)dstMem;
     char *start = dst;
-    int i;
 
-    for (i = 0; i < getNum(); i++) {
+    for (int i = 0; i < getNum(); i++) {
         dst += igStringMetaField::writeRawFieldMemory(field, dst, dir, endianSwap);
         field++;
     }
-    return ((dst - start) + 3) & ~3;
+    return (dst - start + 3) & ~3;
 }
 
 void igStringArrayMetaField::destruct(igObject *src)
 {
-    igStringRef *mem;
-    int i;
-
     if (_destruct) {
-        mem = (igStringRef *)((char *)src + _offset);
-        for (i = 0; i < getNum(); i++) {
+        igStringRef *mem = (igStringRef *)((char *)src + _offset);
+        for (int i = 0; i < getNum(); i++) {
             *mem = (const char *)0;
             mem++;
         }

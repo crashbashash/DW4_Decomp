@@ -20,7 +20,7 @@ igMetaObject *beNDMWLoadIntf2DegiStateCtrl::getClassTypeLazy()
 
 igMetaObject *beNDMWLoadIntf2DegiStateCtrl::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -28,7 +28,7 @@ igMetaObject *beNDMWLoadIntf2DegiStateCtrl::getClassTypeSafe()
 void *beNDMWLoadIntf2DegiStateCtrl::retrieveVTablePointer()
 {
     beNDMWLoadIntf2DegiStateCtrl temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void beNDMWLoadIntf2DegiStateCtrl::arkRegister()

@@ -7,7 +7,7 @@ igMetaField *igFilterMessageDispatcher::k_filters;
 
 igMetaObject *igFilterMessageDispatcher::getClassTypeSafe()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
+    if (_Meta == 0 || !_Meta->isValid())
         arkRegister();
     return _Meta;
 }
@@ -15,7 +15,7 @@ igMetaObject *igFilterMessageDispatcher::getClassTypeSafe()
 void *igFilterMessageDispatcher::retrieveVTablePointer()
 {
     igFilterMessageDispatcher temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return *(void **)((char *)&temporary + ArkCore->getVTableOffset());
 }
 
 void igFilterMessageDispatcher::arkRegister()
