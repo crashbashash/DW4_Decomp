@@ -1,3 +1,16 @@
+igAttr *g_bumpMapBumpTextureAttr;
+igAttr *g_bumpMapPass1Attr;
+igAttr *g_bumpMapPass2Attr;
+igAttr *g_bumpMapPass3Attr;
+igAttr *g_bumpMapPass4Attr;
+igAttr *g_bumpMapPass5Attr;
+Gap::Sg::igBumpMapShader *g_bumpMapShader;
+igAttr *g_bumpMapAttr0;
+igAttr *g_bumpMapAttr1;
+igAttr *g_bumpMapEveryPassAttr;
+igAttr *g_bumpMapLightPassAttr;
+igAttr *g_bumpMapLastPassAttr;
+
 namespace Gap {
 namespace Sg {
 
@@ -6,14 +19,8 @@ namespace Sg {
  * none) shifts the reserved coordinates along the light's reflection in tangent space and adds the diffuse colour
  * scaled by the light's intensity. */
 void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
-    int lightCount;
     int g;
-    float *tangent;
-    float *binormal;
     int count;
-    int l;
-    int i;
-    igVertexArray *vertices;
     float shift;
     float intensity;
     float d;
@@ -28,8 +35,6 @@ void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
     int type;
     int geometryCount;
     const igMatrix44f *viewInverse;
-    igGeometry *geometry;
-    int attrCount;
     igComponentEditInfo shiftLock;
     igComponentEditInfo baseLock;
     igComponentEditInfo positionLock;
@@ -57,8 +62,8 @@ void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
     viewInverse = &traversal->_viewMatInv;
     geometryCount = _geoms->_count;
     for (g = 0; g < geometryCount; g++) {
-        geometry = _geoms->getArray()[g];
-        attrCount = geometry->_attributes->_count;
+        igGeometry *geometry = _geoms->getArray()[g];
+        int attrCount = geometry->_attributes->_count;
         r = g_vec4One[0];
         gr = g_vec4One[1];
         b = g_vec4One[2];
@@ -79,7 +84,7 @@ void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
             if (!attr->isOfType(igGeometryAttr::getClassMeta())) {
                 continue;
             }
-            vertices = attr->_vertexArray;
+            igVertexArray *vertices = attr->_vertexArray;
             count = vertices->_numVerts;
             tangentLock._numComponents = count;
             binormalLock._numComponents = count;
@@ -89,8 +94,8 @@ void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
             baseLock._numComponents = count;
             shiftLock._numComponents = count;
             vertices->getEditableComponent(&shiftLock, 0);
-            vertices->getEditableComponent(&baseLock, 1);
-            vertices->getEditableComponent(&colorLock, 1);
+            vertices->getEditableComponent(&baseLock, IG_GFX_EDIT_DISCARD_CONTENTS);
+            vertices->getEditableComponent(&colorLock, IG_GFX_EDIT_DISCARD_CONTENTS);
             vertices->getEditableComponent(&positionLock, 0);
             vertices->getEditableComponent(&normalLock, 0);
             if (!vertices->getVertexFormat().hasBinormals() || !vertices->getVertexFormat().hasTangents()) {
@@ -112,8 +117,9 @@ void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
                 dst[1] = src[1];
                 *color = ambientColor;
             }
+            int lightCount;
             if (_lights->_count == 0) {
-                lightCount = _lightPositions->_count;
+                lightCount = _lightPositions->getCount();
             } else {
                 lightCount = _lights->_count;
             }
@@ -125,12 +131,12 @@ void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
             if (_ts != 0) {
                 _ts->getMatrix(sourceMatrix, traversal->getTime());
             }
-            for (l = 0; l < lightCount; l++) {
+            for (int l = 0; l < lightCount; l++) {
                 if (!getLightState(l)) {
                     continue;
                 }
                 igVec3f lightPos;
-                if (_lights->_count == 0) {
+                if (_lights->getCount() == 0) {
                     type = IG_GFX_LIGHT_TYPE_POINT;
                     const igVec3f &position = getLightPosition(l);
                     lightPos[0] = position[0];
@@ -161,12 +167,12 @@ void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
                 } else {
                     lightPos.transformPoint(lightPos, _m);
                 }
-                for (i = 0; i < count; i++) {
+                for (int i = 0; i < count; i++) {
                     float *uv = (float *)((char *)baseLock._componentData + i * baseLock._stride);
                     const igVec3f *normalIn = (const igVec3f *)((char *)normalLock._componentData + i * normalLock._stride);
                     unsigned int *color = (unsigned int *)((char *)colorLock._componentData + i * colorLock._stride);
-                    tangent = (float *)((char *)tangentLock._componentData + i * tangentLock._stride);
-                    binormal = (float *)((char *)binormalLock._componentData + i * binormalLock._stride);
+                    float *tangent = (float *)((char *)tangentLock._componentData + i * tangentLock._stride);
+                    float *binormal = (float *)((char *)binormalLock._componentData + i * binormalLock._stride);
                     igVec3f world;
                     igVec3f n;
                     world.transformPoint(*(igVec3f *)((char *)positionLock._componentData + i * positionLock._stride), model);
@@ -213,13 +219,13 @@ void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
                     *color = c.packColor();
                 }
             }
-            vertices->commitComponentEdits(shiftLock, 1);
+            vertices->commitComponentEdits(shiftLock, IG_GFX_COMMIT_UNCHANGED);
             vertices->commitComponentEdits(baseLock, 0);
-            vertices->commitComponentEdits(positionLock, 1);
-            vertices->commitComponentEdits(normalLock, 1);
+            vertices->commitComponentEdits(positionLock, IG_GFX_COMMIT_UNCHANGED);
+            vertices->commitComponentEdits(normalLock, IG_GFX_COMMIT_UNCHANGED);
             vertices->commitComponentEdits(colorLock, 0);
-            vertices->commitComponentEdits(binormalLock, 1);
-            vertices->commitComponentEdits(tangentLock, 1);
+            vertices->commitComponentEdits(binormalLock, IG_GFX_COMMIT_UNCHANGED);
+            vertices->commitComponentEdits(tangentLock, IG_GFX_COMMIT_UNCHANGED);
         }
     }
 }
@@ -311,8 +317,8 @@ void igBumpMapShader::shade(igCommonTraversal *traversal)
     }
     updateLightStates(traversal);
     collectGeometry(traversal);
-    _bumpTextureCoordSource->setTexCoordIndex(_bumpTexCoordIndex);
-    _shiftedTextureCoordSource->setTexCoordIndex(_reservedTexCoordIndex);
+    _bumpTextureCoordSource->setCoordIndex(_bumpTexCoordIndex);
+    _shiftedTextureCoordSource->setCoordIndex(_reservedTexCoordIndex);
     drawPasses(traversal);
 }
 
@@ -342,7 +348,7 @@ unsigned char igBumpMapShader::getLightStates()
 
 bool igBumpMapShader::isDrawable()
 {
-    if (_bumpTex == 0 || !getLightStates() || _lightPositions->_count == 0) {
+    if (_bumpTex == 0 || !getLightStates() || _lightPositions->getCount() == 0) {
         return false;
     }
     if (_bumpTexImage == 0) {
@@ -362,7 +368,7 @@ void igBumpMapShader::updateLightStates(igCommonTraversal *traversal)
     igAttrStackManager *manager = traversal->_attrStack;
     int count = 0;
     if (_lights != 0) {
-        count = _lights->_count;
+        count = _lights->getCount();
     }
     if (count > 8) {
         count = 8;
@@ -379,8 +385,7 @@ void igBumpMapShader::collectGeometry(igCommonTraversal *traversal)
     igTraversalFunctionList *functions = igCommonTraversal::_getTraversalFunctions();
     igMetaObject *meta = igGeometry::getClassMeta();
     const int count = meta->getDerivedTypeCount();
-    int i;
-    for (i = 0; i < count; i++) {
+    for (int i = 0; i < count; i++) {
         igMetaObject *geometryMeta = meta->getDerivedType(i);
         saved[i] = functions->get(igTraversal::getNodeHandle(geometryMeta));
         igTraversal::_setFunction(functions, geometryMeta, igBumpMapTraverseGeometry);
@@ -389,7 +394,7 @@ void igBumpMapShader::collectGeometry(igCommonTraversal *traversal)
     _mats->removeAll();
     _geoms->removeAll();
     igTraverseGroup(traversal, this);
-    for (i = 0; i < count; i++) {
+    for (int i = 0; i < count; i++) {
         igTraversal::_setFunction(functions, meta->getDerivedType(i), saved[i]);
     }
 }

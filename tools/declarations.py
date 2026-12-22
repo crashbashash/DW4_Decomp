@@ -52,11 +52,14 @@ named placeholder
                address config/SLUS-20836/symbols.txt or data-names.tsv gives a recovered name: the build binds
                it by address, so it links either way, and a rename keyed on the old name passes it by.
 
+`--list unused` names what no count holds: a declaration of a symbol that nothing in src/ and include/ defines or
+uses (exit 1 when there is one). It is what a rename or a function that became a member leaves behind.
+
 Stock library source (src/third_party/) is its authors' text: its declarations are not counted and do not
 fail a function, but its definitions are the reference for the code that calls into it.
 
     python3 tools/declarations.py                          # the five counts
-    python3 tools/declarations.py --list varargs [PATH]    # local | varargs | conflicts | headers | placeholders | members
+    python3 tools/declarations.py --list varargs [PATH]    # local | varargs | conflicts | headers | placeholders | members | unused
 
 `--list local` also prints the approved copies, marked `[approved #anchor]`, so they stay visible.
 """
@@ -68,6 +71,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import asmsources  # noqa: E402
 import sourceapprovals  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -841,7 +845,7 @@ class Index:
                         continue
                     path = os.path.join(dirpath, f)
                     rel = os.path.relpath(path, root).replace(os.sep, "/")
-                    if rel.startswith(PATCH_DIR):
+                    if rel.startswith((PATCH_DIR, asmsources.VU_FOLDER)):   # the VU1 programs' .inc files are no C
                         continue
                     try:
                         with open(path, errors="replace") as fh:
@@ -882,6 +886,23 @@ class Index:
         self._cxx = {rel: _cxx_view(s[0], s[1]) for rel, s in scanned.items() if not self.stock(rel)}
         self.decls = {rel: parse_file(s, rel, self.types, self._file_is_c(rel)) for rel, s in scanned.items()}
         self._judge()
+
+    def unused(self):
+        """The declarations of symbols whose name stands nowhere else in the tree, comments aside: no definition,
+        no use, no macro's text, no `asm` operand. `T x(1, 2);` and `T x(function);` are objects, though they read as
+        prototypes."""
+        words = collections.Counter()
+        for text in self.texts.values():
+            code = _COMMENT_OR_STRING.sub(lambda m: " " if m.group().startswith("/") else m.group(), text)
+            words.update(_IDENT.findall(code))
+        declared = collections.defaultdict(list)
+        for rel, decls in self.decls.items():
+            for d in decls:
+                declared[d.name].append(d)
+        functions = {d.name for ds in declared.values() for d in ds if d.kind == "func"}
+        return sorted((d for name, ds in declared.items() if words[name] <= len(ds) and not any(
+            d.is_def or any(re.match(r"\d", p) or p in functions for p in d.params or ()) for d in ds)
+                       for d in ds if not self.stock(d.path)), key=lambda d: (d.path, d.line))
 
     def _resolve(self, rel, inc):
         for base in (os.path.dirname(rel), "include", ""):
@@ -1327,7 +1348,7 @@ def used_bad(body, bad):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--list", choices=("local", "varargs", "conflicts", "headers", "placeholders", "members"))
+    ap.add_argument("--list", choices=("local", "varargs", "conflicts", "headers", "placeholders", "members", "unused"))
     ap.add_argument("path", nargs="?", help="with --list: only declarations in files under this path")
     a = ap.parse_args(argv)
     idx = index()
@@ -1339,6 +1360,11 @@ def main(argv=None):
         for d, why in idx.member_conflicts():
             print("%s:%d: %s: %s" % (d.path, d.line, d.signature(), why))
         return 0
+    if a.list == "unused":
+        found = idx.unused()
+        for d in found:
+            print("%s:%d: %s" % (d.path, d.line, d.signature()))
+        return 1 if found else 0
     if a.list == "headers":
         for n in idx.header_conflicts:
             print(n)

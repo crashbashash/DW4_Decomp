@@ -1,9 +1,9 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igInternalStringPool.h"
-#include "dw4/game/ndmw/beNDMWStageCtlInfo.h"
 #include "dw4/core/igStringObj.h"
 #include <string.h>
+#include "dw4/game/stateSteps.h"
 
 namespace Gap {
 namespace Bec {
@@ -23,24 +23,20 @@ igMetaObject *beNDMWStageCtl::getInfoMeta()
 }
 
 void beNDMWStageCtl::updateRam(beBaseInfoRam *ram) {
-    bePadData *pad;
-    bool ok;
     switch (ram->_st0) {
     case 0: {
         if (_system->_isSResetEnable == 0) return;
-        pad = ((bePadManager *)(_insight->getManagerByType(bePadManager::getClassMeta())))->getPadForPlayer(0);
+        bePadData *pad = ((bePadManager *)_insight->getManagerByType(bePadManager::getClassMeta()))->getPadForPlayer(0);
         int pressed = pad->_trigger;
         int held = pad->_button;
-        ok = (pressed & 8) != 0 && (held & 1) != 0; /* Start while Select is held */
+        bool ok = (pressed & 8) != 0 && (held & 1) != 0; /* Start while Select is held */
         if (!ok) return;
-        ram->_st0++;
-        ram->_st3 = 0; ram->_st2 = 0; ram->_st1 = 0;
+        nextState(ram);
         return;
     }
     case 1:
         if (_system->_isSResetEnable == 0) {
-            ram->_st0 = 0;
-            ram->_st3 = 0; ram->_st2 = 0; ram->_st1 = 0;
+            setState(ram, 0);
             return;
         }
         _messenger->sendGroup("SOUND", "BGMSTOP");
@@ -55,8 +51,7 @@ void beNDMWStageCtl::updateRam(beBaseInfoRam *ram) {
             _messenger->appendString("DISPOFF");
             _messenger->dispatchSelected("SWITCH");
         }
-        ram->_st0++;
-        ram->_st3 = 0; ram->_st2 = 0; ram->_st1 = 0;
+        nextState(ram);
         return;
     case 2:
         _messenger->sendGroup("SUBWND", "ISRUN");
@@ -70,8 +65,7 @@ void beNDMWStageCtl::updateRam(beBaseInfoRam *ram) {
         _messenger->setFreezeTime(1);
     case 3:
     case 4:
-        ram->_st0++;
-        ram->_st3 = 0; ram->_st2 = 0; ram->_st1 = 0;
+        nextState(ram);
         return;
     case 5:
         _messenger->selectGroup("STAGECTL");
@@ -84,7 +78,7 @@ void beNDMWStageCtl::updateRam(beBaseInfoRam *ram) {
 bool beNDMWStageCtl::onMessage(beBaseInfoRam *ram, beMessengerWork *message) {
     switch (_messenger->resolveEnumValue(getMessageMetaEnum(), message->_message)) {
     case NEXTSTAGE: {
-        igSmartPointer<igStringObj> stageName(_system->_globalStrObj, kRetainReference);
+        igSmartPointer<igStringObj> stageName(_system->_globalStrObj);
         const char *nextStage = _messenger->getString(0);
         stageName->set(nextStage);
         stageName->append(".igb");

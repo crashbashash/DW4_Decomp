@@ -1,64 +1,34 @@
+typedef igSmartPointer<igTDataList<igNamedObject *> > igNamedObjectListRef;
+
 namespace Gap {
 namespace Core {
 
-igMetaObject *igNamedObjectInfo::_Meta;
-igMetaField *igNamedObjectInfo::k_objects;
-
-igMetaObject *igNamedObjectInfo::getClassTypeSafe()
+/* Writes the directory entry for `object`: under its own name when the info lists it, else through
+ * the base class, which looks for the object among the info's reference fields. */
+bool igNamedObjectInfo::attemptResolve(igDirectory *parentDir, void *ref)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
-}
-
-void *igNamedObjectInfo::retrieveVTablePointer()
-{
-    igNamedObjectInfo temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
-}
-
-void igNamedObjectInfo::arkRegister()
-{
-    igArkRegister(arkRegisterInternal);
-}
-
-__internalFunctionList *igNamedObjectInfo::arkRegisterInternal()
-{
-    static igDeferredFunctionPtr regFunctions[] = { igNamedObjectList::arkRegister, 0 };
-
-    CoreLibrary_MarkRegistered();
-    return igArkRegister(
-        false,
-        &_Meta,
-        igInfo::arkRegisterInternal,
-        igInfo::getClassMeta,
-        getClassMetaSafe,
-        "igNamedObjectInfo",
-        sizeof(igNamedObjectInfo),
-        retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-
-void igNamedObjectInfo::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
-    static const char *names[] = { "_objects" };
-    static igMetaField **enumStorage[] = { &k_objects };
-    static int offsets[] = { 20 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = metaObject->getMetaFieldCount();
-
-    metaObject->instantiateAndAppendFields(instFuncs, 1);
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
-        metaField->_metaObject = igNamedObjectList::getClassTypeLazy();
-        metaField->_construct = 1;
+    for (int i = 0; i < getCount(); i++) {
+        igNamedObject *named = get(i);
+        if (named == ref) {
+            return igDirectory_AddExternalInfoRef(parentDir, this, named->getName(), (igObject *)ref);
+        }
     }
-    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
-}
-}
+    return igInfo::attemptResolve(parentDir, ref);
 }
 
+/* The listed object of the given name, else the base class's lookup among the reference fields. */
+void *igNamedObjectInfo::resolve(const char *key)
+{
+    if (key == 0) {
+        return 0;
+    }
+    for (int i = 0; i < getCount(); i++) {
+        igNamedObject *named = get(i);
+        if (strcmp(named->getName(), key) == 0) {
+            return get(i);
+        }
+    }
+    return igInfo::resolve(key);
+}
+}
+}

@@ -6,14 +6,12 @@ void igPsx2VisualContext::setBlendingMatrices(const unsigned int matrixCount, co
     _blendMatrices = matrixArray;
     _inverseTransposeNeedValidation = 1;
     _blendIndex = _blendIndex + 1;
-    p2SetBlendMatrices((int)_blendMatrices, _blendMatricesCount);
+    p2SetBlendMatrices(_blendMatrices, _blendMatricesCount);
 }
 
 /* Rebuilds the inverse-transpose of every blend matrix (the inverse with its translation cleared, then
  * transposed), growing the driver-data array first when the matrix count outgrew it. */
 void igPsx2VisualContext::computeBlendingInverseTranspose() {
-    igMatrix44f *inverse;
-    unsigned int i;
     if (_blendMatrices != 0) {
         if (_inverseTransposeCount_ < _blendMatricesCount) {
             if (_inverseTranspose != 0) {
@@ -23,8 +21,8 @@ void igPsx2VisualContext::computeBlendingInverseTranspose() {
             _inverseTranspose = (igMatrix44f *)getDriverDataMemoryPool()->mallocAligned(_blendMatricesCount << 6, 0x10);
             _inverseTransposeCount_ = _blendMatricesCount;
         }
-        for (i = 0; i < (unsigned int)_blendMatricesCount; i++) {
-            inverse = &_inverseTranspose[i];
+        for (unsigned int i = 0; i < (unsigned int)_blendMatricesCount; i++) {
+            igMatrix44f *inverse = &_inverseTranspose[i];
             inverse->invert(_blendMatrices[i]);
             inverse->setTranslation(igVec3f(0.0f, 0.0f, 0.0f));
             inverse->transpose();
@@ -126,13 +124,11 @@ void igPsx2VisualContext::blendVertexStream(igPsx2VertexStream *stream, int coun
     igVertexData *srcNormals;
     igVertexData *indices;
     igVertexData *srcPositions;
-    igVertexDataList *list;
-    igVertexData *weights;
-    list = stream->_vertexDataList.p;
+    igVertexDataList *list = stream->_vertexDataList.p;
     srcNormals = 0;
-    igSmartPointer<igVertexData> outPositions((igVertexData *)0, kRetainReference);
-    igSmartPointer<igVertexData> outNormals((igVertexData *)0, kRetainReference);
-    weights = list->findVertexData(IG_VERTEX_COMPONENT_WEIGHT);
+    igSmartPointer<igVertexData> outPositions(0);
+    igSmartPointer<igVertexData> outNormals(0);
+    igVertexData *weights = list->findVertexData(IG_VERTEX_COMPONENT_WEIGHT);
     indices = list->findVertexData(IG_VERTEX_COMPONENT_INDEX);
     if (_bLightingEnabled != 0 || _texCoordSource[0] == 2) {
         if (_inverseTransposeNeedValidation != 0) computeBlendingInverseTranspose();

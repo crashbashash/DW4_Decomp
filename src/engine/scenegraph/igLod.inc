@@ -7,9 +7,6 @@ igNode *igLod::select(float distance)
 {
     int lo;
     int hi;
-    int count;
-    float *ranges;
-    int childCount;
     const float lower = _lastLower;
     if (!(distance < lower) && distance < _lastUpper) {
         return _lastRange;
@@ -17,13 +14,14 @@ igNode *igLod::select(float distance)
     {
         igNodeList *children = _childList;
         igFloatList *rangeList = _rangeList;
-        count = rangeList->_count;
+        int count = rangeList->getCount();
+        int childCount;
         if (children != 0) {
-            childCount = children->_count;
+            childCount = children->getCount();
         } else {
             childCount = 0;
         }
-        ranges = (float *)rangeList->_data;
+        float *ranges = (float *)rangeList->_data;
         if (distance < lower) {
             lo = _lastIndex;
             while ((hi = lo + 1, lo >= 0) && distance < ranges[lo]) {
@@ -52,11 +50,11 @@ igNode *igLod::select(float distance)
         if (count > hi) {
             _lastUpper = ranges[hi];
         } else {
-            _lastUpper = 3.40282347e+38f;
+            _lastUpper = FLT_MAX;
         }
         if (_hysteresisList != 0) {
             igFloatList *hysteresis = _hysteresisList;
-            const int hysteresisCount = hysteresis->_count;
+            const int hysteresisCount = hysteresis->getCount();
             if (hysteresisCount > lo && lo >= 0) {
                 float width;
                 float root = sqrtf(_lastLower);
@@ -82,9 +80,9 @@ void igLod::reset()
     _lastUpper = 0;
 }
 
-void igLod::userPostLoad()
+void igLod::postFileRead()
 {
-    igGroup::userPostLoad();
+    igGroup::postFileRead();
     reset();
 }
 

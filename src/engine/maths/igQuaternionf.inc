@@ -123,9 +123,9 @@ float quaternionSlerpToWeights[4][4] __attribute__((aligned(16))) = {
  * interpolated linearly. */
 void igQuaternionf::slerp(float s, const igQuaternionf &q1, const igQuaternionf &q2) {
     const float *from = q1.vec;
-    igVec4f target;
     float cosine = q1.dot(q2);
 
+    igVec4f target;
     if (cosine < 0.0f) {
         cosine = -cosine;
         target[0] = -1.0f * q2[0];

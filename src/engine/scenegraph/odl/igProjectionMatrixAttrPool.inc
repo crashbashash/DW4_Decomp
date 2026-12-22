@@ -32,7 +32,7 @@ __internalFunctionList *igProjectionMatrixAttrPool::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igProjectionMatrixAttr::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -30,7 +30,7 @@ void beSvEndApi::arkRegister()
 
 __internalFunctionList *beSvEndApi::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -53,7 +53,7 @@ void beSvEndApi::arkRegisterInitialize()
     {
         igIntMetaField *metaField = (igIntMetaField *)metaObject->getMetaField("_orderType");
         int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igIntMetaField *)metaField->cloneViaMetadata(1);
+        metaField = (igIntMetaField *)metaField->createCopy(kDeepCopy);
         metaField->setDefault(11);
         metaField->_externalEnumStorage = &k_orderType;
         metaObject->validateAndSetMetaField(metaIndex, metaField);

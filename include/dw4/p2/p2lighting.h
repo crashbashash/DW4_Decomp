@@ -114,10 +114,10 @@ void p2SetLightingMode(int mode);
 void p2UpdateLights(void);
 /* Appends the selected light program's constants to a packet and returns the advanced cursor; with 0 it opens a
  * packet of its own, with -1 it does so only when no lighting state is pending. */
-unsigned int *p2AppendLightingPacket(unsigned int *cursor);
+float *p2AppendLightingPacket(float *cursor);
 /* The quadwords p2UpdateLights writes for the current lights, for the display list to reserve. */
 int p2LightingBlockQuadwords(void);
-float *p2WriteLights(unsigned int *packet, int linearAttenuation);
+float *p2WriteLights(float *packet, int linearAttenuation);
 void p2WriteDirectionalLightColors(float **cursor, char colorIsAmbient);
 void p2WriteDirectionalLights(float rows[][4]);
 /* Uploads a matrix to the renderer's VU1 matrix `slot` (3 projection, 0 model-view, 4 texture, 5 texture

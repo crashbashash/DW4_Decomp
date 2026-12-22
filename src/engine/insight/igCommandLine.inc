@@ -235,28 +235,27 @@ void igCommandLine::parse(const char *line)
 void igCommandLine::setup(igStringRefList *args)
 {
     igStringRef fileName;
-    int instanceNumber = 1;
-    int argc = args->_count;
-    int index = 1;
-
-    while (index < argc) {
-        if (getOption(args, index, "--help")) {
+    int runningCount = 1;
+    int argc = args->getCount();
+    int i;
+    for (i = 1; i < argc;) {
+        if (getOption(args, i, "--help")) {
             printUsage(args->get(0));
             instanceNumberList = 0;
             fileList = 0;
             exit(0);
         }
 #define DEFAULT_FIELD(TYPE, NAME, VALUE, REG, CL, COMM) \
-        else if (getDefaultValue(args, index, CL, NAME)) { vd->NAME = NAME; }
+        else if (getDefaultValue(args, i, CL, NAME)) { vd->NAME = NAME; }
 #include "dw4/insight/DefaultFields.h"
 #undef DEFAULT_FIELD
-        else if (getOption(args, index, "-n")) {
-            index--;
+        else if (getOption(args, i, "-n")) {
+            i--;
             break;
-        } else if (getOption(args, index, "--")) {
+        } else if (getOption(args, i, "--")) {
             break;
-        } else if (((const char *)args->get(index))[0] == '-') {
-            printf("Unrecognized option : %s\n", (const char *)args->get(index));
+        } else if (args->get(i)[0] == '-') {
+            printf("Unrecognized option : %s\n", (const char *)args->get(i));
             printUsage(args->get(0));
             instanceNumberList = 0;
             fileList = 0;
@@ -265,13 +264,13 @@ void igCommandLine::setup(igStringRefList *args)
             break;
         }
     }
-    while (index < argc) {
-        if (!getOptionInt(args, index, "-n", instanceNumber)) {
-            fileName = args->get(index);
+    while (i < argc) {
+        if (!getOptionInt(args, i, "-n", runningCount)) {
+            fileName = args->get(i);
             fileList->append(fileName);
-            instanceNumberList->append(instanceNumber);
-            instanceNumber = 1;
-            index++;
+            instanceNumberList->append(runningCount);
+            runningCount = 1;
+            i++;
         }
     }
 }

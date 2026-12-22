@@ -1,0 +1,59 @@
+; CLIP_TRIANGLESTRIP and the programs like it: tell CLIP_SHARED which kind of primitive the batch holds.
+;
+; Out:  for the clipper: the vertices a primitive (CLIP_RESULT.z), the step from one to the next, the number of strips and
+;       where their lengths are, the first strip's length less two for triangles and less one for lines, and the clip
+;       results of the transform.
+; Options: STRIPS (CLIP_TRIANGLESTRIP_ARRAY), whose lengths lie ahead of the positions; TRIANGLES (CLIP_TRIANGLE), LINES
+;       (CLIP_LINE), LINE_STRIP (CLIP_LINESTRIP), POINTS (CLIP_POINT). Without one: a strip or a fan (CLIP_TRIANGLESTRIP,
+;       CLIP_TRIANGLEFAN); the difference is the clipper's vertex setup in function table 1.
+#include "vumem.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04        /* the first program that draws the batch whole, for the clipper */
+#define clipper         VI05
+#define positions       VI06
+#define allOutside      VI10
+#define lengths         VI11
+#define step            VI12        /* first the vertices a primitive */
+#define strips          VI13
+#define someOutside     VI15
+
+    NOP                                     ILW.x clipper, 0(chain)
+    NOP                                     ILW.x next, 1(chain)
+#if STRIPS
+    NOP                                     ILW.x positions, BATCH_ARRAYS(batch)
+    NOP                                     IADDIU step, VI00, 3
+#elif !LINES && !LINE_STRIP && !POINTS
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     IADDIU step, VI00, 3
+#elif !POINTS
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     IADDIU step, VI00, 2
+#else
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     IADDIU step, VI00, 1
+#endif
+    NOP                                     ISW.z step, CLIP_RESULT(VI00)
+#if !TRIANGLES && !LINES && !POINTS
+    NOP                                     IADDIU step, VI00, 1
+#endif
+#if STRIPS
+    NOP                                     IADDI lengths, positions, -0x10
+    NOP                                     ILW.x left, 0(lengths)
+    NOP                                     ILW.y strips, BATCH_COUNTS(batch)
+#elif !LINES && !LINE_STRIP && !POINTS
+    NOP                                     IADDIU strips, VI00, 1
+#elif !POINTS
+    NOP                                     IADDI left, left, -1
+#endif
+    NOP                                     IADDIU chain, chain, 1
+    NOP                                     ILW.x someOutside, CLIP_RESULT(VI00)
+    NOP                                     ILW.y allOutside, CLIP_RESULT(VI00)
+    NOP                                     JR clipper
+#if !LINES && !LINE_STRIP && !POINTS
+    NOP                                     IADDI left, left, -2
+#else
+    NOP                                     IADDIU strips, VI00, 1
+#endif

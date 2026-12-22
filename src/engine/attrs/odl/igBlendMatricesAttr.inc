@@ -32,7 +32,7 @@ void igBlendMatricesAttr::arkRegister()
 
 __internalFunctionList *igBlendMatricesAttr::arkRegisterInternal()
 {
-    AttrsLibrary_MarkRegistered();
+    _libIGAttrs_Init();
     return igArkRegister(
         false,
         &_Meta,

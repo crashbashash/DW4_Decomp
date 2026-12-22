@@ -1,13 +1,25 @@
-# GAMERAM combat dispatcher
+# The combat commands
 
-`beNDMWGameRam::onMessage` at `0x3fca10` (41,864 bytes, 3,259 relocations) is a member of the whole-file unit
-[`src/game/beNDMWGameRam.cpp`](../../src/game/beNDMWGameRam.cpp) (`0x3f6620`-`0x407080`), at its retail position after
-`beNDMWGameRam::collectNearbyNonzeroHp`. It is the
-parent command callback (GETCOMMON, GETPLAYER, CTRLITEM, FIGHTCALC, CTRLPLAYER and the rest of the 22-name `Message` enum) and
-contains the 36,000-byte FIGHTCALC region with its 22 sub-commands: hit checks, damage and damage rank, critical, the status times,
-EXP and skill gain, the Kouka magic and the attack-attribute lookup.
+How a hit in a script becomes numbers. The rules themselves are in [damage and critical hits](combat-damage.md).
 
-The parent command switch uses the 22-name table at `0x4cc410` and the jump table at `0x519370`:
+## From the script to the rules
+
+A stage's script asks when a bullet hits: the `BLT` functions for a player's bullet on an enemy, the `BLP` functions for an enemy's on a player ([be.cpp](../../src/game/be.cpp)). Each sends `FIGHTCALC` to `GAMERAM` with the name of the
+rule (`P2EDAMAGE`, `E2PSTUNTIME`) and the values of the hit, which the engine has put into globals before it calls the script. The answer comes back as whole numbers in the [messenger](../engine/messenger.md).
+
+Some decisions are made before anything is sent:
+
+- `BLTisPlayerBullet` goes by the attack's number: below 1,000, from 10,000 to 59,999 and from 80,000 to 89,999. Negative numbers count too.
+- The five status times ask only for the techniques that can cause the status, and give 0 otherwise. The number divided by 10,000 must be 4, and the rest must be 20 for poison, 90 for sleep, 95 for bind, 70 for attack down, 85 for
+  power down.
+- `BLTgetDamageRank` compares the damage of the last hit with the model's highest HP: 2 above a half, 1 above a quarter, else 0, and 3 when the HP are gone. A 0 or 1 goes up by one, once, when the roll was high
+  (0 only), when the script's flag asks for it, or for an attack of the kinds 2 and 3.
+- `BLTgetAttributeStr` gives the element's name, but "common" for darkness: retail refuses the last index of its own table.
+- `BLTgetDamageValue` leaves the damage, the element and the roll flag behind for the functions that are called after it, so the order in the script matters.
+
+## The commands of `GAMERAM`
+
+`beNDMWGameRam::onMessage` ([beNDMWGameRam.cpp](../../src/game/beNDMWGameRam.cpp)) answers 22 messages; it is the largest function of the game, 41,864 bytes, and 36,000 of them are `FIGHTCALC` with its 22 rules.
 
 | command | name |
 | --- | --- |
@@ -30,64 +42,27 @@ The parent command switch uses the 22-name table at `0x4cc410` and the jump tabl
 | 20 | BKCHIPBITEXP |
 | 21 | CTRLPLAYER |
 
-The source reproduces the bytes; it does not claim the original spelling. Its reference locals are smart pointers whose destructors
-give the retail unwind table ([exception unwind](../engine/exception-unwind.md)), and its declarations stand where the register
-colouring needs them ([register allocation](../engine/register-allocation.md)).
+Two helpers stand beside it:
 
-## Facts the source rests on
+- `findTechniqueRow` looks up a technique by its base number in the player's list. When there is none it leaves the caller's variable as it was, and the callers do not test for that.
+- `collectNearbyNonzeroHp` gives the members of a group nearer than 30 to a point, whose HP are not 0. A distance of exactly 30 is too far; HP below 0 count as alive.
 
-* **The command object is the third argument.** The receiver is `a0`, the command object `a2`; the argument between them is unused, and
-  leaving it out shifts the command to the wrong register.
-* **The frame is 1,200 bytes** and holds fifteen three-float vectors and seven matrices, the results of messenger calls.
-* **Widths that differ from their neighbours.** A property record's value at +12 is one byte for byte properties. The two item `_isEquip` tests
-  read a byte at +16. The rank override's entry has a byte at +8, where its list has the count word at +8.
-* **Table `0x4cf5c0`** holds the six skill-growth labels BLUNT_GROW, SLASH_GROW, STAB_GROW, BASH_GROW, SHOT_GROW and CRUSH_GROW, read as
-  `table[index]` with no bound. The technique parameters at `0x4cf538` and `0x4cf558` are signed words indexed by the row the row helper returns, with
-  neither a bound nor a fallback for a miss.
-* **Effect names.** The `KOUKA` field (`0x5191f0`) of a technique gives the string commands 9 to 12 compare with `sleep`, `ashidome`, `freeze` and
-  `powerdown`.
-* **Rolls.** At `0x403b68`, `0x4043c0` and `0x404bd8` the RNG is drawn (vtable slot +96, remainder of 10000) before the ratio it is compared with is
-  computed.
-* **Branch order of the last command.** It tests the technique codes 40/45, 55/60 and 50/-50, then 65, 80 and 75, as an `if` ladder; a `switch` tests
-  them together and in reverse.
-* **Divisions are signed and complete.** The category is `code / 10000` rounded toward zero, the damage spread divides by 1000, and the experience
-  branches by 3 and 5, each in its own branch. In command 5 one remainder is of 1000, not 10000.
+## What the source shows and does not explain
 
-## How a function this size is built
+- Divisions round toward zero. The spread divides by 1,000, the experience by 3 and 5.
+- The tables of the skills and of the technique values are read without a test of the index. A technique that is not found reads what lies beside them.
+- The effects `sleep`, `ashidome`, `freeze` and `powerdown` of the field `KOUKA` choose what commands 9 to 12 do.
+- In three rules the random number is drawn before the value it is compared with is worked out. The order counts for whoever follows the [random numbers](rng.md).
 
-* **Compiler:** the unit's Ndmw profile, b52 `-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude` with exceptions on, and
-  no pragma. Under bottom-up inlining the compiler stops expanding nested inline calls once a function passes
-  `inline_max_total_size` (10,000 expression-node units; the dispatcher measures about 19,000), so each destructor wrapper is
-  expanded at its call site while the release helper inside it stays an out-of-line call (`0x3e9110`, `0x406fa0`); the
-  destructor copies and the unit's small functions inline fully.
-* **Ownership** (`config/SLUS-20836/unit-objects.json`, the unit row `0x003f6620`, measured by `tools/whole_file_rows.py`):
-  the dispatcher is an `emitted` member, as are the out-of-line copies of the inline members it calls. Destructors whose retail bodies live in other units are `duplicates` (`0x1363f0`,
-  `0x3d9d50`, `0x3d9cd0`, `0x3d9c50`, `0x3d9bd0`, `0x150eb0`, `0x130720`, `0x3e9110`). The exception record (index `0x553b80`, table `0x544fd4`, 416 bytes) comes from
-  `config/SLUS-20836/exceptions.txt`. The verifier compares switch tables and exception data against retail exactly; anything
-  undeclared is still rejected.
-* **Two switch tables:** `0x519310` and `0x519370` (22 entries each) are compiled `.rodata` sections placed individually.
-  `tools/layout.py` records a function's tables as one span (with the compiler's padding inside it), so `tools/linkgen.py` takes a
-  compiled owner's individual tables from `config/SLUS-20836/jumptables.txt` and pins each at its own address.
-* **Verification:** `python3 tools/check.py --no-cache --function 0x3f6620 --cand src/game/beNDMWGameRam.cpp` (the whole unit,
-  including `MATCH emitted 0x3fca10 beNDMWGameRam::onMessage 41864B`).
+## Reproducing the function
 
-## How the registers were matched
+- It is far past the limit at which the compiler stops inlining, so a call inside an inline function stays a call. Its reference locals are smart pointers, whose destructors give the exception table.
+- What finally matched it were changes to the order in which the compiler colours registers. `this` is in `s4`; it goes to `s0` as soon as one of four places in `FIGHTCALC` keeps many values alive at once.
+  `tools/dispatcher/regalloc_trace.py` shows the compiler's colouring and `regalloc_sim.py` replays it. [Register allocation](../engine/register-allocation.md) has the method.
+- The last command tests the techniques in an `if` ladder: 40 and 45, 55 and 60, 50 and -50, then 65, 80, 75. A `switch` tests them in another order.
+- `recomputeStats` needs the player in a register the compiler numbers late, which reading through small inline functions gives.
+- `dispatchSelected` of the messenger needs fresh locals for each of its four appends, as if each were a function put in place.
 
-The match rests on **source forms that change the compiler's graph-colouring order**: a virtual register's id follows
-where its variable is declared, nodes are pushed in ascending id when their degree is below 25, and colours are assigned in reverse
-push order. The receiver `this` is `s4` in retail; it stays `s0` when any of four hot FIGHTCALC regions leaves a wide clique of
-simultaneously live webs. The tools for this are `tools/dispatcher/regalloc_trace.py` (the real compiler's colouring,
-instrumented, including the second pass that produces the emitted registers) and `regalloc_sim.py` (replays simplify/select from a dump in
-milliseconds so id permutations can be searched without recompiling). The same method also matches `beNDMWGameRam::recomputeStats` and the messenger
-callees ([callees](combat-callees.md)).
+## Checking it
 
-## Scope
-
-`strcmp` is newlib's R5900 assembly (`src/newlib/strcmp.S`). The dispatcher's dynamic behaviour (indirect call targets,
-hit geometry, actor programs, spawning, progression) is outside this page.
-
-## Typed members
-
-The handler reads its arguments through `beMessenger`'s getters, the records through `beDataObjList`'s `search…` members and
-their `getData()`/`setData()`, and the lists through the kit's list members. Whether a value is read as a field or through its
-accessor is what retail's calls and registers show: a call inside an expanded inline member stays a call here.
+`python3 scripts/verify_combat_initialization.py` shows that no variable is read before it is set, for levels 1 to 999. The [generated inventory](combat-inventory.md) lists the cases and the functions they call.

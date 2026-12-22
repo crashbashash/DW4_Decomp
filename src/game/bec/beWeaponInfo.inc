@@ -33,7 +33,7 @@ __internalFunctionList *beWeaponInfo::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igNodeList::arkRegister, igNamedObjectList::arkRegister, beWeaponSeqDataList::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

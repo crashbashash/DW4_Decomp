@@ -49,9 +49,9 @@ void igBlendFunctionAttr::setUnitID(short id)
     igAttr::setUnitID(id);
 }
 
-void igBlendFunctionAttr::userPostLoad()
+void igBlendFunctionAttr::postFileRead()
 {
-    igVisualAttribute::userPostLoad();
+    igVisualAttribute::postFileRead();
     igAttr::setUnitID(_blendStage);
 }
 

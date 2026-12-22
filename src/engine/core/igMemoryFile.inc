@@ -1,78 +1,208 @@
 namespace Gap {
 namespace Core {
 
-igMetaObject *igMemoryFile::_Meta;
-igMetaField *igMemoryFile::k_bIsOpen;
-igMetaField *igMemoryFile::k_buffer;
-igMetaField *igMemoryFile::k_iBufferSize;
-igMetaField *igMemoryFile::k_iSeekPosition;
+void igMemoryFile::userRegister()
+{
+    _entryList = igMemoryFileEntryList::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+}
 
-igMemoryFile *igMemoryFile::_instantiateFromPool(igMemoryPool *pool)
+igMemoryFileEntryList *igMemoryFile::_entryList;
+
+void igMemoryFile::userUnregister()
+{
+    _entryList->release();
+    _entryList = 0;
+}
+
+void igMemoryFile::setMemoryFile(const char *filename, const void *pFileBuffer, int iBufferSize)
 {
     arkRegister();
-    return (igMemoryFile *)_Meta->createInstance(pool);
+    if (pFileBuffer != 0) {
+        igSmartPointer<igMemoryFileEntry> entry = igMemoryFileEntry::_instantiateRefFromPool(_entryList->getMemoryPool());
+        entry->setName(filename);
+        entry->setSize(iBufferSize);
+        entry->setBuffer((void *)pFileBuffer);
+        _entryList->append(entry.p);
+    }
 }
 
-igMetaObject *igMemoryFile::getClassTypeSafe()
+void igMemoryFile::getMemoryFile(const char *filename, const void *&pOutBuffer, int &iBufferSize)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    igMemoryFileEntry *entry;
+
+    pOutBuffer = 0;
+    iBufferSize = 0;
+    if (_entryList != 0) {
+        entry = _entryList->search((igStringMetaField *)igNamedObject::k_name, filename);
+        if (entry != 0) {
+            pOutBuffer = entry->getBuffer();
+            iBufferSize = entry->getSize();
+        }
+    }
 }
 
-void *igMemoryFile::retrieveVTablePointer()
+igResult igMemoryFile::open(OpenMode mode)
 {
-    igMemoryFile temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    const void *buffer;
+    int size;
+
+    if (_bIsOpen != 0) {
+        return g_resultSuccess;
+    }
+    if (mode == kDefaultOpenMode) {
+        mode = _openMode;
+    }
+    switch (mode) {
+    case kWrite:
+    case kAppend:
+    case kReadWrite:
+    case kWriteBinary:
+    case kAppendBinary:
+        return g_resultFailure;
+    default:
+        return g_resultFailure;
+    case kRead:
+    case kReadBinary:
+        getMemoryFile(_fileName.p, buffer, size);
+        if (buffer == 0) {
+            return g_resultFailure;
+        }
+        _iSeekPosition = 0;
+        _buffer = (char *)buffer;
+        _iBufferSize = size;
+        _bIsOpen = 1;
+        _fileHandle = (int)buffer;
+        return g_resultSuccess;
+    }
 }
 
-void igMemoryFile::arkRegister()
+void igMemoryFile::close()
 {
-    igArkRegister(arkRegisterInternal);
+    _bIsOpen = 0;
 }
 
-__internalFunctionList *igMemoryFile::arkRegisterInternal()
+igFile *igMemoryFile::fopen(const char *path, const char *mode)
 {
-    CoreLibrary_MarkRegistered();
-    return igArkRegister(
-        false,
-        &_Meta,
-        igFile::arkRegisterInternal,
-        igFile::getClassMeta,
-        getClassMetaSafe,
-        "igMemoryFile",
-        sizeof(igMemoryFile),
-        retrieveVTablePointer,
-        &arkRegisterInitialize,
-        igMemoryFile::arkRegisterUser,
-        0
-    );
+    int ok;
+    setFileName(path);
+    if (strcmp(mode, "r") == 0) {
+        ok = open(kRead) == g_resultSuccess;
+    } else if (strcmp(mode, "rb") == 0) {
+        ok = open(kReadBinary) == g_resultSuccess;
+    } else {
+        return 0;
+    }
+    return ok ? this : 0;
 }
 
-igMetaObject *igFile::_Meta;
-igMetaField *igFile::k_fileName;
-igMetaField *igFile::k_readMode;
-igMetaField *igFile::k_openMode;
-igMetaField *igFile::k_fileHandle;
-igMetaField *igFile::k_optimalReadChunkSize;
-igMetaField *igFile::k_optimalWriteChunkSize;
-igMetaField *igFile::k_pageSize;
-igMetaField *igFile::k_completeFilename;
-
-void igMemoryFile::arkRegisterInitialize()
+void igMemoryFile::fclose()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
-    static const char *names[] = { "_bIsOpen", "_buffer", "_iBufferSize", "_iSeekPosition" };
-    static igMetaField **enumStorage[] = { &k_bIsOpen, &k_buffer, &k_iBufferSize, &k_iSeekPosition };
-    static int offsets[] = { 44, 48, 52, 56 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = metaObject->getMetaFieldCount();
-
-    metaObject->instantiateAndAppendFields(instFuncs, 4);
-    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
-    _Meta->_writeProxy = igFile::getClassMetaSafe;
-    igMetaObject::registerClassDestructor(igMemoryFile::_classDestructor);
-}
-}
+    close();
 }
 
+int igMemoryFile::fread(void *ptr, int size, int nElts)
+{
+    int n;
+    int pos;
+    int left;
+
+    if (_bIsOpen == 0) {
+        return -1;
+    }
+    pos = _iSeekPosition;
+    n = size * nElts;
+    left = _iBufferSize - pos;
+    if (left < n) {
+        n = left;
+    }
+    if (n <= 0) {
+        return 0;
+    }
+    memcpy(ptr, _buffer + pos, n);
+    _iSeekPosition += n;
+    return n / size;
+}
+
+/* A memory file is only read: what writes answers -1. */
+int igMemoryFile::fwrite(const void *ptr, int size, int nElts)
+{
+    return -1;
+}
+
+int igMemoryFile::fscanf(const char *format, ...)
+{
+    return -1;
+}
+
+int igMemoryFile::fprintf(const char *format, ...)
+{
+    return -1;
+}
+
+int igMemoryFile::fflush()
+{
+    return 0;
+}
+
+int igMemoryFile::fgetc()
+{
+    int position;
+    char r;
+
+    if (_bIsOpen == 0) {
+        return -1;
+    }
+    position = _iSeekPosition;
+    if ((_iBufferSize - position) <= 0) {
+        return -1;
+    }
+    r = ((const char *)_buffer)[position];
+    _iSeekPosition = position + 1;
+    return r;
+}
+
+int igMemoryFile::fputc(int c)
+{
+    return -1;
+}
+
+char *igMemoryFile::fgets(char *s, int n)
+{
+    return 0;
+}
+
+int igMemoryFile::fputs(const char *s)
+{
+    return -1;
+}
+
+int igMemoryFile::fseek(int offset, int whence)
+{
+    int t;
+    switch (whence) {
+    case 0:
+        _iSeekPosition = offset;
+        break;
+    case 1:
+        _iSeekPosition = _iSeekPosition + offset;
+        break;
+    case 2:
+        _iSeekPosition = _iBufferSize + offset;
+        break;
+    }
+    t = _iSeekPosition;
+    if (t < 0) return -1;
+    return -(_iBufferSize < t);
+}
+
+int igMemoryFile::ftell()
+{
+    return _iSeekPosition;
+}
+
+int igMemoryFile::ungetc(int character)
+{
+    return -1;
+}
+}
+}

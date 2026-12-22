@@ -32,7 +32,7 @@ __internalFunctionList *igLightSetList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igLightSet::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

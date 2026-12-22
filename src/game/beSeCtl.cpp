@@ -1,6 +1,5 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igTDataList.h"
-#include "dw4/game/beSound.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/scenegraph/igTObjectPool.h"
 #include "dw4/scenegraph/igTraversal.h"
@@ -20,12 +19,12 @@ Gap::Sg::IG_TRAVERSAL_RETURN beResetNode::traversalFunction(igTraversal *travers
  * time, as the node's two flags ask. */
 Gap::Sg::IG_TRAVERSAL_RETURN beResetNode::traverse(igCommonTraversal *traversal)
 {
-    igVec3f translation;
     igAttrStackManager *manager = traversal->_attrStack;
     igAttrStack *stack = manager->getStack(igModelViewMatrixAttr::getClassMeta());
     igMatrix44f matrix;
     igModelViewMatrixAttr *matrixAttr = 0;
     if (_isResetRotAndScale) {
+        igVec3f translation;
         matrix = traversal->_viewMat;
         ((igModelViewMatrixAttr *)stack->getTop())->_m.getTranslation(translation);
         matrix.setTranslation(translation);

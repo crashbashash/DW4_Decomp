@@ -79,6 +79,16 @@ class Access(unittest.TestCase):
         self.assertEqual(root[:5], ["class igObject {", "public:", "    igObject();", "    virtual void destruct();",
                                     "    unsigned int _refCount;"])
 
+    def test_a_tree_without_the_retail_split_is_refused(self):
+        # a new worktree had no asm/: the header was written with every class ending at its last field
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaisesRegex(SystemExit, "run `make asm` first"):
+                gth.load_instance_sizes(folder, ["igObject", "igNode"])
+            with open(folder + "/igNode_Register.s", "w") as out:
+                out.write("    li          t2,72\n")
+            self.assertEqual(gth.load_instance_sizes(folder, ["igObject", "igNode"]), {"igNode": 72})
+
     def test_the_kits_reference_union_takes_the_place_of_the_word(self):
         union = ("protected: union { mutable unsigned int _both; struct { mutable unsigned int _refCount : 23; "
                  "unsigned int _memPoolIndex : 9; } _either; } _refAndMemPool;")
@@ -91,7 +101,7 @@ class Access(unittest.TestCase):
 
 class BareNames(unittest.TestCase):
     def test_a_class_goes_by_its_bare_name_inside_and_outside_gap(self):
-        out = gth.forward_header({"igObject": "Core", "igRenderer": "Gui", "igAdxFile": "Gap"}, {"igMetaObject"})
+        out = gth.forward_header({"igObject": "Core", "igRenderer": "Gui", "igAdxFile": "Gap"})
         self.assertIn("namespace Core { class igObject; }", out)
         self.assertIn("class igAdxFile;", out)                       # a class of `Gap` itself
         gap = out[out.index("namespace Gap {"):out.index("}")]
@@ -100,7 +110,6 @@ class BareNames(unittest.TestCase):
         outside = out[out.index("}") + 1:]
         self.assertIn("using Gap::Gui::igRenderer;", outside)
         self.assertIn("using Gap::igAdxFile;", outside)
-        self.assertIn("struct igMetaObject;", outside)               # not converted yet: a struct
         self.assertNotIn("struct igRenderer;", out)
 
 

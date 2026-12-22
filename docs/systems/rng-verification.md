@@ -138,7 +138,7 @@ roll-shaped modulus:
 
 | site | modulus | site | modulus |
 |---|---|---|---|
-| `0x3849AC` (`beGenerater_DropItemsForDead`, item drop) | `%10000` | `0x429EA0` | `%10000` |
+| `0x3849AC` (`beGenerater::dropItemsForDead`, item drop) | `%10000` | `0x429EA0` | `%10000` |
 | `0x39BDB0` | `%6144` | `0x4480C8` | `%6000` |
 | `0x4481B0` | `%620` | `0x42F288` | `%1000` |
 | `0x4489A8` | `%10` | `0x39129C` | `& 0xf` |
@@ -200,20 +200,20 @@ Strict scan for the RNG-chain idiom (`lw rX,16(obj)` … `lw rY,48(rX)` …
 
 | function / site | operation |
 |---|---|
-| `beGenerater_DropItemsForDead` `0x3849AC` | `genrand()%10000`: item-drop roll |
-| `beNDMWShopCtrl40_Update` `0x429EA0` | `%10000 <= t`: probability check |
-| `FUN_0039BCA0` `0x39BDB0` | `%6144 / 1000.0`: random float ≤ 6.144 |
-| `FUN_003764C0` `0x376594` | `%range`: random duration/timing |
-| `beNDMWItemRevisionBase_RollRevision` `0x4480C8`, `0x4480F0` | `%6000+1`, `%level`: item revision roll |
-| `beNDMWItemRevisionPocketBase_RollPocket` `0x4481B0` | `%620`: pocket count 0-5 |
-| `FUN_0042EB80` `0x42F288` | `(%1000)*1000`: random step |
-| `beNDMWItemDisk_Use` `0x4489A8` | `%10 <= 8-k`: poison-cure disk check |
-| `beNDMWItemInstant_Use` `0x448CEC` | `%range` scaled: bits paid by item 0 |
-| `FUN_00390F80` `0x39129C` | `& 0xf`: small variant index |
+| `beGenerater::dropItemsForDead` `0x3849AC` | `genrand()%10000`: item-drop roll |
+| `beNDMWShopCtrl40::update` `0x429EA0` | `%10000 <= t`: probability check |
+| `beParticleCtrl2::onMessage` `0x39BDB0` | `%6144 / 1000.0`: random float ≤ 6.144 |
+| `beAction2::startWaitCheck` `0x376594` | `%range`: random duration/timing |
+| `beNDMWItemRevisionBase::rollRevision` `0x4480C8`, `0x4480F0` | `%6000+1`, `%level`: item revision roll |
+| `beNDMWItemRevisionPocketBase::rollPocket` `0x4481B0` | `%620`: pocket count 0-5 |
+| `beNDMWShopCtrlA2::update` `0x42F288` | `(%1000)*1000`: the roll for a card of a booster pack |
+| `beNDMWItemDisk::use` `0x4489A8` | `%10 <= 8-k`: poison-cure disk check |
+| `beNDMWItemInstant::use` `0x448CEC` | `%range` scaled: bits paid by item 0 |
+| `beModelCtrl::updateMapAI` `0x39129C` | `& 0xf`: the choice in a zone of the movement map |
 
 **No reseed.** The same strict scan for a slot‑23 (`sgenrand`) or slot‑22 call on
 the RNG chain returns **0** sites. The look-alike calls of §5 are false positives:
-`igPsx2Thread_Activate` (`0x330158`/`0x3301B8`, slots 23/24/25 on `*(s0+0x30)`) is
+`igPsx2Thread::activate` (`0x330158`/`0x3301B8`, slots 23/24/25 on `*(s0+0x30)`) is
 `CreateThread`/`_StartThread` (the thread subsystem), and the `*(0x5871D0)`
 slot‑24 call at `0x3300F8` is the same thread manager. The 116-function Lua API
 has no set-seed either. So `sgenrand` runs only from `Reset()` (hard-coded

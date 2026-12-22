@@ -1,6 +1,7 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/core/igObject.h"
+#include "dw4/game/stateSteps.h"
 
 
 namespace Gap {
@@ -32,10 +33,7 @@ bool beBaseInfoManager::appendInfo(igInfo *info) {
         int count = added->_ramList->getCount();
         for (int i = 0; i < count; i++) {
             beBaseInfoRam *ram = added->_ramList->get(i);
-            ram->_st0 = 0;
-            ram->_st3 = 0;
-            ram->_st2 = 0;
-            ram->_st1 = 0;
+            setState(ram, 0);
             ram->_parentManager = this;
             ram->_parentInfo = added;
             ram->_ramNo = i;

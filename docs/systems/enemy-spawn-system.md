@@ -25,7 +25,7 @@ is **refuted** (§7).
 `beGenerater` (the subsystem) methods are
 `START / STOP / STOPREVERS / RESET / RESTART / PERFECTDROP / ONFREEZE / OFFREEZE`
 (name table at `0x4c6b50`). Lua calls them as
-`sd("GENERATER", nil, -1, "<METHOD>", "<GENE-xx>")`. `beGenerater_OnMessageText` (slot 33) answers them, and only
+`sd("GENERATER", nil, -1, "<METHOD>", "<GENE-xx>")`. `beGenerater::onMessageText` (slot 33) answers them, and only
 when the message's optional string names this generator's `_name`:
 
 | Message | Effect |
@@ -139,7 +139,7 @@ spawned on entering radar range of the row-5 points.
 - The runtime instance tracks the current point (`_genePoint`) and remaining
   count (`_nokoriKazu`).
 
-At spawn time **`beGenerater_SpawnEnemies`** reads the position from
+At spawn time **`beGenerater::spawnEnemies`** reads the position from
 `_genePosList[_genePoint]` (entry `+0x1c`, count at `+0x08`, data at `+0x10`; 12-byte
 xyz triples) and the facing from `_geneRotYRadianList[_genePoint]` (entry `+0x20`),
 converts the rotation to degrees (`× 57.29578`) and pushes both into the model's
@@ -218,25 +218,25 @@ present), and 14/4 for the wave spawner.
 ```
 Lua sd("GENERATER",…,"START","GENE-xx")
   └─ beGenerater::START            (creates per-player beGeneraterInfoWork)
-       └─ beGenerater_UpdateRam             per-frame state machine (state @ +0x1c)
+       └─ beGenerater::updateRam             per-frame state machine (state @ +0x1c)
             ├─ start modes: 'd' direct / 'r' radar (range vs +0x30) / 't' timer ('BOOT_TIMER')
             ├─ fill modes : 't' timer ('GENE_TIMER') / 'a' add / 'w' wipeout
-            ├─ beGenerater_DropItemsForDead        drop pass for the dead
-            └─ beGenerater_SpawnEnemies        spawn: position + facing + the MODELCTRL command
-                 └─ beNDMWMdlEnemy_OnGenerate   enemy model GENERATE
+            ├─ beGenerater::dropItemsForDead        drop pass for the dead
+            └─ beGenerater::spawnEnemies        spawn: position + facing + the MODELCTRL command
+                 └─ beNDMWMdlEnemy::onGenerate   enemy model GENERATE
                       message ints: row → _recNo, HPMAX → _mHp and _hp
                       DATABASE 'enemy' GETDATABASE → row RARITY
                       → RARITY ≠ 0: SETRAREICON(rarity) to the ENEMY info, delay 60
-                      → beModelCtrl__OnGenerate (base generate: start position)
+                      → beModelCtrl::generate (base generate: start position)
 ```
 
 `beNDMWMdlEnemy` is the enemy's model controller. Besides `OnGenerate` it overrides
 `IsKind` (slot 35, `KIND_ENEMY`), `RegisterReceiver` (slot 37, receiver group `ENEMY`),
-`OnSequenceChange` (slot 44, straight to `beNDMWMdlPEBase_OnSequenceChange`) and
-`GetMeta` (slot 20). `OnGenerate` (slot 36) creates the `beNDMWMdlEnemyInfoWork`
-(`beNDMWMdlEnemyInfoWork_Create`) in the info RAM's `ONE` record, fills it from the
+`OnSequenceChange` (slot 44, straight to `beNDMWMdlPEBase::checkStatusSequence`) and
+`getMeta` (slot 20). `onGenerate` (slot 36) creates the `beNDMWMdlEnemyInfoWork`
+(`beNDMWMdlEnemyInfoWork::_instantiateFromPool`) in the info RAM's `ONE` record, fills it from the
 message when the message carries ints, and always finishes with the base
-`beModelCtrl__OnGenerate`, which places the model from the message's position and
+`beModelCtrl::generate`, which places the model from the message's position and
 rotation (or matrix).
 `beGeneraterInfoWork`'s **per-player state object** (pointer at `+0x2c`, created on
 the generator's first frame) is where the live fields sit (they are
@@ -261,11 +261,11 @@ the generator finishes). Four states:
 | state | meaning | does | advances when |
 |---|---|---|---|
 | 0 | **start condition** | `d` direct → fire now; `r` radar → fire when the player is within `_startData` (a squared distance); `t` timer → arm `BOOT_TIMER` with `_startData` and fire on expiry | the condition holds |
-| 1 | **first wave** | spawn up to `_geneMaxCount` (`beGenerater_SpawnEnemies` returns how many landed) and set `_nokoriKazu = _geneCount − spawned` | always → 2, or → 3 if `_nokoriKazu < 1` |
+| 1 | **first wave** | spawn up to `_geneMaxCount` (`beGenerater::spawnEnemies` returns how many landed) and set `_nokoriKazu = _geneCount − spawned` | always → 2, or → 3 if `_nokoriKazu < 1` |
 | 2 | **maintain** | run the drop pass for the dead, then the fill mode (§3) | `_nokoriKazu < 1` → 3 |
 | 3 | **finish** | drop pass with the last-wave flag, which selects `_itemLastDataList` (`+0x14`) instead of `_itemDataList` (`+0x10`) when the live list holds exactly one enemy | the live list is empty → call `_callLua` (`+0x3c`), clear the active flag, release the state object, reset to 0 |
 
-`beGenerater_SpawnEnemies` is the spawn (not the drop pass): it reads
+`beGenerater::spawnEnemies` is the spawn (not the drop pass): it reads
 `_genePosList[_genePoint]` (the cursor wrapping modulo the list's count) and
 `_geneRotYRadianList[_genePoint]`, adds `_pos` when `_genePosIsGlobal == 0`, converts
 the facing `× 57.29578` to degrees, stamps the `MODELCTRL` command sequence
@@ -298,7 +298,7 @@ and four crowns, exactly four objects hold ids 0, 1, 2 and 3 and the others hold
 nothing is culled at draw time: the draw loop at `0x443d00` walks a fixed 12 statuses and
 the extra enemies have no crown data. A freed id is reused, so killing a crowned enemy can
 crown another. The value comes from `beMessenger_GetObject(this->0x14, 0)` field `+8` and
-`beMessenger_SelectReceivers` stores it in the icon object at `+0x10`. Where the 0..3 range is bounded is
+`beMessenger::selectReceivers` stores it in the icon object at `+0x10`. Where the 0..3 range is bounded is
 open (§7).
 
 ## 6. What is modifiable, and how
@@ -322,7 +322,7 @@ out of the pack (`scripts/igb_inst.py`) **and** live (`beGeneraterInfoRam` →
 ## 6b. Swapping the spawned **model**: pinned, not re-read per spawn
 
 Unlike position and facing, the spawned **model name is latched at generator init**:
-`beGenerater_UpdateRam` copies `MODEL` from the row into `beGeneraterInfoWork+0x1c` once when the
+`beGenerater::updateRam` copies `MODEL` from the row into `beGeneraterInfoWork+0x1c` once when the
 generator starts, so repointing that field alone has **no effect** on an already-running
 generator. What was tried on the loaded `stag0102` bridge (row 5 = `e_goburi`):
 
@@ -400,14 +400,14 @@ way: 380/383/386/389/392 in 622, 379/382/385/388/391 in 623, 381/384/387/390/393
 
 ## 7. Refuted readings, settled points and open questions
 
-- **Refuted:** `beNDMWMdlPlayer2_OnPreMessage` is *not* the enemy spawner. It is the
+- **Refuted:** `beNDMWMdlPlayer2::onPreMessage` is *not* the enemy spawner. It is the
   `g_000bcaps` **checkpoint-capsule** command handler (`GENERATE` / `GENESTAGE` /
   `RAISE`, using `GAMERAM::GETCOMMON`, `BKCHIPSTAGE`, `BKCHIPPOS`, `SQ_ENTR%dP`;
-  sibling `beNDMWMdlPlayer2_OnGenerate` writes the checkpoint, `beNDMWMdlPlayer2_UpdateControl` is its proximity
-  switch). Enemy generate is `beNDMWMdlEnemy_OnGenerate` (vtable slot `0x53e448`). (The *spawn*
+  sibling `beNDMWMdlPlayer2::onGenerate` writes the checkpoint, `beNDMWMdlPlayer2::updateControl` is its proximity
+  switch). Enemy generate is `beNDMWMdlEnemy::onGenerate` (vtable slot `0x53e448`). (The *spawn*
   command **is** issued through the `MODELCTRL` interface (`FIND_SPACE` →
   position/facing → `GENERATE`), so "MODELCTRL is not involved" is too strong;
-  what is refuted is only `beNDMWMdlPlayer2_OnPreMessage` being the spawner.)
+  what is refuted is only `beNDMWMdlPlayer2::onPreMessage` being the spawner.)
 - **The generator rows AND their positions read offline.** `scripts/igb_inst.py --blob <pack> --lists` reads a stage's generator
   records (`_pos`, `_geneEnemyId`, `_startModeStr`/`_fillModeStr`, the `_startData` frame
   timer, `_callLua`) **and** every list's contents from the disc: a list reads

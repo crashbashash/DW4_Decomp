@@ -20,7 +20,7 @@ __internalFunctionList *igInfoManager::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igInsightCore::arkRegister, 0 };
 
-    InsightLibrary_MarkRegistered();
+    _libIGInsight_Init();
     return igArkRegister(
         true,
         &_Meta,

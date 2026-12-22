@@ -2,7 +2,6 @@ namespace Gap {
 namespace Attrs {
 
 void igParticleAttr::apply(igVisualContext *vc) {
-    int status;
     if (_bUseCurrentTime) {
         if (_startTime == -1) {
             _startTime = vc->_renderingTime;
@@ -12,6 +11,7 @@ void igParticleAttr::apply(igVisualContext *vc) {
         float seconds = __floatdisf(__divdi3(elapsed, 1000000000));
         _time = seconds + fraction;
     }
+    int status;
     _particleArray->update(_particleNum, _particleOffset, &status, _time + _offset);
     if (status == 0) {
         _particleArray->draw();

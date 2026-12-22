@@ -35,7 +35,7 @@ void igModel::notifyAllViews(const igNotifyEvent &event)
     }
 }
 
-void igModel::userDestruct()
+void igModel::userRelease()
 {
     int count = _views->getCount();
 

@@ -8,9 +8,9 @@ void igTextureStateAttr::apply(igVisualContext *vc)
     APPLY_TO_VC(vc, setTextureStageState(_unitID, _enabled));
 }
 
-void igTextureStateAttr::userPostLoad()
+void igTextureStateAttr::postFileRead()
 {
-    igVisualAttribute::userPostLoad();
+    igVisualAttribute::postFileRead();
     igAttr::setUnitID((short)_unitID);
 }
 

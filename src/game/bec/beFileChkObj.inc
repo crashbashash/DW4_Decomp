@@ -32,7 +32,7 @@ __internalFunctionList *beFileChkObj::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igFile::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

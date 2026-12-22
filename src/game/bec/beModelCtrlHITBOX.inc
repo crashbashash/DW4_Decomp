@@ -34,7 +34,7 @@ void beModelCtrlHITBOX::arkRegister()
 
 __internalFunctionList *beModelCtrlHITBOX::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

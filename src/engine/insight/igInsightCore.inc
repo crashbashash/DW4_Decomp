@@ -92,7 +92,7 @@ igSmartPointer<igWindow> igInsightCore::createWindow(igMemoryPool *pool)
     int destination = visualContext->createRenderDestination(&requested);
     window->setVisualContext(visualContext);
     if (!window->open("", vd->width, vd->height))
-        return igSmartPointer<igWindow>(0, kRetainReference);
+        return 0;
     if (vd->reportVideoFormat) {
         printf("Actual format: color=%d, alpha=%d, depth=%d, stencil=%d\n",
                visualContext->getColorBitsPerPixel(destination), visualContext->getAlphaBitsPerPixel(destination),
@@ -118,7 +118,7 @@ void igInsightCore::registerManager(igInfoManager *manager)
 {
     if (!isRegistered(manager)) {
         _managerList->append(manager);
-        manager->_insight = this;
+        manager->setInsight(this);
         manager->registerToInsight();
     }
 }
@@ -127,7 +127,7 @@ void igInsightCore::unRegisterManager(igInfoManager *manager)
 {
     if (isRegistered(manager)) {
         manager->unRegisterFromInsight();
-        manager->_insight = 0;
+        manager->setInsight(0);
         _managerList->remove(manager);
     }
 }
@@ -159,7 +159,7 @@ void igInsightCore::registerAllPlugins()
     for (int i = 0; i < derivedCount; ++i) {
         igMetaObject *meta = pluginMeta->getDerivedType(i);
         igSmartPointer<igInsightPlugin> plugin(
-            (igInsightPlugin *)meta->createInstanceRef(getMemoryPool()).get(), kRetainReference);
+            (igInsightPlugin *)meta->createInstanceRef(getMemoryPool()).get());
         if (plugin)
             registerPlugin(plugin);
     }
@@ -244,9 +244,9 @@ void igInsightCore::end()
         _managerList->get(i)->end();
 }
 
-void igInsightCore::resetFields(int persistent)
+void igInsightCore::userResetFields(bool resetPersistent)
 {
-    igObject::resetFields(persistent);
+    igObject::userResetFields(resetPersistent);
     igStringRef clearDone("Clear done");
     igStringRef scenesDone("Scenes done");
     igStringRef overlaysDone("Overlays done");

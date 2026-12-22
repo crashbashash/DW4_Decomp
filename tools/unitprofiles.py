@@ -173,7 +173,7 @@ def split_exceptions(flags):
 
 def command_flags(profile):
     """The flag string a compile of this profile is run with."""
-    if profile.exceptions == "off" and not cc.is_eegcc(profile.compiler):
+    if profile.exceptions == "off" and not cc.is_eegcc(profile.compiler) and not cc.is_vuasm(profile.compiler):
         return (profile.flags + " -Cpp_exceptions off").strip()
     return profile.flags
 

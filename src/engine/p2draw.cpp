@@ -186,14 +186,13 @@ char p2StripHeaderReset = 1;
  * element first of data, padded to a quadword; the tag is written last, once the length is known. */
 void p2UnpackByteTriples(unsigned int count, const char *data, int first, p2PacketCursor *p) {
     const char *src = data + first * 3;
-    unsigned int i;
     p2DmaTag *tag = p->tag;
 
     p->word += 4;
     p2UnpackByteTriplesCode.num = count;
     p2UnpackByteTriplesCode.immediate = p2VuBuffers.blendIndices | P2_VIF_UNPACK_RELATIVE | P2_VIF_UNPACK_UNSIGNED;
     *p->code++ = p2UnpackByteTriplesCode;
-    for (i = 0; i < count; i++) {
+    for (unsigned int i = 0; i < count; i++) {
         *p->byte++ = *src++;
         *p->byte++ = *src++;
         *p->byte++ = *src++;
@@ -210,14 +209,13 @@ void p2UnpackByteTriples(unsigned int count, const char *data, int first, p2Pack
 
 void p2UnpackBytePairs(unsigned int count, const short *data, int first, p2PacketCursor *p) {
     const short *src = data + first;
-    unsigned int i;
     p2DmaTag *tag = p->tag;
 
     p->word += 4;
     p2UnpackBytePairsCode.num = count;
     p2UnpackBytePairsCode.immediate = p2VuBuffers.blendIndices | P2_VIF_UNPACK_RELATIVE | P2_VIF_UNPACK_UNSIGNED;
     *p->code++ = p2UnpackBytePairsCode;
-    for (i = 0; i < count; i++) {
+    for (unsigned int i = 0; i < count; i++) {
         *p->half++ = *src++;
     }
     while (p->address & 3) {
@@ -232,14 +230,13 @@ void p2UnpackBytePairs(unsigned int count, const short *data, int first, p2Packe
 
 void p2UnpackBytes(unsigned int count, const char *data, int first, p2PacketCursor *p) {
     const char *src = data + first;
-    unsigned int i;
     p2DmaTag *tag = p->tag;
 
     p->word += 4;
     p2UnpackBytesCode.num = count;
     p2UnpackBytesCode.immediate = p2VuBuffers.blendIndices | P2_VIF_UNPACK_RELATIVE | P2_VIF_UNPACK_UNSIGNED;
     *p->code++ = p2UnpackBytesCode;
-    for (i = 0; i < count; i++) {
+    for (unsigned int i = 0; i < count; i++) {
         *p->byte++ = *src++;
     }
     while (p->address & 3) {
@@ -272,16 +269,14 @@ void p2SetVertexArrays(const float *positions, const float *normals, const unsig
 static inline void p2BeginDraw(enum p2Primitive primitive, int sprites) {
     unsigned int programFlags = p2ProgramFlags[p2CurrentProgram];
     int fixedPoint = (programFlags >> P2_CAP_FIXED_POINT) & 1;
-    const unsigned int *colours;
-    int constantColour;
 
     if (p2CurrentPrimitive != primitive) {
         p2CurrentPrimitive = primitive;
         p2DirtyFlags |= P2_DIRTY_FUNCTION_TABLES | P2_DIRTY_GIF_TAGS;
         p2PrimitiveChanges += 1;
     }
-    colours = p2ColourArray;
-    constantColour = colours == 0;
+    const unsigned int *colours = p2ColourArray;
+    int constantColour = colours == 0;
     if ((p2ConstantColour ^ constantColour) != 0) {
         p2ConstantColour = constantColour;
         p2DirtyFlags |= P2_DIRTY_FUNCTION_TABLES | P2_DIRTY_VERTEX_FORMAT;
@@ -351,17 +346,13 @@ static inline void p2CountStatVertices(unsigned long long count) {
 }
 
 void p2DrawPoints(unsigned int count) {
-    int first;
-    unsigned int limit;
-    unsigned int batch;
-
     p2BeginDraw(P2_PRIM_POINT, 0);
     p2VertexCount += count;
     p2CountStatVertices(count);
-    first = 0;
-    limit = p2VuBuffers.batchVertexLimit;
+    int first = 0;
+    unsigned int limit = p2VuBuffers.batchVertexLimit;
     while (count != 0) {
-        batch = count;
+        unsigned int batch = count;
         if (limit < count) {
             batch = limit;
         }
@@ -374,13 +365,12 @@ void p2DrawPoints(unsigned int count) {
 void p2DrawLines(unsigned int count) {
     int first;
     unsigned int batch;
-    unsigned int limit;
 
     p2BeginDraw(P2_PRIM_LINE, 0);
     p2VertexCount += count;
     p2CountStatVertices(count);
     first = 0;
-    limit = p2VuBuffers.batchVertexLimit & ~1;
+    unsigned int limit = p2VuBuffers.batchVertexLimit & ~1;
     while (count != 0) {
         batch = count;
         if (limit < count) {
@@ -395,11 +385,10 @@ void p2DrawLines(unsigned int count) {
 void p2DrawLineStrip(unsigned int count) {
     int first;
     unsigned int batch;
-    unsigned int limit;
 
     p2BeginDraw(P2_PRIM_LINE_STRIP, 0);
     first = 0;
-    limit = p2VuBuffers.batchVertexLimit & ~1;
+    unsigned int limit = p2VuBuffers.batchVertexLimit & ~1;
     while (count >= 2) {
         batch = count;
         if (limit < count) {
@@ -415,15 +404,13 @@ void p2DrawLineStrip(unsigned int count) {
 
 void p2DrawTriangles(unsigned int count) {
     unsigned int batch;
-    unsigned int limit;
-    int first;
 
     p2BeginDraw(P2_PRIM_TRIANGLE, 0);
     p2VertexCount += count;
     p2PrimitiveCount += count / 3;
     p2CountStatVertices(count);
-    first = 0;
-    limit = (p2VuBuffers.batchVertexLimit / 3U) * 3;
+    int first = 0;
+    unsigned int limit = (p2VuBuffers.batchVertexLimit / 3U) * 3;
     while (count != 0) {
         batch = count;
         if (limit < count) {
@@ -438,13 +425,12 @@ void p2DrawTriangles(unsigned int count) {
 void p2DrawTriangleStrip(unsigned int count) {
     int first;
     unsigned int limit;
-    unsigned int batch;
 
     p2BeginDraw(P2_PRIM_TRIANGLE_STRIP, 0);
     limit = p2VuBuffers.batchVertexLimit;
     first = 0;
     while (count >= 3) {
-        batch = count;
+        unsigned int batch = count;
         if (limit < count) {
             batch = limit;
         }
@@ -458,10 +444,8 @@ void p2DrawTriangleStrip(unsigned int count) {
 }
 
 void p2DrawTriangleFan(unsigned int count) {
-    unsigned int batch;
-
     p2BeginDraw(P2_PRIM_TRIANGLE_FAN, 0);
-    batch = p2VuBuffers.batchVertexLimit < count ? p2VuBuffers.batchVertexLimit : count;
+    unsigned int batch = p2VuBuffers.batchVertexLimit < count ? p2VuBuffers.batchVertexLimit : count;
     p2VertexSubmitter(batch, 0);
     p2VertexCount += batch;
     p2PrimitiveCount += batch - 2;
@@ -476,11 +460,7 @@ void p2DrawTriangleStrips(int count, const int *lengths) {
     int first = 0;
     int done = 0;
     int total; /* matching construct: the order of the declarations; declared at first use they give 4 bytes less */
-    int limit;
-    int length;
     int i;
-    int strips;
-    p2StripHeader *header;
     int batch[P2_STRIPS_PER_BATCH];
 
     if (p2StripHeaderReset) {
@@ -491,12 +471,12 @@ void p2DrawTriangleStrips(int count, const int *lengths) {
         p2NextStripHeader.gifTag2 = p2StripGifTag[2];
     }
     p2BeginDraw(P2_PRIM_TRIANGLE_STRIPS, 0);
-    limit = p2VuBuffers.batchVertexLimit;
+    int limit = p2VuBuffers.batchVertexLimit;
     p2ReserveVif1(P2_STRIP_PACKET_MARGIN);
     total = 0;
-    strips = 0;
+    int strips = 0;
     while (count != 0) {
-        length = *lengths - done;
+        int length = *lengths - done;
         if (total + length <= limit) {
             total += length;
             batch[strips++] = length;
@@ -520,7 +500,7 @@ void p2DrawTriangleStrips(int count, const int *lengths) {
             }
         }
         if (total >= limit - 3 || strips >= P2_STRIPS_PER_BATCH || count == 0) {
-            header = (p2StripHeader *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
+            p2StripHeader *header = (p2StripHeader *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
             p2StripTag.qwc = strips;
             p2BatchStripCount = strips;
             *(p2DmaTag *)header++ = p2StripTag;
@@ -548,13 +528,10 @@ void p2DrawTriangleStrips(int count, const int *lengths) {
 }
 
 void p2DrawIndexedTriangleStrip(unsigned int count, unsigned short *indices) {
-    int limit;
-    unsigned int batch;
-
     p2BeginDraw(P2_PRIM_TRIANGLE_STRIP, 0);
-    limit = p2VuBuffers.batchVertexLimit;
+    int limit = p2VuBuffers.batchVertexLimit;
     while (count >= 3) {
-        batch = (unsigned int)limit < count ? limit : count;
+        unsigned int batch = (unsigned int)limit < count ? limit : count;
         p2SubmitIndexedVertices(batch, 0, (const short *)indices);
         p2VertexCount += batch;
         p2IndexedVertexCount += batch;
@@ -567,14 +544,13 @@ void p2DrawIndexedTriangleStrip(unsigned int count, unsigned short *indices) {
 
 void p2DrawIndexedTriangles(unsigned int count, unsigned short *indices) {
     unsigned int batch;
-    unsigned int limit;
 
     p2BeginDraw(P2_PRIM_TRIANGLE, 0);
     p2VertexCount += count;
     p2IndexedVertexCount += count;
     p2PrimitiveCount += count / 3;
     p2CountStatVertices(count);
-    limit = (p2VuBuffers.batchVertexLimit / 3U) * 3;
+    unsigned int limit = (p2VuBuffers.batchVertexLimit / 3U) * 3;
     while (count >= 3) {
         batch = count;
         if (limit < count) {
@@ -587,10 +563,8 @@ void p2DrawIndexedTriangles(unsigned int count, unsigned short *indices) {
 }
 
 void p2DrawIndexedTriangleFan(unsigned int count, unsigned short *indices) {
-    unsigned int batch;
-
     p2BeginDraw(P2_PRIM_TRIANGLE_FAN, 0);
-    batch = p2VuBuffers.batchVertexLimit < count ? p2VuBuffers.batchVertexLimit : count;
+    unsigned int batch = p2VuBuffers.batchVertexLimit < count ? p2VuBuffers.batchVertexLimit : count;
     p2SubmitIndexedVertices(batch, 0, (const short *)indices);
     p2VertexCount += batch;
     p2IndexedVertexCount += batch;
@@ -601,7 +575,6 @@ void p2DrawIndexedTriangleFan(unsigned int count, unsigned short *indices) {
 void p2DrawSprites(unsigned int count) {
     int first;
     unsigned int limit;
-    unsigned int batch;
 
     p2BeginDraw(P2_PRIM_SPRITE, 1);
     p2VertexCount += count;
@@ -609,7 +582,7 @@ void p2DrawSprites(unsigned int count) {
     limit = p2VuBuffers.batchVertexLimit;
     first = 0;
     while (count != 0) {
-        batch = count;
+        unsigned int batch = count;
         if (limit < count) {
             batch = limit;
         }
@@ -620,16 +593,13 @@ void p2DrawSprites(unsigned int count) {
 }
 
 void p2DrawIndexedSprites(unsigned int count, unsigned short *indices) {
-    int limit;
-    unsigned int batch;
-
     p2BeginDraw(P2_PRIM_SPRITE, 1);
     p2VertexCount += count;
     p2IndexedVertexCount += count;
     p2CountStatVertices(count);
-    limit = p2VuBuffers.batchVertexLimit;
+    int limit = p2VuBuffers.batchVertexLimit;
     while (count != 0) {
-        batch = (unsigned int)limit < count ? limit : count;
+        unsigned int batch = (unsigned int)limit < count ? limit : count;
         p2SubmitIndexedVertices(batch, 0, (const short *)indices);
         count -= batch;
     }
@@ -666,7 +636,6 @@ void p2UnpackElements(unsigned int count, const short *indices, const char *data
                       unsigned int size, p2VifCode code, char offsetMode, int withTag) {
     p2DmaTag *tag = p->tag;
     unsigned int i;
-    unsigned int j;
     const char *src = data;
 
     if (withTag) {
@@ -679,7 +648,7 @@ void p2UnpackElements(unsigned int count, const short *indices, const char *data
         if (indices != 0) {
             src = data + size * indices[i];
         }
-        for (j = 0; j < size; j++) {
+        for (unsigned int j = 0; j < size; j++) {
             *p->byte++ = *src++;
         }
     }
@@ -747,13 +716,12 @@ static inline void p2SelectComponentUnpack(int fixedPoint, int component, const 
  * tag of its own, dropped again when it holds nothing. */
 void p2BeginComponentUnpack(int fixedPoint, int component, const char **elements, const void *data, p2VifCode *code,
                             int command, char *offsetMode, p2PacketCursor *p, int first, int count, int withTag) {
-    p2DmaTag *tag;
 
     if (command == 0) {
         command = P2_VIF_UNPACK_S + (count - 1) * 4;
     }
     if (withTag) {
-        tag = p->tag;
+        p2DmaTag *tag = p->tag;
         *p->tag++ = p2ComponentUnpackTag;
         p2SelectComponentUnpack(fixedPoint, component, elements, data, code, command, offsetMode, p, first, count);
         if (p->tag == tag + 1) {
@@ -792,15 +760,11 @@ static inline void p2ReferenceQuads(int count, const void *data, int address, in
  * put it there. `mask` is the mask of the elements. */
 static inline void p2ReferenceTriples(int count, const void *data, int address, int first, p2PacketCursor *p,
                                       unsigned int mask) {
-    int skip;
-    int tail;
     int total;
-    const char *src;
-    int nops;
 
-    src = (const char *)data + first * 12;
-    skip = ((unsigned int)src >> 2) & 3;
-    tail = (int)(src + count * 12);
+    const char *src = (const char *)data + first * 12;
+    int skip = ((unsigned int)src >> 2) & 3;
+    int tail = (int)(src + count * 12);
     tail = (tail >> 2) & 3;
     total = tail + (count + (skip ? 1 : 0));
 
@@ -809,7 +773,7 @@ static inline void p2ReferenceTriples(int count, const void *data, int address, 
     p2TripleArrayUnpack.immediate = (address - (skip ? 1 : 0)) | P2_VIF_UNPACK_RELATIVE;
     *p->quad = *(const unsigned __int128 *)p2TripleArrayCodes;
     p->quad++;
-    nops = 2 - p2TripleArrayPadding[skip];
+    int nops = 2 - p2TripleArrayPadding[skip];
     *p->quad = 0;
     *p->word = (skip ? P2_VIF_MASK_KEEP_FIRST : 0) | mask;
     p->code[nops + 1] = p2TripleArrayUnpack;
@@ -822,15 +786,12 @@ static inline void p2ReferenceTriples(int count, const void *data, int address, 
 /* Two words an element. */
 static inline void p2ReferencePairs(int count, const void *data, int address, int first, p2PacketCursor *p) {
     int skip;
-    int tail;
-    int total;
-    const char *src;
 
-    src = (const char *)data + first * 8;
+    const char *src = (const char *)data + first * 8;
     skip = ((unsigned int)src >> 3) & 1;
-    tail = (int)(src + count * 8);
+    int tail = (int)(src + count * 8);
     tail = (tail >> 3) & 1;
-    total = tail + (count + skip);
+    int total = tail + (count + skip);
 
     *p->tag++ = p2PairArrayTag;
     p2PairArrayUnpack.num = total;
@@ -849,15 +810,12 @@ static inline void p2ReferencePairs(int count, const void *data, int address, in
 static inline void p2ReferenceWords(int count, const void *data, int address, int first, p2PacketCursor *p,
                                     unsigned int mask) {
     int skip;
-    int tail;
-    int total;
-    const char *src;
 
-    src = (const char *)data + first * 4;
+    const char *src = (const char *)data + first * 4;
     skip = ((unsigned int)src >> 2) & 3;
-    tail = (int)(src + count * 4);
+    int tail = (int)(src + count * 4);
     tail = p2WordArrayTails[(tail >> 2) & 3];
-    total = tail + (count + skip);
+    int total = tail + (count + skip);
 
     *p->tag++ = p2WordArrayTag;
     p2WordArrayUnpack.num = total;
@@ -875,15 +833,12 @@ static inline void p2ReferenceWords(int count, const void *data, int address, in
 /* Four unsigned bytes an element. */
 static inline void p2ReferenceByteQuads(int count, const void *data, int address, int first, p2PacketCursor *p) {
     int skip;
-    int tail;
-    int total;
-    const char *src;
 
-    src = (const char *)data + first * 4;
+    const char *src = (const char *)data + first * 4;
     skip = ((unsigned int)src >> 2) & 3;
-    tail = (int)(src + count * 4);
+    int tail = (int)(src + count * 4);
     tail = p2ByteQuadArrayTails[(tail >> 2) & 3];
-    total = tail + (count + skip);
+    int total = tail + (count + skip);
 
     *p->tag++ = p2ByteQuadArrayTag;
     p2ByteQuadArrayUnpack.num = total;
@@ -1116,9 +1071,6 @@ void p2SubmitIndexedVertices(unsigned int count, int first, const short *indices
     const char *colours = (const char *)p2ColourArray;
     const char *sprites = (const char *)p2SpriteBytes;
     p2VifCode *programCall;
-    p2DmaTag *tag;
-    int format;
-    int pass;
 
     if (p2IndexedNeedsProgramAddress) {
         p2IndexedRecordedProgramCall.immediate = p2GetVuProgramAddress(p2VariantsBit30[6]);
@@ -1137,7 +1089,7 @@ void p2SubmitIndexedVertices(unsigned int count, int first, const short *indices
         programCall = &p2IndexedProgramCall;
         p2IndexedProgramCall.immediate = p2TakeLightProgramAddress();
     }
-    tag = (p2DmaTag *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
+    p2DmaTag *tag = (p2DmaTag *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
     *tag = p2IndexedTag;
     cursor.tag = tag + 1;
     *cursor.code++ = p2IndexedMaskCode;
@@ -1146,7 +1098,7 @@ void p2SubmitIndexedVertices(unsigned int count, int first, const short *indices
                            P2_VIF_UNPACK_V3 | P2_VIF_UNPACK_MASKED, &offsetMode, &cursor, first, 3, 0);
     p2UnpackElements(count, indices, positions, p2VuBuffers.positions, &cursor,
                      p2GetComponentSize(P2_COMPONENT_POSITION), p2IndexedUnpackCode, (int)offsetMode, 0);
-    format = p2VertexFormat;
+    int format = p2VertexFormat;
     if (format & P2_FORMAT_SPRITE_BYTES) {
         p2SetVifMode(&cursor, P2_VIF_MODE_NORMAL);
         p2IndexedUnpackCode.command = P2_VIF_UNPACK_S;
@@ -1237,7 +1189,7 @@ void p2SubmitIndexedVertices(unsigned int count, int first, const short *indices
     cursor.batchEnd++->programCall = *programCall;
     if (multipass) {
         programCall->command = P2_VIF_MSCNT;
-        for (pass = 1; pass <= p2ExtraPassCount; pass++) {
+        for (int pass = 1; pass <= p2ExtraPassCount; pass++) {
             int combined = (p2ProgramFlags[pass] >> P2_CAP_TEXTURE_COMBINE) & 1;
 
             if (pass > 1) {

@@ -222,15 +222,10 @@ void igMatrix44f::setRotationRadians(const float radians, const igVec3f &axis) {
 
 void igMatrix44f::setRotationRadians(const float radiansX, const float radiansY, const float radiansZ) {
     float sinX;
-    float sinXsinY;
     float sinY;
     float sinZ;
-    float cosX;
-    float cosZ;
-    float cosXsinZ;
-    float cosXcosZ;
-    float cosY;
     sinX = 0.0f;
+    float cosX;
     if (radiansX != 0.0f) {
         sinX = sinf(radiansX);
         cosX = cosf(radiansX);
@@ -238,6 +233,8 @@ void igMatrix44f::setRotationRadians(const float radiansX, const float radiansY,
         cosX = 1.0f;
     }
     sinY = 0.0f;
+    float sinXsinY;
+    float cosY;
     if (radiansY != 0.0f) {
         sinY = sinf(radiansY);
         cosY = cosf(radiansY);
@@ -247,6 +244,8 @@ void igMatrix44f::setRotationRadians(const float radiansX, const float radiansY,
         sinXsinY = sinY;
     }
     sinZ = 0.0f;
+    float cosZ;
+    float cosXsinZ;
     if (radiansZ != 0.0f) {
         sinZ = sinf(radiansZ);
         cosZ = cosf(radiansZ);
@@ -261,7 +260,7 @@ void igMatrix44f::setRotationRadians(const float radiansX, const float radiansY,
     mat[1][0] = sinXsinY * cosZ - cosXsinZ;
     mat[1][1] = sinXsinY * sinZ + cosX * cosZ;
     mat[1][2] = sinX * cosY;
-    cosXcosZ = cosX * cosZ;
+    float cosXcosZ = cosX * cosZ;
     mat[2][0] = cosXcosZ * sinY + sinX * sinZ;
     mat[2][1] = cosXsinZ * sinY - sinX * cosZ;
     mat[2][2] = cosX * cosY;
@@ -273,38 +272,36 @@ void igMatrix44f::setRotationRadians(const float radiansX, const float radiansY,
  * from the second row and leaves the yaw at zero. */
 void igMatrix44f::getRotationRadians(float &radiansX, float &radiansY, float &radiansZ) const {
     igVec3f cross;
-    igVec3f r0;
-    igVec3f r1;
-    igVec3f r2;
-    float s;
-    float f;
-    r0.set(&mat[0][0]);
-    r1.set(&mat[1][0]);
-    r2.set(&mat[2][0]);
+    igVec3f rowX;
+    rowX.set(&mat[0][0]);
+    igVec3f rowY;
+    rowY.set(&mat[1][0]);
+    igVec3f rowZ;
+    rowZ.set(&mat[2][0]);
     if (mat[3][3] != 1.0f) {
-        s = 1.0f / mat[3][3];
-        r0.scale(s);
-        r1.scale(s);
-        r2.scale(s);
+        float inverseW = 1.0f / mat[3][3];
+        rowX.scale(inverseW);
+        rowY.scale(inverseW);
+        rowZ.scale(inverseW);
     }
-    r0.normalize();
-    r1.addScaled(-r0.dot(r1), r0);
-    r1.normalize();
-    r2.addScaled(-r0.dot(r2), r0);
-    r2.addScaled(-r1.dot(r2), r1);
-    r2.normalize();
-    cross.cross(r1, r2);
-    if (r0.dot(cross) < 0.0f) {
-        r0.negate();
-        r1.negate();
-        r2.negate();
+    rowX.normalize();
+    rowY.addScaled(-rowX.dot(rowY), rowX);
+    rowY.normalize();
+    rowZ.addScaled(-rowX.dot(rowZ), rowX);
+    rowZ.addScaled(-rowY.dot(rowZ), rowY);
+    rowZ.normalize();
+    cross.cross(rowY, rowZ);
+    if (rowX.dot(cross) < 0.0f) {
+        rowX.negate();
+        rowY.negate();
+        rowZ.negate();
     }
-    radiansY = igAsinf(-r0[2]);
+    radiansY = igAsinf(-rowX[2]);
     if (cosf(radiansY) != 0.0f) {
-        radiansX = atan2f(r1[2], r2[2]);
-        radiansZ = atan2f(r0[1], r0[0]);
+        radiansX = atan2f(rowY[2], rowZ[2]);
+        radiansZ = atan2f(rowX[1], rowX[0]);
     } else {
-        radiansX = atan2f(r1[0], r1[1]);
+        radiansX = atan2f(rowY[0], rowY[1]);
         radiansZ = 0.0f;
     }
 }
@@ -328,11 +325,11 @@ void igMatrix44f::makeQuaternion(const igQuaternionf &quaternion) {
 
 void igMatrix44f::setQuaternion(const igQuaternionf &quaternion) {
     float x = quaternion[0], y = quaternion[1], z = quaternion[2], w = quaternion[3];
-    float n = 1.0f / sqrtf(z * z + (x * x + y * y) + w * w);
-    y = y * n;
-    z = z * n;
-    w = w * n;
-    x = x * n;
+    float inverseLength = 1.0f / sqrtf(z * z + (x * x + y * y) + w * w);
+    y = y * inverseLength;
+    z = z * inverseLength;
+    w = w * inverseLength;
+    x = x * inverseLength;
     mat[0][0] = 1.0f - 2.0f * (y * y + z * z);
     mat[0][1] = 2.0f * (x * y - z * w);
     mat[0][2] = 2.0f * (z * x + y * w);
@@ -406,9 +403,8 @@ void igMatrix44f::makePerspectiveProjectionRadians(float hfovRad, float vfovRad,
 /* Scales the axis to unit length (igVec3f::normalize) unless it is shorter than the smallest normal float. */
 static inline void normalizeAxis(igVec3f &axis) {
     float lengthSquared = axis.length2();
-    float length;
     if (1.17549435e-38f < lengthSquared) {
-        length = sqrtf(lengthSquared);
+        float length = sqrtf(lengthSquared);
         axis.scale(1.0f / length);
     }
 }
@@ -418,15 +414,15 @@ static inline void normalizeAxis(igVec3f &axis) {
  * (igMatrix44f::makeLookAt). An axis shorter than the smallest normal float is left as it is. */
 void igMatrix44f::makeLookAt(const igVec3f &eye, const igVec3f &point, const igVec3f &up) {
     igVec3f z;
-    igVec3f upAxis;
-    igVec3f x;
-    igVec3f y;
     z.subtract(eye, point);
     normalizeAxis(z);
+    igVec3f upAxis;
     upAxis.set(up);
     normalizeAxis(upAxis);
+    igVec3f x;
     x.cross(upAxis, z);
     normalizeAxis(x);
+    igVec3f y;
     y.cross(z, x);
     mat[0][0] = x[0];
     mat[0][1] = y[0];

@@ -109,22 +109,16 @@ void p2SetPoolSize(int type, int size) {
  * (memory) for p2FreePool. */
 template <class T>
 static inline void p2GrowSharedFreeList(T **freeList, const int &blockSize) {
-    T *block;
-    T *record;
-    T *head;
-    T *tail;
-    int i;
-
-    block = (T *)Memory_AllocateAligned16(blockSize * sizeof(T), P2_HEAP_DRIVER);
-    record = block;
-    head = 0;
-    for (i = 0; i < blockSize; i++) {
+    T *block = (T *)Memory_AllocateAligned16(blockSize * sizeof(T), P2_HEAP_DRIVER);
+    T *record = block;
+    T *head = 0;
+    for (int i = 0; i < blockSize; i++) {
         record->memory = 0;
         record->next = head;
         head = record;
         record++;
     }
-    tail = (T *)(block->memory = block);
+    T *tail = (T *)(block->memory = block);
     DIntr();
     tail->next = *freeList;
     *freeList = head;
@@ -335,12 +329,8 @@ void p2FixDmaPacketPool(int channel) {
 /* Releases the blocks a kind's records came from: gathers them from the free list first, into a temporary array. */
 template <class T>
 static inline void p2FreePoolBlocks(T *record, int records) {
-    void **blocks;
-    int count;
-    int i;
-
-    blocks = (void **)Memory_AllocateAligned16(records * 4, P2_HEAP_TEMPORARY);
-    count = 0;
+    void **blocks = (void **)Memory_AllocateAligned16(records * 4, P2_HEAP_TEMPORARY);
+    int count = 0;
     if (blocks != 0) {
         while (record != 0) {
             if (record->memory != 0) {
@@ -350,7 +340,7 @@ static inline void p2FreePoolBlocks(T *record, int records) {
             record = record->next;
         }
     }
-    for (i = 0; i < count; i++) {
+    for (int i = 0; i < count; i++) {
         Memory_FreeToSelector(blocks[i], P2_HEAP_DRIVER);
     }
     Memory_FreeToSelector(blocks, P2_HEAP_TEMPORARY);

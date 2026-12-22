@@ -31,12 +31,12 @@ bool beNDMWAfsSetup::appendInfo(igInfo *info) {
         _insight->schedule(this);
         beNDMWAfsSetupInfo *setup = (beNDMWAfsSetupInfo *)info;
         beNDMWAfsSetupDataList *files = setup->_dataList;
-        ((beCri *)cri)->setupPartitions(files->getCount(), (int)setup->_insideFiles.p);
+        cri->setupPartitions(files->getCount(), setup->_insideFiles);
         int i;
         for (i = 0; i < files->getCount(); i++) {
             beNDMWAfsSetupData *data = files->get(i);
             int count = data->_fileCount;
-            ((beCri *)cri)->loadPartition(i, data->_name ? (const char *)data->_name : emptyString, count);
+            cri->loadPartition(i, data->_name ? (const char *)data->_name : emptyString, count);
         }
         beSystem *system = (beSystem *)_insight->getManagerByType(beSystem::getClassMeta());
         system->_nextStage = "stagis08.igb";

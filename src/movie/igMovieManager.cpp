@@ -45,8 +45,7 @@ bool igMovieInfo::_useExactPath;
 /* The tiles a movie's frame is cut into: the movie's tile size, else the default, capped at the
  * frame; a size of -1 is one tile across the frame. */
 bool igMovieInfo::getTiles(igMovieInfo *mi, int &tileWidth, int &tileHeight, int &hTiles, int &vTiles) {
-    int size;
-    size = mi->getTileWidth();
+    int size = mi->getTileWidth();
     tileWidth = (size != -1) ? size : IG_MOVIE_DEFAULT_TILE_WIDTH;
     size = mi->getTileHeight();
     tileHeight = (size != -1) ? size : IG_MOVIE_DEFAULT_TILE_HEIGHT;
@@ -106,15 +105,15 @@ void igMovieManager::end()
  * puts the movie renderer in place of the insight's renderers, which it keeps until the last movie
  * stops. Returns false when the movie cannot be played. */
 bool igMovieManager::appendInfo(igInfo *info) {
-    int i;
     igMovieInfo *movie = igMovieInfo::dynamicCast(info);
+    int i;
     if (movie != 0) {
         const char *codecType = movie->getCodecType();
         if (codecType != 0) {
             if (_movieList != 0) {
                 if (_movieList->find(movie, 0) != -1) return false;
             }
-            igSmartPointer<igMovieCodec> codec(0, kRetainReference);
+            igSmartPointer<igMovieCodec> codec(0);
             if (_codecList != 0) {
                 for (i = 0; i < _codecList->getCount(); i++) {
                     igMovieCodec *candidate = _codecList->get(i);
@@ -162,11 +161,9 @@ bool igMovieManager::appendInfo(igInfo *info) {
                     if (_rendererList == 0) {
                         _rendererList = igRendererOrderedList::_instantiateRefFromPool(MovieAllocator(this));
                     }
-                    {
-                        int n = _insight->getRendererList()->getCount();
-                        for (i = 0; i < n; i++) {
-                            _rendererList->append(_insight->getRendererList()->get(i));
-                        }
+                    int rendererCount = _insight->getRendererList()->getCount();
+                    for (i = 0; i < rendererCount; i++) {
+                        _rendererList->append(_insight->getRendererList()->get(i));
                     }
                     _insight->getRendererList()->removeAll();
                     _insight->appendRenderer(_movieRenderer);
@@ -186,10 +183,9 @@ bool igMovieManager::appendInfo(igInfo *info) {
  * unschedules the manager once no movie is left, releases the codec list and gives the insight
  * back the renderers it held before the movie started. */
 bool igMovieManager::removeInfo(igInfo *info) {
-    int index;
     igMovieInfo *movie = igMovieInfo::dynamicCast(info);
     if (_movieList != 0 && movie != 0) {
-        index = _movieList->find(movie, 0);
+        int index = _movieList->find(movie, 0);
         if (index != -1) {
             movie->getCodec()->pauseMovie(movie);
             movie->getCodec()->unloadMovie(movie);
@@ -202,12 +198,9 @@ bool igMovieManager::removeInfo(igInfo *info) {
                 _codecList = 0;
             }
             _insight->getRendererList()->removeAll();
-            {
-                int n = _rendererList->getCount();
-                int i;
-                for (i = 0; i < n; i++) {
-                    _insight->getRendererList()->append(_rendererList->get(i));
-                }
+            int rendererCount = _rendererList->getCount();
+            for (int i = 0; i < rendererCount; i++) {
+                _insight->getRendererList()->append(_rendererList->get(i));
             }
             _rendererList->removeAll();
             _rendererList = 0;
@@ -230,8 +223,8 @@ void igMovieManager::removeAllInfos() {
  * or its scene has the wrong structure. */
 bool igMovieManager::buildScene(igMovieInfo *mi) {
     if (mi->getWidth() != -1 && mi->getHeight() != -1) {
-        igSmartPointer<igTextureBindAttrList> binds(0, kRetainReference);
-        igSmartPointer<igTextureList> textures(0, kRetainReference);
+        igSmartPointer<igTextureBindAttrList> binds(0);
+        igSmartPointer<igTextureList> textures(0);
         int tileWidth;
         int tileHeight;
         int tilesAcross;
@@ -247,7 +240,7 @@ bool igMovieManager::buildScene(igMovieInfo *mi) {
         if (mi->getSceneInfo() != 0) {
             bool found = false;
             for (int i = 0; i < _insight->_infoList->getCount(); i++) {
-                igSmartPointer<igSceneInfo> info(igSceneInfo::dynamicCast(_insight->getInfoList()->get(i)), kRetainReference);
+                igSmartPointer<igSceneInfo> info(igSceneInfo::dynamicCast(_insight->getInfoList()->get(i)));
                 if (info != 0 && info == mi->getSceneInfo()) {
                     found = true;
                     break;
@@ -262,7 +255,7 @@ bool igMovieManager::buildScene(igMovieInfo *mi) {
         if (videoTextures != 0 && videoTextures->getCount() != 0) {
             binds = videoTextures;
         } else if (mi->getSceneInfo() != 0) {
-            igSmartPointer<igAttrSet> root(igAttrSet::dynamicCast(mi->getSceneInfo()->getSceneGraph()), kRetainReference);
+            igSmartPointer<igAttrSet> root(igAttrSet::dynamicCast(mi->getSceneInfo()->getSceneGraph()));
             igSmartPointer<igTextureBindAttr> bind;
             igSmartPointer<igAttrSet> child;
             if (root == 0) {
@@ -305,10 +298,10 @@ bool igMovieManager::buildScene(igMovieInfo *mi) {
             textureState->setState(true);
             root->getAttrs()->append(textureState);
 
-            float width;
             int movieHeight = mi->getHeight();
             int movieWidth = mi->getWidth();
             float aspect = (float)movieWidth / (float)movieHeight;
+            float width;
             if (aspect >= 1.0f) {
                 width = 1.0f;
             } else {

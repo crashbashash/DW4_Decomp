@@ -60,7 +60,7 @@ __internalFunctionList *igVisualContext::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igTimer::arkRegister, igVertexArray2::arkRegister, igCustomStateCollectionList::arkRegister, igCustomStateFieldList::arkRegister, igMemoryPool::arkRegister, 0 };
 
-    GfxLibrary_MarkRegistered();
+    _libIGGfx_Init();
     return igArkRegister(
         true,
         &_Meta,
@@ -208,13 +208,13 @@ void igVisualContext::arkRegisterInitialize()
     _Meta->_abstractProxy = igPsx2VisualContext::getClassMetaSafe;
 }
 
-igMemoryPool *igVisualContext::_defaultDriverDataMemoryPool;
-igMemoryPool *igVisualContext::_defaultVertexMemoryPool;
-igMemoryPool *igVisualContext::_defaultInternalMemoryPool;
-igMemoryPool *igVisualContext::_defaultTemporaryMemoryPool;
-igMemoryPool *igVisualContext::_defaultImageMemoryPool;
-igMemoryPool *igVisualContext::_defaultTextureMemoryPool;
-igMemoryPool *igVisualContext::_defaultStatisticsMemoryPool;
-igMemoryPool *igVisualContext::_defaultListMemoryPool;
+igMemoryPool *igVisualContext::_driverDataMemoryPoolDefault;
+igMemoryPool *igVisualContext::_vertexMemoryPoolDefault;
+igMemoryPool *igVisualContext::_internalMemoryPoolDefault;
+igMemoryPool *igVisualContext::_temporaryMemoryPoolDefault;
+igMemoryPool *igVisualContext::_imageMemoryPoolDefault;
+igMemoryPool *igVisualContext::_textureMemoryPoolDefault;
+igMemoryPool *igVisualContext::_statisticsMemoryPoolDefault;
+igMemoryPool *igVisualContext::_listMemoryPoolDefault;
 }
 }

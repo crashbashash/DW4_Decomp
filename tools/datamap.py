@@ -17,7 +17,7 @@ classifies each data byte, the first kind that claims it winning:
 | --- | --- | --- |
 | `code` | `config/SLUS-20836/layout.txt` (`code` units — the functions) | the `symbols.txt` extents |
 | `source` | `data/check-data.tsv` (data a fully matched unit defines or its compile emits, exception metadata and static-initializer entries included, and `make check` compared with retail, compiled into the section kind retail's region holds) and the `jtbl` units of fully matched owners | the compared sections |
-| `align` | the zeros between two `source` neighbours, or fully matched functions, that the retail linker's placement rule gives (`alignment_spans`) | from one's end to the other's start |
+| `align` | the zeros between two `source` neighbours, or fully matched functions, that the retail linker's placement rule gives (`alignment_spans`), and the word its script wrote (`LINKER_WORDS`) | from one's end to the other's start |
 | `jtbl` | `config/SLUS-20836/layout.txt` (`jtbl` units of the other owners) | from `config/SLUS-20836/jumptables.txt` |
 | `exc` | `config/SLUS-20836/exceptions.txt` and the static-initializer table: the metadata no fully matched unit reproduces | 12-byte index records, the recorded table sizes |
 | `literal` | the compiler's float and double pool: the entries no fully matched unit reads | `0x554880`–`0x554974` |
@@ -50,12 +50,13 @@ Usage:
   datamap.py                # the breakdown
   datamap.py --json         # machine-readable (used by tools/progress.py)
   datamap.py --list-vtables # every vtable region, for spot checks
-  datamap.py --check-tails  # fail on nonzero bytes right behind a datum of the source (`make hygiene` runs it)
+  datamap.py --check-tails  # fail on a datum of the source that ends before nonzero bytes or runs into the next one (`make hygiene` runs it)
 """
 import argparse
 import bisect
 import json
 import os
+import re
 import sys
 
 import cc
@@ -98,18 +99,23 @@ GENERIC_REGIONS = ("data", "vtables")
 # runtime's RTTI pointer there compiles read-only), the rest as docs/engine/data-regions.md measures them.
 # `literal` is the float and double pool the linker makes from the objects' .lit4 and .lit8.
 REGIONS = ((0x481C00, ".data"), (0x4D1C00, ".rodata"), (0x522440, ".ctor"), (0x522480, ".vtables"),
-           (0x542AE0, ".exception"), (0x546FB0, ".exceptix"), (0x554880, "literal"), (0x554974, ".sdata"),
+           (0x542AE0, ".exception"), (0x546FB0, ".exceptix"), (0x554880, "literal"), (0x554980, ".sdata"),
            (0x554B00, ".sbss"), (0x554F00, ".bss"))
 MICROCODE = 0x467180            # the VU1 microcode, an initialised section of its own between the code and .data
 # The retail linker starts a datum at the previous one's end rounded up to its own alignment, and to 8 at
 # least, except in the regions of single words, where 4 is enough
 WORD_REGIONS = (".ctor", ".exception", ".exceptix", "literal", ".sdata", ".sbss")
 # Each output section starts at the previous one's end rounded up to its own alignment: (start, start, alignment),
-# neighbours without bytes for `alignment_spans`. 0x51fd00 starts the static-initializer code; `.sdata` follows
-# the literal pool directly.
+# neighbours without bytes for `alignment_spans`. 0x51fd00 starts the static-initializer code; the last one is the
+# end of memory, behind the common symbols.
 SECTION_STARTS = [(start, start, alignment) for start, alignment in (
     (MICROCODE, 128), (0x481C00, 128), (0x4D1C00, 128), (0x51FD00, 128), (0x522440, 64), (0x522480, 128), (0x542AE0, 16),
-    (0x546FB0, 16), (0x554880, 128), (0x554B00, 128), (0x554F00, 128))]
+    (0x546FB0, 16), (0x554880, 128), (0x554980, 128), (0x554B00, 128), (0x554F00, 128), (0x58D280, 128))]
+# What the original's linker script wrote itself: [(address, word)]. The word behind the exception index is no
+# object's: nothing refers to it, and the original linker's EXCEPTION statement ends with the last entry.
+LINKER_WORDS = [(0x554860, 0x100000)]
+# the names the linker script gives to places in the image, which start no datum
+LINKER_SYMBOL_RE = re.compile(r"__\w+_(?:start|end|size)__")
 
 
 def region_kind(address):
@@ -146,15 +152,17 @@ def alignment_spans(data, zero, starts=()):
     """[(lo, hi)] of the bytes between two neighbours of `data`, [(lo, hi, alignment)] of data and functions, that
     the retail linker's placement rule makes: the second starts at the first one's end rounded up to its own
     alignment, and to 8 at least (4 in WORD_REGIONS). `zero(lo, hi)` says whether the bytes are zero. A gap that one of the addresses
-    `starts` lies in holds a datum of its own, and one the rule does not give exactly stays unexplained."""
+    `starts` lies in holds a datum of its own, unless the rule forbids a datum there (a biased array base), and one the
+    rule does not give exactly stays unexplained."""
     starts = sorted(starts)
     out, reach = [], None
     for lo, hi, align in sorted(data):
         if reach is not None and lo > reach:
-            step = max(align, 4 if region_kind(lo) in WORD_REGIONS else 8)
-            i = bisect.bisect_left(starts, reach)
+            least = 4 if region_kind(lo) in WORD_REGIONS else 8
+            step = max(align, least)
+            inside = starts[bisect.bisect_left(starts, reach):bisect.bisect_left(starts, lo)]
             if (lo == (reach + step - 1) // step * step and zero(reach, lo)
-                    and not (i < len(starts) and starts[i] < lo)):
+                    and not any(start % least == 0 for start in inside)):
                 out.append((reach, lo))
         reach = hi if reach is None else max(reach, hi)
     return out
@@ -195,11 +203,17 @@ def recorded_starts():
     """The addresses a name, a code reference, a pointer or a recorded string gives a datum at."""
     out = {va for va, _size, kind in layout_rows() if kind in ("ref", "ptr", "str", "table")}
     out |= {int(s["address"], 16) for s in json.load(open(STRINGS))["strings"]}
+    places = set()
     for ln in open(DATA_NAMES):
         p = ln.rstrip("\n").split("\t")
         if not ln.startswith("#") and len(p) > 2 and p[2] not in NOT_DATA:
-            out.add(int(p[0], 16))
-    return out
+            (places if LINKER_SYMBOL_RE.fullmatch(p[1]) else out).add(int(p[0], 16))
+    return out - places
+
+
+def linker_words():
+    """[(lo, hi, alignment)] of LINKER_WORDS, for alignment_spans."""
+    return [(address, address + 4, 16) for address, _word in LINKER_WORDS]
 
 
 def source_rows():
@@ -211,7 +225,8 @@ def source_rows():
     consistent, mismatched = [], []
     for lo, hi, section, category, align in check_rows():
         if category in FULLY_MATCHED:
-            kind = ".rodata" if section == "jump-table" else section
+            # `.lead`: an assembly file's words ahead of its first function, among the code (tools/eegcc_compile.py)
+            kind = {"jump-table": ".rodata", ".lead": None}.get(section, section)
             (consistent if region_kind(lo) == kind else mismatched).append((lo, hi, align))
     return consistent, mismatched
 
@@ -301,7 +316,8 @@ def known_intervals():
                              [va for va, _s, kind in rows if kind == "ptr"],
                              sorted((va, va + size) for va, size, kind in rows if kind == "zeros"))
     out += [(lo, hi, "align") for lo, hi in alignment_spans(
-        source + SECTION_STARTS + owned_functions(matched), recorded_zeros(), recorded_starts())]
+        source + SECTION_STARTS + linker_words() + owned_functions(matched), recorded_zeros(), recorded_starts())]
+    out += [(lo, hi, "align") for lo, hi, _align in linker_words()]
     return out
 
 
@@ -391,8 +407,20 @@ def nonzero_tails(spans, starts, zero_runs, end=FILE_HI):
     return out
 
 
+def overlaps(spans):
+    """[(lo, hi, next lo)] of the `spans` (the data the source defines) that another datum starts in: a table written
+    longer than it is, in zeroed data mostly, where no byte contradicts it. The link refuses the second one."""
+    out, reach = [], None
+    for lo, hi in sorted(spans):
+        if reach is not None and lo < reach[1] and lo > reach[0]:
+            out.append((reach[0], reach[1], lo))
+        if reach is None or hi > reach[1]:
+            reach = (lo, hi)
+    return out
+
+
 def check_tails():
-    """Print nonzero_tails() of the committed tables. A new datum enters it with its row of data/check-data.tsv,
+    """Print nonzero_tails() and overlaps() of the committed tables. A new datum enters it with its row of data/check-data.tsv,
     which `make check` writes."""
     known = known_intervals()
     starts = {lo for lo, _hi, kind in known if kind not in ("pad", "align")} | {s for s, _n in REGIONS} | {FILE_HI}
@@ -401,9 +429,12 @@ def check_tails():
     for lo, hi, following in tails:
         print("0x%08x: the source defines %d bytes; nonzero bytes follow at 0x%08x, before the next datum at 0x%08x"
               % (lo, hi - lo, hi, following))
-    if not tails:
-        print("datamap: no datum of the source is cut short")
-    return 1 if tails else 0
+    over = overlaps([(lo, hi) for lo, hi, _section, _kind, _align in check_rows()])
+    for lo, hi, following in over:
+        print("0x%08x: the source defines %d bytes, into the datum at 0x%08x" % (lo, hi - lo, following))
+    if not tails and not over:
+        print("datamap: no datum of the source is cut short, and none runs into the next")
+    return 1 if tails or over else 0
 
 
 def build():

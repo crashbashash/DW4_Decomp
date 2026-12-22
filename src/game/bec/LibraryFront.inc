@@ -1,4 +1,5 @@
-void BecLibrary_RegisterClasses(void) {
+void Gap::libBec_arkRegister()
+{
     libBecRuntimePlugin::arkRegister();
     beWeaponInfoRam::arkRegister();
     beWeaponSeqData::arkRegister();
@@ -306,7 +307,8 @@ void BecLibrary_RegisterClasses(void) {
 
 bool g_BecLibrary_registered;
 
-void BecLibrary_MarkRegistered(void) {
+void Gap::_libBec_Init()
+{
     if (g_BecLibrary_registered == 0) {
         g_BecLibrary_registered = 1;
     }

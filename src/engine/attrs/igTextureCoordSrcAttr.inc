@@ -13,9 +13,9 @@ int igTextureCoordSourceAttr::getUnitCount(igCapabilityManager *capabilityManage
 
 IG_DEFINE_SYNCHRONIZE_CACHED_UNIT_ID(igTextureCoordSourceAttr)
 
-void igTextureCoordSourceAttr::userPostLoad()
+void igTextureCoordSourceAttr::postFileRead()
 {
-    igVisualAttribute::userPostLoad();
+    igVisualAttribute::postFileRead();
     igAttr::setUnitID((short)_unitID);
 }
 

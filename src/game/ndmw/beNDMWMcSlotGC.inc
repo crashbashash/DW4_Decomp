@@ -31,7 +31,7 @@ void beNDMWMcSlotGC::arkRegister()
 
 __internalFunctionList *beNDMWMcSlotGC::arkRegisterInternal()
 {
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

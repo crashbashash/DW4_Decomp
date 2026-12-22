@@ -215,14 +215,14 @@ The lobby terminal sequence 7 resolves to waveform 7.
 
 ## Repeat admission and stream levels
 
-The resident-effect arm of `beSound_OnMessage` samples the signed world clock (`igInsightCore::_worldTime`). It
+The resident-effect arm of `beSound::onMessage` samples the signed world clock (`igInsightCore::_worldTime`). It
 suppresses an SE when its resolved sound index matches a `_playSEs` row and `now < deadline`. A positive playback
 handle adds a row with `deadline = now + 0x02faf07e` (**49,999,998 ns**). Equal time permits playback; unrelated
-sounds do not block one another. Expired rows are dropped separately, by `beSound_UpdateRam`.
+sounds do not block one another. Expired rows are dropped separately, by `beSound::updateRam`.
 
-Stream types 1/2 follow the stream player `beCri_PlayStream`, adding
+Stream types 1/2 follow the stream player `beCri::playStream`, adding
 `beSoundInfo._baseVolume` to signed `beSoundData._volume`. Volume routes through
-`beCriAudio_SetVolume`, `igAdxAudio_SetOutVolume` and `0x0026c660`; the latter also adds an optional
+`beCriAudio::setVolume`, `igAdxAudio::setOutVolume` and `0x0026c660`; the latter also adds an optional
 CRI channel adjustment. `0x0027ae18` clamps enabled-driver levels to `[-999,0]`.
 The command packet builder at `0x00279790` loads the table word from
 `0x004b0e20 - level*4` and writes it as the volume command's Q8 amplitude.
@@ -256,7 +256,7 @@ entries, the fifth at 48 kHz).
 
 ## beSound runtime: PLAY, stop commands and the voice pool
 
-Read from `beSound_OnMessage` and the `beCri` players it calls. The message enum (`beSound_GetMessageEnum`, from the
+Read from `beSound::onMessage` and the `beCri` players it calls. The message enum (`beSound::getMessageMetaEnum`, from the
 class's enum strings) is `0 MODENONE, 1 STOP, 2 PLAY, 3 PLAYatPAUSE, 4 PAUSEOFF, 5 VOLUMECTL, 6 BGMSTOP, 7 ENVSTOP, 8 SESTOP,
 9 GETWORDLIST, 10 VOLUMECTL2, 11 FXCTL, 12 ISREADY, 13 ISBGMREADY, 14 ISENVREADY, 15 ISALLREADY, 16 GETCURRENTBGM,
 17 SNDFVOLUME, 18 OFFREEZE, 19 ONFREEZE, 20 MAKEBINLIST, 21 ISDONETRANS, 22 FREESFPDATA`, which is the handler's case order.
@@ -265,10 +265,10 @@ never reported.
 
 **PLAY (2) and PLAYatPAUSE (3, which first sets `_pauseOnetime`).** The cue is found by name in the info's data list, then by
 `_type`: type 1 (music) returns without restarting when the name equals `_currentBGM`, otherwise starts in the stream player
-(`beCri_PlayStream`) and stores the name as the current BGM; when the player returns 0 a delayed PLAY retry is enqueued (also for type 2,
+(`beCri::playStream`) and stores the name as the current BGM; when the player returns 0 a delayed PLAY retry is enqueued (also for type 2,
 ambience, which never records a current name). Every other type is searched in the playing-SE list for a row with the same
 *record index* and a deadline still ahead, which suppresses the play (replying handle 0); otherwise the resident-effect
-player (`beCri_PlayEffect`) plays it and, for a positive handle, a row with deadline now + 49,999,998 ns is stored.
+player (`beCri::playEffect`) plays it and, for a positive handle, a row with deadline now + 49,999,998 ns is stored.
 
 **Stop and fade.** `BGMSTOP`, `ENVSTOP` and `SESTOP` read no name: they stop the BGM handle, the ambience handle or the
 resident-effect handles (`beCri_StopGroup`, kinds 1, 2, 4), and only `BGMSTOP` clears the current-BGM name. `VOLUMECTL` UP/DOWN fades
@@ -276,38 +276,38 @@ by handle number or by name over 10.0 (the ten-frame fade); a DOWN of the curren
 ramps the carrier of that name from `a` to `b` over `c`.
 
 **Fades.** `VOLUMECTL2 name a b frames`, `VOLUMECTL` UP/DOWN and the 10-frame fade-out of a busy music slot arm a ramp
-(`beCriVolume_StartFade`, on the handle's `beCriVolume`: `_isExec` 3 while it runs, `_current` the curve position, `_sta`/`_end`
+(`beCriVolume::startFade`, on the handle's `beCriVolume`: `_isExec` 3 while it runs, `_current` the curve position, `_sta`/`_end`
 the factors, `_unit` the step, `_max` the voice's base level) over two adjacent 60-entry ease tables (`g_fadeInCurve` at `0x004c8fc0`
 rising from 0.04, `g_fadeOutCurve` at `0x004c90b0` falling from 0.96; both end at index 53). Each frame
-(`beCriVolume_StepAdxLevel`, or `beCriVolume_StepSndfLevel` for a sound-bank voice, both through `beCriVolume_StepFade`) advances the
+(`beCriVolume::stepAdxLevel`, or `beCriVolume::stepSndfLevel` for a sound-bank voice, both through `beCriVolume::stepFade`) advances the
 position by `(last - first) / frames` entries and yields the level `base + volume + (int)(210 * factor) - 210` in 0.1 dB (sound bank:
 `(int)(127 * factor)`), finishing as soon as the target level is reached and returning -999 (silence) for a target of 0: a 10-frame
 fade to 0 is silent on frame 9.
 
-**Music change.** `beCri_PlayStream` takes the BGM slot for type 1 and the ambience slot for type 2 (memory index -1 only). If the slot's
-voice is still playing it arms the 1.0 -> 0.0 over 10.0 ramp (only when none runs) and returns 0; `beSound_OnMessage` then enqueues the PLAY
-again with delay 0xB. The per-frame update (`beCri::vfunc_27`) steps the ramp and stops the voice when a fade to 0 passes -209 (ADX) or
+**Music change.** `beCri::playStream` takes the BGM slot for type 1 and the ambience slot for type 2 (memory index -1 only). If the slot's
+voice is still playing it arms the 1.0 -> 0.0 over 10.0 ramp (only when none runs) and returns 0; `beSound::onMessage` then enqueues the PLAY
+again with delay 0xB. The per-frame update (`beCri::update`) steps the ramp and stops the voice when a fade to 0 passes -209 (ADX) or
 127 * factor < 13 (sound bank), after which the retry starts the new track at `_volume + _baseVolume`. A music PLAY of the current BGM is
 ignored before any of this.
 
-**Voice pool.** `beCri_CreateEffectVoices` appends 4 ADX handles (24 kHz) and 48 sound-bank handles to the effect list; the BGM and
-ambience streams are separate 48 kHz ADX handles. `beCri_AcquireVoice(kind, priority)` returns the first idle capable handle
+**Voice pool.** `beCri::createEffectVoices` appends 4 ADX handles (24 kHz) and 48 sound-bank handles to the effect list; the BGM and
+ambience streams are separate 48 kHz ADX handles. `beCri::acquireVoice(kind, priority)` returns the first idle capable handle
 (kind 1 needs an ADX object, kind 0 a sound-bank object), else stops and reuses the lowest-priority handle whose priority is
 not above the request's, oldest first; a play stores the cue's type, priority and an increasing request id in the handle. Only
 30 of the 8,855 cue records have a priority other than 0 (all 1).
 
 **Voice state.** A `beCriAudio` holds either an ADX voice (`_adxt`, an `igAdxAudio`; `_audioType` 1 plays files, 2 memory) or a
-sound-bank voice (`_sndf`, a `beCriSndf`; type 3), set up by `beCriAudio_Setup` (a negative channel count picks the sound bank; 2
+sound-bank voice (`_sndf`, a `beCriSndf`; type 3), set up by `beCriAudio::setup` (a negative channel count picks the sound bank; 2
 channels run the ADX handle at 48 kHz, 1 at 24 kHz). The sound-bank calls go through `SNDF_SeqCommand(command, request, argument)`
 with the commands its error strings name: 1 `SNDF_SEQ_SET`, 2 `SNDF_SEQ_PLAY`, 3 `SNDF_SEQ_STOP`, 4 `SNDF_SEQ_VOLUME`,
 7 `SNDF_SEQ_GETSTATUS`; the strings carry the method names `playSfp`, `stop`, `setVolume` and `getStatus`
-(`beCriAudio_PlaySfp`, `beCriAudio_Stop`, `beCriAudio_SetVolume`, `beCriAudio_GetStatus`), and the error reporter they are passed
-to (`beCriAudio_ReportError`) is empty in retail. `beCriAudio_Pause` and `beCriAudio_IsPaused` reach only ADX voices.
-`beCri::vfunc_27` calls `beCriAudio_Suspend` on every playing handle while the DVD reports an error and `beCriAudio_Resume` once it
+(`beCriAudio::playSfp`, `beCriAudio::stop`, `beCriAudio::setVolume`, `beCriAudio::getStatus`), and the error reporter they are passed
+to (`beCriAudio::reportError`) is empty in retail. `beCriAudio::pause` and `beCriAudio::isPaused` reach only ADX voices.
+`beCri::update` calls `beCriAudio::suspend` on every playing handle while the DVD reports an error and `beCriAudio::resume` once it
 clears: suspend saves the ADX output level in `_errVolume`, mutes and pauses the voice; resume restores the level, unpauses and
 sets `_errVolume` back to -999. A sound-bank voice only records 127 (suspend) or -999 (resume).
 
-**ISREADY.** `ISREADY <name>` (case 12, `beCri_IsReady`) answers 1 unless the named BGM, ambience or live effect handle has an ADX state other
+**ISREADY.** `ISREADY <name>` (case 12, `beCri::isReady`) answers 1 unless the named BGM, ambience or live effect handle has an ADX state other
 than 3 (playing), which answers 0. A name no handle holds answers 1, and the special name `ALL` (`0x50e488`) tests the live ADX handles
 together. Boss intros send `PLAYatPAUSE BT_SBOSS` and then wait on `DMchkSD ISREADY BT_SBOSS "==0"` while the answer is 0. How long a retail
 stream takes to reach state 3 is not measured.
@@ -321,28 +321,26 @@ streamed tracks in all 8,855 cue records, except three type 3 ADX effects that c
 
 ## The beSound controller
 
-`src/game/beSound.cpp` holds the controller that answers the `SOUND` messages. Its slots: slot 32
-(`beSound_Prepare`) takes the insight's `beCri` manager into `_cri` when it is not set and empties `_playSEs`;
-slot 29 (`beSound_OnAddRam`) registers the ram as receiver `SOUND`, copies the info's `_baseVolume` into
-the controller and its `_sndfVolume` through `beCri_SetSndfVolume`, defaults the info's `_dataType` to `acx` and
-sets `beCri::_dataType` 0 for `acx` (every cue streams from the AFS archives) or 1 (sound banks); slot 31
-(`beSound_UpdateRam`) asks `STATICINFO` for `GETINFOLIST` on its first run, drops every static info except `_common`
+`src/game/beSound.cpp` holds the controller that answers the `SOUND` messages. `beSound::prepare` takes the insight's `beCri` manager into `_cri` when it is not set and empties `_playSEs`;
+`beSound::onAddRam` registers the ram as receiver `SOUND`, copies the info's `_baseVolume` into
+the controller and its `_sndfVolume` through `beCri::setSndfVolume`, defaults the info's `_dataType` to `acx` and
+sets `beCri::_dataType` 0 for `acx` (every cue streams from the AFS archives) or 1 (sound banks); `beSound::updateRam`
+asks `STATICINFO` for `GETINFOLIST` on its first run, drops every static info except `_common`
 (emptying its data list), sends `FXCTL REVERB`, and from then on drops the play rows whose deadline has passed;
-slot 34 is `beSound_OnMessage`; `beSound_FindData` returns the index of a cue in the info's data list by name, or -1;
-slots 30 and 20 return the info and controller meta objects.
+`beSound::findData` returns the index of a cue in the info's data list by name, or -1.
 
-**MAKEBINLIST.** For every file name of `_fnameList` whose extension (`igStringObj_KeepExtension`, then
-`igStringObj_Erase` of the dot) equals the info's `_dataType`, the handler pools the lower-case file name without
-its directory (`igStringObj_StripDirectory`, `igStringObj_ToLower`) once into a string list, using the system's
+**MAKEBINLIST.** For every file name of `_fnameList` whose extension (`igStringObj::keepFileExtension`, then
+`igStringObj::removeSub` of the dot) equals the info's `_dataType`, the handler pools the lower-case file name without
+its directory (`igStringObj::removePathFromFileName`, `igStringObj::toLower`) once into a string list, using the system's
 scratch string object. For each collected name the first object of that name in any static info's data list is
-appended to `beCri::_lsBinObjs`, and `beCri_StartSfpTransfers` starts the transfers.
+appended to `beCri::_lsBinObjs`, and `beCri::startSfpTransfers` starts the transfers.
 
-`beCri_PlayEffect` takes three arguments (the controller, the file-name list and the cue): the Xbox and GameCube
+`beCri::playEffect` takes three arguments (the controller, the file-name list and the cue): the Xbox and GameCube
 builds pass two besides the receiver, and the PS2 body never reads `a3`. `VOLUMECTL2` also computes `|a - b|` and
 discards it.
 
 **The play rows.** `_playSEs` is an object reference field, which the controller holds as a smart pointer. Both walks
-of the list, the PLAY search of `beSound_OnMessage` and the expiry of `beSound_UpdateRam`, are indexed `for` loops that
+of the list, the PLAY search of `beSound::onMessage` and the expiry of `beSound::updateRam`, are indexed `for` loops that
 call the list's inline `const` accessors through that pointer:
 `for (i = 0; i < _playSEs->getCount(); i++) { row = _playSEs->get(i); ... }`. The one source gives the loop of each
 build:
@@ -358,7 +356,7 @@ build:
   a plain `int` read but not for a `const` one, so each of the two loads the count. The registers follow the order
   in which the values come to exist: the index and the row first, then the offset from strength reduction and the
   list from the merge after it, which colours them `a3`, `a2`, `a1` and `a0`. That is how the index sits in `a3` at
-  the call of `beCri_PlayEffect` without being an argument. No declaration order matters.
+  the call of `beCri::playEffect` without being an argument. No declaration order matters.
 * **GameCube.** CodeWarrior for GameCube (1.3.2 to 2.7) gives the retail loop instruction for instruction, with
   the same registers for the index, the offset and the list: the test at the bottom entered by a branch, the list
   read once, the count and the data read on every pass, and a byte offset beside the index. A loop over a local
@@ -374,71 +372,67 @@ that are not `const` keep the offset but reuse the count.
 ## The beCri controller
 
 `src/game/beCri.cpp` holds the controller that owns the voices above, after the traversal callbacks of
-the two copy nodes that share its file (`beCopyModelCtrl2_Traverse`, which copies its `beModelCtrlNode2`
+the two copy nodes that share its file (`beCopyModelCtrl2::traverse`, which copies its `beModelCtrlNode2`
 source's matrix and clock and pushes a model-view matrix and a time attribute for its children, and
-`beCopyTransform_Traverse`, which copies an `igTransform`'s matrix; `beCopyModelCtrl2_RegisterTraversal`
-and `beCopyTransform_RegisterTraversal` register them as the classes' registration callbacks).
+`beCopyTransform::traverse`, which copies an `igTransform`'s matrix; `beCopyModelCtrl2::userRegister`
+and `beCopyTransform::userRegister` register them as the classes' registration callbacks).
 
-**Lifecycle.** Slot 21 reads `AdxModulePath` from the `BECRUNTIME` ini section into `igAdx_SetModulePath`;
+**Lifecycle.** `beCri::registerToInsight` reads `AdxModulePath` from the `BECRUNTIME` ini section into `igAdx::setModulePath`;
 without it the path is the CRI default the library version selects (`C:/cri/ps2/iop/modules` when
 `9.31s281` equals `9.18`, else `C:/usr/local/cri/mwlib/iop/drv`, the same test `igAdx` makes for its own
 IRX path). It then sets `g_adxUseFileInfoCache` (which makes `igAdx` set up the `cdvd.fic` file-info
 cache), DVD media (`g_adxMediaMode` 2, passed to `sceCdMmode`), starts the ADX library and replaces
-`igFile`'s `_abstractProxy` with `beCri_AdxFileProxy`, so every `igFile` opens as an `igAdxFile`; slot 22
-puts the saved proxy back. Slot 23 creates the BGM and ambience handles (two-channel ADX) and the
-effect pool, slot 24 stops and releases them, slot 25 takes a `beCriFxInfo` into `_infoList`, slot 26
-empties that list and frees the sound banks, and slot 27 is the per-frame update described above.
+`igFile`'s `_abstractProxy` with `beCri::getAdxFileMeta`, so every `igFile` opens as an `igAdxFile`; `unRegisterFromInsight`
+puts the saved proxy back. `begin` creates the BGM and ambience handles (two-channel ADX) and the
+effect pool, `end` stops and releases them, `appendInfo` takes a `beCriFxInfo` into `_infoList`, `removeAllInfos`
+empties that list and frees the sound banks, and `update` is the per-frame update described above.
 
-**Partitions.** `beNDMWAfsSetup` hands the controller its AFS partitions: `beCri_SetupPartitions` sets
-their count and the inside-file list, `beCri_LoadPartition` loads one archive (synchronously, through
-`igAdx_LoadPartition`), and `beCri_ReleasePartitions` clears the names and lists again.
+**Partitions.** `beNDMWAfsSetup` hands the controller its AFS partitions: `beCri::setupPartitions` sets
+their count and the inside-file list, `beCri::loadPartition` loads one archive (synchronously, through
+`igAdx::loadPartition`), and `beCri::releasePartitions` clears the names and lists again.
 
-**Sound banks (`_dataType` 1).** `MAKEBINLIST` (`beCri_StartSfpTransfers`) numbers every untransferred
-`beCriSfpData` with its port and starts the first transfer (`beCri_TransferSfp`: the bank's table and PCM
+**Sound banks (`_dataType` 1).** `MAKEBINLIST` (`beCri::startSfpTransfers`) numbers every untransferred
+`beCriSfpData` with its port and starts the first transfer (`beCri::transferSfp`: the bank's table and PCM
 sizes go into the two 32-entry tables `g_sfpPortSizes` hands the sound IOP module, then its data);
 `g_sfpTransferState` holds 1 while a port waits or transfers and 2 once it is done. `ISDONETRANS`
 (`beCri_IsTransferDone`) polls the running ports, frees a finished bank's buffer, marks it transferred
-and starts the next bank. `FREESFPDATA` (`beCri_FreeSfpData`) frees the ports and empties the list. A
+and starts the next bank. `FREESFPDATA` (`beCri::freeSfpData`) frees the ports and empties the list. A
 bank's `_dataBuffer` is allocated with the 32-byte `sndfBuffer` alignment
-(`beCriSfpData_SetupBufferAlignment`).
+(`beCriSfpData::userRegister`).
 
-**Other messages.** `FXCTL` (`beCri_SetFx`) sends the first `beCriFxInfo`'s `_reverb` when the name is
-that info's, else 127; `NONE` turns it off. `PAUSEOFF` unpauses by name (`beCri_UnpauseByName`), the
-fades go through `beCri_FadeByName` and `beCri_FadeByID`, `STOP` through `beCri_StopByID`. `ONFREEZE` and
-`OFFREEZE` (`beCri_SetFreezeAudible` with 0 and 1) silence or restore the playing type 4 effects.
-`SNDFVOLUME` (`beCri_SetSndfVolume`) sets the sound-bank master level once.
+**Other messages.** `FXCTL` (`beCri::setFx`) sends the first `beCriFxInfo`'s `_reverb` when the name is
+that info's, else 127; `NONE` turns it off. `PAUSEOFF` unpauses by name (`beCri::unpauseByName`), the
+fades go through `beCri::fadeByName` and `beCri::fadeByID`, `STOP` through `beCri::stopByID`. `ONFREEZE` and
+`OFFREEZE` (`beCri::setFreezeAudible` with 0 and 1) silence or restore the playing type 4 effects.
+`SNDFVOLUME` (`beCri::setSndfVolume`) sets the sound-bank master level once.
 
-Open questions: what type 4 cues are (only they follow the freeze); the insight calls of slots 21 and 22
-(`igInsightCore_AddToScheduler`, `igInsightCore_RemoveFromScheduler`) are read as joining and leaving the insight from their pairing, not from
-their bodies.
+Open questions: what type 4 cues are (only they follow the freeze).
 
 ## The igAdx layer
 
 `src/audio/igAdx.cpp` (`0x331fb0` up to `0x3337e0`) wraps CRI ADX for the engine. `igAdxAudio` is one ADX voice:
-`igAdxAudio_Initialize` sizes and allocates the work area from the channel count, stream count and frequency,
-`igAdxAudio_CreateHandle` creates the ADXT handle in `_adxt` (the unreflected word at `+44`,
+`igAdxAudio::initialize` sizes and allocates the work area from the channel count, stream count and frequency,
+`igAdxAudio::createHandle` creates the ADXT handle in `_adxt` (the unreflected word at `+44`,
 `config/SLUS-20836/authoritative-fields.tsv`), and the start, stop, pause, volume and status calls pass that handle
-to ADXT. `igAdxAudio_StartFile` plays an AFS entry when `igAdx_FindAfsFile` finds the name in the inside-file list
+to ADXT. `igAdxAudio::startFile` plays an AFS entry when `igAdx::findAfsFile` finds the name in the inside-file list
 (`g_adxAfsFileList`, an `igAdxAfsFileList`) and the named file otherwise; without a handle it goes through
-`igAdxAudio_CreateHandleAndStartFile`. Entry 0 of that list is the direct entry: a name `[p,f]` sets its
-`_ptNumber`/`_fileNumber`. Every other entry is compared by `igAdxAfsFile_GetPath`, its `_pathList` names and its own
+`igAdxAudio::createHandleAndStartFile`. Entry 0 of that list is the direct entry: a name `[p,f]` sets its
+`_ptNumber`/`_fileNumber`. Every other entry is compared by `igAdxAfsFile::getPath`, its `_pathList` names and its own
 joined by `/`, against the lower-cased name.
 
-`igAdx_Initialize` runs `igAdx_SetupIop` once (`g_adxIopReady`): SIF and CD initialisation in `g_adxMediaMode`, the
+`igAdx::initialize` runs `igAdx::setupIop` once (`g_adxIopReady`): SIF and CD initialisation in `g_adxMediaMode`, the
 `sdrdrv`, `cri_adxi` and `sndfi` IOP modules (from `g_adxModulePath`, else the CRI default path), SNDF, the host file
-system rooted at `g_adxHostRootPath` (`igAdx_SetHostRootPath`), the `cdvd.fic` file-info caches when
+system rooted at `g_adxHostRootPath` (`igAdx::setHostRootPath`), the `cdvd.fic` file-info caches when
 `g_adxUseFileInfoCache` is set, and the V-blank handler that runs `ADXM_ExecVint`. It clears `g_igPsx2_resetIopServices`
 (0x5549b8), which `main` sets and the IOP reset at `0x32d080` reads, so the loaded modules are not reset away. Then it
-starts the ADXM threads with the empty `igAdx_ErrorCallback`, `ADXT_Init` and `SNDF_Start`. `igAdx_ExecServer` runs
-`ADXM_ExecMain` and `SNDF_ExecServer`. `igAdx_Shutdown`, the release hook `igAdx_InitFields` registers, undoes all of
-it; `igAdx_CreateScratchString`, igAdx's registration callback item, creates the scratch `igStringObj`. igAdx's
-own slots are `constructFields` (1), `destructFields` (2), `userConstruct` (7), `userDestruct` (8), `resetFields`
-(11) and `getMeta` (20), the vocabulary the Lua sources use for igObject's slots.
+starts the ADXM threads with the empty `igAdx::errorCallback`, `ADXT_Init` and `SNDF_Start`. `igAdx::execServer` runs
+`ADXM_ExecMain` and `SNDF_ExecServer`. `igAdx::shutdown`, the release hook `igAdx::arkRegisterInitialize` registers, undoes all of
+it; `igAdx::createScratchString`, igAdx's registration callback item, creates the scratch `igStringObj`.
 
-Open questions: these names come from what the functions do, not from strings. `igAdx_SetupOptional` (`0x332c40`)
-only returns 1, and `igAdx_Initialize` calls it when its argument is set; what it stood for is not known.
-`g_adxUnusedFlag` (`0x554dec`) is cleared by `resetFields` and read by nothing in the image.
-`igAdxFile_StaticInitialize` and `igAdxFile_StaticFinalize` (`0x3337e0`, `0x3337f0`) are empty; igAdxFile's
+Open questions: these names come from what the functions do, not from strings. `igAdx::setupOptional` (`0x332c40`)
+only returns 1, and `igAdx::initialize` calls it when its argument is set; what it stood for is not known.
+`g_adxUnusedFlag` (`0x554dec`) is cleared by `userResetFields` and read by nothing in the image.
+`igAdxFile::staticInitialize` and `igAdxFile::staticFinalize` (`0x3337e0`, `0x3337f0`) are empty; igAdxFile's
 registration callback item and release hook call them. The CRI names `ADXF_LoadPartitionNw` (`0x260de8`, the
 no-wait partition load through ADXF's 2048-byte sector buffer), `ADXF_GetPtStatEx` (`0x2612c0`, which forwards to
 `ADXF_GetPtStat`), `SNDF_Finish` (`0x280d20`, clears SNDF's initialised word), `SNDF_Start` (`0x280d48`, opens the

@@ -240,9 +240,31 @@ class Assembly(Fixture):
         self.assertIn("names retail address", report)
 
     def test_a_function_is_cut_out_without_the_data_behind_it(self):
-        text = asmsources.extract(self.SOURCE, "fixture_code")
+        text = asmsources.extract("\t.set\tnoreorder\n/* a\n\tnop here */\n\t.text\n\tnop\n" + self.SOURCE, "fixture_code")
         self.assertIn("jr", text)
         self.assertNotIn(".word", text)
+        # the words ahead of the first function are no part of it either
+        self.assertEqual(text.count("nop"), self.SOURCE.count("nop") + 1)
+        self.assertIn(".set\tnoreorder", text)
+
+    def test_the_words_ahead_of_the_first_function_stay(self):
+        self.SOURCE = "\t.set\tnoreorder\n\tli\t$2, 5\n" + Assembly.SOURCE
+        obj = str(self.build("--data-only"))
+        sections = {name: index for index, (name, header) in enumerate(verify.elf_section_headers(obj)) if header[5]}
+        self.assertEqual(verify.object_section(obj, ".lead", sections[".lead"]), struct.pack("<I", 0x24020005))
+        self.assertNotIn(".text", sections)
+
+
+class Common(Fixture):
+    def test_a_common_symbol_gets_its_place_in_bss(self):
+        source, obj = self.root / "common.c", str(self.root / "common.o")
+        source.write_text("char fixture_flag;\nint fixture_count;\nint fixture_code(void) { return fixture_count; }\n")
+        self.assertEqual(eegcc_compile.main([COMPILER, "-O2", "-G0", "--allocate-common", str(source), obj]), 0)
+        symbols, sections = verify.object_syms(obj)
+        placed = {name: symbols[name] for name in ("fixture_flag", "fixture_count")}
+        self.assertEqual({sections[section] for section, _value, _size in placed.values()}, {".bss"})
+        self.assertEqual(placed["fixture_count"][1] % 4, 0)
+        self.assertNotEqual(placed["fixture_count"][1], placed["fixture_flag"][1])
 
 
 class Check(Fixture):

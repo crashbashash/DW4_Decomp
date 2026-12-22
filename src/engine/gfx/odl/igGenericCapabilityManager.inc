@@ -29,7 +29,7 @@ void igGenericCapabilityManager::arkRegister()
 
 __internalFunctionList *igGenericCapabilityManager::arkRegisterInternal()
 {
-    GfxLibrary_MarkRegistered();
+    _libIGGfx_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -1,79 +1,36 @@
+#include "dw4/support/softfloat.h"
+
 namespace Gap {
 namespace Core {
 
-igMetaObject *igFloatMetaField::_Meta;
-igFloatMetaField *igFloatMetaField::_MetaField;
-
-igFloatMetaField *igFloatMetaField::_instantiateFromPool(igMemoryPool *pool)
+int igFloatMetaField::setMemoryByString(void *dstMem, const char *strVal, igDirectory *dir)
 {
-    arkRegister();
-    return (igFloatMetaField *)_Meta->createInstance(pool);
+    int consumed;
+
+    consumed = 0;
+    sscanf(strVal, "%f%n", (float *)dstMem, &consumed);
+    return consumed;
 }
 
-igMetaObject *igFloatMetaField::getClassTypeSafe()
+igStringRef igFloatMetaField::getStringFromMemory(const void *srcMem, igDirectory *dir)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    char buffer[1024];
+
+    sprintf(buffer, "%f", fptodp(*(const float *)srcMem));
+    return igStringRef(buffer);
 }
 
-void *igFloatMetaField::retrieveVTablePointer()
+unsigned short igFloatMetaField::computeSize() {
+    return 4;
+}
+
+void igFloatMetaField::setDefault(float def)
 {
-    igFloatMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    setDefaultMemory(&def);
 }
 
-void igFloatMetaField::arkRegister()
-{
-    igArkRegister(arkRegisterInternal);
-}
-
-__internalFunctionList *igFloatMetaField::arkRegisterInternal()
-{
-    static igDeferredFunctionPtr regFunctions[] = { arkRegisterMetaValidate, 0 };
-
-    CoreLibrary_MarkRegistered();
-    return igArkRegister(
-        false,
-        &_Meta,
-        igMetaField::arkRegisterInternal,
-        igMetaField::getClassMeta,
-        getClassMetaSafe,
-        "igFloatMetaField",
-        sizeof(igFloatMetaField),
-        retrieveVTablePointer,
-        0,
-        0,
-        regFunctions
-    );
-}
-
-
-void igFloatMetaField::arkRegisterMetaValidate()
-{
-    igFloatMetaField *metaField;
-
-    if (_MetaField == 0) {
-        _MetaField = (igFloatMetaField *)_Meta->createInstance(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
-        metaField = _MetaField;
-        if (metaField != 0) {
-            getMetaFieldTypes()->append(metaField);
-            {
-                igObject *held = _MetaField;
-                held->release();
-            }
-            _MetaField->_internalIndex = (short)(getMetaFieldTypes()->_count - 1);
-            _MetaField->validate();
-        }
-    }
-}
-
-igFloatMetaField *igFloatMetaField::getMetaField()
-{
-    if (_MetaField == 0)
-        arkRegister();
-    return _MetaField;
+int igFloatMetaField::computeRequiredAlignment() {
+    return 0x10;
 }
 }
 }
-

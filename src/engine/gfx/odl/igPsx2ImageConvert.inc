@@ -23,7 +23,7 @@ void igPsx2ImageConvert::arkRegister()
 
 __internalFunctionList *igPsx2ImageConvert::arkRegisterInternal()
 {
-    GfxLibrary_MarkRegistered();
+    _libIGGfx_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -25,7 +25,7 @@ void beSvPs2McImage128k::arkRegister()
 
 __internalFunctionList *beSvPs2McImage128k::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

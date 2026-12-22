@@ -36,7 +36,7 @@ void beDemoKeepMes::arkRegister()
 
 __internalFunctionList *beDemoKeepMes::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

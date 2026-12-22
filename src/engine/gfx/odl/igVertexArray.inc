@@ -34,7 +34,7 @@ void igVertexArray::arkRegister()
 
 __internalFunctionList *igVertexArray::arkRegisterInternal()
 {
-    GfxLibrary_MarkRegistered();
+    _libIGGfx_Init();
     return igArkRegister(
         true,
         &_Meta,

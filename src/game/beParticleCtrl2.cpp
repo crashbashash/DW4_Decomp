@@ -1,12 +1,12 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/maths/igVec3f.h"
-#include "dw4/game/beParticleCtrl2.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/game/beMemoryPool.h"
 #include "dw4/core/igObject.h"
 #include "dw4/support/emptyString.h"
+#include "dw4/game/stateSteps.h"
 
 struct Rel { static inline void go(igObject *object) {
     igObject::release(object);
@@ -30,29 +30,19 @@ void beParticleCtrl2::prepare() {
         }
     }
 }
-}
-}
 
 /* beParticleCtrl2InfoRam::_st0: a ram shows its switch children, runs until its end time and then hides them. */
 enum ParticleState { PARTICLE_START, PARTICLE_RUN, PARTICLE_STOP };
 
-static inline ParticleTimer *TimerOf(beParticleCtrl2InfoRam *ram) {
-    return ram->_particleTimer;
-}
-
+/* matching construct: read and moved on in place, or by one inline call less, updateRam is 8 to 24 bytes shorter */
 static inline int StateOf(const beParticleCtrl2InfoRam *ram) {
     return ram->_st0;
 }
 
-static inline void AdvanceState(beParticleCtrl2InfoRam *ram) {
-    ram->_st0 = ram->_st0 + 1;
-    ram->_st3 = 0;
-    ram->_st2 = 0;
-    ram->_st1 = 0;
+static inline void AdvanceState
+(beParticleCtrl2InfoRam *ram) {
+    nextState(ram);
 }
-
-namespace Gap {
-namespace Bec {
 
 /* Follows the lock node's position, then steps the ram through its start, run and stop states. */
 void beParticleCtrl2::updateRam(beBaseInfoRam *ramArg) {
@@ -70,23 +60,23 @@ void beParticleCtrl2::updateRam(beBaseInfoRam *ramArg) {
         case PARTICLE_START:
             info->_mainSwitch->activateChild(0);
             info->_subSwitch->activateChild(ram->_ramNo);
-            TimerOf(ram)->_time = -1;
-            TimerOf(ram)->_timeRunning = 1;
-            ((igParticleAttr *)TimerOf(ram)->_attributes->get(0))->_bUseCurrentTime = 1;
+            ram->_particleTimer->_time = -1;
+            ram->_particleTimer->_timeRunning = 1;
+            ((igParticleAttr *)ram->_particleTimer->_attributes->get(0))->_bUseCurrentTime = 1;
             AdvanceState(ram);
             break;
         case PARTICLE_RUN:
-            if (_insight->_worldTime - TimerOf(ram)->_timeBias < info->_endTimeLong) {
+            if (_insight->_worldTime - ram->_particleTimer->_timeBias < info->_endTimeLong) {
                 break;
             }
             AdvanceState(ram);
         case PARTICLE_STOP: {
-            TimerOf(ram)->_timeRunning = 0;
+            ram->_particleTimer->_timeRunning = 0;
             info->_subSwitch->deactivateChild(ram->_ramNo);
             ram->_isRun = 0;
             ram->_work = 0;
             igNodeList *children = info->_subSwitch->_childList;
-            int count = children != 0 ? children->_count : 0;
+            int count = children != 0 ? children->getCount() : 0;
             igBitMask *shown = info->_subSwitch->_childMask;
             bool anyShown = false;
             for (int i = 0; i < count; i++) {
@@ -127,8 +117,7 @@ bool beParticleCtrl2::onMessage(beBaseInfoRam *ramArg, beMessengerWork *work) {
             const char *modelName = _messenger->getString(0);
             int ramNo = _messenger->getInt(0);
             igVec3f offset = _messenger->getVec3(0);
-            bool lockToNode
- = _messenger->getBool(0);
+            bool lockToNode = _messenger->getBool(0);
             if (_messenger->getVec3Count() == 2) {
                 igVec3f rotation = _messenger->getVec3(1);
                 rotationY = rotation[1];
@@ -139,7 +128,6 @@ bool beParticleCtrl2::onMessage(beBaseInfoRam *ramArg, beMessengerWork *work) {
                 }
             } else {
                 rotationX = g_vec3Zero[0];
-
                 rotationY = g_vec3Zero[1];
                 rotationZ = g_vec3Zero[2];
             }
@@ -147,11 +135,9 @@ bool beParticleCtrl2::onMessage(beBaseInfoRam *ramArg, beMessengerWork *work) {
             igMatrix44f matrix = _messenger->getMatrix(0);
             if (lockToNode) {
                 igSmartPointer<beParticleCtrl2InfoWork> lockWork = beParticleCtrl2InfoWork::_instantiateRefFromPool(userPool(this));
-                igObject *node = _messenger->getObject(0);
-                beParticleCtrl2InfoWork *held = lockWork.p;
-                igObject::ref(node);
-                Rel::go(held->_positionLockNode);
-                held->_positionLockNode.p = (beModelCtrlNode2 *)node;
+                beModelCtrlNode2 *node = (beModelCtrlNode2 *)_messenger->getObject(0);
+                beParticleCtrl2InfoWork *held = lockWork;
+                held->_positionLockNode = node;
                 lockWork->_positionLockOffset = offset;
                 ram->_work = lockWork;
             }
@@ -171,16 +157,10 @@ bool beParticleCtrl2::onMessage(beBaseInfoRam *ramArg, beMessengerWork *work) {
             ram->_transform->setMatrix(&identity);
         }
         ram->_isRun = 1;
-        ram->_st0 = 0;
-        ram->_st3 = 0;
-        ram->_st2 = 0;
-        ram->_st1 = 0;
+        setState(ram, 0);
         break;
     case SQ_ERAS:
-        ram->_st0 = 2;
-        ram->_st3 = 0;
-        ram->_st2 = 0;
-        ram->_st1 = 0;
+        setState(ram, 2);
         break;
     case ISRUN:
         _messenger->appendBool(ram->_isRun);

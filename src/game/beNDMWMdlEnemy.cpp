@@ -1,6 +1,5 @@
 #include "dw4/support/reflected.h"
 #include "dw4/game/beBaseInfoDataList.h"
-#include "dw4/game/beDataBase.h"
 #include <string.h>
 
 /* Delay before the rare icon request is delivered. */

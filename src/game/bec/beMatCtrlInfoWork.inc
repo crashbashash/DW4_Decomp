@@ -40,7 +40,7 @@ __internalFunctionList *beMatCtrlInfoWork::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igBoolList::arkRegister, igIntListList::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -8,10 +8,12 @@
 #include "dw4/sony/libkernl.h"
 #include "dw4/sony/sif.h"
 
-typedef struct DtxPeer {
-    char pad0[60];
+/* The last 64 bytes of the work area the two processors pass back and forth: its last word counts the transfers, and a
+ * count above one's own says that a new block has arrived. */
+typedef struct DtxTrailer {
+    int rsv[15];
     int count;
-} DtxPeer;
+} DtxTrailer;
 
 struct DtxObj {
     signed char used;       /* 0x00 */
@@ -22,7 +24,7 @@ struct DtxObj {
     int count;              /* 0x08 */
     char *eewk;             /* 0x0c */
     int size;               /* 0x10: wklen - 64 */
-    DtxPeer *peer;          /* 0x14: uncached alias of eewk + size */
+    DtxTrailer *trailer;    /* 0x14: uncached alias of eewk + size */
     int iopwk;              /* 0x18 */
     int wklen;              /* 0x1c */
     DtxCbf recv;            /* 0x20 */
@@ -163,7 +165,7 @@ DtxObj *DTX_Create(unsigned int id, char *eewk, int iopwk, int wklen)
     dtx->size = size;
     dtx->wklen = wklen;
     dtx->iopwk = iopwk;
-    dtx->peer = (DtxPeer *)((int)(eewk + size) | 0x20000000);
+    dtx->trailer = (DtxTrailer *)((int)(eewk + size) | 0x20000000);
     dtx->count = 0;
     dtx->eewk = eewk;
     dtx->state = 0;
@@ -205,10 +207,10 @@ void DTX_ExecHndl(DtxObj *dtx)
 {
     dtx_exechndl_cnt++;
     if (dtx->state == 1) {
-        if (dtx->count < dtx->peer->count) {
+        if (dtx->count < dtx->trailer->count) {
             InvalidDCache(dtx->eewk, dtx->eewk + dtx->size - 1);
             dtx->recv(dtx->recv_obj, dtx->eewk, dtx->size);
-            dtx->count = dtx->peer->count;
+            dtx->count = dtx->trailer->count;
             dtx->state = 0;
         }
     }
@@ -216,7 +218,7 @@ void DTX_ExecHndl(DtxObj *dtx)
         if (dtx_send_sw == 1) {
             dtx->send(dtx->send_obj, dtx->eewk, dtx->size);
             dtx->count++;
-            dtx->peer->count = dtx->count;
+            dtx->trailer->count = dtx->count;
             SyncDCache(dtx->eewk, dtx->eewk + dtx->size - 1);
             InvalidDCache(dtx->eewk, dtx->eewk + dtx->size + 63);
             dtx->dma.data = (unsigned int)dtx->eewk & 0x0fffffff;

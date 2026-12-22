@@ -36,7 +36,7 @@ void igPsx2LongList::arkRegister()
 
 __internalFunctionList *igPsx2LongList::arkRegisterInternal()
 {
-    GfxLibrary_MarkRegistered();
+    _libIGGfx_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -61,7 +61,7 @@ void igPsx2LongList::arkRegisterInitialize()
     {
         igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getMetaField("_data");
         int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igMemoryRefMetaField *)metaField->cloneViaMetadata(1);
+        metaField = (igMemoryRefMetaField *)metaField->createCopy(kDeepCopy);
         metaField->_memType = igLongMetaField::getMetaField();
         metaField->_memSize = 0;
         metaField->_externalEnumStorage = &k_data;

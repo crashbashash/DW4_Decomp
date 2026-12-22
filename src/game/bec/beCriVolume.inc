@@ -36,7 +36,7 @@ void beCriVolume::arkRegister()
 
 __internalFunctionList *beCriVolume::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

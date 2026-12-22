@@ -1,0 +1,53 @@
+; TRANS_MT_NONPROJECTIVE: moves the texture coordinates with a matrix.
+;
+; In:   texture coordinates (x, y, z; w is taken as 1), TEXTURE_MATRIX.
+; Out:  s and t in place; z and w stay.
+#include "vumem.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define matrix          VI05
+#define write           VI08
+#define read            VI09
+#define row0            VF09
+#define row1            VF10
+#define row2            VF11
+#define row3            VF12
+#define in0             VF13
+#define in1             VF21
+#define moved0          VF25
+#define moved1          VF26
+
+    NOP                                     ILW.w read, BATCH_ARRAYS(batch)
+    NOP                                     IADDIU matrix, VI00, TEXTURE_MATRIX
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+    NOP                                     IADD write, VI00, read
+    NOP                                     LQI.xyzw in0, (read++)
+    NOP                                     LQ.xyzw row0, 0(matrix)
+    NOP                                     LQ.xyzw row1, 1(matrix)
+    NOP                                     LQ.xyzw row2, 2(matrix)
+    NOP                                     LQ.xyzw row3, 3(matrix)
+    MULAx.xyzw ACC, row0, in0               LQI.xyzw in1, (read++)
+    MADDAy.xyzw ACC, row1, in0              NOP
+    MADDAz.xyzw ACC, row2, in0              NOP
+    MADDw.xyzw moved0, row3, VF00w          ILW.x next, 0(chain)
+    MULAx.xyzw ACC, row0, in1               LQI.xyzw in0, (read++)
+    MADDAy.xyzw ACC, row1, in1              NOP
+    MADDAz.xyzw ACC, row2, in1              NOP
+    MADDw.xyzw moved1, row3, VF00w          NOP
+
+twoVertices:
+    MULAx.xyzw ACC, row0, in0               LQI.xyzw in1, (read++)
+    MADDAy.xyzw ACC, row1, in0              ISUBIU left, left, 2
+    MADDAz.xyzw ACC, row2, in0              SQI.xy moved0, (write++)
+    MADDw.xyzw moved0, row3, VF00w          LQI.xyzw in0, (read++)
+    MULAx.xyzw ACC, row0, in1               SQI.xy moved1, (write++)
+    MADDAy.xyzw ACC, row1, in1              NOP
+    MADDAz.xyzw ACC, row2, in1              IBGTZ left, twoVertices
+    MADDw.xyzw moved1, row3, VF00w          NOP
+
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

@@ -34,7 +34,7 @@ __internalFunctionList *igEnbayaContextPool::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igPointerListList::arkRegister, igUnsignedIntList::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

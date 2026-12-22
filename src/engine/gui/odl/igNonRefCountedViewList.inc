@@ -32,7 +32,7 @@ __internalFunctionList *igNonRefCountedViewList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igView::arkRegister, 0 };
 
-    GuiLibrary_MarkRegistered();
+    _libIGGui_Init();
     return igArkRegister(
         false,
         &_Meta,

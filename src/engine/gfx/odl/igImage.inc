@@ -53,7 +53,7 @@ __internalFunctionList *igImage::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igClut::arkRegister, 0 };
 
-    GfxLibrary_MarkRegistered();
+    _libIGGfx_Init();
     return igArkRegister(
         true,
         &_Meta,

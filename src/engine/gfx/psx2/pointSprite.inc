@@ -12,17 +12,13 @@ static const int g_spriteSizeModes[] = {2, 0, 1, 2, 5, 3, 4, 5};
 
 void igPsx2PointSpriteExt::draw(int count, int first)
 {
-    int textureCoordCount;
-    int sizeCoordCount;
-    int mode;
-
     if (!(_vertexArray->_usageFlags & IG_GFX_USAGE_POINT_SPRITES)) {
         igPointSpriteExt::draw(count, first);
         return;
     }
-    textureCoordCount = _vertexArray->getVertexFormat().getTextureCoordCount();
-    sizeCoordCount = _vertexArray->getVertexFormat().getPointSpriteCoordCount();
-    mode = g_spriteSizeModes[sizeCoordCount | ((textureCoordCount == 2) * 4)];
+    int textureCoordCount = _vertexArray->getVertexFormat().getTextureCoordCount();
+    int sizeCoordCount = _vertexArray->getVertexFormat().getPointSpriteCoordCount();
+    int mode = g_spriteSizeModes[sizeCoordCount | ((textureCoordCount == 2) * 4)];
     if (mode != p2GetSpriteSizeMode()) {
         p2SetSpriteSizeMode(mode);
     }

@@ -26,7 +26,7 @@ __internalFunctionList *beChangePosTransformInfoRam::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igTransform::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

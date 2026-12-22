@@ -28,7 +28,7 @@ __internalFunctionList *beCameraDemoData::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igGraphPath::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

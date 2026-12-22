@@ -12,7 +12,6 @@
 #include "dw4/core/igInternalStringPool.h"
 #include "dw4/core/igStringRef.h"
 #include "dw4/game/beBaseInfoDataList.h"
-#include "dw4/game/beMatCtrl.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/maths/igMatrix44f.h"
@@ -702,12 +701,12 @@ const char *SYSgetWeaponName(int playerIndex, int slot) {
     igStringRefList *list;
 
     list = bePlayer_GetStruct(playerIndex + 1)->searchStringList("POWERSOCKETNAME")->_data;
-    if (list->_count <= slot) {
+    if (list->getCount() <= slot) {
         return 0;
     }
     {
         igStringRef copy = list->get(slot);
-        name = copy.p;
+        name = copy;
     }
     return name;
 }
@@ -857,7 +856,7 @@ bool SYSisGetShinkaDigimon(int playerIndex, int species)
 int SYSctlCardFolder(const char *command, int index) {
     igBoolList *cards = bePlayer_GetStruct(PLAYER_SLOT_FIRST)->searchBoolList("CARDLIST")->_data;
     if (strcmp(command, "KAZU") == 0) {
-        int count = cards->_count;
+        int count = cards->getCount();
         int total = 0;
         int i;
         for (i = 0; i < count; i++) {
@@ -916,40 +915,23 @@ int SYSctlPlayer(const char *property, const char *command, int playerIndex, int
 /* CFL: the system's list of files read for the stage. */
 void CFLclear(void) {
     g_beSystem->_readFileList->removeAll();
-    {
-        igStringRefList *list = g_beSystem->_readFileList;
-        if (!(0 < list->_count)) {
-            ((igDataList *)list)->setCapacity(0, 4);
-        }
-    }
-}
+    g_beSystem->_readFileList->setCapacity(0);}
 
 /* Adds a name to the read-file list unless it is already there. */
 void CFLsetName(const char *name) {
     igStringRefList *list;
     int count;
-    bool found;
-    int i;
-
-    found = false;
+    bool found = false;
     list = g_beSystem->_readFileList;
-    count = list->_count;
-    i = 0;
-    if (0 < count) {
-    do {
-        {
-            igStringRef entry = list->get(i);
-            if (strcmp(entry.p, name) == 0) {
-                found = true;
-                break;
-            }
+    count = list->getCount();
+    for (int i = 0; i < count; i++) {
+        igStringRef entry = list->get(i);
+        if (strcmp(entry, name) == 0) {
+            found = true;
+            break;
         }
-        i++;
-    } while (i < count);
     }
-    if (!((int)found & 0xff)) {
-        list->append((char *)name);
-    }
+    if (found == false) list->append(name);
 }
 
 const char *CFLgetFolderName(void) {
@@ -963,11 +945,10 @@ void Lua_sd_OptionalArg(const char *args) {
     char *parts[12];
     char buffer[1024];
     igVec3f parsed;
-    float vector[3];
     float floatValue;
     char *out;
     char *part;
-    int c;
+    int character;
     int intValue;
     bool negative;
     int k;
@@ -989,24 +970,23 @@ void Lua_sd_OptionalArg(const char *args) {
         parts[partCount++] = out;
         cursor = &parts[0];
         for (;;) {
-            c = *in;
-            if (c == 0) {
+            character = *in;
+            if (character == 0) {
                 *out = 0;
                 break;
             }
-            if (c == '/') {
+            if (character == '/') {
                 *out = 0;
                 in++;
                 out++;
                 parts[partCount++] = out;
             } else {
-                *out = c;
+                *out = character;
                 in++;
                 out++;
             }
         }
-        {
-            for (i = 0; i < partCount; i++, cursor++) {
+        for (i = 0; i < partCount; i++, cursor++) {
                 part = *cursor;
                 if (part[1] != '<') {  /* for an empty last part the original reads past its end */
                     g_beMessenger->appendString(part);
@@ -1021,7 +1001,7 @@ void Lua_sd_OptionalArg(const char *args) {
                             k++;
                         }
                         while (part[k] != '>') {
-                            intValue = intValue * 10;
+                            intValue *= 10;
                             intValue += part[k] - '0';
                             k++;
                         }
@@ -1032,7 +1012,7 @@ void Lua_sd_OptionalArg(const char *args) {
                         longValue = 0;
                         k = 2;
                         while (part[k] != '>') {
-                            longValue = longValue * 10;
+                            longValue *= 10;
                             longValue += part[k] - '0';
                             k++;
                         }
@@ -1040,15 +1020,12 @@ void Lua_sd_OptionalArg(const char *args) {
                         break;
                     case 'V':
                         igConvertString(part + 1, parsed);
-                        vector[0] = parsed.vec[0];
-                        vector[1] = parsed.vec[1];
-                        vector[2] = parsed.vec[2];
-                        g_beMessenger->appendVec3(*(igVec3f *)vector);
+                        g_beMessenger->appendVec3(igVec3f(parsed));
                         break;
                     case 'F':
                         text = g_beSystem->_globalStrObj.p;
                         text->set(part + 2);
-                        text->removeSub(text->_length - 1, 1);
+                        text->removeSub(text->getLength() - 1, 1);
                         text->asFloat(floatValue);
                         g_beMessenger->appendFloat(floatValue);
                         break;
@@ -1056,9 +1033,7 @@ void Lua_sd_OptionalArg(const char *args) {
                         break;
                     }
                 }
-            }
-        }
-    }
+        }    }
 }
 
 /* sd: send a message to the receivers a group, info name and ram number select, with an
@@ -1172,7 +1147,7 @@ void DMrun(void)
 /* The number of queued demos; with none queued, -1 while the SUBWND window runs, else 0. */
 int DMgetCount(void) {
     int count;
-    count = g_beDemoManager->_activeDataList->_count;
+    count = g_beDemoManager->_activeDataList->getCount();
     if (count != 0) { return count; }
     g_beMessenger->sendNamed("SUBWND", 0, 0, "ISRUN");
     if (g_beMessenger->getBoolCount() == 0) { return 0; }
@@ -1214,14 +1189,8 @@ void FLGflip(int flagNo) {
 }
 
 void COUNTERset(int counterNo, int value) {
-    igIntList *counters;
-    int count;
     g_beMessenger->sendNamed("GAMERAM", 0, 0, "GETCOMMON");
-    counters = ((beDataObjList *)g_beMessenger->getObject(0))->searchIntList("COUNTER")->_data.p;
-    count = counters->_count;
-    if ((count != 0) && (counterNo >= 0) && (counterNo < count)) {
-        *(int *)(counters->_data + (counterNo * 4)) = value;
-    }
+    ((beDataObjList *)g_beMessenger->getObject(0))->searchIntList("COUNTER")->_data.p->set(counterNo, value);
 }
 
 int COUNTERget(int counterNo)
@@ -1279,7 +1248,7 @@ int MDLgetHp(void)
 }
 
 void MDLaddHp(int amount) {
-    g_mdlHp = g_mdlHp + amount;
+    g_mdlHp += amount;
     if (g_mdlHp < 0) {
         g_mdlHp = 0;
     }
@@ -1317,10 +1286,10 @@ int MDLgetBulletKind(void)
     return g_mdlBulletKind;
 }
 
-const char *g_bulletKindNames[10] = {0, "PCWA", "PCCA", "PCSA", "PCMA", "PCBA", "PCTK", "ENAT", "PCMK", "ENSP"};
+const char *g_bulletKindNames[9] = {"PCWA", "PCCA", "PCSA", "PCMA", "PCBA", "PCTK", "ENAT", "PCMK", "ENSP"};
 
 const char *MDLgetBulletName(void) {
-    return g_bulletKindNames[g_mdlBulletKind / BULLET_KIND_GROUP_SIZE];
+    return g_bulletKindNames[g_mdlBulletKind / BULLET_KIND_GROUP_SIZE - 1];
 }
 
 int MDLgetBulletBoxNo(void)
@@ -1392,7 +1361,7 @@ static inline bool isZero(int value) { return value == 0; }
 /* Whether the model was called by `name`; with no call name, whether `name` is null. */
 bool MDLisCallName(const char *name) {
     const char *callName = g_mdlCallName;
-    if (callName == 0) return isZero((int)name);
+    if (callName == 0) return name == 0;
     return isZero(strcmp(callName, name));
 }
 

@@ -23,7 +23,7 @@ void igVectorMorphing::arkRegister()
 
 __internalFunctionList *igVectorMorphing::arkRegisterInternal()
 {
-    MathsLibrary_MarkRegistered();
+    _libIGMath_Init();
     return igArkRegister(
         false,
         &_Meta,

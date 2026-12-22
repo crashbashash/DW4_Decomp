@@ -3,11 +3,9 @@ namespace Gfx {
 
 unsigned int igPrimLengthArray1_1::configure(unsigned int num, int dataSize, igVisualContext *context)
 {
-    unsigned int size;
-
     _dataSize = dataSize;
     _numStrips = num;
-    size = _numStrips * 4;
+    unsigned int size = _numStrips * 4;
     if (size != 0) {
         _lengthData = (unsigned char *)realloc(_lengthData, size);
     } else {

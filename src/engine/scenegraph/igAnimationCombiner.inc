@@ -11,7 +11,7 @@ void igAnimationCombiner::userRegister() {
     statePool = igAnimationStatePool::_instantiateRefFromPool(pool);
     pool = igGetMemoryPool(kIGMemoryPoolHandleSystem);
     pausedDummyAnim = igAnimation::_instantiateRefFromPool(pool);
-    ArkCore->getRegistry()->getValue(7, "cleanCombinerStates", g_cleanCombinerStates, 0, 0);
+    ArkCore->getRegistry()->getValue(igRegistry::SECTION_SG, "cleanCombinerStates", g_cleanCombinerStates, 0, 0);
 }
 
 void igAnimationCombiner::userUnregister() {
@@ -25,24 +25,14 @@ void igAnimationCombiner::userUnregister() {
 igAnimationState *igAnimationCombiner::determineBase(igAnimationState *state, igAnimationTransitionDefinition **definition) {
     int i;
     int j;
-    int count;
     bool seen;
-    igAnimationCombinerBoneInfo *info;
     igAnimationState *base;
     int basePriority;
     bool found;
     bool matched;
     int k;
     igAnimationTransitionDefinitionList *transitions;
-    int boneCount;
-    igAnimationCombinerBoneInfoList *infos;
-    int first;
-    igAnimationState *candidate;
-    int priority;
-    igAnimation *animation;
-    int transitionCount;
-    igAnimationTransitionDefinition *transition;
-    boneCount = getBoneCount();
+    int boneCount = getBoneCount();
     base = 0;
     basePriority = 0;
     found = false;
@@ -50,25 +40,25 @@ igAnimationState *igAnimationCombiner::determineBase(igAnimationState *state, ig
      * another register */
     transitions = state->getAnimation()->_transitionList.p;
     for (i = 0; i < boneCount; i++) {
-        infos = _boneInfoListList->getArray()[i];
-        count = infos->getCount();
+        igAnimationCombinerBoneInfoList *infos = _boneInfoListList->getArray()[i];
+        int count = infos->getCount();
         if (count > 0) {
             j = count - 1;
-            first = _boneInfoListBase->get(i);
+            int first = _boneInfoListBase->get(i);
             seen = false;
             while (j >= first) {
-                info = infos->get(j);
-                candidate = info->getAnimationState();
+                igAnimationCombinerBoneInfo *info = infos->get(j);
+                igAnimationState *candidate = info->getAnimationState();
                 if (candidate == state) {
                     seen = true;
                 } else if (seen) {
-                    priority = info->getPriority();
+                    int priority = info->getPriority();
                     if (!found || basePriority < priority) {
                         matched = false;
-                        animation = candidate->getAnimation();
-                        transitionCount = transitions->getCount();
+                        igAnimation *animation = candidate->getAnimation();
+                        int transitionCount = transitions->getCount();
                         for (k = 0; k < transitionCount; k++) {
-                            transition = transitions->get(k);
+                            igAnimationTransitionDefinition *transition = transitions->get(k);
                             if (animation == transition->getBaseAnimation()) {
                                 matched = true;
                                 *definition = transition;
@@ -95,8 +85,7 @@ igAnimationState *igAnimationCombiner::determineBase(igAnimationState *state, ig
 /* Ends every state the target covers on some bone; the target overrides from now on. */
 void igAnimationCombiner::finishAllBaseStates(igAnimationState *target) {
     int boneCount = getBoneCount();
-    int i;
-    for (i = 0; i < boneCount; i++) {
+    for (int i = 0; i < boneCount; i++) {
         igAnimationCombinerBoneInfoList *infos = _boneInfoListList->get(i);
         int count = infos->getCount();
         if (count > 0) {
@@ -113,7 +102,7 @@ void igAnimationCombiner::finishAllBaseStates(igAnimationState *target) {
         }
     }
     target->_combineMode = igAnimationState::kOverride;
-    target->_baseState = (igAnimationState *)0;
+    target->_baseState = 0;
     recomputeBoneListBases();
 }
 
@@ -205,9 +194,8 @@ int igAnimationCombiner::updateAnimStates(long long time)
                     unsigned long long cycles = getCycleTime(baseTime - base->_animation->_keyFrameTimeOffset - startTime, cycleLength, &cycleTime);
                     cycleTime += startTime;
                     long long nearestDelay;
-                    long long firstTime;
                     igAnimationTransitionPoint *next = points->get(0);
-                    firstTime = next->_transitionTime;
+                    long long firstTime = next->_transitionTime;
                     nearestDelay = firstTime - cycleTime;
                     for (int k = 1; k < pointCount; k++) {
                         igAnimationTransitionPoint *point = points->get(k);
@@ -325,8 +313,7 @@ void igAnimationCombiner::cleanStates() {
     _lastCleanStatesTime = now;
     if (now - last >= _cleanStatesTimeThreshold) {
         igAnimationStateList *states = _animationStateList;
-        int i;
-        for (i = states->getCount() - 1; i >= 0; i--) {
+        for (int i = states->getCount() - 1; i >= 0; i--) {
             igAnimationState *state = states->get(i);
             long long elapsed = igAnimationState::scaleLongTime(now - state->_timeRequested, state->_timeScale);
             long long past = elapsed - state->_blendDuration;
@@ -501,15 +488,12 @@ long long igTraversal::getTimeAsLong()
     return _timeLong;
 }
 
-void igAnimationCombiner::userPostLoad() {
-    int bones;
-    int i;
-    igObject::userPostLoad();
-    bones = getBoneCount();
-    for (i = 0; i < bones; i++) {
+void igAnimationCombiner::postFileRead() {
+    igObject::postFileRead();
+    int bones = getBoneCount();
+    for (int i = 0; i < bones; i++) {
         igAnimationCombinerBoneInfoList *infos = _boneInfoListList->get(i);
-        int j;
-        for (j = 0; j < infos->getCount(); j++) {
+        for (int j = 0; j < infos->getCount(); j++) {
             igAnimationCombinerBoneInfo *info = infos->get(j);
             if (info->_transformSource != 0 && !info->_useAnimationTranslation) {
                 const igVec3f *translation = &_animHierarchy->_boneTranslationArray[i];
@@ -524,8 +508,7 @@ void igAnimationCombiner::userPostLoad() {
             if (_boneMatrixArray == 0) {
                 ((igMemoryRefMetaField *)k_boneMatrixArray)->allocateFieldMemory(this, boneCount, getMemoryPool());
                 igMatrix44f *matrix = _boneMatrixArray;
-                int k;
-                for (k = 0; k < boneCount; k++) {
+                for (int k = 0; k < boneCount; k++) {
                     matrix->makeIdentity();
                     matrix++;
                 }
@@ -533,8 +516,7 @@ void igAnimationCombiner::userPostLoad() {
             if (jointCount != 0 && _blendMatrixArray == 0) {
                 ((igMemoryRefMetaField *)k_blendMatrixArray)->allocateFieldMemory(this, jointCount, getMemoryPool());
                 igMatrix44f *matrix = _blendMatrixArray;
-                int k;
-                for (k = 0; k < jointCount; k++) {
+                for (int k = 0; k < jointCount; k++) {
                     matrix->makeIdentity();
                     matrix++;
                 }
@@ -577,7 +559,7 @@ void igAnimationCombiner::addBoneInfo(igAnimationCombinerBoneInfo *cbi, int bone
 }
 
 void igAnimationCombiner::recomputeBoneListBases() {
-    int boneCount = _boneInfoListList->_count;
+    int boneCount = _boneInfoListList->getCount();
     for (int i = 0; i < boneCount; i++) {
         igAnimationCombinerBoneInfoList *infos = _boneInfoListList->get(i);
         int j = infos->getCount() - 1;
@@ -611,7 +593,7 @@ bool igAnimationCombiner::endCycleMatchTarget(igAnimationState *target) {
                     covered = true;
                 } else if (covered) {
                     if (state->_cycleMatchTargetState == target) {
-                        state->_cycleMatchTargetState = (igAnimationState *)0;
+                        state->_cycleMatchTargetState = 0;
                     }
                 }
             }
@@ -624,29 +606,23 @@ bool igAnimationCombiner::endCycleMatchTarget(igAnimationState *target) {
  * holds one constant key. {priorities} is one number, or one to each bound bone when {priorityPerBone}. */
 bool igAnimationCombiner::add(igAnimation *animation, int combineMode, int transitionMode, int status, const int *priorities, bool priorityPerBone, igAnimationBinding *binding) {
     int i;
-    igAnimationTrack *track;
-    int boneCount;
-    igAnimationState *state;
-    int priorityIndex;
-    igTransformSource *source;
-    igAnimationCombinerBoneInfo *info;
-    priorityIndex = 0;
+    int priorityIndex = 0;
     setCacheValid(false);
-    boneCount = getBoneCount();
+    int boneCount = getBoneCount();
     if (_animationStateList->getCount() == 0) {
         combineMode = igAnimationState::kOverride;
     }
-    state = statePool->allocate();
+    igAnimationState *state = statePool->allocate();
     state->configure(animation, combineMode, transitionMode, status);
     state->activate();
     state->_blendStartTime = 0;
     _animationStateList->append(state);
     state->_timeRequested = getAnimationStateTime();
     for (i = 0; i < boneCount; i++) {
-        track = animation->getAnimationTrack(binding, i);
+        igAnimationTrack *track = animation->getAnimationTrack(binding, i);
         if (track != 0) {
-            info = boneInfoPool->allocate();
-            source = track->getSource();
+            igAnimationCombinerBoneInfo *info = boneInfoPool->allocate();
+            igTransformSource *source = track->getSource();
             if (source != 0) {
                 bool useAnimationTranslation = animation->getUseAnimationTranslationBool(binding->getBoneTrackIndex(i));
                 info->configure(state, source, priorities[priorityIndex], useAnimationTranslation);
@@ -662,7 +638,6 @@ bool igAnimationCombiner::add(igAnimation *animation, int combineMode, int trans
                 int trackIndex = binding->getBoneTrackIndex(i);
                 igVec4f *quaternion = track->getConstantQuaternion();
                 const igVec3f *translation;
-                igVec4f reflected;
                 if (animation->getUseAnimationTranslationBool(trackIndex)) {
                     translation = animation->getAnimationTrack(trackIndex)->getConstantTranslation();
                 } else {
@@ -670,7 +645,7 @@ bool igAnimationCombiner::add(igAnimation *animation, int combineMode, int trans
                 }
                 int reflect = binding->getBoneReflectionType(i);
                 if (reflect != -1) {
-                    reflected = *quaternion;
+                    igVec4f reflected = *quaternion;
                     quaternion = &reflected;
                     reflected[0] = -reflected[0];
                     reflected[1] = -reflected[1];
@@ -700,26 +675,22 @@ bool igAnimationCombiner::add(igAnimation *animation, int combineMode, int trans
 
 bool igAnimationCombiner::removeAll() {
     igAnimationStateList *states;
-    int bone;
-    int stateCount;
-    int boneCount;
     int i;
-    int count;
     states = _animationStateList;
-    stateCount = states->getCount();
-    boneCount = getBoneCount();
+    int stateCount = states->getCount();
+    int boneCount = getBoneCount();
     if (stateCount == 0) {
         return false;
     }
     setCacheValid(false);
-    count = states->getCount();
+    int count = states->getCount();
     for (i = 0; i < count; i++) {
         igAnimationState *state = states->get(0);
         state->deactivate();
         statePool->deallocate(state);
         states->remove(0);
     }
-    for (bone = 0; bone < boneCount; bone++) {
+    for (int bone = 0; bone < boneCount; bone++) {
         igAnimationCombinerBoneInfoList *infos = _boneInfoListList->get(bone);
         int infoCount = infos->getCount();
         for (i = 0; i < infoCount; i++) {
@@ -734,17 +705,12 @@ bool igAnimationCombiner::removeAll() {
 
 bool igAnimationCombiner::remove(igAnimationState *removalState) {
     igAnimationState *state;
-    int boneCount;
-    bool found;
     int stateIndex;
-    int i;
-    int stateCount;
-    igAnimationStateList *states;
-    states = _animationStateList;
-    stateCount = states->getCount();
+    igAnimationStateList *states = _animationStateList;
+    int stateCount = states->getCount();
     state = 0;
-    boneCount = getBoneCount();
-    found = false;
+    int boneCount = getBoneCount();
+    bool found = false;
     for (stateIndex = 0; stateIndex < stateCount; stateIndex++) {
         state = states->get(stateIndex);
         if (state == removalState) {
@@ -759,11 +725,10 @@ bool igAnimationCombiner::remove(igAnimationState *removalState) {
         endCycleMatchTarget(state);
     }
     setCacheValid(false);
-    for (i = 0; i < boneCount; i++) {
+    for (int i = 0; i < boneCount; i++) {
         igAnimationCombinerBoneInfoList *infos = _boneInfoListList->get(i);
         int infoCount = infos->getCount();
-        int j;
-        for (j = 0; j < infoCount; j++) {
+        for (int j = 0; j < infoCount; j++) {
             igAnimationCombinerBoneInfo *info = infos->get(j);
             if (info->getAnimationState() == removalState) {
                 info->reset();
@@ -771,8 +736,7 @@ bool igAnimationCombiner::remove(igAnimationState *removalState) {
                 infos->remove(j);
                 if (infoCount - 1 > 0) {
                     bool set;
-                    int k;
-                    k = infoCount - 2;
+                    int k = infoCount - 2;
                     set = false;
                     for (; k >= 0; k--) {
                         if (infos->get(k)->getAnimationState()->_combineMode == igAnimationState::kOverride) {
@@ -809,10 +773,10 @@ bool igAnimationCombiner::add(igAnimation *animation, int combineMode, int trans
     return result;
 }
 
-void igAnimationCombiner::userDestruct() {
+void igAnimationCombiner::userRelease() {
     if (configured()) {
         removeAll();
-        igObject::userDestruct();
+        igObject::userRelease();
     }
 }
 

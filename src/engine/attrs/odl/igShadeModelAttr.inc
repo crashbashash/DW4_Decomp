@@ -31,7 +31,7 @@ void igShadeModelAttr::arkRegister()
 
 __internalFunctionList *igShadeModelAttr::arkRegisterInternal()
 {
-    AttrsLibrary_MarkRegistered();
+    _libIGAttrs_Init();
     return igArkRegister(
         false,
         &_Meta,

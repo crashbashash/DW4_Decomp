@@ -17,7 +17,7 @@ void beNDMWMdlPEBase::arkRegister()
 
 __internalFunctionList *beNDMWMdlPEBase::arkRegisterInternal()
 {
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         true,
         &_Meta,

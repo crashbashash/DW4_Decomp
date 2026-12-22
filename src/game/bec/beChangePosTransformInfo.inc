@@ -23,7 +23,7 @@ void beChangePosTransformInfo::arkRegister()
 
 __internalFunctionList *beChangePosTransformInfo::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

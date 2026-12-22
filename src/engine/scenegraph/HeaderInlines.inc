@@ -66,7 +66,7 @@ void igTransformSequence1_5::setDuration(long long duration) {
 }
 
 /* Caches the span from the first key to the last while the duration is still unset. */
-void igTransformSequence1_5::userPostLoad() {
+void igTransformSequence1_5::postFileRead() {
     if (_animationDuration == -1) {
         if (_timeListLong->getCount()) {
             _animationDuration = _timeListLong->getLast() - _timeListLong->get(0);
@@ -78,10 +78,10 @@ void igTransformSequence1_5::userPostLoad() {
 
 /* Converts a pre-1.5 sequence: the double key times (seconds) become nanosecond longs, and the start time becomes
  * the key-frame offset. */
-void igTransformSequence1_5::userMakeConcrete(igMetaObject *sourceObjectType) {
+void igTransformSequence1_5::makeConcrete(igMetaObject *sourceObjectType) {
     if (igTransformSequence::_Meta == sourceObjectType) {
         if (_timeList) {
-            for (int i = 0; i < _timeList->_count; i++) {
+            for (int i = 0; i < _timeList->getCount(); i++) {
                 long long time = (long long)(_timeList->get(i) * 1000000000LL);
                 _timeListLong->append(time);
             }

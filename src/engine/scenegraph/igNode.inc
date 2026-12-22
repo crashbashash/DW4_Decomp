@@ -42,15 +42,15 @@ void igNode::propagateFlagsUp(unsigned int flags)
 }
 
 /* Third copy of the slot 8 forwarder. */
-void igNode::userDestruct()
+void igNode::userRelease()
 {
-    igNamedObject::userDestruct();
+    igNamedObject::userRelease();
 }
 
-void igNode::userConstruct(int flag)
+void igNode::userInstantiate(bool fromPersistentObject)
 {
-    igNamedObject::userConstruct(flag);
-    if (flag == 0) {
+    igNamedObject::userInstantiate(fromPersistentObject);
+    if (!fromPersistentObject) {
         setFlags(getInherantFlags(), true);
     }
 }
@@ -60,49 +60,26 @@ unsigned int igNode::getInherantFlags()
     return 0;
 }
 
-/* matching construct: igNodeRef's retain and release written over the held slot — retail reads the pointer back
- * from the slot for the null test, the increment and again after the decrement, which igSmartPointer's inlined
- * ref/release (a register copy of the pointer) does not: 4 bytes less. */
-static inline void retainHeld(int *slot)
-{
-    igNode *node = (igNode *)*slot;
-    if (node != 0) {
-        node->ref();
-    }
-}
-
-static inline void releaseHeld(int *slot)
-{
-    if (*slot != 0) {
-        ((igVirtualObject *)*slot)->_refCount = ((igVirtualObject *)*slot)->_refCount - 1;
-        if ((((igVirtualObject *)*slot)->_refCount & 0x7fffff) == 0) {
-            igObject_Destroy((igObject *)*slot);
-        }
-    }
-}
-
 void igNode::insertGroupAbove(igGroup *groupToInsert)
 {
-    igNode *held = this;
-    retainHeld((int *)&held);
+    igSmartPointer<igNode> held = this;
     for (int i = getParentCount() - 1; i >= 0; i--) {
         igGroup *parent = (igGroup *)getParent(i);
         parent->insertChild(parent->getChild(this), groupToInsert);
         parent->removeChild(this);
     }
     groupToInsert->appendChild(this);
-    releaseHeld((int *)&held);
 }
 
-void igNode::resetFields(int flag)
+void igNode::userResetFields(bool resetPersistent)
 {
-    igNamedObject::resetFields(flag);
+    igNamedObject::userResetFields(resetPersistent);
     _handle = getMeta()->_id;
 }
 
-void igNode::userPostLoad()
+void igNode::postFileRead()
 {
-    igNamedObject::userPostLoad();
+    igNamedObject::postFileRead();
     _handle = getMeta()->_id;
 }
 }

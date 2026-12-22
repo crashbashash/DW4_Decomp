@@ -32,7 +32,7 @@ void beSvGetFreeSizeApi::arkRegister()
 
 __internalFunctionList *beSvGetFreeSizeApi::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

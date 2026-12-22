@@ -37,7 +37,7 @@ __internalFunctionList *igCompressedAnimationSequenceQS::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igUnsignedShortList::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

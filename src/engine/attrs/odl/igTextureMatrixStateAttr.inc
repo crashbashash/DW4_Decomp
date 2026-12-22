@@ -31,7 +31,7 @@ void igTextureMatrixStateAttr::arkRegister()
 
 __internalFunctionList *igTextureMatrixStateAttr::arkRegisterInternal()
 {
-    AttrsLibrary_MarkRegistered();
+    _libIGAttrs_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -1,0 +1,53 @@
+; TEXGEN_EYE_NORMAL: texture coordinates from the normals.
+;
+; In:   normals, the matrix of slot 5 (TEXGEN_MATRIX).
+; Out:  texture coordinates: normal * matrix, all four components, the fourth row counted once.
+#include "vumem.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define writeTexture    VI09
+#define matrix          VI12
+#define readNormal      VI13
+#define row0            VF05
+#define row1            VF06
+#define row2            VF07
+#define row3            VF08
+#define normal0         VF09
+#define normal1         VF10
+#define out0            VF12
+#define out1            VF13
+
+    NOP                                     ILW.y readNormal, BATCH_ARRAYS(batch)
+    NOP                                     ILW.w writeTexture, BATCH_ARRAYS(batch)
+    NOP                                     IADDIU matrix, VI00, TEXGEN_MATRIX
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     LQI.xyzw normal0, (readNormal++)
+    NOP                                     LQI.xyzw normal1, (readNormal++)
+    NOP                                     LQ.xyzw row0, 0(matrix)
+    NOP                                     LQ.xyzw row1, 1(matrix)
+    NOP                                     LQ.xyzw row2, 2(matrix)
+    NOP                                     LQ.xyzw row3, 3(matrix)
+    MULAx.xyzw ACC, row0, normal0           ILW.x next, 0(chain)
+    MADDAy.xyzw ACC, row1, normal0          NOP
+    MADDAz.xyzw ACC, row2, normal0          NOP
+    MADDw.xyzw out0, row3, VF00w            NOP
+    MULAx.xyzw ACC, row0, normal1           LQI.xyzw normal0, (readNormal++)
+    MADDAy.xyzw ACC, row1, normal1          NOP
+    MADDAz.xyzw ACC, row2, normal1          NOP
+    MADDw.xyzw out1, row3, VF00w            LQI.xyzw normal1, (readNormal++)
+
+twoVertices:
+    MULAx.xyzw ACC, row0, normal0           NOP
+    MADDAy.xyzw ACC, row1, normal0          SQI.xyzw out0, (writeTexture++)
+    MADDAz.xyzw ACC, row2, normal0          ISUBIU left, left, 2
+    MADDw.xyzw out0, row3, VF00w            SQI.xyzw out1, (writeTexture++)
+    MULAx.xyzw ACC, row0, normal1           LQI.xyzw normal0, (readNormal++)
+    MADDAy.xyzw ACC, row1, normal1          NOP
+    MADDAz.xyzw ACC, row2, normal1          IBGTZ left, twoVertices
+    MADDw.xyzw out1, row3, VF00w            LQI.xyzw normal1, (readNormal++)
+
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

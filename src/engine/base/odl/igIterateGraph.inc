@@ -41,7 +41,7 @@ __internalFunctionList *igIterateGraph::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igNonRefCountedNodeList::arkRegister, igIntList::arkRegister, 0 };
 
-    BaseLibrary_MarkRegistered();
+    _libIGOpt_Init();
     return igArkRegister(
         false,
         &_Meta,

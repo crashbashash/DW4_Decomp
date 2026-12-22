@@ -147,16 +147,19 @@ through a different chain:
 
    | function / site | what it does |
    |---|---|
-   | `beGenerater_DropItemsForDead` `0x3849AC` | `genrand()%10000`: **item-drop roll** (walks the `OneList`, subtracting `_rate`) |
-   | `beNDMWShopCtrl40_Update` `0x429EA0` | `genrand()%10000 <= t`: **probability check** |
-   | `FUN_0039BCA0` `0x39BDB0` | `genrand()%6144 / 1000.0`: random float ≤ 6.144 (effect/timer offset) |
-   | `FUN_003764C0` `0x376594` | `genrand()%range`: random duration/animation timing |
-   | `beNDMWItemRevisionBase_RollRevision` `0x4480C8` `0x4480F0` | two rolls `%6000+1` and `%level`: **item revision** of a new weapon or armour |
-   | `beNDMWItemRevisionPocketBase_RollPocket` `0x4481B0` | `genrand()%620` → pocket count (0–5) of a new weapon or blue armour |
-   | `FUN_0042EB80` `0x42F288` | `(genrand()%1000)*1000`: random step |
-   | `beNDMWItemDisk_Use` `0x4489A8` | `genrand()%10 <= 8-k`: poison-cure disk, `k` the poison endurance |
-   | `beNDMWItemInstant_Use` `0x448CEC` | `genrand()%range` scaled by `(BITRITSU+100)/100`: bits paid by consumable 0 |
-   | `FUN_00390F80` `0x39129C` | `genrand() & 0xf`: small index/variant roll |
+   | `beGenerater::dropItemsForDead` `0x3849AC` | `genrand()%10000`: **item-drop roll** (walks the `OneList`, subtracting `_rate`) |
+   | `beNDMWShopCtrl40::update` `0x429EA0` | `genrand()%10000 <= t`: **probability check** |
+   | `beParticleCtrl2::onMessage` `0x39BDB0` | `genrand()%6144 / 1000.0`: random float ≤ 6.144 (effect/timer offset) |
+   | `beAction2::startWaitCheck` `0x376594` | `genrand()%range`: random duration/animation timing |
+   | `beNDMWItemRevisionBase::rollRevision` `0x4480C8` `0x4480F0` | two rolls `%6000+1` and `%level`: **item revision** of a new weapon or armour |
+   | `beNDMWItemRevisionPocketBase::rollPocket` `0x4481B0` | `genrand()%620` → pocket count (0–5) of a new weapon or blue armour |
+   | `beNDMWShopCtrlA2::update` `0x42F288` | `(genrand()%1000)*1000`: the roll for a card of a booster pack |
+   | `beNDMWItemDisk::use` `0x4489A8` | `genrand()%10 <= 8-k`: poison-cure disk, `k` the poison endurance |
+   | `beNDMWItemInstant::use` `0x448CEC` | `genrand()%range` scaled by `(BITRITSU+100)/100`: bits paid by consumable 0 |
+   | `beModelCtrl::updateMapAI` `0x39129C` | `genrand() & 0xf`: the choice in a zone of the movement map |
+
+The scan misses calls whose pointer goes through an inline function. `beNDMWGameRam::onMessage` has more than twenty of those, one for
+nearly every rule of a hit ([combat commands](combat-dispatcher.md)).
 
 So combat, loot, AI and other systems advance the same stream; the Lua sites
 in §5 are only part of the picture.
@@ -164,7 +167,7 @@ in §5 are only part of the picture.
 **No reseed exists in code.** A strict scan for a slot‑23 (`sgenrand`) or
 slot‑22 call on that same `object+0x10 → +0x30` chain returns **zero** sites.
 The `0x330158`/`0x3301B8` calls to slots 23/24/25 on `*(s0+0x30)` are the
-**thread subsystem** (`igPsx2Thread_Activate` is `CreateThread`/`_StartThread`), and the
+**thread subsystem** (`igPsx2Thread::activate` is `CreateThread`/`_StartThread`), and the
 `*(0x5871D0)` slot‑24 call at `0x3300F8` is the same thread manager; neither is
 the RNG. Likewise the 116-function Lua API has no `SYSsetRandom`. So `sgenrand`
 is called only from `Reset()` (slot 13) via the generic object-init path, with

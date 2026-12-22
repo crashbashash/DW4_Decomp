@@ -32,7 +32,7 @@ void beModelCtrlInfoDataAIH::arkRegister()
 
 __internalFunctionList *beModelCtrlInfoDataAIH::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -61,7 +61,7 @@ void beModelCtrlInfoDataAIH::arkRegisterInitialize()
     {
         igStringMetaField *metaField = (igStringMetaField *)metaObject->getMetaField("_name");
         int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igStringMetaField *)metaField->cloneViaMetadata(1);
+        metaField = (igStringMetaField *)metaField->createCopy(kDeepCopy);
         metaField->setDefault("AIH");
         metaField->_externalEnumStorage = &k_name;
         metaObject->validateAndSetMetaField(metaIndex, metaField);

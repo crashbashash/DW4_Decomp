@@ -1,4 +1,3 @@
-#include "dw4/game/beDataBase.h"
 #include "dw4/game/beMemoryPool.h"
 #include "dw4/game/ndmw/beNDMWGameRam.h"
 
@@ -9,7 +8,7 @@ enum { FORM_DORUMON = 3, FORM_COUNT = 16 };
 enum { SKILL_COUNT = 9 };
 /* The int list of a player's data-list record `name`. */
 static inline igIntList *playerIntList(beNDMWGameRam *gameRam, int playerNo, const char *name) {
-    return ((beDataObjList *)(((igObject **)((igObjectList *)gameRam->_playerDataListList)->_data)[playerNo]))->searchIntList(name)->_data;
+    return gameRam->_playerDataListList->get(playerNo)->searchIntList(name)->_data;
 }
 
 namespace Gap {

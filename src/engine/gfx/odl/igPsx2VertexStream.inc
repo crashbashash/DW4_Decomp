@@ -33,7 +33,7 @@ void igPsx2VertexStream::arkRegister()
 
 __internalFunctionList *igPsx2VertexStream::arkRegisterInternal()
 {
-    GfxLibrary_MarkRegistered();
+    _libIGGfx_Init();
     return igArkRegister(
         false,
         &_Meta,

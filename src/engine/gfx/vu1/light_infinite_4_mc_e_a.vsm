@@ -1,0 +1,104 @@
+; LIGHT_INFINITE_4_MC_E, LIGHT_INFINITE_4_MC_A: LIGHT_INFINITE_4 with the vertex colour in the place of the material's
+; emission (MC_EMISSION) or ambient colour (MC_AMBIENT).
+;
+; In:   normals, colours (0 to 255); the lighting block: 0 to 2 the x, y and z of the four directions, 6 to 9 the
+;       lights' colours, 14 the ambient light, 15 the emission (MC_AMBIENT).
+; Out:  0 to 255, over the normals: neither program loads the address of the colours into `writeColour`, which still
+;       holds what EXECUTE_PATH left in it.
+;       MC_EMISSION: sum of max(0, normal . direction) * light colour + ambient light + vertex colour
+;       MC_AMBIENT:  the same sum + ambient light * vertex colour + emission
+#include "vumem.inc"
+
+#if MC_EMISSION
+#define ADD_CONSTANT    MADDAw.xyz ACC, ambientLight, VF00w
+#define ADD_VERTEX_COLOUR MADDw.xyz sum, vertexColour, VF00w
+#else
+#define ADD_CONSTANT    MADDAw.xyz ACC, emission, VF00w
+#define ADD_VERTEX_COLOUR MADD.xyz sum, vertexColour, ambientLight
+#endif
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define block           VI07
+#define readNormal      VI08
+#define writeColour     VI10        /* never set here */
+#define readColour      VI11
+#define lightColours    VI12
+#define directionsX     VF03
+#define directionsY     VF04
+#define directionsZ     VF05
+#define colour0         VF08
+#define colour1         VF09
+#define colour2         VF10
+#define colour3         VF11
+#define ambientLight    VF12
+#define emission        VF18
+#define normal          VF02
+#define cosines         VF06
+#define lit             VF07
+#define vertexColour    VF13
+#define sum             VF17
+#define capped          VF16
+
+    ; Load the block and run the first vertices into the pipeline.
+    NOP                                     ILW.z block, LAYOUT_BLEND(VI00)
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ILW.y readNormal, BATCH_ARRAYS(batch)
+    NOP                                     ILW.z readColour, BATCH_ARRAYS(batch)
+    NOP                                     IADDIU lightColours, block, 6
+    NOP                                     LOI 255.0
+    NOP                                     LQ.xyzw directionsX, 0(block)
+    NOP                                     LQ.xyzw directionsY, 1(block)
+    NOP                                     LQ.xyzw directionsZ, 2(block)
+    NOP                                     ILW.x next, 0(chain)
+    NOP                                     LQI.xyzw normal, (readNormal++)
+    NOP                                     LQ.xyzw colour0, 0(lightColours)
+    NOP                                     LQ.xyzw colour1, 1(lightColours)
+    NOP                                     LQ.xyzw colour2, 2(lightColours)
+    NOP                                     LQ.xyzw colour3, 3(lightColours)
+    NOP                                     LQ.xyzw ambientLight, 8(lightColours)
+#if MC_AMBIENT
+    NOP                                     LQ.xyzw emission, 9(lightColours)
+#endif
+    MULAx.xyzw ACC, directionsX, normal     NOP
+    MADDAy.xyzw ACC, directionsY, normal    NOP
+    MADDz.xyzw cosines, directionsZ, normal NOP
+    NOP                                     LQI.xyzw normal, (readNormal++)
+    NOP                                     NOP
+    NOP                                     NOP
+    MAXx.xyzw lit, cosines, VF00x           NOP
+    MULAx.xyzw ACC, directionsX, normal     LQI.xyzw vertexColour, (readColour++)
+    MADDAy.xyzw ACC, directionsY, normal    NOP
+    MADDz.xyzw cosines, directionsZ, normal NOP
+#if MC_EMISSION
+    NOP                                     LQI.xyzw normal, (readNormal++)
+    MULAx.xyzw ACC, colour0, lit            MOVE.w sum, colour0
+    MADDAy.xyzw ACC, colour1, lit           NOP
+#else
+    MULAx.xyzw ACC, colour0, lit            MOVE.w sum, colour0
+    MADDAy.xyzw ACC, colour1, lit           LQI.xyzw normal, (readNormal++)
+#endif
+    MADDAz.xyzw ACC, colour2, lit           NOP
+    MADDAw.xyzw ACC, colour3, lit           NOP
+    ADD_CONSTANT                            NOP
+    ADD_VERTEX_COLOUR                       NOP
+    MAXx.xyzw lit, cosines, VF00x           NOP
+
+    ; One vertex a turn.
+vertex:
+    MULAx.xyzw ACC, directionsX, normal     LQI.xyzw vertexColour, (readColour++)
+    MADDAy.xyzw ACC, directionsY, normal    NOP
+    MADDz.xyzw cosines, directionsZ, normal NOP
+    MINIi.xyzw capped, sum, I               LQI.xyzw normal, (readNormal++)
+    MULAx.xyzw ACC, colour0, lit            MOVE.w sum, colour0
+    MADDAy.xyzw ACC, colour1, lit           ISUBIU left, left, 1
+    MADDAz.xyzw ACC, colour2, lit           NOP
+    MADDAw.xyzw ACC, colour3, lit           NOP
+    ADD_CONSTANT                            NOP
+    ADD_VERTEX_COLOUR                       IBGTZ left, vertex
+    MAXx.xyzw lit, cosines, VF00x           SQI.xyzw capped, (writeColour++)
+
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

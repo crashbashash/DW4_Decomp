@@ -33,7 +33,7 @@ __internalFunctionList *beAction2Info::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igSwitch::arkRegister, igAnimationDatabase::arkRegister, beAction2DataList::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

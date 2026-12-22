@@ -37,7 +37,7 @@ void beFontImage::arkRegister()
 
 __internalFunctionList *beFontImage::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -34,7 +34,7 @@ __internalFunctionList *igIniShaderFactory::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igObjectStringMap::arkRegister, igRegistry::arkRegister, igMemoryPool::arkRegister, igInterpretedShaderData::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

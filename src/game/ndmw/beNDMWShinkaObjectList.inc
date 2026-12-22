@@ -32,7 +32,7 @@ __internalFunctionList *beNDMWShinkaObjectList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beNDMWShinkaObject::arkRegister, 0 };
 
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

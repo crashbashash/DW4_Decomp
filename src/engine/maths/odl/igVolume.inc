@@ -5,7 +5,8 @@ igMetaObject *igVolume::_Meta;
 }
 }
 
-void MathsLibrary_MarkRegistered(void) {
+void Gap::_libIGMath_Init()
+{
     if (g_MathsLibrary_registered == 0) {
         g_MathsLibrary_registered = 1;
         igVectorMorphing::arkRegister();
@@ -38,7 +39,7 @@ void igVolume::arkRegister()
 
 __internalFunctionList *igVolume::arkRegisterInternal()
 {
-    MathsLibrary_MarkRegistered();
+    _libIGMath_Init();
     return igArkRegister(
         true,
         &_Meta,

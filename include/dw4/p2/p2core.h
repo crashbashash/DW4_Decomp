@@ -18,15 +18,24 @@ enum p2GsRegister {
     P2_GS_XYZ2 = 5,
     P2_GS_TEX0_1 = 6,
     P2_GS_TEX0_2 = 7,
+    P2_GS_CLAMP_1 = 8,
+    P2_GS_CLAMP_2 = 9,
     P2_GS_XYZ3 = 12,                    /* a vertex that draws nothing */
+    P2_GS_TEX1_1 = 13,
+    P2_GS_TEX1_2 = 14,
     P2_GS_XYOFFSET_1 = 17,
     P2_GS_XYOFFSET_2 = 18,
     P2_GS_PRMODECONT = 19,
     P2_GS_PRMODE = 20,
     P2_GS_TEXCLUT = 21,
     P2_GS_SCANMSK = 22,
+    P2_GS_MIPTBP1_1 = 23,
+    P2_GS_MIPTBP1_2 = 24,
+    P2_GS_MIPTBP2_1 = 25,
+    P2_GS_MIPTBP2_2 = 26,
+    P2_GS_TEXA = 27,
     P2_GS_FOGCOL = 28,
-    P2_GS_TEXTURE_30 = 30,
+    P2_GS_TEXFLUSH = 30,
     P2_GS_SCISSOR_1 = 32,
     P2_GS_SCISSOR_2 = 33,
     P2_GS_ALPHA_1 = 34,
@@ -355,7 +364,7 @@ typedef union p2GsAlpha {
     unsigned int half[2];
 } p2GsAlpha;
 
-/* TEX1: the level count and the filters. */
+/* TEX1: the level count, the filters and the level of detail (from Q with lcm 0, else K), shifted by l. */
 typedef struct p2GsTex1Field {
     unsigned int lcm : 1;
     unsigned int : 1;
@@ -363,7 +372,10 @@ typedef struct p2GsTex1Field {
     unsigned int mmag : 1;
     unsigned int mmin : 3;
     unsigned int mtba : 1;
-    unsigned int high;
+    unsigned int : 9;
+    unsigned int l : 2;
+    unsigned int : 11;
+    unsigned int k : 12;
 } p2GsTex1Field;
 
 typedef union p2GsTex1 {
@@ -411,6 +423,69 @@ typedef union p2GsUv {
     p2GsUvField field;
 } p2GsUv;
 
+/* TEXA: the alpha of pixels that have none (24 bits) or one bit (0: ta0, 1: ta1); aem keeps black transparent. */
+typedef union p2GsTexa {
+    unsigned long long word;
+    struct {
+        unsigned int ta0 : 8;
+        unsigned int : 7;
+        unsigned int aem : 1;
+        unsigned int : 16;
+        unsigned int ta1 : 8;
+    } field;
+} p2GsTexa;
+
+/* BITBLTBUF: the buffers an image transfer reads and writes. */
+typedef union p2GsBitbltbuf {
+    unsigned long long word;
+    struct {
+        unsigned int sbp : 14;
+        unsigned int : 2;
+        unsigned int sbw : 6;
+        unsigned int : 2;
+        unsigned int spsm : 6;
+        unsigned int : 2;
+        unsigned int dbp : 14;
+        unsigned int : 2;
+        unsigned int dbw : 6;
+        unsigned int : 2;
+        unsigned int dpsm : 6;
+    } field;
+} p2GsBitbltbuf;
+
+/* TRXPOS: the upper left corners of the two rectangles, and the direction pixels are copied in. */
+typedef union p2GsTrxpos {
+    unsigned long long word;
+    struct {
+        unsigned int ssax : 11;
+        unsigned int : 5;
+        unsigned int ssay : 11;
+        unsigned int : 5;
+        unsigned int dsax : 11;
+        unsigned int : 5;
+        unsigned int dsay : 11;
+        unsigned int dir : 2;
+    } field;
+} p2GsTrxpos;
+
+/* TRXREG: the size of the rectangle. */
+typedef union p2GsTrxreg {
+    unsigned long long word;
+    struct {
+        unsigned int rrw : 12;
+        unsigned int : 20;
+        unsigned int rrh : 12;
+    } field;
+} p2GsTrxreg;
+
+/* TRXDIR: 0 host to local, 1 local to host, 2 local to local. */
+typedef union p2GsTrxdir {
+    unsigned long long word;
+    struct {
+        unsigned int xdir : 2;
+    } field;
+} p2GsTrxdir;
+
 /* The images of the GS drawing registers a render program uses, in GS register order. */
 typedef struct p2GsRegisterSet {
     p2GsPrim prim;
@@ -433,7 +508,7 @@ typedef struct p2GsRegisterSet {
     p2GsScanmsk scanmsk;
     p2GsMiptbp miptbp1[2];
     p2GsMiptbp miptbp2[2];
-    unsigned long long texa;
+    p2GsTexa texa;
     p2GsFogCol fogcol;
     unsigned long long unused29;
     unsigned long long texflush;
@@ -448,10 +523,10 @@ typedef struct p2GsRegisterSet {
     p2GsBit fba[2];
     p2GsFrame frame[2];
     p2GsZbuf zbuf[2];
-    unsigned long long bitbltbuf;
-    unsigned long long trxpos;
-    unsigned long long trxreg;
-    unsigned long long trxdir;
+    p2GsBitbltbuf bitbltbuf;
+    p2GsTrxpos trxpos;
+    p2GsTrxreg trxreg;
+    p2GsTrxdir trxdir;
     unsigned long long hwreg;
     p2GsLabel signal;
     unsigned long long finish;
@@ -599,11 +674,11 @@ typedef struct p2Image {
 extern "C" {
 #endif
 
-/* Context 2 takes over a context 1 register image, word by word; `gs` is the caller's local. */
+/* Context 2 takes over a context 1 register image, word by word; `registers` is the caller's local. */
 #define P2_COPY_TO_CONTEXT_2(reg)                                          \
-    gs = p2CurrentGsRegisters;                                             \
-    gs->reg[1].half[0] = gs->reg[0].half[0];                               \
-    gs->reg[1].half[1] = gs->reg[0].half[1]
+    registers = p2CurrentGsRegisters;                                      \
+    registers->reg[1].half[0] = registers->reg[0].half[0];                 \
+    registers->reg[1].half[1] = registers->reg[0].half[1]
 
 extern int p2DirtyFlags;
 extern unsigned int p2ProgramFlags[P2_PROGRAM_COUNT];
@@ -674,7 +749,7 @@ void p2SetAlphaTest(int method, int reference, int fail);
 void p2SetDisplayFlag(int flag, int on);
 void p2SetBlendEquation(int a, int b, int c, int d, int fix);
 void p2SetBlendIndexArray(const void *indices);
-void p2SetBlendMatrices(int base, int count);
+void p2SetBlendMatrices(const void *matrices, int count);
 void p2SetBlendWeightArray(const void *weights);
 void p2SetBlendWeightCount(int count, int limit);
 void p2SetClearWidth(int width);

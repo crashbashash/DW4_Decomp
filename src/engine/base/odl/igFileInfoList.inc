@@ -32,7 +32,7 @@ __internalFunctionList *igFileInfoList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igFileInfo::arkRegister, 0 };
 
-    BaseLibrary_MarkRegistered();
+    _libIGOpt_Init();
     return igArkRegister(
         false,
         &_Meta,

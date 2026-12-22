@@ -29,7 +29,7 @@ void igShaderProcessor::arkRegister()
 
 __internalFunctionList *igShaderProcessor::arkRegisterInternal()
 {
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

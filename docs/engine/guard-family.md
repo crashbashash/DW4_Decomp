@@ -9,15 +9,15 @@ functions of the image.
 They are the metaobject accessors igen generates, with an "initialise if not ready" guard:
 
 ```
-addiu sp,sp,-16          ; lui at,%hi(DAT_0055ebc0)
-sd    ra,0(sp)           ; lw v0,%lo(DAT_0055ebc0)(at)
+addiu sp,sp,-16          ; lui at,%hi(igVisualContextAttrDefaultManager::_Meta)
+sd    ra,0(sp)           ; lw v0,%lo(igVisualContextAttrDefaultManager::_Meta)(at)
 beqz  v0,.Lcall          ; nop
 lw    v0,36(v0)          ; andi v0,v0,0x4
 sltu  v0,zero,v0         ; bnez v0,.Lend
 nop                      ; nop
 .Lcall:  jal X ; nop
-.Lend:   lui at,%hi(DAT_0055ebc0) ; ld ra,0(sp)
-         lw v0,%lo(DAT_0055ebc0)(at) ; jr ra ; addiu sp,sp,16
+.Lend:   lui at,%hi(igVisualContextAttrDefaultManager::_Meta) ; ld ra,0(sp)
+         lw v0,%lo(igVisualContextAttrDefaultManager::_Meta)(at) ; jr ra ; addiu sp,sp,16
 ```
 
 `if (!g || !(g->_validity & 4)) X(); return g;`: the global is loaded exactly twice (null test, return), and the flag test is

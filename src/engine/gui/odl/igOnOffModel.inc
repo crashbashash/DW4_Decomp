@@ -24,7 +24,7 @@ void igOnOffModel::arkRegister()
 
 __internalFunctionList *igOnOffModel::arkRegisterInternal()
 {
-    GuiLibrary_MarkRegistered();
+    _libIGGui_Init();
     return igArkRegister(
         false,
         &_Meta,

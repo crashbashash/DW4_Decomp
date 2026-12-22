@@ -30,7 +30,7 @@ void igModelViewMatrixBoneSelect::arkRegister()
 
 __internalFunctionList *igModelViewMatrixBoneSelect::arkRegisterInternal()
 {
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

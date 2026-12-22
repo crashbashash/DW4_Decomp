@@ -43,7 +43,7 @@ void igClut::arkRegister()
 
 __internalFunctionList *igClut::arkRegisterInternal()
 {
-    GfxLibrary_MarkRegistered();
+    _libIGGfx_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -32,7 +32,7 @@ __internalFunctionList *igVertexBlendMatrixAttrPool::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igVertexBlendMatrixAttr::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

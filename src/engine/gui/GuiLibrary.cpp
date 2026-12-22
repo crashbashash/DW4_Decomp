@@ -73,5 +73,5 @@ bool g_GuiLibrary_registered;
 #include "src/engine/gui/HeaderInlines.inc"
 
 /* Constructed by __sinit_GuiLibrary.cpp. */
-igSmartPointer<igGraphPath> g_guiGraphPath(0, kRetainReference);
+igSmartPointer<igGraphPath> g_guiGraphPath(0);
 igMousePosObserver *g_activeMousePosObserver;

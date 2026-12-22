@@ -39,11 +39,11 @@ bool igPlane::igPlaneIntersectAABox(const igVolume *planeVol, const igVolume *aa
 {
     const igPlane *plane = (const igPlane *)planeVol;
     const igAABox *box = (const igAABox *)aaBoxVol;
-    igVec3f corner;
 
     if (box->isEmpty()) {
         return false;
     }
+    igVec3f corner;
     box->getCorner(plane->getNegativeOctant(), corner);
     return igPlaneContainsVec(plane, corner) == IG_MATH_CONTAINMENT_RESULTS_ALL;
 }
@@ -60,12 +60,12 @@ bool igPlane::igPlaneIntersectSphere(const igVolume *planeVol, const igVolume *s
 
 bool igPlane::igPlaneIntersectPlane(const igVolume *planeVol1, const igVolume *planeVol2)
 {
-    const igPlane *a = (const igPlane *)planeVol1;
-    const igPlane *b = (const igPlane *)planeVol2;
+    const igPlane *plane = (const igPlane *)planeVol1;
+    const igPlane *other = (const igPlane *)planeVol2;
     igVec3f sum;
-    sum.add(a->_norm, b->_norm);
+    sum.add(plane->_norm, other->_norm);
     if (sum.length2() < IGMINVALUE) {
-        return 0.0f <= a->_offset + b->_offset;
+        return 0.0f <= plane->_offset + other->_offset;
     }
     return true;
 }
@@ -82,16 +82,16 @@ bool igPlane::igPlaneIntersectRay(const igVolume *planeVol, const igRay *ray)
 
 IG_MATH_CONTAINMENT_RESULTS igPlane::igPlaneContainsPlane(const igVolume *planeVol1, const igVolume *planeVol2)
 {
-    const igPlane *a = (const igPlane *)planeVol1;
-    const igPlane *b = (const igPlane *)planeVol2;
-    float dot = a->_norm.dot(b->_norm);
+    const igPlane *plane = (const igPlane *)planeVol1;
+    const igPlane *other = (const igPlane *)planeVol2;
+    float dot = plane->_norm.dot(other->_norm);
     if (igAbsf(dot - 1.0f) < IGMINVALUE) {
-        return b->_offset > a->_offset ? IG_MATH_CONTAINMENT_RESULTS_ALL : IG_MATH_CONTAINMENT_RESULTS_NONE;
+        return other->_offset > plane->_offset ? IG_MATH_CONTAINMENT_RESULTS_ALL : IG_MATH_CONTAINMENT_RESULTS_NONE;
     }
     if (igAbsf(1.0f + dot) < IGMINVALUE) {
         igVec3f point;
-        point.scale(b->_offset, b->_norm);
-        return igPlaneContainsVec(a, point) ? IG_MATH_CONTAINMENT_RESULTS_ALL : IG_MATH_CONTAINMENT_RESULTS_NONE;
+        point.scale(other->_offset, other->_norm);
+        return igPlaneContainsVec(plane, point) ? IG_MATH_CONTAINMENT_RESULTS_ALL : IG_MATH_CONTAINMENT_RESULTS_NONE;
     }
     return IG_MATH_CONTAINMENT_RESULTS_PARTIAL;
 }
@@ -231,8 +231,8 @@ void igPlane::igPlaneExtendBySphere(igVolume *planeVol, const igVolume *sphereVo
 {
     const igPlane *plane = (const igPlane *)planeVol;
     const igSphere *sphere = (const igSphere *)sphereVol;
-    igVec3f point;
     if (!sphere->isEmpty()) {
+        igVec3f point;
         point.addScaled(sphere->_center, sphere->_radius, plane->_norm);
         igPlaneExtendByVec(planeVol, point);
     }

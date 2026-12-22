@@ -32,7 +32,7 @@ __internalFunctionList *igNonRefCountedMatrixObjectList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igMatrixObject::arkRegister, 0 };
 
-    DataPumpLibrary_MarkRegistered();
+    _libIGDataPump_Init();
     return igArkRegister(
         false,
         &_Meta,

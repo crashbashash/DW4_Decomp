@@ -19,12 +19,9 @@ void igTransformSequence::setMatrix(int i, const igMatrix44f *matrix) {
         scale[2] = -scale[2];
     }
     {
-        float z;
-        float y;
-        float x;
-        z = 1.0f / scale[2];
-        x = 1.0f / scale[0];
-        y = 1.0f / scale[1];
+        float z = 1.0f / scale[2];
+        float x = 1.0f / scale[0];
+        float y = 1.0f / scale[1];
         inverseScale[0] = x;
         inverseScale[2] = z;
         inverseScale[1] = y;

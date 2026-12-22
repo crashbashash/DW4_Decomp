@@ -1,0 +1,79 @@
+; EXECUTE_SWITCHCONTEXT: sends a packet of five quadwords from the batch buffer, stops, and starts the next batch.
+;
+; In:   quadwords 3 to 7 of the batch buffer: the packet, copied to 8 to 12 before it is sent; 2: x goes to PASS.z and
+;       PASS.w, y 0x1234 in a buffer that brings such a packet.
+; Out:  as EXECUTE_PATH for the buffer after.
+;
+; Read only, not run in the model. No draw of the game runs in passes.
+#include "vumem.inc"
+
+#define chain           VI01
+#define batch           VI03
+#define next            VI04
+#define passes          VI05
+#define mark            VI15        /* 0x1234 */
+
+    NOP                                     XTOP batch
+    NOP                                     ILW.x passes, BATCH_PACKET(batch)
+
+#define from            VI06
+#define packet          VI08
+#define quad0           VF03
+#define quad1           VF04
+#define quad2           VF05
+#define quad3           VF06
+#define quad4           VF07
+
+sendPacket:
+    NOP                                     IADDIU from, batch, 3
+    NOP                                     IADDIU packet, batch, 8
+    NOP                                     LQ.xyzw quad0, 0(from)
+    NOP                                     LQ.xyzw quad1, 1(from)
+    NOP                                     LQ.xyzw quad2, 2(from)
+    NOP                                     LQ.xyzw quad3, 3(from)
+    NOP                                     LQ.xyzw quad4, 4(from)
+    NOP                                     ISW.zw passes, PASS(VI00)
+    NOP                                     SQ.xyzw quad0, 0(packet)
+    NOP                                     SQ.xyzw quad1, 1(packet)
+    NOP                                     SQ.xyzw quad2, 2(packet)
+    NOP                                     SQ.xyzw quad3, 3(packet)
+    NOP                                     SQ.xyzw quad4, 4(packet)
+    NOP                                     XGKICK packet
+    NOP                                     NOP
+    NOP[E]                                  NOP
+    NOP                                     NOP
+
+#define wanted          VI07
+
+    ; The VU starts here again.
+    NOP                                     XTOP batch
+    NOP                                     ILW.y mark, BATCH_PACKET(batch)
+    NOP                                     IADDIU wanted, VI00, 0x1234
+    NOP                                     ILW.x passes, BATCH_PACKET(batch)
+    NOP                                     IBNE wanted, mark, startBatch
+    NOP                                     ILW.x next, 0(chain)
+
+    NOP                                     ISW.y VI00, BATCH_PACKET(batch)
+    NOP                                     IBEQ passes, VI00, sendPacket
+    NOP                                     NOP
+
+#define positions       VI09
+#define normals         VI10
+#define colours         VI11
+#define texCoords       VI12
+
+startBatch:
+    NOP                                     ILW.x positions, LAYOUT_ARRAYS(VI00)
+    NOP                                     ILW.y normals, LAYOUT_ARRAYS(VI00)
+    NOP                                     ILW.z colours, LAYOUT_ARRAYS(VI00)
+    NOP                                     ILW.w texCoords, LAYOUT_ARRAYS(VI00)
+    NOP                                     IADD positions, positions, batch
+    NOP                                     IADD normals, normals, batch
+    NOP                                     IADD colours, colours, batch
+    NOP                                     IADD texCoords, texCoords, batch
+    NOP                                     ISW.x positions, BATCH_ARRAYS(batch)
+    NOP                                     ISW.y normals, BATCH_ARRAYS(batch)
+    NOP                                     ISW.z colours, BATCH_ARRAYS(batch)
+    NOP                                     ISW.w texCoords, BATCH_ARRAYS(batch)
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

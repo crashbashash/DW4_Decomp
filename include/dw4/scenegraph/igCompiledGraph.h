@@ -12,6 +12,8 @@ namespace Sg {
  * hold a matrix, a blend palette or an attribute equal to the traversal's default. */
 class igCompiledGraph : public igGroup {
 public:
+    /* what compile() answers and _status keeps */
+    enum Status { COMPILED = 0, NO_CHILDREN = 1, CONTAINS_SHADER = 3, NOTHING_COMPILED = 4 };
     virtual void reset();                                                                  /* slot 29 */
     igSmartPointer<igNonRefCountedAttrList> _attributes;                       /* +32 */
     igSmartPointer<igIntList> _matrixIndices;                                   /* +36 */

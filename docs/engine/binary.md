@@ -97,7 +97,7 @@ size**, which the generated linker script enforces a unit at a time.
 - A later step splices the linked section back into a copy of the retail ELF.
   That is not needed to boot; it is what makes a mod *small*: the linked file is 7.3 MB because ld
   pads its segment and adds a separately named `.exceptix` section. Retail retains exception-index
-  data within its flat image ([combat example](../systems/combat-reference-helpers.md#retail-unwind-identities)). A retail-shaped file
+  data within its flat image ([combat example](../systems/combat-dispatcher.md)). A retail-shaped file
   of 4,541,744 bytes lets the disc be patched **in place**, so the ISO keeps its exact size and a mod
   is the bytes it actually changes.
 - The file is then written into the disc image (see below).

@@ -31,7 +31,7 @@ void igVertexBlendMatrixAttr::arkRegister()
 
 __internalFunctionList *igVertexBlendMatrixAttr::arkRegisterInternal()
 {
-    AttrsLibrary_MarkRegistered();
+    _libIGAttrs_Init();
     return igArkRegister(
         false,
         &_Meta,

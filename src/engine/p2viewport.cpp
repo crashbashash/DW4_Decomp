@@ -37,39 +37,32 @@ void p2SetDepthBias(int bias) {
 }
 
 void p2UploadViewport(void) {
-    unsigned int *p;
-
-    p = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
+    p2PacketQuad *packet = (p2PacketQuad *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
     p2ViewportUnpack.immediate = 44;
-    *(p2DmaTag *)p = p2ViewportUploadTag;
-    *(p2VifCode *)&p[4] = p2ViewportFlush;
-    *(p2VifCode *)&p[5] = p2ViewportUnpack;
-    ((float *)p)[6] = p2ViewportVuScale[0];
-    ((float *)p)[7] = p2ViewportVuScale[1];
-    ((float *)p)[8] = p2ViewportVuScale[2];
-    ((float *)p)[9] = p2ViewportScale;
-    ((float *)p)[10] = p2ViewportVuOffset[0] + p2ViewportOffsetBias[0];
+    packet->tag = p2ViewportUploadTag;
+    packet[1].code[0] = p2ViewportFlush;
+    packet[1].code[1] = p2ViewportUnpack;
+    packet[1].real[2] = p2ViewportVuScale[0];
+    packet[1].real[3] = p2ViewportVuScale[1];
+    packet[2].real[0] = p2ViewportVuScale[2];
+    packet[2].real[1] = p2ViewportScale;
+    packet[2].real[2] = p2ViewportVuOffset[0] + p2ViewportOffsetBias[0];
     if (p2Display.frameMode == 0 && p2Display.frameCount == 2) {
-        ((float *)p)[11] = p2ViewportOffsetBias[1] + (p2ViewportVuOffset[1] + (p2Display.drawBuffer != 0 ? 0.5f : 0.0f));
+        packet[2].real[3] = p2ViewportOffsetBias[1] + (p2ViewportVuOffset[1] + (p2Display.drawBuffer != 0 ? 0.5f : 0.0f));
     } else {
-        ((float *)p)[11] = p2ViewportVuOffset[1] + p2ViewportOffsetBias[1];
+        packet[2].real[3] = p2ViewportVuOffset[1] + p2ViewportOffsetBias[1];
     }
-    ((float *)p)[12] = p2ViewportVuOffset[2];
-    *(p2VifCode *)&p[13] = p2ViewportNop;
-    *(p2VifCode *)&p[14] = p2ViewportNop;
-    *(p2VifCode *)&p[15] = p2ViewportNop;
-    p2EndVif1Write(p + 16);
+    packet[3].real[0] = p2ViewportVuOffset[2];
+    packet[3].code[1] = p2ViewportNop;
+    packet[3].code[2] = p2ViewportNop;
+    packet[3].code[3] = p2ViewportNop;
+    p2EndVif1Write(packet[4].word);
 }
 
 void p2SetViewport(int x, int y, int width, int height, float nearZ, float farZ) {
-    int antialias;
-    int depthBits;
-    int depthMax;
-    float depthRange;
     int bufferHeight;
-    float halfWidth;
 
-    antialias = (p2GetDisplayFlags() & P2_DISPLAY_ANTIALIAS) != 0;
+    int antialias = (p2GetDisplayFlags() & P2_DISPLAY_ANTIALIAS) != 0;
     if (p2ClearPasses != 0) {
         x = 286;
         y = 198;
@@ -80,10 +73,10 @@ void p2SetViewport(int x, int y, int width, int height, float nearZ, float farZ)
         y = y / 2;
         height = height / 2;
     }
-    depthBits = p2Display.depthBits == 32 ? 24 : p2Display.depthBits;
-    depthMax = (1LL << depthBits) - 1;
+    int depthBits = p2Display.depthBits == 32 ? 24 : p2Display.depthBits;
+    int depthMax = (1LL << depthBits) - 1;
     depthMax &= ~0xF;
-    depthRange = depthMax;
+    float depthRange = depthMax;
     if (p2Display.renderTarget < 0) {
         bufferHeight = antialias != 0 ? p2Display.antialiasHeight : p2Display.height;
     } else {
@@ -109,7 +102,7 @@ void p2SetViewport(int x, int y, int width, int height, float nearZ, float farZ)
     p2Viewport.y = y;
     p2Viewport.width = width;
     p2Viewport.height = height;
-    halfWidth = (float)width / 2.0f;
+    float halfWidth = (float)width / 2.0f;
     p2ViewportVuScale[0] = halfWidth * p2ViewportScale;
     p2ViewportVuScale[1] = ((float)-height / 2.0f) * p2ViewportScale;
     p2ViewportVuScale[2] = depthRange * ((farZ - nearZ) / 2.0f);

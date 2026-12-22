@@ -10,7 +10,7 @@ void igEnbayaAnimationSource::userUnregister()
 {
 }
 
-void igEnbayaAnimationSource::resetFields(int flag)
+void igEnbayaAnimationSource::userResetFields(bool resetPersistent)
 {
     _interpolationMethod[0] = IG_MATH_INTERPOLATION_LINEAR;
     _interpolationMethod[1] = IG_MATH_INTERPOLATION_SLERP;
@@ -46,14 +46,10 @@ namespace Sg {
 
 bool igEnbayaAnimationSource::evaluateRotation(float *quaternion, long long time, int trackId)
 {
-    float ratio;
-    PgKeyframe *lower;
-    PgKeyframe *upper;
     float duration;
     float seconds;
     PgKeyframe *before;
     PgKeyframe *after;
-    PgAnimationContextImp *context;
     float cycleTime;
     if (_lastUpdateTime == time) {
         seconds = _lastUpdateTimef;
@@ -92,13 +88,13 @@ bool igEnbayaAnimationSource::evaluateRotation(float *quaternion, long long time
         _lastUpdateTimef = seconds;
         _lastUpdateTime = time;
     }
-    context = igEnbayaAnimationState::_currentContext;
+    PgAnimationContextImp *context = igEnbayaAnimationState::_currentContext;
     before = 0;
     after = 0;
     context->getKeyframes(trackId, seconds, &before, &after);
-    lower = before;
-    upper = after;
-    ratio = (seconds - lower->time) / context->_keyInterval;
+    PgKeyframe *lower = before;
+    PgKeyframe *upper = after;
+    float ratio = (seconds - lower->time) / context->_keyInterval;
     switch (_interpolationMethod[1]) {
     case IG_MATH_INTERPOLATION_SLERP:
         (*(igQuaternionf *)quaternion).slerp(ratio, (*(igQuaternionf *)lower->quaternion), (*(igQuaternionf *)upper->quaternion));
@@ -149,22 +145,15 @@ bool igEnbayaAnimationSource::evaluateRotation(float *quaternion, long long time
 
 bool igEnbayaAnimationSource::evaluateRotationAndTranslation(float *quaternion, float *translation, long long time, int trackId)
 {
-    float ratio;
-    const float *lowerTranslation;
-    const float *upperTranslation;
-    PgKeyframe *lower;
-    PgKeyframe *upper;
-    float duration;
     float seconds;
     PgKeyframe *before;
     PgKeyframe *after;
-    PgAnimationContextImp *context;
     float cycleTime;
     if (_lastUpdateTime == time) {
         seconds = _lastUpdateTimef;
     } else {
         seconds = (IG_UTILS_LONG_TIME_DROPPED_UNIT) * (float)(int)(time >> IG_UTILS_LONG_TIME_PRECISION_DROP);
-        duration = _enbayaAnimationStream->getDuration();
+        float duration = _enbayaAnimationStream->getDuration();
         if (duration <= ENBAYA_KEY_INTERVAL) {
             duration = ENBAYA_MINIMUM_DURATION;
         }
@@ -197,15 +186,15 @@ bool igEnbayaAnimationSource::evaluateRotationAndTranslation(float *quaternion, 
         _lastUpdateTimef = seconds;
         _lastUpdateTime = time;
     }
-    context = igEnbayaAnimationState::_currentContext;
+    PgAnimationContextImp *context = igEnbayaAnimationState::_currentContext;
     before = 0;
     after = 0;
     context->getKeyframes(trackId, seconds, &before, &after);
-    lower = before;
-    upper = after;
-    ratio = (seconds - lower->time) / context->_keyInterval;
-    lowerTranslation = lower->translation;
-    upperTranslation = upper->translation;
+    PgKeyframe *lower = before;
+    PgKeyframe *upper = after;
+    float ratio = (seconds - lower->time) / context->_keyInterval;
+    const float *lowerTranslation = lower->translation;
+    const float *upperTranslation = upper->translation;
     switch (_interpolationMethod[0]) {
     case IG_MATH_INTERPOLATION_LINEAR:
         ((igVec3f *)translation)->lerp(ratio, *(igVec3f *)lowerTranslation, *(igVec3f *)upperTranslation);
@@ -238,12 +227,12 @@ bool igEnbayaAnimationSource::evaluateRotationAndTranslation(float *quaternion, 
     return evaluateRotationAndTranslation(quaternion, translation, time, trackId);
 }
 
-void igEnbayaAnimationSource::userPostLoad()
+void igEnbayaAnimationSource::postFileRead()
 {
     _enbayaAnimationStream = PgAnimationStreamImp::create(_enbayaAnimationStream);
 }
 
-unsigned long long igEnbayaAnimationSource::getDurationNs()
+long long igEnbayaAnimationSource::getLastFrameTime()
 {
     return (unsigned long long)(1000000000 * (double)_enbayaAnimationStream->getDuration());
 }

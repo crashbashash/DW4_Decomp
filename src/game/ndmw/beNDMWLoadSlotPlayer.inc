@@ -41,7 +41,7 @@ __internalFunctionList *beNDMWLoadSlotPlayer::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beNDMWDegiDataList::arkRegister, igIntList::arkRegister, 0 };
 
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

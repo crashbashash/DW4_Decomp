@@ -193,7 +193,7 @@ public:
         }
         return g_resultFailure;
     }
-    inline virtual void trimCapacity() { setCapacityToCount(); }
+    inline virtual void clean() { setCapacityToCount(); }
     inline virtual int getElementSize() const { return sizeof(T); }
 private:
     int binaryInsert(const T &value) const;
@@ -294,7 +294,7 @@ public:
     }
     /* sortedFind for a key passed by reference: the key is copied into a local whose address is
      * taken, so a by-value argument stays in its own stack slot, read before the loop and again
-     * after it (Gap::igItemInterface::vfunc_29). */
+     * after it. */
     int sortedIndex(const T &item) const {
         T value;
         int lo;

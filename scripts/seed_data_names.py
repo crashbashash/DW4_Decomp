@@ -28,7 +28,7 @@ Rules (third column of the overlay):
   class-vtable     the address of a class's vtable record (data/vtables.json, the RTTI-headed ones,
                    and data/vtables-getvtable.json, those a `<Class>_GetVTable` builds):
                    `g_<Class>_vtable`.  A class name registered twice takes the symbol prefix
-                   seed_names_reflection.class_prefixes gives the copy in the vtable's namespace
+                   class_prefixes gives the copy in the vtable's namespace
                    (`Gap::Bec::` -> `<Class>Bec`); a class still named by an address is skipped
   string-literal   NUL-terminated printable text in the image, named after it
 
@@ -41,18 +41,38 @@ import os
 import re
 import struct
 import sys
+from collections import Counter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from progress import carries_address  # noqa: E402
-from seed_names_reflection import LIBRARY_SUFFIX, class_prefixes  # noqa: E402
+import regions  # noqa: E402
 
 ELF = os.path.join(ROOT, "orig/SLUS-20836/SLUS_208.36")
 SCOPE = ("engine", "game", "lua", "audio", "menu", "movie")
 DAT = re.compile(r"\bDAT_([0-9a-f]{8})\b")
 MIN_SLUG = 3     # alphanumerics a string needs before its text is a useful name
 MAX_SLUG = 32
+# A library that registers a class under a name another library also registers: the suffix its copy takes.
+LIBRARY_SUFFIX = {"bec": "Bec", "ndmw": "Ndmw", "alchemy-scene-graph": "Sg"}
+
+
+def class_prefixes(classes):
+    """{handle: the symbol prefix of the class registered there}: the class name, unique across
+    `data/reflection.json`.  A name registered twice is told apart by who registers it: the copy whose
+    registrar lies in a game library takes the library's suffix (its RTTI namespace is that library's,
+    `Gap::Bec::`); a copy with no such library keeps its handle address, which marks it as unresolved."""
+    counts = Counter(c["class"] for c in classes.values())
+    out = {}
+    for handle, c in classes.items():
+        name = c["class"]
+        if counts[name] > 1:
+            row = regions.of(int(c["register_site"], 16))
+            suffix = LIBRARY_SUFFIX.get(row.id) if row else None
+            name = name + suffix if suffix else "%s_%s" % (name, handle[2:].lower())
+        out[handle] = name
+    assert len(set(out.values())) == len(out), "two classes share a symbol prefix"
+    return out
 
 
 def symbols():

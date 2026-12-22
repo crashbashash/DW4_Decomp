@@ -15,8 +15,8 @@ namespace Lua {
 class igLuaGlue : public igObject {
     IG_OBJECT_DEFINE(igLuaGlue)
 public:
-    virtual void userConstruct(int flag) { initialize(); }
-    virtual void userDestruct() { shutdown(); }
+    virtual void userInstantiate(bool fromPersistentObject) { initialize(); }
+    virtual void userRelease() { shutdown(); }
 
     static void initialize();
     static void shutdown();

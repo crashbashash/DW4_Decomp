@@ -32,7 +32,7 @@ __internalFunctionList *igRenderPackageList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igRenderPackage::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

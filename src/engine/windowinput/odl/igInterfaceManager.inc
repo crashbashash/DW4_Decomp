@@ -78,7 +78,7 @@ __internalFunctionList *igInterfaceManager::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igEventProducerList::arkRegister, 0 };
 
-    WindowInputLibrary_MarkRegistered();
+    _libIGDisplay_Init();
     return igArkRegister(
         true,
         &_Meta,

@@ -8,7 +8,7 @@ Slots 6 to 8 are blast, heal and force, confirmed by dynamic probing.
 ## Where the data actually lives (confirmed by disassembly)
 
 The save block's "deliver struct" (base = block+8) is written by
-`beNDMWDegiData__LoadFromProperties` and read back by `beNDMWDegiData__StoreToProperties`. The technique-relevant fields
+`beNDMWDegiData::loadFromProperties` and read back by `beNDMWDegiData::storeToProperties`. The technique-relevant fields
 (the `BASE_*` arrays) are, in **file (block-relative) offsets**:
 
 | Field | file offset | struct offset | layout |

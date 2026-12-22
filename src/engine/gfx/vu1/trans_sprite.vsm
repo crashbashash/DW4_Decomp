@@ -1,0 +1,108 @@
+; TRANS_SPRITE: the two corners of each sprite.
+;
+; In:   positions (the middle of each sprite, w 1), half the sprite's size in x of its normal, the projection.
+; Out:  position - size over the positions and position + size over the normals, in clip space; texture coordinates
+;       (0,1) for the first, in their array, and (1,0) for the second, in the blend weights; 1/w in z of both; the
+;       clip result.
+; Options: GLOBAL takes one size for all, SPRITE_SIZE.x. XY takes half the width and half the height, x and y of the
+;       normal. TEX leaves the texture coordinates in the two arrays as they are. The names add up: TRANS_SPRITE_XY_TEX.
+#include "vumem.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define matrix          VI05
+#define texCoords1      VI06
+#define texCoords0      VI08
+#define allOutside      VI09        /* planes every corner is outside of */
+#define corners1        VI12
+#define corners0        VI13
+#define someOutside     VI14        /* planes some corner is outside of */
+#define row0            VF01
+#define row1            VF02
+#define row2            VF03
+#define row3            VF04
+#define size            VF07
+#define st0             VF08
+#define st1             VF09
+
+    NOP                                     IADDIU matrix, VI00, PROJECTION
+    NOP                                     ILW.x texCoords1, LAYOUT_BLEND(VI00)
+    NOP                                     ILW.x corners0, BATCH_ARRAYS(batch)
+    NOP                                     ILW.y corners1, BATCH_ARRAYS(batch)
+    NOP                                     ILW.w texCoords0, BATCH_ARRAYS(batch)
+    NOP                                     IADD texCoords1, texCoords1, batch
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+    NOP                                     IADDIU someOutside, VI00, 0
+    MUL.xy st0, VF00, VF00                  LQ.xyzw row0, 0(matrix)
+    MUL.xy st1, VF00, VF00                  LQ.xyzw row1, 1(matrix)
+    NOP                                     LQ.xyzw row2, 2(matrix)
+    NOP                                     LQ.xyzw row3, 3(matrix)
+    ADDw.y st0, VF00, VF00w                 IADDIU allOutside, VI00, ALL_PLANES
+    ADDw.x st1, VF00, VF00w                 ILW.x next, 0(chain)
+#if GLOBAL
+    NOP                                     LQ.xyzw size, SPRITE_SIZE(VI00)
+#endif
+
+#define corner0         VF05
+#define corner1         VF06
+#define flags           VI01
+
+    ; Both corners take 1/w of the second; the projection gives them the same w.
+sprite:
+    NOP                                     LQ.xyzw corner0, 0(corners0)
+#if !GLOBAL
+    NOP                                     LQ.xyzw size, 0(corners1)
+#endif
+    NOP                                     ISUBIU left, left, 1
+    NOP                                     NOP
+#if GLOBAL
+    NOP                                     NOP
+#endif
+    ADDx.zw corner1, corner0, VF00x         NOP
+#if !XY
+    ADDx.xy corner1, corner0, size          NOP
+    SUBx.xy corner0, corner0, size          NOP
+#else
+    ADD.xy corner1, corner0, size           NOP
+    SUB.xy corner0, corner0, size           NOP
+#endif
+    NOP                                     NOP
+    NOP                                     NOP
+    MULAx.xyzw ACC, row0, corner1           NOP
+    MADDAy.xyzw ACC, row1, corner1          NOP
+    MADDAz.xyzw ACC, row2, corner1          NOP
+    MADDw.xyzw corner1, row3, corner1       NOP
+    MULAx.xyzw ACC, row0, corner0           NOP
+    MADDAy.xyzw ACC, row1, corner0          NOP
+    MADDAz.xyzw ACC, row2, corner0          NOP
+    MADDw.xyzw corner0, row3, corner0       NOP
+    CLIPw.xyzw corner1, corner1             DIV Q, VF00w, corner1[w]
+    NOP                                     SQI.xyzw corner1, (corners1++)
+    NOP                                     NOP
+    NOP                                     NOP
+    CLIPw.xyzw corner0, corner0             FCGET flags
+    NOP                                     IOR someOutside, someOutside, flags
+    NOP                                     IAND allOutside, allOutside, flags
+    NOP                                     NOP
+    ADDq.z st0, VF00, Q                     SQI.xyzw corner0, (corners0++)
+    ADDq.z st1, VF00, Q                     FCGET flags
+    NOP                                     IOR someOutside, someOutside, flags
+    NOP                                     IAND allOutside, allOutside, flags
+#if !TEX
+    NOP                                     SQI.xyzw st0, (texCoords0++)
+    NOP                                     IBNE left, VI00, sprite
+    NOP                                     SQI.xyzw st1, (texCoords1++)
+#else
+    NOP                                     SQI.zw st0, (texCoords0++)
+    NOP                                     IBNE left, VI00, sprite
+    NOP                                     SQI.zw st1, (texCoords1++)
+#endif
+
+    NOP                                     ILW.x chain, SAVED_CHAIN(VI00)
+    NOP                                     ISW.y allOutside, CLIP_RESULT(VI00)
+    NOP                                     ISW.x someOutside, CLIP_RESULT(VI00)
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

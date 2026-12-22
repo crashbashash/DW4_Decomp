@@ -32,10 +32,10 @@ ROWS = {
     # a file-local helper class of the same name is another function: the name stays per unit
     "0x%08x" % VIEWER: {"whole_file": True, "emitted": {"__dt__6HolderFv": "0x00458700"}},
 }
-SYMBOLS = {0x44b860: "GuiLibrary_MarkRegistered", 0x44c770: "igRenderer_Register",
-           0x457ca0: "igRenderer_SetVisualContext", 0x230f50: "InsightLibrary_MarkRegistered",
+SYMBOLS = {0x44b860: "_libIGGui_Init", 0x44c770: "igRenderer_Register",
+           0x457ca0: "igRenderer_SetVisualContext", 0x230f50: "_libIGInsight_Init",
            0x231010: "FUN_00231010", 0x231100: "Holder_Destroy", 0x231200: "plain_member",
-           0x458680: "ViewerLibrary_MarkRegistered", 0x458700: "Holder2_Destroy"}
+           0x458680: "_libIGViewer_Init", 0x458700: "Holder2_Destroy"}
 DATA_NAMES = {"g_igRenderer_metaObject": 0x58c208}
 
 
@@ -57,7 +57,7 @@ class Build(unittest.TestCase):
     def test_each_unambiguous_compiler_name_binds_its_retail_name(self):
         self.assertEqual(self.rows(), [
             # a C++ owner's `symbol` binds the owner's address
-            ("markRegistered__14InsightLibraryFv", 0x230f50, "InsightLibrary_MarkRegistered"),
+            ("markRegistered__14InsightLibraryFv", 0x230f50, "_libIGInsight_Init"),
             ("getClassMeta__10igRendererFv", 0x231010, "FUN_00231010"),
             ("arkRegisterInternal__10igRendererFv", 0x44c770, "igRenderer_Register"),
             ("setVisualContext__10igRendererFP15igVisualContext", 0x457ca0, "igRenderer_SetVisualContext"),

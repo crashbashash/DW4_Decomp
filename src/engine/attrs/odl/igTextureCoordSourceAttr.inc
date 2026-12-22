@@ -39,7 +39,7 @@ void igTextureCoordSourceAttr::arkRegister()
 
 __internalFunctionList *igTextureCoordSourceAttr::arkRegisterInternal()
 {
-    AttrsLibrary_MarkRegistered();
+    _libIGAttrs_Init();
     return igArkRegister(
         false,
         &_Meta,

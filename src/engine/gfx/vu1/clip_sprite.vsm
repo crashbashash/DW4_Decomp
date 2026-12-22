@@ -1,0 +1,311 @@
+; CLIP_SPRITE: cuts the sprites of a batch at the sides of the clip volume and drops those that cannot be seen.
+;
+; In:   both corners of each sprite in clip space (positions and normals), their texture coordinates (texture
+;       coordinates and blend weights), colours, the clip result.
+; Out:  the sprites that are left, packed to the front of the arrays, and their count. A cut corner's x or y, w and its
+;       texture coordinate s or t (and w) are set by proportion. It goes on two places further in the chain. With nothing
+;       left it sends an empty packet and stops.
+;
+; Only the four sides are cut. A sprite that reaches over the near or the far plane is kept whole.
+; The upper instructions that add a register to VF00 do nothing; the registers they name spell INTRINSIC.
+#include "vumem.inc"
+#include "vuflags.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define someOutside     VI05
+#define allOutside      VI10
+#define return          VI15
+#define scale           VF04        /* w the size of the clip volume to the screen's */
+#define offset          VF05
+
+    NOP                                     ILW.x someOutside, CLIP_RESULT(VI00)
+    NOP                                     ILW.y allOutside, CLIP_RESULT(VI00)
+    NOP                                     ILW.x next, 1(chain)
+    NOP                                     LQ.xyzw scale, VIEWPORT_SCALE(VI00)
+    NOP                                     LQ.xyzw offset, VIEWPORT_OFFSET(VI00)
+    NOP                                     IBEQ someOutside, VI00, allInside
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+
+    NOP                                     IBEQ allOutside, VI00, start
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+
+#define empty           VI08
+
+nothing:
+    NOP                                     IADDIU empty, VI00, GIF_TAG
+    NOP                                     XGKICK empty
+    NOP                                     NOP
+    NOP[E]                                  NOP
+    NOP                                     NOP
+
+allInside:
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 2
+
+#define corners0        VI06
+#define kept            VI07
+#define write           VI08
+#define colours         VI09
+#define texCoords0      VI10
+#define texCoords1      VI11
+#define corners1        VI14
+
+start:
+    NOP                                     ILW.x texCoords1, LAYOUT_BLEND(VI00)
+    NOP                                     ILW.x corners0, BATCH_ARRAYS(batch)
+    NOP                                     ILW.y corners1, BATCH_ARRAYS(batch)
+    NOP                                     ILW.z colours, BATCH_ARRAYS(batch)
+    NOP                                     ILW.w texCoords0, BATCH_ARRAYS(batch)
+    NOP                                     IADD texCoords1, texCoords1, batch
+    NOP                                     IADDIU kept, VI00, 0
+    NOP                                     IADDIU write, corners0, 0
+
+#define corner0         VF09
+#define corner1         VF10
+#define view0           VF22
+#define view1           VF23
+#define flag            VI01
+
+    ; Drop it when both corners are outside the same plane, first of the clip volume, then of the screen.
+sprite:
+    NOP                                     LQ.xyzw corner0, 0(corners0)
+    NOP                                     LQ.xyzw corner1, 0(corners1)
+    NOP                                     NOP
+    NOP                                     NOP
+    CLIPw.xyzw corner0, corner0             NOP
+    CLIPw.xyzw corner1, corner1             NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MULw.xy view0, corner0, scale           FCAND flag, LAST_2
+    MULw.xy view1, corner1, scale           IBEQ flag, VI00, keep
+    ADD.xyzw VF00, VF00, VF09               FCOR flag, ALL_RIGHT_2
+
+    ADD.xyzw VF00, VF00, VF14               IBNE flag, VI00, nextSprite
+    ADD.xyzw VF00, VF00, VF20               FCOR flag, ALL_LEFT_2
+
+    ADD.xyzw VF00, VF00, VF18               IBNE flag, VI00, nextSprite
+    ADD.xyzw VF00, VF00, VF09               FCOR flag, ALL_TOP_2
+
+    ADD.xyzw VF00, VF00, VF14               IBNE flag, VI00, nextSprite
+    ADD.xyzw VF00, VF00, VF19               FCOR flag, ALL_BOTTOM_2
+
+    ADD.xyzw VF00, VF00, VF09               IBNE flag, VI00, nextSprite
+    ADD.xyzw VF00, VF00, VF03               FCOR flag, ALL_FAR_2
+
+    NOP                                     IBNE flag, VI00, nextSprite
+    NOP                                     FCOR flag, ALL_NEAR_2
+
+    CLIPw.xyzw view0, corner0               IBNE flag, VI00, nextSprite
+    CLIPw.xyzw view1, corner1               NOP
+
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     FCOR flag, ALL_RIGHT_2
+    NOP                                     IBNE flag, VI00, nextSprite
+    NOP                                     FCOR flag, ALL_LEFT_2
+
+    NOP                                     IBNE flag, VI00, nextSprite
+    NOP                                     FCOR flag, ALL_TOP_2
+
+    NOP                                     IBNE flag, VI00, nextSprite
+    NOP                                     FCOR flag, ALL_BOTTOM_2
+
+    CLIPw.xyzw corner0, corner0             IBNE flag, VI00, nextSprite
+    CLIPw.xyzw corner1, corner1             NOP
+
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+
+#define plane           VF21
+
+    ; Cut it at each side a corner is outside of: x = w, x = -w, y = w, y = -w.
+    ADDx.yz plane, VF00, VF00x              FCAND flag, SOME_RIGHT_2
+    ADDx.w plane, VF00, VF00x               IBEQ flag, VI00, atLeft
+    SUBw.x plane, VF00, VF00w               NOP
+
+    NOP                                     BAL return, cut
+    NOP                                     NOP
+
+atLeft:
+    ADDx.yz plane, VF00, VF00x              FCAND flag, SOME_LEFT_2
+    ADDw.x plane, VF00, VF00w               IBEQ flag, VI00, atTop
+    ADDx.w plane, VF00, VF00x               NOP
+
+    NOP                                     BAL return, cut
+    NOP                                     NOP
+
+atTop:
+    ADDx.xz plane, VF00, VF00x              FCAND flag, SOME_TOP_2
+    ADDx.w plane, VF00, VF00x               IBEQ flag, VI00, atBottom
+    SUBw.y plane, VF00, VF00w               NOP
+
+    NOP                                     BAL return, cut
+    NOP                                     NOP
+
+atBottom:
+    ADDx.xz plane, VF00, VF00x              FCAND flag, SOME_BOTTOM_2
+    ADDx.w plane, VF00, VF00x               IBEQ flag, VI00, keep
+    ADDw.y plane, VF00, VF00w               NOP
+
+    NOP                                     BAL return, cut
+    NOP                                     NOP
+
+#define gap             VI12
+#define at              VI05
+#define colour          VF12
+#define texCoord0       VF15
+#define texCoord1       VF16
+
+keep:
+    NOP                                     IADDIU kept, kept, 1
+    NOP                                     LQ.xyzw colour, 0(colours)
+    NOP                                     LQ.xyzw texCoord0, 0(texCoords0)
+    NOP                                     LQ.xyzw texCoord1, 0(texCoords1)
+    NOP                                     ISUB gap, corners0, write
+    NOP                                     ISUB at, corners1, gap
+    NOP                                     SQ.xyzw corner1, 0(at)
+    NOP                                     ISUB at, texCoords0, gap
+    NOP                                     SQ.xyzw texCoord0, 0(at)
+    NOP                                     ISUB at, texCoords1, gap
+    NOP                                     SQ.xyzw texCoord1, 0(at)
+    NOP                                     ISUB at, colours, gap
+    NOP                                     SQ.xyzw colour, 0(at)
+    NOP                                     SQI.xyzw corner0, (write++)
+
+nextSprite:
+    NOP                                     ISUBIU left, left, 1
+    NOP                                     IADDIU corners0, corners0, 1
+    NOP                                     IADDIU corners1, corners1, 1
+    NOP                                     IADDIU texCoords1, texCoords1, 1
+    NOP                                     IADDIU colours, colours, 1
+    NOP                                     IBGTZ left, sprite
+    NOP                                     IADDIU texCoords0, texCoords0, 1
+
+    NOP                                     IBEQ kept, VI00, nothing
+    NOP                                     ILW.x chain, SAVED_CHAIN(VI00)
+
+    NOP                                     ISW.x kept, BATCH_COUNTS(batch)
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     ILW.x next, 1(chain)
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 2
+
+#define sign            VI04
+#define distance0       VF24
+#define distance1       VF25
+#define sums            VF31
+#define difference      VF22
+#define share1          VF22        /* of each corner in the new one */
+#define share0          VF23
+
+    ; The distances of both corners from the plane; the one that is outside moves onto it.
+cut:
+    MUL.xyzw distance0, corner0, plane      NOP
+    MUL.xyzw distance1, corner1, plane      NOP
+    NOP                                     LQ.xyzw texCoord0, 0(texCoords0)
+    NOP                                     LQ.xyzw texCoord1, 0(texCoords1)
+    ADDy.x sums, distance0, distance0       NOP
+    ADDw.z sums, distance0, distance0       NOP
+    ADDx.y sums, distance1, distance1       NOP
+    ADDz.w sums, distance1, distance1       NOP
+    NOP                                     NOP
+    ADDAz.x ACC, VF00, sums                 NOP
+    MADDw.x distance0, sums, VF00w          NOP
+    ADDAw.y ACC, VF00, sums                 NOP
+    MADDw.y distance1, sums, VF00w          NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    ADDy.x distance1, VF00, distance1       NOP
+    ADD.x VF00, distance0, VF00             NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     FSAND sign, STATUS_SIGN
+    SUB.x difference, distance1, distance0  IBNE sign, VI00, corner0Outside
+    NOP                                     NOP
+
+    NOP                                     NOP
+    NOP                                     NOP
+    SUB.x difference, distance0, distance1  NOP
+    SUB.x distance1, VF00, distance1        NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     DIV Q, VF00w, difference[x]
+    NOP                                     WAITQ
+    MULq.x share1, distance0, Q             NOP
+    MULq.x share0, distance1, Q             NOP
+
+    ; x of the plane is 0 for the top and the bottom.
+    ADD.x VF00, plane, VF00                 NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     FSAND sign, STATUS_ZERO
+    NOP                                     IBNE sign, VI00, cutHeight1
+    NOP                                     NOP
+
+    MULAx.xw ACC, corner1, share1           NOP
+    MADDx.xw corner1, corner0, share0       NOP
+    MULAx.xw ACC, texCoord1, share1         B store1
+    MADDx.xw texCoord1, texCoord0, share0   NOP
+
+cutHeight1:
+    MULAx.yw ACC, corner1, share1           NOP
+    MADDx.yw corner1, corner0, share0       NOP
+    MULAx.yw ACC, texCoord1, share1         NOP
+    MADDx.yw texCoord1, texCoord0, share0   NOP
+
+store1:
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     B cutDone
+    NOP                                     SQ.xyzw texCoord1, 0(texCoords1)
+
+corner0Outside:
+    SUB.x distance0, VF00, distance0        NOP
+    NOP                                     DIV Q, VF00w, difference[x]
+    NOP                                     WAITQ
+    MULq.x share1, distance0, Q             NOP
+    MULq.x share0, distance1, Q             NOP
+    ADD.x VF00, plane, VF00                 NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     FSAND sign, STATUS_ZERO
+    NOP                                     IBNE sign, VI00, cutHeight0
+    NOP                                     NOP
+
+    NOP                                     NOP
+    MULAx.xw ACC, corner1, share1           NOP
+    MADDx.xw corner0, corner0, share0       NOP
+    MULAx.xw ACC, texCoord1, share1         B store0
+    MADDx.xw texCoord0, texCoord0, share0   NOP
+
+cutHeight0:
+    NOP                                     NOP
+    MULAx.yw ACC, corner1, share1           NOP
+    MADDx.yw corner0, corner0, share0       NOP
+    MULAx.yw ACC, texCoord1, share1         NOP
+    MADDx.yw texCoord0, texCoord0, share0   NOP
+
+store0:
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     SQ.xyzw texCoord0, 0(texCoords0)
+
+cutDone:
+    NOP                                     JR return
+    NOP                                     NOP

@@ -39,7 +39,7 @@ __internalFunctionList *igBoundingBoxesMaker::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igAABox::arkRegister, igObjectStringMap::arkRegister, igStringObj::arkRegister, igMetaObjectList::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

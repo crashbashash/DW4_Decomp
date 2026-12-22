@@ -25,11 +25,9 @@ volatile int p2WatchdogTicks;
 
 void p2StartWatchdog(void) {
     struct ThreadParam param = { 0, p2RunWatchdog, p2WatchdogStack, sizeof(p2WatchdogStack), _gp, 1 };
-    int thread;
-    int priority;
 
-    thread = GetThreadId();
-    priority = ChangeThreadPriority(thread, 2);
+    int thread = GetThreadId();
+    int priority = ChangeThreadPriority(thread, 2);
     if (priority > 2) {
         ChangeThreadPriority(thread, priority);
     }
@@ -49,16 +47,11 @@ void p2PrintWatchdogReport(void) {
     int *handle2;
     int k;
     char *name0;
-    char *name2;
-    int i;
-    int n;
     int j;
-    char *name1;
-    int bit;
 
-    n = 0;
+    int n = 0;
     printf("Function table 0 (%d)\n", p2FunctionTableSizes[0]);
-    for (i = 0; i < p2FunctionTableSizes[0]; i++, n++) {
+    for (int i = 0; i < p2FunctionTableSizes[0]; i++, n++) {
         handle0 = &p2FunctionTables[n];
         name0 = p2GetVuProgramName(*handle0);
         printf("Handle %d (%d) : %s (%d)\n", n, *handle0, name0, p2IsVuProgramLoaded(*handle0));
@@ -66,17 +59,17 @@ void p2PrintWatchdogReport(void) {
     printf("Function table 1 (%d)\n", p2FunctionTableSizes[1]);
     for (j = 0; j < p2FunctionTableSizes[1]; j++, n++) {
         handle1 = &p2FunctionTables[n];
-        name1 = p2GetVuProgramName(*handle1);
+        char *name1 = p2GetVuProgramName(*handle1);
         printf("Handle %d (%d) : %s (%d)\n", n, *handle1, name1, p2IsVuProgramLoaded(*handle1));
     }
     printf("Function table 2 (%d)\n", p2FunctionTableSizes[2]);
     for (k = 0; k < p2FunctionTableSizes[2]; k++, n++) {
         handle2 = &p2FunctionTables[n];
-        name2 = p2GetVuProgramName(*handle2);
+        char *name2 = p2GetVuProgramName(*handle2);
         printf("Handle %d (%d) : %s (%d)\n", n, *handle2, name2, p2IsVuProgramLoaded(*handle2));
     }
     printf("\tTimeouts: ");
-    bit = 0;
+    int bit = 0;
     do {
         if (p2DmaWatchFlags.seen & (1u << bit)) {
             printf("%s ", watchNames[bit]);

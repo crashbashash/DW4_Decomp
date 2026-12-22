@@ -1,50 +1,45 @@
 namespace Gap {
 namespace Core {
 
-igMetaObject *igMedia::_Meta;
+igMedia *igMedia::gDefaultMedia;
+igSmartPointer<igMediaList> igMedia::gRegisteredMedia;
 
-igMetaObject *igMedia::getClassTypeLazy()
+igMedia *igMedia::findMedia(const char *filename) {
+    const char *colon;
+    int prefixLength;
+    int i;
+    igMedia *media;
+
+    colon = strchr(filename, ':');
+    if (colon != 0) {
+        prefixLength = colon - filename;
+        for (i = gRegisteredMedia->getCount() - 1; i <= 0; i--) {
+            media = gRegisteredMedia->get(i);
+            if (media->handlesPrefix(filename, prefixLength)) {
+                return media;
+            }
+        }
+    }
+    return gDefaultMedia;
+}
+
+void igMedia::userRegister() {
+    gRegisteredMedia = igMediaList::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+}
+
+void igMedia::registerMedia(igMedia *media)
 {
-    if (_Meta == 0)
-        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
-    return _Meta;
+    gRegisteredMedia->append(media);
 }
 
-igMetaObject *igMedia::getClassTypeSafe()
+void igMedia::userUnregister() {
+    gDefaultMedia = 0;
+    gRegisteredMedia = 0;
+}
+
+void igMedia::setDefaultMedia(igMedia *media)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
-}
-
-void igMedia::arkRegister()
-{
-    igArkRegister(arkRegisterInternal);
-}
-
-__internalFunctionList *igMedia::arkRegisterInternal()
-{
-    CoreLibrary_MarkRegistered();
-    return igArkRegister(
-        true,
-        &_Meta,
-        igObject::arkRegisterInternal,
-        igObject::getClassMeta,
-        getClassMetaSafe,
-        "igMedia",
-        sizeof(igMedia),
-        0,
-        &arkRegisterInitialize,
-        igMedia::arkRegisterUser,
-        0
-    );
-}
-
-void igMedia::arkRegisterInitialize()
-{
-    _Meta->_abstractProxy = igPsx2Media::getClassMetaSafe;
-    igMetaObject::registerClassDestructor(_classDestructor);
+    gDefaultMedia = media;
 }
 }
 }
-

@@ -1,0 +1,94 @@
+; MULTIPASS_OUTPUT_XGKICK: draws the packet of the last pass again, with this pass's tag.
+;
+; In:   the packet of the other batch buffer, the pass number (PASS.w).
+; Out:  the packet: the tag with the pass's PRIM word, then the old packet's colour and position a vertex. It is sent, and
+;       the chain ends here; what follows the end bit is not reached.
+; Option: TEXTURE puts (s*q, t*q, q) ahead of them, with this pass's texture coordinates and the old packet's q
+;       (MULTIPASS_OUTPUT_XGKICK; without it MULTIPASS_OUTPUT_XGKICK_NOTEXTURE).
+;
+; No draw of the game runs in passes.
+#include "vumem.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define write           VI06
+#define readPacket      VI07
+#define otherBuffer     VI08
+#define readTexture     VI09
+#define packet          VI10
+#define pass            VI12
+#define prim            VF05
+
+    NOP                                     ILW.w pass, PASS(VI00)
+    NOP                                     ILW.y otherBuffer, LAYOUT_OUTPUT(VI00)
+    NOP                                     ILW.x write, LAYOUT_OUTPUT(VI00)
+#if TEXTURE
+    NOP                                     ILW.w readTexture, BATCH_ARRAYS(batch)
+    NOP                                     LQ.y prim, PASSES(pass)
+    NOP                                     ILW.x next, 0(chain)
+#else
+    NOP                                     ILW.x next, 0(chain)
+    NOP                                     LQ.y prim, PASSES(pass)
+#endif
+    NOP                                     IBNE otherBuffer, batch, copy
+    NOP                                     NOP
+    NOP                                     ILW.z otherBuffer, LAYOUT_OUTPUT(VI00)
+
+#define tag             VF01
+#define q               VF02
+#define colour          VF03
+#define position        VF04
+#define texCoord        VF06
+
+copy:
+    NOP                                     NOP
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+#if TEXTURE
+    NOP                                     LQI.xy texCoord, (readTexture++)
+#endif
+    NOP                                     IADD readPacket, write, otherBuffer
+    NOP                                     IADD write, write, batch
+    NOP                                     LQI.xyzw tag, (readPacket++)
+#if TEXTURE
+    NOP                                     LQI.z q, (readPacket++)
+#endif
+    NOP                                     LQI.xyzw colour, (readPacket++)
+    NOP                                     LQI.xyzw position, (readPacket++)
+    NOP                                     MOVE.y tag, prim
+    NOP                                     NOP
+#if TEXTURE
+    ADD.z texCoord, VF00, q                 NOP
+#endif
+    NOP                                     IADD packet, VI00, write
+    NOP                                     SQI.xyzw tag, (write++)
+
+vertex:
+#if TEXTURE
+    MULz.xy texCoord, texCoord, q           ISUBIU left, left, 1
+    NOP                                     LQI.z q, (readPacket++)
+    NOP                                     SQ.xyzw colour, 1(write)
+    NOP                                     SQ.xyzw position, 2(write)
+    NOP                                     SQ.xyz texCoord, 0(write)
+    NOP                                     LQI.xy texCoord, (readTexture++)
+    ADD.z texCoord, VF00, q                 LQI.xyzw colour, (readPacket++)
+    NOP                                     LQI.xyzw position, (readPacket++)
+    NOP                                     IBGTZ left, vertex
+    NOP                                     IADDIU write, write, 3
+#else
+    NOP                                     ISUBIU left, left, 1
+    NOP                                     SQI.xyzw colour, (write++)
+    NOP                                     SQI.xyzw position, (write++)
+    NOP                                     LQI.xyzw colour, (readPacket++)
+    NOP                                     IBGTZ left, vertex
+    NOP                                     LQI.xyzw position, (readPacket++)
+#endif
+    NOP                                     XGKICK packet
+    NOP                                     NOP
+    NOP[E]                                  NOP
+    NOP                                     NOP
+
+    NOP                                     NOP
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

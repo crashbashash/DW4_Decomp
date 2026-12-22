@@ -40,7 +40,7 @@ __internalFunctionList *igViewerGuiFactory::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igBasicColorChanger::arkRegister, igOnOffColorChanger::arkRegister, igBitmapFont::arkRegister, 0 };
 
-    ViewerLibrary_MarkRegistered();
+    _libIGViewer_Init();
     return igArkRegister(
         false,
         &_Meta,

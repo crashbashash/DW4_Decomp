@@ -51,7 +51,7 @@ void bePadData::arkRegister()
 
 __internalFunctionList *bePadData::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

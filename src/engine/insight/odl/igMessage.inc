@@ -23,7 +23,7 @@ void igMessage::arkRegister()
 
 __internalFunctionList *igMessage::arkRegisterInternal()
 {
-    InsightLibrary_MarkRegistered();
+    _libIGInsight_Init();
     return igArkRegister(
         false,
         &_Meta,

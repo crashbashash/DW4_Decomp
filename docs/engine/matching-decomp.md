@@ -73,7 +73,7 @@ stores definite results in `build/cache/` (untracked), keyed by content:
 * **The edit-verify loop of a slice:** `python3 tools/check.py --changed-since main` checks only the units whose source, or a
   file they include (transitively), differs from `main` in the working tree, with the cache as usual
   (`tools/changedunits.py`). After a header edit, which misses every key, it recompiles only the units that include the
-  header (a comment added to `beAction2.h`: 3 files, 2,498 functions, 20 s, against about a minute for the whole tree). It
+  header (a comment added to a header three files include, 2,498 functions, 20 s, against about a minute for the whole tree). It
   names any changed `config/` table, tool module `check.py` runs or kernel patch source, which it cannot follow, and leaves
   `data/` untouched; the gates are still the four make targets.
 

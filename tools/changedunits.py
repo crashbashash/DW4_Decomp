@@ -10,6 +10,7 @@ includer's folder, the repository root, `include/` and `src/` (the folders the u
 and every candidate that exists is followed, so a unit is never left out because an include resolved
 elsewhere; a deleted header still reaches the units that name it.
 
+The list of the VU1 programs (tools/vuasm.py) includes the sources it names.
 Only sources and headers are followed. The tables in config/ and the tool modules check.py runs (its imports and
 the EE GCC driver's, as tools/buildcache.py digests them) reach every unit, and a kernel patch's source
 (tools/kpatch.py) reaches its owner through a built `.inc`; a change to one of these is reported by
@@ -21,6 +22,7 @@ import subprocess
 
 import buildcache
 import kpatch
+import vuasm
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*[<"]([^>"\n]+)[>"]', re.M)
@@ -30,7 +32,7 @@ UNFOLLOWED = ("config/", os.path.relpath(kpatch.PATCH_DIR, ROOT) + "/")
 
 def checking_tools():
     """{repository-relative path} of the tool modules whose source is part of every check result."""
-    return {os.path.relpath(path, ROOT) for entry in ("check.py", "eegcc_compile.py")
+    return {os.path.relpath(path, ROOT) for entry in ("check.py", "eegcc_compile.py", "vuasm.py")
             for path in buildcache.module_closure(entry)}
 
 
@@ -56,7 +58,13 @@ def not_followed(changed):
 
 
 def _includes(path, root):
-    """[repository-relative candidate path] of each name `path`'s `#include` lines spell."""
+    """[repository-relative candidate path] of each name `path`'s `#include` lines spell; for the list of the VU1
+    programs, of the sources it names."""
+    if vuasm.is_programs(path):
+        try:
+            return [os.path.relpath(name, root) for name in vuasm.sources(os.path.join(root, path))[1:]]
+        except (OSError, vuasm.VuError):
+            return []
     try:
         with open(os.path.join(root, path), errors="replace") as fh:
             text = fh.read()

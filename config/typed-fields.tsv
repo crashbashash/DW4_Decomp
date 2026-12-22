@@ -1,8 +1,7 @@
 # config/typed-fields.tsv — object-reference fields scripts/gen_type_headers.py declares with their referenced
 # class under C++ (C keeps the reference word). Columns: <class>	<field>	<C++ type>. The referenced class is the
 # one the class's field adder gives the field (its arkRegisterInitialize sets the field's metaobject); a memory
-# reference is a pointer to its element type, a string the pool's igStringRef. A `::<class>` row keeps a
-# converted class's vector field typed in its flat struct too, where unconverted code reads it as the vector.
+# reference is a pointer to its element type, a string the pool's igStringRef.
 igRenderer	_visualContext	igSmartPointer<igVisualContext>
 igIGBFile	_entryPool	igSmartPointer<igObjectList>
 igIGBFile	_file	igSmartPointer<igFile>
@@ -62,6 +61,10 @@ igMetaObject	_vTablePointer	void *
 igMetaObject	_poolName	igStringRef
 igMetaField	_parentMetaObject	igMetaObject *
 igMetaField	_fieldName	igStringRef
+igStructMetaField	_cppConstructor	CppConstructorFunction *
+igStructMetaField	_cppDestructor	CppDestructorFunction *
+igMetaField	_default	igMemoryRef
+igDirEntry	_ref	void *
 igMetaField	_externalEnumStorage	igMetaField **
 igMetaField	_invarianceFunction	igFieldInvarianceFunction *
 igEnumMetaField	_getMetaEnumFunction	igGetMetaEnumFunction *
@@ -246,6 +249,11 @@ igPsx2VisualContext	_stencilFunc	IG_GFX_STENCIL_FUNCTION
 igPsx2VisualContext	_renderMode	IG_GFX_RENDER_MODE
 igPsx2VisualContext	_fogMode	IG_GFX_FOG_MODE
 igPsx2VisualContext	_pixelPipelineMode	IG_GFX_PIXEL_PIPELINE_MODE
+igPsx2VisualContext	_scissoringExt	igPsx2ScissorExt *
+igPsx2VisualContext	_pCLUT_I8	int *
+igPsx2VisualContext	_pCLUT_A8	int *
+igPsx2VisualContext	_pCLUT_IA16	int *
+igPsx2VisualContext	_pCLUT_IA8	int *
 igPsx2VisualContext	_pTexList	igPsx2HandlePool<igPsx2TextureRecord> *
 igPsx2VisualContext	_pClutList	igPsx2HandlePool<igPsx2ClutRecord> *
 igPsx2VisualContext	_pBufList	igPsx2HandlePool<igPsx2RenderDestination> *
@@ -421,6 +429,7 @@ igRenderPackage	_stateAttrs	igSmartPointer<igNonRefCountedAttrList>
 igRenderPackage	_geomAttrs	igSmartPointer<igNonRefCountedAttrList>
 igRenderPackage	_theMass	igSmartPointer<igRenderPackageList>
 igRenderPackage	_cachedStateAttrs	igNonRefCountedAttrList *
+igRenderPackage	_sortingCache	void *
 igAttrStack	_default	igSmartPointer<igAttr>
 igAttrStack	_lastIncrementalFlushedAttr	igAttr *
 igAttrStack	_lastFlushedAttr	igAttr *
@@ -850,6 +859,7 @@ beNDMWMcUtilCtrl	_svData	igSmartPointer<beSaveDataDeliver>
 beNDMWMcUtilCtrl	_slot	igSmartPointer<beNDMWMcSlotList>
 beNDMWLoadSlotPlayer	_saveDataList	igSmartPointer<beNDMWDegiDataList>
 beNDMWLoadSlotPlayer	_accessPlList	igSmartPointer<igIntList>
+beNDMWDegiData	_data	char *
 beNDMWDegiData	_insight	igInsightCore *
 beNDMWDegiData	_dmkind	igStringRef
 beNDMWDegiData	_dmName	igStringRef
@@ -1648,9 +1658,9 @@ beNDMWGameRam	_dBEnemy	igSmartPointer<beDataBase>
 beNDMWGameRam	_dBEneatk	igSmartPointer<beDataBase>
 beNDMWGameRam	_commonDataList	igSmartPointer<beDataObjList>
 beNDMWGameRam	_playerDataListList	igSmartPointer<beDataObjListList>
-igObjectRefMetaField	_metaObject	igMetaObject *
 beBinDataObject	_dataBuffer	char *
 beLuaDataObject	_data	char *
 beSvPlatDataGC	_banTplData	char *
 beSvPlatDataGC	_iconTplData	char *
 beXboxImage24k	_data	char *
+beUnicodeObj	_buffer	unsigned short *

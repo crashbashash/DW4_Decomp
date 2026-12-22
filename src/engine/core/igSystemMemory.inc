@@ -388,7 +388,7 @@ void igSystemMemory::dump() {
                 line[pos] = (char)(arena->getBlockState(page) + '0');
                 pos += 1;
                 if (column == 0x3F) {
-                    strcpy(line + pos, &newline_2[0]);
+                    strcpy(line + pos, "\n");
                     IG_PRINTF((line));
                     pos = 0;
                 }
@@ -431,7 +431,7 @@ void igSystemMemory::dumpBlock(void *address, unsigned int size) {
                 line[pos] = arena->getBlockState(count) + '0';
                 pos++;
                 if ((count & 0x3F) == 0x3F) {
-                    strcpy(line + pos, &newline_2[0]);
+                    strcpy(line + pos, "\n");
                     IG_PRINTF((line));
                     pos = 0;
                 }
@@ -443,7 +443,7 @@ void igSystemMemory::dumpBlock(void *address, unsigned int size) {
         i++;
     }
     if (!(count & 0x3F)) {
-        strcpy(line + pos, &newline_2[0]);
+        strcpy(line + pos, "\n");
         IG_PRINTF((line));
     }
 }
@@ -541,13 +541,13 @@ void igSystemMemory::dumpMemoryMap(const char *label, const char *eventTrackerFi
         tracker->writeToFile(eventTrackerFileName);
         tracker->deactivate();
     }
-    IG_PRINTF(("    %10s %10s %10s %-14s %s \n\n", "Start", "End", text_Size, "Pool Name", "Annotation"));
+    IG_PRINTF(("    %10s %10s %10s %-14s %s \n\n", "Start", "End", "Size", "Pool Name", "Annotation"));
     for (i = 0; i < count; i++) {
         igMemoryMapItem *item = (igMemoryMapItem *)memoryMap->get(i);
         IG_PRINTF(("    0x%08x 0x%08x 0x%08x %-14s %s\n", item->_start, item->_start + item->_size, item->_size, item->_poolName, item->_annotation));
         delete item;
     }
-    IG_PRINTF((newline_2));
+    IG_PRINTF(("\n"));
 }
 
 void igSystemMemory::loadPlatformMemoryMap(igPointerList *memoryMap) {}

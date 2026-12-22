@@ -14,7 +14,7 @@ and mechanics are in [`../systems/`](../systems/README.md).
 | [data-regions](data-regions.md) | what the 1.4 MB that is not code is, and what is still unidentified |
 | [platform-boundary](platform-boundary.md) | which functions touch the hardware, the EE runtime at the front of the image, the SDK's library descriptors |
 | [platform-seam](platform-seam.md) | the `igPsx2*` classes and the generic interfaces they implement |
-| [rtti-and-vtables](rtti-and-vtables.md) | MWCC's RTTI and vtable layout, class names, the dispatch views |
+| [rtti-and-vtables](rtti-and-vtables.md) | MWCC's RTTI and vtable layout, class names, virtual calls |
 | [exception-unwind](exception-unwind.md) | the exception index and tables: ranges, cleanup chains, what they say about the source |
 
 ## The build and the method
@@ -31,10 +31,8 @@ and mechanics are in [`../systems/`](../systems/README.md).
 | [sd-prologue](sd-prologue.md) | the `sd` prologue is Sony EE GCC's: which blocks, and how that compiler builds them |
 | [guard-family](guard-family.md) | the `sltu` in a flag test, and the C against C++ difference in one-call wrappers |
 | [getvtable-fold](getvtable-fold.md) | the stack-offset fold of the 983 vtable accessors, a property of the compiler build |
-| [member-conversion](member-conversion.md) | turning flat structs and free functions into `Gap::` classes and members: rules, order, what is done |
+| [classes](classes.md) | how the engine's and the game's classes are declared, where they differ from the Alchemy kit, the spellings they need |
 | [naming](naming.md) | where names live, how they are applied, what counts as one |
-| [typed-coverage](typed-coverage.md) | how much of the source goes through recovered types, and how receivers and references are typed |
-| [typed-game-layer](typed-game-layer.md) | the same for the game layer, with the reference-field targets |
 | [source-approvals](source-approvals.md) | the inline `asm` and `volatile` the owner approved, each with its evidence |
 | [assembly-sources](assembly-sources.md) | the hand-written `.S` routines the owner approved |
 | [asm-body-matches](asm-body-matches.md) | why retail instructions wrapped in `asm` are not kept, and what MWCC's assembler does to a body |
@@ -46,11 +44,11 @@ and mechanics are in [`../systems/`](../systems/README.md).
 
 | Document | About |
 | --- | --- |
-| [architecture](architecture.md) | the engine as a whole, its two state systems, the object and method system |
+| [architecture](architecture.md) | the three layers of the program, managers and infos, where the state is |
 | [engine-boot](engine-boot.md) | from the CRT entry through `main` to the managers and the frame loop |
 | [front-end-boot](front-end-boot.md) | from power-on to the title menu: logos, opening movie, title, and the stages behind them |
-| [system-clock](system-clock.md) | the clock, the system update and how actions are scheduled |
-| [stage-loading](stage-loading.md) | the loading cards and the node clock |
+| [system-clock](system-clock.md) | the world clock: source, steps, stopping |
+| [stage-loading](stage-loading.md) | how a stage is asked for and loaded, the loading card, the soft reset |
 | [game-state](game-state.md) | live game-state globals, world position, pointer chains |
 
 ## Core: objects, reflection, memory
@@ -60,31 +58,9 @@ and mechanics are in [`../systems/`](../systems/README.md).
 | [core-library](core-library.md) | the library's file, its class families, shared views and names |
 | [reflection-metadata](reflection-metadata.md) | the reflection system and the game's data types |
 | [reflection-registration](reflection-registration.md) | class registration, field descriptors, and the generated boilerplate |
-| [metadata-bootstrap](metadata-bootstrap.md) | metadata construction, ownership, names and registry index |
-| [metadata-callback-services](metadata-callback-services.md) | string-field lookup, field replacement, deferred callbacks |
-| [metafield-vtable](metafield-vtable.md) | the slots of the `igMetaField` family |
-| [field-factories](field-factories.md) | the factories and initialiser chains of field descriptors |
-| [object-base](object-base.md) | `igObject`'s registration and its two header fields |
-| [object-creation](object-creation.md) | allocation, construction, destruction and the field passes |
-| [object-storage](object-storage.md) | allocator lookup and storage dispatch |
-| [object-fields](object-fields.md) | object-reference fields: construction, ownership, persistence |
-| [string-fields](string-fields.md) | string fields: values, tokens, encoding |
-| [memory-field-values](memory-field-values.md) | memory-reference fields: values and lifetime |
-| [memory-field-copy](memory-field-copy.md) | copying memory fields, and the buffer services |
-| [array-storage](array-storage.md) | aligned array allocation |
-| [list-services](list-services.md) | growing, searching and changing lists |
-| [list-registration](list-registration.md) | how the list classes register |
-| [list-descriptor-copy](list-descriptor-copy.md) | how a list class specialises its inherited storage field |
-| [object-lists](object-lists.md) | object lists and registry searches |
-| [internal-object-lists](internal-object-lists.md) | the raw and retaining pointer lists under the metadata |
-| [string-pool](string-pool.md) | interned strings and the ordered table |
-| [string-chunks](string-chunks.md) | the packed storage behind the string pool |
-| [allocator-registry](allocator-registry.md) | finding an allocation's owner, encoded indices, the allocation wrappers |
-| [allocator-builder](allocator-builder.md) | building an allocator from a context record |
-| [registry-bootstrap](registry-bootstrap.md) | the registry's lifetime and the context lookup |
-| [context-lifecycle](context-lifecycle.md) | context records: construction, names, trackers |
-| [alias-pool-binding](alias-pool-binding.md) | the alias pool's factory, binding and accounting |
-| [alias-pool-runtime](alias-pool-runtime.md) | the alias pool's allocation, locks and events |
+| [objects-and-metadata](objects-and-metadata.md) | creating and freeing an object, what the field objects do, saving |
+| [lists-and-strings](lists-and-strings.md) | the lists, growing and searching them, the interned strings |
+| [memory-pools](memory-pools.md) | the game's memory pools and their sizes, building a pool, finding the pool of an address |
 | [arena-allocator](arena-allocator.md) | the arena allocator: dlmalloc 2.7 with a repacked chunk header |
 | [matrix-primitives](matrix-primitives.md) | `igMatrix44f`: layout, order of products, aliasing, inverses |
 
@@ -95,7 +71,6 @@ and mechanics are in [`../systems/`](../systems/README.md).
 | [igbinary-format](igbinary-format.md) | the igBinary (`.igb`) format |
 | [afs-archives](afs-archives.md) | `NDMW.AFS` and `AREA.AFS` |
 | [model-format](model-format.md) | model geometry, in memory and in the pack |
-| [igvertexarray2helper](igvertexarray2helper.md) | the vertex streams by component type and index |
 | [texture-packs](texture-packs.md) | texture packs and the order of their pool |
 | [inline-textures](inline-textures.md) | the textures the destructible props carry in the stage pack |
 | [stage-materials](stage-materials.md) | how world stages bind textures to meshes |
@@ -112,8 +87,7 @@ and mechanics are in [`../systems/`](../systems/README.md).
 | [vertex-shading](vertex-shading.md) | the light model per vertex, measured from a GS dump |
 | [light-modes](light-modes.md) | hard and soft lighting, and shadows |
 | [camera](camera.md) | a stage's camera, the projection and the camera controller |
-| [viewer-gui-factory](viewer-gui-factory.md) | the viewer's GUI factory |
-| [viewer-scene-info-manager](viewer-scene-info-manager.md) | the viewer's scene-info manager, its controller and options |
+| [viewer-scene-info-manager](viewer-scene-info-manager.md) | what is left of Alchemy's viewer |
 
 ## Lua
 
@@ -131,22 +105,14 @@ and mechanics are in [`../systems/`](../systems/README.md).
 | Document | About |
 | --- | --- |
 | [game-ram](game-ram.md) | `beNDMWGameRam`: common and per-player data, stats, growth |
-| [property-system](property-system.md) | reading and writing a property by name |
 | [item-database](item-database.md) | the item classes and the database lookups |
-| [messenger-dispatch](messenger-dispatch.md) | choosing receivers and sending a message |
-| [messenger-lifecycle](messenger-lifecycle.md) | delayed messages and nested argument contexts |
-| [messenger-memory](messenger-memory.md) | setting up and clearing the messenger |
-| [messenger-results](messenger-results.md) | the typed result channels |
-| [model-controller](model-controller.md) | the per-frame update of a model and its command list |
-| [common-model-controller](common-model-controller.md) | submitting common models and completing them |
-| [model-ctrl-sub-commands](model-ctrl-sub-commands.md) | node traversal and the hit-box, effect and sound sub-commands |
-| [model-sequence-waits](model-sequence-waits.md) | the JUMP and WCHECK commands of a model sequence |
-| [action2-jointset](action2-jointset.md) | `beAction2`'s actions and the JOINTSET contract |
-| [action2-timing](action2-timing.md) | when an action completes |
+| [messenger](messenger.md) | how managers and scripts send each other messages: receivers, arguments, delays |
+| [model-controller](model-controller.md) | a model's sequences and their commands, waits, hit boxes, shared menu models |
+| [model-actions](model-actions.md) | the parts of an action, the clocks, and when an action ends |
 | [mdl-pe-base](mdl-pe-base.md) | the base of player and enemy models: status effects, evolution forms |
 | [mdl-player](mdl-player.md) | the player's model: attacks, guard, combos |
 | [hit-land](hit-land.md) | the hit and land checks |
-| [material-contact](material-contact.md) | the material controller, and the materials that run a script on contact |
+| [material-contact](material-contact.md) | areas of a stage that run a script when a player enters or leaves |
 | [target-object](target-object.md) | which actor a model aims at |
 | [demo-manager](demo-manager.md) | how scripted scenes are queued and played |
 | [movie-controller](movie-controller.md) | playing a movie, skipping it, and what runs after |
@@ -158,25 +124,14 @@ and mechanics are in [`../systems/`](../systems/README.md).
 
 | Document | About |
 | --- | --- |
-| [title-menu-controller](title-menu-controller.md) | the title, menu and options controller |
-| [load-intf2](load-intf2.md) | choosing slot, character, name, difficulty and card |
-| [load-ctrl2](load-ctrl2.md) | the load sequence and the memory-card steps |
-| [save-interface](save-interface.md) | the in-game save dialogue |
+| [title-menu-controller](title-menu-controller.md) | the title, its menu and the options |
+| [load-screens](load-screens.md) | joining, creating and calling a Digimon, the memory card, the name, the difficulty, saving |
 | [save-card-api](save-card-api.md) | the memory-card API |
-| [selectctrl](selectctrl.md) | the selection manager and the pad record |
-| [window-presentation](window-presentation.md) | a window's texts and models, closing it, shared titles |
-| [window-tree-and-shop-root](window-tree-and-shop-root.md) | child windows, and the shop's root window |
-| [window-object-lifetime](window-object-lifetime.md) | freeing a window controller |
+| [windows](windows.md) | windows, their children and states, texts, choices, lists with pages |
+| [service-menus](service-menus.md) | who opens the status screen and the shops; the shops' stock |
+| [selectctrl](selectctrl.md) | the menu cursors, and the pad |
 | [status-list-windows](status-list-windows.md) | the status screen's windows |
-| [shop-windows](shop-windows.md) | the shop's service windows |
-| [shop-root-metadata](shop-root-metadata.md) | the shop root's class metadata |
-| [shop-selectors](shop-selectors.md) | the shop's selection widgets |
-| [list-controller-chip-view](list-controller-chip-view.md) | list paging and the chip list's text |
-| [chip-controller](chip-controller.md) | upgrading a chip |
-| [xdata-controller](xdata-controller.md) | the X-Data service |
-| [subwindow-lifecycle](subwindow-lifecycle.md) | the SUBWND manager's modes, opening and closing |
-| [subwindow-preparation](subwindow-preparation.md) | what a shop has in stock |
-| [subwindow-command](subwindow-command.md) | the SUBWND commands and the status previews |
+| [shop-windows](shop-windows.md) | the shops, the bank, the card shop, the Digilab; what X-Data buys |
 
 ## CRI middleware
 

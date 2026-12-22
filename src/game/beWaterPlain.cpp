@@ -15,24 +15,13 @@ bool beWaterPlain::isBoxVisible(const igVec3f &boxMin, const igVec3f &boxMax) {
     bool visible = false;
     igViewerParameters *parameters = ((igViewerSceneInfoManager *)_insight->getManagerByType(igViewerSceneInfoManager::getClassMeta()))->_parameters;
     igMatrix44f viewProjection;
-    float *m = (float *)&viewProjection;
+    /* matching construct: igMatrix44f's own copy is a call, 200 bytes against 320; `mat[0]` for the cast swaps two registers */
+    float *to = (float *)&viewProjection;
     const float *projection = parameters->_projectionMatrix.mat[0];
-    m[0] = projection[0];
-    m[1] = projection[1];
-    m[2] = projection[2];
-    m[3] = projection[3];
-    m[4] = projection[4];
-    m[5] = projection[5];
-    m[6] = projection[6];
-    m[7] = projection[7];
-    m[8] = projection[8];
-    m[9] = projection[9];
-    m[10] = projection[10];
-    m[11] = projection[11];
-    m[12] = projection[12];
-    m[13] = projection[13];
-    m[14] = projection[14];
-    m[15] = projection[15];
+    to[0] = projection[0]; to[1] = projection[1]; to[2] = projection[2]; to[3] = projection[3];
+    to[4] = projection[4]; to[5] = projection[5]; to[6] = projection[6]; to[7] = projection[7];
+    to[8] = projection[8]; to[9] = projection[9]; to[10] = projection[10]; to[11] = projection[11];
+    to[12] = projection[12]; to[13] = projection[13]; to[14] = projection[14]; to[15] = projection[15];
     viewProjection.multiply(parameters->_viewMatrix);
     switch (igFrustCullTraversal::testBox(boxMin, boxMax, viewProjection)) {
     case 1: case 3: case 4: case 5: visible = true; break;
@@ -72,25 +61,25 @@ void beWaterPlain::stepWaves(beWaterPlainInfoRam *ram, igFloatList *heights, igF
             float left, right, below, above;
             int i = index - 1;
             if (i >= 0) {
-                if (listFloat(ram->_dampeningGrid.p, i) == 0.0f) left = ram->_defaultY;
-                else left = listFloat(heights, ram->_dplist2VertexNO.p->get(i));
+                if (listFloat(ram->_dampeningGrid, i) == 0.0f) left = ram->_defaultY;
+                else left = listFloat(heights, ram->_dplist2VertexNO->get(i));
             } else left = ram->_defaultY;
             i = index + 1;
-            if (i < ram->_dplist2VertexNO.p->_count) {
+            if (i < ram->_dplist2VertexNO.p->getCount()) {
                 if (listFloat(ram->_dampeningGrid.p, i) == 0.0f) right = ram->_defaultY;
-                else right = listFloat(heights, ram->_dplist2VertexNO.p->get(i));
+                else right = listFloat(heights, ram->_dplist2VertexNO->get(i));
             } else right = ram->_defaultY;
             i = index + width;
-            if (i < ram->_dplist2VertexNO.p->_count) {
+            if (i < ram->_dplist2VertexNO.p->getCount()) {
                 if (listFloat(ram->_dampeningGrid.p, i) == 0.0f) below = ram->_defaultY;
-                else below = listFloat(heights, ram->_dplist2VertexNO.p->get(i));
+                else below = listFloat(heights, ram->_dplist2VertexNO->get(i));
             } else below = ram->_defaultY;
             i = index - width;
             if (i >= 0) {
                 if (listFloat(ram->_dampeningGrid.p, i) == 0.0f) above = ram->_defaultY;
-                else above = listFloat(heights, ram->_dplist2VertexNO.p->get(i));
+                else above = listFloat(heights, ram->_dplist2VertexNO->get(i));
             } else above = ram->_defaultY;
-            int vertex = ram->_dplist2VertexNO.p->get(index);
+            int vertex = ram->_dplist2VertexNO->get(index);
             const float coefA = ram->_A;
             float next = coefA * (left + right + below + above) + ram->_B * listFloat(heights, vertex)
                           - listFloat(previousHeights, vertex);
@@ -102,25 +91,19 @@ void beWaterPlain::stepWaves(beWaterPlainInfoRam *ram, igFloatList *heights, igF
             *(float *)((char *)positions._componentData + vertex * positions._stride + 4) = next;
             unsigned int normalStride = normals._stride;
             float cell = ram->_cellSize;
-            float tangent[3];
-            float bitangent[3];
-            float px = (float)x * cell;
-            float pz = (float)y * cell;
+            igVec3f tangent;
+            igVec3f bitangent;
+            float cellX = (float)x * cell;
+            float cellZ = (float)y * cell;
             tangent[0] = (float)(x + 1) * cell - (float)(x - 1) * cell;
             tangent[1] = right - left;
-            tangent[2] = pz - pz;
-            bitangent[0] = px - px;
+            tangent[2] = cellZ - cellZ;
+            bitangent[0] = cellX - cellX;
             bitangent[1] = above - below;
             bitangent[2] = (float)(y - 1) * cell - (float)(y + 1) * cell;
-            ((igVec3f *)tangent)->cross(*(igVec3f *)bitangent);
-            float inverseLength = 1.0f / sqrtf(tangent[0] * tangent[0] + tangent[1] * tangent[1] + tangent[2] * tangent[2]);
-            tangent[0] *= inverseLength;
-            tangent[1] *= inverseLength;
-            tangent[2] *= inverseLength;
-            float *normal = (float *)((char *)normals._componentData + vertex * normalStride);
-            normal[0] = tangent[0];
-            normal[1] = tangent[1];
-            normal[2] = tangent[2];
+            tangent.cross(bitangent);
+            tangent.normalize();
+            *(igVec3f *)((char *)normals._componentData + vertex * normalStride) = tangent;
         }
     }
     igVertexArray *vertices = ram->_vertexArray;
@@ -141,7 +124,7 @@ void beWaterPlain::splash(beWaterPlainInfoRam *ram, igFloatList *heights, const 
     int width = ram->_mapWidth;
     int index = column + row * width;
     igIntList *vertexNo = ram->_dplist2VertexNO;
-    if (index < vertexNo->_count && vertexNo->get(index) != -1) {
+    if (index < vertexNo->getCount() && vertexNo->get(index) != -1) {
         float factor = -2.0f;
         float y = point[1];
         if (!(ram->_pos.vec[1] + ram->_shallmin < y) && (ram->_pos.vec[1] + ram->_shallmax < y)) factor = ram->_shalldamp;
@@ -189,8 +172,8 @@ static inline beWaterMoveData *nextSplash(beWaterMove *move, long long now) {
 }
 
 void beWaterPlain::simulate(beWaterPlainInfoRam *ram) {
-    igSmartPointer<igFloatList> heights(ram->_gridLists->get(0), kRetainReference);
-    igSmartPointer<igFloatList> previousHeights(ram->_gridLists->get(1), kRetainReference);
+    igSmartPointer<igFloatList> heights(ram->_gridLists->get(0));
+    igSmartPointer<igFloatList> previousHeights(ram->_gridLists->get(1));
     for (int pass = 0; pass < 2; pass++) {
         int count;
         switch (pass) {

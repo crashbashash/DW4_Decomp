@@ -1,3 +1,13 @@
+Gap::Sg::igCartoonShader *g_cartoonShader;
+igAttr *g_cartoonPassAttr0;
+igAttr *g_cartoonPassAttr1;
+igAttr *g_cartoonPassAttr2;
+igAttr *g_cartoonShadeStageAttr;
+igAttr *g_cartoonOutlineStageAttr;
+igTextureStateAttr *g_cartoonOutlineTextureStateAttr;
+igAttr *g_cartoonOutlinePassAttr0;
+igAttr *g_cartoonOutlinePassAttr1;
+
 namespace Gap {
 namespace Sg {
 
@@ -28,11 +38,7 @@ void igCartoonShader::generateTexCoords(igCommonTraversal *traversal)
 {
     int geometryCount;
     const igMatrix44f *viewInverse;
-    igGeometry *geometry;
-    int attrCount;
     int a;
-    int count;
-    int i;
     igComponentEditInfo lightLock;
     igComponentEditInfo eyeLock;
     igComponentEditInfo positionLock;
@@ -49,8 +55,8 @@ void igCartoonShader::generateTexCoords(igCommonTraversal *traversal)
     igVec3f eyePosition(viewInverse->mat[3][0], viewInverse->mat[3][1], viewInverse->mat[3][2]);
     geometryCount = _geoms->_count;
     for (int g = 0; g < geometryCount; g++) {
-        geometry = _geoms->getArray()[g];
-        attrCount = geometry->_attributes->_count;
+        igGeometry *geometry = _geoms->getArray()[g];
+        int attrCount = geometry->_attributes->_count;
         igMatrix44f model;
         igMatrix44f normalMatrix;
         model.multiply(_mats->get(g)->_m, *viewInverse);
@@ -62,15 +68,16 @@ void igCartoonShader::generateTexCoords(igCommonTraversal *traversal)
                 continue;
             }
             igVertexArray *vertices = attr->_vertexArray;
-            count = vertices->_numVerts;
+            int count = vertices->_numVerts;
             lightLock._numComponents = eyeLock._numComponents = positionLock._numComponents = normalLock._numComponents = count;
-            vertices->getEditableComponent(&lightLock, 1);
-            vertices->getEditableComponent(&eyeLock, 1);
+            vertices->getEditableComponent(&lightLock, IG_GFX_EDIT_DISCARD_CONTENTS);
+            vertices->getEditableComponent(&eyeLock, IG_GFX_EDIT_DISCARD_CONTENTS);
             vertices->getEditableComponent(&positionLock, 0);
             vertices->getEditableComponent(&normalLock, 0);
             if (traversal->_attrStack->getLightState(_light)) {
                 updateLightPosition();
             }
+            int i;
             if (_lightPosition[3] != 0.0f) {
                 igVec3f lightPosition(_lightPosition[0], _lightPosition[1], _lightPosition[2]);
                 for (i = 0; i < count; i++) {
@@ -125,8 +132,8 @@ void igCartoonShader::generateTexCoords(igCommonTraversal *traversal)
             }
             vertices->commitComponentEdits(lightLock, 0);
             vertices->commitComponentEdits(eyeLock, 0);
-            vertices->commitComponentEdits(positionLock, 1);
-            vertices->commitComponentEdits(normalLock, 1);
+            vertices->commitComponentEdits(positionLock, IG_GFX_COMMIT_UNCHANGED);
+            vertices->commitComponentEdits(normalLock, IG_GFX_COMMIT_UNCHANGED);
         }
     }
 }
@@ -163,8 +170,8 @@ void igCartoonShader::shade(igCommonTraversal *traversal)
     _sTex->_texture->setWrapT(IG_GFX_TEXTURE_WRAP_CLAMP);
     _sTex->_texture->setMagnificationFilter(IG_GFX_TEXTURE_FILTER_NEAREST);
     _oTex->_texture->setMinificationFilter(IG_GFX_TEXTURE_FILTER_NEAREST);
-    _tcs0->setTexCoordIndex(_sTexCoordIndex);
-    _tcs1->setTexCoordIndex(_oTexCoordIndex);
+    _tcs0->setCoordIndex(_sTexCoordIndex);
+    _tcs1->setCoordIndex(_oTexCoordIndex);
     igAttrStackManager *manager = traversal->_attrStack;
     igTraversalFunctionList *functions = igCommonTraversal::_getTraversalFunctions();
     igMetaObject *meta = igGeometry::getClassMeta();

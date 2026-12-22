@@ -131,10 +131,12 @@ class Tables(unittest.TestCase):
         self.assertNotIn("", syms)
         self.same_as_readelf(path)
 
-    def test_a_size_readelf_prints_in_hex_is_refused(self):
-        path = self.write(build_object([TEXT], [NULL_SYMBOL, ("big", 0, 100000, 0x12, 0, 1)], {}))
-        with self.readelf_never_runs(), self.assertRaises(ValueError):
-            verify.object_syms(path)
+    def test_a_size_readelf_prints_in_hex(self):
+        path = self.write(build_object([TEXT], [NULL_SYMBOL, ("most", 0, 99999, 0x12, 0, 1),
+                                                ("big", 0, 100000, 0x12, 0, 1)], {}))
+        with self.readelf_never_runs():
+            syms, _secs = verify.object_syms(path)
+        self.assertEqual((syms["most"][2], syms["big"][2]), (99999, 100000))
         self.same_as_readelf(path)
 
     def test_relocations_in_table_order_by_owner(self):

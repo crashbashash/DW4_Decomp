@@ -1,101 +1,251 @@
+struct SymbolRecord { int name; Gap::Core::igCodeAddress address; int size; int path; };
+
 namespace Gap {
 namespace Core {
 
-igMetaObject *igSymbolTable::_Meta;
-igMetaField *igSymbolTable::k_capacity;
-igMetaField *igSymbolTable::k_hashCapacity;
-igMetaField *igSymbolTable::k_lowAddress;
-igMetaField *igSymbolTable::k_highAddress;
-igMetaField *igSymbolTable::k_hashIncrement;
-igMetaField *igSymbolTable::k_symbols;
-igMetaField *igSymbolTable::k_hashIndex;
-igMetaField *igSymbolTable::k_symbolNames;
-igMetaField *igSymbolTable::k_sourceFileNames;
-
-igSymbolTable *igSymbolTable::_instantiateFromPool(igMemoryPool *pool)
+void igSymbolTable::setCapacity(int capacity)
 {
-    arkRegister();
-    return (igSymbolTable *)_Meta->createInstance(pool);
+    _capacity = capacity;
 }
 
-igMetaObject *igSymbolTable::getClassTypeSafe()
+void igSymbolTable::setHashCapacity(int capacity)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    _hashCapacity = capacity;
 }
 
-void *igSymbolTable::retrieveVTablePointer()
+void igSymbolTable::setAddressRange(unsigned int lowAddress, unsigned int highAddress)
 {
-    igSymbolTable temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    _lowAddress = lowAddress;
+    _highAddress = highAddress;
+    computeHashIncrement();
 }
 
-void igSymbolTable::arkRegister()
+void igSymbolTable::activate()
 {
-    igArkRegister(arkRegisterInternal);
+    _symbols->setCapacity(_capacity * 4);
+    rehash(_hashCapacity);
+    _symbolNames->setCapacity(_capacity * 4);
+    _symbolNames->setHashCapacity(_capacity);
+    _symbolNames->activate();
+    _sourceFileNames->setCapacity(0x1000);
+    _sourceFileNames->setHashCapacity(0x100);
+    _sourceFileNames->activate();
 }
 
-__internalFunctionList *igSymbolTable::arkRegisterInternal()
+int igSymbolTable::getCount() const
 {
-    static igDeferredFunctionPtr regFunctions[] = { igUnsignedIntListNoClean::arkRegister, igIntListNoClean::arkRegister, igStringTable::arkRegister, 0 };
-
-    CoreLibrary_MarkRegistered();
-    return igArkRegister(
-        false,
-        &_Meta,
-        igObject::arkRegisterInternal,
-        igObject::getClassMeta,
-        getClassMetaSafe,
-        "igSymbolTable",
-        sizeof(igSymbolTable),
-        retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
+    return _symbols->getCount() / 4;
 }
 
-void igSymbolTable::arkRegisterInitialize()
+igResult igSymbolTable::setCount(int count)
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
-    static const char *names[] = { "_capacity", "_hashCapacity", "_lowAddress", "_highAddress", "_hashIncrement", "_symbols", "_hashIndex", "_symbolNames", "_sourceFileNames" };
-    static igMetaField **enumStorage[] = { &k_capacity, &k_hashCapacity, &k_lowAddress, &k_highAddress, &k_hashIncrement, &k_symbols, &k_hashIndex, &k_symbolNames, &k_sourceFileNames };
-    static int offsets[] = { 8, 12, 16, 20, 24, 28, 32, 36, 40 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = metaObject->getMetaFieldCount();
-
-    metaObject->instantiateAndAppendFields(instFuncs, 9);
-    {
-        igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)metaObject->getIndexedMetaField(start + 3);
-        metaField->setDefault(-1);
-    }
-    {
-        igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)metaObject->getIndexedMetaField(start + 4);
-        metaField->setDefault(1);
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 5);
-        metaField->_metaObject = igUnsignedIntListNoClean::getClassTypeLazy();
-        metaField->_construct = 1;
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 6);
-        metaField->_metaObject = igIntListNoClean::getClassTypeLazy();
-        metaField->_construct = 1;
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 7);
-        metaField->_metaObject = igStringTable::getClassTypeLazy();
-        metaField->_construct = 1;
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 8);
-        metaField->_metaObject = igStringTable::getClassTypeLazy();
-        metaField->_construct = 1;
-    }
-    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
-}
-}
+    _symbols->setCount(count * 4);
+    return g_resultSuccess;
 }
 
+igResult igSymbolTable::get(int index, char *symbolName, int symbolNameMaxLen, igCodeAddress &symbolAddress, int &symbolSize,
+                            char *sourceFileName, int sourceFileNameMaxLen)
+{
+    igResult result = g_resultFailure;
+    if (index >= 0 && index * 4 < _symbols->getCount()) {
+        const SymbolRecord *symbol = &((const SymbolRecord *)_symbols->getArray())[index];
+        symbolAddress = symbol->address;
+        if (symbolName != 0) {
+            const char *name;
+            if ((name = _symbolNames->get(symbol->name)) != 0) {
+                strncpy(symbolName, name, symbolNameMaxLen);
+            } else {
+                *symbolName = 0;
+            }
+        }
+        symbolSize = symbol->size;
+        if (sourceFileName != 0) {
+            const char *path;
+            if ((path = _sourceFileNames->get(symbol->path)) != 0) {
+                strncpy(sourceFileName, path, sourceFileNameMaxLen);
+            } else {
+                *sourceFileName = 0;
+            }
+        }
+        result = g_resultSuccess;
+    } else {
+        if (symbolName != 0) {
+            *symbolName = 0;
+        }
+        symbolAddress = 0;
+        symbolSize = 0;
+        if (sourceFileName != 0) {
+            *sourceFileName = 0;
+        }
+    }
+    return result;
+}
+
+/* The index of the symbol the address lies in, -1 for none: the buckets from the address's own on, then the
+ * filled ones before it.
+ * A symbol of no size holds its own address and the next. */
+int igSymbolTable::find(igCodeAddress address)
+{
+    int first = hash(address);
+    int index = first;
+    const igIntListNoClean *hashIndex = _hashIndex;
+    int entry;
+    int size = hashIndex->getCount();
+    igCodeAddress end;
+    int tries = 0;
+    igCodeAddress previousStart;
+    igCodeAddress start;
+    for (;;) {
+        entry = hashIndex->get(index);
+        if (entry == -1) {
+            break;
+        }
+        const SymbolRecord *symbol = &((const SymbolRecord *)_symbols->getArray())[entry];
+        if (symbol->size != 0) {
+            start = symbol->address;
+            end = start + symbol->size;
+        } else {
+            start = symbol->address;
+            end = start + symbol->size + 1;
+        }
+        if (address >= start && address <= end) {
+            return entry;
+        }
+        index++;
+        if (index >= size) {
+            index = 0;
+        }
+        tries++;
+        if (tries >= size) {
+            return -1;
+        }
+    }
+    int previous = first - 1;
+    while (previous > 0) {
+        if (hashIndex->get(previous) != -1) {
+            break;
+        }
+        previous--;
+    }
+    while (previous > 0) {
+        int entry = hashIndex->get(previous);
+        if (entry == -1) {
+            return -1;
+        }
+        const SymbolRecord *symbols = (const SymbolRecord *)_symbols->getArray();
+        if (symbols[entry].size != 0) {
+            previousStart = symbols[entry].address;
+            end = previousStart + symbols[entry].size;
+        } else {
+            previousStart = symbols[entry].address;
+            end = previousStart + symbols[entry].size + 1;
+        }
+        if (address >= previousStart && address <= end) {
+            return entry;
+        }
+        previous--;
+    }
+    return -1;
+}
+
+igResult igSymbolTable::find(igCodeAddress address, char *symbolName, int symbolNameMaxLen, igCodeAddress &symbolAddress,
+                             int &symbolSize, char *sourceFileName, int sourceFileNameMaxLen, int &sourceLine)
+{
+    int index = find(address);
+    igResult result = g_resultFailure;
+    sourceLine = 0;
+    if (index != -1) {
+        result = get(index, symbolName, symbolNameMaxLen, symbolAddress, symbolSize, sourceFileName, sourceFileNameMaxLen);
+    }
+    return result;
+}
+
+int igSymbolTable::appendUnique(const char *symbolName, igCodeAddress symbolAddress, int symbolSize, const char *sourceFileName)
+{
+    int index = find(symbolAddress);
+    if (index != -1) {
+        return index;
+    }
+    return append(symbolName, symbolAddress, symbolSize, sourceFileName);
+}
+
+/* The index the symbol is stored at. Its name and source file are offsets into their tables, -1 for none. */
+int igSymbolTable::append(const char *symbolName, igCodeAddress symbolAddress, int symbolSize, const char *sourceFileName)
+{
+    int name = -1;
+    int path = -1;
+    int index = _symbols->getCount() / 4;
+    if (symbolName != 0 && *symbolName != 0) {
+        name = _symbolNames->appendUnique(symbolName);
+    }
+    if (sourceFileName != 0 && *sourceFileName != 0) {
+        path = _sourceFileNames->appendUnique(sourceFileName);
+    }
+    SymbolRecord symbol;
+    symbol.name = name;
+    symbol.path = path;
+    symbol.address = symbolAddress;
+    symbol.size = symbolSize;
+    if (_symbols->getCount() + 4 > _symbols->getCapacity()) {
+        _symbols->setCapacity(_symbols->getCapacity() * 2);
+    }
+    _symbols->append(4, (const unsigned int *)&symbol);
+    addHashSymbol(symbolAddress, symbolSize, index);
+    return index;
+}
+
+int igSymbolTable::hash(igCodeAddress address) const
+{
+    unsigned int hashCapacity = _hashCapacity;
+    int index = 0;
+    if (hashCapacity != 0 && _hashIncrement != 0) {
+        index = ((address - _lowAddress) / _hashIncrement) % hashCapacity;
+    }
+    return index;
+}
+
+bool igSymbolTable::addHashSymbol(igCodeAddress address, unsigned int size, int symbolOffset)
+{
+    int tries = 0;
+    int bucketCount = _hashIndex->getCount();
+    int maxTries = bucketCount / 2;
+    if (bucketCount != 0) {
+        int index = hash(address);
+        igIntListNoClean *hashIndex = _hashIndex;
+        for (;;) {
+            if (hashIndex->get(index) == -1) {
+                hashIndex->set(index, symbolOffset);
+                break;
+            }
+            index++;
+            if (index >= bucketCount) {
+                index = 0;
+            }
+            tries++;
+            if (tries >= maxTries) {
+                rehash(bucketCount * 2);
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+/* Gives the hash index `size` buckets and enters every symbol. */
+void igSymbolTable::rehash(int size)
+{
+    setHashCapacity(size);
+    _hashIndex->setCapacity(size);
+    _hashIndex->setCount(size);
+    _hashIndex->setAll(-1);
+    computeHashIncrement();
+    const SymbolRecord *start = (const SymbolRecord *)_symbols->getArray();
+    const SymbolRecord *end = start + _symbols->getCount() / 4;
+    for (const SymbolRecord *symbol = start; symbol < end; symbol++) {
+        if (!addHashSymbol(symbol->address, symbol->size, symbol - start)) {
+            break;
+        }
+    }
+}
+}
+}

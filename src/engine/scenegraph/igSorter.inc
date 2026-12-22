@@ -1,3 +1,5 @@
+igRenderPackageList *g_sortedPackages;
+
 namespace Gap {
 namespace Sg {
 
@@ -11,17 +13,16 @@ static int comparePackageDistance(const void *a, const void *b) {
 
 static int comparePackageTexture(const void *a, const void *b) {
     igRenderPackage *const *packages = g_sortedPackages->getArray();
-    return (packages[*(const int *)a]->_sortingCache - packages[*(const int *)b]->_sortingCache) / 12;
+    return (igAttr *)packages[*(const int *)a]->_sortingCache - (igAttr *)packages[*(const int *)b]->_sortingCache;
 }
 
 static int comparePackageTextureDistance(const void *a, const void *b) {
     int y = *(const int *)b;
     int x = *(const int *)a;
     igRenderPackage *const *packages = g_sortedPackages->getArray();
-    int n = (packages[y]->_sortingCache - packages[x]->_sortingCache) / 12;
-    float diff;
+    int n = (igAttr *)packages[y]->_sortingCache - (igAttr *)packages[x]->_sortingCache;
     if (n == 0) { return n; }
-    diff = packages[x]->_distance - packages[y]->_distance;
+    float diff = packages[x]->_distance - packages[y]->_distance;
     return (diff > 0.0f) ? 1 : -1;
 }
 
@@ -133,11 +134,11 @@ void igSorter::sequentialStateReduce(igRenderPackageList *plist, igIntList *plis
 }
 
 /* The key the opaque packages are ordered by: the cached top texture-bind attribute of the package at `index`. */
-static inline const unsigned int &packageSortKey(const int &index) {
-    return *(const unsigned int *)&g_sortedPackages->get(index)->_sortingCache;
+static inline void *const &packageSortKey(const int &index) {
+    return g_sortedPackages->get(index)->_sortingCache;
 }
 
-static inline const unsigned int &opaqueSortKey(igSorter *sorter, int position) {
+static inline void *const &opaqueSortKey(igSorter *sorter, int position) {
     return packageSortKey(sorter->_opaquePackageIndices->get(position));
 }
 
@@ -166,7 +167,7 @@ void igSorter::internalQuickSortCompareCachedValue(int left, int right)
             _opaquePackageIndices->swap(left, middle);
         }
 
-        unsigned int pivot = opaqueSortKey(this, middle);
+        void *pivot = opaqueSortKey(this, middle);
         while (pivot < opaqueSortKey(this, --j)) {
         }
         while (pivot > opaqueSortKey(this, ++i)) {
@@ -213,20 +214,19 @@ void igSorter::bubbleSortCompareCachedValue()
 {
     int start;
     int i;
-    int count;
-    count = _opaquePackageIndices->getCount();
+    int count = _opaquePackageIndices->getCount();
     start = 1;
     if (count < 2) {
         return;
     }
     while (start > 0) {
-        unsigned int previous = opaqueSortKey(this, start - 1);
+        void *previous = opaqueSortKey(this, start - 1);
         i = start;
         start = 0;
         for (; i < count; i++) {
             igIntList *indices = _opaquePackageIndices;
             int *slot = &indices->get(i);
-            const unsigned int key = packageSortKey(*slot);
+            void *const key = packageSortKey(*slot);
             if (key < previous) {
                 const int size = indices->_count;
                 if (size != 0 && i >= 0 && size > i) {
@@ -247,8 +247,8 @@ void igSorter::bubbleSortCompareCachedValue()
     }
 }
 
-void igSorter::userConstruct(int flag) {
-    if (flag == 0) {
+void igSorter::userInstantiate(bool fromPersistentObject) {
+    if (!fromPersistentObject) {
         initDisplayList();
         _depthWriteDisable->setState(false);
         _cullFaceFront->setMode(IG_GFX_CULL_FACE_MODE_FRONT);
@@ -389,7 +389,7 @@ void igSorter::reset() {
     _firstPackages->removeAll();
     _transpPackages->removeAll();
     _opaquePackages->removeAll();
-    for (int i = 0; i < _renderPackagePool->_count; i++) {
+    for (int i = 0; i < _renderPackagePool->getCount(); i++) {
         ((igRenderPackage *)_renderPackagePool->get(i))->_theMass->setCount(0);
     }
     _renderPackagePool->reset();
@@ -404,23 +404,6 @@ void igSorter::reset() {
     _curList->removeAll();
     _prevList->removeAll();
     _cachedPackage = 0;
-}
-
-/* The stack of an attribute class; its override or top attribute, else its default; its top attribute, else none. */
-static inline igAttrStack *attrStackOf(igAttrStackManager *manager, igMetaObject *meta) {
-    return ((igAttrStack **)manager->_attrStacks->_data)[manager->_attrStackIndexTable[meta->_id]];
-}
-
-static inline igAttr *currentAttr(igAttrStack *stack) {
-    if (stack->_cachedOverride >= 0) return ((igAttr **)stack->_data)[stack->_cachedOverride];
-    if (stack->_count != 0) return ((igAttr **)stack->_data)[(unsigned int)(stack->_count - 1)];
-    return stack->_default;
-}
-
-static inline igAttr *lastAttr(igAttrStack *stack) {
-    int count = stack->_count;
-    if (count == 0) return 0;
-    return ((igAttr **)stack->_data)[(unsigned int)(count - 1)];
 }
 
 /* Sorts a geometry into the render packages: straight into the display list when nothing needs sorting, else into
@@ -438,7 +421,7 @@ void igSorter::addGeometry(igGeometry *geom, igAttrStackManager *amgr) {
     bool transparent = false;
     if (_mode & (SORT_TRANSPARENT | SORT_TRANSPARENT_DISTANCE | SORT_TRANSPARENT_TEXTURE)) {
         static igMetaObject *blendMeta = igBlendStateAttr::getClassTypeSafe();
-        if (((igBlendStateAttr *)currentAttr(attrStackOf(amgr, blendMeta)))->_enabled == 1) {
+        if (((igBlendStateAttr *)amgr->getTopOrDefault(blendMeta))->_enabled == 1) {
             transparent = true;
         }
     }
@@ -537,9 +520,9 @@ void igSorter::addGeometry(igGeometry *geom, igAttrStackManager *amgr) {
         igVec3f center;
         igVec3f view;
         static igMetaObject *modelViewMeta = igModelViewMatrixAttr::getClassTypeSafe();
-        igModelViewMatrixAttr *modelView = (igModelViewMatrixAttr *)lastAttr(attrStackOf(amgr, modelViewMeta));
+        igModelViewMatrixAttr *modelView = (igModelViewMatrixAttr *)amgr->getTop(modelViewMeta);
         if (bound != 0) {
-            bound->getCenter(*(igVec3f *)center.vec);
+            bound->getCenter(center);
         } else {
             center = g_vec3Zero;
         }
@@ -567,8 +550,8 @@ void igSorter::addGeometry(igGeometry *geom, igAttrStackManager *amgr) {
  * attributes, then the geometry's attributes. */
 void igRenderPackage::build(igGeometry *geom, igAttrStackManager *amgr) {
     static igMetaObject *textureBindMeta = igTextureBindAttr::getClassTypeSafe();
-    _sortingCache = (int)lastAttr(attrStackOf(amgr, textureBindMeta));
-    igAttrStackManager_FlushAttrs(amgr, _stateAttrs.get());
+    _sortingCache = amgr->getTop(textureBindMeta);
+    amgr->flushAttrs(_stateAttrs);
     _geomAttrs->removeAll();
     igNonRefCountedAttrList *list = _geomAttrs;
     if (geom->_flags & (igNode::USE_RENDER_LIST | igNode::USE_RENDER_LIST_DELETE_ORIGINAL)) {

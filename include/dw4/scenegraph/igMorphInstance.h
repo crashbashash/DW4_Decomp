@@ -62,6 +62,8 @@ private:
  * vertex array, rebuilt when a weight changes. Not registered either. */
 class igMorphInstance : public igGeometry {
 public:
+    static igMetaObject *_Meta;
+    static inline igMetaObject *getClassMeta() { return _Meta; }
     igSmartPointer<igMorphBase> _base;
     igSmartPointer<igFloatList> _coef;
     igSmartPointer<igFloatList> _oldCoef;
@@ -101,6 +103,8 @@ public:
  * Not registered. */
 class igMorphInstance2 : public igGeometry {
 public:
+    static igMetaObject *_Meta;
+    static inline igMetaObject *getClassMeta() { return _Meta; }
     igSmartPointer<igFloatList> _coefficientList;
     igSmartPointer<igIntList> _activeTargetList;
     igSmartPointer<igMorphSequence> _morphSequence;
@@ -125,6 +129,10 @@ public:
 /* A geometry drawn with fewer triangles the farther it is. */
 class igMultiResolutionMeshInstance : public igGeometry {
 public:
+    static igMetaObject *_Meta;
+    static inline igMetaObject *getClassMeta() { return _Meta; }
+    /* how the resolution falls between the near and the far distance */
+    enum Falloff { LINEAR, QUADRATIC, SQUARE_ROOT, ALWAYS_FULL };
     igSmartPointer<igMultiResolutionMesh> _mesh;
     igSmartPointer<igIndexArray> _indexArray;
     int _unknown52;

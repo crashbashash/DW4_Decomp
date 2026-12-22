@@ -17,7 +17,7 @@ void igMessageReceiver::arkRegister()
 
 __internalFunctionList *igMessageReceiver::arkRegisterInternal()
 {
-    InsightLibrary_MarkRegistered();
+    _libIGInsight_Init();
     return igArkRegister(
         true,
         &_Meta,

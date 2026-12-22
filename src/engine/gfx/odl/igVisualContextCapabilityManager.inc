@@ -8,7 +8,8 @@ igMetaField *igVisualContextCapabilityManager::k_visualContext;
 
 bool g_GfxLibrary_registered;
 
-void GfxLibrary_MarkRegistered(void) {
+void Gap::_libIGGfx_Init()
+{
     if (g_GfxLibrary_registered == 0) {
         g_GfxLibrary_registered = 1;
         igUserUCodeExt::arkRegister();
@@ -52,7 +53,7 @@ __internalFunctionList *igVisualContextCapabilityManager::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igVisualContext::arkRegister, 0 };
 
-    GfxLibrary_MarkRegistered();
+    _libIGGfx_Init();
     return igArkRegister(
         false,
         &_Meta,

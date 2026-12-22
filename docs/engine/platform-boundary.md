@@ -117,9 +117,9 @@ supplies none:
 
 * **a function's own name in a string it references.** The SDK reports errors as `sceXxx: ...` from
   inside `sceXxx`, so a function whose only string is its own name *is* that function.
-  `scripts/seed_names_sdk_strings.py` finds them and writes `config/SLUS-20836/names/Sdk.tsv`; it recovered six
+  Six are found this way (`config/SLUS-20836/names/Sdk.tsv`)
   (`sceMcUdCheckNewCard`, `sceMtapPortOpen`, `sceMtapPortClose`, `sceMtapGetConnection`,
-  `sceMtapChangeThreadPriority`, `sceMtapGetModVersion`). The same generator reports a second class,
+  `sceMtapChangeThreadPriority`, `sceMtapGetModVersion`). A second class are
   functions that name a *library* (`libpad:`, `libmc:`, `*.irx`) without naming themselves, which
   attributes a function to an SDK library but is not a name, so those are attributions, not symbols:
   `libpad` 0x117b60/0x117c78/0x117ed8, `libmc` 0x1194c0, `libmtap` 0x225300, `libdma`

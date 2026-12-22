@@ -255,7 +255,7 @@ bottom-up inlining leaves calls to them.
   | `-inline` | initialiser | rest of the unit |
   | --- | --- | --- |
   | none, or `level=8` (top-down) | 1836 bytes, no calls | matches |
-  | `level=1` | 2732 bytes, the 110 calls | `igViewerGuiFactory_CreateAction` 164 bytes for 272: its holder helpers stay calls |
+  | `level=1` | 2732 bytes, the 110 calls | `igViewerGuiFactory::createAction` 164 bytes for 272: its holder helpers stay calls |
   | `bottomup`, or `level=8,bottomup` | 2732 bytes, the 110 calls | matches |
 
   The limit is `inline_max_size`: a test constructor with four two-vector members and one `igVec3f` goes from
@@ -264,9 +264,9 @@ bottom-up inlining leaves calls to them.
   not special, and top-down inlining never leaves the calls. `-inline level=1` breaks 5 of the 20 Viewer owners
   and 16 of the 76 Alchemy owners.
 - **The same shape inside Alchemy.** The copies' other callers are class constructors expanded into a function
-  with their member constructors left as calls (`igProjectiveShadowShader_GetVTable`,
-  `igPlanarShadowShader_GetVTable`, `igPsx2VisualContext_GetVTable`) and a reset helper in
-  `igAnimationCombiner_RemoveAllStates` whose three setters are calls. Those sources still call them as free
+  with their member constructors left as calls (`igProjectiveShadowShader::retrieveVTablePointer`,
+  `igPlanarShadowShader::retrieveVTablePointer`, `igPsx2VisualContext::retrieveVTablePointer`) and a reset helper in
+  `igAnimationCombiner::removeAll` whose three setters are calls. Those sources still call them as free
   functions, so the flag is not tested on them.
 - **Every owner matches with the flag.** All owners with a source in the `alchemy-*` rows verify under it. One
   function needed its source respelled: `0x164f50` in Gfx assigned its pool slots through a helper that called

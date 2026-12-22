@@ -1,3 +1,20 @@
+#include "dw4/runtime/exception.h"
+
+/* The linker script's. */
+extern "C" char _stack_size[];
+extern "C" char __code_start__[];
+extern "C" char __code_size__[];
+extern "C" char __data_start__[];
+extern "C" char __initialized_data_size__[];
+extern "C" char __uninitialized_data_start__[];
+extern "C" char __uninitialized_data_size__[];
+extern "C" char __fast_memory_start__[];
+extern "C" char __fast_memory_size__[];
+extern "C" char __small_data_start__[];
+extern "C" char __small_data_size__[];
+
+Gap::Core::igPsx2SystemMemory g_igPsx2SystemMemory;
+
 namespace Gap {
 namespace Core {
 
@@ -42,7 +59,7 @@ void igPsx2SystemMemory::getSystemMemoryStatistics(igSystemMemoryStatistics &sta
     statistics.freeFromTop = bottom - heapTop;
     statistics.heapTop = heapTop;
     statistics.codeStart = (unsigned int)__code_start__;
-    statistics.codeSize = (unsigned int)((char *)beFont_Prepare + 0x90);
+    statistics.codeSize = (unsigned int)__code_size__;
     statistics.dataStart = (unsigned int)__data_start__;
     statistics.dataSize = end - (unsigned int)__data_start__;
     statistics.initializedStart = (unsigned int)__data_start__;
@@ -74,9 +91,9 @@ void igPsx2SystemMemory::loadPlatformMemoryMap(igPointerList *memoryMap) {
     igMemoryMapItem *item;
     igSystemMemory::loadPlatformMemoryMap(memoryMap);
     newItem(item, 0, 0x02000000);
-    addItem(memoryMap, item, text_Memory_Main, text_Platform);
+    addItem(memoryMap, item, "Memory Main", "Platform");
     newItem(item, (unsigned int)__fast_memory_start__, (unsigned int)__fast_memory_size__);
-    addItem(memoryMap, item, text_Memory_Fast, text_Platform);
+    addItem(memoryMap, item, "Memory Fast", "Platform");
 }
 
 /* The program sections the base class does not know: static constructors, vtables, small data. */
@@ -89,11 +106,11 @@ void igPsx2SystemMemory::loadSectionMemoryMap(igPointerList *memoryMap) {
     created->_start = (unsigned int)__ctors_start__;
     vtables = (char *)__ctors_end__;
     item->_size = vtables - (char *)__ctors_start__;
-    addItem(memoryMap, item, text_Section_Static_Cons, "Program");
+    addItem(memoryMap, item, "Section Static Cons", "Program");
     newItem(item, (unsigned int)vtables, (char *)__exception_table_start__ - vtables);
-    addItem(memoryMap, item, text_Section_VTables, "Program");
+    addItem(memoryMap, item, "Section VTables", "Program");
     newItem(item, (unsigned int)__small_data_start__, (unsigned int)__small_data_size__);
-    addItem(memoryMap, item, text_Section_Small_Data, "Program");
+    addItem(memoryMap, item, "Section Small Data", "Program");
 }
 
 /* sbrk, its result raised to a page boundary. */

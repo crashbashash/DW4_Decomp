@@ -17,10 +17,10 @@ void igTraversal::_registerClass(igTraversalFunctionList *tpl, igMetaObject *met
     }
 }
 
-void igTraversal::userConstruct(int flag)
+void igTraversal::userInstantiate(bool fromPersistentObject)
 {
-    igObject::userConstruct(flag);
-    if (flag == 0) {
+    igObject::userInstantiate(fromPersistentObject);
+    if (!fromPersistentObject) {
         cacheTravProcs();
     }
 }
@@ -35,7 +35,7 @@ namespace Sg {
 void igTraversal::userRegister()
 {
     travProcs = igTraversalFunctionList::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
-    ArkCore->getRegistry()->getValue(7, "useScratchPadForTraversal", g_useScratchPadForTraversal, g_useScratchPadForTraversal, 1);
+    ArkCore->getRegistry()->getValue(igRegistry::SECTION_SG, "useScratchPadForTraversal", g_useScratchPadForTraversal, g_useScratchPadForTraversal, 1);
 }
 
 void igTraversal::userUnregister()
@@ -127,7 +127,7 @@ IG_TRAVERSAL_RETURN igTraverseGroup(igTraversal *traversal, igObject *object) {
     igNodeList *children = ((igGroup *)node)->_childList;
     if (children != 0) {
         igNode *const *child = children->getArray();
-        igNode *const *end = child + children->_count;
+        igNode *const *end = child + children->getCount();
         for (; child < end; child++) {
             IG_TRAVERSAL_RETURN result = traversal->dispatch(*child);
             if (result == IG_TRAVERSAL_PRUNE) return IG_TRAVERSAL_CONTINUE;

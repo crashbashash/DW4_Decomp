@@ -15,12 +15,11 @@ int igFont::getTriangleCount(const char *string)
 int igFont::getTriangleCount(const unsigned short *string)
 {
     int count;
-    const unsigned short *character;
-    unsigned short c;
-    character = string;
+    const unsigned short *character = string;
     count = 0;
-    while ((c = *character) != 0) {
-        count += getCharTriangleCount(c);
+    unsigned short code;
+    while ((code = *character) != 0) {
+        count += getCharTriangleCount(code);
         character += 1;
     }
     return count;

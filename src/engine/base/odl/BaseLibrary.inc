@@ -1,6 +1,7 @@
 bool g_BaseLibrary_registered;
 
-void BaseLibrary_MarkRegistered(void) {
+void Gap::_libIGOpt_Init()
+{
     if (g_BaseLibrary_registered == 0) {
         g_BaseLibrary_registered = 1;
     }

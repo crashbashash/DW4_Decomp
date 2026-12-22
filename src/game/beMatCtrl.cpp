@@ -7,7 +7,6 @@
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/game/ndmw/listSet.h"
 #include "dw4/core/igTDataList.h"
-#include "dw4/game/beMatCtrl.h"
 #include "dw4/game/be.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/maths/igMatrix44f.h"
@@ -29,6 +28,7 @@ enum PlayerMatStat { MATSTAT_OUTSIDE, MATSTAT_LEAVE, MATSTAT_ENTER, MATSTAT_STAY
 enum TraceRow { TRACE_ON, TRACE_RIDE, TRACE_RIDE_OFF, TRACE_ROWS };
 
 #include "dw4/support/emptyString.h"
+#include "dw4/game/stateSteps.h"
 
 /* The mask lists' memory is addressed by byte offset: the queries scale the running material's index
  * once and read both lists at that offset. */
@@ -45,7 +45,7 @@ namespace Bec {
 
 bool beMatCtrl::isPlayer() {
     bool onMaterial = false;
-    if (MaskAt(_wkMatOnList.p, _wkChkMat * sizeof(int)) != 0) {
+    if (MaskAt(_wkMatOnList, _wkChkMat * sizeof(int)) != 0) {
         onMaterial = true;
     }
     return onMaterial;
@@ -56,7 +56,7 @@ bool beMatCtrl::isAllPlayer() {
     for (int player = 0; player < PLAYER_MAX; player++) {
         if (_wkPlExist[player] != 0) {
             int bit = 1 << player;
-            if (!HasPlayer(MaskAt(_wkMatOnList.p, _wkChkMat * sizeof(int)), bit)) {
+            if (!HasPlayer(MaskAt(_wkMatOnList, _wkChkMat * sizeof(int)), bit)) {
                 all = false;
                 break;
             }
@@ -70,7 +70,7 @@ int beMatCtrl::getPlayerNo() {
         if (_wkPlExist[player] != 0) {
             int offset = _wkChkMat * sizeof(int);
             int bit = 1 << player;
-            if (HasPlayer(MaskAt(_wkMatOnList.p, offset), bit) && !HasPlayer(MaskAt(_wkMatOldOnList.p, offset), bit)) return player;
+            if (HasPlayer(MaskAt(_wkMatOnList, offset), bit) && !HasPlayer(MaskAt(_wkMatOldOnList, offset), bit)) return player;
         }
     }
     return 0;
@@ -79,7 +79,7 @@ int beMatCtrl::getPlayerNo() {
 bool beMatCtrl::isRidePlayer(int player) {
     int offset = _wkChkMat * sizeof(int);
     int bit = 1 << player;
-    if (HasPlayer(MaskAt(_wkMatOnList.p, offset), bit) && !HasPlayer(MaskAt(_wkMatOldOnList.p, offset), bit)) {
+    if (HasPlayer(MaskAt(_wkMatOnList, offset), bit) && !HasPlayer(MaskAt(_wkMatOldOnList, offset), bit)) {
         return true;
     }
     return false;
@@ -88,7 +88,7 @@ bool beMatCtrl::isRidePlayer(int player) {
 bool beMatCtrl::isRideOffPlayer(int player) {
     int offset = _wkChkMat * sizeof(int);
     int bit = 1 << player;
-    if (!HasPlayer(MaskAt(_wkMatOnList.p, offset), bit) && HasPlayer(MaskAt(_wkMatOldOnList.p, offset), bit)) {
+    if (!HasPlayer(MaskAt(_wkMatOnList, offset), bit) && HasPlayer(MaskAt(_wkMatOldOnList, offset), bit)) {
         return true;
     }
     return false;
@@ -102,22 +102,17 @@ void beMatCtrl::setRun(bool run) {
 
 int beMatCtrl::getPlayerMatStat(int player) {
     int bit;
-    int offset;
     bool wasOn;
-    int isOn;
-    int stat;
-    offset = _wkChkMat * sizeof(int);
+    int offset = _wkChkMat * sizeof(int);
     bit = 1 << player;
-    wasOn = bit == (bit & MaskAt(_wkMatOldOnList.p, offset));
-    isOn = bit == (bit & MaskAt(_wkMatOnList.p, offset));
-    stat = MATSTAT_OUTSIDE;
+    wasOn = bit == (bit & MaskAt(_wkMatOldOnList, offset));
+    int isOn = bit == (bit & MaskAt(_wkMatOnList, offset));
+    int stat = MATSTAT_OUTSIDE;
     if (isOn == 1 && wasOn == 1) stat = MATSTAT_STAY;
     else if (isOn == 1 && wasOn != 1) stat = MATSTAT_ENTER;
     else if (isOn != 1 && wasOn == 1) stat = MATSTAT_LEAVE;
     else if (isOn != 1 && wasOn != 1) stat = MATSTAT_OUTSIDE;
     return stat;
-}
-}
 }
 
 /* Empties a published mask list and drops the controller's reference to it. */
@@ -128,11 +123,8 @@ static inline void DropMaskList(igSmartPointer<igIntList> &masks) {
     }
 }
 
-namespace Gap {
-namespace Bec {
-
 void beMatCtrl::prepare() {
-    _lua = (beLua *)(_insight->getManagerByType(beLua::getClassMeta()));
+    _lua = (beLua *)_insight->getManagerByType(beLua::getClassMeta());
     DropMaskList(_wkMatOnList);
     DropMaskList(_wkMatOldOnList);
 }
@@ -141,37 +133,30 @@ igMetaObject *beMatCtrl::getInfoMeta() {
     return beMatCtrlInfo::getClassMeta();
 }
 
-void beMatCtrl::onAddRam(beBaseInfoRam *ramArg) {
-    beMatCtrlInfoRam *ram = (beMatCtrlInfoRam *)ramArg;
+void beMatCtrl::onAddRam(beBaseInfoRam *ram) {
     _messenger->registerReceiver(ram, "MATCTRL", 0, -1);
-}
-}
 }
 
 static inline beMatCtrlSearch *SearchNode(beMatCtrlSearchList *nodes, int i) {
     return nodes->get(i);
 }
 
-namespace Gap {
-namespace Bec {
-
 /* Sets the player's bit in the mask of every material whose box holds the point. A node whose X range
  * misses the point skips its subtree; a node with material -1 only groups its members. */
-void beMatCtrl::markContacts(igIntList *masks, beMatCtrlSearchList *nodes, int player, float *point, beMatCtrlDataList *materials) {
-    int count = nodes->_count;
-    int i;
+void beMatCtrl::markContacts(igIntList *masks, beMatCtrlSearchList *nodes, int player, const igVec3f &point, beMatCtrlDataList *materials) {
+    int count = nodes->getCount();
     if (count != 0) {
-        for (i = 0; i < count; i++) {
-            float pointX = *point;
+        for (int i = 0; i < count; i++) {
+            float pointX = point[0];
             beMatCtrlSearch *node = SearchNode(nodes, i);
             if (node->_minX <= pointX && !(node->_maxX < pointX)) {
                 int material = node->_matNO;
                 if (material != -1) {
                     beMatCtrlData *data = materials->get(material);
-                    if (igAABox::igAABoxContainsVec(data->_chkBox, *(const igVec3f *)point) == IG_MATH_CONTAINMENT_RESULTS_ALL) {
+                    if (igAABox::igAABoxContainsVec(data->_chkBox, point) == IG_MATH_CONTAINMENT_RESULTS_ALL) {
                         int *mask = (int *)masks->_data;
                         int marked = mask[material];
-                        int maskCount = masks->_count;
+                        int maskCount = masks->getCount();
                         marked |= (1 << player);
                         if (maskCount != 0 && material >= 0 && material < maskCount) mask[material] = marked;
                     }
@@ -180,8 +165,6 @@ void beMatCtrl::markContacts(igIntList *masks, beMatCtrlSearchList *nodes, int p
             }
         }
     }
-}
-}
 }
 
 /* The work's current (0) and previous (1) mask list. */
@@ -196,16 +179,6 @@ static inline const char *MaterialName(beMatCtrlInfo *info, int material) {
 static inline unsigned char *RunFlags(beMatCtrlInfoWork *work) {
     return (unsigned char *)work->_runFlagList->_data;
 }
-
-static inline void SetState(beMatCtrlInfoRam *ram, int state) {
-    ram->_st0 = state;
-    ram->_st3 = 0;
-    ram->_st2 = 0;
-    ram->_st1 = 0;
-}
-
-namespace Gap {
-namespace Bec {
 
 /* The first update of a RAM creates its work: the current and previous mask lists and the run flag of
  * every material. Later updates rebuild the current masks from the players' positions, publish both
@@ -227,7 +200,7 @@ void beMatCtrl::updateRam(beBaseInfoRam *ramArg) {
                 ram->_work = created;
                 work = ram->_work.p;
             }
-            int materialCount = info->_dataList_.p->_count;
+            int materialCount = info->_dataList_->_count;
             {
                 igSmartPointer<igIntList> masks = igIntList::_instantiateRefFromPool(userPool(this));
                 masks->setCount(materialCount);
@@ -243,15 +216,15 @@ void beMatCtrl::updateRam(beBaseInfoRam *ramArg) {
             work->_runFlagList->setCount(materialCount);
             work->_runFlagList->setAll(true);
             for (int player = 0; player < PLAYER_MAX; player++) _wkPlExist[player] = 0;
-            SetState(ram, 1);
+            setState(ram, 1);
             return;
         }
         }
         igVec3f point;
         char chunk[32];
         char trace[TRACE_ROWS][PLAYER_MAX][16];
-        igSmartPointer<igIntList> current(MaskListAt(work, 0), kRetainReference);
-        igSmartPointer<igIntList> previous(MaskListAt(work, 1), kRetainReference);
+        igSmartPointer<igIntList> current(MaskListAt(work, 0));
+        igSmartPointer<igIntList> previous(MaskListAt(work, 1));
         current->setAll(0);
         _messenger->sendGroup("PLAYER", "GETMATRIX");
         int resultCount = _messenger->getMatrixCount();
@@ -270,10 +243,10 @@ void beMatCtrl::updateRam(beBaseInfoRam *ramArg) {
             if (_wkPlExist[player] != 0) {
                 igMatrix44f matrix = _messenger->getMatrix(i);
                 matrix.getTranslation(point);
-                markContacts(current.p, info->_search, player, point.vec, info->_dataList_);
+                markContacts(current, info->_search, player, point, info->_dataList_);
             }
         }
-        int materialCount = info->_dataList_.p->_count;
+        int materialCount = info->_dataList_->getCount();
         _wkMatOnList = current;
         _wkMatOldOnList = previous;
         for (int material = 0; material < materialCount; material++) {
@@ -326,7 +299,8 @@ void beMatCtrl::updateRam(beBaseInfoRam *ramArg) {
     }
 }
 
-bool beMatCtrl::onMessage(beBaseInfoRam *ram, beMessengerWork *message) {    beMatCtrlInfo *info = (beMatCtrlInfo *)ram->_parentInfo;
+bool beMatCtrl::onMessage(beBaseInfoRam *ram, beMessengerWork *message) {
+    beMatCtrlInfo *info = (beMatCtrlInfo *)ram->_parentInfo;
     switch (_messenger->resolveEnumValue(getMessageMetaEnum(), message->_message)) {
     case SHOWMAT:
         info->_switchgraph->activateAllChildren();

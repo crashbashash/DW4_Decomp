@@ -37,7 +37,7 @@ __internalFunctionList *igItemInterface::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igItemDataBaseList::arkRegister, igMetaObjectList::arkRegister, igMetaObjectListList::arkRegister, igStringRefListList::arkRegister, 0 };
 
-    BaseLibrary_MarkRegistered();
+    _libIGOpt_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -29,7 +29,7 @@ __internalFunctionList *igBillboard::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igModelViewMatrixAttr::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

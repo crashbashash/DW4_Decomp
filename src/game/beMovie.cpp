@@ -1,8 +1,8 @@
 #include "dw4/support/reflected.h"
+#include "dw4/maths/igMath.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igTDataList.h"
 #include "dw4/game/beBaseInfoDataList.h"
-#include "dw4/game/beMovie.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/game/beMemoryPool.h"
 #include "dw4/game/setString.h"
@@ -75,7 +75,7 @@ void beCriAudio::shutdown() {
 }
 
 bool beCriAudio::playFile(const char *name) {
-    bool ready = 0;
+    bool ready = false;
     igAdxAudio *adxt = _adxt;
     if (adxt != 0) {
         if (_audioType == kAudioAdxFile) ready = 1;
@@ -218,11 +218,10 @@ void beCriAudio::pause(bool pause) {
 }
 
 int beCriAudio::isPaused() {
-    bool adxFile;
     if (isSndfVoice(this)) {
         return 0;
     }
-    adxFile = isAdxFileVoice(this);
+    bool adxFile = isAdxFileVoice(this);
     if (adxFile || isAdxMemoryVoice(this)) {
         return _adxt->getPauseState();
     }
@@ -231,22 +230,19 @@ int beCriAudio::isPaused() {
 
 /* Mutes and pauses a playing ADX voice, saving its level in _errVolume for resume(). */
 void beCriAudio::suspend() {
-    bool adxFile;
-    int volume;
-    int type;
     if (isSndfVoice(this)) {
         _errVolume = 127;
         return;
     }
-    adxFile = false;
+    bool adxFile = false;
     if (_adxt != 0) {
-        type = _audioType;
+        int type = _audioType;
         if (type == kAudioAdxFile) {
             adxFile = true;
         }
     }
     if (adxFile || isAdxMemoryVoice(this)) {
-        volume = _adxt->getOutVolume();
+        int volume = _adxt->getOutVolume();
         if (volume != kSilentVolume) {
             if (_adxt->getPauseState() == 0) {
                 _errVolume = volume;
@@ -260,12 +256,11 @@ void beCriAudio::suspend() {
 }
 
 void beCriAudio::resume() {
-    bool adxFile;
     if (isSndfVoice(this)) {
         _errVolume = kSilentVolume;
         return;
     }
-    adxFile = isAdxFileVoice(this);
+    bool adxFile = isAdxFileVoice(this);
     if (adxFile || isAdxMemoryVoice(this)) {
         if (_errVolume != kSilentVolume) {
             _adxt->setOutVolume(_errVolume);
@@ -278,14 +273,9 @@ void beCriAudio::resume() {
 void beCriAudio::reportError(int code, char *where)
 {
 }
-}
-}
 
 /* A float's sign bit, cleared to take its magnitude. */
 typedef union FloatBits { float f; struct { unsigned magnitude : 31; unsigned sign : 1; } bits; } FloatBits;
-
-namespace Gap {
-namespace Bec {
 
 /* Arms a fade from `from` to `to` over `frames` frames along the matching curve and returns the
  * starting ADX level: the base volume plus the curve factor scaled to 0.1 dB below full level. */
@@ -335,14 +325,9 @@ float beCriVolume::stepFade() {
     _current = position;
     return g_fadeOutCurve[(int)position];
 }
-}
-}
 
 /* The sign bit of the two scaled factors is cleared through a byte bit-field union. */
 typedef union FloatBytes { float f; struct { unsigned char b0, b1, b2; unsigned char high : 7; unsigned char sign : 1; } bytes; } FloatBytes;
-
-namespace Gap {
-namespace Bec {
 
 /* The next fade level of an ADX voice in 0.1 dB; the fade ends on reaching its target, and a fade
  * to 0 ends in silence. */
@@ -358,28 +343,22 @@ int beCriVolume::stepAdxLevel(int baseVolume) {
     target.f = -210.0f * to;
     target.bytes.sign = 0;
     targetLevel = baseVolume + ((int)target.f - 210 + _max);
-    if (!(from <= to)) {
+    if (from > to) {
         if (level <= targetLevel) {
             _isExec = 0;
-            if (to == 0.0f) {
-                return kSilentVolume;
-            }
+            if (to == 0.0f) return kSilentVolume;
         }
-    } else {
-        if (level >= targetLevel) {
-            _isExec = 0;
-        }
+    } else if (level >= targetLevel) {
+        _isExec = 0;
     }
     return level;
 }
 
 /* The next fade level of a sound-bank voice on its 0..127 scale. */
 int beCriVolume::stepSndfLevel(int baseVolume) {
-    float to;
-    int level;
 
-    to = _end;
-    level = (int)(127.0f * stepFade());
+    float to = _end;
+    int level = (int)(127.0f * stepFade());
     if (level <= (int)(127.0f * to)) {
         _isExec = 0;
         if (to == 0.0f) {
@@ -387,8 +366,6 @@ int beCriVolume::stepSndfLevel(int baseVolume) {
         }
     }
     return level;
-}
-}
 }
 
 /* A timer is a beBaseInfoRamTimer named in the ram's _dataList. Its time is the world clock (ns)
@@ -400,18 +377,11 @@ static inline long long worldTimeOf(beBaseInfoRam *ram) { return ram->_parentMan
 /* The number of nanoseconds in a tick of the timers' clock, as a power of two. */
 #define CLOCK_TICK_SHIFT 18
 
-namespace Gap {
-namespace Bec {
-
 /* Starts a timer at 0, making it on first use. */
 void beBaseInfoRam::startTimer(const char *name, long long endTime)
 {
-    beBaseInfoRamTimer *timer;
-    long long now;
-    unsigned ticks;
-    float scaled;
 
-    timer = (beBaseInfoRamTimer *)getData(name);
+    beBaseInfoRamTimer *timer = (beBaseInfoRamTimer *)getData(name);
     if (timer == 0) {
         igSmartPointer<beBaseInfoRamTimer> created = beBaseInfoRamTimer::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser1, getMemoryPool()));
         created->setName(name);
@@ -422,11 +392,8 @@ void beBaseInfoRam::startTimer(const char *name, long long endTime)
         _dataList->append(created);
         timer = created;
     }
-    now = worldTimeOf(this);
-    ticks = (unsigned)(now >> CLOCK_TICK_SHIFT);
-    scaled = (float)ticks;
-    scaled = scaled * timer->_timeScale;
-    timer->_timeBias = -(__fixsfdi(scaled) << CLOCK_TICK_SHIFT);
+    long long now = worldTimeOf(this);
+    timer->setAnimationTime(0, now);
     timer->_svWorldTime = now;
     timer->_keikaFrame = 1.0f;
     timer->_endTime = endTime;
@@ -440,13 +407,11 @@ bool beBaseInfoRam::hasTimer(const char *name)
 /* A timer the row does not have counts as expired. */
 bool beBaseInfoRam::isTimerExpired(const char *name)
 {
-    beBaseInfoRamTimer *timer;
-    long long endTime;
-    timer = (beBaseInfoRamTimer *)getData(name);
+    beBaseInfoRamTimer *timer = (beBaseInfoRamTimer *)getData(name);
     if (timer == 0) {
         return true;
     }
-    endTime = timer->_endTime;
+    long long endTime = timer->_endTime;
     return endTime < getTimerElapsed(name);
 }
 
@@ -464,17 +429,13 @@ long long beBaseInfoRam::getTimerElapsed(const char *name)
  * world frame. */
 float beBaseInfoRam::getTimerFrameDelta(const char *name)
 {
-    beBaseInfoRamTimer *timer;
-    long long now;
-    long long time;
-    float frames;
-    timer = (beBaseInfoRamTimer *)getData(name);
-    now = worldTimeOf(this);
+    beBaseInfoRamTimer *timer = (beBaseInfoRamTimer *)getData(name);
+    long long now = worldTimeOf(this);
     if (now != timer->_svWorldTime) {
-        time = getTimerElapsed(name);
+        long long time = getTimerElapsed(name);
         long long elapsed = time - timer->_svBeforTime;
         if (elapsed != 0) {
-            frames = __floatdisf(elapsed) / 1.6666667e7f;
+            float frames = __floatdisf(elapsed) / 1.6666667e7f;
             if (!(frames <= 3.0f)) {
                 frames = 3.0f;
             }
@@ -491,20 +452,15 @@ float beBaseInfoRam::getTimerFrameDelta(const char *name)
 /* Changes the timer's speed without moving its current time. */
 void beBaseInfoRam::setTimerScale(const char *name, float scale)
 {
-    beBaseInfoRamTimer *timer;
-    float ticks;
-    float oldScale;
-    long long bias;
-    long long time;
 
-    timer = (beBaseInfoRamTimer *)getData(name);
-    oldScale = timer->_timeScale;
+    beBaseInfoRamTimer *timer = (beBaseInfoRamTimer *)getData(name);
+    float oldScale = timer->_timeScale;
     if (scale != oldScale) {
-        ticks = (float)(unsigned int)(int)(worldTimeOf(this) >> CLOCK_TICK_SHIFT);
-        time = __fixsfdi(ticks * oldScale);
+        float ticks = (float)(unsigned int)(int)(worldTimeOf(this) >> CLOCK_TICK_SHIFT);
+        long long time = __fixsfdi(ticks * oldScale);
         time <<= CLOCK_TICK_SHIFT;
         time += timer->_timeBias;
-        bias = time;
+        long long bias = time;
         bias -= __fixsfdi(ticks * scale) << CLOCK_TICK_SHIFT;
         timer->_timeBias = bias;
         timer->_timeScale = scale;
@@ -515,7 +471,7 @@ void beBaseInfoRam::setTimerScale(const char *name, float scale)
 void beBaseInfoRam::setAllTimerScales(float scale)
 {
     if (_dataList != 0) {
-        int count = _dataList->_count;
+        int count = _dataList->getCount();
         for (int i = 0; i < count; i++) {
             igMetaObject *timerMeta = beBaseInfoRamTimer::getClassMeta();
             beBaseInfoData *entry = _dataList->get(i);
@@ -539,7 +495,7 @@ void beBaseInfoRam::removeTimer(const char *name)
 void beBaseInfoRam::removeAllTimers()
 {
     if (_dataList != 0) {
-        int count = _dataList->_count;
+        int count = _dataList->getCount();
         for (int i = 0; i < count; i++) {
             beBaseInfoData *entry = _dataList->get(i);
             igMetaObject *timerMeta = beBaseInfoRamTimer::getClassMeta();
@@ -567,21 +523,16 @@ igMetaObject *beMovie::getInfoMeta()
 {
     return beMovieInfo::getClassMeta();
 }
-}
-}
 
 enum MovieState { kMovieFinished = 2 };
 /* Start or Cross in the pad's pressed word skips the movie. */
 enum MovieSkipButton { kButtonStart = 0x0008, kButtonCross = 0x4000 };
 
-namespace Gap {
-namespace Bec {
-
 /* While a movie plays: Start or Cross stops it, and once it has finished the Lua chunk its
  * beMovieInfoData names runs and the playing name is cleared. */
 void beMovie::updateRam(beBaseInfoRam *ram) {
     if (_playingName != 0) {
-        bePadData *pad = ((bePadManager *)(_insight->getManagerByType(bePadManager::getClassMeta())))->getPadForPlayer(0);
+        bePadData *pad = ((bePadManager *)_insight->getManagerByType(bePadManager::getClassMeta()))->getPadForPlayer(0);
         int pressed = pad->_trigger;
         if ((pressed & kButtonStart) || (pressed & kButtonCross)) {
             igMovieManager *player = _movie;
@@ -590,7 +541,7 @@ void beMovie::updateRam(beBaseInfoRam *ram) {
         igMovieManager *player = _movie;
         bool finished = false;
         if (player != 0) {
-            if (player->getMovieState(_playingName.p) == kMovieFinished) finished = true;
+            if (player->getMovieState(_playingName) == kMovieFinished) finished = true;
         } else finished = true;
         if (finished) {
             beLua *lua = (beLua *)_insight->getManagerByType(beLua::getClassMeta());
@@ -599,12 +550,12 @@ void beMovie::updateRam(beBaseInfoRam *ram) {
                 beMovieInfoData *data = beMovieInfoData::dynamicCast(list->get(i));
                 if (data == 0) return;
                 const char *name = data->getName();
-                if (strcmp(_playingName.p, name) == 0) {
-                    lua->runNamedChunk(data->_callLuaName.p, 0);
+                if (strcmp(_playingName, name) == 0) {
+                    lua->runNamedChunk(data->_callLuaName, 0);
                     break;
                 }
             }
-            _playingName = (const char *)0;
+            _playingName = 0;
         }
     }
 }
@@ -628,7 +579,7 @@ bool beMovie::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
                 setString(movie, &igMovieInfo::_path, data->getName());
                 _insight->appendInfo(movie);
                 _messenger->selectGroup("LAYERCTL");
-                _messenger->appendString(data->_parentLayer.p);
+                _messenger->appendString(data->_parentLayer);
                 _messenger->dispatchSelected("GETLAYERNODE");
                 if (_messenger->getBoolCount() <= 0) return 1;
                 igGroup *layer = igGroup::dynamicCast(_messenger->getObject(0));

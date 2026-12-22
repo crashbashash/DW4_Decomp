@@ -1,115 +1,80 @@
+LiveContextList *g_visualContexts;
+
+/* The frame rate printout: times summed over the last second and a half, and the line they give. */
+float g_maxFrameTime;
+float g_frameRateTime;
+float g_frameRateDrawTime;
+int g_frameRateFrameCount;
+float g_framesPerSecond;
+float g_averageDrawMilliseconds;
+char g_frameRateText[100];
+
 namespace Gap {
 namespace Gfx {
 
-void igVisualContext::constructFields(int flag)
+void igVisualContext::userAllocateFields(bool allocatePersistentFields)
 {
-    igMemoryPool *p;
+    igObject::userAllocateFields(allocatePersistentFields);
 
-    igObject::constructFields(flag);
-
-    p = _defaultDriverDataMemoryPool;
+    igMemoryPool *p = _driverDataMemoryPoolDefault;
     if (p != 0) {
         _driverDataMemoryPool = p;
+    } else if (poolOf(this, kIGMemoryPoolHandleDriverData) != igGetMemoryPool(kIGMemoryPoolHandleDefault)) {
+        _driverDataMemoryPool = poolOf(this, kIGMemoryPoolHandleDriverData);
     } else {
-        p = getMemoryPool();
-        p = g_useOwnerAllocator != 0 ? p : igGetMemoryPool(kIGMemoryPoolHandleDriverData);
-        if (p != igGetMemoryPool(kIGMemoryPoolHandleDefault)) {
-            p = getMemoryPool();
-            p = g_useOwnerAllocator != 0 ? p : igGetMemoryPool(kIGMemoryPoolHandleDriverData);
-            _driverDataMemoryPool = p;
-        } else {
-            p = getMemoryPool();
-            _driverDataMemoryPool = p;
-        }
+        _driverDataMemoryPool = getMemoryPool();
     }
-    p = _defaultVertexMemoryPool;
+    p = _vertexMemoryPoolDefault;
     if (p != 0) {
         _vertexMemoryPool = p;
+    } else if (poolOf(this, kIGMemoryPoolHandleVertex) != igGetMemoryPool(kIGMemoryPoolHandleDefault)) {
+        _vertexMemoryPool = poolOf(this, kIGMemoryPoolHandleVertex);
     } else {
-        p = getMemoryPool();
-        p = g_useOwnerAllocator != 0 ? p : igGetMemoryPool(kIGMemoryPoolHandleVertex);
-        if (p != igGetMemoryPool(kIGMemoryPoolHandleDefault)) {
-            p = getMemoryPool();
-            p = g_useOwnerAllocator != 0 ? p : igGetMemoryPool(kIGMemoryPoolHandleVertex);
-            _vertexMemoryPool = p;
-        } else {
-            p = getMemoryPool();
-            _vertexMemoryPool = p;
-        }
+        _vertexMemoryPool = getMemoryPool();
     }
-    p = _defaultInternalMemoryPool;
+    p = _internalMemoryPoolDefault;
     if (p != 0) {
         _internalMemoryPool = p;
     } else {
-        p = getMemoryPool();
-        _internalMemoryPool = p;
+        _internalMemoryPool = getMemoryPool();
     }
-    p = _defaultTemporaryMemoryPool;
+    p = _temporaryMemoryPoolDefault;
     if (p != 0) {
         _temporaryMemoryPool = p;
+    } else if (poolOf(this, kIGMemoryPoolHandleTemporary) != igGetMemoryPool(kIGMemoryPoolHandleDefault)) {
+        _temporaryMemoryPool = poolOf(this, kIGMemoryPoolHandleTemporary);
     } else {
-        p = getMemoryPool();
-        p = g_useOwnerAllocator != 0 ? p : igGetMemoryPool(kIGMemoryPoolHandleTemporary);
-        if (p != igGetMemoryPool(kIGMemoryPoolHandleDefault)) {
-            p = getMemoryPool();
-            p = g_useOwnerAllocator != 0 ? p : igGetMemoryPool(kIGMemoryPoolHandleTemporary);
-            _temporaryMemoryPool = p;
-        } else {
-            p = getMemoryPool();
-            _temporaryMemoryPool = p;
-        }
+        _temporaryMemoryPool = getMemoryPool();
     }
-    p = _defaultImageMemoryPool;
+    p = _imageMemoryPoolDefault;
     if (p != 0) {
         _imageMemoryPool = p;
+    } else if (poolOf(this, kIGMemoryPoolHandleImage) != igGetMemoryPool(kIGMemoryPoolHandleDefault)) {
+        _imageMemoryPool = poolOf(this, kIGMemoryPoolHandleImage);
     } else {
-        p = getMemoryPool();
-        p = g_useOwnerAllocator != 0 ? p : igGetMemoryPool(kIGMemoryPoolHandleImage);
-        if (p != igGetMemoryPool(kIGMemoryPoolHandleDefault)) {
-            p = getMemoryPool();
-            p = g_useOwnerAllocator != 0 ? p : igGetMemoryPool(kIGMemoryPoolHandleImage);
-            _imageMemoryPool = p;
-        } else {
-            p = getMemoryPool();
-            _imageMemoryPool = p;
-        }
+        _imageMemoryPool = getMemoryPool();
     }
-    p = _defaultTextureMemoryPool;
+    p = _textureMemoryPoolDefault;
     if (p != 0) {
         _textureMemoryPool = p;
+    } else if (poolOf(this, kIGMemoryPoolHandleTexture) != igGetMemoryPool(kIGMemoryPoolHandleDefault)) {
+        _textureMemoryPool = poolOf(this, kIGMemoryPoolHandleTexture);
     } else {
-        p = getMemoryPool();
-        p = g_useOwnerAllocator != 0 ? p : igGetMemoryPool(kIGMemoryPoolHandleTexture);
-        if (p != igGetMemoryPool(kIGMemoryPoolHandleDefault)) {
-            p = getMemoryPool();
-            p = g_useOwnerAllocator != 0 ? p : igGetMemoryPool(kIGMemoryPoolHandleTexture);
-            _textureMemoryPool = p;
-        } else {
-            p = getMemoryPool();
-            _textureMemoryPool = p;
-        }
+        _textureMemoryPool = getMemoryPool();
     }
-    p = _defaultStatisticsMemoryPool;
+    p = _statisticsMemoryPoolDefault;
     if (p != 0) {
         _statisticsMemoryPool = p;
     } else {
-        p = getMemoryPool();
-        _statisticsMemoryPool = p;
+        _statisticsMemoryPool = getMemoryPool();
     }
-    p = _defaultListMemoryPool;
+    p = _listMemoryPoolDefault;
     if (p != 0) {
         _listMemoryPool = p;
+    } else if (poolOf(this, kIGMemoryPoolHandleList) != igGetMemoryPool(kIGMemoryPoolHandleDefault)) {
+        _listMemoryPool = poolOf(this, kIGMemoryPoolHandleList);
     } else {
-        p = getMemoryPool();
-        p = g_useOwnerAllocator != 0 ? p : igGetMemoryPool(kIGMemoryPoolHandleList);
-        if (p != igGetMemoryPool(kIGMemoryPoolHandleDefault)) {
-            p = getMemoryPool();
-            p = g_useOwnerAllocator != 0 ? p : igGetMemoryPool(kIGMemoryPoolHandleList);
-            _listMemoryPool = p;
-        } else {
-            p = getMemoryPool();
-            _listMemoryPool = p;
-        }
+        _listMemoryPool = getMemoryPool();
     }
 
     _timer = igTimer::_instantiateFromPool(getInternalMemoryPool());
@@ -119,47 +84,38 @@ void igVisualContext::constructFields(int flag)
     _customFields = igCustomStateFieldList::_instantiateRefFromPool(getListMemoryPool());
 }
 
-void igVisualContext::userConstruct(int flag)
+void igVisualContext::userInstantiate(bool fromPersistentObject)
 {
-    bool showFrameRate;
-    bool commandLineFrame;
-    igRegistry *registry;
-    LiveContextList *list;
-    int count;
-
-    igObject::userConstruct(flag);
+    igObject::userInstantiate(fromPersistentObject);
     if (g_visualContexts == 0) {
         g_visualContexts = (LiveContextList *)igVisualContextList::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
     }
     _contextIndex = g_visualContexts->_count;
-    list = g_visualContexts;
-    count = list->count();
+    LiveContextList *list = g_visualContexts;
+    int count = list->count();
     if (count < list->_capacity) {
         list->_count = list->_count + 1;
     } else {
         ((igDataList *)list)->resizeAndSetCount(count + 1, 4);
     }
     list->_data[count] = this;
-    registry = ArkCore->getRegistry();
-    showFrameRate = _showFrameRate;
-    commandLineFrame = _commandLineFrameRate;
+    igRegistry *registry = ArkCore->getRegistry();
+    bool showFrameRate = _showFrameRate;
+    bool commandLineFrame = _commandLineFrameRate;
     igGetRegistryValue(registry, 4, "showFrameRate", showFrameRate, showFrameRate, true);
     igGetRegistryValue(registry, 4, "commandLineFrameRate", commandLineFrame, commandLineFrame, true);
     _showFrameRate = showFrameRate;
     _commandLineFrameRate = commandLineFrame;
 }
 
-void igVisualContext::userDestruct()
+void igVisualContext::userRelease()
 {
-    int i;
-    LiveContextList *list;
-
     _timer->release();
-    i = g_visualContexts->find(this);
+    int i = g_visualContexts->find(this);
     if (i >= 0) {
         List_RemoveWordAt((igDataList *)g_visualContexts, i);
     }
-    list = g_visualContexts;
+    LiveContextList *list = g_visualContexts;
     if (list->_count == 0) {
         list->release();
         g_visualContexts = 0;
@@ -202,16 +158,13 @@ igMemoryPool *igVisualContext::getListMemoryPool() const
     return _listMemoryPool;
 }
 
-void igVisualContext::setImageMemoryPool(igMemoryPool *pool)
+void igVisualContext::setImageMemoryPoolDefault(igMemoryPool *pool)
 {
-    _defaultImageMemoryPool = pool;
+    _imageMemoryPoolDefault = pool;
 }
 
 void igVisualContext::setBlendingMatrices(const unsigned int matrixCount, const igMatrix44f *matrixArray)
 {
-    igMatrix44f *inverse;
-    unsigned int i;
-
     _blendMatricesCount = matrixCount;
     _blendMatrices = matrixArray;
     if (_inverseTransposeCount < matrixCount) {
@@ -222,8 +175,8 @@ void igVisualContext::setBlendingMatrices(const unsigned int matrixCount, const 
         _inverseTranspose = (igMatrix44f *)getDriverDataMemoryPool()->mallocAligned(matrixCount << 6, 0x10);
         _inverseTransposeCount = matrixCount;
     }
-    inverse = _inverseTranspose;
-    for (i = 0; i < matrixCount; i++) {
+    igMatrix44f *inverse = _inverseTranspose;
+    for (unsigned int i = 0; i < matrixCount; i++) {
         inverse->invert(_blendMatrices[i]);
         inverse->setTranslation(igVec3f(0.0f, 0.0f, 0.0f));
         inverse->transpose();
@@ -241,17 +194,14 @@ igVertexArray *igVisualContext::softwareBlendVertex(const igVertexArray *vertexA
 {
     int i;
     int j;
-    int count;
-    int weightCount;
-    igVertexArray *blendedArray;
     igVec3f blended, offset, blendedNormal, normalOffset;
 
     if (vertexArray != 0) {
-        blendedArray = igVertexArray::_instantiateFromPool(getVertexMemoryPool());
+        igVertexArray *blendedArray = igVertexArray::_instantiateFromPool(getVertexMemoryPool());
         igVertexFormat format(vertexArray->getVertexFormat());
         format.setBlendWeightCount(0);
         format.setBlendIndexCount(0);
-        count = vertexArray->getCount();
+        int count = vertexArray->getCount();
         blendedArray->configure(format, count, vertexArray->getUsageFlags(), this);
         if (format.hasVertexColors()) {
             for (i = 0; i < count; i++) {
@@ -263,7 +213,7 @@ igVertexArray *igVisualContext::softwareBlendVertex(const igVertexArray *vertexA
                 blendedArray->setTextureCoord(j, i, *vertexArray->getTextureCoord(j, i));
             }
         }
-        weightCount = vertexArray->getVertexFormat().getBlendWeightCount();
+        int weightCount = vertexArray->getVertexFormat().getBlendWeightCount();
         for (i = 0; i < count; i++) {
             const igVec3f *position = vertexArray->getPosition(i);
             blended = *position;
@@ -312,8 +262,6 @@ void igVisualContext::resetToDefault(int which)
     igRegistry *registry = ArkCore->getRegistry();
     int shadingMode;
     int cullMode;
-    int fillMode;
-    bool cullEnable;
     int i, n;
     igVec4f clear, white, diffuse, emissive, ambient, specular, fogColor, clearColor;
 
@@ -386,6 +334,8 @@ void igVisualContext::resetToDefault(int which)
         setShadingMode((IG_GFX_SHADING_MODE)shadingMode);
     }
     if (which & 0x40) {
+        bool cullEnable;
+        int fillMode;
         igGetRegistryValue(registry, 4, "cullEnable", cullEnable, false, true);
         igGetRegistryValue(registry, 4, "cullMode", cullMode, 0, true);
         igGetRegistryValue(registry, 4, "fillMode", fillMode, 0, true);
@@ -413,10 +363,6 @@ void igVisualContext::setDitherState(bool enable)
 
 void igVisualContext::updateFrameRateDisplay(float frameTime, float drawTime)
 {
-    float frameCount;
-    double lowestRate;
-    double highestRate;
-
     g_frameRateTime += frameTime;
     g_frameRateDrawTime += drawTime;
     g_frameRateFrameCount += 1;
@@ -427,11 +373,11 @@ void igVisualContext::updateFrameRateDisplay(float frameTime, float drawTime)
         g_maxFrameTime = frameTime;
     }
     if (!(g_frameRateTime < 1.5f)) {
-        frameCount = (float) g_frameRateFrameCount;
+        float frameCount = (float) g_frameRateFrameCount;
         g_framesPerSecond = frameCount / g_frameRateTime;
         g_averageDrawMilliseconds = (1000.0f * g_frameRateDrawTime) / frameCount;
-        lowestRate = fptodp(1.0f / g_maxFrameTime);
-        highestRate = fptodp(1.0f / g_minFrameTime);
+        double lowestRate = fptodp(1.0f / g_maxFrameTime);
+        double highestRate = fptodp(1.0f / g_minFrameTime);
         sprintf(g_frameRateText, "[%2.0f:%2.0f] %3.0f fps/f", lowestRate, highestRate, fptodp(g_framesPerSecond));
         g_frameRateTime = 0.0f;
         g_frameRateDrawTime = 0.0f;
@@ -460,9 +406,7 @@ void igVisualContext::updatePrimitiveCountDisplay(float frameTime)
 
 void igVisualContext::drawNonIndexed(IG_GFX_DRAW primType, int numPrimitives, int vertexOffset)
 {
-    igIndexArray *indexArray;
-
-    indexArray = getIndexArray();
+    igIndexArray *indexArray = getIndexArray();
     if (indexArray != 0) {
         setIndexArray(0);
     }
@@ -474,12 +418,9 @@ void igVisualContext::drawNonIndexed(IG_GFX_DRAW primType, int numPrimitives, in
 
 /* The first context of the program's, which is the only one the game makes. */
 igVisualContext *igVisualContext::findFirst() {
-    igVisualContext *found;
-    int i;
-
-    found = 0;
+    igVisualContext *found = 0;
     if (g_visualContexts != 0) {
-        for (i = 0; i < g_visualContexts->_count; i++) {
+        for (int i = 0; i < g_visualContexts->_count; i++) {
             if (g_visualContexts->_data[i]->isOfType(igVisualContext::getClassMeta()) != 0) {
                 found = g_visualContexts->_data[i];
                 break;
@@ -491,16 +432,15 @@ igVisualContext *igVisualContext::findFirst() {
 
 void igVisualContext::loadDefaultDriverDatabase()
 {
-    int count; /* matching construct: append written out, the count declared first — its register */
     igRegistry *registry = ArkCore->getRegistry();
     igDriverDatabase *driverDatabase = ArkCore->getDriverDatabase();
     igSmartPointer<igContextList> list = igContextList::_instantiateRefFromPool(getInternalMemoryPool());
     bool found = false;
 
-    registry->getValue(4, "ignoreDriverDatabase", found, false, true);
+    registry->getValue(igRegistry::SECTION_GFX, "ignoreDriverDatabase", found, false, true);
     if (found) return;
     igContextList *contexts = list;
-    count = contexts->_count;
+    int count = contexts->_count;
     if (count < contexts->_capacity) {
         contexts->_count = contexts->getCount() + 1;
     } else {

@@ -1,0 +1,211 @@
+; BLEND_W4, BLEND_W3, BLEND_W2: skins the positions of a batch with four, three or two weighted matrices a vertex.
+;
+; In:   positions (xyz), blend weights, blend indices (bytes, unpacked to integers), the blend matrices
+;       (p2UploadBlendMatrices: four rows each).
+; Out:  positions in place: the sum over k of weight k * (position * matrix[index k]).
+; Options: WEIGHTS_4 or WEIGHTS_3, two without them. NORMAL turns the normals, too, by the first matrix alone.
+;
+; The loop runs once a vertex, and three vertices are in it: vertex i is multiplied and stored, the matrix addresses
+; of i+1 move to the integer registers, and those of i+2 are computed from its indices.
+#include "vumem.inc"
+
+/* one component a weight */
+#if WEIGHTS_4
+#define INDICES_TO_FLOATS ITOF0.xyzw indicesF, indices
+#define INDICES_TO_ADDRESSES MADDi.xyzw addressF, indicesF, I
+#define ADDRESSES_TO_INTEGERS FTOI0.xyzw address, addressF
+#elif WEIGHTS_3
+#define INDICES_TO_FLOATS ITOF0.xyz indicesF, indices
+#define INDICES_TO_ADDRESSES MADDi.xyz addressF, indicesF, I
+#define ADDRESSES_TO_INTEGERS FTOI0.xyz address, addressF
+#else
+#define INDICES_TO_FLOATS ITOF0.xy indicesF, indices
+#define INDICES_TO_ADDRESSES MADDi.xy addressF, indicesF, I
+#define ADDRESSES_TO_INTEGERS FTOI0.xy address, addressF
+#endif
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define readIndices     VI06
+#define matrices        VI07
+#define positions       VI08
+#define matrix0         VI09
+#define matrix1         VI10
+#define matrix2         VI11
+#define matrix3         VI12
+#define normals         VI13
+#define readWeights     VI14
+#define indices         VF01        /* as integers */
+#define indicesF        VF03        /* as floats */
+#define matrixBase      VF05        /* address of matrix 0 in all components, as a float */
+#define addressF        VF06        /* matrixBase + 4 * index */
+#define address         VF08        /* as integers */
+#define row0            VF12        /* the matrix being multiplied */
+#define row1            VF13
+#define row2            VF14
+#define row3            VF15
+#define moved0          VF16        /* the position times each of its matrices */
+#define moved1          VF17
+#define moved2          VF18
+#define moved3          VF19
+#define normal          VF20
+#define turned          VF21        /* the normal times the first matrix */
+#define weights         VF22
+#define position        VF23
+#define blended         VF24
+#define zero            VF25
+
+    ; Addresses of the arrays, and the matrix addresses of vertices 0 and 1.
+#if WEIGHTS_4
+    MULx.xyzw zero, VF00, VF00x             ILW.y readIndices, LAYOUT_BLEND(VI00)
+#else
+    NOP                                     ILW.y readIndices, LAYOUT_BLEND(VI00)
+#endif
+    NOP                                     ILW.x readWeights, LAYOUT_BLEND(VI00)
+    NOP                                     ILW.w matrices, LAYOUT_BLEND(VI00)
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ILW.x positions, BATCH_ARRAYS(batch)
+    NOP                                     IADD readIndices, readIndices, batch
+    NOP                                     MFIR.xyzw matrixBase, matrices
+    NOP                                     LQI.xyzw indices, (readIndices++)
+    NOP                                     ILW.x next, 0(chain)
+    NOP                                     IADD readWeights, readWeights, batch
+    ITOF0.xyzw matrixBase, matrixBase       NOP
+    ITOF0.xyzw indicesF, indices            NOP
+#if !NORMAL || (!WEIGHTS_4 && !WEIGHTS_3)
+    NOP                                     NOP
+#else
+    NOP                                     ILW.y normals, BATCH_ARRAYS(batch)
+#endif
+    NOP                                     NOP
+
+    ; 4 rows a matrix: a little over 4, since FTOI0 cuts the fraction off.
+#if WEIGHTS_4
+    ADDA.xyzw ACC, zero, matrixBase         LOI 4.000001
+#elif WEIGHTS_3
+    ADDA.xyz ACC, VF00, matrixBase          LOI 4.000001
+#else
+    ADDA.xy ACC, VF00, matrixBase           LOI 4.000001
+#endif
+    INDICES_TO_ADDRESSES                    LQI.xyzw indices, (readIndices++)
+#if !NORMAL
+    NOP                                     NOP
+#elif WEIGHTS_4 || WEIGHTS_3
+    NOP                                     LQ.xyzw normal, 0(normals)
+#else
+    NOP                                     ILW.y normals, BATCH_ARRAYS(batch)
+#endif
+    NOP                                     NOP
+    NOP                                     NOP
+    ADDRESSES_TO_INTEGERS                   NOP
+    INDICES_TO_FLOATS                       NOP
+#if WEIGHTS_4 || WEIGHTS_3 || !NORMAL
+    NOP                                     NOP
+#else
+    NOP                                     LQ.xyzw normal, 0(normals)
+#endif
+    NOP                                     NOP
+    NOP                                     MTIR matrix0, address[x]
+    NOP                                     MTIR matrix1, address[y]
+#if WEIGHTS_4
+    NOP                                     MTIR matrix2, address[z]
+    NOP                                     MTIR matrix3, address[w]
+#elif WEIGHTS_3
+    NOP                                     MTIR matrix2, address[z]
+#endif
+    INDICES_TO_ADDRESSES                    LQ.xyzw position, 0(positions)
+    NOP                                     LQI.xyzw weights, (readWeights++)
+    NOP                                     LQ.xyzw row0, 0(matrix0)
+    NOP                                     LQ.xyzw row1, 1(matrix0)
+    ADDRESSES_TO_INTEGERS                   LQ.xyzw row2, 2(matrix0)
+    NOP                                     LQ.xyzw row3, 3(matrix0)
+#if NORMAL
+    MULAx.xyzw ACC, row0, normal            NOP
+    MADDAy.xyzw ACC, row1, normal           NOP
+    MADDz.xyzw turned, row2, normal         LQ.xyzw normal, 1(normals)
+
+vertex:
+#endif
+    MULAx.xyzw ACC, row0, position          LQI.xyzw indices, (readIndices++)
+
+#if !NORMAL
+vertex:
+#endif
+    MADDAy.xyzw ACC, row1, position         LQ.xyzw row0, 0(matrix1)
+    MADDAz.xyzw ACC, row2, position         LQ.xyzw row1, 1(matrix1)
+    MADDw.xyzw moved0, row3, VF00w          LQ.xyzw row2, 2(matrix1)
+    INDICES_TO_FLOATS                       LQ.xyzw row3, 3(matrix1)
+#if WEIGHTS_4 || WEIGHTS_3
+    MULAx.xyzw ACC, row0, position          LQ.xyzw row0, 0(matrix2)
+    MADDAy.xyzw ACC, row1, position         LQ.xyzw row1, 1(matrix2)
+    MADDAz.xyzw ACC, row2, position         LQ.xyzw row2, 2(matrix2)
+    MADDw.xyzw moved1, row3, VF00w          LQ.xyzw row3, 3(matrix2)
+#endif
+#if WEIGHTS_4
+    MULAx.xyzw ACC, row0, position          LQ.xyzw row0, 0(matrix3)
+    MADDAy.xyzw ACC, row1, position         LQ.xyzw row1, 1(matrix3)
+    MADDAz.xyzw ACC, row2, position         LQ.xyzw row2, 2(matrix3)
+    MADDw.xyzw moved2, row3, VF00w          LQ.xyzw row3, 3(matrix3)
+#endif
+    MULAx.xyzw ACC, row0, position          MTIR matrix0, address[x]
+    MADDAy.xyzw ACC, row1, position         ISUBIU left, left, 1
+    MADDAz.xyzw ACC, row2, position         MTIR matrix1, address[y]
+#if WEIGHTS_4
+    MADDw.xyzw moved3, row3, VF00w          LQ.xyzw position, 1(positions)
+    ADDA.xyzw ACC, zero, matrixBase         MTIR matrix2, address[z]
+    MADDi.xyzw addressF, indicesF, I        LQ.xyzw row0, 0(matrix0)
+    MULAx.xyzw ACC, moved0, weights         LQ.xyzw row1, 1(matrix0)
+    MADDAy.xyzw ACC, moved1, weights        LQ.xyzw row2, 2(matrix0)
+    MADDAz.xyzw ACC, moved2, weights        LQ.xyzw row3, 3(matrix0)
+    MADDw.xyzw blended, moved3, weights     MTIR matrix3, address[w]
+#elif WEIGHTS_3 && !NORMAL
+    MADDw.xyzw moved2, row3, VF00w          LQ.xyzw position, 1(positions)
+    ADDA.xyz ACC, VF00, matrixBase          LQ.xyzw row0, 0(matrix0)
+    MADDi.xyz addressF, indicesF, I         LQ.xyzw row1, 1(matrix0)
+    MULAx.xyzw ACC, moved0, weights         LQ.xyzw row2, 2(matrix0)
+    MADDAy.xyzw ACC, moved1, weights        LQ.xyzw row3, 3(matrix0)
+    MADDz.xyzw blended, moved2, weights     MTIR matrix2, address[z]
+#elif WEIGHTS_3
+    MADDw.xyzw moved2, row3, VF00w          LQ.xyzw position, 1(positions)
+    ADDA.xyz ACC, VF00, matrixBase          MTIR matrix2, address[z]
+    MADDi.xyz addressF, indicesF, I         LQ.xyzw row0, 0(matrix0)
+    MULAx.xyzw ACC, moved0, weights         LQ.xyzw row1, 1(matrix0)
+    MADDAy.xyzw ACC, moved1, weights        LQ.xyzw row2, 2(matrix0)
+    MADDz.xyzw blended, moved2, weights     LQ.xyzw row3, 3(matrix0)
+#elif !NORMAL
+    MADDw.xyzw moved1, row3, VF00w          LQ.xyzw position, 1(positions)
+    ADDA.xy ACC, VF00, matrixBase           LQ.xyzw row0, 0(matrix0)
+    MADDi.xy addressF, indicesF, I          LQ.xyzw row1, 1(matrix0)
+    MULAx.xyzw ACC, moved0, weights         LQ.xyzw row2, 2(matrix0)
+    MADDy.xyzw blended, moved1, weights     LQ.xyzw row3, 3(matrix0)
+    NOP                                     LQI.xyzw weights, (readWeights++)
+#else
+    MADDw.xyzw moved1, row3, VF00w          LQ.xyzw position, 1(positions)
+    ADDA.xy ACC, VF00, matrixBase           LQ.xyzw row0, 0(matrix0)
+    MADDi.xy addressF, indicesF, I          LQ.xyzw row1, 1(matrix0)
+    MULAx.xyzw ACC, moved0, weights         LQ.xyzw row2, 2(matrix0)
+    MADDy.xyzw blended, moved1, weights     LQ.xyzw row3, 3(matrix0)
+    MULAx.xyzw ACC, row0, normal            LQI.xyzw weights, (readWeights++)
+#endif
+#if !NORMAL && (WEIGHTS_4 || WEIGHTS_3)
+    MULAx.xyzw ACC, row0, position          LQI.xyzw indices, (readIndices++)
+    NOP                                     LQI.xyzw weights, (readWeights++)
+    NOP                                     IBGTZ left, vertex
+#elif WEIGHTS_4 || WEIGHTS_3
+    MULAx.xyzw ACC, row0, normal            SQI.xyzw turned, (normals++)
+    MADDAy.xyzw ACC, row1, normal           LQI.xyzw weights, (readWeights++)
+    MADDz.xyzw turned, row2, normal         LQ.xyzw normal, 1(normals)
+    NOP                                     IBGTZ left, vertex
+#elif !NORMAL
+    MULAx.xyzw ACC, row0, position          LQI.xyzw indices, (readIndices++)
+    NOP                                     IBGTZ left, vertex
+#else
+    MADDAy.xyzw ACC, row1, normal           SQI.xyzw turned, (normals++)
+    MADDz.xyzw turned, row2, normal         LQ.xyzw normal, 1(normals)
+    NOP                                     IBGTZ left, vertex
+#endif
+    ADDRESSES_TO_INTEGERS                   SQI.xyzw blended, (positions++)
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

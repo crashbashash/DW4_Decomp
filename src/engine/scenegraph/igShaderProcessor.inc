@@ -23,15 +23,14 @@ IG_TRAVERSAL_RETURN igShaderProcessor::shade(igSimpleShader *shader, igCommonTra
     int i;
     bool stop = false;
     igShaderData *shaderData = shader->_shaderData;
-    int pushCount;
     /* matching construct: read as the field; through getPassCount() passCount and passMask swap their spill slots,
      * whichever is set first. */
-    int passCount = shaderData->_attrPushLists->_count;
+    int passCount = shaderData->_attrPushLists->getCount();
     igBitMask *passMask = shader->_passMask;
 
     for (pass = 0; pass < passCount && !stop; pass++) {
         igAttrList *pushList = shaderData->getPushList(pass);
-        pushCount = pushList->getCount();
+        int pushCount = pushList->getCount();
         for (i = 0; i < pushCount; i++) {
             igAttr *attr = pushList->get(i);
             attrStacks->fastPushOverride(attr);

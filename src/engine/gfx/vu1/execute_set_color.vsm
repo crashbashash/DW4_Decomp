@@ -1,0 +1,36 @@
+; EXECUTE_SET_COLOR: fills the colours with the current colour, four at a time.
+; Option: CONVERT, for a current colour that is an integer (EXECUTE_SET_CONVERT_COLOR).
+#include "vumem.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define writeColour     VI06
+#define colour          VF07
+
+#if !CONVERT
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ILW.z writeColour, BATCH_ARRAYS(batch)
+    NOP                                     LQ.xyzw colour, COLOUR(VI00)
+    NOP                                     ILW.x next, 0(chain)
+#else
+    NOP                                     LQ.xyzw colour, COLOUR(VI00)
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ILW.z writeColour, BATCH_ARRAYS(batch)
+    NOP                                     ILW.x next, 0(chain)
+    ITOF0.xyzw colour, colour               NOP
+    NOP                                     NOP
+    NOP                                     NOP
+#endif
+
+fourColours:
+    NOP                                     ISUBIU left, left, 4
+    NOP                                     SQI.xyzw colour, (writeColour++)
+    NOP                                     SQI.xyzw colour, (writeColour++)
+    NOP                                     SQI.xyzw colour, (writeColour++)
+    NOP                                     IBGTZ left, fourColours
+    NOP                                     SQI.xyzw colour, (writeColour++)
+
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

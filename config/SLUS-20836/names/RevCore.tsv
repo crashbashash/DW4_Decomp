@@ -6,3 +6,4 @@
 0x002fa6e0	igInternalMemoryPoolList_OperatorDelete	engine	high	its operator delete: Free(ptr) of the bootstrap pool
 0x002f25d0	igMemoryPoolContext_Construct	engine	high	constructor of the kit's igMemoryPoolContext (igCore/igMemoryPoolContext.h): stores g_MemoryContext_vtable and clears the pool descriptors, not igMemoryPoolContextInfo
 0x002f2670	igMemoryPoolContext_Destruct	engine	high	its destructor: stores the same vtable and releases the context info it holds
+0x00166fe0	igVisualContext_SetVertexArray	engine	medium	igVisualContext::setVertexArray(igVertexArray2 *, stream) of the kit (igGfx/igVisualContext.h): stores the array in _vertexArray2[stream], configures it when it has no internal buffer and passes that buffer to the igVertexArray overload; the source defines it under this name

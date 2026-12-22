@@ -12,6 +12,8 @@ namespace Sg {
  * does not register the class; the scene graph keeps its drawing code. */
 class igCartoonShader : public igGroup {
 public:
+    static igMetaObject *_Meta;
+    static inline igMetaObject *getClassMeta() { return _Meta; }
     igSmartPointer<igTextureBindAttr> _oTex;                                               /* +32 */
     igSmartPointer<igTextureBindAttr> _sTex;                                               /* +36 */
     igSmartPointer<igModelViewMatrixAttrList> _mats;                                       /* +40 */

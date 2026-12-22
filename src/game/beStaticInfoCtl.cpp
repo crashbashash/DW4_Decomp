@@ -1,5 +1,4 @@
 #include "dw4/support/reflected.h"
-#include "dw4/game/beStaticInfoCtl.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/core/igObject.h"
 #include "dw4/support/emptyString.h"
@@ -41,7 +40,7 @@ void beStaticInfoCtl::onAddRam(beBaseInfoRam *ram) {
 bool beStaticInfoCtl::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
     switch (_messenger->resolveEnumValue(getMessageMetaEnum(), work->_message)) {
     case GETINFOLIST:
-        _messenger->appendObject((igObject *)_staticInfoList.get());
+        _messenger->appendObject((igObject *)_staticInfoList);
         break;
     default:
         return 0;

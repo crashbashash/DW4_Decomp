@@ -25,7 +25,7 @@ __internalFunctionList *beNDMWWindowSelect::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igBoolList::arkRegister, 0 };
 
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         true,
         &_Meta,

@@ -3,8 +3,6 @@
 #include "dw4/core/igobject_release.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/game/be.h"
-#include "dw4/game/beDataBase.h"
-#include "dw4/game/beGenerater.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/game/beMemoryPool.h"
@@ -13,6 +11,7 @@
 #include "dw4/support/softfloat.h"
 #include <string.h>
 #include "dw4/support/emptyString.h"
+#include "dw4/game/stateSteps.h"
 
 /* The generator data the ram plays: its entry in the parent info's data list. */
 static inline beGeneraterData *dataOf(beGeneraterInfoRam *geneRam)
@@ -25,7 +24,7 @@ namespace Bec {
 
 void beGenerater::prepare() {
     if (_luaManager == 0) {
-        _luaManager = (beLua *)(_insight->getManagerByType(beLua::getClassMeta()));
+        _luaManager = (beLua *)_insight->getManagerByType(beLua::getClassMeta());
     }
 }
 
@@ -41,6 +40,9 @@ void beGenerater::onAddRam(beBaseInfoRam *ramArg) {
     _messenger->registerReceiver(ram, "GENERATER", (const char *)(name ? name : (int *)emptyString), ramNo);
 }
 
+/* The vector as three floats in a row. */
+static inline float *components(igVec3f &vector) { return (float *)&vector; }
+
 /* Sends FIND_SPACE for each enemy still to spawn and GENERATE to the model that answers, at the next spawn point;
  * returns how many it spawned. */
 int beGenerater::spawnEnemies(beBaseInfoRam *ram, int count)
@@ -53,7 +55,7 @@ int beGenerater::spawnEnemies(beBaseInfoRam *ram, int count)
     int spawned = 0;
     beGeneraterData *data = dataOf(geneRam);
     int point = work->_genePoint;
-    int pointCount = data->_genePosList->_count;
+    int pointCount = data->_genePosList->getCount();
     do {
         _messenger->sendNamed("MODELCTRL", work->_geneEnemyName, -1, "FIND_SPACE");
         if (_messenger->getObjectCount() == 0) {
@@ -67,14 +69,14 @@ int beGenerater::spawnEnemies(beBaseInfoRam *ram, int count)
             position = data->_genePosList->get(point);
         } else {
             igVec3f relative = data->_genePosList->get(point);
-            /* matching construct: operator+, += and add() give 620 bytes and three element sums 612, retail 700. The one-pass
-             * loop puts the sum after the return path, and the float pointers keep the stack offsets */
+            /* matching construct: a loop over the three axes gives retail's sum too, but in line; retail keeps it behind the
+             * function's end, where this one-pass loop puts it. operator+, += and add() take 620 bytes against 700 */
             for (int i = 0; i < 1; i++) {
                 const float *origin = data->_pos.vec;
                 const igVec3f &offset = (&relative)[i];
-                ((float *)&(&position)[i])[0] = offset.vec[0] + data->_pos[0];
-                ((float *)&(&position)[i])[1] = offset.vec[1] + origin[1];
-                ((float *)&(&position)[i])[2] = offset.vec[2] + origin[2];
+                components((&position)[i])[0] = offset.vec[0] + data->_pos[0];
+                components((&position)[i])[1] = offset.vec[1] + origin[1];
+                components((&position)[i])[2] = offset.vec[2] + origin[2];
             }
         }
         float degrees = 57.29578f * data->_geneRotYRadianList->get(point);
@@ -104,6 +106,7 @@ static const char *g_itemDropCategories[] = {
     "armor1", "g_000armor",
     "armor2", "g_000armor",
     "abChip", "g_000access",
+    0, 0,
 };
 
 /* Rolls the item drop of every enemy that has died since the last call and removes it from the live list. */
@@ -112,8 +115,7 @@ void beGenerater::dropItemsForDead(beBaseInfoRam *ram, bool lastWave)
     beGeneraterInfoRam *geneRam = (beGeneraterInfoRam *)ram;
     beGeneraterInfoWork *work = geneRam->_work;
     bool dropped;
-    int k;
-    int count = work->_enemyRamList->_count;
+    int count = work->_enemyRamList->getCount();
     for (int index = 0; index < count; index++) {
         if (work->_enemyRamList->get(index)->_isRun == 0) {
             beBaseInfoRam *enemyRam = work->_enemyRamList->get(index);
@@ -132,7 +134,7 @@ void beGenerater::dropItemsForDead(beBaseInfoRam *ram, bool lastWave)
             } else {
                 items = playerData->_itemDataList->get(difficulty);
             }
-            int dropCount = items->_dataList->_count;
+            int dropCount = items->_dataList->getCount();
             if (dropCount != 0) {
                 do {
                     dropped = false;
@@ -145,7 +147,7 @@ void beGenerater::dropItemsForDead(beBaseInfoRam *ram, bool lastWave)
                             int itemId = drop->_id;
                             _messenger->sendNamed("DATABASE", category, 0, "GETDATABASE");
                             beDataBase *database = (beDataBase *)_messenger->getObject(0);
-                            for (k = 0;; k += 2) {
+                            for (int k = 0;; k += 2) {
                                 const char *entry = g_itemDropCategories[k];
                                 if (entry == 0) {
                                     break;
@@ -171,8 +173,6 @@ void beGenerater::dropItemsForDead(beBaseInfoRam *ram, bool lastWave)
             index--;
         }
     }
-}
-}
 }
 
 /* The enemy record the generator spawns. */
@@ -204,17 +204,6 @@ static inline bool spawnRemaining(beGenerater *self, beBaseInfoRam *ram, beGener
     work->_nokoriKazu -= self->spawnEnemies(ram, count);
     return work->_nokoriKazu <= 0;
 }
-
-/* Moves the generator on to its next state. */
-static inline void nextState(beGeneraterInfoRam *geneRam)
-{
-    geneRam->_st1 = geneRam->_st1 + 1;
-    geneRam->_st3 = 0;
-    geneRam->_st2 = 0;
-}
-
-namespace Gap {
-namespace Bec {
 
 void beGenerater::updateRam(beBaseInfoRam *ramArg)
 {
@@ -270,7 +259,7 @@ void beGenerater::updateRam(beBaseInfoRam *ramArg)
         if (ready == false) {
             return;
         }
-        nextState(geneRam);
+        nextStep(geneRam);
     }
     /* fall through */
     case 1:
@@ -278,9 +267,9 @@ void beGenerater::updateRam(beBaseInfoRam *ramArg)
             int total = playerData->_geneCount;
             work->_nokoriKazu = total - spawnEnemies(ramArg, playerData->_geneMaxCount);
         }
-        nextState(geneRam);
+        nextStep(geneRam);
         if (work->_nokoriKazu <= 0) {
-            nextState(geneRam);
+            nextStep(geneRam);
             return;
         }
         switch (*data->_fillModeStr) {
@@ -293,11 +282,11 @@ void beGenerater::updateRam(beBaseInfoRam *ramArg)
         dropItemsForDead(ramArg, false);
         switch (*data->_fillModeStr) {
         case 'w':
-            if (work->_enemyRamList.p->_count == 0) {
+            if (work->_enemyRamList->getCount() == 0) {
                 int remaining = work->_nokoriKazu;
                 int wave = playerData->_geneMaxCount;
                 if (spawnRemaining(this, ramArg, work, remaining < wave ? remaining : wave)) {
-                    nextState(geneRam);
+                    nextStep(geneRam);
                     return;
                 }
             }
@@ -305,7 +294,7 @@ void beGenerater::updateRam(beBaseInfoRam *ramArg)
         case 'a':
             if (work->_enemyRamList.p->_count != playerData->_geneMaxCount) {
                 if (spawnRemaining(this, ramArg, work, 1)) {
-                    nextState(geneRam);
+                    nextStep(geneRam);
                     return;
                 }
             }
@@ -313,7 +302,7 @@ void beGenerater::updateRam(beBaseInfoRam *ramArg)
         case 't':
             if (geneRam->isTimerExpired("GENE_TIMER")) {
                 if (spawnRemaining(this, ramArg, work, 1)) {
-                    nextState(geneRam);
+                    nextStep(geneRam);
                     geneRam->removeTimer("GENE_TIMER");
                     return;
                 }
@@ -325,17 +314,14 @@ void beGenerater::updateRam(beBaseInfoRam *ramArg)
         break;
     case 3:
         dropItemsForDead(ramArg, true);
-        if (work->_enemyRamList.p->_count == 0) {
+        if (work->_enemyRamList->getCount() == 0) {
             if (data->_callLua != 0) {
                 g_mdlEntity = 0;
                 _luaManager->runNamedChunk(data->_callLua, 0);
             }
             geneRam->_isRun = 0;
             geneRam->_work = 0;
-            geneRam->_st0 = 1;
-            geneRam->_st3 = 0;
-            geneRam->_st2 = 0;
-            geneRam->_st1 = 0;
+            setState(geneRam, 1);
         }
         break;
     }
@@ -347,8 +333,7 @@ bool beGenerater::onMessageText(beBaseInfoRam *ram, const char *message)
     beGeneraterInfoWork *work = geneRam->_work;
     beGeneraterData *data = dataOf(geneRam);
     if (_messenger->getStringCount() != 0) {
-        const char *name = data->_name ? (const char *)data->_name : (const char *)emptyString;
-        if (strcmp(_messenger->getString(0), name) != 0) {
+        if (strcmp(_messenger->getString(0), data->getName()) != 0) {
             return 1;
         }
     }
@@ -380,41 +365,33 @@ bool beGenerater::onMessageText(beBaseInfoRam *ram, const char *message)
     case STOPREVERS:
         if (work != 0) {
             work->_isFreeze = 1;
-            beBaseInfoRamList *enemies = work->_enemyRamList;
-            int count = enemies->_count;
+            int count = work->_enemyRamList->getCount();
             for (int i = 0; i < count; i++) {
                 _messenger->pushArgContext();
                 beBaseInfoRam *enemyRam = work->_enemyRamList->get(i);
                 int ramNo = enemyRam->_ramNo;
-                const char *parentName = ((beGeneraterInfo *)enemyRam->_parentInfo)->_name;
-                _messenger->sendNamed("MODELCTRL", parentName ? parentName : (const char *)emptyString, ramNo, "SQ_ERAS");
+                const char *parentName = enemyRam->_parentInfo->getName();
+                _messenger->sendNamed("MODELCTRL", parentName, ramNo, "SQ_ERAS");
                 _messenger->popArgContext();
             }
             work->_enemyRamList->removeAll();
             work->_enemyRamList->setCapacity(0);
             work->_nokoriKazu = count + work->getNokoriKazu();
             if (work->_nokoriKazu != 0 && geneRam->_st1 == 3) {
-                geneRam->_st1 = 2;
-                geneRam->_st3 = 0;
-                geneRam->_st2 = 0;
+                setStep(geneRam, 2);
             }
         }
         break;
     case RESET: {
         geneRam->_isRun = 0;
         geneRam->_work = 0;
-        geneRam->_st0 = 0;
-        geneRam->_st3 = 0;
-        geneRam->_st2 = 0;
-        geneRam->_st1 = 0;
+        setState(geneRam, 0);
         break;
     }
     case RESTART: {
         geneRam->_isRun = 1;
         geneRam->_work = 0;
-        geneRam->_st1 = 0;
-        geneRam->_st3 = 0;
-        geneRam->_st2 = 0;
+        setStep(geneRam, 0);
         break;
     }
     case PERFECTDROP:

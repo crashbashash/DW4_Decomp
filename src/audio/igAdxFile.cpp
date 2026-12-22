@@ -23,23 +23,23 @@ void igAdxFile::staticFinalize()
 {
 }
 
-void igAdxFile::constructFields(int flags)
+void igAdxFile::userAllocateFields(bool allocatePersistentFields)
 {
-    igObject::constructFields(flags);
+    igObject::userAllocateFields(allocatePersistentFields);
 }
 
-void igAdxFile::resetFields(int flags)
+void igAdxFile::userResetFields(bool resetPersistent)
 {
-    igObject::resetFields(flags);
+    igObject::userResetFields(resetPersistent);
     _pBufferPtr = _pBuffer;
     _bBufferFilled = 0;
     _iBufferPos = 0;
     _adxf = 0;
 }
 
-void igAdxFile::userConstruct(int flag)
+void igAdxFile::userInstantiate(bool fromPersistentObject)
 {
-    igObject::userConstruct(flag);
+    igObject::userInstantiate(fromPersistentObject);
     getMeta()->getInstanceCount(true);
     _pBuffer = (char *)Gap::Core::igMemory::igMallocAlignedFromPool(_iBufferSize, 0x40, getMemoryPool());
     /* matching construct: hand search — the failed-allocation return folds into the epilogue, leaving the reload of
@@ -49,7 +49,7 @@ void igAdxFile::userConstruct(int flag)
     }
 }
 
-void igAdxFile::destructFields()
+void igAdxFile::userDeallocateFields()
 {
     if (_pBuffer != 0) {
         Gap::Core::igMemory::igFreeToPool(_pBuffer, getMemoryPool());
@@ -60,10 +60,10 @@ void igAdxFile::destructFields()
     }
 }
 
-void igAdxFile::userDestruct()
+void igAdxFile::userRelease()
 {
     getMeta()->getInstanceCount(true);
-    igObject::userDestruct();
+    igObject::userRelease();
 }
 
 int igAdxFile::getReadStatus()
@@ -97,8 +97,6 @@ void igAdxFile::setUseAsync(bool useAsync)
 igResult igAdxFile::open(OpenMode mode)
 {
     char fileName[256];
-    int index;
-    igAdxAfsFile *entry;
 
     if (g_adxIopReady == 0) {
         return g_resultFailure;
@@ -109,6 +107,7 @@ igResult igAdxFile::open(OpenMode mode)
     if (mode == kDefaultOpenMode) {
         mode = _openMode;
     }
+    int index;
     switch (mode) {
     case kRead:
         IG_REPORT_ALWAYS(INFO, ("Only binary read mode is supported for an igAdxFile file (\"%s\")",
@@ -129,7 +128,7 @@ igResult igAdxFile::open(OpenMode mode)
     open:
         index = Gap::igAdx::findAfsFile(_fileName.p);
         if (index != -1) {
-            entry = g_adxAfsFileList->get(index);
+            igAdxAfsFile *entry = g_adxAfsFileList->get(index);
             _adxf = ADXF_OpenAfs(entry->_ptNumber, entry->_fileNumber);
         } else {
             strcpy(fileName, _fileName.p);
@@ -154,9 +153,8 @@ void igAdxFile::close()
 
 igFile *igAdxFile::fopen(const char *fileName, const char *mode)
 {
-    bool opened;
-
     setFileName(fileName);
+    bool opened;
     if (strcmp(mode, "rb") == 0) {
         opened = open(kReadBinary) == g_resultSuccess;
     } else if (strcmp(mode, "r") == 0) {
@@ -175,14 +173,10 @@ void igAdxFile::fclose()
 int igAdxFile::fread(void *ptr, int size, int count)
 {
     char *dest = (char *)ptr;
-    int total;
-    int sectors;
-    int remaining;
-    int done;
-    int bufferSize;
-    int position;
 
-    total = size * count;
+    int total = size * count;
+    int sectors;
+    int position;
     if (_bUseBuffer == 0) {
         sectors = total / _iSectorSize;
         if (total % _iSectorSize != 0) {
@@ -217,7 +211,7 @@ int igAdxFile::fread(void *ptr, int size, int count)
         _iBufferPos = 0;
         _bBufferFilled = 1;
     }
-    remaining = _iBufferSize - _iBufferPos;
+    int remaining = _iBufferSize - _iBufferPos;
     if (total < remaining) {
         _pBufferPtr = _pBuffer + _iBufferPos;
         memcpy(dest, _pBufferPtr, total);
@@ -233,7 +227,7 @@ int igAdxFile::fread(void *ptr, int size, int count)
             return 0;
         }
     }
-    done = 0;
+    int done = 0;
     if (0 < total) {
         do {
             sectors = _iBufferSize / _iSectorSize;
@@ -257,7 +251,7 @@ int igAdxFile::fread(void *ptr, int size, int count)
                 remaining = total - done;
             }
             _iBufferPos = 0;
-            bufferSize = _iBufferSize;
+            int bufferSize = _iBufferSize;
             if (bufferSize < remaining) {
                 remaining = bufferSize;
             }
@@ -314,11 +308,9 @@ int igAdxFile::fputs(const char *s)
 
 int igAdxFile::fseek(int offset, int whence)
 {
-    int sector;
-    int end;
-
-    sector = offset / _iSectorSize;
+    int sector = offset / _iSectorSize;
     _bBufferFilled = 0;
+    int end;
     switch (whence) {
     case ADXF_SEEK_SET:
         _iSeekPosition = offset;

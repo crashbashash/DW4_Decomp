@@ -20,7 +20,7 @@ effect and is worth a look. `caller_category` is the caller's row in data/check-
 (`none` when it has no source).
 
 Usage:
-  python3 scripts/same_file_calls.py [--unmatched]
+  python3 scripts/same_file_calls.py
 """
 import argparse
 import bisect
@@ -82,8 +82,7 @@ def table(path, parse):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--unmatched", action="store_true", help="only callers without matched source")
-    a = ap.parse_args()
+    ap.parse_args()
     config = os.path.join(ROOT, "config", "SLUS-20836")
     symbols = table(os.path.join(config, "symbols.txt"), lambda l: (int(l.split()[0], 16), l.split()[2]))
     starts = dict(symbols)
@@ -100,7 +99,7 @@ def main():
     for va, name in symbols:
         path = os.path.join(ROOT, "asm", name + ".s")
         category = categories.get(va, "none")
-        if unit(va)[3] not in MWCC or not os.path.exists(path) or (a.unmatched and category == "match"):
+        if unit(va)[3] not in MWCC or not os.path.exists(path):
             continue
         code = instructions(path)
         for at, (_va, op, args) in enumerate(code):

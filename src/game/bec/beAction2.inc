@@ -36,7 +36,7 @@ void beAction2::arkRegister()
 
 __internalFunctionList *beAction2::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

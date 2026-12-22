@@ -37,7 +37,7 @@ __internalFunctionList *igPsx2Window::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igVisualContext::arkRegister, 0 };
 
-    WindowInputLibrary_MarkRegistered();
+    _libIGDisplay_Init();
     return igArkRegister(
         false,
         &_Meta,

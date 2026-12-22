@@ -7,6 +7,10 @@
 extern "C" {
 #endif
 
+/* sceOpen flags and sceLseek origins. */
+enum { SCE_RDONLY = 0x1, SCE_WRONLY = 0x2, SCE_RDWR = 0x3, SCE_APPEND = 0x100, SCE_CREAT = 0x200, SCE_TRUNC = 0x400 };
+enum { SCE_SEEK_SET = 0, SCE_SEEK_CUR = 1, SCE_SEEK_END = 2 };
+
 int sceOpen(const char *name, int flag, ...);
 int sceClose(int fd);
 int sceRead(int fd, void *buf, int size);

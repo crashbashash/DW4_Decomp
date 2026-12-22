@@ -1,13 +1,56 @@
+extern "C" {
+#include "dw4/support/eekernel.h"
+}
+#include "dw4/sony/libkernl.h"
+
 namespace Gap {
 namespace Core {
 
-void igThreadManager::arkRegisterUser() {
-    userRegister();
+igThread *igPsx2ThreadManager::getCallingThread() const
+{
+    int savedPriority;
+    igThread *thread;
+    int threadId = GetThreadId();
+    savedPriority = ChangeThreadPriority(threadId, 1);
+    thread = (igThread *)_threadList->search((igIntMetaField *)igPsx2Thread::k_threadID, GetThreadId());
+    ChangeThreadPriority(threadId, savedPriority);
+    return thread;
 }
 
-void igThreadManager::_classDestructor() {
-    userUnregister();
-}
-}
+void igPsx2ThreadManager::finishThread(igPsx2Thread *thread)
+{
+    removeThread(thread);
+    int *threadID = &thread->_threadID;
+    ChangeThreadPriority(*threadID, 1);
+    *threadID = -1;
+    igResult signalled = thread->_threadDoneSema->releaseResource();
+    thread->release();
+    ExitDeleteThread();
 }
 
+void igPsx2ThreadManager::addThread(igThread *thread)
+{
+    int priority;
+    igNonRefCountedThreadList *list;
+    thread->ref();
+    const int id = GetThreadId();
+    priority = ChangeThreadPriority(id, 1);
+    list = _threadList;
+    list->append(thread);
+    ChangeThreadPriority(id, priority);
+}
+
+void igPsx2ThreadManager::removeThread(igThread *thread)
+{
+    int index;
+    int priority;
+    int id = GetThreadId();
+    priority = ChangeThreadPriority(id, 1);
+    index = _threadList->find(thread);
+    if (index >= 0) {
+        _threadList->remove(index);
+    }
+    ChangeThreadPriority(id, priority);
+}
+}
+}

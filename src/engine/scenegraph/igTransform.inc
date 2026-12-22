@@ -1,10 +1,10 @@
 namespace Gap {
 namespace Sg {
 
-void igTransform::userConstruct(int flag)
+void igTransform::userInstantiate(bool fromPersistentObject)
 {
-    igGroup::userConstruct(flag);
-    if (flag == 0) {
+    igGroup::userInstantiate(fromPersistentObject);
+    if (!fromPersistentObject) {
         setFlags(HAS_TRANSFORM, true);
     }
 }

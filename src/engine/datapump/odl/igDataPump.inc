@@ -36,7 +36,7 @@ __internalFunctionList *igDataPump::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igObject::arkRegister, igMetaField::arkRegister, igDataPumpInterface::arkRegister, 0 };
 
-    DataPumpLibrary_MarkRegistered();
+    _libIGDataPump_Init();
     return igArkRegister(
         false,
         &_Meta,

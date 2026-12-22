@@ -2,7 +2,7 @@
 #include "dw4/maths/igVec3f.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/maths/igMathConstants.h"
-
+#include "dw4/game/stateSteps.h"
 
 namespace Gap {
 namespace Bec {
@@ -14,8 +14,6 @@ void beChangePosTransform::prepare()
 igMetaObject *beChangePosTransform::getInfoMeta()
 {
     return beChangePosTransformInfo::getClassMeta();
-}
-}
 }
 
 static inline void DivideByCount(igVec3f &v, int count)
@@ -47,9 +45,6 @@ static inline bool IsFar(const igVec3f &a, const igVec3f &b)
     return (a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]) >= 40.0f * 40.0f;
 }
 
-namespace Gap {
-namespace Bec {
-
 /* State 0 puts the transform at the players' centre. State 1 follows the centre while every player is within
  * 40 units of it on the ground plane, and otherwise holds the last position. */
 void beChangePosTransform::updateRam(beBaseInfoRam *ram)
@@ -75,10 +70,7 @@ void beChangePosTransform::updateRam(beBaseInfoRam *ram)
         igMatrix44f &transformMatrix = info->_transform->_m;
         _oldPos = centre;
         transformMatrix.setTranslation(centre);
-        info->_st0++;
-        info->_st3 = 0;
-        info->_st2 = 0;
-        info->_st1 = 0;
+        nextState(info);
         break;
     }
     case 1: {

@@ -9,7 +9,9 @@
 #include "dw4/core/igStringMetaField.h"
 #include "dw4/support/gap_classes.h"
 extern "C" bool g_CollisionLibrary_registered;
-extern "C" void CollisionLibrary_MarkRegistered(void);
+namespace Gap {
+void _libIGCollision_Init();
+}
 #include "dw4/core/igObject.h"
 #include "dw4/core/igArkCore.h"
 #include "dw4/core/igDirectory.h"

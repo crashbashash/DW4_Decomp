@@ -31,7 +31,7 @@ void igLongStack::arkRegister()
 
 __internalFunctionList *igLongStack::arkRegisterInternal()
 {
-    DataPumpLibrary_MarkRegistered();
+    _libIGDataPump_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -54,7 +54,7 @@ void igLongStack::arkRegisterInitialize()
     {
         igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getMetaField("_data");
         int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igMemoryRefMetaField *)metaField->cloneViaMetadata(1);
+        metaField = (igMemoryRefMetaField *)metaField->createCopy(kDeepCopy);
         metaField->_memType = igLongMetaField::getMetaField();
         metaField->_memSize = 0;
         metaField->_externalEnumStorage = &k_data;

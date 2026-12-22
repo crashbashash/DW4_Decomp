@@ -1,0 +1,253 @@
+; TRANS_SPRITE_ROTATION: makes two triangles of each sprite, turned on the screen.
+;
+; In:   positions (the middle of each sprite, w 1); normals: x half the sprite's size, z its angle; colours; the
+;       projection.
+; Out:  six vertices a sprite in clip space, in the order 00, 10, 01, 11, 01, 10, with their texture coordinates
+;       ((0,0), (1,0), (0,1), (1,1), 1/w in z) and the sprite's colour; six times the vertex count; the clip result.
+; Options: GLOBAL takes one size for all, SPRITE_SIZE.x. XY takes half the width and half the height, x and y of the
+;       normal. TEX takes the texture coordinates of two corners, from the texture coordinates (0,1) and the blend
+;       weights (1,0). The names add up: TRANS_SPRITE_XY_TEX_ROTATION.
+;
+; It goes from the last sprite to the first, so that the vertices do not run over sprites still to be read.
+; Angles are those PARTICLE_UPDATE_ROTATION writes: from -90 to 90 degrees as they are, beyond that a full turn less them,
+; since the sine is taken of the angle less 180 degrees and only the cosine gets its sign back.
+#include "vumem.inc"
+#include "vuflags.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define count6          VI04
+#define matrix          VI05
+#define texCoords       VI08        /* of the corner 01 */
+#define texCoords10     VI06
+#define allOutside      VI09        /* planes every vertex is outside of */
+#define slot            VI10        /* the sprite's first vertex */
+#define readColour      VI11
+#define readAngle       VI12
+#define readPosition    VI13
+#define someOutside     VI14        /* planes some vertex is outside of */
+#define row0            VF01
+#define row1            VF02
+#define row2            VF03
+#define row3            VF04
+#define size            VF07        /* z the angle */
+#define st01            VF08
+#define st10            VF09
+#define st11            VF10
+#define st00            VF11
+#define count           VF12        /* as floats, later for tests */
+#define turn            VF18        /* the sine and the cosine */
+#define countInteger    VF20
+#define middle          VF05
+
+    ; The new count, and the address of the last sprite's data.
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     IADDIU matrix, VI00, PROJECTION
+#if TEX
+    NOP                                     ILW.x texCoords10, LAYOUT_BLEND(VI00)
+#endif
+#if GLOBAL || XY || TEX
+    NOP                                     ILW.x readPosition, BATCH_ARRAYS(batch)
+    NOP                                     ILW.y readAngle, BATCH_ARRAYS(batch)
+#else
+    MULx.xyw st11, VF00, VF00x              ILW.x readPosition, BATCH_ARRAYS(batch)
+    MULx.xyw st00, VF00, VF00x              ILW.y readAngle, BATCH_ARRAYS(batch)
+#endif
+    NOP                                     ILW.z readColour, BATCH_ARRAYS(batch)
+    NOP                                     ILW.w texCoords, BATCH_ARRAYS(batch)
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+#if !XY && !TEX
+    NOP                                     IADDIU someOutside, VI00, 0
+    NOP                                     MFIR.x count, left
+#elif !TEX
+    MULx.xyw st11, VF00, VF00x              IADDIU someOutside, VI00, 0
+    MULx.xyw st00, VF00, VF00x              MFIR.x count, left
+#else
+    NOP                                     IADDIU someOutside, VI00, 0
+    MULx.xyw st11, VF00, VF00x              MFIR.x count, left
+    MULx.xyw st00, VF00, VF00x              IADD texCoords10, texCoords10, batch
+#endif
+    ITOF0.x count, count                    LOI 6.0
+#if GLOBAL && !TEX
+    MUL.xy st01, VF00, VF00                 LQ.xyzw row0, 0(matrix)
+    MUL.xy st10, VF00, VF00                 LQ.xyzw row1, 1(matrix)
+#else
+    MULx.xyw st01, VF00, VF00x              LQ.xyzw row0, 0(matrix)
+    MULx.xyw st10, VF00, VF00x              LQ.xyzw row1, 1(matrix)
+#endif
+    MULi.x count, count, I                  LQ.xyzw size, SPRITE_SIZE(VI00)
+    FTOI0.x countInteger, count             LQ.xyzw row2, 2(matrix)
+    SUBi.x count, count, I                  LQ.xyzw row3, 3(matrix)
+    FTOI0.x count, count                    MTIR count6, countInteger[x]
+    ADDx.y size, VF00, size                 MTIR slot, count[x]
+    NOP                                     ISW.x count6, BATCH_COUNTS(batch)
+    ADDw.y st01, VF00, VF00w                IADDIU allOutside, VI00, ALL_PLANES
+    ADDw.x st10, VF00, VF00w                ISUBIU count6, left, 1
+    ADDw.xy st11, VF00, VF00w               IADD readColour, readColour, count6
+    ADDx.xy st00, VF00, VF00x               IADD readPosition, readPosition, count6
+    ADDw.y turn, VF00, VF00w                IADD texCoords, texCoords, count6
+    MULw.x turn, VF00, VF00w                IADD readAngle, readAngle, count6
+#if !GLOBAL && !XY
+    NOP                                     LQ.xz size, 0(readAngle)
+#elif XY
+    NOP                                     LQ.xyz size, 0(readAngle)
+#elif TEX
+    NOP                                     IADD texCoords10, texCoords10, count6
+#endif
+#if TEX && !GLOBAL
+    NOP                                     IADD texCoords10, texCoords10, count6
+#endif
+    NOP                                     LQ.xyzw middle, 0(readPosition)
+
+#define next            VI04
+
+#if GLOBAL || XY
+    NOP                                     ILW.x next, 0(chain)
+#else
+    ADDx.y size, VF00, size                 ILW.x next, 0(chain)
+#endif
+
+#define corner          VF06
+#define colour          VF19
+#define half            VF21        /* z the angle, w its sign */
+#define array           VI07
+#define write           VI15
+#define flag            VI01
+
+    ; The middle and one corner to clip space; their difference is the half size there.
+sprite:
+    ADDx.zw corner, middle, VF00x           ISUBIU readPosition, readPosition, 1
+    ADD.xy corner, middle, size             LQ.xyzw colour, 0(readColour)
+    MULAx.xyzw ACC, row0, middle            LQ.z size, 0(readAngle)
+    MADDAy.xyzw ACC, row1, middle           ISUBIU readAngle, readAngle, 1
+    MADDAz.xyzw ACC, row2, middle           ISUBIU readColour, readColour, 1
+    MADDw.xyzw middle, row3, middle         ISUBIU left, left, 1
+#if !TEX
+    MULAx.xyzw ACC, row0, corner            NOP
+    MADDAy.xyzw ACC, row1, corner           NOP
+    MADDAz.xyzw ACC, row2, corner           NOP
+    MADDw.xyzw corner, row3, corner         DIV Q, VF00w, middle[w]
+    SUB.xy half, corner, middle             NOP
+    NOP                                     LOI 1.5707964
+#else
+    MULAx.xyzw ACC, row0, corner            LQ.xy st10, 0(texCoords10)
+    MADDAy.xyzw ACC, row1, corner           LQ.xy st01, 0(texCoords)
+    MADDAz.xyzw ACC, row2, corner           ISUBIU texCoords10, texCoords10, 1
+    MADDw.xyzw corner, row3, corner         DIV Q, VF00w, middle[w]
+    SUB.xy half, corner, middle             ISUBIU texCoords, texCoords, 1
+    ADD.x st11, st10, VF00                  NOP
+    ADD.y st00, st10, VF00                  NOP
+    ADD.x st00, st01, VF00                  NOP
+    ADD.y st11, st01, VF00                  LOI 1.5707964
+#endif
+
+    ; The angle less 180 degrees when it is above 90.
+    SUBi.z count, size, I                   ILW.z array, BATCH_ARRAYS(batch)
+#if !TEX
+    NOP                                     IADD write, array, slot
+    NOP                                     SQI.xyzw colour, (write++)
+    NOP                                     LOI 3.1415927
+#else
+    ADD.x st11, st10, VF00                  IADD write, array, slot
+    ADD.y st00, st10, VF00                  SQI.xyzw colour, (write++)
+    ADD.x st00, st01, VF00                  LOI 3.1415927
+#endif
+    MULx.w half, VF00, VF00x                FSAND flag, STATUS_SIGN
+    ADDi.w half, half, I                    IBEQ flag, VI00, sine
+    ADDq.z st00, VF00, Q                    LOI -1.0
+
+    MULx.w half, VF00, VF00x                LOI 1.0
+
+    ; The cosine as the sine of 90 degrees less the angle.
+sine:
+    SUBw.z half, size, half                 SQI.xyzw colour, (write++)
+    MULi.w half, VF00, I                    ESIN P, half[z]
+    SUBx.z count, half, VF00x               SQI.xyzw colour, (write++)
+    NOP                                     SQI.xyzw colour, (write++)
+    NOP                                     SQI.xyzw colour, (write++)
+    NOP                                     LOI 1.5707964
+    NOP                                     FSAND flag, STATUS_SIGN
+    ADDi.z count, VF00, I                   IBEQ flag, VI00, cosine
+    NOP                                     SQI.xyzw colour, (write++)
+
+    SUB.z half, VF00, half                  NOP
+
+#define corner00        VF13
+#define corner01        VF22
+#define corner10        VF23
+#define corner11        VF24
+#define bySine          VF14
+#define byCosine        VF15
+
+    ; Store the texture coordinates; put the four corners round the middle.
+cosine:
+    SUB.z half, count, half                 WAITP
+    ADDq.z st10, VF00, Q                    MFP.x turn, P
+    ADDq.z st11, VF00, Q                    ESIN P, half[z]
+    ADDq.z st01, VF00, Q                    ILW.w array, BATCH_ARRAYS(batch)
+    NOP                                     IADD write, array, slot
+    ADDx.zw corner00, middle, VF00x         SQI.xyzw st00, (write++)
+    ADDx.zw corner01, middle, VF00x         SQI.xyzw st10, (write++)
+    ADDx.zw corner10, middle, VF00x         SQI.xyzw st01, (write++)
+    ADDx.zw corner11, middle, VF00x         SQI.xyzw st11, (write++)
+    NOP                                     SQI.xyzw st01, (write++)
+    NOP                                     WAITP
+    NOP                                     MFP.y turn, P
+    MULw.y turn, turn, half                 SQI.xyzw st10, (write++)
+    MULx.xy bySine, half, turn              NOP
+    MULy.xy byCosine, half, turn            NOP
+    ADDy.x corner00, byCosine, bySine       NOP
+    SUB.x corner00, middle, corner00        ILW.x array, BATCH_ARRAYS(batch)
+    SUBx.y corner00, byCosine, bySine       IADD write, array, slot
+    ADD.y corner00, middle, corner00        NOP
+    CLIPw.xyzw corner00, corner00           LQ.xyzw colour, 0(readColour)
+#if GLOBAL || TEX
+    SUBy.x corner01, byCosine, bySine       NOP
+#elif !XY
+    SUBy.x corner01, byCosine, bySine       LQ.xz size, 0(readAngle)
+#else
+    SUBy.x corner01, byCosine, bySine       LQ.xyz size, 0(readAngle)
+#endif
+#if GLOBAL || !TEX
+    SUB.x corner01, middle, corner01        NOP
+#elif !XY
+    SUB.x corner01, middle, corner01        LQ.xz size, 0(readAngle)
+#else
+    SUB.x corner01, middle, corner01        LQ.xyz size, 0(readAngle)
+#endif
+    ADDx.y corner01, byCosine, bySine       SQ.xyzw corner00, 0(write)
+    SUB.y corner01, middle, corner01        FCGET flag
+    CLIPw.xyzw corner01, corner01           IOR someOutside, someOutside, flag
+    NOP                                     IAND allOutside, allOutside, flag
+    SUBy.x corner10, byCosine, bySine       SQ.xyzw corner01, 2(write)
+    ADD.x corner10, middle, corner10        SQ.xyzw corner01, 4(write)
+    ADDx.y corner10, byCosine, bySine       FCGET flag
+    ADD.y corner10, middle, corner10        IOR someOutside, someOutside, flag
+    CLIPw.xyzw corner10, corner10           IAND allOutside, allOutside, flag
+    ADDy.x corner11, byCosine, bySine       ISUBIU slot, slot, 6
+    ADD.x corner11, middle, corner11        SQ.xyzw corner10, 1(write)
+    SUBx.y corner11, byCosine, bySine       SQ.xyzw corner10, 5(write)
+    SUB.y corner11, middle, corner11        FCGET flag
+    CLIPw.xyzw corner11, corner11           IOR someOutside, someOutside, flag
+    NOP                                     IAND allOutside, allOutside, flag
+#if GLOBAL || XY || TEX
+    NOP                                     SQ.xyzw corner11, 3(write)
+#else
+    ADDx.y size, VF00, size                 SQ.xyzw corner11, 3(write)
+#endif
+    NOP                                     LQ.xyzw middle, 0(readPosition)
+    NOP                                     FCGET flag
+#if GLOBAL || XY || !TEX
+    NOP                                     IOR someOutside, someOutside, flag
+#else
+    ADDx.y size, VF00, size                 IOR someOutside, someOutside, flag
+#endif
+    NOP                                     IBNE left, VI00, sprite
+    NOP                                     IAND allOutside, allOutside, flag
+
+    NOP                                     ILW.x chain, SAVED_CHAIN(VI00)
+    NOP                                     ISW.y allOutside, CLIP_RESULT(VI00)
+    NOP                                     ISW.x someOutside, CLIP_RESULT(VI00)
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

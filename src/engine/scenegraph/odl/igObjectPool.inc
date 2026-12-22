@@ -26,7 +26,7 @@ void igObjectPool::arkRegister()
 
 __internalFunctionList *igObjectPool::arkRegisterInternal()
 {
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

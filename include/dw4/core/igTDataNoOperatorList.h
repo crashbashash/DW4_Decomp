@@ -51,7 +51,7 @@ public:
             return Parent::sortedFind((const unsigned char *)&value, compare, sizeof(T));
         }
     }
-    inline virtual void trimCapacity() { setCapacityToCount(); }
+    inline virtual void clean() { setCapacityToCount(); }
     inline virtual int getElementSize() const { return sizeof(T); }
 };
 }

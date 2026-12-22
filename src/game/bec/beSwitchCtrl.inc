@@ -36,7 +36,7 @@ void beSwitchCtrl::arkRegister()
 
 __internalFunctionList *beSwitchCtrl::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

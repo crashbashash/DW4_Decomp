@@ -21,14 +21,14 @@ igSmartPointer<igSphere> igBoundingSphereMaker::createBoundingSphere(igGeometry 
         if (attr != 0) {
             unsigned int vertexCount = attr->_vertexArray->getCount();
             for (unsigned int v = 0; v < vertexCount; v++) {
-                igVec3f p;
-                attr->_vertexArray->getPosition(v, p);
-                if (p[0] < minX[0]) minX = p;
-                if (p[1] < minY[1]) minY = p;
-                if (p[2] < minZ[2]) minZ = p;
-                if (maxX[0] < p[0]) maxX = p;
-                if (maxY[1] < p[1]) maxY = p;
-                if (maxZ[2] < p[2]) maxZ = p;
+                igVec3f position;
+                attr->_vertexArray->getPosition(v, position);
+                if (position[0] < minX[0]) minX = position;
+                if (position[1] < minY[1]) minY = position;
+                if (position[2] < minZ[2]) minZ = position;
+                if (maxX[0] < position[0]) maxX = position;
+                if (maxY[1] < position[1]) maxY = position;
+                if (maxZ[2] < position[2]) maxZ = position;
             }
         }
     }
@@ -60,16 +60,16 @@ igSmartPointer<igSphere> igBoundingSphereMaker::createBoundingSphere(igGeometry 
         if (attr != 0) {
             unsigned int vertexCount = attr->_vertexArray->getCount();
             for (unsigned int v = 0; v < vertexCount; v++) {
-                igVec3f p;
-                attr->_vertexArray->getPosition(v, p);
-                float distanceSquared = center.distance2(p);
+                igVec3f position;
+                attr->_vertexArray->getPosition(v, position);
+                float distanceSquared = center.distance2(position);
                 if (radiusSquared < distanceSquared) {
                     float distance = sqrtf(distanceSquared);
                     radius = (radius + distance) / 2.0f;
                     float keep = radius / distance;
                     radiusSquared = radius * radius;
                     float move = 1.0f - keep;
-                    center.combine(keep, center, move, p);
+                    center.combine(keep, center, move, position);
                 }
             }
         }

@@ -1,72 +1,49 @@
 namespace Gap {
 namespace Core {
 
-igMetaObject *igVirtualCFuncMetaField::_Meta;
-igVirtualCFuncMetaField *igVirtualCFuncMetaField::_MetaField;
-
-igMetaObject *igVirtualCFuncMetaField::getClassTypeSafe()
+int igVirtualCFuncMetaField::setMemoryByString(void *dstMem, const char *strVal, igDirectory *dir)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
-}
-}
+    int consumed;
+
+    consumed = 0;
+    sscanf(strVal, "0x%08x%n", (int *)dstMem, &consumed);
+    return consumed;
 }
 
-igArkCore *Gap::Core::ArkCore;
-
-namespace Gap {
-namespace Core {
-
-void *igVirtualCFuncMetaField::retrieveVTablePointer()
+igStringRef igVirtualCFuncMetaField::getStringFromMemory(const void *srcMem, igDirectory *dir)
 {
-    igVirtualCFuncMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    char buffer[1024];
+
+    sprintf(buffer, "0x%08x", *(const int *)srcMem);
+    return igStringRef(buffer);
 }
 
-void igVirtualCFuncMetaField::arkRegister()
+unsigned short igVirtualCFuncMetaField::computeSize()
 {
-    igArkRegister(arkRegisterInternal);
+    return 4;
 }
 
-__internalFunctionList *igVirtualCFuncMetaField::arkRegisterInternal()
+void igVirtualCFuncMetaField::resetByValue(igObject *src)
 {
-    static igDeferredFunctionPtr regFunctions[] = { arkRegisterMetaValidate, 0 };
-
-    CoreLibrary_MarkRegistered();
-    return igArkRegister(
-        false,
-        &_Meta,
-        igMetaField::arkRegisterInternal,
-        igMetaField::getClassMeta,
-        getClassMetaSafe,
-        "igVirtualCFuncMetaField",
-        sizeof(igVirtualCFuncMetaField),
-        retrieveVTablePointer,
-        0,
-        0,
-        regFunctions
-    );
-}
-
-void igVirtualCFuncMetaField::arkRegisterMetaValidate()
-{
-    igVirtualCFuncMetaField *metaField;
-
-    if (_MetaField == 0) {
-        _MetaField = (igVirtualCFuncMetaField *)_Meta->createInstance(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
-        metaField = _MetaField;
-        if (metaField != 0) {
-            getMetaFieldTypes()->append(metaField);
-            {
-                igObject *held = _MetaField;
-                held->release();
-            }
-            _MetaField->_internalIndex = (short)(getMetaFieldTypes()->_count - 1);
-            _MetaField->validate();
-        }
+    if (src != 0) {
+        int offset = *(int *)_default;
+        char *vtable = *(char **)((char *)src + ArkCore->getVTableOffset());
+        setFromMemory(src, vtable + offset);
     }
 }
-}
+
+void igVirtualCFuncMetaField::resetByReference(igObject *src)
+{
+    if (src != 0) {
+        int offset = *(int *)_default;
+        char *vtable = *(char **)((char *)src + ArkCore->getVTableOffset());
+        setFromMemory(src, vtable + offset);
+    }
 }
 
+int igVirtualCFuncMetaField::computeRequiredAlignment()
+{
+    return 4;
+}
+}
+}

@@ -49,21 +49,19 @@ bool igSphere::igSphereIntersectAABox(const igVolume *sphereVol, const igVolume 
 {
     const igSphere *sphere = (const igSphere *)sphereVol;
     const igAABox *box = (const igAABox *)aaBoxVol;
-    float dist;
-    int i;
     if (box->isEmpty() || sphere->isEmpty()) {
         return false;
     }
-    dist = 0.0f;
-    for (i = 0; i < 3; i++) {
+    float dist = 0.0f;
+    for (int i = 0; i < 3; i++) {
         float lo = box->_min[i];
-        float c = sphere->_center[i];
-        if (c < lo) {
-            float s = c - lo;
-            dist += s * s;
-        } else if (!(c <= box->_max[i])) {
-            float s = c - box->_max[i];
-            dist += s * s;
+        float center = sphere->_center[i];
+        if (center < lo) {
+            float gap = center - lo;
+            dist += gap * gap;
+        } else if (!(center <= box->_max[i])) {
+            float gap = center - box->_max[i];
+            dist += gap * gap;
         }
     }
     return dist <= sphere->_radius * sphere->_radius;
@@ -81,13 +79,13 @@ bool igSphere::igSphereIntersectPlane(const igVolume *sphereVol, const igVolume 
 
 bool igSphere::igSphereIntersectSphere(const igVolume *sphereVol1, const igVolume *sphereVol2)
 {
-    const igSphere *a = (const igSphere *)sphereVol1;
-    const igSphere *b = (const igSphere *)sphereVol2;
-    if (a->isEmpty() || b->isEmpty()) {
+    const igSphere *sphere = (const igSphere *)sphereVol1;
+    const igSphere *other = (const igSphere *)sphereVol2;
+    if (sphere->isEmpty() || other->isEmpty()) {
         return false;
     }
-    float r = a->_radius + b->_radius;
-    return a->_center.distance2(b->_center) <= r * r;
+    float reach = sphere->_radius + other->_radius;
+    return sphere->_center.distance2(other->_center) <= reach * reach;
 }
 
 bool igSphere::igSphereIntersectRay(const igVolume *sphereVol, const igRay *ray)
@@ -136,8 +134,8 @@ IG_MATH_CONTAINMENT_RESULTS igSphere::igSphereContainsAABox(const igVolume *sphe
     }
     float radiusSq = sphere->_radius * sphere->_radius;
     igVec3f toMin;
-    igVec3f toMax;
     toMin.subtract(sphere->_center, box->_min);
+    igVec3f toMax;
     toMax.subtract(sphere->_center, box->_max);
     toMin.multiply(toMin);
     toMax.multiply(toMax);
@@ -155,16 +153,16 @@ IG_MATH_CONTAINMENT_RESULTS igSphere::igSphereContainsAABox(const igVolume *sphe
 
 IG_MATH_CONTAINMENT_RESULTS igSphere::igSphereContainsSphere(const igVolume *sphereVol1, const igVolume *sphereVol2)
 {
-    const igSphere *a = (const igSphere *)sphereVol1;
-    const igSphere *b = (const igSphere *)sphereVol2;
-    if (a->isEmpty()) {
+    const igSphere *sphere = (const igSphere *)sphereVol1;
+    const igSphere *other = (const igSphere *)sphereVol2;
+    if (sphere->isEmpty()) {
         return IG_MATH_CONTAINMENT_RESULTS_NONE;
     }
-    float distSq = a->_center.distance2(b->_center);
-    if (b->_radius <= a->_radius && distSq <= (a->_radius - b->_radius) * (a->_radius - b->_radius)) {
+    float distSq = sphere->_center.distance2(other->_center);
+    if (other->_radius <= sphere->_radius && distSq <= (sphere->_radius - other->_radius) * (sphere->_radius - other->_radius)) {
         return IG_MATH_CONTAINMENT_RESULTS_ALL;
     }
-    if (distSq <= (a->_radius + b->_radius) * (a->_radius + b->_radius)) {
+    if (distSq <= (sphere->_radius + other->_radius) * (sphere->_radius + other->_radius)) {
         return IG_MATH_CONTAINMENT_RESULTS_PARTIAL;
     }
     return IG_MATH_CONTAINMENT_RESULTS_NONE;
@@ -261,8 +259,8 @@ void igSphere::igSphereExtendBySphere(igVolume *sphereVol1, const igVolume *sphe
 void igSphere::igSphereExtendByRay(igVolume *sphereVol, const igRay *ray)
 {
     igSphere *sphere = (igSphere *)sphereVol;
-    igVec3f end;
     sphere->extendBy(ray->_pos);
+    igVec3f end;
     ray->getEndPoint(end);
     sphere->extendBy(end);
 }

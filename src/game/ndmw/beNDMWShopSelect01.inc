@@ -29,7 +29,7 @@ void beNDMWShopSelect01::arkRegister()
 
 __internalFunctionList *beNDMWShopSelect01::arkRegisterInternal()
 {
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

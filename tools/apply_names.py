@@ -37,7 +37,7 @@ around each occurrence and leaves alone what is not one:
   * comment words, when the old name is also an ordinary identifier or a plain
     lower-case word. Any other comment word of the old name is renamed: the batch
     takes the old name out of the symbol table, so a comment keeping it would name
-    nothing (tools/memberize.py, whose C names stay retail names, leaves comments be).
+    nothing.
 
 It refuses the batch, before writing anything, when:
 
@@ -78,6 +78,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 import asmsources  # noqa: E402
+import check_struct_conflicts as csc  # noqa: E402
 import split  # noqa: E402  (tools/split.py — load_names/sanitize are the name rules)
 import srctree  # noqa: E402
 
@@ -718,6 +719,27 @@ def _member_scope(clean, pos, defs):
     return None
 
 
+class Classes:
+    """The bases of the classes the tree's headers declare (C++ view)."""
+
+    def __init__(self, index):
+        self.bases = {}
+        reflected = os.path.join("include", "dw4", "support", "reflected.h")
+        for rel, code in index._cxx.items():
+            if not rel.endswith((".h", ".hpp")) or ("class " not in code and "struct " not in code):
+                continue
+            for kind, name, base, body, _line in csc.bodies(csc.strip_comments(code)):
+                if name in self.bases and rel != reflected:
+                    continue                                  # the reflected class wins over a view of its name
+                view = csc.parse_view(kind, name, base, body, {}, {}, rel, 0)
+                self.bases[name] = [b.split("::")[-1] for b in view.base]
+
+    def derives(self, cls, base, depth=0):
+        if cls == base:
+            return True
+        return depth < 32 and any(self.derives(b, base, depth + 1) for b in self.bases.get(cls, ()))
+
+
 def rename_member_sources(paths, renames, derives, rel=os.path.relpath):
     """-> ({path: new text}, errors): each member's declaration in its class bodies, its definition heads and
     qualified uses (`Class::old`), its calls through an object of the class (`obj->old(`, `obj.old(`,
@@ -846,7 +868,6 @@ def rename_member_rows(data, renames):
 def main_members(a, tree):
     """`--member Class::old new` (repeatable): rename members of classes, dry run unless --apply."""
     import declarations
-    import memberize
     renames, errors = [], []
     for qualified, new in a.member:
         m = _MEMBER_ARG.match(qualified)
@@ -859,7 +880,7 @@ def main_members(a, tree):
             print("error: " + e, file=sys.stderr)
         return 2
     index = declarations.Index(tree, approvals={})
-    classes = memberize.Classes(tree, index)
+    classes = Classes(index)
     table_path = os.path.join(tree, "config", "class-members.tsv")
     table = open(table_path).read() if os.path.exists(table_path) else ""
     others = class_member_names(table, index)

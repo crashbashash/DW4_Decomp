@@ -26,7 +26,7 @@ void beSaveIntfComMdlData::arkRegister()
 
 __internalFunctionList *beSaveIntfComMdlData::arkRegisterInternal()
 {
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

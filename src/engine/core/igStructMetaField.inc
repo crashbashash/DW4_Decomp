@@ -1,112 +1,62 @@
 namespace Gap {
 namespace Core {
 
-igMetaObject *igStructMetaField::_Meta;
-igStructMetaField *igStructMetaField::_MetaField;
-igUnsignedShortMetaField *igStructMetaField::k_size;
-igMetaField *igStructMetaField::k_alignment;
-igMetaField *igStructMetaField::k_cppConstructor;
-igMetaField *igStructMetaField::k_cppDestructor;
-
-igStructMetaField *igStructMetaField::_instantiateFromPool(igMemoryPool *pool)
+unsigned short igStructMetaField::computeSize()
 {
-    arkRegister();
-    return (igStructMetaField *)_Meta->createInstance(pool);
+    return _size;
 }
 
-igMetaObject *igStructMetaField::getClassTypeSafe()
+int igStructMetaField::setMemoryByString(void *dstMem, const char *strVal, igDirectory *dir)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    return strlen(strVal);
 }
 
-void *igStructMetaField::retrieveVTablePointer()
+igStringRef igStructMetaField::getStringFromMemory(const void *srcMem, igDirectory *dir)
 {
-    igStructMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    return igStringRef(getFieldName());
 }
 
-void igStructMetaField::arkRegister()
+int igStructMetaField::computeRequiredAlignment()
 {
-    igArkRegister(arkRegisterInternal);
+    return getAlignment();
 }
 
-__internalFunctionList *igStructMetaField::arkRegisterInternal()
+void igStructMetaField::construct(igObject *src)
 {
-    static igDeferredFunctionPtr regFunctions[] = { arkRegisterMetaValidate, 0 };
-
-    CoreLibrary_MarkRegistered();
-    return igArkRegister(
-        false,
-        &_Meta,
-        igMetaField::arkRegisterInternal,
-        igMetaField::getClassMeta,
-        getClassMetaSafe,
-        "igStructMetaField",
-        sizeof(igStructMetaField),
-        retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-}
-}
-
-static inline void releaseField(igMetaField *f) {
-    f->release();
-}
-
-namespace Gap {
-namespace Core {
-
-void igStructMetaField::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool };
-    static const char *names[] = { "_alignment", "_cppConstructor", "_cppDestructor" };
-    static igMetaField **enumStorage[] = { &k_alignment, &k_cppConstructor, &k_cppDestructor };
-    static int offsets[] = { 52, 56, 60 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = metaObject->getMetaFieldCount();
-
-    metaObject->instantiateAndAppendFields(instFuncs, 3);
-    {
-        igUnsignedShortMetaField *metaField = (igUnsignedShortMetaField *)metaObject->getMetaField("_size");
-        int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igUnsignedShortMetaField *)metaField->cloneViaMetadata(1);
-        metaField->setDefault(1);
-        metaField->_persistent = 0;
-        metaField->_externalEnumStorage = (igMetaField **)&k_size;
-        metaObject->validateAndSetMetaField(metaIndex, metaField);
-        metaField->release();
+    if (_cppConstructor != 0) {
+        _cppConstructor(getWritableMemory(src));
+        return;
     }
-    {
-        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 0);
-        metaField->setDefault(1);
-        metaField->_persistent = 0;
-    }
-    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
+    igMetaField::construct(src);
 }
 
-void igStructMetaField::arkRegisterMetaValidate()
+void igStructMetaField::destruct(igObject *src)
 {
-    igStructMetaField *metaField;
-
-    if (_MetaField == 0) {
-        _MetaField = (igStructMetaField *)_Meta->createInstance(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
-        metaField = _MetaField;
-        if (metaField != 0) {
-            getMetaFieldTypes()->append(metaField);
-            {
-                igObject *held = _MetaField;
-                held->release();
-            }
-            _MetaField->_internalIndex = (short)(getMetaFieldTypes()->_count - 1);
-            _MetaField->validate();
-        }
+    if (_cppDestructor != 0) {
+        _cppDestructor(getWritableMemory(src));
+        return;
     }
-}
-}
+    igMetaField::destruct(src);
 }
 
+void igStructMetaField::resetByValue(igObject *src)
+{
+    if (_cppConstructor != 0) {
+        _cppDestructor(getWritableMemory(src));
+        _cppConstructor(getWritableMemory(src));
+        return;
+    }
+    igMetaField::resetByValue(src);
+}
+
+void igStructMetaField::resetByReference(igObject *src)
+{
+    resetByValue(src);
+}
+
+bool igStructMetaField::constructPerformsReset() const
+{
+    return _cppConstructor != 0;
+}
+}
+}

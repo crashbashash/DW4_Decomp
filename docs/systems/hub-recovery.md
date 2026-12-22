@@ -37,7 +37,7 @@ Its original bytecode contains the exact call
 The final 90 is the DM scheduling delay, not a service-mode identifier. The
 script closes the dialogue/portrait, clears the talk font, returns the NPC to
 WAIT, disables player control and starts the change fade before queueing the
-destination. The save dialogue itself is the [save interface](../engine/save-interface.md).
+destination. The save dialogue itself is the [save interface](../engine/load-screens.md).
 
 This pack-local info has **123 distinct script names referring to 114 data
 objects**. Named bindings and decompiled chunk counts are not interchangeable.
@@ -61,15 +61,12 @@ is unavailable.
 
 | Part | Document |
 | --- | --- |
-| SUBWND, which opens every service window | [modes, opening and closing](../engine/subwindow-lifecycle.md), [stock](../engine/subwindow-preparation.md), [commands and previews](../engine/subwindow-command.md) |
-| The shop's root window and its children | [window tree and shop root](../engine/window-tree-and-shop-root.md), [class metadata](../engine/shop-root-metadata.md), [cleanup](../engine/window-object-lifetime.md) |
+| SUBWND, which opens every service window: modes, commands, stock | [service menus](../engine/service-menus.md) |
+| Windows, their children, texts, lists and choices | [windows](../engine/windows.md) |
+| Cursors and the pad | [cursors and the pad](../engine/selectctrl.md) |
 | XDATA, BANK, CNOS, DISK, device shops, JUNK, card shop, Digilab | [shop windows](../engine/shop-windows.md) |
-| The X-Data service's quote and debit | [X-Data controller](../engine/xdata-controller.md) |
-| Chip upgrades, and the lists' paging | [chip controller](../engine/chip-controller.md), [list controller](../engine/list-controller-chip-view.md) |
-| Choosing an entry | [shop selectors](../engine/shop-selectors.md), [selection manager and pad record](../engine/selectctrl.md) |
-| Texts, models and titles of a window | [window presentation](../engine/window-presentation.md) |
 | Items, prices and database rows | [items and database lookup](../engine/item-database.md) |
-| Saving | [save interface](../engine/save-interface.md), [save card API](../engine/save-card-api.md), [save format](save-format.md) |
+| Saving | [save interface](../engine/load-screens.md), [save card API](../engine/save-card-api.md), [save format](save-format.md) |
 | Scripts, objects and memory beneath all of it | [Lua dependencies](../engine/lua-dependencies.md) |
 
 SUBWND has eleven modes. CARD is also opened by the character-select pack (entry 808), so its name alone does not say which

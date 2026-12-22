@@ -9,8 +9,46 @@ Every rule here was checked: the program from the executable, run in a small mod
 result the rule gives. That covers every program but `EXECUTE_SWITCHCONTEXT` and `EXECUTE_ENDSTAGE`. What the model cannot
 show is which programs a scene uses.
 
+Their source is in `src/engine/gfx/vu1/` ([assembly sources](assembly-sources.md#the-vu1-microcode)). `programs.tsv` there
+lists the programs in the order of the image. Near-copies share a source and differ by its options: `trans_mvps_texture.vsm`,
+for one, holds eight programs. Every source starts with what its programs read and write and which options they take.
+`vumem.inc` names the data memory below, `vuflags.inc` the flags.
+
 A position is a row of four numbers and is multiplied from the left: `p * M`. Texture coordinates have four components on
 the way: s, t, 1/w and the fog.
+
+## Reading a source
+
+A line is a pair that runs at once: the upper instruction calculates with floating-point registers, the lower one loads,
+stores, counts, divides and jumps. The syntax is in [assembly sources](assembly-sources.md#the-vu1-microcode). What a reader
+has to know of the machine:
+
+* **Both read first.** The lower instruction reads its registers before the upper one writes. A store beside a
+  multiplication into the same register stores the old value.
+* **The pair behind a jump still runs.** The sources leave a line empty after it.
+* **Results take four pairs.** An instruction that needs a floating-point register too early waits by itself. Nothing waits
+  for the flags: `FSAND`, `FMAND`, `FCAND`, `FCOR` and `FCGET` see those of the instruction four pairs back. That is what
+  most rows of `NOP` ahead of them are for. `vuflags.inc` names the masks.
+* **Q and P are late, too.** `DIV` takes seven pairs, `ELENG` and its kin many more. `WAITQ` and `WAITP` wait; a program that
+  reads Q or P without them gets the result before, and several loops count on it.
+* **`ACC` stays.** `MADD` and `MSUB` add to it without changing it. The viewport and fog programs set it once ahead of
+  their loop.
+* **Numbers of 15 bits.** `0x7fff` and then 1 more makes the bit `0x8000` of a GIF tag.
+
+A register is named where its use starts, so one can have several names in a file, one after the other. Some hold for all:
+
+| register | name | holds |
+| --- | --- | --- |
+| `VI01` | `chain` | the place in the function table. Only `VI01` takes the result of `FCAND` and `FCOR`, so a program that tests clip flags puts it aside at `0x4d` |
+| `VI02` | `left` | vertices still to do |
+| `VI03` | `batch` | the batch buffer |
+| `VI04` | `next` | the next program's address |
+| `VI15` | `return` | in a routine that is called, the way back |
+| `VF00` | | 0, 0, 0, 1. `VF00x` is the 0 and `VF00w` the 1 of many instructions |
+
+A loop has several vertices in work, each at another stage: the pairs ahead of it bring the first ones in. The number behind a
+name tells them apart: `position0` and `position1` are two vertices, `toLight`, `toLight1` and `toLight2` one value at
+three stages. Where the lines of two options differ only in their order, they do the same.
 
 ## VU1 data memory
 
@@ -323,15 +361,18 @@ acceleration * t^2`, the colour cut to 0..255 and its alpha to 128. The time is 
 names the kind of primitive: the vertices each has, the step from one to the next, and the strips.
 
 1. When no vertex of the batch is outside the volume (x of the clip result is 0), it returns at once and the batch is
-drawn whole. When all vertices are outside one plane (y is not 0), it draws nothing. 2. For each primitive it tests the
-three vertices against the clip volume. The volume is larger than the screen, by the factor in w of the viewport scale
-(the guard band). A primitive wholly inside is drawn as it is, and the GS cuts it at the screen's edge. 3. A primitive
-with all three vertices outside the same plane is dropped. So is one with all three beyond the same side of the screen. 4.
-The rest are cut with Sutherland and Hodgman's method, at -z, then +x, -x, +y, -y and +z. A plane is skipped when no
-vertex of the primitive was outside it. After a cut at -z all others are done, since new vertices can be outside any of
-them. 5. A new vertex gets its position, colour and texture coordinates in proportion along the edge, and 1/w in z of the
-texture coordinates. At +z that w is taken 1.0000001 times larger. 6. What is left is drawn as a fan, a line or a point by
-the programs of function table 1.
+   drawn whole. When all vertices are outside one plane (y is not 0), it draws nothing.
+2. For each primitive it tests the three vertices against the clip volume. The volume is larger than the screen, by the
+   factor in w of the viewport scale (the guard band). A primitive wholly inside is drawn as it is, and the GS cuts it at
+   the screen's edge.
+3. A primitive with all three vertices outside the same plane is dropped. So is one with all three beyond the same side of
+   the screen.
+4. The rest are cut with Sutherland and Hodgman's method, at -z, then +x, -x, +y, -y and +z. A plane is skipped when no
+   vertex of the primitive was outside it. After a cut at -z all others are done, since new vertices can be outside any of
+   them.
+5. A new vertex gets its position, colour and texture coordinates in proportion along the edge, and 1/w in z of the
+   texture coordinates. At +z that w is taken 1.0000001 times larger.
+6. What is left is drawn as a fan, a line or a point by the programs of function table 1.
 
 A polygon is three arrays of nine quadwords: positions, colours and texture coordinates. Two of them are in use in turn,
 one at `0x2e` and one in the batch's normals; `p2LayoutVuBuffers` adds a normals array to batches that have none for this.
@@ -342,7 +383,9 @@ through the cut, which then drops it.
 The `CLIP_` programs ahead of it only set those numbers. With culling on, a `CULL_` program is called first for each
 primitive: it takes the sum of the three edges' cross products on the screen, with the sign turned for every second
 triangle of a strip. `CULL_FRONTFACE` lets a triangle through when that is below zero, `CULL_BACKFACE` when it is zero or
-above, and `CULL_FRONTBACKFACE` never.
+above, and `CULL_FRONTBACKFACE` never. It hands on a wrong place in the
+table. That does no harm, since the clipped polygon's fog stands ahead of it and only `VIEWPORT_KICK_END_CLIP` follows,
+which does not read it.
 
 The `CLIP_TRIVIAL` programs are the quick way without cutting. They mark triangles with the fog value 2048: `REJECT` those
 with a vertex outside the volume, `CULLBACK` and `CULLFRONT` those that face the wrong way. They mark all three vertices,

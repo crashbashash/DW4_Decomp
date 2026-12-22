@@ -23,7 +23,7 @@ __internalFunctionList *igModelViewMatrixBoneSelectList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igModelViewMatrixBoneSelect::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

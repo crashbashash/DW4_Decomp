@@ -1,6 +1,7 @@
 # Hand-written assembly sources
 
-A few retail routines were written in assembly, not compiled. Their source is a `.S` file under
+A few retail routines were written in assembly, not compiled, and so were the renderer's VU1 programs
+([below](#the-vu1-microcode)). A routine's source is a `.S` file under
 `src/`, assembled by the same Sony EE GCC driver and `ee-as` as the C of their unit
 (`tools/eegcc_compile.py`), and verified byte for byte like any other function. `make check` puts them in
 the `assembly` category. The original source was assembly, so they count as matched in `README.md`,
@@ -105,7 +106,7 @@ name them (`config/SLUS-20836/names/newlib.tsv`).
 * From the main-thread setup to `_root` the instructions are Sony's file one for one; a register-clearing head, a byte/quadword/byte `.bss` clear, `_InitSys`, and the static constructor and destructor calls around `main` are added.
 * No compiler writes it: it zeroes every register including `sp`, `gp` and `ra`, sets `gp` and `sp` from system-call results, and `_root` ends in a system call with no return.
 * Register copies are encoded as `or`, which is how CodeWarrior's assembler writes `move` (its listing of Sony's file shows it); MWCC's inline assembler writes `addu` and `ee-as` writes `daddu`. The file spells them `or` so `ee-as` reproduces the bytes.
-* The two leading `nop`s and the `_args` block stay outside the file: a function's object may hold only its own code.
+* The two leading `nop`s and the `_args` block (argc, 16 pointers and 256 bytes of text, `0x554f00`) belong to no function: they are the file's data-only unit, keyed `0x100000`.
 * An `R_MIPS_26` jump to a local label keeps its offset in the instruction field (ELF REL); `verify.apply_relocs` adds that in-place addend.
 
 ### libkernl TLB trap
@@ -154,6 +155,35 @@ a kernel patch source (`config/SLUS-20836/kernel-patches.tsv`), not an image fun
   `sp` and returns to `CallUserHandler`'s caller. C has no spelling for `$k0`, the COP0 writes or `eret`.
 * The SDK 3.0.3 `alarm.o` holds the bytes inside its `srcfile` array with no symbols of their own, and they equal
   DW4's. The file assembles to them under the 2.10 `ee-as` that builds the patch.
+
+### The VU1 microcode
+
+`p2VuMicrocode` (`0x467180`, 109,184 bytes): the PS2 renderer's vertex programs, `src/engine/gfx/vu1/`. The owner
+granted it on 22 December 2026, for this folder alone. With the 96 bytes that align the image to 128 it is 109,280
+bytes of the executable's data.
+
+`python3 tools/asmsources.py --check-vu`, a step of `make hygiene`, keeps the exception as wide as it was granted. It
+refuses VU instructions in any other file of the repository, whatever its name, a file in the folder that no program is
+made of, and an image that is not 109,184 bytes. The build refuses a `.vsm` file outside the folder and any list of
+programs but the one the row in `config/assembly-sources.tsv` names, and `tools/vuasm.py` takes sources and includes from
+the list's own folder only.
+
+* The original is assembly. The programs run on the VU1, for which the project's compilers have no output. The
+  image's symbol table is an assembler's list of labels, an entry and an end for each program, and six programs spell
+  the maker's name in the registers of instructions without effect
+  ([a signature](vu1-programs.md#a-signature)).
+* No upstream text of it exists. The instructions are the executable's; names, comments, the division into files and
+  the options that make several programs from one source are the project's. How to read one:
+  [reading a source](vu1-programs.md#reading-a-source).
+* The sources are VU assembly in Sony's syntax behind the C preprocessor. Names are `#define`s, a component of a named
+  register is written `name[x]`, as in Sony's VCL, and every word comes from an instruction or a number. There is no
+  directive for raw words. With `name[x]` written as `VF05x`, `ee-dvp-as` reads them, too.
+* `programs.tsv` lists the programs in the order of the image, each with its source and options. `tools/vuasm.py`
+  assembles them; it needs nothing but Python. It is the unit's compiler in `config/SLUS-20836/units.tsv`, pinned
+  by its SHA-256 like the others, so a change to it needs the new digest in its `@compiler` row.
+* `make check` compares the image with the executable and names the program, the offset in it and the source line
+  where they differ. `python3 tools/vuasm.py src/engine/gfx/vu1/programs.tsv --compare <executable>` does the same
+  in a second. `tools/test_vuasm.py` compares the labels with the renderer's table in `src/engine/p2vu1Symbols.cpp`.
 
 ## Open questions
 

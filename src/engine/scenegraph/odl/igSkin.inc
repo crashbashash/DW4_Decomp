@@ -34,7 +34,7 @@ __internalFunctionList *igSkin::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igNode::arkRegister, igAABox::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -23,7 +23,7 @@ void beSvSlotPS2::arkRegister()
 
 __internalFunctionList *beSvSlotPS2::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

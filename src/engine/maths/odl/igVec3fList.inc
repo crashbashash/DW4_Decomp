@@ -37,7 +37,7 @@ void igVec3fList::arkRegister()
 
 __internalFunctionList *igVec3fList::arkRegisterInternal()
 {
-    MathsLibrary_MarkRegistered();
+    _libIGMath_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -60,7 +60,7 @@ void igVec3fList::arkRegisterInitialize()
     {
         igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getMetaField("_data");
         int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igMemoryRefMetaField *)metaField->cloneViaMetadata(1);
+        metaField = (igMemoryRefMetaField *)metaField->createCopy(kDeepCopy);
         metaField->_memType = igVec3fMetaField::getMetaField();
         metaField->_memSize = 0;
         metaField->_externalEnumStorage = &k_data;

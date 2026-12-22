@@ -1,10 +1,10 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/gfx/igComponentEditInfo.h"
-#include "dw4/game/beNumberCtrl.h"
 #include "dw4/game/beMemoryPool.h"
 #include "dw4/core/igObject.h"
 #include "dw4/support/emptyString.h"
+#include "dw4/game/stateSteps.h"
 
 namespace Gap {
 namespace Bec {
@@ -28,10 +28,7 @@ void beNumberCtrl::updateRam(beBaseInfoRam *ramArg) {
             igSmartPointer<beNumberCtrlInfoWork> created = beNumberCtrlInfoWork::_instantiateRefFromPool(userPool(this));
             ram->_work = created;
         }
-        ram->_st0++;
-        ram->_st3 = 0;
-        ram->_st2 = 0;
-        ram->_st1 = 0;
+        nextState(ram);
     case 1: {
         int next;
         beNumberCtrlInfoWork *work = ram->_work;
@@ -55,8 +52,6 @@ void beNumberCtrl::updateRam(beBaseInfoRam *ramArg) {
         break;
     }
 }
-}
-}
 
 static inline beNumVerDataList *Digits(const beNumberCtrlInfoRam &ram) { return ram._numList; }
 static inline float LeftEdge(int digit, const float width) { return (float)digit * width; }
@@ -66,9 +61,6 @@ static inline igVertexArray *VertexArray(const beNumberCtrlInfoRam *ram) {
     igGeometryAttr *geometryAttr = (igGeometryAttr *)ram->_geometry->_attributes->get(0);
     return geometryAttr->_vertexArray;
 }
-
-namespace Gap {
-namespace Bec {
 
 /* Shows `number`: each digit takes its decimal digit, lowest first (leading zeros 0 or blank by
  * _mode, a negative number all of them), and each digit's six corners take the texture coordinates
@@ -81,7 +73,7 @@ void beNumberCtrl::displayNumber(beNumberCtrlInfoRam *ram, int number, int reser
             else if (ram->_mode == 0) digit = 0;
             else digit = -1;
             Digits(*ram)->get(i)->_disp = digit;
-            number = number / 10;
+            number /= 10;
         }
     } else {
         for (int i = 0; i < Digits(*ram)->getCount(); i++) {
@@ -146,8 +138,7 @@ int beNumberCtrl::calcChangeNum(int difference) {
 }
 
 /* Registers the ram with the messenger under NUMBERCTRL, by its info's name and its ram number. */
-void beNumberCtrl::onAddRam(beBaseInfoRam *ramArg) {
-    beNumberCtrlInfoRam *ram = (beNumberCtrlInfoRam *)ramArg;
+void beNumberCtrl::onAddRam(beBaseInfoRam *ram) {
     int ramNo = ram->_ramNo;
     const char *name = ram->_parentInfo->getName();
     _messenger->registerReceiver(ram, "NUMBERCTRL", name, ramNo);
@@ -168,7 +159,7 @@ bool beNumberCtrl::onMessage(beBaseInfoRam *ramArg, beMessengerWork *work) {
         if (counter == 0) {
             igSmartPointer<beNumberCtrlInfoWork> created = beNumberCtrlInfoWork::_instantiateRefFromPool(userPool(this));
             ram->_work = created;
-            counter = created.p;
+            counter = created;
         }
         if (_messenger->getIntCount() == 0) return 1;
         int value = _messenger->getInt(0);
@@ -184,7 +175,7 @@ bool beNumberCtrl::onMessage(beBaseInfoRam *ramArg, beMessengerWork *work) {
         if (counter == 0) {
             igSmartPointer<beNumberCtrlInfoWork> created = beNumberCtrlInfoWork::_instantiateRefFromPool(userPool(this));
             ram->_work = created;
-            counter = created.p;
+            counter = created;
         }
         if (_messenger->getIntCount() == 0) return 1;
         int realNum = counter->_realNum;

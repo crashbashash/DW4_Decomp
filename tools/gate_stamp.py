@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """gate_stamp.py — remember which source trees passed the four gates, for the pre-push hook.
 
-A task is complete when `make check`, `make link`, `make typed-check` and `make hygiene` pass on the final
+A task is complete when `make check`, `make link`, `make readable-check` and `make hygiene` pass on the final
 tree (CLAUDE.md, "Completion and regression"). Each of those targets runs `start GATE` first and `pass GATE`
 last, so a gate that fails never reaches `pass`. `pass` stamps the tree when the tree did not change during
 the run, apart from the files the gates themselves regenerate (`data/check-categories.tsv`,
@@ -34,7 +34,7 @@ import tempfile
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GATES = ("check", "link", "typed-check", "hygiene")
+GATES = ("check", "link", "readable-check", "hygiene")
 # tracked files the gates write; a run that only rewrote these verified the tree it leaves behind
 OUTPUTS = {"data/check-categories.tsv", "data/check-data.tsv", "config/SLUS-20836/layout.txt",
            "PROGRESS.md", "docs/progress.json", "README.md"}

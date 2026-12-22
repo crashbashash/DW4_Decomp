@@ -36,7 +36,7 @@ void beMeterCtrl::arkRegister()
 
 __internalFunctionList *beMeterCtrl::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

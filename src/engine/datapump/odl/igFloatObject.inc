@@ -24,7 +24,7 @@ void igFloatObject::arkRegister()
 
 __internalFunctionList *igFloatObject::arkRegisterInternal()
 {
-    DataPumpLibrary_MarkRegistered();
+    _libIGDataPump_Init();
     return igArkRegister(
         false,
         &_Meta,

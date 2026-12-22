@@ -37,7 +37,7 @@ void igBlendStateAttr::arkRegister()
 
 __internalFunctionList *igBlendStateAttr::arkRegisterInternal()
 {
-    AttrsLibrary_MarkRegistered();
+    _libIGAttrs_Init();
     return igArkRegister(
         false,
         &_Meta,

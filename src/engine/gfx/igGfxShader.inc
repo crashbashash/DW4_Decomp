@@ -3,8 +3,6 @@ namespace Gfx {
 
 igMetaObject *igVisualContext::getShaderConstantMeta(unsigned int constant)
 {
-    igCustomStateFieldList *list;
-
     if (constant < 47) {
         switch (constant) {
         case 0: case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9:
@@ -18,10 +16,10 @@ igMetaObject *igVisualContext::getShaderConstantMeta(unsigned int constant)
             return 0;
         }
     }
-    list = _customFields;
+    igCustomStateFieldList *list = _customFields;
     if ((int)constant < list->getCount() + 47) {
         int index = constant - 47;
-        igSmartPointer<igCustomStateField> field(list->get(index), kRetainReference);
+        igSmartPointer<igCustomStateField> field(list->get(index));
         if (field == 0) {
             return 0;
         }
@@ -67,7 +65,6 @@ int igVisualContext::createCustomStateCollection(igCustomState **states, unsigne
     igStringRef stateName = normalizeStateName(name);
     igSmartPointer<igCustomStateCollection> collection = igCustomStateCollection::_instantiateRefFromPool(getMemoryPool());
     unsigned int i;
-    int handle;
     collection->setName(stateName);
     const char *text = stateName;
     /* the light constants' collections carry flag 1 */
@@ -77,7 +74,7 @@ int igVisualContext::createCustomStateCollection(igCustomState **states, unsigne
     for (i = 0; i < count; i++) {
         collection->append(states[i]);
     }
-    handle = _customStates->find(0, 0);
+    int handle = _customStates->find(0, 0);
     if (handle < 0) {
         handle = _customStates->getCount();
         _customStates->append(collection.p);
@@ -124,11 +121,10 @@ igCustomState *igVisualContext::getCustomState(int collection, unsigned int inde
 
 igResult igVisualContext::deleteCustomStateCollection(int collection)
 {
-    int i;
     if (collection >= _customStates->getCount() || _customStates->get(collection) == 0) {
         return g_resultFailure;
     }
-    for (i = 0; i < _customFields->getCount(); i++) {
+    for (int i = 0; i < _customFields->getCount(); i++) {
         igCustomStateField *field = _customFields->get(i);
         if (field && collection == field->_stateCollectionHandle) {
             _customFields->set(i, 0);
@@ -150,7 +146,7 @@ int igVisualContext::findCustomStateCollection(const char *name)
     int i = 0;
     if (_customStates->getCount() > 0) {
         for (; i < _customStates->getCount(); i++) {
-            igSmartPointer<igCustomStateCollection> collection(_customStates->get(i), kRetainReference);
+            igSmartPointer<igCustomStateCollection> collection(_customStates->get(i));
             if (collection == 0) {
                 continue;
             }
@@ -227,7 +223,7 @@ int igVisualContext::getShaderConstantIndex(const char *name)
     int i = 0;
     if (_customFields->getCount() > 0) {
         for (i = 0; i < _customFields->getCount(); i++) {
-            igSmartPointer<igCustomStateField> field(_customFields->get(i), kRetainReference);
+            igSmartPointer<igCustomStateField> field(_customFields->get(i));
             if (field.p && nameOf(field.p) == interned.p) {
                 return i + 47;
             }

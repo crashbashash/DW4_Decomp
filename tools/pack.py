@@ -2,7 +2,7 @@
 """pack.py — a compact reading view of one function's translation unit.
 
     pack.py --function <name|0xVA> [--repo <worktree>] [--keep N] [--out DIR] [--decl-depth D]
-            [--notes-dir DIR] [--near-misses TSV] [--ref-dir DIR]...
+            [--notes-dir DIR] [--ref-dir DIR]...
 
 The function is a symbols.txt name, its display name, a retail address, or a C++ name of a member defined in source:
 its compiler name (`setVisualContext__10igRendererFP15igVisualContext`) or `Class::member` (`igRenderer::setVisualContext`),
@@ -16,8 +16,7 @@ Writes DIR/pack.md and DIR/pack.c|.cpp (default DIR: build/packs/<function>/):
                `{ /* body elided: N B, STATUS */ }`; every other fragment becomes one
                `// [fragment <path>: N functions (M matched), K globals/tables elided]` line. The unplaced
                `inline`/`static` helpers the kept functions call stay whole when in a kept region.
-  pack.md      the header block (unit row, profile, compiler, VA/size, the note file --notes-dir holds for the function,
-               its row in the --near-misses table),
+  pack.md      the header block (unit row, profile, compiler, VA/size, the note file --notes-dir holds for the function),
                the headers the unit includes (transitively) and the declarations the kept functions
                use, from those headers and from the elided fragments (globals, tables, types, unplaced
                helpers), plus, to --decl-depth, the declarations those mention; then
@@ -34,8 +33,7 @@ definition with no retail address. A target with no definition in source gets a 
 address-order position, with neighbours chosen around it.
 
 Read-only: it reads the checkout (--repo defaults to the one this script lives in) and writes only
-under --out. --notes-dir is searched for <name>.md; --near-misses is a tab-separated table with a header
-row (columns 1 and 2 hold a function name, column 3 an address); both are optional.
+under --out. --notes-dir (optional) is searched for <name>.md.
 """
 import argparse
 import bisect
@@ -571,7 +569,6 @@ def main(argv=None):
     ap.add_argument("--keep", type=int, default=2, help="neighbours kept on each side (default 2)")
     ap.add_argument("--out", help="output directory (default build/packs/<function> under the checkout)")
     ap.add_argument("--notes-dir", help="directory of per-function note files <name>.md to point at")
-    ap.add_argument("--near-misses", help="near-miss table (TSV with a header row) to quote the function's row from")
     ap.add_argument("--ref-dir", action="append", default=[], metavar="DIR",
                     help="directory to search for files mentioning the function (repeatable); listed as path and "
                          "line numbers under 'Reference sources'")
@@ -637,21 +634,6 @@ def main(argv=None):
             [tname, tghidra, "FUN_%08x" % tva]) if n]
         found = [p for p in notes if os.path.exists(p)]
         md("- note file: %s" % (", ".join("`%s`" % p for p in found) if found else "none (`%s`)" % notes[0]))
-    nm_path = os.path.abspath(a.near_misses) if a.near_misses else None
-    if nm_path and os.path.exists(nm_path):
-        with open(nm_path) as fh:
-            rows = [l.rstrip("\n").split("\t") for l in fh if l.strip()]
-        head, rows = rows[0], rows[1:]
-        hits = [r for r in rows if len(r) > 2 and (r[1] in (tname, tghidra) or
-                                                     (re.fullmatch(r"0x[0-9a-fA-F]+", r[2]) and int(r[2], 16) == tva))]
-        if hits:
-            for r in hits:
-                md("- near-miss row:")
-                for k, v in zip(head, r):
-                    if v:
-                        md("  - %s: %s" % (k, v))
-        else:
-            md("- near-miss row: none")
 
     if path is None:
         tail_sections(md, repo, tname, tghidra, tva, tsize, by_va, symbols, None, None, a.ref_dir)

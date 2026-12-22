@@ -1,6 +1,7 @@
 bool g_LuaLibrary_registered;
 
-void LuaLibrary_MarkRegistered(void) {
+void Gap::_libIGLua_Init()
+{
     if (g_LuaLibrary_registered == 0) {
         g_LuaLibrary_registered = 1;
     }

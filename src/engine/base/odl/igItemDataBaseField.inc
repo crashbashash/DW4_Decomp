@@ -26,7 +26,7 @@ __internalFunctionList *igItemDataBaseField::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { arkRegisterMetaValidate, 0 };
 
-    BaseLibrary_MarkRegistered();
+    _libIGOpt_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -81,40 +81,31 @@ void igItemDataBaseField::initDefaults()
 void igItemDataBaseField::arkRegisterCompoundFields(igMetaFieldList *fieldList) {
     {
         igObjectRefMetaField *field = igObjectRefMetaField::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
-        {
-            igStringRef name("_interfacedMeta");
-            field->setFieldName((void **)&name.p);
-        }
+        field->setFieldName("_interfacedMeta");
         field->_offset = 0;
         field->_metaObject = igMetaObject::getClassTypeLazy();
         field->validate();
-        ((igObjectList *)fieldList)->append(field);
+        fieldList->append(field);
         field->release();
     }
     {
         igObjectRefMetaField *field = igObjectRefMetaField::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
-        {
-            igStringRef name("_itemList");
-            field->setFieldName((void **)&name.p);
-        }
+        field->setFieldName("_itemList");
         field->_offset = 4;
         field->_metaObject = igMetaObjectList::getClassTypeLazy();
         field->_construct = 1;
         field->validate();
-        ((igObjectList *)fieldList)->append(field);
+        fieldList->append(field);
         field->release();
     }
     {
         igObjectRefMetaField *field = igObjectRefMetaField::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
-        {
-            igStringRef name("_itemName");
-            field->setFieldName((void **)&name.p);
-        }
+        field->setFieldName("_itemName");
         field->_offset = 8;
         field->_metaObject = igStringRefList::getClassTypeLazy();
         field->_construct = 1;
         field->validate();
-        ((igObjectList *)fieldList)->append(field);
+        fieldList->append(field);
         field->release();
     }
     igMetaObject::arkRegister();

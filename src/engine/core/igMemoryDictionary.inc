@@ -1,77 +1,199 @@
+/* One slot of igMemoryDictionary's open-addressed table: the address of a block and the index of its pool,
+ * which is kUnusedEntry for a slot never used and kRemovedEntry for a removed one. */
+struct MemoryEntry { const void *address; int poolIndex; };
+enum { kUnusedEntry = -1, kRemovedEntry = -2 };
+
 namespace Gap {
 namespace Core {
 
-igMetaObject *igMemoryDictionary::_Meta;
-igMetaField *igMemoryDictionary::k_capacity;
-igMetaField *igMemoryDictionary::k_count;
-igMetaField *igMemoryDictionary::k_memoryEntries;
-igMetaField *igMemoryDictionary::k_cachedIndex;
-
-igMemoryDictionary *igMemoryDictionary::_instantiateFromPool(igMemoryPool *pool)
+int igMemoryDictionary::getCapacity()
 {
-    arkRegister();
-    return (igMemoryDictionary *)_Meta->createInstance(pool);
+    return _capacity;
 }
 
-igMetaObject *igMemoryDictionary::getClassTypeSafe()
+void igMemoryDictionary::setCapacity(int capacity)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    _capacity = capacity;
 }
 
-void *igMemoryDictionary::retrieveVTablePointer()
+void igMemoryDictionary::activate()
 {
-    igMemoryDictionary temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    _memoryEntries->setCapacity(_capacity * 2);
+    _memoryEntries->setCount(_capacity * 2);
+    reset();
 }
 
-void igMemoryDictionary::arkRegister()
+void igMemoryDictionary::deactivate()
 {
-    igArkRegister(arkRegisterInternal);
+    _memoryEntries->setCount(0);
+    _memoryEntries->setCapacity(0);
+    _count = 0;
+    _cachedIndex = 0;
 }
 
-__internalFunctionList *igMemoryDictionary::arkRegisterInternal()
+bool igMemoryDictionary::isActive() const
 {
-    static igDeferredFunctionPtr regFunctions[] = { igUnsignedIntListNoClean::arkRegister, 0 };
-
-    CoreLibrary_MarkRegistered();
-    return igArkRegister(
-        false,
-        &_Meta,
-        igObject::arkRegisterInternal,
-        igObject::getClassMeta,
-        getClassMetaSafe,
-        "igMemoryDictionary",
-        sizeof(igMemoryDictionary),
-        retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
+    return _capacity != 0;
 }
 
-void igMemoryDictionary::arkRegisterInitialize()
+void igMemoryDictionary::reset()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
-    static const char *names[] = { "_capacity", "_count", "_memoryEntries", "_cachedIndex" };
-    static igMetaField **enumStorage[] = { &k_capacity, &k_count, &k_memoryEntries, &k_cachedIndex };
-    static int offsets[] = { 8, 12, 16, 20 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = metaObject->getMetaFieldCount();
-
-    metaObject->instantiateAndAppendFields(instFuncs, 4);
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
-        metaField->_metaObject = igUnsignedIntListNoClean::getClassTypeLazy();
-        metaField->_construct = 1;
+    int size = _memoryEntries->getCount() / 2;
+    MemoryEntry *entry = (MemoryEntry *)_memoryEntries->getArray();
+    _memoryEntries->setAll(0);
+    _count = 0;
+    _cachedIndex = 0;
+    for (int i = 0; i < size; i++) {
+        entry->poolIndex = kUnusedEntry;
+        entry++;
     }
-    {
-        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 3);
-        metaField->_persistent = 0;
-    }
-    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
-}
-}
 }
 
+int igMemoryDictionary::getCount() const
+{
+    return _count;
+}
+
+/* The pool the block at `address` came from; the entry found last is looked at first. */
+igResult igMemoryDictionary::find(const void *address, int &poolIndex)
+{
+    const MemoryEntry *entry = &((const MemoryEntry *)_memoryEntries->getArray())[_cachedIndex];
+    if (entry->address == address) {
+        poolIndex = entry->poolIndex;
+        return g_resultSuccess;
+    }
+    int index = hash(address);
+    int size = _memoryEntries->getCount() / 2;
+    int tries = 0;
+    igResult result = g_resultFailure;
+    entry = &((const MemoryEntry *)_memoryEntries->getArray())[index];
+    do {
+        if (entry->address == address) {
+            poolIndex = entry->poolIndex;
+            result = g_resultSuccess;
+            _cachedIndex = index;
+            break;
+        }
+        if (entry->poolIndex == kUnusedEntry) {
+            break;
+        }
+        index++;
+        if (index >= size) {
+            entry = (const MemoryEntry *)_memoryEntries->getArray();
+            index = 0;
+        } else {
+            entry++;
+        }
+        tries++;
+    } while (tries < size);
+    return result;
+}
+
+igResult igMemoryDictionary::add(const void *address, int poolIndex)
+{
+    int tries = 0;
+    int size = _memoryEntries->getCount() / 2;
+    int maxTries = size / 2;
+    if (size != 0) {
+        int index = hash(address);
+        igUnsignedIntListNoClean *entries = _memoryEntries;
+        MemoryEntry *entry = &((MemoryEntry *)entries->getArray())[index];
+        do {
+            if (entry->address == address) {
+                entry->poolIndex = poolIndex;
+                return g_resultSuccess;
+            }
+            if (entry->address == 0) {
+                entry->address = address;
+                entry->poolIndex = poolIndex;
+                _count++;
+                if (tries >= maxTries) {
+                    return rehash(size * 2);
+                }
+                return g_resultSuccess;
+            }
+            index++;
+            if (index >= size) {
+                entry = (MemoryEntry *)entries->getArray();
+                index = 0;
+            } else {
+                entry++;
+            }
+            tries++;
+        } while (tries < size);
+    }
+    return g_resultFailure;
+}
+
+igResult igMemoryDictionary::remove(const void *address)
+{
+    int tries = 0;
+    int size = _memoryEntries->getCount() / 2;
+    if (size != 0) {
+        int index = hash(address);
+        MemoryEntry *entry = (MemoryEntry *)_memoryEntries->getArray() + index;
+        MemoryEntry *next;
+        for (;;) {
+            index++;
+            next = entry + 1;
+            if (index >= size) {
+                next = (MemoryEntry *)_memoryEntries->getArray();
+                index = 0;
+            }
+            if (entry->address == address) {
+                entry->address = 0;
+                _count--;
+                if (next->poolIndex == kUnusedEntry) {
+                    entry->poolIndex = kUnusedEntry;
+                } else {
+                    entry->poolIndex = kRemovedEntry;
+                }
+                break;
+            }
+            if (entry->poolIndex == kUnusedEntry) {
+                return g_resultFailure;
+            }
+            tries++;
+            entry = next;
+            if (tries >= size) {
+                return g_resultFailure;
+            }
+        }
+    }
+    return g_resultSuccess;
+}
+
+int igMemoryDictionary::hash(const void *address) const
+{
+    unsigned int capacity = _capacity;
+    if (capacity != 0) {
+        return (unsigned int)address % capacity;
+    }
+    return 0;
+}
+
+/* Gives the dictionary `size` entries and enters the present ones again. */
+igResult igMemoryDictionary::rehash(int size)
+{
+    igSmartPointer<igUnsignedIntListNoClean> previous(_memoryEntries.p);
+    int count = previous->getCount();
+    const MemoryEntry *entry = (const MemoryEntry *)previous->getArray();
+    _capacity = size;
+    _cachedIndex = 0;
+    _memoryEntries = igUnsignedIntListNoClean::_instantiateRefFromPool(getMemoryPool());
+    _memoryEntries->setCapacity(_capacity * 2);
+    if (_memoryEntries->getArray() == 0) {
+        return g_resultFailure;
+    }
+    _memoryEntries->setCount(_capacity * 2);
+    _memoryEntries->setAll(0);
+    _count = 0;
+    for (int i = 0; i < count; i += 2, entry++) {
+        if (entry->address != 0) {
+            add(entry->address, entry->poolIndex);
+        }
+    }
+    return g_resultSuccess;
+}
+}
+}

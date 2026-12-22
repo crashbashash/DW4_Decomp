@@ -38,7 +38,7 @@ __internalFunctionList *igVolumeList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igVolume::arkRegister, 0 };
 
-    MathsLibrary_MarkRegistered();
+    _libIGMath_Init();
     return igArkRegister(
         false,
         &_Meta,

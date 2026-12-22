@@ -23,7 +23,7 @@ void beGroupKeep::arkRegister()
 
 __internalFunctionList *beGroupKeep::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

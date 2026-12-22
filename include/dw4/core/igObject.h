@@ -9,9 +9,15 @@
  * names are Gap::Core::igObject's virtual functions, called directly (never through the vtable) by the
  * overrides of classes not yet converted. The storage calls allocate from and free to the pool the object came
  * from. */
-/* igObject::traverseFields' callback: (object, field or 0 for the object itself, context); a 1 for the object
+/* igObject::traverseFields' callback: (object, field or 0 for the object itself, the walk's data); a 1 for the object
  * ends the walk, a 1 for a field skips that field's elements. */
-typedef int (*Visitor)(void *, void *, void *);
+#ifdef __cplusplus
+namespace Gap {
+namespace Core {
+typedef int (*igVisitMetaFieldFuncRef)(igObject *obj, igMetaField *mf, void *travData);
+}
+}
+#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -22,9 +28,6 @@ void igObject_Destroy(struct igObject *object);
 /* Class-membership test: 1 when `kind` is the object's own class or one of its ancestors, else 0. */
 
 /* igObject's virtual-slot defaults, which derived classes' vtables share. */
-void Gap__Core__igObject__userDestruct(struct igObject *self);
-void igObject_InitDefaults(struct igObject *self);
-void igObject_ReleaseDefaults(struct igObject *self);
 
 
 

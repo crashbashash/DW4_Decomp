@@ -17,7 +17,7 @@ void igLockBase::arkRegister()
 
 __internalFunctionList *igLockBase::arkRegisterInternal()
 {
-    BaseLibrary_MarkRegistered();
+    _libIGOpt_Init();
     return igArkRegister(
         true,
         &_Meta,

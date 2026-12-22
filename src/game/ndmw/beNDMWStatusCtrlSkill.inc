@@ -34,7 +34,7 @@ __internalFunctionList *beNDMWStatusCtrlSkill::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beNDMWShinkaCtrl::arkRegister, igIntList::arkRegister, 0 };
 
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

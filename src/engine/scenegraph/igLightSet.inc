@@ -6,10 +6,10 @@ unsigned int igLightSet::getInherantFlags()
     return HAS_LIGHT;
 }
 
-void igLightSet::userConstruct(int flag)
+void igLightSet::userInstantiate(bool fromPersistentObject)
 {
-    igNode::userConstruct(flag);
-    if (flag == 0)
+    igNode::userInstantiate(fromPersistentObject);
+    if (!fromPersistentObject)
         setFlags(HAS_LIGHT, true);
 }
 
@@ -22,15 +22,15 @@ void igLightSet::reset()
 
 void igLightSet::transform(const igMatrix44f &matrix)
 {
-    igVec4f position;
-    igVec4f direction;
     unsigned int count = _lights->getCount();
     for (unsigned int i = 0; i < count; i++) {
         igLightAttr *light = _lights->get(i);
-        ((igVec3f *)&position)->transformPoint(light->getPosition(), matrix);
-        light->setPosition(*(igVec3f *)&position);
-        ((igVec3f *)&direction)->transformVector(light->getDirection(), matrix);
-        light->setDirection(*(igVec3f *)&direction);
+        igVec3f position;
+        position.transformPoint(light->getPosition(), matrix);
+        light->setPosition(position);
+        igVec3f direction;
+        direction.transformVector(light->getDirection(), matrix);
+        light->setDirection(direction);
     }
 }
 }

@@ -31,7 +31,7 @@ void beNumVerInsideData::arkRegister()
 
 __internalFunctionList *beNumVerInsideData::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

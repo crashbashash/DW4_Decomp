@@ -7,11 +7,11 @@
 namespace Gap {
 namespace Bec {
 
-void beLuaState::userDestruct() {
+void beLuaState::userRelease() {
     if (_lp != 0) {
         Gap::Core::igMemory::igFreeToPool(_lp, userPool(this));
     }
-    igLuaState::userDestruct();
+    igLuaState::userRelease();
 }
 
 int beLuaState::runString(const char *script)

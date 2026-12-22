@@ -15,9 +15,9 @@ void igTextureUnloadAttr::apply(igVisualContext *vc)
 
 IG_DEFINE_SYNCHRONIZE_CACHED_UNIT_ID(igTextureUnloadAttr)
 
-void igTextureUnloadAttr::userPostLoad()
+void igTextureUnloadAttr::postFileRead()
 {
-    igVisualAttribute::userPostLoad();
+    igVisualAttribute::postFileRead();
     igAttr::setUnitID((short)_unitID);
 }
 

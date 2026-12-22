@@ -3,12 +3,15 @@ bool g_enbayaEnabled;
 namespace Gap {
 namespace Sg {
 
+PgAnimationContextImp *igEnbayaAnimationState::_currentContext;
+igGetMetaObjectFunction *igEnbayaAnimationState::_originalAnimationStateProxy;
+
 /* While Enbaya is on, an animation state is created as an igEnbayaAnimationState. The states the pool already holds are
  * released, and as many of the class now in force take their place. */
 void igEnbayaAnimationState::setEnbayaEnabled(bool mode) {
     if (mode != g_enbayaEnabled) {
         int count = 0;
-        igAnimationStatePool *pool = igAnimationCombiner::statePool.p;
+        igAnimationStatePool *pool = igAnimationCombiner::statePool;
         if (pool != 0) {
             count = pool->getCount();
             pool->removeAll();
@@ -23,7 +26,7 @@ void igEnbayaAnimationState::setEnbayaEnabled(bool mode) {
             igAnimationState::getClassTypeSafe()->_abstractProxy = _originalAnimationStateProxy;
             _contextPool.clear();
         }
-        if (igAnimationCombiner::statePool.p != 0) {
+        if (igAnimationCombiner::statePool != 0) {
             igAnimationCombiner::statePool->igObjectList::setCount(count);
         }
         g_enbayaEnabled = mode;
@@ -38,7 +41,7 @@ void igEnbayaAnimationState::userUnregister() {
     setEnbayaEnabled(false);
 }
 
-void igEnbayaAnimationState::userPostLoad()
+void igEnbayaAnimationState::postFileRead()
 {
     if (g_enbayaEnabled) {
         activate();
@@ -55,17 +58,12 @@ namespace Sg {
 /* Starts a decoder on the stream of the first track that has one. */
 void igEnbayaAnimationState::activate()
 {
-    PgAnimationStream *stream;
-    int i;
-    igAnimationTrackList *tracks;
-    int trackCount;
-    igAnimationTrack *track;
     igEnbayaTransformSource *source;
-    stream = 0;
-    tracks = _animation->getTrackList();
-    trackCount = tracks->getCount();
-    for (i = 0; i < trackCount; i++) {
-        track = tracks->get(i);
+    PgAnimationStream *stream = 0;
+    igAnimationTrackList *tracks = _animation->getTrackList();
+    int trackCount = tracks->getCount();
+    for (int i = 0; i < trackCount; i++) {
+        igAnimationTrack *track = tracks->get(i);
         if (track != 0 && (source = (igEnbayaTransformSource *)track->getSource()) != 0 && source->isOfType(igEnbayaTransformSource::getClassMeta()) != 0) {
             stream = source->getEnbayaAnimationSource()->_enbayaAnimationStream;
             break;

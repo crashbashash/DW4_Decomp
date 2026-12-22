@@ -40,7 +40,7 @@ __internalFunctionList *igIntersectTraversal::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igMatrixStack::arkRegister, igNodeList::arkRegister, igProbe::arkRegister, igVolumeList::arkRegister, igRay::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

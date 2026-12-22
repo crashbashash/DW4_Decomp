@@ -79,7 +79,7 @@ template <class T> struct igTypeWrapperWithMemoryPool {
 /* A bootstrap class that can be instantiated also overrides the root's copy slot (the kit's createCopy). */
 #define IG_OBJECT_BOOTSTRAP_NON_ABSTRACT(CLASSNAME) \
     public: \
-    virtual igObject *cloneViaMetadata(int copyMode);
+    virtual igObject *createCopy(CopyMethod copyMethod) const;
 
 #define IG_BOOTSTRAP_OBJECT_DEFINE(CLASSNAME) \
     IG_OBJECT_NON_ABSTRACT(CLASSNAME) \

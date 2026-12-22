@@ -23,7 +23,7 @@ void igEventReceiver::arkRegister()
 
 __internalFunctionList *igEventReceiver::arkRegisterInternal()
 {
-    GuiLibrary_MarkRegistered();
+    _libIGGui_Init();
     return igArkRegister(
         false,
         &_Meta,

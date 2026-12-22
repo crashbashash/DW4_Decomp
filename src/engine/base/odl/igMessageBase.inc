@@ -23,7 +23,7 @@ void igMessageBase::arkRegister()
 
 __internalFunctionList *igMessageBase::arkRegisterInternal()
 {
-    BaseLibrary_MarkRegistered();
+    _libIGOpt_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -1,0 +1,121 @@
+; CALC_PS: the projection and the way to the screen in one matrix, for programs that get eye-space positions.
+;
+; In:   the projection, the viewport's scale and offset.
+; Out:  projection * scale * offset at MVP.
+; Option: MODEL_VIEW_TOO puts the model-view matrix ahead of the three (CALC_MVPS).
+#include "vumem.inc"
+
+#define chain           VI01
+#define next            VI04
+#define projection      VI06
+#define result          VI08
+#define a0              VF09        /* the projection, or the product so far */
+#define a1              VF10
+#define a2              VF11
+#define a3              VF12
+#define b0              VF17        /* the scale matrix, then the offset matrix */
+#define b1              VF18
+#define b2              VF19
+#define b3              VF20
+#define scale           VF21
+#define offset          VF22
+#define modelView       VI07
+#define m0              VF01        /* the model-view matrix */
+#define m1              VF02
+#define m2              VF03
+#define m3              VF04
+#define p0              VF05        /* the projection */
+#define p1              VF06
+#define p2              VF07
+#define p3              VF08
+
+    NOP                                     IADDIU projection, VI00, PROJECTION
+#if !MODEL_VIEW_TOO
+    NOP                                     LQI.xyzw a0, (projection++)
+    NOP                                     LQI.xyzw a1, (projection++)
+    NOP                                     LQI.xyzw a2, (projection++)
+    NOP                                     LQI.xyzw a3, (projection++)
+    NOP                                     IADDIU result, VI00, MVP
+    NOP                                     ILW.x next, 0(chain)
+#else
+    NOP                                     IADDIU modelView, VI00, MODEL_VIEW
+    NOP                                     LQI.xyzw m0, (modelView++)
+    NOP                                     LQI.xyzw p0, (projection++)
+    NOP                                     LQI.xyzw p1, (projection++)
+    NOP                                     LQI.xyzw p2, (projection++)
+    NOP                                     LQI.xyzw p3, (projection++)
+    MULAx.xyzw ACC, p0, m0                  LQI.xyzw m1, (modelView++)
+    MADDAy.xyzw ACC, p1, m0                 LQI.xyzw m2, (modelView++)
+    MADDAz.xyzw ACC, p2, m0                 LQI.xyzw m3, (modelView++)
+    MADDw.xyzw a0, p3, m0                   IADDIU result, VI00, MVP
+    MULAx.xyzw ACC, p0, m1                  ILW.x next, 0(chain)
+    MADDAy.xyzw ACC, p1, m1                 NOP
+    MADDAz.xyzw ACC, p2, m1                 NOP
+    MADDw.xyzw a1, p3, m1                   NOP
+    MULAx.xyzw ACC, p0, m2                  NOP
+    MADDAy.xyzw ACC, p1, m2                 NOP
+    MADDAz.xyzw ACC, p2, m2                 NOP
+    MADDw.xyzw a2, p3, m2                   NOP
+    MULAx.xyzw ACC, p0, m3                  NOP
+    MADDAy.xyzw ACC, p1, m3                 NOP
+    MADDAz.xyzw ACC, p2, m3                 NOP
+    MADDw.xyzw a3, p3, m3                   NOP
+#endif
+
+    ; The scale matrix: the scale on the diagonal.
+    MULx.xyzw b0, VF00, VF00x               LQ.xyzw scale, VIEWPORT_SCALE(VI00)
+    MULx.xyzw b1, VF00, VF00x               LQ.xyzw offset, VIEWPORT_OFFSET(VI00)
+    MULx.xyzw b2, VF00, VF00x               NOP
+    MULx.xyzw b3, VF00, VF00x               NOP
+    MUL.w b3, VF00, VF00                    NOP
+    ADD.x b0, VF00, scale                   NOP
+    ADD.y b1, VF00, scale                   NOP
+    ADD.z b2, VF00, scale                   NOP
+
+#define scaled0         VF01        /* a * scale */
+#define scaled1         VF02
+#define scaled2         VF03
+#define scaled3         VF04
+
+    MULAx.xyzw ACC, b0, a0                  NOP
+    MADDAy.xyzw ACC, b1, a0                 NOP
+    MADDAz.xyzw ACC, b2, a0                 NOP
+    MADDw.xyzw scaled0, b3, a0              NOP
+    MULAx.xyzw ACC, b0, a1                  NOP
+    MADDAy.xyzw ACC, b1, a1                 NOP
+    MADDAz.xyzw ACC, b2, a1                 NOP
+    MADDw.xyzw scaled1, b3, a1              NOP
+    MULAx.xyzw ACC, b0, a2                  NOP
+    MADDAy.xyzw ACC, b1, a2                 NOP
+    MADDAz.xyzw ACC, b2, a2                 NOP
+    MADDw.xyzw scaled2, b3, a2              NOP
+    MULAx.xyzw ACC, b0, a3                  NOP
+    MADDAy.xyzw ACC, b1, a3                 NOP
+    MADDAz.xyzw ACC, b2, a3                 NOP
+    MADDw.xyzw scaled3, b3, a3              NOP
+
+    ; The offset matrix: 1 on the diagonal, the offset in the last row.
+    ADDw.x b0, VF00, VF00w                  NOP
+    ADDw.y b1, VF00, VF00w                  NOP
+    ADDw.z b2, VF00, VF00w                  NOP
+    ADD.xyz b3, VF00, offset                NOP
+    MULAx.xyzw ACC, b0, scaled0             NOP
+    MADDAy.xyzw ACC, b1, scaled0            NOP
+    MADDAz.xyzw ACC, b2, scaled0            NOP
+    MADDw.xyzw a0, b3, scaled0              NOP
+    MULAx.xyzw ACC, b0, scaled1             NOP
+    MADDAy.xyzw ACC, b1, scaled1            NOP
+    MADDAz.xyzw ACC, b2, scaled1            NOP
+    MADDw.xyzw a1, b3, scaled1              NOP
+    MULAx.xyzw ACC, b0, scaled2             NOP
+    MADDAy.xyzw ACC, b1, scaled2            NOP
+    MADDAz.xyzw ACC, b2, scaled2            NOP
+    MADDw.xyzw a2, b3, scaled2              NOP
+    MULAx.xyzw ACC, b0, scaled3             NOP
+    MADDAy.xyzw ACC, b1, scaled3            NOP
+    MADDAz.xyzw ACC, b2, scaled3            SQ.xyzw a0, 0(result)
+    MADDw.xyzw a3, b3, scaled3              SQ.xyzw a1, 1(result)
+    NOP                                     SQ.xyzw a2, 2(result)
+    NOP                                     IADDIU chain, chain, 1
+    NOP                                     JR next
+    NOP                                     SQ.xyzw a3, 3(result)

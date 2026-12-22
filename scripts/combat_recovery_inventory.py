@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Inventory the retail FIGHTCALC switch, direct calls and combat Lua helpers.
 
-This is a matching-recovery queue, not a combat-completion percentage. The
+The
 switch cases share the GAMERAM function's frame and epilogue; they are not
-independent functions. Source presence is checked separately by make check.
+independent functions.
 """
 import argparse
 import json

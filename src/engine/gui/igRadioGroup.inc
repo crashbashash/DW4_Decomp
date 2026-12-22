@@ -1,9 +1,9 @@
 namespace Gap {
 namespace Gui {
 
-void igRadioGroup::resetFields(int persistent)
+void igRadioGroup::userResetFields(bool resetPersistent)
 {
-    igObject::resetFields(persistent);
+    igObject::userResetFields(resetPersistent);
     _selectedObserver->setGroup(this);
     _selectedObserver->setModel(_model);
 }

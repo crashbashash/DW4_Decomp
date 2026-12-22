@@ -1,33 +1,15 @@
 #ifndef DW4_CLASSREGISTRATION_H
 #define DW4_CLASSREGISTRATION_H
 
-/* The class-registration entry points: each X_EnsureRegistered registers class X's meta object once,
- * X_RunStaticInit builds a pool class's meta object, and <Library>_RegisterClasses registers a
- * library's classes. Grouped by the library that defines them. */
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/* Core */
-
-/* Maths */
-
-/* Gfx */
-
-/* Attrs */
-
-/* SceneGraph */
-
-/* Libraries */
-void AdxMovieLibrary_RegisterClasses(void);
-void BecLibrary_RegisterClasses(void);
-void CollisionLibrary_RegisterClasses(void);
-void LuaAPI_RegisterClasses(void);
-void NdmwLibrary_RegisterClasses(void);
-void SceneSearchLibrary_RegisterClasses(void);
-
-#ifdef __cplusplus
+/* What registers the classes of a whole library (alchemy-kit_202309 declares one a library, igCore.h's
+ * libIGCore_arkRegister). */
+namespace Gap {
+void libAdxMovie_arkRegister();
+void libBec_arkRegister();
+void libIGCollision_arkRegister();
+void libIGSceneSearch_arkRegister();
+void libNdmw_arkRegister();
 }
-#endif
+extern "C" void LuaAPI_RegisterClasses(void);
 
 #endif

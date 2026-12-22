@@ -20,67 +20,70 @@
 #include "dw4/sony/sifdev.h"
 #include <string.h>
 
-#define RELEASE_SHIFTED(v) { igObject *t_ = (igObject *)(v); if (t_ != 0) { t_->release(); } }
-struct Guard { ~Guard() { igReleaseAlchemy(); } };
-/* The allocator a new pool comes from: the owner's, or the user-0 pool when the owner allocator is off. */
-static inline int PoolAllocator(int owner) {
-    if (g_useOwnerAllocator) return owner;
-    else return ((int)igGetMemoryPool(kIGMemoryPoolHandleUser0));
-}
-/* Releases the object a slot holds, through the 64-bit masked count test; the slot is left as it was. */
-static inline void ReleaseObject(igObject **slot) {
-    igObject *o = slot[0];
-    igObject::release(o);
-}
-/* Releases a reference to an interned string. */
-static inline void ReleaseStringRef(char *string) {
-    if (string != 0) {
-        int *header = (int *)(string - 8);
-        int count = ((int *)string)[-1] - 1;
-        ((int *)string)[-1] = count;
-        if (count == 0) {
-            ((Gap::Core::igStringPoolContainer *)*header)->internalRelease((Gap::Core::igStringPoolItem *)header);
-        }
-    }
+/* The pool the start code makes its objects in: the current one, or the one `handle` names. */
+static inline igMemoryPool *currentPool(const igMemoryPoolHandle &handle) {
+    igMemoryPool *current = Memory_GetCurrentAllocator();
+    return g_useOwnerAllocator != 0 ? current : igGetMemoryPool(handle);
 }
 
-extern "C" { char *g_atstreamText; }
-extern "C" { bool g_atstreamTextReady; }
-extern "C" { bool g_atfilePrefixSet; }
-extern "C" { bool g_atstreamFullReload = 1; }
-extern "C" { bool g_startupFlagB = 1; }
-/* The viewer application: the viewer setup (its window sits at +24), the repeat counts and model names of the
- * command line, the quit flag, the model files found on the disc and the loading message. */
-struct Blk {
-    Gap::Viewer::igViewerWrapper viewer;
-    igSmartPointer<igObject> reservedA;
-    igSmartPointer<igObject> reservedB;
-    igSmartPointer<igIntList> repeatCounts;
-    igSmartPointer<igStringRefList> modelNames;
-    bool isFinished;
-    igSmartPointer<igStringRefList> fileNames;
-    igSmartPointer<igFolder> folder;
-    igSmartPointer<igViewerLoadingFileMessage> loadingMessage;
-    Blk();
-    ~Blk();
+/* Holds a reference to the engine for as long as it lives. */
+class igAlchemy {
+public:
+    igAlchemy() { igRefAlchemy(); }
+    ~igAlchemy() { igReleaseAlchemy(); }
 };
-extern "C" { Blk *g_activeApp; }
-/* The manager when it is a viewer scene-info manager, else null. */
-static inline igViewerSceneInfoManager *AsSceneInfoManager(igObject *manager) {
-    if (manager != 0 && manager->isOfType(igViewerSceneInfoManager::getClassMeta()) != 0) return (igViewerSceneInfoManager *)manager; else return 0;
+
+extern "C" {
+char *g_atstreamText;
+bool g_atstreamTextReady;
+bool g_atfilePrefixSet;
+bool g_atstreamFullReload = 1;
+bool g_startupFlagB = 1;
 }
+
+namespace Gap {
+namespace Viewer {
+
+/* Insight as an application of its own, here with the game's libraries and its stage loop added. */
+class igStandaloneViewer {
+protected:
+    igViewerWrapper _viewer;
+    igSmartPointer<Gui::igBoxComponent> _fileMenu;
+    igSmartPointer<Gui::igBoxComponent> _loadMenu;
+    igSmartPointer<igIntList> _instanceNumberList;
+    igSmartPointer<igStringRefList> _fileList;
+    bool _done;
+    igSmartPointer<igStringRefList> _loadableFiles;
+    igSmartPointer<igFolder> _applicationFolder;
+    igSmartPointer<igViewerLoadingFileMessage> _loadingFile;
+
+public:
+    igStandaloneViewer();
+    ~igStandaloneViewer();
+    void runBench();
+    void run();
+    void reload();
+    void loadFile(const char *file, bool resetParams);
+    void setInitialFiles(igStringRefList *fileList, igIntList *instanceNumberList);
+    /* Loads the scene the host sent through atstream, if one has arrived; `idle` first yields to its thread. */
+    void autoReload(bool idle);
+
+private:
+    void findLoadableFiles();
+    void loadInitialFiles();
+    void clearScene();
+};
+
+static igStandaloneViewer *globalViewer;
+}
+}
+using Gap::Viewer::igStandaloneViewer;
+
 /* Defined below their first use. */
 extern "C" {
 void GameMain_ApplyIniText(void);
 bool GameMain_SetAtfilePrefix(const char *path);
 void GameMain_InitAtstream(void);
-void GameMain_SetViewerFileLists(Blk *app, igStringRefList *modelNames, igIntList *repeatCounts);
-void GameMain_RunGame(Blk *app);
-void GameMain_RunBenchmark(Blk *app);
-void GameMain_ReplaceSceneFile(Blk *app, const char *text, int fullReload);
-void GameMain_ReloadScene(Blk *app);
-void GameMain_ListIgbFiles(Blk *app);
-void GameMain_ClearScene(Blk *app);
 }
 
 extern "C" void GameMain_RegisterEngineClasses(void) {
@@ -248,7 +251,6 @@ extern "C" void GameMain_RegisterEngineClasses(void) {
 }
 
 extern "C" int main(int argc, char **argv) {
-    int allocator;
     GameMain_ApplyIniText();
     GameMain_SetAtfilePrefix(argv[0]);
     g_igPsx2_useCdrom = 2;
@@ -260,24 +262,21 @@ extern "C" int main(int argc, char **argv) {
     igMemoryPoolContext::setSystemPoolPreSize(0x4000);
     igMemoryPoolContext::setMetaPoolPreSize(0xA0000);
     igMemoryPoolContext::setStringPoolPreSize(0x69000);
-    igRefAlchemy();
-    Guard guard;
+    igAlchemy alchemy;
     GameMain_InitAtstream();
     GameMain_RegisterEngineClasses();
     Gap::Insight::igCommandLine commandLine;
     commandLine.parse(argc, argv);
-    allocator = PoolAllocator(((int)Memory_GetCurrentAllocator()));
-    igVisualContext::setImageMemoryPool((igMemoryPool *)allocator);
-    ReleaseObject((igObject **)&igEnbayaAnimationState::_contextPool.p);
-    igEnbayaAnimationState::_contextPool.p = 0;
-    igEnbayaAnimationState::_contextPool = igEnbayaContextPool::_instantiateRefFromPool((igMemoryPool *)PoolAllocator((int)Memory_GetCurrentAllocator()));
-    igAnimationCombiner::boneInfoPool = igAnimationCombinerBoneInfoPool::_instantiateRefFromPool((igMemoryPool *)PoolAllocator((int)Memory_GetCurrentAllocator()));
+    igVisualContext::setImageMemoryPoolDefault(currentPool(kIGMemoryPoolHandleUser0));
+    igEnbayaAnimationState::_contextPool = 0;
+    igEnbayaAnimationState::_contextPool = igEnbayaContextPool::_instantiateRefFromPool(currentPool(kIGMemoryPoolHandleUser0));
+    igAnimationCombiner::boneInfoPool = igAnimationCombinerBoneInfoPool::_instantiateRefFromPool(currentPool(kIGMemoryPoolHandleUser0));
     igAnimationCombiner::boneInfoPool->_resetMode = 0;
-    igAnimationCombiner::statePool = igAnimationStatePool::_instantiateRefFromPool((igMemoryPool *)PoolAllocator((int)Memory_GetCurrentAllocator()));
-    Blk app;
-    GameMain_SetViewerFileLists(&app, commandLine.fileList, commandLine.instanceNumberList);
-    if (Gap::Insight::igViewerDefaults::getInstance()->benchmark) GameMain_RunBenchmark(&app);
-    else GameMain_RunGame(&app);
+    igAnimationCombiner::statePool = igAnimationStatePool::_instantiateRefFromPool(currentPool(kIGMemoryPoolHandleUser0));
+    igStandaloneViewer viewer;
+    viewer.setInitialFiles(commandLine.fileList, commandLine.instanceNumberList);
+    if (Gap::Insight::igViewerDefaults::getInstance()->benchmark) viewer.runBench();
+    else viewer.run();
     Gap::Insight::igViewerDefaults::releaseInstance();
     return 0;
 }
@@ -287,9 +286,8 @@ extern "C" const char *GameMain_GetIniText(void) {
 }
 
 void GameMain_ApplyIniText(void) {
-    const char *iniText;
 
-    iniText = GameMain_GetIniText();
+    const char *iniText = GameMain_GetIniText();
     if (iniText != 0) {
         igSetAlchemyIniContents(iniText);
     }
@@ -344,231 +342,170 @@ void GameMain_InitAtstream(void) {
     }
 }
 
-extern "C" void GameMain_PollAtstream(Blk *app, int idle) {
+namespace Gap {
+namespace Viewer {
+
+void igStandaloneViewer::autoReload(bool idle) {
     if (g_atfilePrefixSet != 0) {
-        if (idle != 0) {
+        if (idle) {
             igThreadManager::getThreadManager()->_threadList->get(0)->internalSleep(1000000);
         }
         if (g_atstreamTextReady != false) {
-            GameMain_ReplaceSceneFile(app, (const char *)g_atstreamText, g_atstreamFullReload);
+            loadFile(g_atstreamText, g_atstreamFullReload);
             g_atstreamFullReload = 0;
             g_atstreamTextReady = false;
         }
     }
 }
 
-void GameMain_ReplaceSceneFile(Blk *app, const char *text, int fullReload) {
-    app->modelNames = igStringRefList::_instantiateRef();
-    app->modelNames->append(text);
-    app->repeatCounts = igIntList::_instantiateRef();
-    app->repeatCounts->append(1);
-    GameMain_ReloadScene(app);
-    if (fullReload != 0) {
-        app->viewer.resetParams();
+void igStandaloneViewer::loadFile(const char *file, bool resetParams) {
+    _fileList = igStringRefList::_instantiateRef();
+    _fileList->append(file);
+    _instanceNumberList = igIntList::_instantiateRef();
+    _instanceNumberList->append(1);
+    reload();
+    if (resetParams) _viewer.resetParams();
+}
+
+/* The game loads its stages itself; of the viewer's loading only the test is left. */
+void igStandaloneViewer::loadInitialFiles() {
+    if (!_fileList) return;
+}
+
+void igStandaloneViewer::setInitialFiles(igStringRefList *fileList, igIntList *instanceNumberList) {
+    _fileList = fileList;
+    _instanceNumberList = instanceNumberList;
+}
+
+igStandaloneViewer::igStandaloneViewer()
+    : _viewer(igInsightCore::createWindow(0)), _fileMenu(0), _loadMenu(0),
+      _instanceNumberList(0), _fileList(0), _done(false), _loadableFiles(0),
+      _applicationFolder(igFolder::_instantiateRef()), _loadingFile(igViewerLoadingFileMessage::_instantiateRef()) {
+    _applicationFolder->setFolderName("cdrom0:");
+    findLoadableFiles();
+}
+
+igStandaloneViewer::~igStandaloneViewer() {
+}
+
+void igStandaloneViewer::reload() {
+    clearScene();
+    loadInitialFiles();
+}
+
+void igStandaloneViewer::run() {
+    if (_viewer._window == 0) return;
+    globalViewer = this;
+    Gap::Insight::igViewerDefaults *defaults = Gap::Insight::igViewerDefaults::getInstance();
+    defaults->optimizeTextures = false;
+    defaults->showLogo = false;
+    defaults->showNormals = false;
+    defaults->clearColor = igVec4f(0.1f, 0.1f, 0.1f, 1.0f);
+    defaults->autoSceneLights = false;
+    defaults->sceneLights = true;
+    defaults->alphaTest = true;
+    Gap::Insight::igViewerDefaults::releaseInstance();
+    libIGCollision_arkRegister();
+    libIGSceneSearch_arkRegister();
+    libAdxMovie_arkRegister();
+    libBec_arkRegister();
+    LuaAPI_RegisterClasses();
+    libNdmw_arkRegister();
+    _viewer.initializeDrawing();
+    loadInitialFiles();
+    _viewer.resetParams();
+    beSystem *system = (beSystem *)_viewer._insight->getManagerByType(beSystem::getClassMeta());
+    system->_nextStage = "ndmw.igb";
+    igVisualContext *context = _viewer._window->getVisualContext();
+    context->setClearColor(igVec4f(0.0f, 0.0f, 0.0f, 1.0f));
+    while (!_done && !system->_isShutDown) {
+        while (!_done && system->_isStageLoop) {
+            bool idle = _viewer._insight->_frameTime >= 0xFE502B;
+            if (_viewer._insight->getFrames() % 15 != 0) idle = false;
+            autoReload(idle);
+            if (!_viewer.handleEvents()) break;
+            _viewer.drawFrame();
+        }
+        if (system->_nextStage == 0) break;
+        clearScene();
+        system->_isStageLoop = 1;
     }
+    clearScene();
+    _viewer.terminateDrawing();
+    globalViewer = 0;
 }
 
-extern "C" void GameMain_LoadScene(Blk *app) {
-    /* Retail reads the list and does nothing with it. */
-    if (app->modelNames.p) return;
-}
-
-void GameMain_SetViewerFileLists(Blk *app, igStringRefList *modelNames, igIntList *repeatCounts) {
-    app->modelNames = modelNames;
-    app->repeatCounts = repeatCounts;
-}
-
-static inline int *internString(const char *s) {
-    return (int *)Gap::Core::igInternalStringPool::getDefault()->setString(s);
-}
-
-static inline void setFolderName(igFolder *folder, const char *name) {
-    int *s = internString(name);
-    releaseString(folder->_folderName);
-    folder->_folderName.p = (char *)s;
-}
-
-Blk::Blk()
-    : viewer(igInsightCore::createWindow(0)), reservedA(0, kRetainReference), reservedB(0, kRetainReference), repeatCounts(0, kRetainReference),
-      modelNames(0, kRetainReference), isFinished(false), fileNames(0, kRetainReference), folder(igFolder::_instantiateRef()),
-      loadingMessage(igViewerLoadingFileMessage::_instantiateRef()) {
-    setFolderName(folder, "cdrom0:");
-    GameMain_ListIgbFiles(this);
-}
-
-Blk::~Blk() {
-}
-
-void GameMain_ReloadScene(Blk *app) {
-    GameMain_ClearScene(app);
-    GameMain_LoadScene(app);
-}
-
-void GameMain_RunGame(Blk *app) {
-    beSystem *system;
-    int nextStage;
-    igVec4f clearColor;
-    if (app->viewer._window.p != 0) {
-        g_activeApp = app;
-        {
-            Gap::Insight::igViewerDefaults *options = Gap::Insight::igViewerDefaults::getInstance();
-            options->optimizeTextures = false;
-            options->showLogo = false;
-            options->showNormals = false;
-            options->clearColor = igVec4f(0.1f, 0.1f, 0.1f, 1.0f);
-            options->autoSceneLights = false;
-            options->sceneLights = true;
-            options->alphaTest = true;
-        }
-        Gap::Insight::igViewerDefaults::releaseInstance();
-        CollisionLibrary_RegisterClasses();
-        SceneSearchLibrary_RegisterClasses();
-        AdxMovieLibrary_RegisterClasses();
-        BecLibrary_RegisterClasses();
-        LuaAPI_RegisterClasses();
-        NdmwLibrary_RegisterClasses();
-        app->viewer.initializeDrawing();
-        GameMain_LoadScene(app);
-        app->viewer.resetParams();
-        system = (beSystem *)app->viewer._insight.p->getManagerByType(beSystem::getClassMeta());
-        {
-            nextStage = (int)Gap::Core::igInternalStringPool::getDefault()->setString("ndmw.igb");
-            ReleaseStringRef(system->_nextStage.p);
-            system->_nextStage.p = (char *)nextStage;
-        }
-        {
-            igVisualContext *context = app->viewer._window.p->getVisualContext();
-            clearColor.vec[0] = 0.0f;
-            clearColor.vec[3] = 1.0f;
-            clearColor.vec[1] = 0.0f;
-            clearColor.vec[2] = 0.0f;
-            context->setClearColor(clearColor);
-        }
-        while (app->isFinished == 0 && system->_isShutDown == 0) {
-            while (app->isFinished == 0 && system->_isStageLoop != 0) {
-                igInsightCore *core = app->viewer._insight.p;
-                int idle = ((core->_frameTime >= 0xFE502B)) & 0xFF;
-                if (core->_frames % 15 != 0) {
-                    idle = 0;
-                }
-                GameMain_PollAtstream(app, idle);
-                if (!app->viewer.handleEvents()) break;
-                app->viewer.drawFrame();
-            }
-            if (system->_nextStage == 0) break;
-            GameMain_ClearScene(app);
-            system->_isStageLoop = 1;
-        }
-        GameMain_ClearScene(app);
-        app->viewer.terminateDrawing();
-        g_activeApp = 0;
-    }
-}
-
-void GameMain_RunBenchmark(Blk *app) {
-    int skipFrames;
-    float framesPerSecond;
-    int result;
+/* Draws a number of frames and reports how many the machine makes a second. */
+void igStandaloneViewer::runBench() {
+    if (_viewer._window == 0) return;
+    libIGCollision_arkRegister();
+    libIGSceneSearch_arkRegister();
+    _viewer.initializeDrawing();
+    loadInitialFiles();
+    _viewer.resetParams();
+    igViewerParameters *parameters = _viewer._sceneInfoManager->_parameters;
+    parameters->_showGui = 0;
+    parameters->notifyAllViews(igViewerParameters::k_showGui);
+    parameters->_showBoundingBox = 0;
+    parameters->notifyAllViews(igViewerParameters::k_showBoundingBox);
+    parameters->_showNormals = 0;
+    parameters->notifyAllViews(igViewerParameters::k_showNormals);
+    Gap::Insight::igViewerDefaults *defaults = Gap::Insight::igViewerDefaults::getInstance();
+    int skipCount = defaults->benchmarkSkipFrames;
+    if (skipCount < 0) skipCount = 0;
+    int count = defaults->benchmarkFrames;
+    if (count < 0) count = 0;
+    Gap::Insight::igViewerDefaults::releaseInstance();
+    _viewer.handleEvents();
     int i;
-    int frames;
-    igViewerParameters *parameters;
-    int step;
-    if (app->viewer._window.p != 0) {
-        CollisionLibrary_RegisterClasses();
-        SceneSearchLibrary_RegisterClasses();
-        app->viewer.initializeDrawing();
-        GameMain_LoadScene(app);
-        app->viewer.resetParams();
-        parameters = app->viewer._sceneInfoManager.p->_parameters.p;
-        parameters->_showGui = 0;
-        igNotifyEvent showGui(igViewerParameters::k_showGui);
-        parameters->notifyAllViews(showGui);
-        parameters->_showBoundingBox = 0;
-        igNotifyEvent showBoundingBox(igViewerParameters::k_showBoundingBox);
-        parameters->notifyAllViews(showBoundingBox);
-        parameters->_showNormals = 0;
-        igNotifyEvent showNormals(igViewerParameters::k_showNormals);
-        parameters->notifyAllViews(showNormals);
-        Gap::Insight::igViewerDefaults *defaults = Gap::Insight::igViewerDefaults::getInstance();
-        skipFrames = defaults->benchmarkSkipFrames;
-        if (skipFrames < 0) skipFrames = 0;
-        frames = defaults->benchmarkFrames;
-        if (frames < 0) frames = 0;
-        Gap::Insight::igViewerDefaults::releaseInstance();
-        app->viewer.handleEvents();
-        step = 0;
-        if (0 < skipFrames) {
-            do {
-                app->viewer.drawFrame();
-                step++;
-            } while (step < skipFrames);
-        }
-        app->viewer.handleEvents();
-        igSmartPointer<igTimer> timer(igTimer::_instantiateRef());
-        timer->resetAndStart();
-        i = 0;
-        if (0 < frames - 1) {
-            do {
-                app->viewer.drawFrame();
-                i++;
-            } while (i < frames - 1);
-        }
-        parameters->_flushFrames = 1;
-        igNotifyEvent flushFrames(igViewerParameters::k_flushFrames);
-        parameters->notifyAllViews(flushFrames);
-        app->viewer.drawFrame();
-        timer->stop();
-        framesPerSecond = (1e9f * (float)frames) / (float)timer->getTimeAsLong();
-        IG_REPORT_ALWAYS(INFO, ("average frame rate over %d frames : %f fps", frames, fptodp(framesPerSecond)));
-        app->viewer.terminateDrawing();
-    }
+    for (i = 0; i < skipCount; i++) _viewer.drawFrame();
+    _viewer.handleEvents();
+    igSmartPointer<igTimer> timer = igTimer::_instantiateRef();
+    timer->resetAndStart();
+    for (i = 0; i < count - 1; i++) _viewer.drawFrame();
+    parameters->_flushFrames = 1;
+    parameters->notifyAllViews(igViewerParameters::k_flushFrames);
+    _viewer.drawFrame();
+    timer->stop();
+    float fps = 1e9f * (float)count / (float)timer->getTimeAsLong();
+    IG_REPORT_ALWAYS(INFO, ("average frame rate over %d frames : %f fps", count, fptodp(fps)));
+    _viewer.terminateDrawing();
 }
 
-void GameMain_ListIgbFiles(Blk *app) {
-    char buf[256];
-    app->fileNames = app->folder.p->getFilesAndSubFolders();
-    if (app->fileNames) {
-        for (int i = app->fileNames->getCount() - 1; i >= 0; i--) {
-            igStringRef name = app->fileNames->get(i);
-            strcpy(buf, name);
-            buf[strlen(buf) - 2] = 0;
-            name = buf;
-            app->fileNames->set(i, name);
+/* The disc's file names carry a version, ";1": the names are taken without it and only the scenes kept. */
+void igStandaloneViewer::findLoadableFiles() {
+    char fileName[256];
+    _loadableFiles = _applicationFolder->getFilesAndSubFolders();
+    if (_loadableFiles) {
+        for (int i = _loadableFiles->getCount() - 1; i >= 0; i--) {
+            igStringRef name = _loadableFiles->get(i);
+            strcpy(fileName, name);
+            fileName[strlen(fileName) - 2] = 0;
+            name = fileName;
+            _loadableFiles->set(i, name);
         }
-        if (app->fileNames) {
-            for (int i = app->fileNames->getCount() - 1; i >= 0; i--) {
-                igStringRef name = app->fileNames->get(i);
-                if (!igStringObj::checkFileExtension(name.p, "igb")) {
-                    app->fileNames->remove(i);
-                }
+        if (_loadableFiles) {
+            for (int i = _loadableFiles->getCount() - 1; i >= 0; i--) {
+                igStringRef name = _loadableFiles->get(i);
+                if (!igStringObj::checkFileExtension(name, "igb")) _loadableFiles->remove(i);
             }
         }
     }
 }
 
-extern "C" igSmartPointer<igStringRefList> igFolder_ListEntries(void) {
-    return igSmartPointer<igStringRefList>(0, kRetainReference);
-}
-
-void GameMain_ClearScene(Blk *app) {
-    igMemoryPool *userPool;
-    igMemoryPool *allocator;
-    igViewerSceneInfoManager *sceneInfo;
-    app->viewer.removeAllInfos();
-    sceneInfo = AsSceneInfoManager(app->viewer._insight.p->getManagerByType(igViewerSceneInfoManager::getClassMeta()));
-    sceneInfo->_viewerRenderer->_sceneTraversal->reset();
-    app->viewer._insight.p->_visualContext->reset();
-    RELEASE_SHIFTED(igEnbayaAnimationState::_contextPool.p);
-    igEnbayaAnimationState::_contextPool.p = 0;
-    { igMemoryPool *current = Memory_GetCurrentAllocator(); allocator = g_useOwnerAllocator != 0 ? current : igGetMemoryPool(kIGMemoryPoolHandleUser0); }
-    igEnbayaAnimationState::_contextPool = igEnbayaContextPool::_instantiateRefFromPool(allocator);
-    { igMemoryPool *current = Memory_GetCurrentAllocator(); allocator = g_useOwnerAllocator != 0 ? current : igGetMemoryPool(kIGMemoryPoolHandleUser0); }
-    igAnimationCombiner::boneInfoPool = igAnimationCombinerBoneInfoPool::_instantiateRefFromPool(allocator);
+/* Drops the scene with everything that holds memory of it, so that the next stage starts from empty pools. */
+void igStandaloneViewer::clearScene() {
+    _viewer.removeAllInfos();
+    igViewerSceneInfoManager *manager = igViewerSceneInfoManager::dynamicCast(_viewer._insight->getManagerByType(igViewerSceneInfoManager::getClassMeta()));
+    manager->_viewerRenderer->_sceneTraversal->reset();
+    _viewer._insight->_visualContext->reset();
+    igEnbayaAnimationState::_contextPool = 0;
+    igEnbayaAnimationState::_contextPool = igEnbayaContextPool::_instantiateRefFromPool(currentPool(kIGMemoryPoolHandleUser0));
+    igAnimationCombiner::boneInfoPool = igAnimationCombinerBoneInfoPool::_instantiateRefFromPool(currentPool(kIGMemoryPoolHandleUser0));
     igAnimationCombiner::boneInfoPool->_resetMode = 0;
-    { igMemoryPool *current = Memory_GetCurrentAllocator(); allocator = g_useOwnerAllocator != 0 ? current : igGetMemoryPool(kIGMemoryPoolHandleUser0); }
-    igAnimationCombiner::statePool = igAnimationStatePool::_instantiateRefFromPool(allocator);
-    { igMemoryPool *current = Memory_GetCurrentAllocator(); userPool = g_useOwnerAllocator != 0 ? current : igGetMemoryPool(kIGMemoryPoolHandleUser1); }
-    if (userPool != 0) {
-        userPool->trim(0);
-    }
+    igAnimationCombiner::statePool = igAnimationStatePool::_instantiateRefFromPool(currentPool(kIGMemoryPoolHandleUser0));
+    igMemoryPool *userPool = currentPool(kIGMemoryPoolHandleUser1);
+    if (userPool != 0) userPool->trim(false);
+}
+}
 }

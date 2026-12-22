@@ -1,5 +1,4 @@
 #include "dw4/support/reflected.h"
-#include "dw4/game/bePoint01.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/support/emptyString.h"
 #include "dw4/maths/igMatrix44f.h"

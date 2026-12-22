@@ -60,10 +60,6 @@ typedef igPsx2HandlePool<p2Light> igPsx2LightPool;
 #include "dw4/core/igStringMetaField.h"
 #include "dw4/support/emptyString.h"
 #include "dw4/maths/igVec4f.h"
-#include "dw4/core/igCharList.h"
-#include "dw4/core/igShortList.h"
-#include "dw4/core/igUnsignedCharList.h"
-#include "dw4/core/igUnsignedShortList.h"
 #include "dw4/maths/igVec3fList.h"
 #include "dw4/maths/igVec3ucList.h"
 #include "dw4/maths/igVec4fList.h"
@@ -98,7 +94,9 @@ extern "C" igMetaEnum *IG_GFX_LIGHT_TYPE_GetMetaEnum(void);
 extern "C" igMetaEnum *IG_GFX_DRAW_GetMetaEnum(void);
 extern "C" igMetaEnum *IG_GFX_RENDERDESTINATION_TYPE_GetMetaEnum(void);
 extern "C" igMetaEnum *IG_GFX_STATISTIC_GetMetaEnum(void);
-extern "C" void GfxLibrary_MarkRegistered(void);
+namespace Gap {
+void _libIGGfx_Init();
+}
 
 extern "C" igMetaEnum *IG_GFX_SPRITE_TYPE_GetMetaEnum(void);
 extern "C" igMetaEnum *IG_GFX_SPRITE_SIZE_SPACE_GetMetaEnum(void);
@@ -130,7 +128,7 @@ struct ImageBlock16 { long long low; long long high; };
 /* Clears `record`; the second corner's texture coordinates become (1, 1). */
 
 /* The metaobjects custom vertex data may hold: none. */
-extern "C" igMetaObject *g_customListMetaObjects[4];
+extern "C" igMetaObject *g_customListMetaObjects[2];
 typedef igTDataList<igVisualContext *> LiveContextList;
 /* The visual contexts alive, whose index in the list is their _contextIndex. */
 extern "C" LiveContextList *g_visualContexts;
@@ -162,14 +160,6 @@ extern "C" unsigned char g_tgaKindFlags[13];
 extern "C" unsigned char g_tgaExpand5To8[32];
 #define MIN(a,b) ((a) < (b) ? (a) : (b))
 
-typedef struct ImagePalette {
-    char pad0[12];
-    int lastIndex;
-    char pad10[4];
-    unsigned int *colors;
-    char pad18[4];
-    bool used;
-} ImagePalette;
 extern igMatrix44f g_gfxIdentityMatrix;
 
 #include "dw4/p2/psx2ParticleFormat.h"

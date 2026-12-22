@@ -12,7 +12,9 @@
 #include "dw4/core/igTimer.h"
 #include "dw4/core/igOutput.h"
 #include "dw4/support/gap_classes.h"
-extern "C" void InsightLibrary_MarkRegistered(void);
+namespace Gap {
+void _libIGInsight_Init();
+}
 #include "dw4/core/igInternalStringPool.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igArkCore.h"

@@ -12,7 +12,6 @@ _Questions that have an answer are not kept in the tables; see [Answered](#answe
 | Question | Status | Detail in |
 |---|---|---|
 | Object-graph serialization + locating `beBaseInfoData` / `beNDMWStatusInfo` | open for data other than the enemy stats; the enemy stats are the 649-row `AREA.AFS` table, not igBinary objects | [`../engine/igbinary-format.md`](../engine/igbinary-format.md), [`enemy-data.md`](enemy-data.md) |
-| Property system: what the `0x38d860`/`0x38e060` and `0x38e6b0`/`0x38e8f0` pairs do, and the meaning of the property template's third word | open | [`../engine/property-system.md`](../engine/property-system.md) "Not yet resolved" |
 | CodeWarrior build fingerprinting (compile + diff against the archived compiler) | open | [`../engine/toolchain.md`](../engine/toolchain.md) |
 | `OUTER.DAT` (204 MB), IOP modules | unexplored | no doc yet |
 
@@ -53,7 +52,7 @@ _Questions that have an answer are not kept in the tables; see [Answered](#answe
 
 Detail lives in the linked doc, not repeated here:
 the save-field byte map and level formula ([`save-format.md`](save-format.md)); MP/EXP/LEVEL
-storage ([`../engine/property-system.md`](../engine/property-system.md)); the Lua decompiler
+storage ([`../engine/game-ram.md`](../engine/game-ram.md)); the Lua decompiler
 ([`../engine/lua-decompilation.md`](../engine/lua-decompilation.md)); the igBinary header +
 string table (partial: [`../engine/igbinary-format.md`](../engine/igbinary-format.md)); the enemy stat-table
 location and the crown rank→colour mapping; the drop-table weighted roll
@@ -61,8 +60,7 @@ location and the crown rank→colour mapping; the drop-table weighted roll
 The **class reflection records** (MetaObject field tables) are decoded: per-class field
 names/offsets/types, the class-name association and
 the MetaObject registrar ([`../engine/reflection-metadata.md`](../engine/reflection-metadata.md),
-`data/reflection.json`). What remains open there is the 28 shared vfuncs whose owner class has no MetaObject (19 more were named by descendant-set
-match; they are method data, not field data).
+`data/reflection.json`).
 
 Answers that stop a repeated search:
 
@@ -70,11 +68,8 @@ Answers that stop a repeated search:
   `ordinal` → byte offset and the omitted fields are explained.
   [`../engine/igbinary-format.md`](../engine/igbinary-format.md) "Next steps";
   [`../engine/reflection-metadata.md`](../engine/reflection-metadata.md) §6.
-- **Property system: runtime value of `*(registry+8)`** (record name offset): it is `8`, read
-  from EE RAM. [`../engine/property-system.md`](../engine/property-system.md) "Registry object".
-- **Property system: the 4 `sd` internal ids (29–32)**: two operations × optional-5th-arg, not
-  four operations. [`../engine/property-system.md`](../engine/property-system.md)
-  "`sd`: the four internal ids".
+- **The four numbers of the script function `sd`** (29 to 32): two operations, a message sent at once and one sent later, each with and
+  without arguments. [`../engine/messenger.md`](../engine/messenger.md)
 - **Enemy model swap**: works for models whose geometry is resident in the stage and spawns
   nothing for the rest, confirmed with an instance count.
   [`enemy-spawn-system.md`](enemy-spawn-system.md) §6b/§7. `beGeneraterInfoWork._enemyRamList` (+20)

@@ -1,7 +1,7 @@
 namespace Gap {
 namespace Gfx {
 
-void igPrimLengthArray1_1::userMakeConcrete(igMetaObject *meta)
+void igPrimLengthArray1_1::makeConcrete(igMetaObject *meta)
 {
 
 }

@@ -110,9 +110,8 @@ void p2StartTimers(void) {
     struct SemaParam param = { 0, 1, 1, 0, 0, 0 };
     p2TimerCount count;
     p2TimerCount compare;
-    int i;
 
-    for (i = 0; i < P2_ALARM_COUNT; i++) {
+    for (int i = 0; i < P2_ALARM_COUNT; i++) {
         p2Alarms[i].next = &p2Alarms[i + 1];
     }
     p2Alarms[P2_ALARM_COUNT - 1].next = 0;
@@ -159,8 +158,6 @@ int p2Timer1Handler(int cause) {
  * wraps to wait out, the timer starts another; otherwise the alarms that are due signal their
  * semaphores and return to the pool, and the timer is armed for the next. */
 int p2Timer0Handler(int cause) {
-    p2Alarm *alarm;
-
     if (p2AlarmWraps != 0) {
         p2Timer0Mode.bits.countUp = 0;
         *T0_MODE = p2Timer0Mode.word;
@@ -179,7 +176,7 @@ int p2Timer0Handler(int cause) {
             p2PendingAlarms->delay = 0;
             while (p2PendingAlarms != 0 && p2PendingAlarms->delay == 0) {
                 iSignalSema(p2PendingAlarms->sema);
-                alarm = p2PendingAlarms;
+                p2Alarm *alarm = p2PendingAlarms;
                 p2PendingAlarms = alarm->next;
                 alarm->next = p2FreeAlarms;
                 p2FreeAlarms = alarm;
@@ -201,13 +198,9 @@ void p2ReadClock(long long *time) {
 
 /* 1.08506942 = 10^7 / 9216000: timer 1 ticks to 100 ns units. */
 void p2ReadNanoseconds(long long *time) {
-    unsigned int count;
-    float scaled;
-    unsigned int ticks;
-
-    count = *T1_COUNT;
-    scaled = 1.08506942f * (float)count;
-    ticks = (unsigned int)scaled;
+    unsigned int count = *T1_COUNT;
+    float scaled = 1.08506942f * (float)count;
+    unsigned int ticks = (unsigned int)scaled;
     *time = (p2NanosecondsBase + ticks) * 100;
 }
 
@@ -219,9 +212,8 @@ void p2SleepMilliseconds(int milliseconds) {
     struct SemaParam param = { 0, 1, 0, 0, 0, 0 };
     long long start;
     long long end;
-    int sema;
 
-    sema = CreateSema(&param);
+    int sema = CreateSema(&param);
     p2AddAlarm(sema, milliseconds);
     p2ReadClock(&start);
     WaitSema(sema);
@@ -233,13 +225,10 @@ void p2SleepMilliseconds(int milliseconds) {
 /* Inserts the alarm into the pending list, which keeps each delay relative to the one before. */
 void p2InsertAlarm(p2Alarm *alarm, int milliseconds) {
     int elapsed;
-    int delay;
     p2Alarm *prev;
-    p2Alarm *cur;
-    p2Alarm *next;
 
     elapsed = 0;
-    cur = p2PendingAlarms;
+    p2Alarm *cur = p2PendingAlarms;
     prev = 0;
     if (cur == 0) {
         alarm->delay = milliseconds;
@@ -247,7 +236,7 @@ void p2InsertAlarm(p2Alarm *alarm, int milliseconds) {
         return;
     }
     while (cur != 0) {
-        delay = cur->delay;
+        int delay = cur->delay;
         if (milliseconds < elapsed + delay) {
             alarm->next = cur;
             if (prev == 0) {
@@ -257,7 +246,7 @@ void p2InsertAlarm(p2Alarm *alarm, int milliseconds) {
             } else {
                 prev->next = alarm;
                 alarm->delay = milliseconds - elapsed;
-                next = alarm->next;
+                p2Alarm *next = alarm->next;
                 next->delay = next->delay - alarm->delay;
             }
             break;
@@ -278,9 +267,8 @@ void p2InsertAlarm(p2Alarm *alarm, int milliseconds) {
 void p2ArmAlarmTimer(void) {
     p2TimerCount count;
     p2TimerCount compare;
-    int ticks;
 
-    ticks = p2PendingAlarms->delay * P2_TICKS_PER_MILLISECOND;
+    int ticks = p2PendingAlarms->delay * P2_TICKS_PER_MILLISECOND;
     p2AlarmWraps = ticks / P2_TIMER_SPAN;
     compare.value = ticks % P2_TIMER_SPAN;
     *T0_COMP = compare.word;
@@ -297,18 +285,12 @@ void p2ArmAlarmTimer(void) {
 /* Takes an alarm from the pool for the semaphore. Timer 0 stops while the pending list changes:
  * the first alarm's delay is first reduced by the time that has already run on it. */
 void p2AddAlarm(int sema, int milliseconds) {
-    p2Alarm *alarm;
-    int count;
     int elapsed;
-    int ticks;
-    int wraps;
-    int remainder;
-    int *delay;
 
     WaitSema(p2AlarmSema);
     p2Timer0Mode.bits.countUp = 0;
     *T0_MODE = p2Timer0Mode.word;
-    alarm = p2FreeAlarms;
+    p2Alarm *alarm = p2FreeAlarms;
     if (alarm == 0) {
         fprintf(_impure_ptr->_stderr, "TimerCallback resource exhausted.\n");
         return;
@@ -316,12 +298,12 @@ void p2AddAlarm(int sema, int milliseconds) {
     p2FreeAlarms = alarm->next;
     alarm->sema = sema;
     alarm->next = 0;
-    count = *(unsigned short *)T0_COUNT;
+    int count = *(unsigned short *)T0_COUNT;
     if (p2PendingAlarms != 0) {
-        delay = &p2PendingAlarms->delay;
-        ticks = *delay * P2_TICKS_PER_MILLISECOND;
-        wraps = ticks / P2_TIMER_SPAN;
-        remainder = ticks % P2_TIMER_SPAN;
+        int *delay = &p2PendingAlarms->delay;
+        int ticks = *delay * P2_TICKS_PER_MILLISECOND;
+        int wraps = ticks / P2_TIMER_SPAN;
+        int remainder = ticks % P2_TIMER_SPAN;
         if (wraps == p2AlarmWraps) {
             elapsed = count;
         } else {

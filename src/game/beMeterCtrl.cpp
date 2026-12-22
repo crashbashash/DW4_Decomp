@@ -1,8 +1,8 @@
 #include "dw4/support/reflected.h"
 #include "dw4/game/listAppend.h"
 #include "dw4/core/igTDataList.h"
-#include "dw4/game/beMeterCtrl.h"
 #include "dw4/core/igObject.h"
+#include "dw4/game/stateSteps.h"
 
 namespace Gap {
 namespace Bec {
@@ -20,8 +20,6 @@ void beMeterCtrl::onAddRam(beBaseInfoRam *ram)
 {
     _messenger->registerReceiverFromInfo(ram, "METERCTRL");
 }
-}
-}
 
 static inline float RatioTime(const float maxValue)
 {
@@ -32,9 +30,6 @@ static inline float PerFrame(const float value)
 {
     return value / 60.0f;
 }
-
-namespace Gap {
-namespace Bec {
 
 void beMeterCtrl::setupMaxValue(beMeterCtrlOneData *data)
 {
@@ -56,8 +51,6 @@ void beMeterCtrl::setupMaxValue(beMeterCtrlOneData *data)
     }
     data->_isChange = 1;
 }
-}
-}
 
 /* Sets the meter's target value from a percentage of its maximum; any non-zero percentage shows at least 1. */
 static inline void SetNowPercent(beMeterCtrlOneData *one, float percent) {
@@ -67,21 +60,15 @@ static inline void SetNowPercent(beMeterCtrlOneData *one, float percent) {
     one->_nowValueF = value;
 }
 
-namespace Gap {
-namespace Bec {
-
 /* Sets the meter up on its first update, follows the linked HP record, moves the shown value toward the target
  * by at most _addMaxValueF a frame and, when it changed, rewrites the node's time list: one time for a bar meter,
  * one per digit for a number. */
 void beMeterCtrl::updateRam(beBaseInfoRam *ram) {
-    beMeterCtrlOneData *one = ((beMeterCtrlOneData **)((igObjectList *)((beMeterCtrlInfo *)ram->_parentInfo)->_oneDataList)->_data)[ram->_ramNo];
+    beMeterCtrlOneData *one = (beMeterCtrlOneData *)((beMeterCtrlInfo *)ram->_parentInfo)->_oneDataList->get(ram->_ramNo);
     switch (ram->_st0) {
     case 0:
         setupMaxValue(one);
-        ram->_st0++;
-        ram->_st3 = 0;
-        ram->_st2 = 0;
-        ram->_st1 = 0;
+        nextState(ram);
         break;
     }
     if (one->_hp != 0) {
@@ -133,7 +120,7 @@ void beMeterCtrl::updateRam(beBaseInfoRam *ram) {
             int i;
             for (i = 0; i < one->_ketaKazu; i++) {
                 appendTo(times, (long long)(rest % 10) * 1000000000LL + 1000000000LL);
-                rest = rest / 10;
+                rest /= 10;
                 if (one->_isZeroSupp && rest == 0) break;
             }
         }

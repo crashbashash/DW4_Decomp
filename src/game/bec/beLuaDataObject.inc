@@ -32,7 +32,7 @@ void beLuaDataObject::arkRegister()
 
 __internalFunctionList *beLuaDataObject::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

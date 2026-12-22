@@ -33,7 +33,7 @@ __internalFunctionList *igMessageDefaultReceiver::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igObject::arkRegister, 0 };
 
-    InsightLibrary_MarkRegistered();
+    _libIGInsight_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -32,7 +32,7 @@ __internalFunctionList *beFontGeomAttrPairList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beFontGeomAttrPair::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

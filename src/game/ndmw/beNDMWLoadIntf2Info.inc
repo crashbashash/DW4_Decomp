@@ -23,7 +23,7 @@ void beNDMWLoadIntf2Info::arkRegister()
 
 __internalFunctionList *beNDMWLoadIntf2Info::arkRegisterInternal()
 {
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

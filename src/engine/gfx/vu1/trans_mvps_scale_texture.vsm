@@ -1,0 +1,231 @@
+; TRANS_MVPS_SCALE_TEXTURE: from object space to a finished GS packet in one program; the colours are multiplied with
+; COLOUR_SCALE on the way.
+;
+; In:   positions, colours (floats), texture coordinates, the matrix from object space to the screen (CALC_MVPS),
+;       COLOUR_SCALE.
+; Out:  the packet: the tag, then (s/w, t/w, 1/w), colour * scale and the position a vertex. It is sent, and the chain goes
+;       on.
+; Options: CONVERT turns integer colours into floats first, in place (TRANS_CONVERT_MVPS_SCALE_TEXTURE). COMPRESS takes
+;       FIXED_POINT_OFFSETS off positions and texture coordinates (COMPRESS_MVPS_SCALE_TEXTURE,
+;       COMPRESS_CONVERT_MVPS_SCALE_TEXTURE).
+#include "vumem.inc"
+
+/* the first term of a position: the matrix's fourth row */
+#if !COMPRESS
+#define START_SUM       ADDA.xyzw ACC, zero, row3
+#else
+#define START_SUM       ADDAx.xyzw ACC, row3, VF00x
+#endif
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define tagWord         VI04
+#define matrix          VI05
+#define readTexture     VI06
+#define readPosition    VI07
+#define write           VI09
+#define readColour      VI10
+#define packet          VI15
+#define row3            VF05
+#define offsets         VF29
+#define colour0         VF28
+#define colour1         VF30
+#define colour2         VF31
+#define colour3         VF09
+#define float0          VF06
+#define float1          VF07
+#define float2          VF08
+#define float3          VF10
+#define screen0         VF18
+#define screen1         VF19
+#define screen2         VF20
+#define screen3         VF21
+
+    ; The colours to floats, four at a time.
+#if CONVERT
+    NOP                                     ILW.z readColour, BATCH_ARRAYS(batch)
+#endif
+    MULx.w screen0, VF00, VF00x             ILW.x readPosition, BATCH_ARRAYS(batch)
+    MULx.w screen1, VF00, VF00x             IADDIU matrix, VI00, MVP
+    MULx.w screen2, VF00, VF00x             ILW.w readTexture, BATCH_ARRAYS(batch)
+    MULx.w screen3, VF00, VF00x             LQ.xyzw row3, 3(matrix)
+#if CONVERT && COMPRESS
+    NOP                                     LQ.xyzw offsets, FIXED_POINT_OFFSETS(VI00)
+#elif COMPRESS
+    NOP                                     ILW.z readColour, BATCH_ARRAYS(batch)
+    NOP                                     LQ.xyzw offsets, FIXED_POINT_OFFSETS(VI00)
+#endif
+#if CONVERT
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     IADDIU write, readColour, 0
+    NOP                                     LQI.xyzw colour0, (readColour++)
+    NOP                                     LQI.xyzw colour1, (readColour++)
+    NOP                                     LQI.xyzw colour2, (readColour++)
+    NOP                                     LQI.xyzw colour3, (readColour++)
+
+convertFour:
+    ITOF0.xyzw float0, colour0              LQI.xyzw colour0, (readColour++)
+    ITOF0.xyzw float1, colour1              LQI.xyzw colour1, (readColour++)
+    ITOF0.xyzw float2, colour2              LQI.xyzw colour2, (readColour++)
+    ITOF0.xyzw float3, colour3              LQI.xyzw colour3, (readColour++)
+    NOP                                     ISUBIU left, left, 4
+    NOP                                     SQI.xyzw float0, (write++)
+    NOP                                     SQI.xyzw float1, (write++)
+    NOP                                     SQI.xyzw float2, (write++)
+    NOP                                     IBGTZ left, convertFour
+    NOP                                     SQI.xyzw float3, (write++)
+#endif
+
+#define zero            VF29
+#define tag             VF01
+#define row0            VF02
+#define row1            VF03
+#define row2            VF04
+#define st0             VF06        /* s, t, 1 */
+#define st1             VF07
+#define st2             VF08
+#define st3             VF09
+#define position0       VF10
+#define position1       VF11
+#define position2       VF12
+#define position3       VF13
+#define moved0          VF14
+#define moved0Next      VF22
+#define moved1          VF15
+#define moved2          VF16
+#define moved3          VF17
+#define inverse0        VF23        /* and COLOUR_SCALE in between */
+#define texture0        VF24
+#define texture1        VF25
+#define texture2        VF26
+#define texture3        VF27
+
+    ; Load the matrix, make the tag and run the first vertices into the pipeline.
+#if !COMPRESS
+    MULx.xyzw zero, VF00, VF00x             ILW.z readColour, BATCH_ARRAYS(batch)
+#elif CONVERT
+    NOP                                     ILW.z readColour, BATCH_ARRAYS(batch)
+#endif
+    ADDw.z st1, VF00, VF00w                 LQI.xyzw position0, (readPosition++)
+    ADDw.z st2, VF00, VF00w                 ILW.x packet, LAYOUT_OUTPUT(VI00)
+    ADDw.z st3, VF00, VF00w                 LQ.xyzw row0, 0(matrix)
+    ADDw.z st0, VF00, VF00w                 LQ.xyzw row1, 1(matrix)
+#if COMPRESS
+    SUBx.xyzw position0, position0, offsets NOP
+#endif
+    NOP                                     LQ.xyzw row2, 2(matrix)
+    START_SUM                               LQI.xyzw position1, (readPosition++)
+    MADDAx.xyzw ACC, row0, position0        LQI.xyzw position2, (readPosition++)
+    MADDAy.xyzw ACC, row1, position0        LQ.xyzw tag, GIF_TAG_DRAW(VI00)
+    MADDz.xyzw moved0, row2, position0      LQI.xyzw position3, (readPosition++)
+#if COMPRESS
+    SUBx.xyzw position1, position1, offsets NOP
+    SUBx.xyzw position2, position2, offsets NOP
+#endif
+    START_SUM                               ILW.x left, BATCH_COUNTS(batch)
+    MADDAx.xyzw ACC, row0, position1        LQI.xy st0, (readTexture++)
+    MADDAy.xyzw ACC, row1, position1        LQI.xy st1, (readTexture++)
+    MADDz.xyzw moved1, row2, position1      ERCPR P, moved0[w]
+#if COMPRESS
+    SUBx.xyzw position3, position3, offsets NOP
+    SUBz.xy st0, st0, offsets               NOP
+    SUBz.xy st1, st1, offsets               NOP
+#endif
+    START_SUM                               LQI.xy st2, (readTexture++)
+    MADDAx.xyzw ACC, row0, position2        LQI.xy st3, (readTexture++)
+    MADDAy.xyzw ACC, row1, position2        LQI.xyzw position0, (readPosition++)
+    MADDz.xyzw moved2, row2, position2      DIV Q, VF00w, moved1[w]
+#if COMPRESS
+    SUBz.xy st2, st2, offsets               NOP
+    SUBz.xy st3, st3, offsets               NOP
+    SUBx.xyzw position0, position0, offsets NOP
+#endif
+    START_SUM                               IADDIU tagWord, VI00, 0x7fff
+    MADDAx.xyzw ACC, row0, position3        IADDIU tagWord, tagWord, 1
+    MADDAy.xyzw ACC, row1, position3        IOR tagWord, tagWord, left
+    MADDz.xyzw moved3, row2, position3      MFIR.x tag, tagWord
+    START_SUM                               IADD packet, packet, batch
+    MADDAx.xyzw ACC, row0, position0        LQI.xyzw position1, (readPosition++)
+    MADDAy.xyzw ACC, row1, position0        IADDIU write, packet, 0
+    MULq.xyz moved1, moved1, Q              NOP
+    MULq.xyz texture1, st1, Q               DIV Q, VF00w, moved2[w]
+    MADDz.xyzw moved0Next, row2, position0  MFP.x inverse0, P
+    NOP                                     SQI.xyzw tag, (write++)
+    FTOI4.xyz screen1, moved1               NOP
+    NOP                                     NOP
+    MULx.xyz moved0, moved0, inverse0       NOP
+    MULx.xyz texture0, st0, inverse0        NOP
+    NOP                                     NOP
+#if CONVERT
+    NOP                                     LQ.xyzw inverse0, COLOUR_SCALE(VI00)
+    FTOI4.xyz screen0, moved0               NOP
+#else
+    NOP                                     NOP
+    FTOI4.xyz screen0, moved0               LQ.xyzw inverse0, COLOUR_SCALE(VI00)
+#endif
+
+fourVertices:
+#if COMPRESS
+    SUBx.xyzw position1, position1, offsets NOP
+#endif
+    MULq.xyz moved2, moved2, Q              LQI.xyzw colour0, (readColour++)
+    MULq.xyz texture2, st2, Q               DIV Q, VF00w, moved3[w]
+    START_SUM                               ERCPR P, moved0Next[w]
+    MADDAx.xyzw ACC, row0, position1        LQI.xyzw position2, (readPosition++)
+    MUL.xyzw colour0, colour0, inverse0     LQI.xyzw colour1, (readColour++)
+    MADDAy.xyzw ACC, row1, position1        LQI.xy st0, (readTexture++)
+    MADDz.xyzw moved1, row2, position1      LQI.xy st1, (readTexture++)
+    FTOI4.xyz screen2, moved2               ISUBIU left, left, 4
+#if COMPRESS
+    SUBx.xyzw position2, position2, offsets NOP
+    SUBz.xy st0, st0, offsets               NOP
+    SUBz.xy st1, st1, offsets               NOP
+#endif
+    FTOI0.xyzw colour0, colour0             LQI.xyzw colour2, (readColour++)
+    MUL.xyzw colour1, colour1, inverse0     NOP
+    START_SUM                               LQI.xy st2, (readTexture++)
+    MADDAx.xyzw ACC, row0, position2        LQI.xyzw position3, (readPosition++)
+    MUL.xyzw colour2, colour2, inverse0     NOP
+    FTOI0.xyzw colour1, colour1             NOP
+#if COMPRESS
+    SUBz.xy st2, st2, offsets               NOP
+    SUBx.xyzw position3, position3, offsets NOP
+#endif
+    MULq.xyz moved3, moved3, Q              SQI.xyzw texture0, (write++)
+    MULq.xyz texture3, st3, Q               DIV Q, VF00w, moved1[w]
+    MADDAy.xyzw ACC, row1, position2        LQI.xy st3, (readTexture++)
+    MADDz.xyzw moved2, row2, position2      SQI.xyzw colour0, (write++)
+    START_SUM                               SQI.xyzw screen0, (write++)
+    FTOI4.xyz screen3, moved3               LQI.xyzw colour0, (readColour++)
+#if COMPRESS
+    SUBz.xy st3, st3, offsets               NOP
+#endif
+    FTOI0.xyzw colour2, colour2             SQI.xyzw texture1, (write++)
+    MADDAx.xyzw ACC, row0, position3        NOP
+    MADDAy.xyzw ACC, row1, position3        LQI.xyzw position0, (readPosition++)
+    MUL.xyzw colour0, colour0, inverse0     MFP.x inverse0, P
+    MADDz.xyzw moved3, row2, position3      SQI.xyzw colour1, (write++)
+    MULq.xyz moved1, moved1, Q              SQI.xyzw screen1, (write++)
+#if COMPRESS
+    SUBx.xyzw position0, position0, offsets NOP
+#endif
+    MULq.xyz texture1, st1, Q               DIV Q, VF00w, moved2[w]
+    MULx.xyz moved0, moved0Next, inverse0   SQI.xyzw texture2, (write++)
+    MULx.xyz texture0, st0, inverse0        SQI.xyzw colour2, (write++)
+    FTOI0.xyzw colour0, colour0             LQ.xyzw inverse0, COLOUR_SCALE(VI00)
+    START_SUM                               SQI.xyzw screen2, (write++)
+    MADDAx.xyzw ACC, row0, position0        SQI.xyzw texture3, (write++)
+    MADDAy.xyzw ACC, row1, position0        LQI.xyzw position1, (readPosition++)
+    MADDz.xyzw moved0Next, row2, position0  SQI.xyzw colour0, (write++)
+    FTOI4.xyz screen0, moved0               IBGTZ left, fourVertices
+    FTOI4.xyz screen1, moved1               SQI.xyzw screen3, (write++)
+
+#define next            VI04
+
+    NOP                                     ILW.x next, 0(chain)
+    NOP                                     XGKICK packet
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

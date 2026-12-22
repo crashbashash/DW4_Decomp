@@ -32,7 +32,7 @@ void beXboxImage24k::arkRegister()
 
 __internalFunctionList *beXboxImage24k::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

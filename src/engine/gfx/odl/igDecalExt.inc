@@ -18,7 +18,7 @@ void igDecalExt::arkRegister()
 
 __internalFunctionList *igDecalExt::arkRegisterInternal()
 {
-    GfxLibrary_MarkRegistered();
+    _libIGGfx_Init();
     return igArkRegister(
         true,
         &_Meta,

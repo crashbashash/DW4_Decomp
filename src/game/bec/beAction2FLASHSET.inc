@@ -23,7 +23,7 @@ void beAction2FLASHSET::arkRegister()
 
 __internalFunctionList *beAction2FLASHSET::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

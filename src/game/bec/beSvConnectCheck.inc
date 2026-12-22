@@ -41,7 +41,7 @@ void beSvConnectCheck::arkRegister()
 
 __internalFunctionList *beSvConnectCheck::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

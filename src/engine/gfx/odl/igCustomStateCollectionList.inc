@@ -38,7 +38,7 @@ __internalFunctionList *igCustomStateCollectionList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igCustomStateCollection::arkRegister, 0 };
 
-    GfxLibrary_MarkRegistered();
+    _libIGGfx_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -9,9 +9,9 @@ void igTextureMatrixAttr::apply(igVisualContext *vc)
 
 IG_DEFINE_SYNCHRONIZE_CACHED_UNIT_ID(igTextureMatrixAttr)
 
-void igTextureMatrixAttr::userPostLoad()
+void igTextureMatrixAttr::postFileRead()
 {
-    igVisualAttribute::userPostLoad();
+    igVisualAttribute::postFileRead();
     igAttr::setUnitID((short)_unitID);
 }
 
@@ -23,10 +23,10 @@ void igTextureMatrixAttr::setUnitID(short id)
 
 void igTextureMatrixAttr::synchronizeDefault(igVisualContext *vc)
 {
-    igMatrix44f m;
+    igMatrix44f matrix;
 
-    vc->getMatrix((IG_GFX_MATRIX_STACK)(_unitID + IG_GFX_MATRIX_STACK_TEXTURE_0), m);
-    setMatrix(m);
+    vc->getMatrix((IG_GFX_MATRIX_STACK)(_unitID + IG_GFX_MATRIX_STACK_TEXTURE_0), matrix);
+    setMatrix(matrix);
     _isProjective = APPLY_TO_VC(vc, getTextureMatrixProjectiveState(_unitID));
 }
 

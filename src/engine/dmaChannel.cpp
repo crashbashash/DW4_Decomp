@@ -112,11 +112,8 @@ static inline void p2EndDmaChain(int channel) {
 
 void p2SubmitDmaPacket(int channel) {
     p2DmaPacket *packet;
-    p2DmaPacket **current;
-    long long sequence;
-    p2DmaPacket *next;
 
-    current = p2DmaCurrentPacket + channel;
+    p2DmaPacket **current = p2DmaCurrentPacket + channel;
     packet = *current;
     if (channel == P2_DMA_VIF1) {
         p2StatVif1DmaCount++;
@@ -165,17 +162,15 @@ void p2SubmitDmaPacket(int channel) {
     DIntr();
     p2DmaFreePackets[channel]--;
     EIntr();
-    sequence = packet->sequence;
+    long long sequence = packet->sequence;
     p2DmaLastPacket[channel] = packet;
-    next = packet->next;
+    p2DmaPacket *next = packet->next;
     *current = next;
     next->cursor = next->chain;
     next->sequence = sequence + 1;
 }
 
 void p2CompleteDmaPacket(int channel, p2DmaPacket *packet) {
-    p2DmaCompletion *node;
-
     packet->ready = 0;
     packet->waitSequence = -1;
     p2DmaOverlapStartTime = 0;
@@ -184,7 +179,7 @@ void p2CompleteDmaPacket(int channel, p2DmaPacket *packet) {
     if (p2DmaCompletionCallbacks[channel].func != 0) {
         p2DmaCompletionCallbacks[channel].func(p2DmaCompletionCallbacks[channel].arg);
     }
-    for (node = packet->completions; node != 0; node = node->next) {
+    for (p2DmaCompletion *node = packet->completions; node != 0; node = node->next) {
         node->func(node->arg);
     }
     if (packet->signalWait) {
@@ -428,12 +423,10 @@ static void p2FreeDmaPredicates(int channel) {
 }
 
 int p2DmaPredicatesSatisfied(int channel) {
-    int satisfied;
-    int result;
     p2DmaPredicate *node = p2DmaActivePacket[channel]->predicates;
-    satisfied = 1;
+    int satisfied = 1;
     while (node != 0) {
-        result = node->test(node->arg) ? 1 : 0;
+        int result = node->test(node->arg) ? 1 : 0;
         satisfied &= result;
         if (satisfied == 0) {
             break;
@@ -489,9 +482,8 @@ void p2AddDmaCompletion(int channel, void (*func)(void *), void *arg) {
 void p2FreeDmaCompletions(int channel) {
     p2DmaPacket *packet = p2DmaActivePacket[channel];
     p2DmaCompletion *node = packet->completions;
-    p2DmaCompletion *next;
     while (node != 0) {
-        next = node->next;
+        p2DmaCompletion *next = node->next;
         node->next = p2DmaCompletionPool;
         p2DmaCompletionPool = node;
         node = next;
@@ -623,13 +615,8 @@ long long p2GetVif1WaitSequence(void) {
 }
 
 void p2WaitDmaSequence(int channel, long long sequence) {
-    int wait;
-    const long long *completed;
-    long long start;
-    long long end;
-
     DIntr();
-    wait = 0;
+    int wait = 0;
     if (p2DmaCompletedSequence[channel] < sequence) {
         wait = 1;
         p2DmaWaitSequence[channel] = sequence;
@@ -640,8 +627,10 @@ void p2WaitDmaSequence(int channel, long long sequence) {
         p2DmaWatchFlags.busy |= 2;
         EIntr();
         p2FlushVif1Packet();
-        completed = p2DmaCompletedSequence;
+        const long long *completed = p2DmaCompletedSequence;
         while (sequence > completed[channel]) {
+            long long start;
+            long long end;
             p2ReadClock(&start);
             p2BlockOnSema(p2DmaWaitSema);
             p2ReadClock(&end);
@@ -661,18 +650,15 @@ int p2DmaSequenceDone(int channel, long long sequence) {
 
 void p2ShutdownDmaChannels(void) {
     int channel;
-    p2DmaPacket *packet;
     p2DmaPacket *head;
-    p2DmaPacket **current;
-    p2DmaPacket *keep;
     FlushCache(0);
     channel = 0;
     do {
         p2ResetDmaPacketCount(channel);
         p2DmaPacketCount[channel] = -1;
         p2DmaFreePackets[channel] = -1;
-        current = &p2DmaCurrentPacket[channel];
-        packet = *current;
+        p2DmaPacket **current = &p2DmaCurrentPacket[channel];
+        p2DmaPacket *packet = *current;
         do {
             Memory_FreeToSelector(packet->memory, 22);
             packet->memory = 0;
@@ -682,7 +668,7 @@ void p2ShutdownDmaChannels(void) {
         } while (packet != head);
         while (!head->blockHead) head = head->next;
         packet = head->next;
-        keep = head;
+        p2DmaPacket *keep = head;
         do {
             if (keep != 0 && keep->blockHead && !packet->blockHead) keep->next = packet->next;
             else if (keep != 0 && keep->blockHead && packet->blockHead) keep = packet;
@@ -742,17 +728,10 @@ void p2StoreImage(p2DmaPacket *packet) {
     p2StoreImageTarget *target;
     unsigned __int128 *fifo = VIF1_FIFO;
     unsigned __int128 *dest;
-    char interrupts;
-    unsigned int remaining;
-    int first;
-    int second;
-    int third;
-    unsigned int size;
-    int timeout;
 
     __asm__ volatile("mfc0 %0, $12\n\tsrl $6, %0, 16\n\tand %0, %0, $6" : "=r"(status) : : "$6");
-    interrupts = status & 1;
-    timeout = 0;
+    char interrupts = status & 1;
+    int timeout = 0;
     target = &packet->storeImageTarget;
     *D_PCR = 2;
     while ((*GIF_STAT & GIF_STAT_IDLE_MASK) != GIF_STAT_IDLE) {
@@ -774,14 +753,14 @@ void p2StoreImage(p2DmaPacket *packet) {
     } else {
         iFlushCache(0);
     }
-    remaining = target->qwc;
+    unsigned int remaining = target->qwc;
     if (remaining >= 8) {
         remaining = remaining < P2_STORE_IMAGE_MAX_QWC ? remaining : P2_STORE_IMAGE_MAX_QWC;
-        first = remaining & 0xFFF8;
-        size = target->qwc - first;
+        int first = remaining & 0xFFF8;
+        unsigned int size = target->qwc - first;
         size = size < P2_STORE_IMAGE_MAX_QWC ? size : P2_STORE_IMAGE_MAX_QWC;
-        second = size & 0xFFF8;
-        third = target->qwc - (first + second);
+        int second = size & 0xFFF8;
+        int third = target->qwc - (first + second);
         P2_IN_ORDER(
             *D1_QWC = first;
             *D1_MADR = target->addr & 0x0FFFFFFF;

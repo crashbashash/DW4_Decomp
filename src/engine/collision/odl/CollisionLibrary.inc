@@ -1,4 +1,5 @@
-void CollisionLibrary_RegisterClasses(void) {
+void Gap::libIGCollision_arkRegister()
+{
     igCreateCollisionDatabase::arkRegister();
     igCollisionInfo::arkRegister();
     igCollisionGroup::arkRegister();
@@ -12,7 +13,8 @@ void CollisionLibrary_RegisterClasses(void) {
 
 bool g_CollisionLibrary_registered;
 
-void CollisionLibrary_MarkRegistered(void) {
+void Gap::_libIGCollision_Init()
+{
     if (g_CollisionLibrary_registered == 0) {
         g_CollisionLibrary_registered = 1;
     }

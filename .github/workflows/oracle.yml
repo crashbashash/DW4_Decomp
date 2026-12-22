@@ -159,12 +159,12 @@ jobs:
           { grep '^gate ' "$ORACLE_LOG/verdict.log"; echo '```'; } >> "$ORACLE_LOG/lines.md"
           exit "$rc"
 
-      - name: make typed-check
-        id: typed
+      - name: make readable-check
+        id: readable
         continue-on-error: true
         run: |
-          flock "$DW4_BUILD_LOCK" make typed-check 2>&1 | tee "$ORACLE_LOG/typed.log"
-          grep -q 'baseline matches' "$ORACLE_LOG/typed.log"
+          flock "$DW4_BUILD_LOCK" make readable-check 2>&1 | tee "$ORACLE_LOG/readable.log"
+          grep -q '^readable: .*  OK' "$ORACLE_LOG/readable.log"
 
       - name: make hygiene
         id: hygiene
@@ -195,7 +195,7 @@ jobs:
             link=${{ steps.link.outcome }}
             debt=${{ steps.debt.outcome }}
             verdict=${{ steps.verdict.outcome }}
-            typed=${{ steps.typed.outcome }}
+            readable=${{ steps.readable.outcome }}
             hygiene=${{ steps.hygiene.outcome }}
             progress=${{ steps.progress.outcome }}
             unittests=${{ steps.unittests.outcome }}
@@ -216,7 +216,7 @@ jobs:
                 check)     line=$(pick '^ *\([0-9]+ (not matched|mismatched)' check); [ -n "$line" ] || line=$(pick '^cover *:' check) ;;
                 link)      line=$(pick '^linkcheck:' link) ;;
                 verdict)   line=$(pick '^pre-push:' verdict) ;;
-                typed)     line=$(pick 'typed coverage' typed) ;;
+                readable)  line=$(pick '^readable: [0-9]' readable) ;;
                 hygiene)   line=$(pick 'check_host_details' hygiene) ;;
                 progress)  line=$(pick 'progress --check' progress) ;;
                 unittests) line=$(pick '^(OK|FAILED)' unittests) ;;

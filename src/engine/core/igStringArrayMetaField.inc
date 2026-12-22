@@ -1,83 +1,56 @@
 namespace Gap {
 namespace Core {
 
-igMetaObject *igStringArrayMetaField::_Meta;
-igStringArrayMetaField *igStringArrayMetaField::_MetaField;
-igMetaField *igStringArrayMetaField::k_num;
-
-igMetaObject *igStringArrayMetaField::getClassTypeSafe()
+void igStringArrayMetaField::endianSwapMemory(void *mem, int num) const
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    igStringMetaField::getMetaField()->endianSwapMemory(mem, getNum() * num);
 }
 
-void *igStringArrayMetaField::retrieveVTablePointer()
+int igStringArrayMetaField::readRawFieldMemory(void *fieldMem, const void *srcMem, igDirectory *dir, bool endianSwap) const
 {
-    igStringArrayMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
-}
+    igStringRef *field = (igStringRef *)fieldMem;
+    const char *src = (const char *)srcMem;
+    const char *start = src;
+    int i;
 
-void igStringArrayMetaField::arkRegister()
-{
-    igArkRegister(arkRegisterInternal);
-}
-
-__internalFunctionList *igStringArrayMetaField::arkRegisterInternal()
-{
-    static igDeferredFunctionPtr regFunctions[] = { arkRegisterMetaValidate, 0 };
-
-    CoreLibrary_MarkRegistered();
-    return igArkRegister(
-        false,
-        &_Meta,
-        igStringMetaField::arkRegisterInternal,
-        igStringMetaField::getClassMeta,
-        getClassMetaSafe,
-        "igStringArrayMetaField",
-        sizeof(igStringArrayMetaField),
-        retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-
-void igStringArrayMetaField::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool };
-    static const char *names[] = { "_num" };
-    static igMetaField **enumStorage[] = { &k_num };
-    static int offsets[] = { 60 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = metaObject->getMetaFieldCount();
-
-    metaObject->instantiateAndAppendFields(instFuncs, 1);
-    {
-        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 0);
-        metaField->setDefault(1);
+    for (i = 0; i < getNum(); i++) {
+        src += igStringMetaField::readRawFieldMemory(field, src, dir, endianSwap);
+        field++;
     }
-    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
+    return src - start;
 }
 
-void igStringArrayMetaField::arkRegisterMetaValidate()
+int igStringArrayMetaField::writeRawFieldMemory(const void *fieldMem, void *dstMem, igDirectory *dir, bool endianSwap) const
 {
-    igStringArrayMetaField *metaField;
+    const igStringRef *field = (const igStringRef *)fieldMem;
+    char *dst = (char *)dstMem;
+    char *start = dst;
+    int i;
 
-    if (_MetaField == 0) {
-        _MetaField = (igStringArrayMetaField *)_Meta->createInstance(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
-        metaField = _MetaField;
-        if (metaField != 0) {
-            getMetaFieldTypes()->append(metaField);
-            {
-                igObject *held = _MetaField;
-                held->release();
-            }
-            _MetaField->_internalIndex = (short)(getMetaFieldTypes()->_count - 1);
-            _MetaField->validate();
+    for (i = 0; i < getNum(); i++) {
+        dst += igStringMetaField::writeRawFieldMemory(field, dst, dir, endianSwap);
+        field++;
+    }
+    return ((dst - start) + 3) & ~3;
+}
+
+void igStringArrayMetaField::destruct(igObject *src)
+{
+    igStringRef *mem;
+    int i;
+
+    if (_destruct) {
+        mem = (igStringRef *)((char *)src + _offset);
+        for (i = 0; i < getNum(); i++) {
+            *mem = (const char *)0;
+            mem++;
         }
     }
 }
-}
-}
 
+unsigned short igStringArrayMetaField::computeSize()
+{
+    return getNum() * sizeof(igStringRef);
+}
+}
+}

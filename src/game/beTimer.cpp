@@ -15,8 +15,8 @@ void beTimer::unRegisterFromInsight()
 }
 
 void beTimer::begin() {
-    _system = (beSystem *)(_insight->getManagerByType(beSystem::getClassMeta()));
-    _padManager = (bePadManager *)(_insight->getManagerByType(bePadManager::getClassMeta()));
+    _system = (beSystem *)_insight->getManagerByType(beSystem::getClassMeta());
+    _padManager = (bePadManager *)_insight->getManagerByType(bePadManager::getClassMeta());
     _luaManager = (beLua *)_insight->getManagerByType(beLua::getClassMeta());
 }
 

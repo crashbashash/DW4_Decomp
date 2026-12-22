@@ -1,0 +1,13 @@
+; EXECUTE_NOP: goes on to the next program.
+#include "vumem.inc"
+
+#define chain           VI01
+#define next            VI04
+
+    NOP                                     ILW.x next, 0(chain)
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

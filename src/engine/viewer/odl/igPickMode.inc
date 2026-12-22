@@ -43,7 +43,7 @@ __internalFunctionList *igPickMode::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igViewerParameters::arkRegister, igGuiSystem::arkRegister, igMouseCursor::arkRegister, igIntersectTraversal::arkRegister, igRay::arkRegister, igGraphPath::arkRegister, 0 };
 
-    ViewerLibrary_MarkRegistered();
+    _libIGViewer_Init();
     return igArkRegister(
         false,
         &_Meta,

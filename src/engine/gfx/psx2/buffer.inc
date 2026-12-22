@@ -4,19 +4,15 @@ namespace Gfx {
 /* Builds the render-destination pool, sized by the registry value IG_GFX_VC_RD_ARRAY_SIZE, with no destination
  * current. */
 void igPsx2VisualContext::initializeRenderDestinations() {
-    int destinationCount;
-    igPsx2RenderDestinationPool *pool;
-    destinationCount = 4;
+    int destinationCount = 4;
     igGetRegistryValue(ArkCore->getRegistry(), 4, "IG_GFX_VC_RD_ARRAY_SIZE", destinationCount, 4);
-    pool = new (getListMemoryPool()) igPsx2RenderDestinationPool(destinationCount, "IG_GFX_VC_RD_ARRAY_SIZE");
+    igPsx2RenderDestinationPool *pool = new (getListMemoryPool()) igPsx2RenderDestinationPool(destinationCount, "IG_GFX_VC_RD_ARRAY_SIZE");
     _pBufList = pool;
     _currentBuf = -1;
 }
 
 void igPsx2VisualContext::uninitializeRenderDestinations(int keepPool) {
-    int handle;
-    igPsx2RenderDestinationPool *pool;
-    handle = _pBufList->capacity - 1;
+    int handle = _pBufList->capacity - 1;
     for (; handle > -1; handle--) {
         if (_pBufList->isIndexAllocated(handle)) {
             /* matching construct: through the word the pool's capacity is read again, as in retail; without the cast
@@ -25,7 +21,7 @@ void igPsx2VisualContext::uninitializeRenderDestinations(int keepPool) {
         }
     }
     if (keepPool == 0) {
-        pool = _pBufList;
+        igPsx2RenderDestinationPool *pool = _pBufList;
         delete pool;
         _pBufList = 0;
     }
@@ -49,10 +45,8 @@ namespace Gap {
 namespace Gfx {
 
 int igPsx2VisualContext::createRenderDestination(igRenderDestinationFormat *pFormat) {
-    igPsx2RenderDestination *destination;
-    int handle;
-    handle = _pBufList->getFreeElement();
-    destination = _pBufList->elements + handle;
+    int handle = _pBufList->getFreeElement();
+    igPsx2RenderDestination *destination = _pBufList->elements + handle;
     destination->type = pFormat->_iType;
     destination->width = pFormat->_iWidth;
     destination->height = pFormat->_iHeight;
@@ -69,30 +63,22 @@ int igPsx2VisualContext::createRenderDestination(igRenderDestinationFormat *pFor
 }
 
 void igPsx2VisualContext::deleteRenderDestination(int handle) {
-    int textureHandle;
-    igPsx2RenderDestinationPool *pool;
-    igPsx2RenderDestinationPool *current;
-
-    pool = _pBufList;
+    igPsx2RenderDestinationPool *pool = _pBufList;
     /* matching construct: the record's address in bytes from the element array, as the getters read it; indexing the
      * array computes the offset before the registers are saved */
-    textureHandle = *destinationWord((igDataList *)pool, handle, offsetof(igPsx2RenderDestination, textureHandle));
+    int textureHandle = *destinationWord((igDataList *)pool, handle, offsetof(igPsx2RenderDestination, textureHandle));
     if (-1 < textureHandle) {
         deleteTexture(textureHandle);
     }
-    current = _pBufList;
+    igPsx2RenderDestinationPool *current = _pBufList;
     current->freeElement(handle);
 }
 
 void igPsx2VisualContext::setRenderDestination(int iHandle, int unused) {
-    igPsx2RenderDestination *destinations;
-    igPsx2RenderDestination *destination;
-    igPsx2RenderDestination *current;
-    int type;
-    destinations = _pBufList->elements;
-    destination = destinations + iHandle;
-    current = destinations + _currentBuf;
-    type = destination->type;
+    igPsx2RenderDestination *destinations = _pBufList->elements;
+    igPsx2RenderDestination *destination = destinations + iHandle;
+    igPsx2RenderDestination *current = destinations + _currentBuf;
+    int type = destination->type;
     if (type != 2 && current->type == 2) {
         p2RestoreRenderTarget();
         p2SetViewport(_iViewportX, _iViewportY, _iViewportW, _iViewportH, 1.0f - _viewportNear, 1.0f - _viewportFar);
@@ -110,16 +96,13 @@ void igPsx2VisualContext::setRenderDestination(int iHandle, int unused) {
 }
 
 void igPsx2VisualContext::setRenderDestination(int iHandle, int *piTex, int unused) {
-    int index;
     int format;
-    bool create;
     igPsx2TextureRecord *tex;
     int colorFormat;
-    igPsx2RenderDestination *buf;
-    buf = &_pBufList->elements[iHandle];
+    igPsx2RenderDestination *buf = &_pBufList->elements[iHandle];
     tex = 0;
-    index = *piTex;
-    create = false;
+    int index = *piTex;
+    bool create = false;
     if (index == -1) {
         create = true;
     } else {
@@ -225,9 +208,7 @@ void igPsx2VisualContext::setClearType(int type) {
 }
 
 void igPsx2VisualContext::clearRenderDestination(unsigned int which) {
-    int buffers;
-
-    buffers = 0;
+    int buffers = 0;
     if (which & 1) {
         buffers |= 1;
     }
@@ -240,18 +221,14 @@ void igPsx2VisualContext::clearRenderDestination(unsigned int which) {
 }
 
 bool igPsx2VisualContext::copyRenderDestinationToTexture(int srcHandle, int hTexture, int srcX, int srcY, int width, int height, int destX, int destY) {
-    igPsx2RenderDestination *source;
-    igPsx2TextureRecord *texture;
-    int filter;
-
-    source = &_pBufList->elements[srcHandle];
-    texture = &_pTexList->elements[hTexture];
+    igPsx2RenderDestination *source = &_pBufList->elements[srcHandle];
+    igPsx2TextureRecord *texture = &_pTexList->elements[hTexture];
     if (*texture->buffers == 0) {
         *texture->buffers = p2LoadTexture(0, texture->width, texture->height, igPsx2TextureFormat_GetP2Format(texture->format), 0);
     }
     if ((destX == -1) || (destY == -1)) {
         if (_textureStateFilter != 0) {
-            filter = (_textureMagFilter << 0x10) | _textureMinFilter;
+            int filter = (_textureMagFilter << 0x10) | _textureMinFilter;
             if (_currentTextureFilter[0] != filter) {
                 _currentTextureFilter[0] = filter;
                 p2SetTextureFilter(g_p2TextureFilters[_textureMagFilter], g_p2TextureFilters[_textureMinFilter]);
@@ -274,10 +251,9 @@ bool igPsx2VisualContext::copyRenderDestinationToMemory(int srcHandle, igImage *
 
 /* Reads the width x height region at (x, y) of render destination `handle` into `image`: into the image's own
  * memory when it is 16-byte aligned and sized, else through a temporary buffer from the image memory pool. */
-bool igPsx2VisualContext::readRenderDestination(int handle, igImage *image, int x, int y, int width, int height, int flags) {
+bool igPsx2VisualContext::readRenderDestination(int handle, igImage *image, int x, int y, int width, int height, int *finish) {
     void *pixels;
-    igPsx2RenderDestination *destination;
-    destination = &_pBufList->elements[handle];
+    igPsx2RenderDestination *destination = &_pBufList->elements[handle];
     pixels = image->_pImage;
     bool allocated = false;
     int format;
@@ -286,10 +262,10 @@ bool igPsx2VisualContext::readRenderDestination(int handle, igImage *image, int 
         allocated = true;
     }
     if (destination->type == 2) {
-        p2ReadTexture(x, y, width, height, destination->colorTarget, pixels, (int *)flags);
+        p2ReadTexture(x, y, width, height, destination->colorTarget, pixels, finish);
         format = _pTexList->elements[destination->textureHandle].format;
     } else {
-        p2ReadBuffer(x, y, width, height, P2_READ_BACK_BUFFER, pixels, (int *)flags);
+        p2ReadBuffer(x, y, width, height, P2_READ_BACK_BUFFER, pixels, finish);
         if (destination->colorBitsPerPixel == 32) {
             format = 7;
         } else if (destination->colorBitsPerPixel == 24) {
@@ -354,11 +330,8 @@ void igPsx2VisualContext::setClearColor(unsigned int color) {
 }
 
 unsigned igPsx2VisualContext::getClearColor() const {
-    int color;
-    unsigned int alphaHigh;
-
-    color = _uiClearColor;
-    alphaHigh = (color & 0x80000000) >> 7;
+    int color = _uiClearColor;
+    unsigned int alphaHigh = (color & 0x80000000) >> 7;
     return (color & 0xFFFFFF) | (alphaHigh + (((color & 0xFF000000) - alphaHigh) * 2));
 }
 

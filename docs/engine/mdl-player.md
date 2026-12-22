@@ -1,41 +1,13 @@
 # Player model controller: `beNDMWMdlPlayer`
 
 `beNDMWMdlPlayer` (kind `KIND_PLAYER`, messenger name `PLAYER`) is the model controller of a
-player's Digimon. It is a `beModelCtrl` ([common model controller](common-model-controller.md))
-that overrides the slots for the pad, the combo wait check, `GENERATE` and the events that close
-the status panel. Its per-player state is a `beNDMWMdlPlayerInfoWork`, held as the `_work` of the
-ram's `ONE` record (`beModelCtrlInfoRamData`); every slot creates the ram's data list first when
-it is missing.
-
-## Source
-
-`src/game/beNDMWMdlPlayer.cpp` is one translation unit, `ndmw_beNDMWMdlPlayer`
-(`0x003d2230`–`0x003d4980`), compiled whole under the `-inline level=8,bottomup` profile.
-
-| Start | Bytes | Symbol | Slot | Role |
-|---|---:|---|---:|---|
-| `0x003d2230` | 96 | `beNDMWMdlPlayer_Start` | 23 | finds the game RAM, pad manager and viewer scene-info manager in the insight |
-| `0x003d2290` | 44 | `beNDMWMdlPlayer_IsKind` | 35 | `KIND_PLAYER` |
-| `0x003d22c0` | 36 | `beNDMWMdlPlayer_RegisterReceiver` | 37 | registers the info under `PLAYER` |
-| `0x003d22f0` | 3,700 | `beNDMWMdlPlayer_UpdateControl` | 38 | the pad, while the controller has control |
-| `0x003d3170` | 128 | `__dt__9HitBoxRefFv` | | destructor of the lobby hit box reference |
-| `0x003d31f0` | 1,104 | `beNDMWMdlPlayer_OnWaitCheck` | 39 | the `Atck01`–`Atck03` combo waits |
-| `0x003d3640` | 2,736 | `beNDMWMdlPlayer_OnGenerate` | 36 | `GENERATE`: the info work, start matrix, stats and HUD |
-| `0x003d40f0` | 328 | `beNDMWMdlPlayer_OnControlOff` | 40 | `OFCTRL`: closes the panel |
-| `0x003d4240` | 328 | `beNDMWMdlPlayer_OnFreeze` | 41 | `ONFREEZE`: closes the panel |
-| `0x003d4390` | 608 | `beNDMWMdlPlayer_OnSequenceChange` | 44 | a new sequence: the player-number badge, panel close, then `beNDMWMdlPEBase_OnSequenceChange` ([player/enemy base](mdl-pe-base.md)) |
-| `0x003d45f0` | 556 | `beNDMWMdlPlayer_OnErase` | 43 | `SQ_ERAS`: the entry effect and panel close |
-| `0x003d4820` | 328 | `beNDMWMdlPlayer_OnRemove` | 42 | `REMOVE`: closes the panel |
-| `0x003d4970` | 12 | `beNDMWMdlPlayer__GetMeta` | 20 | the meta object |
-
-The slot numbers are the `beModelCtrl` vtable positions. `beModelCtrl`'s message handler (slot 33)
-calls slot 36 on `GENERATE`, 40 on `OFCTRL`, 41 on `ONFREEZE`, 42 on `REMOVE`, 43 when the new
-sequence is `SQ_ERAS` and 44 after any other sequence starts; its update calls slot 38 while
-`_isOnCtrl` is set.
+player's Digimon. It is a [model controller](model-controller.md)
+with its own answers for the pad, the combo waits, `GENERATE` and the events that close the status panel ([beNDMWMdlPlayer.cpp](../../src/game/beNDMWMdlPlayer.cpp)). Its per-player state is a `beNDMWMdlPlayerInfoWork`, held as the `_work` of the
+ram's `ONE` record (`beModelCtrlInfoRamData`).
 
 ## Pad
 
-`UpdateControl` reads the pad of the ram's player (`bePadManager_GetPadForPlayer`):
+`updateControl` reads the pad of the ram's player (`bePadManager::getPadForPlayer`):
 
 - **Stick.** A direction (`_lStk`, 1–15) arms one of eight turn-attack timers
   (`g_stickTurnAttackSlot`, -1 for none) with `g_turnAttackTimerStart` (30) and counts every
@@ -46,7 +18,7 @@ sequence is `SQ_ERAS` and 44 after any other sequence starts; its update calls s
   push in the same direction within 15 frames (`_bodyAtkTimer`), which sets `SQ_ATCK3`.
 - **Panel buttons** (not in `SQ_JUMP` or `SQ_FALL`). With the status panel open it asks
   `NDMWPANEL ISCHECK`: a closed answer clears `_isPanel`, a chosen item sets `SQ_ITEM`, a chosen
-  technique sets the `SQ_WAZA` label (`beModelCtrlInfoWork_SetSeqLabel`) and key event. Otherwise
+  technique sets the `SQ_WAZA` label (`beModelCtrl::setSeqLabel`) and key event. Otherwise
   `0x2000` jumps, `0x1000` opens `GENEEMGHEAL`, and with the panel closed `0x400`, `0x800` and
   `0x200` open `GENERATEITEM`, `GENERATEWAZA` and `GENERATESTAT`.
 - **Attack** (`0x4000`). In the main lobby it adds a `Set` hit box (`beModelCtrlHITBOX`, kind
@@ -59,15 +31,15 @@ sequence is `SQ_ERAS` and 44 after any other sequence starts; its update calls s
 
 ## Combo wait check
 
-`UpdateWaitCheck` follows `_wCheckName`. `Atck01` asks `ACTION ISCOMEND` each frame; when the
-action ends it clears the name and either runs the next commands (`beModelCtrl_RunCommands`) or,
+`updateWaitCheck` follows `_wCheckName`. `Atck01` asks `ACTION ISCOMEND` each frame; when the
+action ends it clears the name and either runs the next commands (`beModelCtrl::runCommands`) or,
 if the attack button was released during the wait, returns to `SQ_WAIT`. `Atck02` returns to
 `SQ_WAIT` as soon as the button is released and runs the commands when the action ends; `Atck03`
 runs them once the button is released.
 
 ## GENERATE
 
-`OnGenerate` creates the info work (`_isPlayer`, `_directionLimiter` (0, 7, 0)) and its eight-entry
+`onGenerate` creates the info work (`_isPlayer`, `_directionLimiter` (0, 7, 0)) and its eight-entry
 `_turnAtkTimer` list. Without a position in the message it asks `PLAYERPOINT GETMATRIX` for the
 start matrix. It then takes the player record from `GAMERAM GETPLAYER`: `_hp` and `_mHp` hold the
 `HP`/`MHP` records; a zero `HP` refills `HP` and `MP` from `MHP` and `MMP`; `UPDATA` and `DOWNDATA`
@@ -80,19 +52,8 @@ number (`hpmt`, `hpnm`) and the MP meter and number (`mpmt`, `mpnm`). On the sta
 
 ## Player-number badge
 
-While the sequence is `SQ_WAIT`, `OnSequenceChange` sends
+While the sequence is `SQ_WAIT`, `onSequenceChange` sends
 `MODELCTRL <info name> SETEFFECT i_pcnumic SQ_OPENP<n> 480.0 <0,10,0> true true`: the badge
 appears after 480 frames (about 8 s) of waiting. If the panel is open and the sequence is one of
 `PanelCloseSeqList` (`SQ_SDMG`, `SQ_MDMG`, `SQ_LDMG`, `SQ_DDMG`, `SQ_DEAD`, `SQ_SLEP`, `SQ_STUN`),
 it closes the panel (`NDMWPANEL REMOVE`).
-
-## Open questions
-
-- The slot names are best guesses from the message each slot answers; slot 39's caller is not
-  traced.
-- `igInsightCore_FindManager`, `igInternalStringPool_OperatorNew`, `igIntList_Create` (`igIntList` creation),
-  `igVec3f_TransformVector` (matrix product and vector transform) and the zero vector `DAT_004e1098` keep their
-  address names: each is used across many files. The base `beModelCtrl__OnGenerate` places the
-  model from the message's start position.
-- `UpdateControl` keeps its 18-float camera matrix and the `Scratch` temporary for the frame
-  layout, and `OnGenerate` writes the `UPDATA`/`DOWNDATA` lists through a byte offset.

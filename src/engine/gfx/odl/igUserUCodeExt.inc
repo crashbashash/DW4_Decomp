@@ -17,7 +17,7 @@ void igUserUCodeExt::arkRegister()
 
 __internalFunctionList *igUserUCodeExt::arkRegisterInternal()
 {
-    GfxLibrary_MarkRegistered();
+    _libIGGfx_Init();
     return igArkRegister(
         true,
         &_Meta,

@@ -36,7 +36,7 @@ void beNDMWMdlEnemy::arkRegister()
 
 __internalFunctionList *beNDMWMdlEnemy::arkRegisterInternal()
 {
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

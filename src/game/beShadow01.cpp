@@ -1,13 +1,9 @@
 #include "dw4/support/reflected.h"
 #include "dw4/maths/igVec3f.h"
-#include "dw4/attrs/igLightAttr.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/attrs/igLightAttr.h"
 #include "dw4/core/igObject.h"
-
-struct ReleaseRef { static inline void go(igObject *object) {
-    igObject::release(object);
-} };
+#include "dw4/game/stateSteps.h"
 
 namespace Gap {
 namespace Bec {
@@ -65,53 +61,32 @@ bool beShadow01::appendInfo(igInfo *info) {
     }
     return 0;
 }
-}
-}
-
-/* True when the vectors differ in any component. */
-static inline bool Vec3Differs(const igVec3f &a, const igVec3f &b) {
-    return a[0] != b[0] || a[1] != b[1] || a[2] != b[2];
-}
-
-/* Copy a three-float vector; the source pointer shares &centre.y / &centre.z between the two copies. */
-static inline void Vec3Copy(float *dst, const float *src) {
-    dst[0] = src[0];
-    dst[1] = src[1];
-    dst[2] = src[2];
-}
-
-namespace Gap {
-namespace Bec {
 
 /* Per-frame update: on the first frame attach the shadow casters and initialise the shader,
  * then keep the shadow light 200 units above the players' centre. */
 void beShadow01::updateRam(beBaseInfoRam *ram) {
     beShadow01Info *info = (beShadow01Info *)ram->_parentInfo;
     igVec3f centre;
-
     switch (ram->_st0) { /* the step counter: one first-frame step (retail beqz/b pair of a switch) */
     case 0: {
-        igProjectiveShadowShader *shader;
         attachPendingInfos(info);
-        shader = info->_projShadowShader;
+        igProjectiveShadowShader *shader = info->_projShadowShader;
+
         shader->initializeInternalState();
         shader->getShadowTextureFunctionAttr()->_mode = 0;
-        ram->_st0++;
-        ram->_st3 = 0;
-        ram->_st2 = 0;
-        ram->_st1 = 0;
+        nextState(ram);
         break;
     }
     }
-    if (beTargetObj::getPlayerCentre(centre.vec)) {
+    if (beTargetObj::getPlayerCentre(centre)) {
         centre[1] += 200.0f;
-        if (Vec3Differs(centre, getSavePos())) {
-            igLightAttr *light = (igLightAttr *)info->_projShadowShader->_light.get();
-            float *direction = (float *)((char *)light + g_igLightAttr_directionMetaField->_offset);
+        if (centre != getSavePos()) {
+            igLightAttr *light = (igLightAttr *)(igAttr *)info->_projShadowShader->_light;
+            const igVec3f &direction = ((igVec3fMetaField *)g_igLightAttr_directionMetaField)->get(light);
             light->setPosition(centre);
-            Vec3Copy(light->_cachedPosition.vec, centre.vec);
-            Vec3Copy(light->_cachedDirection.vec, direction);
-            Vec3Copy(_savePos.vec, centre.vec);
+            light->_cachedPosition = centre;
+            light->_cachedDirection = direction;
+            _savePos = centre;
         }
     }
 }

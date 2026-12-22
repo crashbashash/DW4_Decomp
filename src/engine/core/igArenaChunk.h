@@ -44,6 +44,27 @@ struct igArenaChunk {
         return (poolLow + (poolHigh << 5)) * 2;
     }
 };
+/* dlmalloc's sizes: the bins, those that hold one size each (below MIN_LARGE_SIZE), and the fast bins, which hold
+ * small free chunks without joining them until one of FASTBIN_CONSOLIDATION_THRESHOLD bytes comes about. */
+#define NBINS 96
+#define NFASTBINS 10
+#define SMALLBIN_WIDTH 8
+#define MIN_LARGE_SIZE 256
+#define FASTBIN_CONSOLIDATION_THRESHOLD 0x20000
+#define MALLOC_ALIGN_MASK 7
+#define fastbin_index(sz) (((sz) >> 3) - 2)
+#define in_smallbin_range(sz) ((sz) < MIN_LARGE_SIZE)
+#define smallbin_index(sz) ((sz) >> 3)
+/* The map of bins that may hold a chunk, a bit a bin. */
+#define BINMAPSHIFT 5
+#define BITSPERMAP (1 << BINMAPSHIFT)
+#define BINMAPSIZE (NBINS / BITSPERMAP)
+#define idx2block(i) ((i) >> BINMAPSHIFT)
+#define idx2bit(i) (1 << ((i) & (BITSPERMAP - 1)))
+#define mark_bin(state, i) ((state)->binmap[idx2block(i)] |= idx2bit(i))
+#define get_binmap(state, i) ((state)->binmap[idx2block(i)] & idx2bit(i))
+/* A request that would wrap around zero once it is rounded up. */
+#define REQUEST_OUT_OF_RANGE(req) ((req) >= (unsigned int)-32)
 /* A bin of the arena: a chunk header that only anchors a free list, with room after it for the two
  * links in either header form. */
 struct ArenaBin {
@@ -55,10 +76,10 @@ struct ArenaBin {
  * (two entries a block), the memory it was given instead, and the range its blocks lie in. */
 struct igArenaState {
     unsigned int max_fast;
-    igArenaChunk *fastbins[10];
+    igArenaChunk *fastbins[NFASTBINS];
     igArenaChunk *top;
     igArenaChunk *last_remainder;
-    ArenaBin bins[96];
+    ArenaBin bins[NBINS];
     unsigned int binmap[4];
     unsigned int trim_threshold;
     int top_pad;
@@ -122,7 +143,7 @@ static inline ChunkLinks *chunkLinks(igArenaChunk *h) {
 static inline int chunkHeaderBytes(igArenaChunk *h) {
     return h->extended == 0 ? 4 : 12;
 }
-/* dlmalloc's largebin_index: the bin of a chunk of 256 bytes or more. */
+/* dlmalloc's largebin_index: the bin of a chunk outside the small bins. */
 static inline unsigned int largebin_index(unsigned int size) {
     unsigned int x = size >> 8;
     unsigned int m;
@@ -178,7 +199,7 @@ static inline unsigned int *tailSentinel(igArenaChunk *h) {
     return (unsigned int *)((char *)h + chunksize(h) - 4);
 }
 /* The least size of a chunk, a multiple of the alignment (dlmalloc's MINSIZE). */
-#define MINSIZE ((_smallestChunkSize + 7) & ~7)
+#define MINSIZE ((_smallestChunkSize + MALLOC_ALIGN_MASK) & ~MALLOC_ALIGN_MASK)
 /* dlmalloc's flags in the low bits of max_fast: whether the arena may hold chunks at all, and in its fast bins. */
 #define ANYCHUNKS_BIT 1U
 #define FASTCHUNKS_BIT 2U
@@ -205,6 +226,8 @@ static inline void set_foot(igArenaChunk *h, unsigned int size) {
 /* Bin `i`, and bin 1, which holds the chunks not sorted into bins yet (dlmalloc's bin_at and unsorted_chunks). */
 #define bin_at(state, i) (&(state)->bins[i].header)
 #define unsorted_chunks(state) bin_at(state, 1)
+/* dlmalloc's bin_index. */
+#define bin_index(sz) (in_smallbin_range(sz) ? smallbin_index(sz) : largebin_index(sz))
 /* The bin after `bin` (dlmalloc's next_bin). */
 static inline igArenaChunk *next_bin(igArenaChunk *bin) {
     return (igArenaChunk *)((char *)bin + sizeof(ArenaBin));
@@ -377,20 +400,18 @@ static inline int chunksize_signed(igArenaChunk *h) {
  * rounding one (retail adds 12 and then 7). */
 static inline int roundUp8(int bytes) { return (bytes + 7) & ~7; }
 
-/* Writes the tagged header of a block a pool hands out whole: owner pool, payload size, and the
- * 12-byte form when the size or the pool index does not fit the short one or the block is `external`
- * (taken straight from the system allocator; the header then carries `extraMarked`). `total` is the
- * block's byte count when the caller knows it, else 0 and the header's own bytes are added to the
- * rounded payload. Gang members are `marked`. */
-static inline void initBlockHeader(igMemoryPool *self, igArenaChunk *h, unsigned size, unsigned total, bool marked, bool external) {
-    int id = self->getMemoryPoolIndex() >> 1;
-    h->poolLow = id;
-    h->aligned = 0;
-    h->gangMember = marked;
+/* Writes the header of a chunk that a pool hands out whole: half the pool's index, the size of the memory, and the
+ * long form when either does not fit the short one or the chunk is `external`. `total` is the chunk's byte count when the
+ * caller knows it, else 0 for the header and the rounded size. */
+template <class Index>
+static inline void initChunk(igArenaChunk *h, Index pool, unsigned int size, unsigned int total, bool aligned, bool gangMember, bool external) {
+    h->poolLow = pool;
+    h->aligned = aligned;
+    h->gangMember = gangMember;
     h->prevInUse = 0;
-    if (size >= 0x80000 || id >= 32 || external) {
+    if (size >= 0x80000 || pool >= 32 || external) {
         h->sizeHigh = size >> 19;
-        h->poolHigh = id >> 5;
+        h->poolHigh = pool >> 5;
         h->extended = 1;
         h->tailExtended = 1;
         h->mapped = 0;
@@ -407,6 +428,9 @@ static inline void initBlockHeader(igMemoryPool *self, igArenaChunk *h, unsigned
     }
     h->words = ((total - ((size + 3) & ~3)) >> 2) - 1;
     h->size = size;
+}
+static inline void initBlockHeader(igMemoryPool *self, igArenaChunk *h, unsigned int size, unsigned int total, bool gangMember, bool external) {
+    initChunk(h, self->getMemoryPoolIndex() >> 1, size, total, false, gangMember, external);
 }
 
 #endif

@@ -1,6 +1,18 @@
 namespace Gap {
 namespace Bec {
 
+igMetaEnum *beNDMWStatus::Message_Meta;
+
+igMetaEnum *beNDMWStatus::getMessageMetaEnum()
+{
+    static const char *names[] = { "GENERATE", "REMOVE", "UPDATE", "GETSHOPDATA", "ONPREVIEW", "OFPREVIEW", "ISRUN" };
+    static int values[] = { GENERATE, REMOVE, UPDATE, GETSHOPDATA, ONPREVIEW, OFPREVIEW, ISRUN };
+
+    if (Message_Meta == 0)
+        Message_Meta = igMetaEnum::createMetaEnum("Message", names, values, 7);
+    return Message_Meta;
+}
+
 igMetaObject *beNDMWStatus::_Meta;
 igMetaField *beNDMWStatus::k_windowPro;
 igMetaField *beNDMWStatus::k_whoGenerate;
@@ -41,7 +53,7 @@ __internalFunctionList *beNDMWStatus::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beNDMWWindow::arkRegister, 0 };
 
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

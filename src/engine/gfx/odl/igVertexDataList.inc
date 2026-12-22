@@ -38,7 +38,7 @@ __internalFunctionList *igVertexDataList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igVertexData::arkRegister, 0 };
 
-    GfxLibrary_MarkRegistered();
+    _libIGGfx_Init();
     return igArkRegister(
         false,
         &_Meta,

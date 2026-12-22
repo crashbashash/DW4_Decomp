@@ -70,7 +70,7 @@ void igViewManager::getObjectProps(igNode *geometry, igVec3f *center, float *len
     igSmartPointer<Sg::igBoundingBoxesMaker> helper = Sg::igBoundingBoxesMaker::_instantiateRef();
     if (allSequences) helper->setUseWholeAnimation();
     else helper->setTime(time);
-    igSmartPointer<Math::igAABox> box(helper->getBoundingBox(geometry), kRetainReference);
+    igSmartPointer<Math::igAABox> box(helper->getBoundingBox(geometry));
     /* The maker hands the box over with a reference of its own. */
     box->release();
     if (box->isEmpty()) {
@@ -136,8 +136,7 @@ void igViewManager::centerOnSelected(bool resetPosition)
     igVec3f center = _viewModel->_selectedCenter;
     if (resetPosition) {
         igVec3f position;
-        igVec3f up;
-        up = _viewModel->_sceneUpVector;
+        igVec3f up = _viewModel->_sceneUpVector;
         float distance = 1.5f * _viewModel->_selectedLength;
         position.set(up[2], up[0], up[1]);
         position.scale(distance);
@@ -232,7 +231,7 @@ void igViewManager::dumpMatrix()
                             mat[2][0], mat[2][1], mat[2][2], mat[2][3], mat[3][0], mat[3][1], mat[3][2], mat[3][3]));
 }
 
-void igViewManager::resetFields(int persistent)
+void igViewManager::userResetFields(bool resetPersistent)
 {
     _viewMode->setModel(_viewModel);
 }

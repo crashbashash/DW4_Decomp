@@ -37,7 +37,7 @@ void igTimeAttr::arkRegister()
 
 __internalFunctionList *igTimeAttr::arkRegisterInternal()
 {
-    AttrsLibrary_MarkRegistered();
+    _libIGAttrs_Init();
     return igArkRegister(
         false,
         &_Meta,

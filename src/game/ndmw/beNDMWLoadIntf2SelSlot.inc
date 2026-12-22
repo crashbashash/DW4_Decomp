@@ -54,7 +54,7 @@ __internalFunctionList *beNDMWLoadIntf2SelSlot::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beMessenger::arkRegister, bePadManager::arkRegister, beNDMWLoadIntf2ComMdlCtrl::arkRegister, beNDMWLoadIntf2TextOrder::arkRegister, beNDMWLoadCtrl2CommonIntf::arkRegister, 0 };
 
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -83,7 +83,7 @@ void beNDMWLoadIntf2SelSlot::arkRegisterInitialize()
     {
         igStringMetaField *metaField = (igStringMetaField *)metaObject->getMetaField("_name");
         int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igStringMetaField *)metaField->cloneViaMetadata(1);
+        metaField = (igStringMetaField *)metaField->createCopy(kDeepCopy);
         metaField->setDefault("SELSLOT");
         metaField->_externalEnumStorage = &k_name;
         metaObject->validateAndSetMetaField(metaIndex, metaField);

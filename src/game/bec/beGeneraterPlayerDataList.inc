@@ -32,7 +32,7 @@ __internalFunctionList *beGeneraterPlayerDataList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beGeneraterPlayerData::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

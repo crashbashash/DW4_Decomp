@@ -23,7 +23,7 @@ void igListenerBase::arkRegister()
 
 __internalFunctionList *igListenerBase::arkRegisterInternal()
 {
-    BaseLibrary_MarkRegistered();
+    _libIGOpt_Init();
     return igArkRegister(
         false,
         &_Meta,

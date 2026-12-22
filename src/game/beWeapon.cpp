@@ -83,7 +83,7 @@ bool beWeapon::onMessageText(beBaseInfoRam *ram, const char *message) {
                 igAppearanceList *appearances = attach->_appearanceListList->get(i);
                 int appearanceCount = appearances->getCount();
                 for (int k = 0; k < appearanceCount; k++) {
-                    appearances->get(k)->detachGraph(boneSelect);
+                    appearances->get(k)->removeAttachedGraph(boneSelect);
                 }
             }
         }

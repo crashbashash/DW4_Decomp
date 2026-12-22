@@ -37,7 +37,7 @@ void beSvPlatDataGC::arkRegister()
 
 __internalFunctionList *beSvPlatDataGC::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -66,7 +66,7 @@ void beSvPlatDataGC::arkRegisterInitialize()
     {
         igIntMetaField *metaField = (igIntMetaField *)metaObject->getMetaField("_connectMax");
         int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igIntMetaField *)metaField->cloneViaMetadata(1);
+        metaField = (igIntMetaField *)metaField->createCopy(kDeepCopy);
         metaField->setDefault(2);
         metaField->_externalEnumStorage = &k_connectMax;
         metaObject->validateAndSetMetaField(metaIndex, metaField);

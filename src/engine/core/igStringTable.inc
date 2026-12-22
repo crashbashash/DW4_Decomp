@@ -1,84 +1,245 @@
 namespace Gap {
 namespace Core {
 
-igMetaObject *igStringTable::_Meta;
-igMetaField *igStringTable::k_capacity;
-igMetaField *igStringTable::k_hashCapacity;
-igMetaField *igStringTable::k_strings;
-igMetaField *igStringTable::k_hashIndex;
-
-igStringTable *igStringTable::_instantiateFromPool(igMemoryPool *pool)
+void igStringTable::setCapacity(int capacity)
 {
-    arkRegister();
-    return (igStringTable *)_Meta->createInstance(pool);
+    _capacity = capacity;
 }
 
-igMetaObject *igStringTable::getClassTypeLazy()
+void igStringTable::setHashCapacity(int capacity)
 {
-    if (_Meta == 0)
-        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
-    return _Meta;
+    _hashCapacity = capacity;
 }
 
-igMetaObject *igStringTable::getClassTypeSafe()
+void igStringTable::activate()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    _strings->setCapacity(_capacity);
+    rehash(_hashCapacity);
 }
 
-void *igStringTable::retrieveVTablePointer()
+void igStringTable::deactivate()
 {
-    igStringTable temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
-}
-
-void igStringTable::arkRegister()
-{
-    igArkRegister(arkRegisterInternal);
-}
-
-__internalFunctionList *igStringTable::arkRegisterInternal()
-{
-    static igDeferredFunctionPtr regFunctions[] = { igCharListNoClean::arkRegister, igIntListNoClean::arkRegister, 0 };
-
-    CoreLibrary_MarkRegistered();
-    return igArkRegister(
-        false,
-        &_Meta,
-        igObject::arkRegisterInternal,
-        igObject::getClassMeta,
-        getClassMetaSafe,
-        "igStringTable",
-        sizeof(igStringTable),
-        retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-
-void igStringTable::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
-    static const char *names[] = { "_capacity", "_hashCapacity", "_strings", "_hashIndex" };
-    static igMetaField **enumStorage[] = { &k_capacity, &k_hashCapacity, &k_strings, &k_hashIndex };
-    static int offsets[] = { 8, 12, 16, 20 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = metaObject->getMetaFieldCount();
-
-    metaObject->instantiateAndAppendFields(instFuncs, 4);
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
-        metaField->_metaObject = igCharListNoClean::getClassTypeLazy();
-        metaField->_construct = 1;
+    _strings->setCount(0);
+    _strings->setCapacity(0);
+    if (_hashIndex != 0) {
+        _hashIndex->setCount(0);
+        _hashIndex->setCapacity(0);
     }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 3);
-        metaField->_metaObject = igIntListNoClean::getClassTypeLazy();
-    }
-    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
-}
-}
 }
 
+void igStringTable::reset()
+{
+    setCount(0);
+}
+
+int igStringTable::getCount() const
+{
+    const char *string = _strings->getArray();
+    int size = _strings->getCount();
+    int count = 0;
+    if (string == 0) {
+        return 0;
+    }
+    for (int i = 0; i < size; i++) {
+        if (*string == 0) {
+            count++;
+        }
+        string++;
+    }
+    return count;
+}
+
+/* Keeps the first `count` strings. */
+igResult igStringTable::setCount(int count)
+{
+    const char *string = _strings->getArray();
+    int size = _strings->getCount();
+    int i;
+    int found = 0;
+    if (count == 0) {
+        _strings->setCount(0);
+        rehash(_hashCapacity);
+        return g_resultSuccess;
+    }
+    for (i = 0; i < size; i++) {
+        if (*string == 0) {
+            found++;
+            if (found == count) {
+                _strings->setCount(i + 1);
+                return g_resultSuccess;
+            }
+        }
+    }
+    return g_resultFailure;
+}
+
+/* The string at `offset`, null when no string starts there. */
+const char *igStringTable::get(int offset) const
+{
+    if (offset < 0 || offset >= _strings->getCount() || _strings->getArray() == 0) {
+        return 0;
+    }
+    const char *string = _strings->getArray() + offset;
+    if (offset > 0 && string[-1] != 0) {
+        return 0;
+    }
+    return string;
+}
+
+/* The offset the string is stored at. */
+int igStringTable::append(const char *string)
+{
+    int length = strlen(string) + 1;
+    int offset = _strings->getCount();
+    if (length + offset > _strings->getCapacity()) {
+        _strings->setCapacity(_strings->getCapacity() * 2);
+    }
+    _strings->append(length, string);
+    if (_hashIndex != 0 && _hashIndex->getCount() != 0) {
+        addHashString(_strings->getArray() + offset, offset);
+    }
+    return offset;
+}
+
+int igStringTable::appendUnique(const char *string)
+{
+    int offset = find(string);
+    if (offset != -1) {
+        return offset;
+    }
+    return append(string);
+}
+
+/* The offset of the string, -1 when the table does not hold it. */
+int igStringTable::find(const char *string) const
+{
+    if (_hashIndex != 0 && _hashIndex->getCount() != 0) {
+        int index = hash(string);
+        int offset;
+        int size = _hashIndex->getCount();
+        int tries = 0;
+        for (;;) {
+            offset = _hashIndex->get(index);
+            if (offset == -1) {
+                return -1;
+            }
+            if (strcmp(_strings->getArray() + offset, string) == 0) {
+                return offset;
+            }
+            index++;
+            if (index >= size) {
+                index = 0;
+            }
+            tries++;
+            if (tries >= size) {
+                return -1;
+            }
+        }
+    }
+    const char *entry = _strings->getArray();
+    const char *end = entry + _strings->getCount();
+    while (entry < end) {
+        if (strcmp(string, entry) == 0) {
+            return entry - _strings->getArray();
+        }
+        entry += strlen(entry) + 1;
+    }
+    return -1;
+}
+
+/* The offset of the string after the one at `offset`, -1 after the last. */
+int igStringTable::next(int offset) const
+{
+    const char *string = _strings->getArray() + offset;
+    int size = _strings->getCount();
+    if (string == 0 || offset < 0) {
+        return -1;
+    }
+    while (offset < size) {
+        char c = *string;
+        offset++;
+        if (c == 0) {
+            if (offset >= size) {
+                break;
+            }
+            return offset;
+        }
+        string++;
+    }
+    return -1;
+}
+
+int igStringTable::hash(const char *string) const
+{
+    unsigned int value = 0;
+    unsigned int size;
+    if (_hashIndex != 0) {
+        size = _hashIndex->getCount();
+    } else {
+        size = 0;
+    }
+    if (string != 0 && size != 0) {
+        while (*string != 0) {
+            value ^= (value << 5) + (value >> 2) + (int)*string;
+            string++;
+        }
+        value = value % size;
+    } else {
+        value = 0;
+    }
+    return value;
+}
+
+bool igStringTable::addHashString(const char *string, int stringOffset)
+{
+    int tries = 0;
+    int size = _hashIndex->getCount();
+    int maxTries = size / 2;
+    if (size != 0) {
+        int index = hash(string);
+        igIntListNoClean *hashIndex = _hashIndex;
+        for (;;) {
+            if (hashIndex->get(index) == -1) {
+                hashIndex->set(index, stringOffset);
+                break;
+            }
+            index++;
+            if (index >= size) {
+                index = 0;
+            }
+            tries++;
+            if (tries >= maxTries) {
+                rehash(size * 2);
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+/* Gives the hash index `size` buckets and enters every string; a size of 0 drops the index. */
+void igStringTable::rehash(int size)
+{
+    setHashCapacity(size);
+    if (size != 0) {
+        if (_hashIndex == 0) {
+            _hashIndex = igIntListNoClean::_instantiateRefFromPool(getMemoryPool());
+        }
+        _hashIndex->setCount(size);
+        _hashIndex->setCapacity(size);
+        _hashIndex->setAll(-1);
+        const char *start = _strings->getArray();
+        const char *end = start + _strings->getCount();
+        const char *string = start;
+        while (string < end) {
+            if (!addHashString(string, string - start)) {
+                return;
+            }
+            string += strlen(string) + 1;
+        }
+    } else if (_hashIndex != 0) {
+        _hashIndex = 0;
+    }
+}
+}
+}

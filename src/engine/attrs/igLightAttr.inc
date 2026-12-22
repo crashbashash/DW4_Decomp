@@ -73,19 +73,11 @@ void igLightAttr::setDiffuse(const igVec4f &d)
     _changed = true;
 }
 
-/* Copy a four-float colour into the light's ambient colour and mark the attribute changed (sibling
- * of vfunc_32 for _diffuse and vfunc_34 for _specular). _ambient is reflected as int[4]
- * (igVec4fMetaField) but holds floats. */
-
 void igLightAttr::setAmbient(const igVec4f &a)
 {
     _ambient = a;
     _changed = true;
 }
-
-/* Copy a four-float colour into the light's specular colour and mark the attribute changed
- * (sibling of vfunc_32 for _diffuse and vfunc_33 for _ambient). _specular is reflected as int[4]
- * (igVec4fMetaField) but holds floats. */
 
 void igLightAttr::setSpecular(const igVec4f &s)
 {
@@ -93,18 +85,11 @@ void igLightAttr::setSpecular(const igVec4f &s)
     _changed = true;
 }
 
-/* IgLightAttr setter for the light's position. Copies the caller's three floats into `_position`
- * and raises `_changed` (the flag the light-attribute users check before re-uploading the light;
- * the matching direction setter is vfunc_36). */
-
 void igLightAttr::setPosition(const igVec3f &p)
 {
     _position = p;
     _changed = true;
 }
-
-/* IgLightAttr setter for the light's direction. Copies the caller's three floats into `_direction`
- * and raises `_changed` (the matching position setter is vfunc_35). */
 
 void igLightAttr::setDirection(const igVec3f &d)
 {

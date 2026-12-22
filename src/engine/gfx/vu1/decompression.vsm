@@ -1,0 +1,109 @@
+; DECOMPRESSION: takes the offsets off fixed-point arrays.
+;
+; In:   positions, normals, texture coordinates, blend weights; FIXED_POINT_OFFSETS, x, y, z, w in that order.
+; Out:  each array in place, less its offset. An array whose offset is 0 is left alone.
+#include "vumem.inc"
+#include "vuflags.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define positions       VI06
+#define normals         VI07
+#define texCoords       VI08
+#define skip            VI10
+#define offsets         VF07
+#define in0             VF08
+#define in1             VF09
+#define out0            VF12
+#define out1            VF13
+
+    NOP                                     LQ.xyzw offsets, FIXED_POINT_OFFSETS(VI00)
+    NOP                                     ILW.x positions, BATCH_ARRAYS(batch)
+    NOP                                     ILW.x next, 0(chain)
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    ADDx.x VF00, VF00, offsets              ILW.y normals, BATCH_ARRAYS(batch)
+    NOP                                     LQI.xyz in0, (positions++)
+    NOP                                     LQI.xyz in1, (positions++)
+    NOP                                     NOP
+    NOP                                     FSAND skip, STATUS_ZERO
+    NOP                                     IBNE skip, VI00, doNormals
+    NOP                                     NOP
+
+    SUBx.xyz out0, in0, offsets             NOP
+    SUBx.xyz out1, in1, offsets             NOP
+
+twoPositions:
+    NOP                                     LQI.xyz in0, (positions++)
+    NOP                                     LQI.xyz in1, (positions++)
+    NOP                                     ISUBIU left, left, 2
+    NOP                                     SQ.xyz out0, -4(positions)
+    SUBx.xyz out0, in0, offsets             IBGTZ left, twoPositions
+    SUBx.xyz out1, in1, offsets             SQ.xyz out1, -3(positions)
+
+doNormals:
+    ADDy.x VF00, VF00, offsets              ILW.w texCoords, BATCH_ARRAYS(batch)
+    NOP                                     LQI.xyz in0, (normals++)
+    NOP                                     LQI.xyz in1, (normals++)
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     FSAND skip, STATUS_ZERO
+    NOP                                     IBNE skip, VI00, doTexture
+    NOP                                     NOP
+
+    SUBy.xyz out0, in0, offsets             NOP
+    SUBy.xyz out1, in1, offsets             NOP
+
+twoNormals:
+    NOP                                     LQI.xyz in0, (normals++)
+    NOP                                     LQI.xyz in1, (normals++)
+    NOP                                     ISUBIU left, left, 2
+    NOP                                     SQ.xyz out0, -4(normals)
+    SUBy.xyz out0, in0, offsets             IBGTZ left, twoNormals
+    SUBy.xyz out1, in1, offsets             SQ.xyz out1, -3(normals)
+
+#define weights         VI09
+
+doTexture:
+    ADDz.x VF00, VF00, offsets              ILW.x weights, LAYOUT_BLEND(VI00)
+    NOP                                     LQI.xy in0, (texCoords++)
+    NOP                                     LQI.xy in1, (texCoords++)
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     FSAND skip, STATUS_ZERO
+    NOP                                     IBNE skip, VI00, doWeights
+    NOP                                     IADD weights, weights, batch
+
+    SUBz.xy out0, in0, offsets              NOP
+    SUBz.xy out1, in1, offsets              NOP
+
+twoTexCoords:
+    NOP                                     LQI.xy in0, (texCoords++)
+    NOP                                     LQI.xy in1, (texCoords++)
+    NOP                                     ISUBIU left, left, 2
+    NOP                                     SQ.xy out0, -4(texCoords)
+    SUBz.xy out0, in0, offsets              IBGTZ left, twoTexCoords
+    SUBz.xy out1, in1, offsets              SQ.xy out1, -3(texCoords)
+
+doWeights:
+    ADDw.x VF00, VF00, offsets              NOP
+    NOP                                     LQI.xyzw in0, (weights++)
+    NOP                                     LQI.xyzw in1, (weights++)
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     FSAND skip, STATUS_ZERO
+    NOP                                     IBNE skip, VI00, done
+    NOP                                     NOP
+
+    SUBw.xyzw out0, in0, offsets            NOP
+    SUBw.xyzw out1, in1, offsets            NOP
+
+twoWeights:
+    NOP                                     LQI.xyzw in0, (weights++)
+    NOP                                     LQI.xyzw in1, (weights++)
+    NOP                                     ISUBIU left, left, 2
+    NOP                                     SQ.xyzw out0, -4(weights)
+    SUBw.xyzw out0, in0, offsets            IBGTZ left, twoWeights
+    SUBw.xyzw out1, in1, offsets            SQ.xyzw out1, -3(weights)
+
+done:
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

@@ -202,7 +202,7 @@ void p2UploadGsRegisters(int count, int *registers);
 /* The same upload through the GIF channel. */
 void p2UploadGsRegistersGif(int count, int *registers, int flush);
 /* Appends a DMA call of the chain at `chain` to the GIF packet. */
-void p2CallGifChain(unsigned int chain, int unused, int flush);
+void p2CallGifChain(void *chain, int unused, int flush);
 /* Append the VU1 program runs that end a VIF1 packet: the GS finish marker and a program restart. */
 void p2AppendGsFinish(void);
 void p2AppendProgramRestart(void);

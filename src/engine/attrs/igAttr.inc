@@ -11,16 +11,16 @@ void igAttr::setUnitID(short id)
     _cachedUnitID = id;
 }
 
-void igAttr::userPostLoad()
+void igAttr::postFileRead()
 {
-    igObject::userPostLoad();
+    igObject::postFileRead();
     _cachedUnitID = 0;
     _cachedAttrIndex = (short)getMeta()->_id;
 }
 
-void igAttr::resetFields(int flag)
+void igAttr::userResetFields(bool resetPersistent)
 {
-    igObject::resetFields(flag);
+    igObject::userResetFields(resetPersistent);
     _cachedAttrIndex = (short)getMeta()->_id;
 }
 

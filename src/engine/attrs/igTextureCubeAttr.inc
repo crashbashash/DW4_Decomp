@@ -39,10 +39,8 @@ void igTextureCubeAttr::releaseDefaults()
 
 void igTextureCubeAttr::releaseImage(ApplyType type)
 {
-    int i;
-
     if (type == CUBE_MAP) {
-        for (i = 0; i < 6; i++) {
+        for (int i = 0; i < 6; i++) {
             if (_cubeImage[i] != 0) {
                 _cubeImage[i] = 0;
             }

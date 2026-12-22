@@ -1,0 +1,97 @@
+; CALC_POINT_N: brings the point lights from eye space to the model's.
+;
+; In:   the model-view matrix, which may turn and move only; the lighting block of the point lights: w of the first
+;       quadword the number of them, then four quadwords a light, the second its position.
+; Out:  the lights' positions in place.
+; Options: LINEAR_ATT is for the records of LIGHT_LOCAL_N_INFINITE_4_LINEAR_ATT_NOSPEC: two quadwords, the position first
+;       (CALC_POINT_N_LINEAR). INFINITE_4 also brings the four directional lights behind them, a row each for x, y and z
+;       (CALC_POINT_N_INFINITE_4, CALC_POINT_N_LINEAR_INFINITE_4).
+#include "vumem.inc"
+
+#define chain           VI01
+#define next            VI04
+#define lights          VI06
+#define modelView       VI07
+#define light           VI08
+#define row0            VF01
+#define row1            VF02
+#define row2            VF03
+#define row3            VF04
+#define inverse0        VF15
+#define inverse1        VF16
+#define inverse2        VF17
+#define inverse3        VF18
+#define moved           VF09
+
+    ; The inverse: the rotation's rows and columns change places, and the way moved is taken back.
+    MUL.w moved, VF00, VF00                 IADDIU modelView, VI00, MODEL_VIEW
+    NOP                                     LQ.xyzw row1, 1(modelView)
+    NOP                                     LQ.xyzw row2, 2(modelView)
+    NOP                                     LQ.xyzw row3, 3(modelView)
+    NOP                                     LQ.xyzw row0, 0(modelView)
+    NOP                                     ILW.z light, LAYOUT_BLEND(VI00)
+    ADDx.y inverse0, VF00, row1             MOVE.zw inverse2, row2
+    ADDx.z inverse0, VF00, row2             MR32.x inverse1, row0
+    ADDy.z inverse1, VF00, row2             MOVE.xw inverse0, row0
+    ADDz.x inverse2, VF00, row0             MOVE.yw inverse1, row1
+    NOP                                     MR32.y inverse2, row1
+    ADDA.xyzw ACC, VF00, VF00               MOVE.w inverse3, row3
+    MSUBAx.xyzw ACC, inverse0, row3         ILW.w lights, 0(light)
+    MSUBAy.xyzw ACC, inverse1, row3         IADDIU light, light, 4
+    MSUBz.xyz inverse3, inverse2, row3      ILW.x next, 0(chain)
+
+#define position        VF05
+
+pointLight:
+#if !LINEAR_ATT
+    NOP                                     LQ.xyzw position, 1(light)
+#else
+    NOP                                     LQ.xyzw position, 0(light)
+#endif
+    MULAx.xyzw ACC, inverse0, position      ISUBIU lights, lights, 1
+    MADDAy.xyzw ACC, inverse1, position     NOP
+    MADDAz.xyzw ACC, inverse2, position     NOP
+    MADDw.xyzw position, inverse3, VF00w    NOP
+    NOP                                     DIV Q, VF00w, position[w]
+    NOP                                     WAITQ
+    MULq.xyz moved, position, Q             NOP
+#if !LINEAR_ATT
+    NOP                                     SQ.xyzw moved, 1(light)
+    NOP                                     IBGTZ lights, pointLight
+    NOP                                     IADDIU light, light, 4
+#else
+    NOP                                     SQ.xyzw moved, 0(light)
+    NOP                                     IBGTZ lights, pointLight
+    NOP                                     IADDIU light, light, 2
+#endif
+
+#define directionsX     VF05
+#define directionsY     VF06
+#define directionsZ     VF07
+#define movedX          VF09
+#define movedY          VF10
+#define movedZ          VF11
+#define unusedX         VF12        /* the half vectors, which this program has no use for */
+#define unusedY         VF13
+
+    ; The directions, four lights at once: a row each for x, y and z.
+#if !INFINITE_4
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1
+#else
+    NOP                                     LQ.xyzw directionsX, 0(light)
+    NOP                                     LQ.xyzw directionsY, 1(light)
+    NOP                                     LQ.xyzw directionsZ, 2(light)
+    MULAx.xyzw ACC, directionsX, row0       ILW.x next, 0(chain)
+    MADDAy.xyzw ACC, directionsY, row0      IADDIU chain, chain, 1
+    MADDz.xyzw movedX, directionsZ, row0    NOP
+    MULAx.xyzw ACC, directionsX, row1       LQ.xyzw unusedX, 3(light)
+    MADDAy.xyzw ACC, directionsY, row1      LQ.xyzw unusedY, 4(light)
+    MADDz.xyzw movedY, directionsZ, row1    NOP
+    MULAx.xyzw ACC, directionsX, row2       SQ.xyzw movedX, 0(light)
+    MADDAy.xyzw ACC, directionsY, row2      NOP
+    MADDz.xyzw movedZ, directionsZ, row2    NOP
+    NOP                                     SQ.xyzw movedY, 1(light)
+    NOP                                     JR next
+    NOP                                     SQ.xyzw movedZ, 2(light)
+#endif

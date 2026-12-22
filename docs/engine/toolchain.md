@@ -89,9 +89,6 @@ the simple identity function fails this fingerprint. Agreement alone does not id
 ```sh
 # wibo is the transport that works; Wine fails on the FLEXlm license check
 local/wibo local/mwcps2/3.0b52-030722/mwccps2.exe -c -O4,p -sdatathreshold 2 -Iinclude f.c -o f.o
-
-# or via the harness (compares against the retail ELF in one step)
-python3 scripts/match_func.py 0x151090 cand.c f1
 ```
 
 **Wine does not work.** Under Wine the compiler aborts with
@@ -110,8 +107,8 @@ files in one private folder per process, removed at exit (`tools/cc.py`).
 
 ## Telling builds apart
 
-Compile a function whose code differs between the candidates and compare it with the ELF: `scripts/match_func.py` does it for
-one file and one address (`--flags`, `--mwcc`, `--wibo`). `0x151090` with `int f1(int a){return a;}` is the move test above. A
+Compile a function whose code differs between the candidates and compare it with the ELF: `scripts/analysis/profile_sweep.py`
+does it for every matched function under each candidate profile. `0x151090` with `int f1(int a){return a;}` is the move test above. A
 differing result rules a build out for that spelling only, and a trivial leaf says nothing about the flags, since every
 level compiles it alike; whole files settle it.
 

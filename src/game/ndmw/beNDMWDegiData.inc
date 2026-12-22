@@ -44,7 +44,7 @@ __internalFunctionList *beNDMWDegiData::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igInsightCore::arkRegister, 0 };
 
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -85,6 +85,26 @@ void beNDMWDegiData::arkRegisterInitialize()
     }
     metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
-}
+
+/* A digimon's save record is an 8 KB block. An object read from a file does not get one here. */
+inline void beNDMWDegiData::userInstantiate(bool fromPersistentObject)
+{
+    igObject::userInstantiate(fromPersistentObject);
+    getMeta()->getInstanceCount(true);
+    if (fromPersistentObject == false) {
+        _dataSize = 0x2000;
+        _data = (char *)Gap::Core::igMemory::igMallocFromPool(0x2000, userPool(this));
+    }
 }
 
+inline void beNDMWDegiData::userRelease()
+{
+    if (_data != 0) {
+        Gap::Core::igMemory::igFreeToPool(_data, userPool(this));
+    }
+    _data = 0;
+    getMeta()->getInstanceCount(true);
+    igObject::userRelease();
+}
+}
+}

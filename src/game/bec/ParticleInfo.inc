@@ -104,7 +104,7 @@ __internalFunctionList *ParticleInfo::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igImage::arkRegister, igGeometry::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

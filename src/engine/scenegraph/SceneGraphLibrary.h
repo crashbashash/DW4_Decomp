@@ -69,15 +69,12 @@
 #include "dw4/core/igMemory.h"
 #include "dw4/core/igMetaEnum.h"
 #include "dw4/core/igStringMetaField.h"
-#include "dw4/core/igUnsignedCharList.h"
 #include "dw4/core/igTimer.h"
-#include "dw4/core/igUnsignedShortList.h"
 #include "dw4/maths/igVec3fList.h"
 #include "dw4/support/typecast.h"
 #include "dw4/maths/igIntersect.h"
 #include "dw4/maths/igQuaternionf.h"
 #include "dw4/maths/igVec4f.h"
-
 
 #include "dw4/support/emptyString.h"
 #include "dw4/attrs/igTextureCubeAttr.h"
@@ -89,63 +86,9 @@ extern igNonRefCountedAttrStackManagerList *g_attrStackManagers; /* every manage
 
 extern igObjectList *g_attrStackManagerAttrMetas; /* the registered concrete attribute classes */
 
-/* An igAttrStack seen as its object stack. The pushes follow the stack classes' layering: the
- * override push marks where the overrides start, the object stack's push hands the object to the
- * data stack by reference, and the data stack stores it at the old count. */
-struct AttrObjectStack : igTDataList<igObject *> {
-    int _default;
-    int _cachedOverride;
-    void (*_popProc)(igObject *, int);
-    int pushItem(igObject *const &item) {
-        const int count = getCount();
-        if (count < _capacity) {
-            _count++;
-        } else {
-            ((igDataList *)this)->resizeAndSetCount(count + 1, sizeof(igObject *));
-        }
-        _data[count] = item;
-        return count;
-    }
-    int push(const igObject *object) { return pushItem((igObject *const &)object); }
-    void pushOverride(const igObject *override) {
-        if (_cachedOverride < 0) {
-            _cachedOverride = _count;
-        }
-        push(override);
-    }
-};
 
-extern unsigned int g_bitMaskNewWord;
-
-extern "C" igMetaObject *g_igTimeTransform_metaObject;
-extern "C" igMetaObject *g_igTimeSwitch_metaObject;
-extern "C" igMetaObject *g_igShader2_metaObject;
-extern "C" igMetaObject *g_igShader_metaObject;
-extern "C" igMetaObject *g_igSelfShadowShader_metaObject;
-extern "C" igMetaObject *g_igMultiTextureShader_metaObject;
-extern "C" igMetaObject *g_igMultiResolutionMeshInstance_metaObject;
-extern "C" igMetaObject *g_igMorphInstance2_metaObject;
-extern "C" igMetaObject *g_igMorphInstance_metaObject;
-extern "C" igMetaObject *g_igInverseKinematicsSolver_metaObject;
-extern "C" igMetaObject *g_igInverseKinematicsJoint_metaObject;
-extern "C" igMetaObject *g_igInverseKinematicsHandle_metaObject;
-extern "C" igMetaObject *g_igDOFShader_metaObject;
-extern "C" igMetaObject *g_igCartoonShader_metaObject;
-extern "C" igMetaObject *g_igBumpMapShader_metaObject;
-
-/* The matrix fields of two classes the game does not register. */
-extern "C" igMetaField *g_igInverseKinematicsHandle_matrixField;
-extern "C" igMetaField *g_igInverseKinematicsJoint_matrixField;
-/* Builds the billboard rotation in `matrix` from its up vector and the direction to the viewer. */
-
-extern "C" igMetaField *g_igVertexBlendMatrixAttr_mField[4];
-
-extern "C" void igCreateSphereMap(igTextureCubeAttr *texture);
-
-extern "C" float g_outerFrustCullScaleInverse;
-extern "C" float g_fullFrustCullScale;
-
-extern "C" int text_system[4];
+extern float g_outerFrustCullScaleInverse;
+extern float g_fullFrustCullScale;
 
 static inline float keyLerp(float a, float b, float t) { return a + t * (b - a); }
 /* The cubic Bezier curve through p0 and p3 with control points p1 and p2, by repeated interpolation. */
@@ -156,9 +99,6 @@ static inline float keyBezier(float p0, float p1, float p2, float p3, float t) {
     return keyLerp(keyLerp(q0, q1, t), keyLerp(q1, q2, t), t);
 }
 
-/* Row `row` of a 4x4 matrix held as 16 floats. */
-static inline igVec4f &matrixRow(float *matrix, int row) { return *(igVec4f *)&matrix[row * 4]; }
-
 /* The formats of a self-shadow map, by _shadowTexFormat. */
 extern "C" const int g_shadowTexFormats[3];
 
@@ -166,11 +106,11 @@ extern "C" int g_maxLightStateCount;
 
 extern igRenderPackageList *g_sortedPackages; /* the packages whose indices are being sorted */
 
-extern "C" void SceneGraphLibrary_MarkRegistered(void);
-
+namespace Gap {
+void _libIGSg_Init();
+}
 
 extern bool g_cleanCombinerStates;
-extern "C" void igAttrStackManager_FlushAttrs(igAttrStackManager *manager, igNonRefCountedAttrList *attrs);
 namespace Gap {
 namespace Attrs {
 inline const igVec3f &igLightAttr::getPosition() const {
@@ -182,36 +122,14 @@ inline const igVec3f &igLightAttr::getDirection() const {
 }
 }
 extern bool g_compileKeepBound;
-/* The kit's igObjectList::get, which returns the pointer. */
-static inline igObject *objectAt(const igObjectList *list, int index) { return list->get(index); }
-/* The kit's igObject::isNotOfType. */
-static inline bool isNotOfType(const igObject *object, const igMetaObject *meta) { return !object->isOfType(meta); }
 
-extern "C" int getSgMaxLightStateCount(void);
 /* Eight-sample jitter offsets, in unit coordinates. */
 extern "C" const float g_blurTapOffsets[8][2];
 
-
-
-extern "C" int igSelfShadowShader_BuildQuad(igGeometryAttr **out);
-static inline Gap::Sg::IG_TRAVERSAL_RETURN passStop(Gap::Sg::IG_TRAVERSAL_RETURN r) {
-    if (r == Gap::Sg::IG_TRAVERSAL_STOP) {
-        return Gap::Sg::IG_TRAVERSAL_STOP;
-    }
-    return Gap::Sg::IG_TRAVERSAL_CONTINUE;
-}
-
-typedef igTDataList<AttrObjectStack *> AttrObjectStackList;
-
-static inline igObject *topAttr(AttrObjectStack *stack) {
-    int n = stack->_count;
-    if (n == 0) {
-        return 0;
-    }
-    return stack->get(n - 1);
-}
 namespace Gap {
 namespace Sg {
+void igCreateSphereMap(igTextureCubeAttr *texture);
+int getMaxLightStateCount();
 int getLightStackCount(igMetaObject *meta);
 void buildRotation(float *matrix, const float *up, const float *direction);
 /* The bounds of a geometry attribute's vertices. */

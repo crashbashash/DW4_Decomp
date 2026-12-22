@@ -11,7 +11,7 @@ namespace Attrs {
 igSmartPointer<igAttr> igAttrPool::getSharedAttr(igSmartPointer<igAttr> attribute)
 {
     if (attribute == 0) {
-        return igSmartPointer<igAttr>(0, kRetainReference);
+        return 0;
     }
     igMetaObject *type = attribute.get()->getMeta();
     ::igTDataList<igMetaObject *> *nonSharable = (::igTDataList<igMetaObject *> *)_nonSharableMetaList.p;
@@ -21,22 +21,22 @@ igSmartPointer<igAttr> igAttrPool::getSharedAttr(igSmartPointer<igAttr> attribut
     igMetaObject *meta = attribute.get()->getMeta();
     igMetaObjectList *metaList = _metaList;
     int index = metaList->sortedFind(meta);
-    igSmartPointer<igAttrList> list(0, kRetainReference);
+    igSmartPointer<igAttrList> list(0);
     if (index == -1) {
         list = igAttrList::_instantiateRefFromPool(getMemoryPool());
         int at = _metaList->sortedAdd(meta);
-        insertHeld((void *)_attributeList, at, HeldWord((igObject *)(void *)list.get()));
+        insertHeld(_attributeList, at, HeldWord(list.get()));
     } else {
         list = _attributeList->get(index);
     }
     unsigned int count = list->getCount();
     for (unsigned int i = 0; i < count; i++) {
-        igSmartPointer<igAttr> item(list->get(i), kRetainReference);
+        igSmartPointer<igAttr> item(list->get(i));
         if (item.get()->isAlikeShallow(attribute.get())) {
             return item;
         }
     }
-    igSmartPointer<igObject> cloned = attribute->createCopyRef(0);
+    igSmartPointer<igObject> cloned = attribute->createCopyRef(kShallowCopy);
     igSmartPointer<igAttr> shared = cloned;
     list->append(shared);
     return shared;
@@ -93,18 +93,17 @@ static inline void clearBytes(char *p, unsigned int n) {
 namespace Gap {
 namespace Attrs {
 
-void igAttrPool::resetFields(int flag)
+void igAttrPool::userResetFields(bool resetPersistent)
 {
     igMetaObject *metas[4];
-    int i;
 
-    igObject::resetFields(flag);
+    igObject::userResetFields(resetPersistent);
     clearBytes((char *)metas, sizeof(metas));
     metas[0] = igTextureBindAttr::getClassTypeSafe();
     metas[1] = igTextureAttr::getClassTypeSafe();
     metas[2] = igLightAttr::getClassTypeSafe();
     metas[3] = igLightStateAttr::getClassTypeSafe();
-    for (i = 0; i < 4; i++) {
+    for (int i = 0; i < 4; i++) {
         addNonSharableType(metas[i]);
     }
 }

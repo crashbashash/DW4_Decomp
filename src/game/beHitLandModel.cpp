@@ -93,9 +93,9 @@ bool beHitLandModel::onMessage(beBaseInfoRam *ram, beMessengerWork *work)
             if (igStringObjList::getClassMeta() == info->_nameList->getMeta()) {
                 igStringObjList *names = (igStringObjList *)info->_nameList.p;
                 int i;
-                int count = names->_count;
+                int count = names->getCount();
                 for (i = 0; i < count; i++) {
-                    if (CompareStringObj(work->_infoName, ((igStringObj **)names->_data)[i]) == 0) {
+                    if (strcmp(work->_infoName, names->get(i)->getBuffer()) == 0) {
                         info->_checkSwitch->activateChild(i);
                         break;
                     }
@@ -118,9 +118,9 @@ bool beHitLandModel::onMessage(beBaseInfoRam *ram, beMessengerWork *work)
             if (igStringObjList::getClassMeta() == info->_nameList->getMeta()) {
                 igStringObjList *names = (igStringObjList *)info->_nameList.p;
                 int i;
-                int count = names->_count;
+                int count = names->getCount();
                 for (i = 0; i < count; i++) {
-                    if (CompareStringObj(work->_infoName, ((igStringObj **)names->_data)[i]) == 0) {
+                    if (strcmp(work->_infoName, names->get(i)->getBuffer()) == 0) {
                         info->_checkSwitch->deactivateChild(i);
                         break;
                     }
@@ -169,13 +169,6 @@ static inline igHit *OrderHit(beHitLandModelOrder *order, int index)
  * was hit. */
 void beHitLandModel::checkWall()
 {
-    float radius;
-    float height;
-    float reach;
-    int kind;
-    int skipPreCheck;
-    bool hit;
-    bool wallAhead;
 
     if (_messenger->getBoolCount() != 0) return;
     if (_messenger->getVec3Count() == 0) return;
@@ -183,15 +176,15 @@ void beHitLandModel::checkWall()
     if (_messenger->getIntCount() == 0) return;
     igVec3f position = _messenger->getVec3(0);
     igVec3f direction = _messenger->getVec3(1);
-    radius = _messenger->getFloat(0);
+    float radius = _messenger->getFloat(0);
     _messenger->getFloat(1);
-    height = _messenger->getFloat(2);
-    kind = _messenger->getInt(0);
-    skipPreCheck = _messenger->getInt(1);
+    float height = _messenger->getFloat(2);
+    int kind = _messenger->getInt(0);
+    int skipPreCheck = _messenger->getInt(1);
     _messenger->clearInt();
-    hit = false;
-    reach = 1.42f * radius;
-    wallAhead = false;
+    bool hit = false;
+    float reach = 1.42f * radius;
+    bool wallAhead = false;
     igVec3f start(position[0], height + position[1], position[2]);
     igVec3f end(start);
     igVec3f side;
@@ -310,7 +303,7 @@ void beHitLandModel::checkWall()
                 }
                 position.addScaled(-(probeLength - nearest), direction);
                 beHitLandResultData *result = order->_hitdataList->get(best);
-                const char *name = result->_infoName.p;
+                const char *name = result->_infoName;
                 _messenger->appendInt(result->_ramNo);
                 _messenger->appendString(name);
                 hit = true;
@@ -351,7 +344,7 @@ void beHitLandModel::checkWall()
                 float push = (reach - wall->_len) * cosf(AngleBetween(wall->_normal, wall->_normal));
                 position.addScaled(push, wall->_normal);
                 beHitLandResultData *result = order->_hitdataList->get(nearest);
-                const char *name = result->_infoName.p;
+                const char *name = result->_infoName;
                 _messenger->appendInt(result->_ramNo);
                 _messenger->appendString(name);
                 hit = true;
@@ -369,23 +362,19 @@ void beHitLandModel::checkWall()
  * normal; posts the hit's ram number and info name, the position and whether a wall was hit. */
 void beHitLandModel::checkWallFull()
 {
-    float radius;
-    float height;
-    int kind;
-    bool hit;
 
     if (_messenger->getBoolCount() != 0) return;
     if (_messenger->getVec3Count() == 0) return;
     if (_messenger->getFloatCount() == 0) return;
     if (_messenger->getIntCount() == 0) return;
     igVec3f position = _messenger->getVec3(0);
-    radius = _messenger->getFloat(0);
+    float radius = _messenger->getFloat(0);
     _messenger->getFloat(1);
-    height = _messenger->getFloat(2);
-    kind = _messenger->getInt(0);
+    float height = _messenger->getFloat(2);
+    int kind = _messenger->getInt(0);
     _messenger->getInt(1);
     _messenger->clearInt();
-    hit = false;
+    bool hit = false;
     {
         float reach = 3.5f * radius;
         _order->reset();
@@ -423,7 +412,7 @@ void beHitLandModel::checkWallFull()
             float push = (reach - wall->_len) * cosf(AngleBetween(wall->_normal, wall->_normal));
             position.addScaled(push, wall->_normal);
             beHitLandResultData *result = order->_hitdataList->get(nearest);
-            const char *name = result->_infoName.p;
+            const char *name = result->_infoName;
             _messenger->appendInt(result->_ramNo);
             _messenger->appendString(name);
             hit = true;
@@ -465,7 +454,7 @@ void beHitLandModel::checkWallFull()
             float push = (reach - wall->_len) * cosf(AngleBetween(wall->_normal, wall->_normal));
             position.addScaled(push, wall->_normal);
             beHitLandResultData *result = order->_hitdataList->get(nearest);
-            const char *name = result->_infoName.p;
+            const char *name = result->_infoName;
             _messenger->appendInt(result->_ramNo);
             _messenger->appendString(name);
             hit = true;
@@ -484,17 +473,11 @@ void beHitLandModel::checkWallFull()
 void beHitLandModel::findLand()
 {
     bool inWindow;
-    bool grounded;
     bool found;
-    float radius;
     float up;
-    float down;
     float maxX;
     float minX;
     float maxZ;
-    float minZ;
-    beHitLandModelOrder *order;
-    int count;
 
     if (_messenger->getBoolCount() != 0) return;
     if (_messenger->getVec3Count() == 0) return;
@@ -502,17 +485,17 @@ void beHitLandModel::findLand()
     igVec3f position = _messenger->getVec3(0);
     igVec3f start;
     igVec3f end;
-    radius = _messenger->getFloat(0);
+    float radius = _messenger->getFloat(0);
     up = _messenger->getFloat(1);
-    down = _messenger->getFloat(2);
+    float down = _messenger->getFloat(2);
     inWindow = false;
-    grounded = false;
+    bool grounded = false;
     _order->reset();
-    order = _order;
+    beHitLandModelOrder *order = _order;
     maxX = radius + position[0];
     maxZ = radius + position[2];
     minX = position[0] - radius;
-    minZ = position[2] - radius;
+    float minZ = position[2] - radius;
 
     start[0] = maxX; start[1] = 1000.0f; start[2] = maxZ;
     end[0] = maxX; end[1] = -100.0f; end[2] = maxZ;
@@ -534,7 +517,7 @@ void beHitLandModel::findLand()
     order->_kind = 1;
     traceOrder(order);
 
-    count = order->_hitdataCount;
+    int count = order->_hitdataCount;
     if (count > 0) {
         bool first = true;
         int best = 0;
@@ -606,7 +589,7 @@ void beHitLandModel::findLand()
         position[1] = bestHeight;
         _messenger->clearInt();
         result = order->_hitdataList->get(best);
-        name = result->_infoName.p;
+        name = result->_infoName;
         _messenger->appendInt(result->_ramNo);
         _messenger->appendString(name);
         found = true;
@@ -623,16 +606,14 @@ void beHitLandModel::findLand()
 }
 
 void beHitLandModel::updateBound(float *bound, float *value, int isMin) {
-    float b;
-    float a;
-    b = *value;
-    a = *bound;
-    if (a < b) {
+    float candidate = *value;
+    float current = *bound;
+    if (current < candidate) {
         if (isMin == 0) {
-            *bound = b;
+            *bound = candidate;
         }
-    } else if (!(a <= b) && (isMin == 1)) {
-        *bound = b;
+    } else if (!(current <= candidate) && (isMin == 1)) {
+        *bound = candidate;
     }
 }
 
@@ -743,7 +724,7 @@ void beHitLandModelOrder::addRay(const igVec3f &start, const igVec3f &end) {
         _rayList->append(created);
     }
     _rayList->get(_rayCount)->make(start, end);
-    _rayCount = _rayCount + 1;
+    _rayCount++;
 }
 
 void beHitLandModelOrder::reset() {

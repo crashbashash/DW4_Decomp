@@ -1,0 +1,42 @@
+; EXECUTE_CONVERT_COLOR: turns the colours from integers into floats, in place, four at a time.
+#include "vumem.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define readColour      VI06
+#define writeColour     VI08
+#define integer0        VF07
+#define integer1        VF08
+#define integer2        VF09
+#define integer3        VF10
+#define float0          VF11
+#define float1          VF12
+#define float2          VF13
+#define float3          VF14
+
+    NOP                                     ILW.z readColour, BATCH_ARRAYS(batch)
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ILW.x next, 0(chain)
+    NOP                                     NOP
+    NOP                                     IADDIU writeColour, readColour, 0
+    NOP                                     LQI.xyzw integer0, (readColour++)
+    NOP                                     LQI.xyzw integer1, (readColour++)
+    NOP                                     LQI.xyzw integer2, (readColour++)
+    NOP                                     LQI.xyzw integer3, (readColour++)
+
+fourColours:
+    ITOF0.xyzw float0, integer0             LQI.xyzw integer0, (readColour++)
+    ITOF0.xyzw float1, integer1             LQI.xyzw integer1, (readColour++)
+    ITOF0.xyzw float2, integer2             LQI.xyzw integer2, (readColour++)
+    ITOF0.xyzw float3, integer3             LQI.xyzw integer3, (readColour++)
+    NOP                                     ISUBIU left, left, 4
+    NOP                                     SQI.xyzw float0, (writeColour++)
+    NOP                                     SQI.xyzw float1, (writeColour++)
+    NOP                                     SQI.xyzw float2, (writeColour++)
+    NOP                                     IBGTZ left, fourColours
+    NOP                                     SQI.xyzw float3, (writeColour++)
+
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

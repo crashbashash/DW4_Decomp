@@ -32,7 +32,7 @@ __internalFunctionList *beNDMWLoadIntf2DegiStateList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beNDMWLoadIntf2DegiState::arkRegister, 0 };
 
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

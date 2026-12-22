@@ -53,7 +53,7 @@ __internalFunctionList *igTextureAttr::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igImage::arkRegister, igTextureUnloadAttr::arkRegister, igImageMipMapList::arkRegister, igVisualContext::arkRegister, 0 };
 
-    AttrsLibrary_MarkRegistered();
+    _libIGAttrs_Init();
     return igArkRegister(
         false,
         &_Meta,

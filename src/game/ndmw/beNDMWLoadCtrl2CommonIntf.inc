@@ -58,7 +58,7 @@ __internalFunctionList *beNDMWLoadCtrl2CommonIntf::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beMessenger::arkRegister, beSystem::arkRegister, beBaseInfoRam::arkRegister, igInsightCore::arkRegister, beNDMWLoadSlotPlayerList::arkRegister, beNDMWDegiDataList::arkRegister, beNDMWLoadSavePlWorkList::arkRegister, beNDMWMcUtilCtrl::arkRegister, 0 };
 
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -87,7 +87,7 @@ void beNDMWLoadCtrl2CommonIntf::arkRegisterInitialize()
     {
         igStringMetaField *metaField = (igStringMetaField *)metaObject->getMetaField("_name");
         int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igStringMetaField *)metaField->cloneViaMetadata(1);
+        metaField = (igStringMetaField *)metaField->createCopy(kDeepCopy);
         metaField->setDefault("COMMONINTF");
         metaField->_externalEnumStorage = &k_name;
         metaObject->validateAndSetMetaField(metaIndex, metaField);

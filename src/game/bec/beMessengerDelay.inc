@@ -38,7 +38,7 @@ __internalFunctionList *beMessengerDelay::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beMessengerArgData::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

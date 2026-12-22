@@ -10,7 +10,7 @@ void igSceneInfo::setSceneGraph(igNode *sceneGraphParam)
  * igInfo::resolve, which returns the value of the reflected field of that name. */
 void *igSceneInfo::resolve(const char *key)
 {
-    if (strcmp(key, (const char *)_name.p) == 0) {
+    if (strcmp(key, _name) == 0) {
         return _sceneGraph;
     }
     return igInfo::resolve(key);
@@ -18,12 +18,10 @@ void *igSceneInfo::resolve(const char *key)
 
 /* Appends the path of every camera under `node` to the scene's camera list. */
 void igSceneInfo::appendCameraPaths(igNode *node, igGraphPath *path) {
-    unsigned int count;
-    unsigned int i;
     if (node != 0) {
         if (node->isOfType(igGroup::getClassMeta())) {
-            count = ((igGroup *)node)->getChildCount();
-            for (i = 0; i < count; i++) {
+            unsigned int count = ((igGroup *)node)->getChildCount();
+            for (unsigned int i = 0; i < count; i++) {
                 igNode *child = ((igGroup *)node)->getChild(i);
                 path->pushNode(i);
                 appendCameraPaths(child, path);
@@ -64,7 +62,7 @@ void igSceneInfo::updateAnimationTime(igDirectory *dir)
 {
     _animationBegin = 0;
     _animationEnd = 0;
-    const unsigned int count = dir->_count;
+    const unsigned int count = dir->getCount();
     for (unsigned int i = 0; i < count; i++) {
         igDirEntry *entry = dir->get(i);
         if (entry->isOfType(igObjectDirEntry::getClassMeta())) {

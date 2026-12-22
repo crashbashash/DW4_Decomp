@@ -1,14 +1,13 @@
 # Hit and land checks (`beHitLandDeliv`, `beHitLandModel`)
 
-Two controllers answer a model's wall and floor checks. `beHitLandDeliv` (`src/game/beHitLandDeliv.cpp`, unit
-`bec_beHitLandDeliv`) is the per-model side: it reads the model's transform and its ray settings and talks to the
-shared `beHitLandModel` (`src/game/beHitLandModel.cpp`, unit `bec_beHitLandModel`, `0x386030`-`0x389020`), which
+Two controllers answer a model's wall and floor checks. `beHitLandDeliv` ([beHitLandDeliv.cpp](../../src/game/beHitLandDeliv.cpp)) is the per-model side: it reads the model's transform and its ray settings and talks to the
+shared `beHitLandModel` ([beHitLandModel.cpp](../../src/game/beHitLandModel.cpp)), which
 traces rays through the check switches of the stage's hit-land models and posts the result back. The model controller
 sends the first controller its wall and floor messages ([model controller](model-controller.md)).
 
 ## `beHitLandDeliv`
 
-`beHitLandDeliv_OnAddRam` registers each ram under the name `HITLANDDELIVER`. `beHitLandDeliv_OnMessageText` resolves
+`beHitLandDeliv::onAddRam` registers each ram under the name `HITLANDDELIVER`. `beHitLandDeliv::onMessageText` resolves
 the five messages of the info's message enum, `HITWALL`, `HITWALLFULL`, `HITFLOORCHECK`, `HITFLOORADJUST` and
 `HITFLOOR`, and forwards them to the group `HITLANDMODEL` as `CHECKWALL`, `CHECKWALLFULL` and `CHECKLAND`.
 
@@ -30,27 +29,27 @@ landed and floor hit for a floor check.
 
 ## `beHitLandModel`
 
-`beHitLandModel_OnMessage` creates the model's order (`beHitLandModelOrder`), hit traversal and `igProbe` on first
+`beHitLandModel::onMessage` creates the model's order (`beHitLandModelOrder`), hit traversal and `igProbe` on first
 use. Its messages are `CHECKWALL`, `CHECKWALLFULL`, `CHECKLAND`, `ONHIT` and `OFFHIT`; an unknown message answers
 false and returns 0. The two wall checks run only while `_isHitWall` is set and answer false otherwise. `ONHIT` and
 `OFFHIT` switch on or off the child of the sent info's check switch whose name equals the sent info name, looked up in
 the info's name list (a string-object list or a named-object list).
 
-- **`beHitLandModel_CheckWall`** probes a segment of 1.42 radii either side of the position along the direction, with
+- **`beHitLandModel::checkWall`** probes a segment of 1.42 radii either side of the position along the direction, with
   two more segments a radius to either side. On a hit it moves the position back along the direction to the nearest
   wall the closer side probes find, then probes sideways three quarters of the reach ahead and pushes the position off
   the nearest wall along the wall's normal. It posts the hit's ram number and info name, the position and whether a wall
   was hit. An int of 1 in the message skips that check.
-- **`beHitLandModel_CheckWallFull`** casts eight horizontal rays 45 degrees apart, 3.5 radii long from the position
+- **`beHitLandModel::checkWallFull`** casts eight horizontal rays 45 degrees apart, 3.5 radii long from the position
   (2.15 radii when none hits), takes the nearest wall hit and pushes the position out of the wall along its normal,
   posting the same results.
-- **`beHitLandModel_FindLand`** casts four vertical rays at the corners of the square of half-width radius around the
+- **`beHitLandModel::findLand`** casts four vertical rays at the corners of the square of half-width radius around the
   position, picks the landing hit (the highest one inside the up/down window, else the highest below, else the lowest)
   and posts the result back.
-- **`beHitLandModel_TraceOrder`** runs the order's rays through the check switch of every info whose kind the order
-  asks for, visiting only the children whose bounds overlap the rays' XZ extent; `beHitLandModel_HitProc` is the
-  traversal's hit callback, and `beHitLandModelOrder_AddHitResult` records each hit into the order.
-  `beHitLandModel_UpdateBound` and `beHitLandModel_BoundsOverlapXZ` keep the larger or smaller bound of a pair and test
+- **`beHitLandModel::traceOrder`** runs the order's rays through the check switch of every info whose kind the order
+  asks for, visiting only the children whose bounds overlap the rays' XZ extent; `beHitLandModel::hitProc` is the
+  traversal's hit callback, and `beHitLandModelOrder::addHitResult` records each hit into the order.
+  `beHitLandModel::updateBound` and `beHitLandModel::boundsOverlapXZ` keep the larger or smaller bound of a pair and test
   the XZ overlap.
 
 The order's `_kind` and each info's `_kind` are bit sets. An info is visited when `order kind & 0x1FF & info kind` is
@@ -60,11 +59,9 @@ translated by it before the overlap test.
 
 ## Open questions
 
-- `beHitLandModel_OnMessage` queries the meta object of each info's name list while the order does not yet exist and
+- `beHitLandModel::onMessage` queries the meta object of each info's name list while the order does not yet exist and
   discards the result; retail does exactly this and the source keeps it.
 - The wall push of every wall check is `(reach - distance) * cos(angle between the normal and itself)`. The angle is
   zero, so the factor is 1; why retail computes it is not known.
 - What the kind bits `0x400`, `0x800` and `0x1000` stand for beyond the handling above, and why the order's mask is
   `0x1FF`, is not known.
-- `beHitLandModel_UpdateBound`, `_BoundsOverlapXZ` and `_HitProc` are named from what they do (medium confidence);
-  `_CheckWall` and `_CheckWallFull` follow the messages that call them.

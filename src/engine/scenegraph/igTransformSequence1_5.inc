@@ -26,8 +26,7 @@ namespace Sg {
 void igTransformSequence1_5::validateKeyframes() {
     if (getComponentChannels() & IG_MATH_TRANSFORM_QUATERNION_ROTATION) {
         int count = getKeyFrameCount();
-        int i;
-        for (i = 0; i < count - 1; i++) {
+        for (int i = 0; i < count - 1; i++) {
             const igVec4f *key = getQuaternion(i);
             igVec4f *next = (igVec4f *)getQuaternion(i + 1);
             float dot = key->vec[0] * next->vec[0] + key->vec[1] * next->vec[1] + key->vec[2] * next->vec[2] + key->vec[3] * next->vec[3];
@@ -55,12 +54,6 @@ void igTransformSequence1_5::setKeyFrameTimeOffset(long long keyframeTimeOffset)
 /* Splits the matrix into key {i} of every driven channel. */
 void igTransformSequence1_5::setMatrix(int i, const igMatrix44f *matrix) {
     int offset;
-    float *eulerZ;
-    float *eulerY;
-    int axis;
-    float z;
-    float y;
-    float x;
     float euler[3];
     float inverseScale[3];
     if (_drivenChannels & IG_MATH_TRANSFORM_TRANSLATION) {
@@ -72,7 +65,7 @@ void igTransformSequence1_5::setMatrix(int i, const igMatrix44f *matrix) {
     igMatrix44f rotation;
     if (_drivenChannels & IG_MATH_TRANSFORM_SCALE) {
         float *scale = _scaleList->get(i).vec;
-        for (axis = 0; axis < 3; axis++) {
+        for (int axis = 0; axis < 3; axis++) {
             const float *row = &matrix->mat[axis][0];
             scale[axis] = sqrtf(row[0] * row[0] + row[1] * row[1] + row[2] * row[2]);
         }
@@ -83,9 +76,9 @@ void igTransformSequence1_5::setMatrix(int i, const igMatrix44f *matrix) {
             scale[2] = -scale[2];
         }
         {
-            z = 1.0f / scale[2];
-            x = 1.0f / scale[0];
-            y = 1.0f / scale[1];
+            float z = 1.0f / scale[2];
+            float x = 1.0f / scale[0];
+            float y = 1.0f / scale[1];
             inverseScale[0] = x;
             inverseScale[2] = z;
             inverseScale[1] = y;
@@ -101,8 +94,8 @@ void igTransformSequence1_5::setMatrix(int i, const igMatrix44f *matrix) {
          * indexing the list for each use keeps {i} apart from it in s1 */
         offset = i * sizeof(igVec4f);
         (*(igQuaternionf *)((igVec4f *)(_quatList->_data + offset))->vec).setMatrix(rotation);
-        eulerZ = &euler[2];
-        eulerY = &euler[1];
+        float *eulerZ = &euler[2];
+        float *eulerY = &euler[1];
         (*(igQuaternionf *)((igVec4f *)(_quatList->_data + offset))->vec).getRotationRadians(euler[0], *eulerY, *eulerZ);
         euler[0] = euler[0] * 57.29578f;
         *eulerY = *eulerY * 57.29578f;
@@ -209,14 +202,14 @@ void igTransformSequence1_5::setInterpolationMethod(int channel, unsigned int me
                 _interpolationDataTranslation = igSmartPointer<igVec3fList>(igVec3fList::_instantiateRefFromPool(getMemoryPool()));
                 _interpolationDataTranslation->setCount(_timeListLong->getCount() * 2);
             } else {
-                _interpolationDataTranslation = (igVec3fList *)0;
+                _interpolationDataTranslation = 0;
             }
         }
         break;
     case IG_MATH_TRANSFORM_QUATERNION_ROTATION:
         if (method <= IG_MATH_INTERPOLATION_LINEAR || method == IG_MATH_INTERPOLATION_SLERP) {
             _interpolationMethod[1] = method;
-            _interpolationDataRotation = (igVec3fList *)0;
+            _interpolationDataRotation = 0;
         }
         break;
     case IG_MATH_TRANSFORM_EULER_ROTATION:
@@ -226,7 +219,7 @@ void igTransformSequence1_5::setInterpolationMethod(int channel, unsigned int me
                 _interpolationDataRotation = igSmartPointer<igVec3fList>(igVec3fList::_instantiateRefFromPool(getMemoryPool()));
                 _interpolationDataRotation->setCount(_timeListLong->getCount() * 2);
             } else {
-                _interpolationDataRotation = (igVec3fList *)0;
+                _interpolationDataRotation = 0;
             }
         }
         break;
@@ -237,7 +230,7 @@ void igTransformSequence1_5::setInterpolationMethod(int channel, unsigned int me
                 _interpolationDataScale = igSmartPointer<igVec3fList>(igVec3fList::_instantiateRefFromPool(getMemoryPool()));
                 _interpolationDataScale->setCount(_timeListLong->getCount() * 2);
             } else {
-                _interpolationDataScale = (igVec3fList *)0;
+                _interpolationDataScale = 0;
             }
         }
         break;
@@ -274,12 +267,12 @@ void igTransformSequence1_5::setComponentChannels(unsigned char channels) {
         if ((previous & IG_MATH_TRANSFORM_TRANSLATION) == 0) {
             _xlateList = igSmartPointer<igVec3fList>(igVec3fList::_instantiateRefFromPool(getMemoryPool()));
             _xlateList->setCount(_timeListLong->getCount());
-            _interpolationDataTranslation = (igVec3fList *)0;
+            _interpolationDataTranslation = 0;
         }
     } else {
-        _xlateList = (igVec3fList *)0;
+        _xlateList = 0;
     }
-    _interpolationDataTranslation = (igVec3fList *)0;
+    _interpolationDataTranslation = 0;
     if ((channels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) != 0 || (channels & IG_MATH_TRANSFORM_EULER_ROTATION) != 0) {
         if ((previous & IG_MATH_TRANSFORM_QUATERNION_ROTATION) == 0 && (previous & IG_MATH_TRANSFORM_EULER_ROTATION) == 0) {
             _quatList = igSmartPointer<igQuaternionfList>(igQuaternionfList::_instantiateRefFromPool(getMemoryPool()));
@@ -291,9 +284,9 @@ void igTransformSequence1_5::setComponentChannels(unsigned char channels) {
             _interpolationMethod[1] = IG_MATH_INTERPOLATION_LINEAR;
         }
     } else {
-        _quatList = (igQuaternionfList *)0;
+        _quatList = 0;
     }
-    _interpolationDataRotation = (igVec3fList *)0;
+    _interpolationDataRotation = 0;
     if ((channels & IG_MATH_TRANSFORM_SCALE) != 0) {
         if ((previous & IG_MATH_TRANSFORM_SCALE) == 0) {
             _scaleList = igSmartPointer<igVec3fList>(igVec3fList::_instantiateRefFromPool(getMemoryPool()));
@@ -301,9 +294,9 @@ void igTransformSequence1_5::setComponentChannels(unsigned char channels) {
         }
         _interpolationMethod[2] = IG_MATH_INTERPOLATION_LINEAR;
     } else {
-        _scaleList = (igVec3fList *)0;
+        _scaleList = 0;
     }
-    _interpolationDataScale = (igVec3fList *)0;
+    _interpolationDataScale = 0;
 }
 
 void igTransformSequence1_5::setInterpolationData(int index, int channel, const igVec3f *bezierControlPoint1, const igVec3f *bezierControlPoint2) {
@@ -369,12 +362,10 @@ void igTransformSequence1_5::constructInterpolatedMatrix(igMatrix44f &matrix, in
     igVec3f translation;
     igVec3f scale;
     float euler[3];
-    igVec3f center;
-    igVec3f moved;
-    igVec4f quaternion;
     matrix.makeIdentity();
     do {
         if (_drivenChannels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) {
+            igVec4f quaternion;
             constructInterpolatedQuaternion(quaternion, lowerBound, upperBound, ratio);
             ((igQuaternionf &)quaternion).getMatrix(matrix);
         } else if (_drivenChannels & IG_MATH_TRANSFORM_EULER_ROTATION) {
@@ -383,8 +374,9 @@ void igTransformSequence1_5::constructInterpolatedMatrix(igMatrix44f &matrix, in
         } else {
             break;
         }
+        igVec3f center;
         center.set(_centerOfRotation);
-        moved = center;
+        igVec3f moved = center;
         moved.transformVector(center, matrix);
         setTranslationDelta(matrix, center, moved);
     } while (0);
@@ -454,7 +446,6 @@ bool igTransformSequence1_5::getMatrix(igMatrix44f &matrix, long long time) {
     float ratio;
     int upperBound;
     int lowerBound;
-    float span;
 
     long long now = time - _keyframeTimeOffset;
     if (!_uniformTimeEnabled) {
@@ -508,6 +499,7 @@ bool igTransformSequence1_5::getMatrix(igMatrix44f &matrix, long long time) {
             float elapsed;
             lowerBound = _timeListLong->getCount() - 1;
             upperBound = 0;
+            float span;
             if (!_uniformTimeEnabled) {
                 elapsed = (float)(unsigned int)((now - last) >> IG_UTILS_LONG_TIME_PRECISION_DROP);
                 span = (float)(unsigned int)((end - last) >> IG_UTILS_LONG_TIME_PRECISION_DROP);
@@ -562,7 +554,6 @@ bool igTransformSequence1_5::evaluateRotationAndTranslation(float *quaternion, f
     float ratio;
     int upperBound;
     int lowerBound;
-    float span;
 
     long long now = time - _keyframeTimeOffset;
     if (!_uniformTimeEnabled) {
@@ -621,6 +612,7 @@ bool igTransformSequence1_5::evaluateRotationAndTranslation(float *quaternion, f
             float elapsed;
             lowerBound = _timeListLong->getCount() - 1;
             upperBound = 0;
+            float span;
             if (!_uniformTimeEnabled) {
                 elapsed = (float)(unsigned int)((now - last) >> IG_UTILS_LONG_TIME_PRECISION_DROP);
                 span = (float)(unsigned int)((end - last) >> IG_UTILS_LONG_TIME_PRECISION_DROP);
@@ -661,7 +653,6 @@ bool igTransformSequence1_5::evaluateRotation(float *quaternion, long long time,
     float ratio;
     int upperBound;
     int lowerBound;
-    float span;
 
     long long now = time - _keyframeTimeOffset;
     if (!_uniformTimeEnabled) {
@@ -715,6 +706,7 @@ bool igTransformSequence1_5::evaluateRotation(float *quaternion, long long time,
             float elapsed;
             lowerBound = _timeListLong->getCount() - 1;
             upperBound = 0;
+            float span;
             if (!_uniformTimeEnabled) {
                 elapsed = (float)(unsigned int)((now - last) >> IG_UTILS_LONG_TIME_PRECISION_DROP);
                 span = (float)(unsigned int)((end - last) >> IG_UTILS_LONG_TIME_PRECISION_DROP);

@@ -1,0 +1,71 @@
+namespace Gap {
+namespace Core {
+
+igMetaObject *igQueue::_Meta;
+igMetaField *igQueue::k_serviceThreads;
+
+igQueue *igQueue::_instantiateFromPool(igMemoryPool *pool)
+{
+    arkRegister();
+    return (igQueue *)_Meta->createInstance(pool);
+}
+
+igMetaObject *igQueue::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
+
+igMetaObject *igQueue::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void igQueue::arkRegister()
+{
+    igArkRegister(arkRegisterInternal);
+}
+
+__internalFunctionList *igQueue::arkRegisterInternal()
+{
+    static igDeferredFunctionPtr regFunctions[] = { igThreadList::arkRegister, 0 };
+
+    _libIGCore_Init();
+    return igArkRegister(
+        true,
+        &_Meta,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
+        "igQueue",
+        sizeof(igQueue),
+        0,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
+    );
+}
+
+void igQueue::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
+    static const char *names[] = { "_serviceThreads" };
+    static igMetaField **enumStorage[] = { &k_serviceThreads };
+    static int offsets[] = { 8 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = metaObject->getMetaFieldCount();
+
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igThreadList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
+    _Meta->_abstractProxy = igStandardQueue::getClassMetaSafe;
+}
+}
+}

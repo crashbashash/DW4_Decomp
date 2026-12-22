@@ -1,4 +1,5 @@
-void NdmwLibrary_RegisterClasses(void) {
+void Gap::libNdmw_arkRegister()
+{
     libNdmwRuntimePlugin::arkRegister();
     beNDMWWindow::arkRegister();
     beNDMWWindowList::arkRegister();
@@ -164,7 +165,8 @@ void NdmwLibrary_RegisterClasses(void) {
     beNDMWAfsStageLoad::arkRegister();
 }
 
-void NdmwLibrary_MarkRegistered(void) {
+void Gap::_libNdmw_Init()
+{
     if (g_NdmwLibrary_registered == 0) {
         g_NdmwLibrary_registered = 1;
     }

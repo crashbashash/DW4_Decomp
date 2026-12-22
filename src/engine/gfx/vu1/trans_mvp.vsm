@@ -1,0 +1,211 @@
+; TRANS_MVP: transforms the positions of a batch to clip space.
+;
+; In:   positions (xyz), colours, the MVP matrix.
+; Out:  positions in place, as clip-space x y z w; texture coordinate z = 1/w, w = 0; CLIP_RESULT. The colours go back
+;       unchanged.
+; Options: SCALE multiplies the colours with COLOUR_SCALE. With it, CONVERT takes them as integers, and SET_COLOUR gives
+;       every vertex the current colour. The programs are TRANS_MVP_SCALE, TRANS_CONVERT_MVP_SCALE and
+;       TRANS_SETCONVERT_MVP_SCALE.
+;
+; The loop does two vertices a turn, a and b, each spread over two halves of it: while one is divided, clipped and
+; stored, the other is multiplied. An odd count computes one vertex too many, whose clip flags are dropped at the end.
+#include "vumem.inc"
+#include "vuflags.inc"
+
+#if CONVERT
+#define COLOUR_B_TO_FLOAT ITOF0.xyzw colourB, colourB
+#else
+#define COLOUR_B_TO_FLOAT NOP
+#endif
+#if SCALE && !SET_COLOUR
+#define SCALE_COLOUR_B  MUL.xyzw colourB, colourB, scale
+#else
+#define SCALE_COLOUR_B  NOP
+#endif
+
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define chain           VI01
+#define matrix          VI05
+#define readColour      VI06
+#define writeColour     VI07
+#define texCoords       VI08
+#define allOutside      VI09
+#define readPosition    VI13
+#define someOutside     VI14
+#define writePosition   VI15
+#define row0            VF01        /* clip = x*row0 + y*row1 + z*row2 + row3 */
+#define row1            VF02
+#define row2            VF03
+#define row3            VF04
+#define positionA       VF05        /* then the clip-space position */
+#define positionB       VF19
+#define colourA         VF07
+#define colourB         VF22
+#define depth           VF08        /* z 1/w of the last divided vertex, w 0 */
+#define zero            VF29
+#define scale           VF30
+
+    ; Load the matrix and bring vertex a into the pipeline.
+    NOP                                     IADDIU matrix, VI00, MVP
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+    MULx.xyzw zero, VF00, VF00x             ILW.x readPosition, BATCH_ARRAYS(batch)
+#if !SET_COLOUR && !CONVERT
+    NOP                                     ILW.w texCoords, BATCH_ARRAYS(batch)
+#else
+    MULx.w depth, VF00, VF00x               ILW.w texCoords, BATCH_ARRAYS(batch)
+#endif
+    NOP                                     LQ.xyzw row3, 3(matrix)
+    NOP                                     LQ.xyzw row0, 0(matrix)
+#if SET_COLOUR || CONVERT || !SCALE
+    NOP                                     LQI.xyzw positionA, (readPosition++)
+#else
+    MULx.w depth, VF00, VF00x               LQI.xyzw positionA, (readPosition++)
+#endif
+    NOP                                     ISUBIU writePosition, readPosition, 1
+#if !SCALE
+    MULx.w depth, VF00, VF00x               LQ.xyzw row1, 1(matrix)
+    NOP                                     LQ.xyzw row2, 2(matrix)
+    ADDA.xyzw ACC, zero, row3               NOP
+#else
+    NOP                                     LQ.xyzw row1, 1(matrix)
+    NOP                                     LQ.xyzw row2, 2(matrix)
+    ADDA.xyzw ACC, zero, row3               LQ.xyzw scale, COLOUR_SCALE(VI00)
+#endif
+    MADDAx.xyzw ACC, row0, positionA        ILW.x next, 0(chain)
+#if !SET_COLOUR
+    MADDAy.xyzw ACC, row1, positionA        ILW.z readColour, BATCH_ARRAYS(batch)
+#else
+    MADDAy.xyzw ACC, row1, positionA        LQ.xyzw colourA, COLOUR(VI00)
+#endif
+    MADDz.xyzw positionA, row2, positionA   ILW.z writeColour, BATCH_ARRAYS(batch)
+    NOP                                     IADDIU allOutside, VI00, ALL_PLANES
+    NOP                                     LQI.xyzw positionB, (readPosition++)
+#if !SET_COLOUR && !CONVERT
+    NOP                                     NOP
+    NOP                                     NOP
+#elif SET_COLOUR
+    NOP                                     NOP
+    ITOF0.xyzw colourA, colourA             NOP
+#endif
+#if SCALE && !SET_COLOUR
+    NOP                                     LQI.xyzw colourA, (readColour++)
+#endif
+    CLIPw.xyzw positionA, positionA         DIV Q, VF00w, positionA[w]
+    ADDA.xyzw ACC, zero, row3               SQI.xyzw positionA, (writePosition++)
+    MADDAx.xyzw ACC, row0, positionB        ISUBIU left, left, 2
+
+#define flags           VI01
+
+#if !SCALE
+    MADDAy.xyzw ACC, row1, positionB        LQI.xyzw colourA, (readColour++)
+#else
+    MADDAy.xyzw ACC, row1, positionB        NOP
+#endif
+    MADDz.xyzw positionB, row2, positionB   FCGET flags
+#if !SET_COLOUR && !CONVERT
+    NOP                                     IAND someOutside, allOutside, flags
+#elif SET_COLOUR
+    MUL.xyzw colourA, colourA, scale        IAND someOutside, allOutside, flags
+#else
+    ITOF0.xyzw colourA, colourA             IAND someOutside, allOutside, flags
+#endif
+    NOP                                     LQI.xyzw positionA, (readPosition++)
+#if SET_COLOUR || !SCALE
+    NOP                                     IBLEZ left, last
+    ADDq.z depth, VF00, Q                   IAND allOutside, allOutside, flags
+#else
+    NOP                                     NOP
+    ADDq.z depth, VF00, Q                   IBLEZ left, last
+    MUL.xyzw colourA, colourA, scale        IAND allOutside, allOutside, flags
+#endif
+
+twoVertices:
+    CLIPw.xyzw positionB, positionB         DIV Q, VF00w, positionB[w]
+#if !SCALE
+    ADDA.xyzw ACC, zero, row3               SQI.xyzw positionB, (writePosition++)
+    MADDAx.xyzw ACC, row0, positionA        LQI.xyzw colourB, (readColour++)
+#elif !SET_COLOUR
+    ADDA.xyzw ACC, zero, row3               LQI.xyzw colourB, (readColour++)
+    MADDAx.xyzw ACC, row0, positionA        SQI.xyzw positionB, (writePosition++)
+#else
+    ADDA.xyzw ACC, zero, row3               SQI.xyzw positionB, (writePosition++)
+    MADDAx.xyzw ACC, row0, positionA        NOP
+#endif
+    MADDAy.xyzw ACC, row1, positionA        SQI.zw depth, (texCoords++)
+    MADDz.xyzw positionA, row2, positionA   ISUBIU left, left, 2
+    COLOUR_B_TO_FLOAT                       SQI.xyzw colourA, (writeColour++)
+    NOP                                     LQI.xyzw positionB, (readPosition++)
+    NOP                                     FCGET flags
+    NOP                                     IAND allOutside, allOutside, flags
+    SCALE_COLOUR_B                          IOR someOutside, someOutside, flags
+    ADDq.z depth, VF00, Q                   DIV Q, VF00w, positionA[w]
+    CLIPw.xyzw positionA, positionA         SQI.xyzw positionA, (writePosition++)
+#if !SCALE
+    ADDA.xyzw ACC, zero, row3               SQI.xyzw colourB, (writeColour++)
+    MADDAx.xyzw ACC, row0, positionB        LQI.xyzw colourA, (readColour++)
+#elif !SET_COLOUR
+    ADDA.xyzw ACC, zero, row3               LQI.xyzw colourA, (readColour++)
+    MADDAx.xyzw ACC, row0, positionB        SQI.xyzw colourB, (writeColour++)
+#else
+    ADDA.xyzw ACC, zero, row3               SQI.xyzw colourA, (writeColour++)
+    MADDAx.xyzw ACC, row0, positionB        NOP
+#endif
+    MADDAy.xyzw ACC, row1, positionB        SQI.zw depth, (texCoords++)
+    MADDz.xyzw positionB, row2, positionB   FCGET flags
+#if !CONVERT
+    NOP                                     LQI.xyzw positionA, (readPosition++)
+#else
+    ITOF0.xyzw colourA, colourA             LQI.xyzw positionA, (readPosition++)
+#endif
+    NOP                                     IAND allOutside, allOutside, flags
+#if SET_COLOUR || !SCALE
+    ADDq.z depth, VF00, Q                   IBGTZ left, twoVertices
+    NOP                                     IOR someOutside, someOutside, flags
+#else
+    NOP                                     NOP
+    ADDq.z depth, VF00, Q                   IBGTZ left, twoVertices
+    MUL.xyzw colourA, colourA, scale        IOR someOutside, someOutside, flags
+#endif
+
+last:
+    CLIPw.xyzw positionB, positionB         DIV Q, VF00w, positionB[w]
+    NOP                                     SQI.xyzw positionB, (writePosition++)
+#if !SET_COLOUR
+    NOP                                     LQI.xyzw colourB, (readColour++)
+#else
+    NOP                                     NOP
+#endif
+    NOP                                     SQI.zw depth, (texCoords++)
+    NOP                                     FCGET flags
+    NOP                                     IAND allOutside, allOutside, flags
+    COLOUR_B_TO_FLOAT                       IOR someOutside, someOutside, flags
+
+#define mask            VI05
+
+    ; One vertex too many was tested for an odd count: keep its flags out of `anyOutside`.
+    NOP                                     ILW.x chain, SAVED_CHAIN(VI00)
+    ADDq.z depth, VF00, Q                   SQI.xyzw colourA, (writeColour++)
+    NOP                                     IADDIU mask, VI00, FIRST_OF_2
+    SCALE_COLOUR_B                          ISW.y allOutside, CLIP_RESULT(VI00)
+#if !SCALE
+    NOP                                     SQI.xyzw colourB, (writeColour++)
+    NOP                                     IADDIU chain, chain, 1
+#elif !SET_COLOUR
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     IADDIU chain, chain, 1
+    NOP                                     SQI.xyzw colourB, (writeColour++)
+#else
+    NOP                                     SQI.xyzw colourA, (writeColour++)
+    NOP                                     IADDIU chain, chain, 1
+#endif
+    NOP                                     IBEQ left, VI00, done
+    NOP                                     SQI.zw depth, (texCoords++)
+    NOP                                     IAND someOutside, someOutside, mask
+
+done:
+    NOP                                     JR next
+    NOP                                     ISW.x someOutside, CLIP_RESULT(VI00)

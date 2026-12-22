@@ -63,4 +63,4 @@ identity first.
 The products run on VU0 ([macros](../../include/dw4/maths/igMatrix44fVu0.h)). `multiplyAlignedPs2` needs all three
 matrices 16-byte aligned. `multiply` tests the addresses and loads and stores unaligned matrices through shifted
 quadwords. [Source approvals](source-approvals.md) has why these and the copy hold assembly. The other functions are
-plain float code under the [EE float rules](action2-timing.md#floating-point-is-not-host-floating-point).
+plain float code under the [EE float rules](model-actions.md#floating-point-is-not-host-floating-point).

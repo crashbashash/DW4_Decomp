@@ -1,83 +1,65 @@
 namespace Gap {
 namespace Core {
 
-igMetaObject *igMemoryRefArrayMetaField::_Meta;
-igMemoryRefArrayMetaField *igMemoryRefArrayMetaField::_MetaField;
-igMetaField *igMemoryRefArrayMetaField::k_num;
-
-igMetaObject *igMemoryRefArrayMetaField::getClassTypeSafe()
+void igMemoryRefArrayMetaField::endianSwapMemory(void *mem, int num) const
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    igMemoryRefMetaField::getMetaField()->endianSwapMemory(mem, getNum() * num);
 }
 
-void *igMemoryRefArrayMetaField::retrieveVTablePointer()
+int igMemoryRefArrayMetaField::readRawFieldMemory(void *fieldMem, const void *srcMem, igDirectory *dir, bool endianSwap) const
 {
-    igMemoryRefArrayMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
-}
+    void * *field = (void * *)fieldMem;
+    const char *src = (const char *)srcMem;
+    const char *start = src;
+    int i;
 
-void igMemoryRefArrayMetaField::arkRegister()
-{
-    igArkRegister(arkRegisterInternal);
-}
-
-__internalFunctionList *igMemoryRefArrayMetaField::arkRegisterInternal()
-{
-    static igDeferredFunctionPtr regFunctions[] = { arkRegisterMetaValidate, 0 };
-
-    CoreLibrary_MarkRegistered();
-    return igArkRegister(
-        false,
-        &_Meta,
-        igMemoryRefMetaField::arkRegisterInternal,
-        igMemoryRefMetaField::getClassMeta,
-        getClassMetaSafe,
-        "igMemoryRefArrayMetaField",
-        sizeof(igMemoryRefArrayMetaField),
-        retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-
-void igMemoryRefArrayMetaField::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool };
-    static const char *names[] = { "_num" };
-    static igMetaField **enumStorage[] = { &k_num };
-    static int offsets[] = { 80 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = metaObject->getMetaFieldCount();
-
-    metaObject->instantiateAndAppendFields(instFuncs, 1);
-    {
-        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 0);
-        metaField->setDefault(1);
+    for (i = 0; i < getNum(); i++) {
+        src += igMemoryRefMetaField::readRawFieldMemory(field, src, dir, endianSwap);
+        field++;
     }
-    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
+    return src - start;
 }
 
-void igMemoryRefArrayMetaField::arkRegisterMetaValidate()
+int igMemoryRefArrayMetaField::writeRawFieldMemory(const void *fieldMem, void *dstMem, igDirectory *dir, bool endianSwap) const
 {
-    igMemoryRefArrayMetaField *metaField;
+    const void * *field = (const void * *)fieldMem;
+    char *dst = (char *)dstMem;
+    char *start = dst;
+    int i;
 
-    if (_MetaField == 0) {
-        _MetaField = (igMemoryRefArrayMetaField *)_Meta->createInstance(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
-        metaField = _MetaField;
-        if (metaField != 0) {
-            getMetaFieldTypes()->append(metaField);
-            {
-                igObject *held = _MetaField;
-                held->release();
+    for (i = 0; i < getNum(); i++) {
+        dst += igMemoryRefMetaField::writeRawFieldMemory(field, dst, dir, endianSwap);
+        field++;
+    }
+    return ((dst - start) + 3) & ~3;
+}
+
+unsigned short igMemoryRefArrayMetaField::computeSize()
+{
+    return getNum() * sizeof(void *);
+}
+
+void igMemoryRefArrayMetaField::traverse(igObject *obj, igVisitMetaFieldFuncRef visitFunc, void *traversalData)
+{
+    int i;
+
+    if (_memType->isOfType(igObjectRefMetaField::getClassMeta()) != 0) {
+        for (i = 0; i < getNum(); i++) {
+            igObject **elements = ((igObject ***)((char *)obj + _offset))[i];
+
+            if (elements != 0) {
+                unsigned int count = ((Gap::igMemoryRef)elements)->getSize() >> 2;
+                int j;
+
+                for (j = 0; j < (int)count; j++) {
+                    if (elements[j] != 0) {
+                        elements[j]->clean();
+                        elements[j]->traverseFields(visitFunc, traversalData);
+                    }
+                }
             }
-            _MetaField->_internalIndex = (short)(getMetaFieldTypes()->_count - 1);
-            _MetaField->validate();
         }
     }
 }
 }
 }
-

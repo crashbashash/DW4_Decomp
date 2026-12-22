@@ -114,10 +114,10 @@ void igMorphInstance::rebuildVA() {
     _dirty->clearAll();
     _dirtyNormal->setBitCount(_morphVa->_numVerts);
     _dirtyNormal->clearAll();
-    unsigned int vertex;
     for (i = 0; i < targetCount; i++) {
         float coefficient = _coef->get(i);
         if (coefficient != 0.0f || _oldCoef->get(i) != 0.0f) {
+            unsigned int vertex;
             if (doPositions) {
                 igIntList *indices = _base->_posIndexList->get(i);
                 if (indices != 0) {
@@ -177,11 +177,11 @@ void igMorphInstance::rebuildVA() {
         }
     }
     if (doPositions) {
-        baseVa->commitComponentEdits(basePositions, 1);
+        baseVa->commitComponentEdits(basePositions, IG_GFX_COMMIT_UNCHANGED);
         morphVa->commitComponentEdits(morphPositions, 0);
     }
     if (doNormals) {
-        baseVa->commitComponentEdits(baseNormals, 1);
+        baseVa->commitComponentEdits(baseNormals, IG_GFX_COMMIT_UNCHANGED);
         morphVa->commitComponentEdits(morphNormals, 0);
     }
 }

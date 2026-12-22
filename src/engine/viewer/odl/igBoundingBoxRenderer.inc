@@ -40,7 +40,7 @@ __internalFunctionList *igBoundingBoxRenderer::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igViewerParameters::arkRegister, igDisplayListAttr::arkRegister, igAttrList::arkRegister, igModelViewMatrixAttr::arkRegister, igGeometryAttr::arkRegister, igGraphPath::arkRegister, 0 };
 
-    ViewerLibrary_MarkRegistered();
+    _libIGViewer_Init();
     return igArkRegister(
         false,
         &_Meta,

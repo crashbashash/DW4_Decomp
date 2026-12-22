@@ -2,6 +2,7 @@ namespace Gap {
 namespace Opt {
 
 igMetaObject *igItemDataBaseList::_Meta;
+igMetaField *igItemDataBaseList::k_data;
 
 igMetaObject *igItemDataBaseList::getClassTypeLazy()
 {
@@ -30,7 +31,7 @@ void igItemDataBaseList::arkRegister()
 
 __internalFunctionList *igItemDataBaseList::arkRegisterInternal()
 {
-    BaseLibrary_MarkRegistered();
+    _libIGOpt_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -53,7 +54,7 @@ void igItemDataBaseList::arkRegisterInitialize()
     {
         igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getMetaField("_data");
         int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igMemoryRefMetaField *)metaField->cloneViaMetadata(1);
+        metaField = (igMemoryRefMetaField *)metaField->createCopy(kDeepCopy);
         metaField->_memType = igItemDataBaseField::getMetaField();
         metaField->_memSize = 0;
         metaField->_externalEnumStorage = &k_data;

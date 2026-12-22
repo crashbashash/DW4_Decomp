@@ -31,7 +31,7 @@ __internalFunctionList *igPsx2BlendEquationExt::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igPsx2VisualContext::arkRegister, 0 };
 
-    GfxLibrary_MarkRegistered();
+    _libIGGfx_Init();
     return igArkRegister(
         false,
         &_Meta,

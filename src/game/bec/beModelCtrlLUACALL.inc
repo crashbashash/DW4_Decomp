@@ -24,7 +24,7 @@ void beModelCtrlLUACALL::arkRegister()
 
 __internalFunctionList *beModelCtrlLUACALL::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

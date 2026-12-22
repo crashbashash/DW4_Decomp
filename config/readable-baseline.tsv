@@ -1,0 +1,22 @@
+# The matched functions that fail the readability test, and the tests each one fails (tools/readable.py, make readable-check).
+# Their number may only fall. Record with `make readable-baseline`; a rise needs a reason, kept here as `# rise:`.
+Gap__Core__igAliasMemoryPool__vfunc_46	name
+Gap__Core__igAliasMemoryPool__vfunc_83	name
+Gap__Core__igArenaMemoryPool__vfunc_108	name
+Gap__Core__igArenaMemoryPool__vfunc_46	name
+Gap__Core__igArenaMemoryPool__vfunc_83	name
+Gap__Core__igMallocMemoryPool__vfunc_46	name
+Gap__Core__igMallocMemoryPool__vfunc_83	name
+Gap__Core__igPageMemoryPool__vfunc_46	name
+Gap__Core__igPageMemoryPool__vfunc_83	name
+Gap__Core__igPsx2Thread__vfunc_52	name
+Gap__Core__igPsx2Thread__vfunc_53	name
+Gap__Core__igPsx2Thread__vfunc_54	name
+Gap__Core__igStackMemoryPool__vfunc_46	name
+Gap__Core__igStackMemoryPool__vfunc_83	name
+igIGBFile_WriteCreateExternalDirectoryBuffer	fields
+igMallocMemoryPool_MemoryOperation	fields
+igObject_WriteToMemory	fields
+igStackMemoryPool_Free	fields
+igStackMemoryPool_GetAllocationSize	fields
+igStackMemoryPool_GetLocalNetAllocated	fields

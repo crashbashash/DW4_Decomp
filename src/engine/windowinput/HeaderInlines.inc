@@ -33,7 +33,7 @@ bool igPsx2Controller::getButtonState(BUTTONS button) const
 
 float igPsx2Controller::getButtonPressure(BUTTONS button) const
 {
-    int index = buttonToPressureIndex(button);
+    int index = getPressureIndexFromButton(button);
     if (index >= 0)
         return _lastPressure[index] / 255.0f;
     return getButtonState(button) ? 1.0 : 0.0;

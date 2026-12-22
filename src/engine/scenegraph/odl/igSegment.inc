@@ -23,7 +23,7 @@ void igSegment::arkRegister()
 
 __internalFunctionList *igSegment::arkRegisterInternal()
 {
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

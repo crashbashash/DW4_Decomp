@@ -14,6 +14,8 @@ namespace Sg {
  * its attribute where the pass has one. */
 class igShader : public igGroup {
 public:
+    static igMetaObject *_Meta;
+    static inline igMetaObject *getClassMeta() { return _Meta; }
     enum CHILD_MODE { ONE_PER_PASS, ALL_PER_PASS };
     igSmartPointer<igAttrListList> _attrLists;                                             /* +32 */
     int _defaultPass;                                                                      /* +36 */
@@ -34,6 +36,8 @@ public:
  * them in _platformAttrLists. */
 class igMultiTextureShader : public Gap::Sg::igShader {
 public:
+    static igMetaObject *_Meta;
+    static inline igMetaObject *getClassMeta() { return _Meta; }
     unsigned short _numTextureStages;                                                      /* +60 */
     unsigned short _numTotalPasses;                                                        /* +62 */
     bool _isOptimized;                                                                     /* +64 */
@@ -48,6 +52,8 @@ public:
 /* A shader that draws itself: configured for the hardware once, then updated and shaded each traversal. */
 class igShader2 : public igGroup {
 public:
+    static igMetaObject *_Meta;
+    static inline igMetaObject *getClassMeta() { return _Meta; }
     bool _isTransparent;                                                                   /* +32 */
     bool _configured;                                                                      /* +33 */
     bool _useRenderPackage;                                                                /* +34 */

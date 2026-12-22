@@ -39,7 +39,7 @@ void igDefaultInterfaceManager::arkRegister()
 
 __internalFunctionList *igDefaultInterfaceManager::arkRegisterInternal()
 {
-    WindowInputLibrary_MarkRegistered();
+    _libIGDisplay_Init();
     return igArkRegister(
         false,
         &_Meta,

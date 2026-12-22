@@ -1,9 +1,9 @@
 namespace Gap {
 namespace Sg {
 
-void igGroup::userPostLoad()
+void igGroup::postFileRead()
 {
-    igNode::userPostLoad();
+    igNode::postFileRead();
     int n = getChildCount();
     for (int i = 0; i < n; i++) {
         igNode *child = _childList->get(i);
@@ -54,13 +54,13 @@ bool igGroup::insertChild(int i, igNode *child)
     return false;
 }
 
-void igGroup::userDestruct()
+void igGroup::userRelease()
 {
     unsigned int count = getChildCount();
     for (unsigned int i = 0; i < count; i++) {
         _childList->get(i)->removeParent(this);
     }
-    igNode::userDestruct();
+    igNode::userRelease();
 }
 
 igSmartPointer<igNode> igGroup::removeChild(int i)
@@ -68,16 +68,13 @@ igSmartPointer<igNode> igGroup::removeChild(int i)
     igNodeList *children = getChildList();
     int count = children != 0 ? children->getCount() : 0;
     if (i < count) {
-        igSmartPointer<igNode> node(getChild(i), kRetainReference);
+        igSmartPointer<igNode> node(getChild(i));
         node->removeParent(this);
-        igNodeList *list = _childList;
-        igObject::release(list->get(i));
-        List_RemoveWordAt((igDataList *)list, i);
-        ((igNode **)list->_data)[list->_count] = 0;
+        _childList->remove(i);
         removeFlagsUp(node->getFlags());
         return node;
     }
-    return igSmartPointer<igNode>(0, kRetainReference);
+    return 0;
 }
 
 int igGroup::removeChild(igNode *child)
@@ -105,12 +102,9 @@ void igGroup::removeFlagsUp(unsigned int flags)
     int childFlags;
     int i;
     igNodeList *children;
-    unsigned int notInherent;
-    unsigned int mask;
-    unsigned int clear;
 
-    notInherent = ~getInherantFlags();
-    mask = flagMask;
+    unsigned int notInherent = ~getInherantFlags();
+    unsigned int mask = flagMask;
     flags = notInherent & (flags & mask);
     if (flags != 0) {
         children = _childList;
@@ -120,7 +114,7 @@ void igGroup::removeFlagsUp(unsigned int flags)
             childFlags |= children->get(i)->getFlags();
             i++;
         }
-        clear = notInherent & (mask & (flags & ~childFlags));
+        unsigned int clear = notInherent & (mask & (flags & ~childFlags));
         if (clear != 0) {
             setFlags(clear, false);
             flags = 0;

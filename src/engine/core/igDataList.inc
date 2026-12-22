@@ -1,80 +1,243 @@
 namespace Gap {
 namespace Core {
 
-igMetaObject *igDataList::_Meta;
-igMetaField *igDataList::k_count;
-igMetaField *igDataList::k_capacity;
-igMetaField *igDataList::k_data;
-
-igDataList *igDataList::_instantiateFromPool(igMemoryPool *pool)
+int igDataList::getElementSize() const
 {
-    arkRegister();
-    return (igDataList *)_Meta->createInstance(pool);
+    return -1;
 }
 
-/* Created with allocation only when missing. */
-igMetaObject *igDataList::getClassTypeLazy() {
-    if (igDataList::getClassMeta() == 0) {
-        g_igDataList_metaObject = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
+void igDataList::setCapacity(int newCapacity, unsigned int itemSize)
+{
+    if (newCapacity == 0) {
+        free(_data);
+        _data = 0;
+    } else {
+        unsigned char *oldData = _data;
+        igMemoryRefMetaField *field =
+            (igMemoryRefMetaField *)getMeta()->getIndexedMetaField(k_data->_internalIndex);
+        unsigned int elementCount = newCapacity * itemSize / field->_memType->computeSize();
+        field->allocateFieldMemory(this, elementCount, getMemoryPool());
+        if (oldData != 0) {
+            int oldCapacity = _capacity;
+            int copyCount = (oldCapacity < newCapacity) ? oldCapacity : newCapacity;
+            memcpy(_data, oldData, copyCount * itemSize);
+            free(oldData);
+        }
     }
-    return igDataList::getClassMeta();
+    _capacity = newCapacity;
 }
 
-igMetaObject *igDataList::getClassTypeSafe()
+void igDataList::resizeAndSetCount(int newCount, unsigned int itemSize)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
-}
-
-void *igDataList::retrieveVTablePointer()
-{
-    igDataList temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
-}
-
-void igDataList::arkRegister()
-{
-    igArkRegister(arkRegisterInternal);
-}
-
-__internalFunctionList *igDataList::arkRegisterInternal()
-{
-    CoreLibrary_MarkRegistered();
-    return igArkRegister(
-        false,
-        &_Meta,
-        igObject::arkRegisterInternal,
-        igObject::getClassMeta,
-        getClassMetaSafe,
-        "igDataList",
-        sizeof(igDataList),
-        retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        0
-    );
-}
-
-void igDataList::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igMemoryRefMetaField::_instantiateFromPool };
-    static const char *names[] = { "_count", "_capacity", "_data" };
-    static igMetaField **enumStorage[] = { &k_count, &k_capacity, &k_data };
-    static int offsets[] = { 8, 12, 16 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = metaObject->getMetaFieldCount();
-
-    metaObject->instantiateAndAppendFields(instFuncs, 3);
-    {
-        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getIndexedMetaField(start + 2);
-        metaField->_memType = igUnsignedCharMetaField::getMetaField();
-        metaField->_destruct = 1;
-        metaField->_releaseOnCopy = 1;
-        metaField->_releaseOnReset = 1;
+    int capacity = _capacity > 4 ? _capacity : 4;
+    while (capacity < newCount) {
+        capacity = capacity < 1024 ? capacity * 2 : capacity + 1024;
     }
-    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
-}
-}
+    setCapacity(capacity, itemSize);
+    _count = newCount;
 }
 
+void igDataList::insert(int pos, int numItems, const unsigned char *items, unsigned int itemSize)
+{
+    int oldCount;
+    int newCount;
+    unsigned char *at;
+    unsigned char *dst;
+    int tail;
+    if (pos < 0 || pos > getCount()) {
+        return;
+    }
+    if (numItems >= 0 && numItems != 0) {
+        oldCount = _count;
+        newCount = oldCount + numItems;
+        if (newCount <= _capacity) {
+            _count = newCount;
+        } else {
+            resizeAndSetCount(newCount, itemSize);
+        }
+        at = _data + pos * itemSize;
+        numItems *= itemSize;
+        dst = at + numItems;
+        tail = oldCount - pos;
+        if (tail != 0) {
+            memmove(dst, at, tail * itemSize);
+        }
+        memcpy(at, items, numItems);
+    }
+}
+
+void igDataList::append(int numitems, const unsigned char *items, unsigned int itemSize)
+{
+    int oldCount;
+    int newCount;
+    if (numitems >= 0 && numitems != 0) {
+        oldCount = _count;
+        newCount = oldCount + numitems;
+        if (newCount <= _capacity) {
+            _count = newCount;
+        } else {
+            resizeAndSetCount(newCount, itemSize);
+        }
+        memcpy(_data + oldCount * itemSize, items, numitems * itemSize);
+    }
+}
+
+void igDataList::remove(int pos, unsigned int itemSize)
+{
+    int count = _count;
+    unsigned char *at;
+    if (count <= 0 || pos < 0 || pos >= count) {
+        return;
+    }
+    if (pos != count - 1) {
+        at = _data + pos * itemSize;
+        memmove(at, at + itemSize, itemSize * (count - (pos + 1)));
+    }
+    _count = _count - 1;
+}
+
+int igDataList::sortedFind(const unsigned char *item, igCompareFunction *compare, unsigned int itemSize) const
+{
+    int left = 0;
+    int right = _count - 1;
+    int middle;
+    int order;
+    while (left < right) {
+        middle = (left + right) >> 1;
+        order = compare(_data + itemSize * middle, item);
+        if (order < 0) {
+            left = middle + 1;
+        } else if (order > 0) {
+            right = middle - 1;
+        } else {
+            return middle;
+        }
+    }
+    if (_count == 0) {
+        return -1;
+    }
+    if (compare(_data + itemSize * left, item) == 0) {
+        return left;
+    }
+    return -1;
+}
+
+void igDataList::resizeAndSetCount4For1(int value)
+{
+    int index = _count;
+    resizeAndSetCount(index + 1, 4);
+    ((int *)_data)[index] = value;
+}
+
+void igDataList::insert4(int pos, int numItems, const unsigned char *items)
+{
+    int oldCount;
+    int newCount;
+    unsigned char *at;
+    unsigned char *dst;
+    int tail;
+    if (pos < 0 || pos > getCount()) {
+        return;
+    }
+    if (numItems >= 0 && numItems != 0) {
+        oldCount = _count;
+        newCount = oldCount + numItems;
+        if (newCount <= _capacity) {
+            _count = newCount;
+        } else {
+            resizeAndSetCount(newCount, 4);
+        }
+        at = _data + pos * 4;
+        numItems *= 4;
+        dst = at + numItems;
+        tail = oldCount - pos;
+        if (tail != 0) {
+            memmove(dst, at, tail * 4);
+        }
+        memcpy(at, items, numItems);
+    }
+}
+
+void igDataList::append4(int numitems, const unsigned char *items)
+{
+    int oldCount;
+    int newCount;
+    if (numitems >= 0 && numitems != 0) {
+        oldCount = _count;
+        newCount = oldCount + numitems;
+        if (newCount <= _capacity) {
+            _count = newCount;
+        } else {
+            resizeAndSetCount(newCount, 4);
+        }
+        memcpy(_data + oldCount * 4, items, numitems * 4);
+    }
+}
+
+void igDataList::remove4(int pos)
+{
+    int count = _count;
+    unsigned char *at;
+    if (count <= 0 || pos < 0 || pos >= count) {
+        return;
+    }
+    if (pos != count - 1) {
+        at = _data + pos * 4;
+        memmove(at, at + 4, 4 * (count - (pos + 1)));
+    }
+    _count = _count - 1;
+}
+
+int igDataList::sortedFind4(const unsigned char *item, igCompareFunction *compare) const
+{
+    int left = 0;
+    int right = _count - 1;
+    int middle;
+    int order;
+    while (left < right) {
+        middle = (left + right) >> 1;
+        order = compare(_data + middle * 4, item);
+        if (order < 0) {
+            left = middle + 1;
+        } else if (order > 0) {
+            right = middle - 1;
+        } else {
+            return middle;
+        }
+    }
+    if (_count == 0) {
+        return -1;
+    }
+    if (compare(_data + left * 4, item) == 0) {
+        return left;
+    }
+    return -1;
+}
+
+int igDataList::binaryInsert4(const unsigned char *item, igCompareFunction *compare) const
+{
+    int left = 0;
+    int right = _count - 1;
+    int middle;
+    int order;
+    while (left < right) {
+        middle = (left + right) >> 1;
+        order = compare((int *)_data + middle, item);
+        if (order < 0) {
+            left = middle + 1;
+        } else if (order > 0) {
+            right = middle - 1;
+        } else {
+            return middle;
+        }
+    }
+    if (_count == 0) {
+        return 0;
+    }
+    if (compare((int *)_data + left, item) < 0) {
+        left++;
+    }
+    return left;
+}
+}
+}

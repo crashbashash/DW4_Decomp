@@ -1,0 +1,290 @@
+; LIGHT_SPOT_N_INFINITE_4_NOSPEC: any number of spot lights, then four directional lights. No highlights.
+;
+; In:   positions, normals; the lighting block (p2WriteLights): emission (w the number of spot lights), material
+;       ambient, material diffuse, scene ambient, five quadwords a spot light, then the directional lights' block.
+; Out:  colours, 0 to 255: emission, the ambient part, and for each spot light
+;       cone * (ambient * its ambient + diffuse * its diffuse * max(0, normal . to the light)),
+;       cone = max(c.z, min(1, c.x + c.y * s)), s the cosine between the ray and the light's axis. No distance fade.
+;
+; The sum is kept where the packet will be built and goes to the colours at the end. The scene's ambient light is added
+; again with every spot light, for all vertices but the first of the batch.
+;
+; Options: MC_EMISSION, MC_AMBIENT, MC_DIFFUSE, or the last two: the vertex colour takes the place of the material's.
+;       With MC_EMISSION or MC_DIFFUSE alone, ambient * scene is left out of the sum. With MC_DIFFUSE a vertex takes the
+;       colour of the one before it, from the second on.
+#include "vumem.inc"
+
+#if MC_AMBIENT && !MC_DIFFUSE
+#define NEXT_VERTEX_COLOUR LQI.xyzw ambient, (colours++)
+#elif MC_DIFFUSE && !MC_AMBIENT
+#define NEXT_VERTEX_COLOUR LQI.xyzw diffuse, (colours++)
+#elif MC_AMBIENT
+#define NEXT_VERTEX_COLOUR LQ.xyzw ambient, 0(colours)
+#else
+#define NEXT_VERTEX_COLOUR NOP
+#endif
+/* the same colour again, as the diffuse one */
+#if MC_AMBIENT && MC_DIFFUSE
+#define NEXT_DIFFUSE_TOO LQI.xyzw diffuse, (colours++)
+#else
+#define NEXT_DIFFUSE_TOO NOP
+#endif
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define light           VI05        /* the lighting block, then the light in work */
+#define lights          VI07
+#define writeSum        VI09
+#define colours         VI12
+#define one             VF29
+#define range           VF26        /* 255 255 255 128 */
+#define base            VF23
+#define ambient         VF19
+#define diffuse         VF14
+#define scene           VF22
+
+    ; The start of every sum, emission + ambient * scene, and the material's colours times 255.
+    NOP                                     ILW.z light, LAYOUT_BLEND(VI00)
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+    NOP                                     ILW.w lights, 0(light)
+    ADDw.xyz one, VF00, VF00w               LOI 128.0
+    MULw.w one, VF00, VF00w                 LQ.xyz base, 0(light)
+    MULi.w range, VF00, I                   LQ.xyzw ambient, 1(light)
+    NOP                                     LOI 255.0
+    ADDi.xyz range, VF00, I                 LQ.xyzw scene, 3(light)
+    NOP                                     LQ.xyzw diffuse, 2(light)
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    MUL.xyz base, range, base               ILW.x writeSum, LAYOUT_OUTPUT(VI00)
+    MUL.xyz ambient, range, ambient         ILW.z colours, BATCH_ARRAYS(batch)
+    MUL.w base, range, diffuse              NOP
+    MUL.xyzw diffuse, range, diffuse        IADDIU light, light, 4
+    MULAw.xyzw ACC, base, VF00w             NOP
+    MADD.xyz base, ambient, scene           NOP
+    MULi.w range, VF00, I                   IADD writeSum, writeSum, batch
+
+#define vertex0         VF27
+#define vertex1         VF29
+#define vertex2         VF30
+#define sum0            VF11
+#define sum1            VF12
+#define sum2            VF13
+
+    ; The vertex colours of the options, three at a time.
+#if MC_AMBIENT && !MC_DIFFUSE
+    MUL.w sum0, diffuse, VF00               LQ.xyz base, -4(light)
+    MUL.w sum1, diffuse, VF00               LQI.xyzw vertex0, (colours++)
+    MUL.xyz base, base, range               LQI.xyzw vertex1, (colours++)
+    MUL.w sum2, diffuse, VF00               LQI.xyzw vertex2, (colours++)
+    MULAw.xyzw ACC, base, VF00w             NOP
+#elif MC_DIFFUSE && !MC_AMBIENT
+    NOP                                     LQ.xyz base, -4(light)
+    NOP                                     LQI.xyzw vertex0, (colours++)
+    MUL.xyz base, base, range               LQI.xyzw vertex1, (colours++)
+    MULw.xyz sum0, base, VF00w              LQI.xyzw vertex2, (colours++)
+    MULw.xyz sum1, base, VF00w              NOP
+    MULw.xyz sum2, base, VF00w              NOP
+#elif MC_AMBIENT
+    NOP                                     LQ.xyz base, -4(light)
+    NOP                                     LQI.xyzw vertex0, (colours++)
+    MUL.xyz base, base, range               LQI.xyzw vertex1, (colours++)
+    NOP                                     LQI.xyzw vertex2, (colours++)
+    MULAw.xyzw ACC, base, VF00w             NOP
+#endif
+
+fill:
+#if MC_AMBIENT && MC_DIFFUSE
+    MUL.w sum0, vertex0, VF00               NOP
+    MUL.w sum1, vertex1, VF00               NOP
+    MUL.w sum2, vertex2, VF00               NOP
+#endif
+#if !MC_EMISSION && !MC_AMBIENT && !MC_DIFFUSE
+    NOP                                     ISUBIU left, left, 4
+    NOP                                     SQI.xyzw base, (writeSum++)
+    NOP                                     SQI.xyzw base, (writeSum++)
+    NOP                                     SQI.xyzw base, (writeSum++)
+    NOP                                     IBGTZ left, fill
+    NOP                                     SQI.xyzw base, (writeSum++)
+#elif MC_EMISSION
+    NOP                                     LQI.xyzw vertex0, (colours++)
+    NOP                                     LQI.xyzw vertex1, (colours++)
+    NOP                                     LQI.xyzw vertex2, (colours++)
+    NOP                                     ISUBIU left, left, 3
+    NOP                                     SQI.xyzw vertex0, (writeSum++)
+    NOP                                     SQI.xyzw vertex1, (writeSum++)
+    NOP                                     IBGTZ left, fill
+    NOP                                     SQI.xyzw vertex2, (writeSum++)
+#elif MC_AMBIENT
+    MADD.xyz sum0, vertex0, scene           ISUBIU left, left, 3
+    MADD.xyz sum1, vertex1, scene           LQI.xyzw vertex0, (colours++)
+    MADD.xyz sum2, vertex2, scene           LQI.xyzw vertex1, (colours++)
+    NOP                                     LQI.xyzw vertex2, (colours++)
+    NOP                                     SQI.xyzw sum0, (writeSum++)
+    NOP                                     SQI.xyzw sum1, (writeSum++)
+    NOP                                     IBGTZ left, fill
+    NOP                                     SQI.xyzw sum2, (writeSum++)
+#else
+    MUL.w sum0, vertex0, VF00               LQI.xyzw vertex0, (colours++)
+    MUL.w sum1, vertex1, VF00               LQI.xyzw vertex1, (colours++)
+    MUL.w sum2, vertex2, VF00               LQI.xyzw vertex2, (colours++)
+    NOP                                     ISUBIU left, left, 3
+    NOP                                     SQI.xyzw sum0, (writeSum++)
+    NOP                                     SQI.xyzw sum1, (writeSum++)
+    NOP                                     IBGTZ left, fill
+    NOP                                     SQI.xyzw sum2, (writeSum++)
+#endif
+
+#define readSum         VI08
+#define readNormal      VI10
+#define readPosition    VI11
+#define cone            VF28
+#define lightPosition   VF03
+#define lightDiffuse    VF15
+#define lightAmbient    VF20
+#define axis            VF27        /* from the lit side to the light */
+#define position        VF01
+#define toLight         VF02
+#define inverse         VF04        /* 1 / distance */
+#define toLightOf       VF06
+#define ray             VF09        /* unit length */
+#define normal          VF10
+#define products        VF13
+#define axisProducts    VF16
+#define onAxis          VF31
+#define cosine          VF11
+#define lit             VF18        /* diffuse * the light's diffuse */
+#define inCone          VF07
+#define inCone1         VF05
+#define coneFactor      VF08
+#define cosine0         VF12
+#define share           VF17
+#define before          VF30
+#define sum             VF21
+#define capped          VF25
+
+    ; A light: load its cone, position, ambient, diffuse and axis; the first three vertices go through the pipeline here.
+spotLight:
+    ADDw.xyz one, VF00, VF00w               ILW.x readPosition, BATCH_ARRAYS(batch)
+    MULw.w one, VF00, VF00w                 LQ.xyzw cone, 0(light)
+    NOP                                     LQ.xyzw lightPosition, 1(light)
+    NOP                                     LQ.xyzw lightDiffuse, 3(light)
+    NOP                                     LQ.xyzw lightAmbient, 2(light)
+    NOP                                     LQ.xyzw axis, 4(light)
+    NOP                                     ISUBIU lights, lights, 1
+    NOP                                     LQI.xyzw position, (readPosition++)
+    SUB.xyz toLight, lightPosition, position NOP
+    NOP                                     ERLENG P, toLight
+    NOP                                     ILW.x writeSum, LAYOUT_OUTPUT(VI00)
+    NOP                                     ILW.x readSum, LAYOUT_OUTPUT(VI00)
+    NOP                                     ILW.y readNormal, BATCH_ARRAYS(batch)
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ILW.z colours, BATCH_ARRAYS(batch)
+    NOP                                     IADD writeSum, writeSum, batch
+    NOP                                     IADD readSum, readSum, batch
+    NOP                                     LQI.xyzw position, (readPosition++)
+    NOP                                     MOVE.xyzw toLightOf, toLight
+    SUB.xyz toLight, lightPosition, position NOP
+    NOP                                     WAITP
+    NOP                                     MFP.xyz inverse, P
+    NOP                                     ERLENG P, toLight
+    NOP                                     NOP
+    NOP                                     LQI.xyzw position, (readPosition++)
+    NOP                                     LQI.xyzw normal, (readNormal++)
+    NOP                                     NOP
+    MULx.xyz ray, toLightOf, inverse        NOP
+    NOP                                     MOVE.xyzw toLightOf, toLight
+    SUB.xyz toLight, lightPosition, position NOP
+    NOP                                     NOP
+    MUL.xyz products, ray, normal           NOP
+    MUL.xyz axisProducts, ray, axis         NOP
+    NOP                                     NOP
+    MULAx.x ACC, one, axisProducts          NOP
+    MADDAy.x ACC, one, axisProducts         NOP
+    MADDz.x onAxis, one, axisProducts       NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MULAx.x ACC, one, products              NEXT_VERTEX_COLOUR
+    MADDAy.x ACC, one, products             NEXT_DIFFUSE_TOO
+    MADDz.x cosine, one, products           WAITP
+    NOP                                     MFP.xyz inverse, P
+    NOP                                     ERLENG P, toLight
+    NOP                                     NOP
+    MUL.xyz lit, diffuse, lightDiffuse      LQI.xyzw position, (readPosition++)
+    MULAx.x ACC, one, cone                  LQI.xyzw normal, (readNormal++)
+    MADDy.x inCone, onAxis, cone            NOP
+    MULx.xyz ray, toLightOf, inverse        NOP
+    NOP                                     MOVE.xyzw toLightOf, toLight
+    SUB.xyz toLight, lightPosition, position NOP
+    MINIx.x inCone1, one, inCone            NOP
+    MUL.xyz products, ray, normal           NOP
+    MUL.xyz axisProducts, ray, axis         NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MAXz.x coneFactor, inCone1, cone        NOP
+    MULAx.x ACC, one, axisProducts          NOP
+    MADDAy.x ACC, one, axisProducts         NOP
+    MADDz.x onAxis, one, axisProducts       NOP
+    MAXx.x cosine0, cosine, VF00x           NOP
+    NOP                                     NOP
+    MULAx.x ACC, one, products              NOP
+    MADDAy.x ACC, one, products             WAITP
+    MADDz.x cosine, one, products           MFP.xyz inverse, P
+    MULAx.xyz ACC, lit, cosine0             ERLENG P, toLight
+    MADD.xyz share, ambient, lightAmbient   NOP
+    MUL.xyz lit, diffuse, lightDiffuse      LQI.xyzw position, (readPosition++)
+    MULAx.x ACC, one, cone                  LQI.xyzw normal, (readNormal++)
+    MADDy.x inCone, onAxis, cone            LQI.xyzw before, (readSum++)
+    MULx.xyz ray, toLightOf, inverse        NOP
+    NOP                                     MOVE.xyzw toLightOf, toLight
+    SUB.xyz toLight, lightPosition, position NOP
+    MINIx.x inCone1, one, inCone            NOP
+    MUL.xyz products, ray, normal           NOP
+    MUL.xyz axisProducts, ray, axis         NOP
+    MULAx.xyz ACC, share, coneFactor        NOP
+    MADDw.xyz sum, before, VF00w            NOP
+    MULw.w sum, diffuse, VF00w              NOP
+    MAXz.x coneFactor, inCone1, cone        NOP
+    MULAx.x ACC, one, axisProducts          NOP
+    MADDAy.x ACC, one, axisProducts         NOP
+    MADDz.x onAxis, one, axisProducts       NOP
+    MAXx.x cosine0, cosine, VF00x           NOP
+    MINI.xyzw capped, sum, range            NEXT_VERTEX_COLOUR
+    MULAx.x ACC, one, products              NEXT_DIFFUSE_TOO
+    MADDAy.x ACC, one, products             WAITP
+    MADDz.x cosine, one, products           MFP.xyz inverse, P
+
+    ; One vertex a turn, four vertices in work.
+spotVertex:
+    MULAx.xyz ACC, lit, cosine0             ERLENG P, toLight
+    MADD.xyz share, ambient, lightAmbient   LQI.xyzw before, (readSum++)
+    MUL.xyz lit, diffuse, lightDiffuse      LQI.xyzw position, (readPosition++)
+    MULAx.x ACC, one, cone                  LQI.xyzw normal, (readNormal++)
+    MADDy.x inCone, onAxis, cone            NOP
+    MULx.xyz ray, toLightOf, inverse        NOP
+    NOP                                     MOVE.xyzw toLightOf, toLight
+    SUB.xyz toLight, lightPosition, position NOP
+    MINIx.x inCone1, one, inCone            NOP
+    MUL.xyz products, ray, normal           NOP
+    MUL.xyz axisProducts, ray, axis         NOP
+    MULAx.xyz ACC, share, coneFactor        ISUBIU left, left, 1
+    MADDA.xyz ACC, ambient, scene           NOP
+    MADDw.xyzw sum, before, VF00w           NOP
+    MULw.w sum, diffuse, VF00w              NOP
+    MAXz.x coneFactor, inCone1, cone        NOP
+    MULAx.x ACC, one, axisProducts          NOP
+    MADDAy.x ACC, one, axisProducts         NOP
+    MADDz.x onAxis, one, axisProducts       NOP
+    MAXx.x cosine0, cosine, VF00x           SQI.xyzw capped, (writeSum++)
+    MINI.xyzw capped, sum, range            NEXT_VERTEX_COLOUR
+    MULAx.x ACC, one, products              NEXT_DIFFUSE_TOO
+    MADDAy.x ACC, one, products             WAITP
+    MADDz.x cosine, one, products           IBGTZ left, spotVertex
+    NOP                                     MFP.xyz inverse, P
+
+    NOP                                     IBGTZ lights, spotLight
+    NOP                                     IADDIU light, light, 5
+
+    NOP                                     ILW.x next, 0(chain)
+
+#include "light_infinite_4_add.inc"

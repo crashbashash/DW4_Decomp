@@ -7,6 +7,7 @@
 #include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
+#include "dw4/game/stateSteps.h"
 
 struct ModelPlacement { float x, y, z; };
 extern "C" {
@@ -42,21 +43,27 @@ enum PlayerStage {
     STAGE_UTIL_DONE = 7,
     STAGE_RESUME = 8
 };
-static inline void EnterState(beNDMWSaveIntfCtrlData *c, int state) { c->_st0 = state; c->_st3 = 0; c->_st2 = 0; c->_st1 = 0; }
-static inline void NextStep(beNDMWSaveIntfCtrlData *c) { c->_st1 = c->_st1 + 1; c->_st3 = 0; c->_st2 = 0; }
-static inline void SetStep(beNDMWSaveIntfCtrlData *c, int step) { c->_st1 = step; c->_st3 = 0; c->_st2 = 0; }
-static inline void NextSubstep(beNDMWSaveIntfCtrlData *c) { c->_st2 = c->_st2 + 1; c->_st3 = 0; }
-static inline void SetSubstep(beNDMWSaveIntfCtrlData *c, int substep) { c->_st2 = substep; c->_st3 = 0; }
-static inline void NextTick(beNDMWSaveIntfCtrlData *c) { c->_st3 = c->_st3 + 1; }
-static inline void EnterSlotState(beNDMWLoadIntf2SelSlot *c, int state) { c->_st0 = state; c->_st3 = 0; c->_st2 = 0; c->_st1 = 0; }
-static inline void EnterStage(beNDMWLoadSavePlWork *w, int stage) { w->_sysStat0 = stage; w->_sysStat3 = 0; w->_sysStat2 = 0; w->_sysStat1 = 0; }
-static inline void NextStageStep(beNDMWLoadSavePlWork *w) { w->_sysStat1 = w->_sysStat1 + 1; w->_sysStat3 = 0; w->_sysStat2 = 0; }
-static inline void SetStageStep(beNDMWLoadSavePlWork *w, int step) { w->_sysStat1 = step; w->_sysStat3 = 0; w->_sysStat2 = 0; }
-static inline void NextStageSubstep(beNDMWLoadSavePlWork *w) { w->_sysStat2 = w->_sysStat2 + 1; w->_sysStat3 = 0; }
-static inline void SetStageSubstep(beNDMWLoadSavePlWork *w, int substep) { w->_sysStat2 = substep; w->_sysStat3 = 0; }
-static inline void NextStageTick(beNDMWLoadSavePlWork *w) { w->_sysStat3 = w->_sysStat3 + 1; }
+static inline void NextTick(beNDMWSaveIntfCtrlData *c) { c->_st3++; }
+static inline void NextStageTick(beNDMWLoadSavePlWork *w) { w->_sysStat3++; }
 static inline int TextId(const beBaseInfoRam *host, int token) { return (host->_ramNo << 0x10) | token; }
 static inline int PlayerTextId(int player, int token) { return (player << 0x10) | token; }
+
+/* The memory card messages have one text per console: 0x10xx, 0x20xx and 0x30xx for _kindHard 0 to 2. */
+static inline int HardTextId(const beBaseInfoRam *host, int kindHard, int token) {
+    int textId = -1;
+    switch (kindHard) {
+    case 0:
+        textId = (host->_ramNo << 0x10) | (0x1000 + token);
+        break;
+    case 1:
+        textId = (host->_ramNo << 0x10) | (0x2000 + token);
+        break;
+    case 2:
+        textId = (host->_ramNo << 0x10) | (0x3000 + token);
+        break;
+    }
+    return textId;
+}
 
 namespace Gap {
 namespace Bec {
@@ -68,117 +75,93 @@ void beNDMWSaveIntf::prepare() {
 }
 
 void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
-    beNDMWSaveIntfCtrlData *ctrl;
-    beNDMWLoadIntf2ComMdlCtrl *comMdl;
-    beNDMWLoadIntf2MesWin *mesWin;
-    beNDMWLoadIntf2SelSlot *selSlot;
-    beNDMWLoadCtrl2CommonIntf *common;
-    beNDMWLoadIntf2DegiStateCtrl *degiStates;
-    beNDMWLoadIntf2DataSelIntf *dataSel;
-    int padTrigger;
-    bool countdownDone;
-    int remaining;
-    int player;
-    bool otherEntry;
-    int index;
-    int ramNo;
-    int degiNo;
-    beNDMWLoadSavePlWork *work;
-    int result;
-    void *playerData;
-    int degiIndex;
-    int textId;
-    int noticeText;
     int questionText;
-    int slot;
-    beNDMWMcUtilCtrl *mcUtil;
-    beNDMWLoadSavePlWork *errorWork;
-    int cardResult;
-    beNDMWLoadSavePlWork *selectWork;
-    beNDMWLoadSavePlWork *cardWork;
-    beNDMWLoadSavePlWork *waitWork;
-    beNDMWLoadSlotPlayer *slotPlayer;
+    int noticeText;
+    bool otherEntry;
 
     if (ram->_dataList != 0) {
-        ctrl = (beNDMWSaveIntfCtrlData *)ram->getData("CTRL");
-        comMdl = (beNDMWLoadIntf2ComMdlCtrl *)ram->getData("COMMDLCTRL");
-        mesWin = (beNDMWLoadIntf2MesWin *)ram->getData("MESWIN");
-        selSlot = (beNDMWLoadIntf2SelSlot *)ram->getData("SELSLOT");
-        common = (beNDMWLoadCtrl2CommonIntf *)ram->getData("COMMONINTF");
-        degiStates = (beNDMWLoadIntf2DegiStateCtrl *)ram->getData("DEGISTATECTRL");
-        dataSel = (beNDMWLoadIntf2DataSelIntf *)ram->getData("DATASELINTF");
+        beNDMWSaveIntfCtrlData *ctrl = (beNDMWSaveIntfCtrlData *)ram->getData("CTRL");
+        beNDMWLoadIntf2ComMdlCtrl *comMdl = (beNDMWLoadIntf2ComMdlCtrl *)ram->getData("COMMDLCTRL");
+        beNDMWLoadIntf2MesWin *mesWin = (beNDMWLoadIntf2MesWin *)ram->getData("MESWIN");
+        beNDMWLoadIntf2SelSlot *selSlot = (beNDMWLoadIntf2SelSlot *)ram->getData("SELSLOT");
+        beNDMWLoadCtrl2CommonIntf *common = (beNDMWLoadCtrl2CommonIntf *)ram->getData("COMMONINTF");
+        beNDMWLoadIntf2DegiStateCtrl *degiStates = (beNDMWLoadIntf2DegiStateCtrl *)ram->getData("DEGISTATECTRL");
+        beNDMWLoadIntf2DataSelIntf *dataSel = (beNDMWLoadIntf2DataSelIntf *)ram->getData("DATASELINTF");
         comMdl->poll();
         mesWin->update();
-        padTrigger = 0;
-        if (common->getFlagWork()->get(ram->getRamNo())->_isCtrl == 1) {
+        int padTrigger = 0;
+        if (common->getFlagWork()->get(ram->getRamNo())->_isCtrl == true) {
             padTrigger = _padManager->getPadForPlayer(ram->getRamNo())->_trigger;
         }
+        bool countdownDone;
         switch (common->getFlagWork()->get(ram->getRamNo())->_sysStat0) {
-        case STAGE_WAIT_UTIL:
-            countdownDone = 0;
+        case STAGE_WAIT_UTIL: {
+            countdownDone = false;
             switch ((common->getFlagWork()->get(ram->getRamNo())->_sysStat1)) {
             case 0:
                 mesWin->requestSystemMessage(TextId(ram, 0x51C));
-                SetStageStep(common->getFlagWork()->get(ram->getRamNo()), 1);
+                setStageStep(common->getFlagWork()->get(ram->getRamNo()), 1);
                 break;
-            case 1:
-                waitWork = common->getFlagWork()->get(ram->getRamNo());
-                remaining = waitWork->_sysCount0 - 1;
+            case 1: {
+                beNDMWLoadSavePlWork *waitWork = common->getFlagWork()->get(ram->getRamNo());
+                int remaining = waitWork->_sysCount0 - 1;
                 waitWork->_sysCount0 = remaining;
                 if (remaining <= 0) {
                     common->getFlagWork()->get(ram->getRamNo())->_sysCount0 = 0;
-                    countdownDone = 1;
+                    countdownDone = true;
                 }
                 break;
             }
-            if (countdownDone != 1) {
+            }
+            if (countdownDone != true) {
             case STAGE_DIALOGUE:
                 switch (ctrl->_st0) {
                 case SAVE_OPEN:
                     switch (ctrl->_st1) {
                     default: {
                         comMdl->startAt(ram->getRamNo(), "j_chrselbase", "SQ_OPEN", comMdl->_pos, 1);
-                        NextStep(ctrl);
+                        nextStep(ctrl);
                         return;
                     }
                     case 1:
                         if (comMdl->isOpenQueueEmpty() == 1) {
-                            NextStep(ctrl);
+                            nextStep(ctrl);
                             return;
                         }
                         break;
-                    case 2:
+                    case 2: {
                         _messenger->selectGroup("GAMERAM");
                         _messenger->appendInt(ram->getRamNo());
                         _messenger->dispatchSelected("GETPLAYER");
-                        playerData = _messenger->getObject(0);
-                        if (*(unsigned char *)((char *)(((beDataObjList *)playerData)->searchBool("ISUSE")) + 12) == 1) {
+                        beDataObjList *playerData = (beDataObjList *)_messenger->getObject(0);
+                        if (playerData->searchBool("ISUSE")->_data == true) {
                             _messenger->selectGroup("GAMERAM");
                             _messenger->appendInt(ram->getRamNo());
                             _messenger->dispatchSelected("CURRENT2BASE");
-                            (common->getGameUseData()->get(ram->getRamNo()))->loadFromProperties((int)playerData);
-                            EnterState(ctrl, SAVE_OPEN_WINDOW);
-                            common->getFlagWork()->get(ram->getRamNo())->_isRdy = 0;
-                            common->getFlagWork()->get(ram->getRamNo())->_isEntry = 1;
+                            (common->getGameUseData()->get(ram->getRamNo()))->loadFromProperties(playerData);
+                            setState(ctrl, SAVE_OPEN_WINDOW);
+                            common->getFlagWork()->get(ram->getRamNo())->_isRdy = false;
+                            common->getFlagWork()->get(ram->getRamNo())->_isEntry = true;
                             return;
                         }
                         if (ram->getRamNo() == 0) {
                             _messenger->selectGroup("GAMERAM");
                             _messenger->appendInt(ram->getRamNo());
                             _messenger->appendString(g_playerModelRow[0].model);
-                            _messenger->appendString("\202\305\202\316\202\301\202\255\202\361");
+                            _messenger->appendString("\202\305\202\316\202\301\202\255\202\361"); /* Shift-JIS "debakkun" */
                             _messenger->dispatchSelected("GAMESTART");
                             _messenger->selectGroup("GAMERAM");
                             _messenger->appendInt(ram->getRamNo());
                             _messenger->dispatchSelected("GETPLAYER");
-                            playerData = _messenger->getObject(0);
-                            (common->getGameUseData()->get(ram->getRamNo()))->loadFromProperties((int)playerData);
+                            playerData = (beDataObjList *)_messenger->getObject(0);
+                            (common->getGameUseData()->get(ram->getRamNo()))->loadFromProperties(playerData);
                             return;
                         }
-                        common->getFlagWork()->get(ram->getRamNo())->_isEntry = 0;
-                        EnterState(ctrl, SAVE_DONE);
+                        common->getFlagWork()->get(ram->getRamNo())->_isEntry = false;
+                        setState(ctrl, SAVE_DONE);
                         return;
                         break;
+                    }
                     }
                     break;
                 case SAVE_OPEN_WINDOW:
@@ -186,13 +169,13 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                     case 0: {
                         comMdl->startAt(ram->getRamNo(), "j_chrselmesswin", "SQ_OPEN", comMdl->_pos, 1);
                         mesWin->requestOpen();
-                        NextStep(ctrl);
+                        nextStep(ctrl);
                         return;
                     }
                     case 1:
                         if (comMdl->isOpenQueueEmpty() == 1) {
                             mesWin->requestMesErase();
-                            EnterState(ctrl, SAVE_ASK);
+                            setState(ctrl, SAVE_ASK);
                             return;
                         }
                         break;
@@ -202,47 +185,46 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                     switch (ctrl->_st1) {
                     default:
                         mesWin->requestQuestion(TextId(ram, 0x502), 0);
-                        NextStep(ctrl);
+                        nextStep(ctrl);
                         return;
                     case 1:
                         if (mesWin->getIsCtrl() == 0) {
                             switch (mesWin->getCurPoint()) {
                             case 0:
-                                EnterState(ctrl, SAVE_SELECT_CARD);
+                                setState(ctrl, SAVE_SELECT_CARD);
                                 return;
                             case 1:
-                                NextStep(ctrl);
+                                nextStep(ctrl);
                                 return;
                             }
                         }
                         break;
                     case 2:
                         switch (ctrl->_st2) {
-                        case 0:
-                            degiNo = ram->getRamNo();
+                        case 0: {
+                            int degiNo = ram->getRamNo();
                             (degiStates->_statDataList->get(0))->requestOpen(1, degiNo);
-                            NextSubstep(ctrl);
+                            nextSubStep(ctrl);
                             return;
+                        }
                         case 1:
                             if ((degiStates->_statDataList->get(0))->update() == 1) {
                                 if (ram->getRamNo() == 0) {
-                                    player = 1;
-                                    otherEntry = 0;
-                                    do {
+                                    otherEntry = false;
+                                    for (int player = 1; player < 4; player++) {
                                         if (common->getFlagWork()->get(player)->_isEntry == 1) {
-                                            otherEntry = 1;
+                                            otherEntry = true;
                         break;
                                         }
-                                        player += 1;
-                                    } while (player < 4);
-                                    if ((otherEntry & 0xFF) == 1) {
-                                        EnterState(ctrl, SAVE_WAIT_PLAYERS);
+                                    }
+                                    if (otherEntry == true) {
+                                        setState(ctrl, SAVE_WAIT_PLAYERS);
                                         return;
                                     }
-                                    EnterState(ctrl, SAVE_ASK_CONTINUE);
+                                    setState(ctrl, SAVE_ASK_CONTINUE);
                                     return;
                                 }
-                                EnterState(ctrl, SAVE_ASK_CONTINUE);
+                                setState(ctrl, SAVE_ASK_CONTINUE);
                                 return;
                             }
                             break;
@@ -257,26 +239,14 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                         case 0:
                             common->removeAccessPlayer(ram->getRamNo());
                             selSlot->init();
-                            EnterSlotState(selSlot, 0);
-                            NextSubstep(ctrl);
+                            setState(selSlot, 0);
+                            nextSubStep(ctrl);
                             return;
                         case 1:
                             if (selSlot->open(-1) == 1) {
-                                textId = -1;
-                                switch (common->_kindHard) {
-                                case 0:
-                                    textId = TextId(ram, 0x1024);
-                                    break;
-                                case 1:
-                                    textId = TextId(ram, 0x2024);
-                                    break;
-                                case 2:
-                                    textId = TextId(ram, 0x3024);
-                                    break;
-                                }
-                                mesWin->requestMessage(textId);
-                                EnterSlotState(selSlot, 1);
-                                NextStep(ctrl);
+                                mesWin->requestMessage(HardTextId(ram, common->_kindHard, 0x24));
+                                setState(selSlot, 1);
+                                nextStep(ctrl);
                                 return;
                             }
                             break;
@@ -286,76 +256,40 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                         switch (ctrl->_st2) {
                         case 0:
                             if (selSlot->updateSelection(common->getFlagWork()->get(ram->getRamNo())->_isCtrl, 1) == 1) {
-                                if (selSlot->_isReOpenReq == 1) {
-                                    NextStep(ctrl);
+                                if (selSlot->_isReOpenReq == true) {
+                                    nextStep(ctrl);
                                     return;
                                 }
-                                if (selSlot->_isCansel == 1) {
-                                    NextStep(ctrl);
+                                if (selSlot->_isCansel == true) {
+                                    nextStep(ctrl);
                                     return;
                                 }
-                                NextSubstep(ctrl);
+                                nextSubStep(ctrl);
                                 return;
                             }
                             break;
                         case 1:
                             switch (ctrl->_st3) {
                             case 0:
-                                textId = -1;
-                                switch (common->_kindHard) {
-                                case 0:
-                                    textId = TextId(ram, 0x1004);
-                                    break;
-                                case 1:
-                                    textId = TextId(ram, 0x2004);
-                                    break;
-                                case 2:
-                                    textId = TextId(ram, 0x3004);
-                                    break;
-                                }
-                                mesWin->requestMessage(textId);
+                                mesWin->requestMessage(HardTextId(ram, common->_kindHard, 0x04));
                                 common->startUtilFor(ram->getRamNo(), STAGE_CARD_ACCESS);
                                 NextTick(ctrl);
                                 return;
                             case 1:
                                 switch (common->getFlagWork()->get(ram->getRamNo())->_utilReturn) {
                                 case 0:
-                                    NextStep(ctrl);
+                                    nextStep(ctrl);
                                     return;
                                 case 1:
                                 case 2:
-                                    textId = -1;
-                                    switch (common->_kindHard) {
-                                    case 0:
-                                        textId = TextId(ram, 0x1024);
-                                        break;
-                                    case 1:
-                                        textId = TextId(ram, 0x2024);
-                                        break;
-                                    case 2:
-                                        textId = TextId(ram, 0x3024);
-                                        break;
-                                    }
-                                    mesWin->requestMessage(textId);
+                                    mesWin->requestMessage(HardTextId(ram, common->_kindHard, 0x24));
                                     selSlot->publishCursor();
-                                    SetStep(ctrl, 1);
+                                    setStep(ctrl, 1);
                                     return;
                                 case 4:
-                                    textId = -1;
-                                    switch (common->_kindHard) {
-                                    case 0:
-                                        textId = TextId(ram, 0x1024);
-                                        break;
-                                    case 1:
-                                        textId = TextId(ram, 0x2024);
-                                        break;
-                                    case 2:
-                                        textId = TextId(ram, 0x3024);
-                                        break;
-                                    }
-                                    mesWin->requestMessage(textId);
+                                    mesWin->requestMessage(HardTextId(ram, common->_kindHard, 0x24));
                                     selSlot->publishCursor();
-                                    SetStep(ctrl, 1);
+                                    setStep(ctrl, 1);
                                     return;
                                 }
                                 break;
@@ -366,20 +300,20 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                     case 2:
                         switch (ctrl->_st2) {
                         case 0:
-                            EnterSlotState(selSlot, 2);
-                            NextSubstep(ctrl);
+                            setState(selSlot, 2);
+                            nextSubStep(ctrl);
                             return;
                         case 1:
                             if (selSlot->close() == 1) {
-                                if (selSlot->_isReOpenReq == 1) {
-                                    EnterState(ctrl, SAVE_SELECT_CARD);
+                                if (selSlot->_isReOpenReq == true) {
+                                    setState(ctrl, SAVE_SELECT_CARD);
                                     return;
                                 }
-                                if (selSlot->_isCansel == 1) {
-                                    EnterState(ctrl, SAVE_ASK);
+                                if (selSlot->_isCansel == true) {
+                                    setState(ctrl, SAVE_ASK);
                                     return;
                                 }
-                                EnterState(ctrl, SAVE_PREPARE_DATA);
+                                setState(ctrl, SAVE_PREPARE_DATA);
                                 return;
                             }
                             break;
@@ -391,17 +325,17 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                     switch (ctrl->_st1) {
                     case 0:
                         dataSel->init(ram->getRamNo(), 1);
-                        NextStep(ctrl);
+                        nextStep(ctrl);
                         return;
                     case 1:
                         switch (ctrl->_st2) {
                         case 0:
                             dataSel->clearStatesFrom(0);
-                            NextSubstep(ctrl);
+                            nextSubStep(ctrl);
                             return;
                         case 1:
                             if (dataSel->openSaveArea(0) == 1) {
-                                EnterState(ctrl, SAVE_SELECT_DATA);
+                                setState(ctrl, SAVE_SELECT_DATA);
                                 return;
                             }
                             break;
@@ -412,32 +346,32 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                 case SAVE_SELECT_DATA:
                     switch (ctrl->_st1) {
                     case 0x0:
-                        if (common->getFlagWork()->get(ram->getRamNo())->_isCutConnect == 1) {
-                            SetStep(ctrl, 0x64);
+                        if (common->getFlagWork()->get(ram->getRamNo())->_isCutConnect == true) {
+                            setStep(ctrl, 0x64);
                             return;
                         }
                         switch (ctrl->_st2) {
                         case 0:
                             dataSel->clearStatesFrom(0);
-                            NextSubstep(ctrl);
+                            nextSubStep(ctrl);
                             return;
                         case 1:
                             if (dataSel->updateSelection(0) == 1) {
-                                if (dataSel->_isCancel != 0) {
-                                    NextSubstep(ctrl);
+                                if (dataSel->_isCancel != false) {
+                                    nextSubStep(ctrl);
                                     return;
                                 }
-                                NextStep(ctrl);
+                                nextStep(ctrl);
                                 return;
                             }
                             break;
                         case 2:
                             dataSel->clearStatesFrom(0);
-                            NextSubstep(ctrl);
+                            nextSubStep(ctrl);
                             return;
                         case 3:
                             if (dataSel->closeAll(0) == 1) {
-                                EnterState(ctrl, SAVE_SELECT_CARD);
+                                setState(ctrl, SAVE_SELECT_CARD);
                                 return;
                             }
                             break;
@@ -447,67 +381,67 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                         switch (ctrl->_st2) {
                         case 0x0:
                             common->startUtilFor(ram->getRamNo(), STAGE_SAVE_DATA);
-                            NextSubstep(ctrl);
+                            nextSubStep(ctrl);
                             return;
                         case 0x1:
                             switch (common->getFlagWork()->get(ram->getRamNo())->_utilReturn) {
                             case 0:
-                                ctrl->_isOneSave = 1;
-                                NextStep(ctrl);
+                                ctrl->_isOneSave = true;
+                                nextStep(ctrl);
                                 return;
                             case 1:
-                                SetSubstep(ctrl, 0x32);
+                                setSubStep(ctrl, 0x32);
                                 return;
                             case 3:
-                                selSlot->_isSelect = 0;
-                                SetStep(ctrl, 0);
+                                selSlot->_isSelect = false;
+                                setStep(ctrl, 0);
                                 return;
                             case 2:
-                                SetSubstep(ctrl, 0x32);
+                                setSubStep(ctrl, 0x32);
                                 return;
                             }
                             break;
                         case 0x32:
-                            EnterSlotState(selSlot, 2);
-                            NextSubstep(ctrl);
+                            setState(selSlot, 2);
+                            nextSubStep(ctrl);
                             return;
                         case 0x33:
                             if (selSlot->close() == 1) {
-                                SetStep(ctrl, 0x64);
+                                setStep(ctrl, 0x64);
                                 return;
                             }
                             break;
                         }
                         break;
                     case 0x2:
-                        if (common->getFlagWork()->get(ram->getRamNo())->_isCutConnect == 1) {
-                            SetStep(ctrl, 0x64);
+                        if (common->getFlagWork()->get(ram->getRamNo())->_isCutConnect == true) {
+                            setStep(ctrl, 0x64);
                             return;
                         }
                         switch (ctrl->_st2) {
                         default:
                         case 0:
                             mesWin->requestPrompt(TextId(ram, 0x50B));
-                            NextSubstep(ctrl);
+                            nextSubStep(ctrl);
                             return;
                         case 1:
                             if (mesWin->getIsCtrl() == 0) {
-                                NextSubstep(ctrl);
+                                nextSubStep(ctrl);
                                 return;
                             }
                             break;
                         case 2:
                             mesWin->requestQuestion(TextId(ram, 0x50D), 0);
-                            NextSubstep(ctrl);
+                            nextSubStep(ctrl);
                             return;
                         case 3:
                             if (mesWin->getIsCtrl() == 0) {
                                 switch (mesWin->getCurPoint()) {
                                 case 0:
-                                    SetSubstep(ctrl, 5);
+                                    setSubStep(ctrl, 5);
                                     return;
                                 case 1:
-                                    SetSubstep(ctrl, 4);
+                                    setSubStep(ctrl, 4);
                                     return;
                                 }
                             }
@@ -520,7 +454,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                                 return;
                             case 1:
                                 if (dataSel->openAreaCursor(0) == 1) {
-                                    EnterState(ctrl, SAVE_SELECT_DATA);
+                                    setState(ctrl, SAVE_SELECT_DATA);
                                     return;
                                 }
                                 break;
@@ -536,23 +470,21 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                             case 1:
                                 if (dataSel->closeSaveArea(0) == 1) {
                                     if (ram->getRamNo() == 0) {
-                                        player = 1;
-                                        otherEntry = 0;
-                                        do {
+                                        otherEntry = false;
+                                        for (int player = 1; player < 4; player++) {
                                             if (common->getFlagWork()->get(player)->_isEntry == 1) {
-                                                otherEntry = 1;
+                                                otherEntry = true;
                                                 break;
                                             }
-                                            player += 1;
-                                        } while (player < 4);
-                                        if ((otherEntry & 0xFF) == 1) {
-                                            EnterState(ctrl, SAVE_WAIT_PLAYERS);
+                                        }
+                                        if (otherEntry == true) {
+                                            setState(ctrl, SAVE_WAIT_PLAYERS);
                                             return;
                                         }
-                                        EnterState(ctrl, SAVE_ASK_CONTINUE);
+                                        setState(ctrl, SAVE_ASK_CONTINUE);
                                         return;
                                     }
-                                    EnterState(ctrl, SAVE_ASK_CONTINUE);
+                                    setState(ctrl, SAVE_ASK_CONTINUE);
                                     return;
                                 }
                                 break;
@@ -565,11 +497,11 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                         case 0:
                             mesWin->cancel();
                             dataSel->clearStatesFrom(0);
-                            NextSubstep(ctrl);
+                            nextSubStep(ctrl);
                             return;
                         case 1:
                             if (dataSel->closeAll(0) == 1) {
-                                EnterState(ctrl, SAVE_SELECT_CARD);
+                                setState(ctrl, SAVE_SELECT_CARD);
                                 return;
                             }
                             break;
@@ -584,26 +516,26 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                         switch (ctrl->_st2) {
                         case 0:
                             mesWin->requestPrompt(TextId(ram, 0x50E));
-                            NextSubstep(ctrl);
+                            nextSubStep(ctrl);
                             return;
                         case 1:
                             if (mesWin->getIsCtrl() == 0) {
-                                NextSubstep(ctrl);
+                                nextSubStep(ctrl);
                                 return;
                             }
                             break;
                         case 2:
                             mesWin->requestQuestion(TextId(ram, 0x510), 0);
-                            NextSubstep(ctrl);
+                            nextSubStep(ctrl);
                             return;
                         case 3:
                             if (mesWin->getIsCtrl() == 0) {
                                 switch (mesWin->getCurPoint()) {
                                 case 0:
-                                    EnterState(ctrl, SAVE_WAIT_PLAYERS);
+                                    setState(ctrl, SAVE_WAIT_PLAYERS);
                                     return;
                                 case 1:
-                                    NextStep(ctrl);
+                                    nextStep(ctrl);
                                     return;
                                 }
                             }
@@ -613,31 +545,31 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                     case 1:
                         switch (ctrl->_st2) {
                         case 0:
-                            if (ctrl->_isOneSave == 1) {
-                                SetSubstep(ctrl, 4);
+                            if (ctrl->_isOneSave == true) {
+                                setSubStep(ctrl, 4);
                                 return;
                             }
                             mesWin->requestPrompt(TextId(ram, 0x527));
-                            NextSubstep(ctrl);
+                            nextSubStep(ctrl);
                             return;
                         case 1:
                             if (mesWin->getIsCtrl() == 0) {
-                                NextSubstep(ctrl);
+                                nextSubStep(ctrl);
                                 return;
                             }
                             break;
                         case 2:
                             mesWin->requestQuestion(TextId(ram, 0x529), 1);
-                            NextSubstep(ctrl);
+                            nextSubStep(ctrl);
                             return;
                         case 3:
                             if (mesWin->getIsCtrl() == 0) {
                                 switch (mesWin->getCurPoint()) {
                                 case 0:
-                                    SetSubstep(ctrl, 4);
+                                    setSubStep(ctrl, 4);
                                     return;
                                 case 1:
-                                    SetSubstep(ctrl, 5);
+                                    setSubStep(ctrl, 5);
                                     return;
                                 }
                             }
@@ -652,9 +584,9 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                                 return;
                             case 1:
                                 if (((degiStates->_statDataList->get(0))->update() == 1) && (comMdl->isCloseQueueEmpty() == 1)) {
-                                    EnterState(ctrl, SAVE_DONE);
-                                    common->getFlagWork()->get(ram->getRamNo())->_isEntry = 0;
-                                    common->getFlagWork()->get(ram->getRamNo())->_isRdy = 0;
+                                    setState(ctrl, SAVE_DONE);
+                                    common->getFlagWork()->get(ram->getRamNo())->_isEntry = false;
+                                    common->getFlagWork()->get(ram->getRamNo())->_isRdy = false;
                                     return;
                                 }
                                 break;
@@ -668,7 +600,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                                 return;
                             case 1:
                                 if ((degiStates->_statDataList->get(0))->update() == 1) {
-                                    EnterState(ctrl, SAVE_ASK);
+                                    setState(ctrl, SAVE_ASK);
                                     return;
                                 }
                                 break;
@@ -680,33 +612,34 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                     break;
                 case SAVE_WAIT_PLAYERS:
                     switch (ctrl->_st1) {
-                    case 0:
-                        common->getFlagWork()->get(ram->getRamNo())->_isRdy = 1;
-                        ramNo = ram->getRamNo();
+                    case 0: {
+                        common->getFlagWork()->get(ram->getRamNo())->_isRdy = true;
+                        int ramNo = ram->getRamNo();
                         if (ramNo == 0) {
                             if (AllEntriesReady(common->getFlagWork()) == 1) {
                                 mesWin->requestMessage(TextId(ram, 0x51D));
-                                SetStep(ctrl, 3);
+                                setStep(ctrl, 3);
                                 return;
                             }
                             mesWin->requestMessage(TextId(ram, 0x530));
-                            NextStep(ctrl);
+                            nextStep(ctrl);
                             return;
                         }
                         mesWin->requestMessage(PlayerTextId(ramNo, 0x530));
-                        NextStep(ctrl);
+                        nextStep(ctrl);
                         return;
+                    }
                     case 1:
                         switch (ctrl->_st3) {
                         case 0:
                             if (ram->getRamNo() == 0) {
                                 if (AllEntriesReady(common->getFlagWork()) == 1) {
-                                    SetStep(ctrl, 3);
+                                    setStep(ctrl, 3);
                                     return;
                                 }
                                 if (padTrigger & PAD_CIRCLE) {
-                                    common->getFlagWork()->get(ram->getRamNo())->_isRdy = 0;
-                                    NextStep(ctrl);
+                                    common->getFlagWork()->get(ram->getRamNo())->_isRdy = false;
+                                    nextStep(ctrl);
                                     return;
                                 }
                             } else {
@@ -716,8 +649,8 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                                     return;
                                 }
                                 if (padTrigger & PAD_CIRCLE) {
-                                    common->getFlagWork()->get(ram->getRamNo())->_isRdy = 0;
-                                    NextStep(ctrl);
+                                    common->getFlagWork()->get(ram->getRamNo())->_isRdy = false;
+                                    nextStep(ctrl);
                                     return;
                                 }
                             }
@@ -729,8 +662,8 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                                 return;
                             }
                             if (padTrigger & PAD_CIRCLE) {
-                                common->getFlagWork()->get(ram->getRamNo())->_isRdy = 0;
-                                NextStep(ctrl);
+                                common->getFlagWork()->get(ram->getRamNo())->_isRdy = false;
+                                nextStep(ctrl);
                                 return;
                             }
                             break;
@@ -740,11 +673,11 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                         switch (ctrl->_st2) {
                         case 0:
                             (degiStates->_statDataList->get(0))->requestClose(2);
-                            NextSubstep(ctrl);
+                            nextSubStep(ctrl);
                             return;
                         case 1:
                             if ((degiStates->_statDataList->get(0))->update() == 1) {
-                                EnterState(ctrl, SAVE_ASK);
+                                setState(ctrl, SAVE_ASK);
                                 return;
                             }
                             break;
@@ -754,24 +687,24 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                         switch (ctrl->_st2) {
                         case 0:
                             mesWin->requestMessage(TextId(ram, 0x51D));
-                            NextSubstep(ctrl);
+                            nextSubStep(ctrl);
                             return;
                         case 1:
                             if (padTrigger & PAD_CIRCLE) {
-                                common->getFlagWork()->get(ram->getRamNo())->_isRdy = 0;
-                                SetStep(ctrl, 2);
+                                common->getFlagWork()->get(ram->getRamNo())->_isRdy = false;
+                                setStep(ctrl, 2);
                                 return;
                             }
                             if (AllEntriesReady(common->getFlagWork()) == 1) {
                                 if (padTrigger & PAD_START) {
                                     common->_intfStat = 3;
                         BlockPads(common->getFlagWork());
-                                    NextSubstep(ctrl);
+                                    nextSubStep(ctrl);
                                     return;
                                 }
                             } else {
                                 mesWin->requestMessage(TextId(ram, 0x530));
-                                SetStep(ctrl, 1);
+                                setStep(ctrl, 1);
                                 return;
                             }
                             break;
@@ -781,15 +714,16 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                     break;
                 case SAVE_DONE:
                     switch (ctrl->_st1) {
-                    case 0:
-                        ramNo = ram->getRamNo();
+                    case 0: {
+                        int ramNo = ram->getRamNo();
                         if (ramNo == 0) {
                             mesWin->requestMessage(PlayerTextId(ramNo, 0x51F));
                             common->_intfStat = 3;
                         BlockPads(common->getFlagWork());
                         }
-                        NextStep(ctrl);
+                        nextStep(ctrl);
                         return;
+                    }
                     case 1:
                         break;
                     }
@@ -797,34 +731,35 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                 }
             }
             break;
+        }
         case STAGE_CLOSE:
             switch (common->getFlagWork()->get(ram->getRamNo())->_sysStat1) {
             case 0:
                 switch (ctrl->_st0) {
                 case SAVE_DONE:
                 default:
-                    SetStageStep(common->getFlagWork()->get(ram->getRamNo()), 1);
+                    setStageStep(common->getFlagWork()->get(ram->getRamNo()), 1);
                     break;
                 case SAVE_WAIT_PLAYERS:
                     comMdl->close(ram->getRamNo(), "j_chrselmesswin", "SQ_CLOSE", 1);
                     mesWin->requestClose();
                     (degiStates->_statDataList->get(0))->requestConfirmClose();
-                    SetStageStep(common->getFlagWork()->get(ram->getRamNo()), 2);
+                    setStageStep(common->getFlagWork()->get(ram->getRamNo()), 2);
                     break;
                 }
                 comMdl->close(ram->getRamNo(), "j_chrselbase", "SQ_CLOSE", 1);
                 return;
             case 1:
                 if (comMdl->isCloseQueueEmpty() == 1) {
-                    common->getFlagWork()->get(ram->getRamNo())->_isClose = 1;
-                    SetStageStep(common->getFlagWork()->get(ram->getRamNo()), 3);
+                    common->getFlagWork()->get(ram->getRamNo())->_isClose = true;
+                    setStageStep(common->getFlagWork()->get(ram->getRamNo()), 3);
                     return;
                 }
                 break;
             case 2:
                 if (((degiStates->_statDataList->get(0))->update() == 1) && (comMdl->isCloseQueueEmpty() == 1)) {
-                    common->getFlagWork()->get(ram->getRamNo())->_isClose = 1;
-                    SetStageStep(common->getFlagWork()->get(ram->getRamNo()), 3);
+                    common->getFlagWork()->get(ram->getRamNo())->_isClose = true;
+                    setStageStep(common->getFlagWork()->get(ram->getRamNo()), 3);
                     return;
                 }
                 break;
@@ -832,18 +767,18 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                 break;
             }
             break;
-        case STAGE_SAVE_DATA:
-            selectWork = common->getFlagWork()->get(ram->getRamNo());
+        case STAGE_SAVE_DATA: {
+            beNDMWLoadSavePlWork *selectWork = common->getFlagWork()->get(ram->getRamNo());
             switch (selectWork->_sysStat1) {
             case 0x0:
                 switch (selectWork->_sysStat2) {
                 case 0:
                     dataSel->clearStatesFrom(0);
-                    NextStageSubstep(selectWork);
+                    nextStageSubStep(selectWork);
                     return;
                 case 1:
                     if (dataSel->showSelectedStatus(0) == 1) {
-                        NextStageStep(selectWork);
+                        nextStageStep(selectWork);
                         return;
                     }
                     break;
@@ -852,8 +787,8 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
             case 0x1:
                 switch (selectWork->_sysStat2) {
                 default:
-                    if (common->getFlagWork()->get(ram->getRamNo())->_isCutConnect == 1) {
-                        SetStageStep(selectWork, 0x64);
+                    if (common->getFlagWork()->get(ram->getRamNo())->_isCutConnect == true) {
+                        setStageStep(selectWork, 0x64);
                         return;
                     }
                     switch (selectWork->_sysStat3) {
@@ -872,7 +807,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                         }
                         break;
                     case 2:
-                        if (selectWork->_haveSaveData->_saveDataList->get(dataSel->_svDataSelPoint)->_isUse == 1) {
+                        if (selectWork->_haveSaveData->_saveDataList->get(dataSel->_svDataSelPoint)->_isUse == true) {
                             mesWin->requestQuestion(TextId(ram, 0x50A), 0);
                         } else {
                             mesWin->requestQuestion(TextId(ram, 0x507), 0);
@@ -881,7 +816,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                         return;
                     case 3:
                         if (mesWin->getIsCtrl() == 0) {
-                            NextStageSubstep(selectWork);
+                            nextStageSubStep(selectWork);
                             return;
                         }
                         break;
@@ -896,11 +831,11 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                     case 1:
                         if (mesWin->getCurPoint() == 0) {
                             if (dataSel->closeStatusWindows(0) == 1) {
-                                NextStageSubstep(selectWork);
+                                nextStageSubStep(selectWork);
                                 return;
                             }
                         } else if (dataSel->restoreSaveArea(0) == 1) {
-                            NextStageSubstep(selectWork);
+                            nextStageSubStep(selectWork);
                             return;
                         }
                         break;
@@ -909,23 +844,11 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                 case 2:
                     switch (mesWin->getCurPoint()) {
                     case 0:
-                        NextStageStep(selectWork);
-                        textId = -1;
-                        switch (common->_kindHard) {
-                        case 0:
-                            textId = TextId(ram, 0x100B);
-                            break;
-                        case 1:
-                            textId = TextId(ram, 0x200B);
-                            break;
-                        case 2:
-                            textId = TextId(ram, 0x300B);
-                            break;
-                        }
-                        mesWin->requestMessage(textId);
+                        nextStageStep(selectWork);
+                        mesWin->requestMessage(HardTextId(ram, common->_kindHard, 0x0B));
                         return;
                     case 1:
-                        NextStageSubstep(selectWork);
+                        nextStageSubStep(selectWork);
                         return;
                     }
                     break;
@@ -937,7 +860,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                         return;
                     case 1:
                         if (dataSel->openAreaCursor(0) == 1) {
-                            EnterStage(selectWork, STAGE_UTIL_DONE);
+                            setStage(selectWork, STAGE_UTIL_DONE);
                             selectWork->_utilReturn = 3;
                             return;
                         }
@@ -951,9 +874,9 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                 case 0:
                     switch (selectWork->_sysStat3) {
                     case 0:
-                        _system_->_isResetEnable = 0;
+                        _system_->_isResetEnable = false;
                         selSlot->reset();
-                        EnterSlotState(selSlot, 0);
+                        setState(selSlot, 0);
                         NextStageTick(selectWork);
                         return;
                     case 1:
@@ -962,15 +885,15 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                             return;
                         }
                         if (selSlot->open(-1) == 1) {
-                            NextStageSubstep(selectWork);
+                            nextStageSubStep(selectWork);
                             return;
                         }
                         break;
                     case 2:
                         if (selSlot->open(-1) == 1) {
                             common->getMcUtilCtrl()->_result = 0xC;
-                            _system_->_isResetEnable = 1;
-                            EnterStage(selectWork, STAGE_UTIL_ERROR);
+                            _system_->_isResetEnable = true;
+                            setStage(selectWork, STAGE_UTIL_ERROR);
                             return;
                         }
                         break;
@@ -981,17 +904,17 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                     case 0:
                         break;
                     case 1:
-                        NextStageSubstep(selectWork);
+                        nextStageSubStep(selectWork);
                         return;
                     case 2:
                         switch (common->getMcUtilCtrl()->_result) {
                         case 0xC:
-                        _system_->_isResetEnable = 1;
-                        EnterStage(selectWork, STAGE_UTIL_ERROR);
+                        _system_->_isResetEnable = true;
+                        setStage(selectWork, STAGE_UTIL_ERROR);
                         return;
                         default:
-                            _system_->_isResetEnable = 1;
-                            EnterStage(selectWork, STAGE_UTIL_ERROR);
+                            _system_->_isResetEnable = true;
+                            setStage(selectWork, STAGE_UTIL_ERROR);
                             return;
                         }
                     }
@@ -1001,17 +924,17 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                     case 0:
                         break;
                     case 1:
-                        NextStageStep(selectWork);
+                        nextStageStep(selectWork);
                         return;
                     case 2:
                         switch (common->getMcUtilCtrl()->_result) {
                         case 0xC:
-                        _system_->_isResetEnable = 1;
-                        EnterStage(selectWork, STAGE_UTIL_ERROR);
+                        _system_->_isResetEnable = true;
+                        setStage(selectWork, STAGE_UTIL_ERROR);
                         return;
                         default:
-                            _system_->_isResetEnable = 1;
-                            EnterStage(selectWork, STAGE_UTIL_ERROR);
+                            _system_->_isResetEnable = true;
+                            setStage(selectWork, STAGE_UTIL_ERROR);
                             return;
                         }
                     }
@@ -1024,38 +947,38 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                 }
                 switch (selectWork->_sysStat2) {
                 case 0:
-                    _system_->_isResetEnable = 1;
-                    EnterSlotState(selSlot, 2);
-                    NextStageSubstep(selectWork);
+                    _system_->_isResetEnable = true;
+                    setState(selSlot, 2);
+                    nextStageSubStep(selectWork);
                     return;
                 case 1:
                     if (selSlot->close() == 1) {
-                        NextStageSubstep(selectWork);
+                        nextStageSubStep(selectWork);
                         return;
                     }
                     break;
                 case 2:
                     dataSel->clearStatesFrom(0);
-                    NextStageSubstep(selectWork);
+                    nextStageSubStep(selectWork);
                     return;
                 case 3:
                     if (dataSel->openSlotSaveArea(0) == 1) {
-                        NextStageSubstep(selectWork);
+                        nextStageSubStep(selectWork);
                         return;
                     }
                     break;
                 case 4:
                     dataSel->clearStatesFrom(0);
-                    NextStageSubstep(selectWork);
+                    nextStageSubStep(selectWork);
                     return;
                 case 5:
                     if (dataSel->showAccessPlayers(0) == 1) {
                         if (selectWork->_sysStat3 == 0) {
-                            EnterStage(selectWork, STAGE_UTIL_DONE);
+                            setStage(selectWork, STAGE_UTIL_DONE);
                             selectWork->_utilReturn = 0;
                             return;
                         }
-                        NextStageStep(selectWork);
+                        nextStageStep(selectWork);
                         return;
                     }
                     break;
@@ -1069,7 +992,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                     return;
                 case 1:
                     if (mesWin->getIsCtrl() == 0) {
-                        SetStageStep(selectWork, 0x64);
+                        setStageStep(selectWork, 0x64);
                         return;
                     }
                     break;
@@ -1079,12 +1002,12 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                 switch (selectWork->_sysStat2) {
                 case 0:
                     mesWin->cancel();
-                    NextStageSubstep(selectWork);
+                    nextStageSubStep(selectWork);
                     dataSel->clearStatesFrom(0);
                     return;
                 case 1:
                     if (dataSel->closeAll(0) == 1) {
-                        EnterStage(selectWork, STAGE_UTIL_DONE);
+                        setStage(selectWork, STAGE_UTIL_DONE);
                         selectWork->_utilReturn = 2;
                         return;
                     }
@@ -1093,33 +1016,34 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                 break;
             }
             break;
-        case STAGE_CARD_ACCESS:
-            cardWork = common->getFlagWork()->get(ram->getRamNo());
+        }
+        case STAGE_CARD_ACCESS: {
+            beNDMWLoadSavePlWork *cardWork = common->getFlagWork()->get(ram->getRamNo());
             switch (cardWork->_sysStat1) {
             case 0:
                 switch (common->stepCheckMemoryCard(ram->getRamNo(), mesWin, selSlot->_mcSelPoint, 3)) {
                 case 0:
                     break;
                 case 1:
-                    SetStageStep(cardWork, 5);
+                    setStageStep(cardWork, 5);
                     return;
                 case 2:
                     switch (common->getMcUtilCtrl()->_result) {
                     case 2:
-                        SetStageStep(cardWork, 5);
+                        setStageStep(cardWork, 5);
                         return;
                     case 4:
                     case 3:
-                        SetStageStep(cardWork, 1);
+                        setStageStep(cardWork, 1);
                         return;
                     case 7:
-                        SetStageStep(cardWork, 3);
+                        setStageStep(cardWork, 3);
                         return;
                     case 12:
-                        EnterStage(cardWork, STAGE_UTIL_ERROR);
+                        setStage(cardWork, STAGE_UTIL_ERROR);
                         return;
                     default:
-                        EnterStage(cardWork, STAGE_UTIL_ERROR);
+                        setStage(cardWork, STAGE_UTIL_ERROR);
                         return;
                     }
                     break;
@@ -1128,7 +1052,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
             case 1:
                 if ((common->getMcUtilCtrl()->_slot)->get(selSlot->_mcSelPoint)->_isConnect != 1) {
                     mesWin->cancel();
-                    EnterStage(cardWork, STAGE_UTIL_DONE);
+                    setStage(cardWork, STAGE_UTIL_DONE);
                     cardWork->_utilReturn = 2;
                     return;
                 }
@@ -1152,10 +1076,10 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                 case 0:
                     break;
                 case 1:
-                    SetStageStep(cardWork, 2);
+                    setStageStep(cardWork, 2);
                     return;
                 case 2:
-                    EnterStage(cardWork, STAGE_UTIL_DONE);
+                    setStage(cardWork, STAGE_UTIL_DONE);
                     cardWork->_utilReturn = 1;
                     return;
                 }
@@ -1163,25 +1087,25 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
             case 2:
                 switch (cardWork->_sysStat2) {
                 case 0:
-                    _system_->_isResetEnable = 0;
-                    NextStageSubstep(cardWork);
+                    _system_->_isResetEnable = false;
+                    nextStageSubStep(cardWork);
                     return;
-                case 1:
-                    result = common->stepCreateSaveFile(ram->getRamNo(), mesWin, selSlot->_mcSelPoint, 3);
+                case 1: {
+                    int result = common->stepCreateSaveFile(ram->getRamNo(), mesWin, selSlot->_mcSelPoint, 3);
                     switch (result) {
                     case 0:
                         break;
                     case 1:
-                        SetStageStep(cardWork, 5);
+                        setStageStep(cardWork, 5);
                         break;
                     case 2:
                         switch ((common->getMcUtilCtrl()->_result) - 3) {
                         case 4:
-                            SetStageStep(cardWork, 3);
+                            setStageStep(cardWork, 3);
                             break;
                         case 6:
                         case 7:
-                            EnterStage(cardWork, STAGE_UTIL_ERROR);
+                            setStage(cardWork, STAGE_UTIL_ERROR);
                             cardWork->_utilReturn = 1;
                             break;
                         case 0:
@@ -1192,23 +1116,24 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                         case 8:
                         case 9:
                         default:
-                            EnterStage(cardWork, STAGE_UTIL_ERROR);
+                            setStage(cardWork, STAGE_UTIL_ERROR);
                             cardWork->_utilReturn = 1;
                             break;
                         }
                         break;
                     }
                     if (result != 0) {
-                        _system_->_isResetEnable = 1;
+                        _system_->_isResetEnable = true;
                         return;
                     }
                     break;
+                }
                 }
                 break;
             case 3:
                 if ((common->getMcUtilCtrl()->_slot)->get(selSlot->_mcSelPoint)->_isConnect != 1) {
                     mesWin->cancel();
-                    EnterStage(cardWork, STAGE_UTIL_DONE);
+                    setStage(cardWork, STAGE_UTIL_DONE);
                     cardWork->_utilReturn = 2;
                     return;
                 }
@@ -1232,10 +1157,10 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                 case 0:
                     break;
                 case 1:
-                    SetStageStep(cardWork, 4);
+                    setStageStep(cardWork, 4);
                     return;
                 case 2:
-                    EnterStage(cardWork, STAGE_UTIL_DONE);
+                    setStage(cardWork, STAGE_UTIL_DONE);
                     cardWork->_utilReturn = 1;
                     return;
                 }
@@ -1243,34 +1168,22 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
             case 4:
                 switch (cardWork->_sysStat2) {
                 case 0:
-                    textId = -1;
-                    switch (common->_kindHard) {
-                    case 0:
-                        textId = TextId(ram, 0x1008);
-                        break;
-                    case 1:
-                        textId = TextId(ram, 0x2008);
-                        break;
-                    case 2:
-                        textId = TextId(ram, 0x3008);
-                        break;
-                    }
-                    mesWin->requestMessage(textId);
-                    _system_->_isResetEnable = 0;
-                    NextStageSubstep(cardWork);
+                    mesWin->requestMessage(HardTextId(ram, common->_kindHard, 0x08));
+                    _system_->_isResetEnable = false;
+                    nextStageSubStep(cardWork);
                     return;
-                case 1:
-                    result = common->stepFormatMemoryCard(ram->getRamNo(), mesWin, selSlot->_mcSelPoint, 3);
+                case 1: {
+                    int result = common->stepFormatMemoryCard(ram->getRamNo(), mesWin, selSlot->_mcSelPoint, 3);
                     switch (result) {
                     case 0:
                         break;
                     case 1:
-                        SetStageStep(cardWork, 1);
+                        setStageStep(cardWork, 1);
                         break;
                     case 2:
                         switch ((common->getMcUtilCtrl()->_result) - 3) {
                         case 9:
-                            EnterStage(cardWork, STAGE_UTIL_ERROR);
+                            setStage(cardWork, STAGE_UTIL_ERROR);
                             cardWork->_utilReturn = 2;
                             break;
                         case 0:
@@ -1284,21 +1197,22 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                         case 8:
                         default:
                             cardWork->_utilReturn = 2;
-                            EnterStage(cardWork, STAGE_UTIL_ERROR);
+                            setStage(cardWork, STAGE_UTIL_ERROR);
                             break;
                         }
                         break;
                     }
                     if (result != 0) {
-                        _system_->_isResetEnable = 1;
+                        _system_->_isResetEnable = true;
                         return;
                     }
                     break;
                 }
+                }
                 break;
-            case 5:
-                slotPlayer = 0;
-                for (slot = 0; slot < common->getSlotSaveData()->getCount(); slot++) {
+            case 5: {
+                beNDMWLoadSlotPlayer *slotPlayer = 0;
+                for (int slot = 0; slot < common->getSlotSaveData()->getCount(); slot++) {
                     beNDMWLoadSlotPlayer *candidate = common->_slotSaveData->get(slot);
                     if (candidate->_connectNO == selSlot->_mcSelPoint) {
                         slotPlayer = common->_slotSaveData->get(slot);
@@ -1307,37 +1221,38 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                 }
                 if (slotPlayer == 0) {
                     if (common->getMcUtilCtrl()->_isUseUtil != 0) {
-                        NextStageStep(cardWork);
+                        nextStageStep(cardWork);
                         return;
                     }
                 } else {
                     slotPlayer->_accessPlList->append(ram->getRamNo());
                     cardWork->_haveSaveData = slotPlayer;
-                    EnterStage(cardWork, STAGE_UTIL_DONE);
+                    setStage(cardWork, STAGE_UTIL_DONE);
                     cardWork->_utilReturn = 0;
                     return;
                 }
                 break;
+            }
             case 6:
                 switch (common->stepReadMedia(ram->getRamNo(), mesWin, selSlot->_mcSelPoint, 3)) {
                 case 0:
                     break;
                 case 1:
-                    EnterStage(cardWork, STAGE_UTIL_DONE);
+                    setStage(cardWork, STAGE_UTIL_DONE);
                     cardWork->_utilReturn = 0;
                     return;
                 case 2:
                     switch ((common->getMcUtilCtrl()->_result) - 3) {
                     case 4:
-                        SetStageStep(cardWork, 3);
+                        setStageStep(cardWork, 3);
                         return;
                     case 6:
                     case 7:
-                        EnterStage(cardWork, STAGE_UTIL_ERROR);
+                        setStage(cardWork, STAGE_UTIL_ERROR);
                         cardWork->_utilReturn = 1;
                         return;
                     case 5:
-                        NextStageStep(cardWork);
+                        nextStageStep(cardWork);
                         return;
                     case 0:
                     case 1:
@@ -1346,7 +1261,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                     case 8:
                     case 9:
                     default:
-                        EnterStage(cardWork, STAGE_UTIL_ERROR);
+                        setStage(cardWork, STAGE_UTIL_ERROR);
                         cardWork->_utilReturn = 1;
                         return;
                     }
@@ -1356,145 +1271,96 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
             case 7:
                 if ((common->getMcUtilCtrl()->_slot)->get(selSlot->_mcSelPoint)->_isConnect != 1) {
                     mesWin->cancel();
-                    EnterStage(cardWork, STAGE_UTIL_DONE);
+                    setStage(cardWork, STAGE_UTIL_DONE);
                     cardWork->_utilReturn = 2;
                     return;
                 }
                 switch (cardWork->_sysStat2) {
                 case 0:
-                    textId = -1;
-                    switch (common->_kindHard) {
-                    case 0:
-                        textId = TextId(ram, 0x102B);
-                        break;
-                    case 1:
-                        textId = TextId(ram, 0x202B);
-                        break;
-                    case 2:
-                        textId = TextId(ram, 0x302B);
-                        break;
-                    }
-                    mesWin->requestPrompt(textId);
-                    NextStageSubstep(cardWork);
+                    mesWin->requestPrompt(HardTextId(ram, common->_kindHard, 0x2B));
+                    nextStageSubStep(cardWork);
                     return;
                 case 1:
                     if (mesWin->getIsCtrl() == 0) {
-                        NextStageSubstep(cardWork);
+                        nextStageSubStep(cardWork);
                         return;
                     }
                     break;
                 case 2:
-                    textId = -1;
-                    switch (common->_kindHard) {
-                    case 0:
-                        textId = TextId(ram, 0x102C);
-                        break;
-                    case 1:
-                        textId = TextId(ram, 0x202C);
-                        break;
-                    case 2:
-                        textId = TextId(ram, 0x302C);
-                        break;
-                    }
-                    mesWin->requestPrompt(textId);
-                    NextStageSubstep(cardWork);
+                    mesWin->requestPrompt(HardTextId(ram, common->_kindHard, 0x2C));
+                    nextStageSubStep(cardWork);
                     return;
                 case 3:
                     if (mesWin->getIsCtrl() == 0) {
-                        NextStageSubstep(cardWork);
+                        nextStageSubStep(cardWork);
                         return;
                     }
                     break;
                 case 4:
-                    textId = -1;
-                    switch (common->_kindHard) {
-                    case 0:
-                        textId = TextId(ram, 0x102D);
-                        break;
-                    case 1:
-                        textId = TextId(ram, 0x202D);
-                        break;
-                    case 2:
-                        textId = TextId(ram, 0x302D);
-                        break;
-                    }
-                    mesWin->requestQuestion(textId, 0);
-                    NextStageSubstep(cardWork);
+                    mesWin->requestQuestion(HardTextId(ram, common->_kindHard, 0x2D), 0);
+                    nextStageSubStep(cardWork);
                     return;
                 case 5:
                     if (mesWin->getIsCtrl() == 0) {
                         switch (mesWin->getCurPoint()) {
                         case 0:
-                            NextStageSubstep(cardWork);
+                            nextStageSubStep(cardWork);
                             return;
                         case 1:
                             cardWork->_utilReturn = 1;
-                            EnterStage(cardWork, STAGE_UTIL_DONE);
+                            setStage(cardWork, STAGE_UTIL_DONE);
                             return;
                         }
                     }
                     break;
-                case 6:
+                case 6: {
                     {
                     igMemoryPool *pool = choosePool(kIGMemoryPoolHandleUser1, getMemoryPool());
                     igSmartPointer<beNDMWLoadSlotPlayer> newSlotPlayer = beNDMWLoadSlotPlayer::_instantiateRefFromPool(pool);
-                    degiIndex = 0;
-                    do {
+                    for (int degiIndex = 0; degiIndex < 4; degiIndex++) {
                         {
                         igMemoryPool *pool = choosePool(kIGMemoryPoolHandleUser1, getMemoryPool());
                         igSmartPointer<beNDMWDegiData> degiData = beNDMWDegiData::_instantiateRefFromPool(pool);
                         newSlotPlayer->_saveDataList->append(degiData);
                         }
-                        degiIndex += 1;
-                    } while (degiIndex < 4);
-                    degiIndex = 0;
-                    do {
+                    }
+                    for (int degiIndex = 0; degiIndex < 4; degiIndex++) {
                         newSlotPlayer->_saveDataList->get(degiIndex)->_isUse = 0;
-                        degiIndex += 1;
-                    } while (degiIndex < 4);
+                    }
                     newSlotPlayer->_connectNO = selSlot->_mcSelPoint;
                     newSlotPlayer->_accessPlList->append(ram->getRamNo());
                     common->_slotSaveData->append(newSlotPlayer);
                     cardWork->_haveSaveData = newSlotPlayer;
                     }
                     cardWork->_utilReturn = 0;
-                    EnterStage(cardWork, STAGE_UTIL_DONE);
+                    setStage(cardWork, STAGE_UTIL_DONE);
                     return;
+                }
                 }
                 break;
             }
             break;
-        case STAGE_UTIL_ERROR:
-            errorWork = (beNDMWLoadSavePlWork *)common->getFlagWork()->get(ram->getRamNo());
+        }
+        case STAGE_UTIL_ERROR: {
+            /* matching construct: without the cast 14 words differ */
+            beNDMWLoadSavePlWork *errorWork = (beNDMWLoadSavePlWork *)common->getFlagWork()->get(ram->getRamNo());
             if (common->_kindHard == 2) {
                 selSlot->updateSelection(0, 0);
             }
             switch (errorWork->_sysStat1) {
             case 0:
             switch (errorWork->_sysStat2) {
-            case 0:
-                mcUtil = common->getMcUtilCtrl();
+            case 0: {
+                beNDMWMcUtilCtrl *mcUtil = common->getMcUtilCtrl();
                 if (mcUtil->_isFormatRun == 1) {
                     if (mcUtil->_result == 0xC) {
                         selSlot->refreshSlotMarks(selSlot->_mcSelPoint);
                     } else {
                         selSlot->refreshSlotMarks(-1);
                     }
-                    textId = -1;
-                    switch (common->_kindHard) {
-                    case 0:
-                        textId = TextId(ram, 0x100E);
-                        break;
-                    case 1:
-                        textId = TextId(ram, 0x200E);
-                        break;
-                    case 2:
-                        textId = TextId(ram, 0x300E);
-                        break;
-                    }
-                    mesWin->requestPrompt(textId);
-                } else if (mcUtil->_slot->get(selSlot->_mcSelPoint)->_isConnect == 1) {
-                    cardResult = common->getMcUtilCtrl()->_result;
+                    mesWin->requestPrompt(HardTextId(ram, common->_kindHard, 0x0E));
+                } else if (mcUtil->_slot->get(selSlot->_mcSelPoint)->_isConnect == true) {
+                    int cardResult = common->getMcUtilCtrl()->_result;
                     if (common->_kindHard != 2) {
                         if (cardResult == 0xC) {
                             selSlot->refreshSlotMarks(selSlot->_mcSelPoint);
@@ -1504,167 +1370,48 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                     }
                     switch (cardResult - 3) {
                     case 4:
-                        textId = -1;
-                        switch (common->_kindHard) {
-                        case 0:
-                            textId = TextId(ram, 0x1012);
-                            break;
-                        case 1:
-                            textId = TextId(ram, 0x2012);
-                            break;
-                        case 2:
-                            textId = TextId(ram, 0x3012);
-                            break;
-                        }
-                        mesWin->requestPrompt(textId);
+                        mesWin->requestPrompt(HardTextId(ram, common->_kindHard, 0x12));
                         break;
                     case 6:
-                        textId = -1;
-                        switch (common->_kindHard) {
-                        case 0:
-                            textId = TextId(ram, 0x1014);
-                            break;
-                        case 1:
-                            textId = TextId(ram, 0x2014);
-                            break;
-                        case 2:
-                            textId = TextId(ram, 0x3014);
-                            break;
-                        }
-                        mesWin->requestPrompt(textId);
+                        mesWin->requestPrompt(HardTextId(ram, common->_kindHard, 0x14));
                         break;
                     case 7:
-                        textId = -1;
-                        switch (common->_kindHard) {
-                        case 0:
-                            textId = TextId(ram, 0x1015);
-                            break;
-                        case 1:
-                            textId = TextId(ram, 0x2015);
-                            break;
-                        case 2:
-                            textId = TextId(ram, 0x3015);
-                            break;
-                        }
-                        mesWin->requestPrompt(textId);
+                        mesWin->requestPrompt(HardTextId(ram, common->_kindHard, 0x15));
                         break;
                     case 2:
-                        textId = -1;
-                        switch (common->_kindHard) {
-                        case 0:
-                            textId = TextId(ram, 0x1010);
-                            break;
-                        case 1:
-                            textId = TextId(ram, 0x2010);
-                            break;
-                        case 2:
-                            textId = TextId(ram, 0x3010);
-                            break;
-                        }
-                        mesWin->requestPrompt(textId);
+                        mesWin->requestPrompt(HardTextId(ram, common->_kindHard, 0x10));
                         break;
                     case 3:
-                        textId = -1;
-                        switch (common->_kindHard) {
-                        case 0:
-                            textId = TextId(ram, 0x1011);
-                            break;
-                        case 1:
-                            textId = TextId(ram, 0x2011);
-                            break;
-                        case 2:
-                            textId = TextId(ram, 0x3011);
-                            break;
-                        }
-                        mesWin->requestPrompt(textId);
+                        mesWin->requestPrompt(HardTextId(ram, common->_kindHard, 0x11));
                         break;
                     case 5:
-                        textId = -1;
-                        switch (common->_kindHard) {
-                        case 0:
-                            textId = TextId(ram, 0x1013);
-                            break;
-                        case 1:
-                            textId = TextId(ram, 0x2013);
-                            break;
-                        case 2:
-                            textId = TextId(ram, 0x3013);
-                            break;
-                        }
-                        mesWin->requestPrompt(textId);
+                        mesWin->requestPrompt(HardTextId(ram, common->_kindHard, 0x13));
                         break;
                     case 9:
-                        textId = -1;
-                        switch (common->_kindHard) {
-                        case 0:
-                            textId = TextId(ram, 0x1016);
-                            break;
-                        case 1:
-                            textId = TextId(ram, 0x2016);
-                            break;
-                        case 2:
-                            textId = TextId(ram, 0x3016);
-                            break;
-                        }
-                        mesWin->requestPrompt(textId);
+                        mesWin->requestPrompt(HardTextId(ram, common->_kindHard, 0x16));
                         break;
                     case 1:
-                        textId = -1;
-                        switch (common->_kindHard) {
-                        case 0:
-                            textId = TextId(ram, 0x100F);
-                            break;
-                        case 1:
-                            textId = TextId(ram, 0x200F);
-                            break;
-                        case 2:
-                            textId = TextId(ram, 0x300F);
-                            break;
-                        }
-                        mesWin->requestPrompt(textId);
+                        mesWin->requestPrompt(HardTextId(ram, common->_kindHard, 0x0F));
                         break;
                     case 0:
                     case 8:
                     default:
-                        textId = -1;
-                        switch (common->_kindHard) {
-                        case 0:
-                            textId = TextId(ram, 0x100E);
-                            break;
-                        case 1:
-                            textId = TextId(ram, 0x200E);
-                            break;
-                        case 2:
-                            textId = TextId(ram, 0x300E);
-                            break;
-                        }
-                        mesWin->requestPrompt(textId);
+                        mesWin->requestPrompt(HardTextId(ram, common->_kindHard, 0x0E));
                         break;
                     }
                 } else {
                     if (common->_kindHard != 2) {
                         selSlot->refreshSlotMarks(selSlot->_mcSelPoint);
                     }
-                    textId = -1;
-                    switch (common->_kindHard) {
-                    case 0:
-                        textId = TextId(ram, 0x1016);
-                        break;
-                    case 1:
-                        textId = TextId(ram, 0x2016);
-                        break;
-                    case 2:
-                        textId = TextId(ram, 0x3016);
-                        break;
-                    }
-                    mesWin->requestPrompt(textId);
+                    mesWin->requestPrompt(HardTextId(ram, common->_kindHard, 0x16));
                 }
-                NextStageSubstep(errorWork);
+                nextStageSubStep(errorWork);
                 return;
+            }
             case 1:
                 if (mesWin->getIsCtrl() == 0) {
                     errorWork->_utilReturn = 1;
-                    EnterStage(errorWork, STAGE_UTIL_DONE);
+                    setStage(errorWork, STAGE_UTIL_DONE);
                     return;
                 }
                 break;
@@ -1672,16 +1419,15 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
             break;
             }
             break;
+        }
         case STAGE_UTIL_DONE:
-            index = 0;
-            do {
-                EnterStage(common->getFlagWork()->get(index), STAGE_RESUME);
-                index += 1;
-            } while (index < 4);
+            for (int index = 0; index < 4; index++) {
+                setStage(common->getFlagWork()->get(index), STAGE_RESUME);
+            }
             return;
         case STAGE_RESUME:
             mesWin->endSystemMessage();
-            EnterStage(common->getFlagWork()->get(ram->getRamNo()), 0);
+            setStage(common->getFlagWork()->get(ram->getRamNo()), 0);
             common->getFlagWork()->get(ram->getRamNo())->_isCtrl = 1;
             break;
         }
@@ -1709,15 +1455,15 @@ bool beNDMWSaveIntf::onMessage(beBaseInfoRam *ram, beMessengerWork *message) {
             {
                 igSmartPointer<beNDMWSaveIntfCtrlData> ctrlData = beNDMWSaveIntfCtrlData::_instantiateRefFromPool(userPool(this));
                 ram->_dataList->append(ctrlData);
-                ctrlData->_isRun = 1;
+                ctrlData->_isRun = true;
                 if (ram->_ramNo == 0) {
-                    ctrlData->_isRdy = 0;
-                    ctrlData->_isEntry = 1;
-                    ctrlData->_isCtrl = 1;
+                    ctrlData->_isRdy = false;
+                    ctrlData->_isEntry = true;
+                    ctrlData->_isCtrl = true;
                 } else {
-                    ctrlData->_isRdy = 0;
-                    ctrlData->_isEntry = 0;
-                    ctrlData->_isCtrl = 1;
+                    ctrlData->_isRdy = false;
+                    ctrlData->_isEntry = false;
+                    ctrlData->_isCtrl = true;
                 }
             }
             _messenger->sendNamed("SAVECTRL", 0, 0, "GETCOMMON");
@@ -1725,8 +1471,7 @@ bool beNDMWSaveIntf::onMessage(beBaseInfoRam *ram, beMessengerWork *message) {
             {
                 igSmartPointer<beNDMWLoadIntf2TextOrder> textOrder = beNDMWLoadIntf2TextOrder::_instantiateRefFromPool(userPool(this));
                 textOrder->_messenger = _messenger;
-                beNDMWLoadIntf2TextOrder *order = textOrder;
-                order->_lua = (beLua *)_insight->getManagerByType(beLua::getClassMeta());
+                textOrder->_lua = (beLua *)_insight->getManagerByType(beLua::getClassMeta());
                 ram->_dataList->append(textOrder);
             }
             {
@@ -1735,13 +1480,11 @@ bool beNDMWSaveIntf::onMessage(beBaseInfoRam *ram, beMessengerWork *message) {
                 model->_messenger = _messenger;
                 int player = ram->_ramNo;
                 beNDMWLoadIntf2ComMdlCtrl *modelCtrl = model;
-                float x, y, z;
-                z = g_saveModelPlacement[player].z;
+                float y;
+                float z = g_saveModelPlacement[player].z;
                 y = g_saveModelPlacement[player].y;
-                x = g_saveModelPlacement[player].x;
-                modelCtrl->_pos[0] = x;
-                modelCtrl->_pos[1] = y;
-                modelCtrl->_pos[2] = z;
+                float x = g_saveModelPlacement[player].x;
+                modelCtrl->_pos.set(x, y, z);
             }
             {
                 igSmartPointer<beNDMWLoadIntf2MesWin> window = beNDMWLoadIntf2MesWin::_instantiateRefFromPool(userPool(this));
@@ -1773,14 +1516,14 @@ bool beNDMWSaveIntf::onMessage(beBaseInfoRam *ram, beMessengerWork *message) {
                     igSmartPointer<beNDMWLoadIntf2DegiState> upperState = beNDMWLoadIntf2DegiState::_instantiateRefFromPool(userPool(this));
                     beNDMWLoadCtrl2CommonIntf *commonIntf = (beNDMWLoadCtrl2CommonIntf *)ram->getData("COMMONINTF");
                     beNDMWLoadIntf2TextOrder *textOrderObj = (beNDMWLoadIntf2TextOrder *)ram->getData("TEXTORDER");
-                    upperState.p->init(ram->_ramNo, commonIntf, textOrderObj, (beNDMWLoadIntf2ComMdlCtrl *)ram->getData("COMMDLCTRL"), (beMessenger *)*(int *)&_messenger, 0);
+                    upperState.p->init(ram->_ramNo, commonIntf, textOrderObj, (beNDMWLoadIntf2ComMdlCtrl *)ram->getData("COMMDLCTRL"), _messenger, 0);
                     stateCtrl->_statDataList->append(upperState);
                 }
                 {
                     igSmartPointer<beNDMWLoadIntf2DegiState> lowerState = beNDMWLoadIntf2DegiState::_instantiateRefFromPool(userPool(this));
                     beNDMWLoadCtrl2CommonIntf *commonIntf = (beNDMWLoadCtrl2CommonIntf *)ram->getData("COMMONINTF");
                     beNDMWLoadIntf2TextOrder *textOrderObj = (beNDMWLoadIntf2TextOrder *)ram->getData("TEXTORDER");
-                    lowerState.p->init(ram->_ramNo, commonIntf, textOrderObj, (beNDMWLoadIntf2ComMdlCtrl *)ram->getData("COMMDLCTRL"), (beMessenger *)*(int *)&_messenger, 1);
+                    lowerState.p->init(ram->_ramNo, commonIntf, textOrderObj, (beNDMWLoadIntf2ComMdlCtrl *)ram->getData("COMMDLCTRL"), _messenger, 1);
                     stateCtrl->_statDataList->append(lowerState);
                 }
                 ram->_dataList->append(stateCtrl);
@@ -1802,50 +1545,50 @@ bool beNDMWSaveIntf::onMessage(beBaseInfoRam *ram, beMessengerWork *message) {
                 ram->_dataList->append(dataSel);
             }
         }
-        return 1;
+        return true;
     }
     if (ram->_dataList == 0) {
-        return 1;
+        return true;
     }
     beNDMWSaveIntfCtrlData *ctrl = (beNDMWSaveIntfCtrlData *)ram->getData("CTRL");
     switch (command) {
     case LINKCOMMON:
-        ram->_dataList->append((beBaseInfoData *)(_messenger->getObject(0)));
-        return 1;
+        ram->_dataList->append((beBaseInfoData *)_messenger->getObject(0));
+        return true;
     case ISENTRY:
         if (_messenger->getIntCount() == 0) {
             _messenger->appendInt(0);
         }
-        if (ctrl->_isEntry == 1) {
+        if (ctrl->_isEntry == true) {
             _messenger->setInt(0, _messenger->getInt(0) + 1);
         }
-        return 1;
+        return true;
     case ISRDY:
         if (_messenger->getIntCount() == 0) {
             _messenger->appendInt(0);
         }
-        if (ctrl->_isRdy == 1) {
+        if (ctrl->_isRdy == true) {
             _messenger->setInt(0, _messenger->getInt(0) + 1);
         }
-        return 1;
+        return true;
     case ONCTRL:
-        ctrl->_isCtrl = 1;
-        return 1;
+        ctrl->_isCtrl = true;
+        return true;
     case OFFCTRL:
-        ctrl->_isCtrl = 0;
-        return 1;
+        ctrl->_isCtrl = false;
+        return true;
     case SETSELECT_DATA:
         {
             beNDMWLoadCtrl2CommonIntf *common = (beNDMWLoadCtrl2CommonIntf *)ram->getData("COMMONINTF");
-            if (common->_flagWork->get(ram->_ramNo)->_isRdy != 1) {
+            if (common->_flagWork->get(ram->_ramNo)->_isRdy != true) {
                 _messenger->selectGroup("GAMERAM");
                 _messenger->appendInt(ram->_ramNo);
                 _messenger->dispatchSelected("GAMEREMOVE");
             }
         }
-        return 1;
+        return true;
     default:
-        return 0;
+        return false;
     }
 }
 }

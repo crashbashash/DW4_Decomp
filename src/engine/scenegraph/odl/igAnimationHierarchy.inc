@@ -25,7 +25,7 @@ void igAnimationHierarchy::arkRegister()
 
 __internalFunctionList *igAnimationHierarchy::arkRegisterInternal()
 {
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         true,
         &_Meta,

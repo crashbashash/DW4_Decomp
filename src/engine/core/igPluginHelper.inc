@@ -1,92 +1,77 @@
 namespace Gap {
 namespace Core {
 
-igMetaObject *igPluginHelper::_Meta;
-igMetaField *igPluginHelper::k_pluginExtension;
-igMetaField *igPluginHelper::k_repositoryList;
-igMetaField *igPluginHelper::k_libraryLoader;
-igMetaField *igPluginHelper::k_loadedPlugins;
-
-igPluginHelper *igPluginHelper::_instantiateFromPool(igMemoryPool *pool)
+void igPluginHelper::appendRepository(const char *name, const char *location, igPluginRepository::LOCATION_TYPE locationType)
 {
-    arkRegister();
-    return (igPluginHelper *)_Meta->createInstance(pool);
+    char *interned; /* matching construct: setLocation written out, the text declared before the repository — their registers */
+    igPluginRepository *target;
+    igSmartPointer<igPluginRepository> repository = igPluginRepository::_instantiateRefFromPool(getMemoryPool());
+    repository.p->setName(name);
+    target = repository.p;
+    interned = (char *)Gap::Core::igInternalStringPool::getDefault()->setString(location);
+    releaseString(target->_location.p);
+    target->_location.p = interned;
+    repository.p->setLocationType(locationType);
+    _repositoryList->append(repository);
 }
-
-igMetaObject *igPluginHelper::getClassTypeSafe()
-{
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+}
 }
 
-void *igPluginHelper::retrieveVTablePointer()
-{
-    igPluginHelper temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
-}
-}
-}
+const char *g_alchemyRootToken = "$(AlchemyRoot)";
+const char *g_applicationRootToken = "$(ApplicationRoot)";
 
 namespace Gap {
 namespace Core {
 
-void igPluginHelper::arkRegister()
+/* A location below $(AlchemyRoot) or $(ApplicationRoot) is kept without that root, its type naming the root. */
+void igPluginHelper::appendRepository(const char *name, const char *location)
 {
-    igArkRegister(arkRegisterInternal);
+    static const int alchemyRootLength = strlen(g_alchemyRootToken);
+    static const int applicationRootLength = strlen(g_applicationRootToken);
+    igSmartPointer<igPluginRepository> repository = igPluginRepository::_instantiateRefFromPool(getMemoryPool());
+    repository.p->setName(name);
+    if (strncmp(location, g_alchemyRootToken, alchemyRootLength) == 0) {
+        repository.p->setLocation(location + alchemyRootLength);
+        repository.p->setLocationType(igPluginRepository::ALCHEMY_BASE);
+    } else if (strncmp(location, g_applicationRootToken, applicationRootLength) == 0) {
+        repository.p->setLocation(location + applicationRootLength);
+        repository.p->setLocationType(igPluginRepository::APPLICATION_BASE);
+    } else {
+        repository.p->setLocation(location);
+        repository.p->setLocationType(igPluginRepository::ABSOLUTE_BASE);
+    }
+    _repositoryList->append(repository);
 }
 
-__internalFunctionList *igPluginHelper::arkRegisterInternal()
+/* Adds the repositories of the registry's PLUGINS section, each entry a name and its locations. */
+void igPluginHelper::loadDefaultRepositories()
 {
-    static igDeferredFunctionPtr regFunctions[] = { igPluginRepositoryList::arkRegister, igLibraryLoader::arkRegister, igLibraryList::arkRegister, 0 };
-
-    CoreLibrary_MarkRegistered();
-    return igArkRegister(
-        false,
-        &_Meta,
-        igObject::arkRegisterInternal,
-        igObject::getClassMeta,
-        getClassMetaSafe,
-        "igPluginHelper",
-        sizeof(igPluginHelper),
-        retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
+    igRegistry *registry = ArkCore->getRegistry();
+    int section = registry->findSection("PLUGINS", true);
+    if (section >= 0) {
+        unsigned int count = registry->getKeyCount(section);
+        for (unsigned int i = 0; i < count; i++) {
+            igStringObjRef name;
+            if (!registry->getKeyName(section, i, name)) {
+                continue;
+            }
+            igSmartPointer<igStringRefList> locations = igStringRefList::_instantiateRefFromPool(getMemoryPool());
+            if (!registry->getValue(section, name->getBuffer(), locations, 0)) {
+                continue;
+            }
+            for (int j = 0; j < locations->getCount(); j++) {
+                appendRepository(name->getBuffer(), locations->get(j));
+            }
+        }
+    }
 }
 
-void igPluginHelper::arkRegisterInitialize()
+void igPluginHelper::userRelease()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
-    static const char *names[] = { "_pluginExtension", "_repositoryList", "_libraryLoader", "_loadedPlugins" };
-    static igMetaField **enumStorage[] = { &k_pluginExtension, &k_repositoryList, &k_libraryLoader, &k_loadedPlugins };
-    static int offsets[] = { 8, 12, 16, 20 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = metaObject->getMetaFieldCount();
-
-    metaObject->instantiateAndAppendFields(instFuncs, 4);
-    {
-        igStringMetaField *metaField = (igStringMetaField *)metaObject->getIndexedMetaField(start + 0);
-        metaField->setDefault(".so");
+    int count = _loadedPlugins->getCount();
+    for (int i = 0; i < count; i++) {
+        _libraryLoader->unload(igSmartPointer<igLibrary>(_loadedPlugins->get(i)));
     }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
-        metaField->_metaObject = igPluginRepositoryList::getClassTypeLazy();
-        metaField->_construct = 1;
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
-        metaField->_metaObject = igLibraryLoader::getClassTypeLazy();
-        metaField->_construct = 1;
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 3);
-        metaField->_metaObject = igLibraryList::getClassTypeLazy();
-        metaField->_construct = 1;
-    }
-    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }
-

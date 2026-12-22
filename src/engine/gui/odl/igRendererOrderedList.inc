@@ -38,7 +38,7 @@ __internalFunctionList *igRendererOrderedList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igRenderer::arkRegister, 0 };
 
-    GuiLibrary_MarkRegistered();
+    _libIGGui_Init();
     return igArkRegister(
         false,
         &_Meta,

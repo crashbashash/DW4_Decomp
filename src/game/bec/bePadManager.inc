@@ -48,7 +48,7 @@ __internalFunctionList *bePadManager::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beSystem::arkRegister, bePadDataList::arkRegister, beKeyboardReceiver::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

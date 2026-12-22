@@ -63,7 +63,7 @@ int igAnimation::getBinding(const igAnimationHierarchy *hierarchy, igAnimationBi
 
 void igTransformSequence1_5::removeScaleChannel() {
     _drivenChannels &= (unsigned char)~IG_MATH_TRANSFORM_SCALE;
-    _scaleList = (igVec3fList *)0;
+    _scaleList = 0;
 }
 
 /* The keys of a channel the sequence does not drive are null. */
@@ -76,7 +76,7 @@ const igVec3f *igTransformSequence1_5::getScale(int i) const {
 
 void igTransformSequence1_5::removeTranslationChannel() {
     _drivenChannels &= (unsigned char)~IG_MATH_TRANSFORM_TRANSLATION;
-    _xlateList = (igVec3fList *)0;
+    _xlateList = 0;
 }
 
 long long igTransformSequence1_5::getDuration() {

@@ -49,8 +49,7 @@ static char g_svMultitapChanged;
 static int g_svSlotPresent[8];
 static int g_svMultitapPollCount[1];
 static int g_svMultitapPollSuspended[1];
-static int g_svSlotAbsent[1] = {0};
-static sceMcTblGetDir g_svDirEntries[8];
+static sceMcTblGetDir g_svDirEntries[7] __attribute__((aligned(64)));
 
 namespace Gap {
 namespace Bec {
@@ -84,14 +83,14 @@ void beSaveMemoryObj::free() {
     _mem = 0;
 }
 
-void beSaveMemoryObj::userDestruct() {
+void beSaveMemoryObj::userRelease() {
     free();
     getMeta()->getInstanceCount(true);
-    igObject::userDestruct();
+    igObject::userRelease();
 }
 
-inline void beSaveApi::userConstruct(int flag) {
-    igObject::userConstruct(flag);
+inline void beSaveApi::userInstantiate(bool fromPersistentObject) {
+    igObject::userInstantiate(fromPersistentObject);
     getMeta()->getInstanceCount(true);
 }
 
@@ -110,23 +109,18 @@ int beSaveApi::checksum(int *data, int size) {
 /* Starts a save: builds the save image in a new beSaveMemoryObj of the platform's data size: the checksum word,
  * the save version, then the game data. */
 void beSvFileMakeApi::start(beSvDeliver *deliver) {
-    beSvPlatDataPS2 *platform;
-    int *image;
-    int *field;
-    beSaveDataDeliver *gameData;
-
-    platform = (beSvPlatDataPS2 *)deliver->_platformData.p;
+    beSvPlatDataPS2 *platform = (beSvPlatDataPS2 *)deliver->_platformData.p;
     g_svPlatformData[0] = platform;
     _connect = deliver->_targetConnect;
     _isEnd = 0;
     _result = 1;
     _saveWork = beSaveMemoryObj::_instantiateRefFromPool(userPool(this));
     _saveWork->allocate(platform->_dataSize, 0);
-    image = (int *)_saveWork->_mem;
-    field = image;
+    int *image = (int *)_saveWork->_mem;
+    int *field = image;
     field++;
     *field++ = g_svSaveVersion[0];
-    gameData = deliver->_gameData;
+    beSaveDataDeliver *gameData = deliver->_gameData;
     memcpy(field, gameData->_data, gameData->_size);
     image[0] = checksum(image, platform->_dataSize);
     _imagePass = 0;
@@ -139,8 +133,7 @@ static inline beSvPs2McImage128k *platformImage(beSvPlatDataPS2 *platform, int i
 
 /* Steps to the next icon file; false once every icon has been written. */
 static inline int moreIcons(beSvFileMakeApi *self, int count) {
-    int next = self->_fileIndex + 1;
-    self->_fileIndex = next;
+    int next = ++self->_fileIndex;
     return next < count;
 }
 
@@ -152,9 +145,8 @@ static inline int moreIcons(beSvFileMakeApi *self, int count) {
  * passes, close), 8-11 icon.sys (open, build the record, write, close), 12 lists the directory to
  * confirm it (_result = 2). */
 bool beSvFileMakeApi::update() {
-    beSvPlatDataPS2 *platform;
     int i;
-    int res;
+    int mcResult;
 
     if (_isEnd != 0) {
         return 1;
@@ -162,7 +154,7 @@ bool beSvFileMakeApi::update() {
     if (g_svConnectCheckPending == 1) {
         return 0;
     }
-    platform = g_svPlatformData[0];
+    beSvPlatDataPS2 *platform = g_svPlatformData[0];
     switch (getPhase()) {
     case 0:
         switch (_st1) {
@@ -185,8 +177,8 @@ bool beSvFileMakeApi::update() {
                 if (g_svMcRequestState[SCE_MC_FUNC_MKDIR] == SV_MC_REQUEST_ISSUED) {
                     return 0;
                 }
-                res = g_svMcRequestResult[SCE_MC_FUNC_MKDIR];
-                if (res >= 0) {
+                mcResult = g_svMcRequestResult[SCE_MC_FUNC_MKDIR];
+                if (mcResult >= 0) {
                     _retryCount = 0;
                     nextPhase();
                 } else {
@@ -194,7 +186,7 @@ bool beSvFileMakeApi::update() {
                     if (mayRetry() == true) {
                         setSubStep(0);
                     } else {
-                        switch (res) {
+                        switch (mcResult) {
                         case -4:
                             nextStep();
                             break;
@@ -231,9 +223,9 @@ bool beSvFileMakeApi::update() {
                 if (g_svMcRequestState[SCE_MC_FUNC_GET_DIR] == SV_MC_REQUEST_ISSUED) {
                     return 0;
                 }
-                res = g_svMcRequestResult[SCE_MC_FUNC_GET_DIR];
-                if (res >= 0) {
-                    _entryCount = res;
+                mcResult = g_svMcRequestResult[SCE_MC_FUNC_GET_DIR];
+                if (mcResult >= 0) {
+                    _entryCount = mcResult;
                     if (_entryCount > 2) {    /* more than "." and ".." */
                         nextStep();
                     } else {
@@ -244,7 +236,7 @@ bool beSvFileMakeApi::update() {
                     if (mayRetry() == true) {
                         setSubStep(0);
                     } else {
-                        switch (res) {
+                        switch (mcResult) {
                         case -2:
                         case -4:
                         case -5:
@@ -283,8 +275,8 @@ bool beSvFileMakeApi::update() {
                 if (g_svMcRequestState[SCE_MC_FUNC_DELETE] == SV_MC_REQUEST_ISSUED) {
                     return 0;
                 }
-                res = g_svMcRequestResult[SCE_MC_FUNC_DELETE];
-                if (res >= 0) {
+                mcResult = g_svMcRequestResult[SCE_MC_FUNC_DELETE];
+                if (mcResult >= 0) {
                     if (++(_fileIndex) < _entryCount) {
                         _st1 = getStep() - 1;
                         _st3 = 0;
@@ -298,7 +290,7 @@ bool beSvFileMakeApi::update() {
                     if (mayRetry() == true) {
                         setSubStep(0);
                     } else {
-                        switch (res) {
+                        switch (mcResult) {
                         case 0:
                         case -2:
                         case -4:
@@ -352,9 +344,9 @@ bool beSvFileMakeApi::update() {
             if (g_svMcRequestState[SCE_MC_FUNC_OPEN] == SV_MC_REQUEST_ISSUED) {
                 return 0;
             }
-            res = g_svMcRequestResult[SCE_MC_FUNC_OPEN];
-            if (res >= 0) {
-                g_svSaveFd[0] = res;
+            mcResult = g_svMcRequestResult[SCE_MC_FUNC_OPEN];
+            if (mcResult >= 0) {
+                g_svSaveFd[0] = mcResult;
                 nextPhase();
                 _retryCount = 0;
             } else {
@@ -362,7 +354,7 @@ bool beSvFileMakeApi::update() {
                 if (mayRetry() == true) {
                     setStep(1);
                 } else {
-                    switch (res) {
+                    switch (mcResult) {
                     case -2:
                     case -3:
                     case -4:
@@ -395,15 +387,15 @@ bool beSvFileMakeApi::update() {
             if (g_svMcRequestState[SCE_MC_FUNC_WRITE] == SV_MC_REQUEST_ISSUED) {
                 return 0;
             }
-            res = g_svMcRequestResult[SCE_MC_FUNC_WRITE];
-            if (res >= 0) {
+            mcResult = g_svMcRequestResult[SCE_MC_FUNC_WRITE];
+            if (mcResult >= 0) {
                 nextPhase();
             } else {
                 _retryCount++;
                 if (mayRetry() == true) {
                     setStep(1);
                 } else {
-                    switch (res) {
+                    switch (mcResult) {
                     case -2:
                     case -3:
                     case -4:
@@ -436,8 +428,8 @@ bool beSvFileMakeApi::update() {
             if (g_svMcRequestState[SCE_MC_FUNC_CLOSE] == SV_MC_REQUEST_ISSUED) {
                 return 0;
             }
-            res = g_svMcRequestResult[SCE_MC_FUNC_CLOSE];
-            if (res >= 0) {
+            mcResult = g_svMcRequestResult[SCE_MC_FUNC_CLOSE];
+            if (mcResult >= 0) {
                 if (!moreIcons(this, platform->_iconCount)) {
                     nextPhase();
                 } else {
@@ -449,7 +441,7 @@ bool beSvFileMakeApi::update() {
                 if (mayRetry() == true) {
                     setStep(1);
                 } else {
-                    switch (res) {
+                    switch (mcResult) {
                     case 0:
                     case -2:
                     case -4:
@@ -484,16 +476,16 @@ bool beSvFileMakeApi::update() {
             if (g_svMcRequestState[SCE_MC_FUNC_OPEN] == SV_MC_REQUEST_ISSUED) {
                 return 0;
             }
-            res = g_svMcRequestResult[SCE_MC_FUNC_OPEN];
-            if (res >= 0) {
-                g_svSaveFd[0] = res;
+            mcResult = g_svMcRequestResult[SCE_MC_FUNC_OPEN];
+            if (mcResult >= 0) {
+                g_svSaveFd[0] = mcResult;
                 nextPhase();
             } else {
                 _retryCount++;
                 if (mayRetry() == true) {
                     setStep(1);
                 } else {
-                    switch (res) {
+                    switch (mcResult) {
                     case -2:
                     case -3:
                     case -4:
@@ -528,15 +520,15 @@ bool beSvFileMakeApi::update() {
                 if (g_svMcRequestState[SCE_MC_FUNC_SEEK] == SV_MC_REQUEST_ISSUED) {
                     return 0;
                 }
-                res = g_svMcRequestResult[SCE_MC_FUNC_SEEK];
-                if (res >= 0) {
+                mcResult = g_svMcRequestResult[SCE_MC_FUNC_SEEK];
+                if (mcResult >= 0) {
                     nextStep();
                 } else {
                     _retryCount++;
                     if (mayRetry() == true) {
                         setSubStep(1);
                     } else {
-                        switch (res) {
+                        switch (mcResult) {
                         case -2:
                         case -4:
                         case -5:
@@ -567,8 +559,8 @@ bool beSvFileMakeApi::update() {
                 if (g_svMcRequestState[SCE_MC_FUNC_WRITE] == SV_MC_REQUEST_ISSUED) {
                     return 0;
                 }
-                res = g_svMcRequestResult[SCE_MC_FUNC_WRITE];
-                if (res >= 0) {
+                mcResult = g_svMcRequestResult[SCE_MC_FUNC_WRITE];
+                if (mcResult >= 0) {
                     if (_imagePass == 0) {
                         _imagePass = 1;
                         _st1 = 0;
@@ -582,7 +574,7 @@ bool beSvFileMakeApi::update() {
                     if (mayRetry() == true) {
                         setSubStep(1);
                     } else {
-                        switch (res) {
+                        switch (mcResult) {
                         case -2:
                         case -4:
                         case -5:
@@ -616,15 +608,15 @@ bool beSvFileMakeApi::update() {
             if (g_svMcRequestState[SCE_MC_FUNC_CLOSE] == SV_MC_REQUEST_ISSUED) {
                 return 0;
             }
-            res = g_svMcRequestResult[SCE_MC_FUNC_CLOSE];
-            if (res >= 0) {
+            mcResult = g_svMcRequestResult[SCE_MC_FUNC_CLOSE];
+            if (mcResult >= 0) {
                 nextPhase();
             } else {
                 _retryCount++;
                 if (mayRetry() == true) {
                     setStep(1);
                 } else {
-                    switch (res) {
+                    switch (mcResult) {
                     case -2:
                     case -4:
                     case -5:
@@ -659,16 +651,16 @@ bool beSvFileMakeApi::update() {
             if (g_svMcRequestState[SCE_MC_FUNC_OPEN] == SV_MC_REQUEST_ISSUED) {
                 return 0;
             }
-            res = g_svMcRequestResult[SCE_MC_FUNC_OPEN];
-            if (res >= 0) {
-                g_svSaveFd[0] = res;
+            mcResult = g_svMcRequestResult[SCE_MC_FUNC_OPEN];
+            if (mcResult >= 0) {
+                g_svSaveFd[0] = mcResult;
                 nextPhase();
             } else {
                 _retryCount++;
                 if (mayRetry() == true) {
                     setStep(1);
                 } else {
-                    switch (res) {
+                    switch (mcResult) {
                     case -2:
                     case -3:
                     case -4:
@@ -750,18 +742,18 @@ bool beSvFileMakeApi::update() {
             if (g_svMcRequestState[SCE_MC_FUNC_WRITE] == SV_MC_REQUEST_ISSUED) {
                 return 0;
             }
-            res = g_svMcRequestResult[SCE_MC_FUNC_WRITE];
-            if (res >= 0) {
+            mcResult = g_svMcRequestResult[SCE_MC_FUNC_WRITE];
+            if (mcResult >= 0) {
                 char buffer[256];
                 /* Shift-JIS "Icon Sys he no kakikomi %d baito": "wrote %d bytes to icon.sys" */
-                sprintf(buffer, "Icon Sys \x82\xd6\x82\xcc\x8f\x91\x82\xab\x8d\x9e\x82\xdd %d \x83o\x83" "C\x83g\n", res);
+                sprintf(buffer, "Icon Sys \x82\xd6\x82\xcc\x8f\x91\x82\xab\x8d\x9e\x82\xdd %d \x83o\x83" "C\x83g\n", mcResult);
                 nextPhase();
             } else {
                 _retryCount++;
                 if (mayRetry() == true) {
                     setStep(1);
                 } else {
-                    switch (res) {
+                    switch (mcResult) {
                     case -2:
                     case -3:
                     case -4:
@@ -794,15 +786,15 @@ bool beSvFileMakeApi::update() {
             if (g_svMcRequestState[SCE_MC_FUNC_CLOSE] == SV_MC_REQUEST_ISSUED) {
                 return 0;
             }
-            res = g_svMcRequestResult[SCE_MC_FUNC_CLOSE];
-            if (res >= 0) {
+            mcResult = g_svMcRequestResult[SCE_MC_FUNC_CLOSE];
+            if (mcResult >= 0) {
                 nextPhase();
             } else {
                 _retryCount++;
                 if (mayRetry() == true) {
                     setStep(1);
                 } else {
-                    switch (res) {
+                    switch (mcResult) {
                     case -2:
                     case -4:
                     case -5:
@@ -837,15 +829,15 @@ bool beSvFileMakeApi::update() {
             if (g_svMcRequestState[SCE_MC_FUNC_GET_DIR] == SV_MC_REQUEST_ISSUED) {
                 return 0;
             }
-            res = g_svMcRequestResult[SCE_MC_FUNC_GET_DIR];
-            if (res >= 0) {
+            mcResult = g_svMcRequestResult[SCE_MC_FUNC_GET_DIR];
+            if (mcResult >= 0) {
                 finish(2);
             } else {
                 _retryCount++;
                 if (mayRetry() == true) {
                     setStep(1);
                 } else {
-                    switch (res) {
+                    switch (mcResult) {
                     case -2:
                     case -4:
                     case -5:
@@ -875,9 +867,8 @@ void beSvFileMakeApi::report(beSvDeliver *deliver) {
 }
 
 void beSvFileFindApi::start(beSvDeliver *deliver) {
-    int target;
 
-    target = deliver->_targetConnect;
+    int target = deliver->_targetConnect;
     if (target == -1) {
         _connect = 0;
         _isConAllChk = 1;
@@ -902,9 +893,8 @@ void beSvFileFindApi::start(beSvDeliver *deliver) {
 bool beSvFileFindApi::update() {
     char path[256];
     beSvPlatDataPS2 *platform;
-    int res;
+    int mcResult;
     bool found;
-    int i;
 
     if (_isEnd != 0) {
         return 1;
@@ -951,11 +941,11 @@ bool beSvFileFindApi::update() {
             if (g_svMcRequestState[SCE_MC_FUNC_GET_DIR] == SV_MC_REQUEST_ISSUED) {
                 return 0;
             }
-            res = g_svMcRequestResult[SCE_MC_FUNC_GET_DIR];
-            if (res >= 0) {
-                if (res < 8) {
+            mcResult = g_svMcRequestResult[SCE_MC_FUNC_GET_DIR];
+            if (mcResult >= 0) {
+                if (mcResult < 8) {
                     found = 0;
-                    for (i = 0; i < res; i++) {
+                    for (int i = 0; i < mcResult; i++) {
                         switch (_stage) {
                         case 0:
                             if (strcmp("icon.sys", (const char *)g_svDirEntries[i].EntryName) == 0) {
@@ -1008,7 +998,7 @@ bool beSvFileFindApi::update() {
                 if (mayRetry() == true) {
                     setStep(1);
                 } else {
-                    switch (res) {
+                    switch (mcResult) {
                     case -6:
                     case -4:
                         finish(4);
@@ -1026,7 +1016,7 @@ bool beSvFileFindApi::update() {
     }
     if (_isConAllChk != 0 && _isEnd != 0 && _result != 2) {
         int connectMax = g_svMultitapState == 1 ? 5 : 2;
-        _connect = _connect + 1;
+        _connect++;
         if (_connect < connectMax) {
             _isEnd = 0;
             _result = 1;
@@ -1057,7 +1047,7 @@ void beSvFormatApi::start(beSvDeliver *deliver) {
 
 bool beSvFormatApi::update() {
     int connect;
-    int res;
+    int mcResult;
     if (_isEnd != 0) return 1;
     if (g_svConnectCheckPending == 1) return 0;
     switch (_st0) {
@@ -1074,8 +1064,8 @@ bool beSvFormatApi::update() {
         break;
     case 2:
         if (g_svMcRequestState[SCE_MC_FUNC_FORMAT] == SV_MC_REQUEST_ISSUED) return 0;
-        res = g_svMcRequestResult[SCE_MC_FUNC_FORMAT];
-        if (res >= 0) {
+        mcResult = g_svMcRequestResult[SCE_MC_FUNC_FORMAT];
+        if (mcResult >= 0) {
             _isEnd = 1;
             _result = 2;
         } else {
@@ -1084,7 +1074,7 @@ bool beSvFormatApi::update() {
                 _st0 = 1;
                 firstStep();
             } else {
-                switch (res) {
+                switch (mcResult) {
                 case -5:
                     finish(12);
                     break;
@@ -1119,7 +1109,7 @@ void beSvUseCheckApi::start(beSvDeliver *deliver) {
 
 bool beSvUseCheckApi::update() {
     int connect;
-    int res;
+    int mcResult;
     if (_isEnd != 0) return 1;
     if (g_svConnectCheckPending == 1) return 0;
     switch (_st0) {
@@ -1136,8 +1126,8 @@ bool beSvUseCheckApi::update() {
         break;
     case 2:
         if (g_svMcRequestState[SCE_MC_FUNC_GET_INFO] == SV_MC_REQUEST_ISSUED) return 0;
-        res = g_svMcRequestResult[SCE_MC_FUNC_GET_INFO];
-        if (res >= 0) {
+        mcResult = g_svMcRequestResult[SCE_MC_FUNC_GET_INFO];
+        if (mcResult >= 0) {
             switch (_cardType) {
             case 2:
                 if (_format == 1) {
@@ -1159,7 +1149,7 @@ bool beSvUseCheckApi::update() {
                 _st0 = 1;
                 firstStep();
             } else {
-                switch (res) {
+                switch (mcResult) {
                 case -5:
                     _result = 5;
                     break;
@@ -1187,20 +1177,18 @@ void beSvUseCheckApi::report(beSvDeliver *deliver) {
 
 /* Starts a read: keeps the game data to fill and queues two save-sized buffers for the passes. */
 void beSvReadMediaApi::start(beSvDeliver *deliver) {
-    beSvPlatDataPS2 *platform;
-    int i;
 
-    platform = (beSvPlatDataPS2 *)deliver->_platformData.p;
+    beSvPlatDataPS2 *platform = (beSvPlatDataPS2 *)deliver->_platformData.p;
     _connect = deliver->_targetConnect;
     _lodeData = deliver->_gameData;
     _gameData = deliver->_gameData;
     _isEnd = 0;
     _result = 1;
     g_svPlatformData[0] = (beSvPlatDataPS2 *)deliver->_platformData.p;
-    for (i = 0; i < 2; i++) {
+    for (int i = 0; i < 2; i++) {
         igSmartPointer<beSaveMemoryObj> buffer = beSaveMemoryObj::_instantiateRefFromPool(userPool(this));
         buffer->allocate(platform->_dataSize, 0);
-        _loadWorkList->append(buffer.get());
+        _loadWorkList->append(buffer);
     }
     _st0 = 0;
     firstStep();
@@ -1220,8 +1208,7 @@ static inline beSaveMemoryObj *loadBuffer(beSvReadMediaApi *self, int index) {
  * 12 for any other. */
 bool beSvReadMediaApi::update() {
     char path[256];
-    int res;
-    beSvPlatDataPS2 *platform;
+    int mcResult;
 
     if (_isEnd != 0) {
         return 1;
@@ -1229,7 +1216,7 @@ bool beSvReadMediaApi::update() {
     if (g_svConnectCheckPending == 1) {
         return 0;
     }
-    platform = g_svPlatformData[0];
+    beSvPlatDataPS2 *platform = g_svPlatformData[0];
     switch (getPhase()) {
     case 0:
         switch (_st1) {
@@ -1248,16 +1235,16 @@ bool beSvReadMediaApi::update() {
             if (g_svMcRequestState[SCE_MC_FUNC_OPEN] == SV_MC_REQUEST_ISSUED) {
                 return 0;
             }
-            res = g_svMcRequestResult[SCE_MC_FUNC_OPEN];
-            if (res >= 0) {
-                g_svSaveFd[0] = res;
+            mcResult = g_svMcRequestResult[SCE_MC_FUNC_OPEN];
+            if (mcResult >= 0) {
+                g_svSaveFd[0] = mcResult;
                 nextPhase();
             } else {
                 _retryCount++;
                 if (mayRetry() == true) {
                     setStep(1);
                 } else {
-                    switch (res) {
+                    switch (mcResult) {
                     case -2:
                     case -3:
                     case -4:
@@ -1294,15 +1281,15 @@ bool beSvReadMediaApi::update() {
             if (g_svMcRequestState[SCE_MC_FUNC_SEEK] == SV_MC_REQUEST_ISSUED) {
                 return 0;
             }
-            res = g_svMcRequestResult[SCE_MC_FUNC_SEEK];
-            if (res >= 0) {
+            mcResult = g_svMcRequestResult[SCE_MC_FUNC_SEEK];
+            if (mcResult >= 0) {
                 nextPhase();
             } else {
                 _retryCount++;
                 if (mayRetry() == true) {
                     setStep(1);
                 } else {
-                    switch (res) {
+                    switch (mcResult) {
                     case -2:
                     case -4:
                     case -5:
@@ -1333,8 +1320,8 @@ bool beSvReadMediaApi::update() {
             if (g_svMcRequestState[SCE_MC_FUNC_READ] == SV_MC_REQUEST_ISSUED) {
                 return 0;
             }
-            res = g_svMcRequestResult[SCE_MC_FUNC_READ];
-            if (res >= 0) {
+            mcResult = g_svMcRequestResult[SCE_MC_FUNC_READ];
+            if (mcResult >= 0) {
                 if (_readPass == 0) {
                     _readPass = 1;
                     _st0 = 2;
@@ -1347,7 +1334,7 @@ bool beSvReadMediaApi::update() {
                 if (mayRetry() == true) {
                     setStep(1);
                 } else {
-                    switch (res) {
+                    switch (mcResult) {
                     case -2:
                     case -3:
                     case -4:
@@ -1379,15 +1366,15 @@ bool beSvReadMediaApi::update() {
             if (g_svMcRequestState[SCE_MC_FUNC_CLOSE] == SV_MC_REQUEST_ISSUED) {
                 return 0;
             }
-            res = g_svMcRequestResult[SCE_MC_FUNC_CLOSE];
-            if (res >= 0) {
+            mcResult = g_svMcRequestResult[SCE_MC_FUNC_CLOSE];
+            if (mcResult >= 0) {
                 nextPhase();
             } else {
                 _retryCount++;
                 if (mayRetry() == true) {
                     setStep(1);
                 } else {
-                    switch (res) {
+                    switch (mcResult) {
                     case -2:
                     case -4:
                     case -5:
@@ -1455,12 +1442,7 @@ void beSvReadMediaApi::report(beSvDeliver *deliver) {
 /* Starts a write: builds the save image like beSvFileMakeApi::start(), in a 32-byte aligned buffer, and
  * resets the passes. */
 void beSvWriteMediaApi::start(beSvDeliver *deliver) {
-    beSvPlatDataPS2 *platform;
-    int *image;
-    int *field;
-    beSaveDataDeliver *gameData;
-
-    platform = (beSvPlatDataPS2 *)deliver->_platformData.p;
+    beSvPlatDataPS2 *platform = (beSvPlatDataPS2 *)deliver->_platformData.p;
     _connect = deliver->_targetConnect;
     _isEnd = 0;
     _result = 1;
@@ -1468,11 +1450,11 @@ void beSvWriteMediaApi::start(beSvDeliver *deliver) {
     _imagePass = 0;
     _saveWork = beSaveMemoryObj::_instantiateRefFromPool(userPool(this));
     _saveWork->allocate(platform->_dataSize, 32);
-    image = (int *)_saveWork->_mem;
-    field = image;
+    int *image = (int *)_saveWork->_mem;
+    int *field = image;
     field++;
     *field++ = g_svSaveVersion[0];
-    gameData = deliver->_gameData;
+    beSaveDataDeliver *gameData = deliver->_gameData;
     memcpy(field, gameData->_data, gameData->_size);
     image[0] = checksum(image, platform->_dataSize);
     _st0 = 0;
@@ -1493,8 +1475,7 @@ void beSvWriteMediaApi::start(beSvDeliver *deliver) {
 bool beSvWriteMediaApi::update()
 {
     char path[256];
-    int res;
-    beSvPlatDataPS2 *platform;
+    int mcResult;
 
     if (_isEnd != 0) {
         return 1;
@@ -1502,7 +1483,7 @@ bool beSvWriteMediaApi::update()
     if (g_svConnectCheckPending == 1) {
         return 0;
     }
-    platform = g_svPlatformData[0];
+    beSvPlatDataPS2 *platform = g_svPlatformData[0];
     switch (getPhase()) {
     case 0:
         switch (_st1) {
@@ -1521,16 +1502,16 @@ bool beSvWriteMediaApi::update()
             if (g_svMcRequestState[SCE_MC_FUNC_OPEN] == SV_MC_REQUEST_ISSUED) {
                 return 0;
             }
-            res = g_svMcRequestResult[SCE_MC_FUNC_OPEN];
-            if (res >= 0) {
-                g_svSaveFd[0] = res;
+            mcResult = g_svMcRequestResult[SCE_MC_FUNC_OPEN];
+            if (mcResult >= 0) {
+                g_svSaveFd[0] = mcResult;
                 nextPhase();
             } else {
                 _retryCount++;
                 if (mayRetry() == true) {
                     setStep(1);
                 } else {
-                    switch (res) {
+                    switch (mcResult) {
                     case -2:
                     case -3:
                     case -4:
@@ -1567,15 +1548,15 @@ bool beSvWriteMediaApi::update()
             if (g_svMcRequestState[SCE_MC_FUNC_SEEK] == SV_MC_REQUEST_ISSUED) {
                 return 0;
             }
-            res = g_svMcRequestResult[SCE_MC_FUNC_SEEK];
-            if (res >= 0) {
+            mcResult = g_svMcRequestResult[SCE_MC_FUNC_SEEK];
+            if (mcResult >= 0) {
                 nextPhase();
             } else {
                 _retryCount++;
                 if (mayRetry() == true) {
                     setStep(1);
                 } else {
-                    switch (res) {
+                    switch (mcResult) {
                     case -2:
                     case -4:
                     case -5:
@@ -1606,15 +1587,15 @@ bool beSvWriteMediaApi::update()
             if (g_svMcRequestState[SCE_MC_FUNC_WRITE] == SV_MC_REQUEST_ISSUED) {
                 return 0;
             }
-            res = g_svMcRequestResult[SCE_MC_FUNC_WRITE];
-            if (res >= 0) {
+            mcResult = g_svMcRequestResult[SCE_MC_FUNC_WRITE];
+            if (mcResult >= 0) {
                 nextStep();
             } else {
                 _retryCount++;
                 if (mayRetry() == true) {
                     setStep(1);
                 } else {
-                    switch (res) {
+                    switch (mcResult) {
                     case -2:
                     case -4:
                     case -5:
@@ -1642,11 +1623,11 @@ bool beSvWriteMediaApi::update()
             if (g_svMcRequestState[SCE_MC_FUNC_FLUSH] == SV_MC_REQUEST_ISSUED) {
                 return 0;
             }
-            res = g_svMcRequestResult[SCE_MC_FUNC_FLUSH];
-            if (res >= 0) {
+            mcResult = g_svMcRequestResult[SCE_MC_FUNC_FLUSH];
+            if (mcResult >= 0) {
                 if (_imagePass == 0) {
                     _imagePass = 1;
-                    _st0 = _st0 - 1;
+                    _st0--;
                     firstStep();
                 } else {
                     nextPhase();
@@ -1655,7 +1636,7 @@ bool beSvWriteMediaApi::update()
                 _retryCount++;
                 if (mayRetry() == true) {
                     setStep(1);
-                } else switch (res) {
+                } else switch (mcResult) {
                 case -2:
                     finish(3);
                     break;
@@ -1683,8 +1664,8 @@ bool beSvWriteMediaApi::update()
             if (g_svMcRequestState[SCE_MC_FUNC_CLOSE] == SV_MC_REQUEST_ISSUED) {
                 return 0;
             }
-            res = g_svMcRequestResult[SCE_MC_FUNC_CLOSE];
-            if (res >= 0) {
+            mcResult = g_svMcRequestResult[SCE_MC_FUNC_CLOSE];
+            if (mcResult >= 0) {
                 _isEnd = 1;
                 _result = 2;
                 nextPhase();
@@ -1693,7 +1674,7 @@ bool beSvWriteMediaApi::update()
                 if (mayRetry() == true) {
                     setStep(1);
                 } else {
-                    switch (res) {
+                    switch (mcResult) {
                     case -2:
                     case -4:
                     case -5:
@@ -1737,8 +1718,7 @@ void beSvGetFreeSizeApi::start(beSvDeliver *deliver) {
 
 bool beSvGetFreeSizeApi::update() {
     int connect;
-    beSvPlatDataPS2 *platform;
-    int res;
+    int mcResult;
 
     if (_isEnd != 0) {
         return 1;
@@ -1746,7 +1726,7 @@ bool beSvGetFreeSizeApi::update() {
     if (g_svConnectCheckPending == 1) {
         return 0;
     }
-    platform = g_svPlatformData[0];
+    beSvPlatDataPS2 *platform = g_svPlatformData[0];
     switch (_st0) {
     case 0:
         _retryCount = 0;
@@ -1763,8 +1743,8 @@ bool beSvGetFreeSizeApi::update() {
         if (g_svMcRequestState[SCE_MC_FUNC_GET_INFO] == SV_MC_REQUEST_ISSUED) {
             return 0;
         }
-        res = g_svMcRequestResult[SCE_MC_FUNC_GET_INFO];
-        if (res >= 0) {
+        mcResult = g_svMcRequestResult[SCE_MC_FUNC_GET_INFO];
+        if (mcResult >= 0) {
             switch (_cardType) {
             case 2:
                 _result = 2;
@@ -1778,7 +1758,7 @@ bool beSvGetFreeSizeApi::update() {
                     _memCapa = _freeKb * 1024;
                     break;
                 }
-                if (!(platform->_memNeed > (unsigned int)_memCapa)) {
+                if (platform->_memNeed <= (unsigned int)_memCapa) {
                     _result = 2;
                 } else {
                     _result = 9;
@@ -1798,7 +1778,7 @@ bool beSvGetFreeSizeApi::update() {
             _st0 = 1;
             firstStep();
         } else {
-            switch (res) {
+            switch (mcResult) {
             case -2:
                 _memCapa = 0x04E00000;
                 _fileCapa = 128;
@@ -1832,7 +1812,7 @@ void beSvGetFreeSizeApi::report(beSvDeliver *deliver) {
         deliver->_memCapa = 0x04E00000;
     }
     deliver->_fileCapa = _fileCapa;
-    if (!(platform->_memNeed > (unsigned int)_memCapa)) {
+    if (platform->_memNeed <= (unsigned int)_memCapa) {
         deliver->_isMemCapaOK = 1;
     } else {
         deliver->_isMemCapaOK = 0;
@@ -1902,9 +1882,8 @@ void beSvEndApi::report(beSvDeliver *deliver) {
 }
 
 bool beSvConnectCheck::probeSlot(int slot) {
-    int cardType;
 
-    cardType = 0;
+    int cardType = 0;
     sceMcGetInfo(g_svCardSlots[slot].port, g_svCardSlots[slot].slot, &cardType, 0, 0);
     sceMcSync(0, 0, 0);
     if (cardType == 2) {
@@ -1988,9 +1967,9 @@ void beSvConnectCheck::poll() {
                 bool found = false;
                 int tries;
                 for (tries = 1; tries < count + 1; tries++) {
-                    int s = (_slot + tries) % count;
-                    if (g_svSlotPresent[s] == 0) {
-                        _slot = s;
+                    int candidate = (_slot + tries) % count;
+                    if (g_svSlotPresent[candidate] == 0) {
+                        _slot = candidate;
                         found = true;
                         break;
                     }
@@ -2017,10 +1996,10 @@ void beSvConnectCheck::poll() {
         int count = probeSlots(0);
         _slot = 0;
         bool found = false;
-        int s;
-        for (s = 0; s < count; s++) {
-            if (g_svSlotPresent[s] == 0) {
-                _slot = s;
+        int slot;
+        for (slot = 0; slot < count; slot++) {
+            if (g_svSlotPresent[slot] == 0) {
+                _slot = slot;
                 found = true;
                 break;
             }
@@ -2033,27 +2012,15 @@ void beSvConnectCheck::poll() {
 }
 
 int beSvConnectCheck::fillDeliver(beSvDeliver *deliver) {
-    igIntList *connected;
-    igIntList *freeSizes;
-    igIntList *formats;
-    int i;
-    int n;
-    int *data;
-    int found;
-    int j;
-    connected = deliver->_actConnect;
-    freeSizes = deliver->_freeSizeList;
-    formats = deliver->_formatList;
-    found = 0;
+    igIntList *connected = deliver->_actConnect;
+    igIntList *freeSizes = deliver->_freeSizeList;
+    igIntList *formats = deliver->_formatList;
+    int found = 0;
     if (g_svMultitapPollCount[0] == 0) {
         deliver->_useMtap = g_svMultitapState;
     }
-    n = connected->_count;
-    data = (int *)connected->_data;
-    for (j = 0; j < n; j++) {
-        data[j] = g_svSlotAbsent[0];
-    }
-    for (i = 0; i < connected->getCount(); i++) {
+    connected->setAll(0);
+    for (int i = 0; i < connected->getCount(); i++) {
         connected->set(i, g_svSlotPresent[i]);
         if (g_svSlotPresent[i] == 1) {
             freeSizes->set(i, _freeSizes[i]);
@@ -2076,95 +2043,90 @@ void beSvConnectCheck::report(beSvDeliver *deliver)
 {
 }
 
-void beSvConnectCheck::userConstruct(int flag) {
-    beSaveApi::userConstruct(flag);
+void beSvConnectCheck::userInstantiate(bool fromPersistentObject) {
+    beSaveApi::userInstantiate(fromPersistentObject);
     getMeta()->getInstanceCount(true);
 }
 
-void beSvConnectCheck::userDestruct() {
-    igObject::userDestruct();
+void beSvConnectCheck::userRelease() {
+    igObject::userRelease();
 }
 
-void beSvEndApi::userConstruct(int flag) {
-    beSaveApi::userConstruct(flag);
+void beSvEndApi::userInstantiate(bool fromPersistentObject) {
+    beSaveApi::userInstantiate(fromPersistentObject);
     getMeta()->getInstanceCount(true);
 }
 
-void beSvEndApi::userDestruct() {
-    igObject::userDestruct();
+void beSvEndApi::userRelease() {
+    igObject::userRelease();
 }
 
-void beSvStartApi::userConstruct(int flag) {
-    beSaveApi::userConstruct(flag);
+void beSvStartApi::userInstantiate(bool fromPersistentObject) {
+    beSaveApi::userInstantiate(fromPersistentObject);
     getMeta()->getInstanceCount(true);
 }
 
-void beSvStartApi::userDestruct() {
-    igObject::userDestruct();
+void beSvStartApi::userRelease() {
+    igObject::userRelease();
 }
 
-void beSvGetFreeSizeApi::userConstruct(int flag) {
-    beSaveApi::userConstruct(flag);
+void beSvGetFreeSizeApi::userInstantiate(bool fromPersistentObject) {
+    beSaveApi::userInstantiate(fromPersistentObject);
     getMeta()->getInstanceCount(true);
 }
 
-void beSvGetFreeSizeApi::userDestruct() {
-    igObject::userDestruct();
+void beSvGetFreeSizeApi::userRelease() {
+    igObject::userRelease();
 }
 
-void beSvWriteMediaApi::userConstruct(int flag) {
-    beSaveApi::userConstruct(flag);
+void beSvWriteMediaApi::userInstantiate(bool fromPersistentObject) {
+    beSaveApi::userInstantiate(fromPersistentObject);
     getMeta()->getInstanceCount(true);
 }
 
-void beSvWriteMediaApi::userDestruct() {
+void beSvWriteMediaApi::userRelease() {
     if (_saveWork != 0) _saveWork = 0;
-    igObject::userDestruct();
+    igObject::userRelease();
 }
 
-void beSvReadMediaApi::userConstruct(int flag) {
-    beSaveApi::userConstruct(flag);
+void beSvReadMediaApi::userInstantiate(bool fromPersistentObject) {
+    beSaveApi::userInstantiate(fromPersistentObject);
     getMeta()->getInstanceCount(true);
 }
-}
-}
 
-namespace Gap {
-namespace Bec {
-
-void beSvReadMediaApi::userDestruct() {
+void beSvReadMediaApi::userRelease() {
     if (_loadWorkList->getCount() != 0) _loadWorkList->removeAll();
-    igObject::userDestruct();
+    igObject::userRelease();
 }
 
-void beSvUseCheckApi::userDestruct() {
-    igObject::userDestruct();
+void beSvUseCheckApi::userRelease() {
+    igObject::userRelease();
 }
 
-void beSvFormatApi::userDestruct() {
-    igObject::userDestruct();
+void beSvFormatApi::userRelease() {
+    igObject::userRelease();
 }
 
-void beSvFileFindApi::userDestruct() {
-    igObject::userDestruct();
+void beSvFileFindApi::userRelease() {
+    igObject::userRelease();
 }
 
-void beSvFileMakeApi::userConstruct(int flag) {
-    beSaveApi::userConstruct(flag);
+void beSvFileMakeApi::userInstantiate(bool fromPersistentObject) {
+    beSaveApi::userInstantiate(fromPersistentObject);
     getMeta()->getInstanceCount(true);
 }
 
-void beSvFileMakeApi::userDestruct() {
+void beSvFileMakeApi::userRelease() {
     if (_saveWork != 0) _saveWork = 0;
-    igObject::userDestruct();
+    igObject::userRelease();
 }
 
-void beSaveApi::userDestruct() {
-    igObject::userDestruct();
+void beSaveApi::userRelease() {
+    igObject::userRelease();
 }
 
-void beSaveMemoryObj::userConstruct(int flag) {
-    igObject::userConstruct(flag);
+void beSaveMemoryObj::userInstantiate(bool fromPersistentObject) {
+    igObject::userInstantiate(fromPersistentObject);
     getMeta()->getInstanceCount(true);
 }
 }

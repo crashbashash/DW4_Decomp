@@ -24,7 +24,7 @@ started on, and records one line per gate in the run's summary:
 | no lost matches | `make check` | `cover : … K match byte-for-byte` with `K` >= `functions.fully_verified` in `docs/progress.json` of that commit |
 | relink | `make link` | `linkcheck: BYTE-IDENTICAL` |
 | debt ratchet | `python3 tools/progress.py --debt-check` | exit 0 (skipped with a note while the option does not exist at that commit) |
-| typed coverage | `make typed-check` | `… baseline matches` |
+| readability | `make readable-check` | `readable: … OK` |
 | host details | `make hygiene` | `check_host_details: clean` |
 | progress files | `python3 tools/progress.py --check` | `up to date` |
 | tool tests | `python3 -m unittest discover -s tools -p 'test_*.py'` | `OK` |
@@ -54,7 +54,7 @@ Run interactive builds through the same lock (`flock "$DW4_BUILD_LOCK" make chec
 ## The local stamp
 
 The author's own runs are recorded, so a push can tell a verified commit from an unverified one without
-building again. `make check` (or `check-fresh`), `make link` (or `link-fresh`), `make typed-check` and
+building again. `make check` (or `check-fresh`), `make link` (or `link-fresh`), `make readable-check` and
 `make hygiene` each end with `tools/gate_stamp.py pass <gate>`, which appends the tree id of the working tree
 (every file that is not ignored, as on disk) to `dw4-gate-stamps` in the git common directory. A gate that
 fails never gets there. A tree that changed during the run is not stamped, except for the files the gates

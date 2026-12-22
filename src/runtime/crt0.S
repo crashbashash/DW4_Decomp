@@ -7,6 +7,8 @@
 	.set	noreorder
 
 	.text
+	nop
+	nop
 
 	.globl	_start
 	.ent	_start
@@ -182,3 +184,8 @@ _root:
 	syscall
 	.end	_root
 
+/* The argument block SetupThread fills: argc, 16 argv pointers and 256 bytes of text. */
+	.bss
+	.align	6
+_args:
+	.space	4 + 16 * 4 + 256

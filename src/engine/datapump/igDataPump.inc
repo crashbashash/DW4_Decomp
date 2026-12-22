@@ -13,9 +13,9 @@ void igDataPump::setDataPumpInterface(const igSmartPointer<igDataPumpInterface> 
 }
 
 bool igDataPump::update(long long time) {
-    igSmartPointer<igMetaField> output(_dpi->getOutputField(), kRetainReference);
+    igSmartPointer<igMetaField> output(_dpi->getMetaField());
     igMetaObject *destType = _destMeta->getMeta();
-    if (isNotOfType(output->getMeta(), destType)) {
+    if (output->getMeta()->isNotOfType(destType)) {
         return 0;
     }
     _dpi->update(time);
@@ -24,14 +24,14 @@ bool igDataPump::update(long long time) {
     if (invarianceFunctionField == 0) {
         invarianceFunctionField = igMetaField::getClassMeta()->getMetaField("_invarianceFunction");
     }
-    Notify notify = *(Notify *)((char *)_destMeta.get() + invarianceFunctionField->_offset);
-    if (notify != 0) {
-        notify((int)_destObj.get());
+    igFieldInvarianceFunction *invarianceFunction = *(igFieldInvarianceFunction **)((char *)_destMeta.get() + invarianceFunctionField->_offset);
+    if (invarianceFunction != 0) {
+        invarianceFunction(_destObj);
     }
     return 1;
 }
 
-void igDataPump::userPostLoad() {
+void igDataPump::postFileRead() {
     igSmartPointer<igMetaObject> meta;
     meta = igMetaObject::findType(_destMetaClassName);
     if (meta != 0) {
@@ -39,7 +39,7 @@ void igDataPump::userPostLoad() {
     }
 }
 
-void igDataPump::userPreWrite()
+void igDataPump::preWrite()
 {
 
 }

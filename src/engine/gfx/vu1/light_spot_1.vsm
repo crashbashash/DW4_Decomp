@@ -1,0 +1,217 @@
+; LIGHT_SPOT_1_NOSPEC: one spot light. No highlights, no distance fade.
+;
+; In:   positions, normals; the lighting block: emission, material ambient, material diffuse, scene ambient, then the
+;       light: cone, position, ambient, diffuse, and its axis from the lit side to the light.
+; Out:  colours, 0 to 255: emission + ambient * scene
+;       + cone * (ambient * its ambient + diffuse * its diffuse * max(0, normal . to the light)),
+;       cone = max(c.z, min(1, c.x + c.y * s)), s the cosine between the ray and the axis. Alpha: the material's.
+;
+; Options: MC_EMISSION, MC_AMBIENT, MC_DIFFUSE, or the last two: the vertex colour takes the place of the material's.
+;       With MC_DIFFUSE the alpha is that of the vertex after.
+#include "vumem.inc"
+
+/* the vertex colour is both the ambient and the diffuse one */
+#if MC_AMBIENT && MC_DIFFUSE
+#define READ_VERTEX_COLOUR LQ.xyzw vertexColour, 0(colours)
+#else
+#define READ_VERTEX_COLOUR NOP
+#endif
+#if MC_EMISSION || (MC_AMBIENT && !MC_DIFFUSE)
+#define NEXT_VERTEX_COLOUR LQI.xyzw vertexColour, (colours++)
+#elif MC_DIFFUSE
+#define NEXT_VERTEX_COLOUR LQI.xyzw diffuse, (colours++)
+#else
+#define NEXT_VERTEX_COLOUR NOP
+#endif
+#if MC_EMISSION
+#define USE_VERTEX_COLOUR MOVE.xyzw emission, vertexColour
+#elif MC_AMBIENT
+#define USE_VERTEX_COLOUR MOVE.xyzw ambient, vertexColour
+#else
+#define USE_VERTEX_COLOUR NOP
+#endif
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define light           VI05
+#define colours         VI08
+#define writeColour     VI09
+#define readNormal      VI10
+#define readPosition    VI11
+#define one             VF29
+#define range           VF26        /* 255 255 255 128 */
+#define emission        VF23
+#define ambient         VF19
+#define diffuse         VF14
+#define scene           VF22
+#define cone            VF28
+#define lightPosition   VF03
+#define lightAmbient    VF20
+#define lightDiffuse    VF15
+#define axis            VF27
+#define position        VF01
+#define toLight         VF02
+#define inverse         VF04        /* 1 / distance */
+#define toLightOf       VF06
+#define ray             VF09        /* unit length */
+#define normal          VF10
+#define products        VF13
+#define axisProducts    VF16
+#define onAxis          VF31
+#define cosine          VF11
+#define lit             VF18
+#define inCone          VF07
+#define inCone1         VF05
+#define coneFactor      VF08
+#define cosine0         VF12
+#define share           VF17
+#define sum             VF21
+#define capped          VF25
+#define vertexColour    VF30
+
+    ; Load the block, bring the material's colours to 0..255, and run the first four vertices into the pipeline.
+    NOP                                     ILW.z light, LAYOUT_BLEND(VI00)
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ILW.x readPosition, BATCH_ARRAYS(batch)
+    NOP                                     ILW.z writeColour, BATCH_ARRAYS(batch)
+    NOP                                     ILW.y readNormal, BATCH_ARRAYS(batch)
+    NOP                                     ILW.z colours, BATCH_ARRAYS(batch)
+    ADDw.xyz one, VF00, VF00w               LOI 128.0
+    MULw.w one, VF00, VF00w                 LQ.xyz emission, 0(light)
+    MULi.w range, VF00, I                   LQ.xyzw ambient, 1(light)
+    NOP                                     LOI 255.0
+    ADDi.xyz range, VF00, I                 LQ.xyzw scene, 3(light)
+    NOP                                     LQ.xyzw diffuse, 2(light)
+    NOP                                     LQ.xyzw cone, 4(light)
+    NOP                                     LQ.xyzw lightPosition, 5(light)
+    MUL.xyz emission, range, emission       LQ.xyzw lightAmbient, 6(light)
+    MUL.xyz ambient, range, ambient         LQ.xyzw lightDiffuse, 7(light)
+    MUL.xyzw diffuse, range, diffuse        LQ.xyzw axis, 8(light)
+    MULi.w range, VF00, I                   NOP
+    NOP                                     LQI.xyzw position, (readPosition++)
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    SUB.xyz toLight, lightPosition, position NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     ERLENG P, toLight
+    NOP                                     NOP
+    NOP                                     LQI.xyzw position, (readPosition++)
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     MOVE.xyzw toLightOf, toLight
+    SUB.xyz toLight, lightPosition, position NOP
+    NOP                                     NOP
+    NOP                                     WAITP
+    NOP                                     MFP.xyz inverse, P
+    NOP                                     ERLENG P, toLight
+    NOP                                     NOP
+    NOP                                     LQI.xyzw position, (readPosition++)
+    NOP                                     LQI.xyzw normal, (readNormal++)
+    NOP                                     NOP
+    MULx.xyz ray, toLightOf, inverse        NOP
+    NOP                                     MOVE.xyzw toLightOf, toLight
+    SUB.xyz toLight, lightPosition, position NOP
+    NOP                                     NOP
+    MUL.xyz products, ray, normal           NOP
+    MUL.xyz axisProducts, ray, axis         NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MULAx.x ACC, one, axisProducts          NOP
+    MADDAy.x ACC, one, axisProducts         READ_VERTEX_COLOUR
+    MADDz.x onAxis, one, axisProducts       NEXT_VERTEX_COLOUR
+    NOP                                     NOP
+    NOP                                     NOP
+    MULAx.x ACC, one, products              NOP
+    MADDAy.x ACC, one, products             NOP
+    MADDz.x cosine, one, products           WAITP
+    NOP                                     MFP.xyz inverse, P
+    NOP                                     ERLENG P, toLight
+    NOP                                     NOP
+    MUL.xyz lit, diffuse, lightDiffuse      LQI.xyzw position, (readPosition++)
+    MULAx.x ACC, one, cone                  LQI.xyzw normal, (readNormal++)
+    MADDy.x inCone, onAxis, cone            NOP
+    MULx.xyz ray, toLightOf, inverse        NOP
+    NOP                                     MOVE.xyzw toLightOf, toLight
+    SUB.xyz toLight, lightPosition, position NOP
+    MINIx.x inCone1, one, inCone            NOP
+    MUL.xyz products, ray, normal           NOP
+    MUL.xyz axisProducts, ray, axis         NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MAXz.x coneFactor, inCone1, cone        NOP
+    MULAx.x ACC, one, axisProducts          NOP
+    MADDAy.x ACC, one, axisProducts         NOP
+    MADDz.x onAxis, one, axisProducts       USE_VERTEX_COLOUR
+    MAXx.x cosine0, cosine, VF00x           NOP
+    NOP                                     READ_VERTEX_COLOUR
+    MULAx.x ACC, one, products              NEXT_VERTEX_COLOUR
+    MADDAy.x ACC, one, products             WAITP
+    MADDz.x cosine, one, products           NOP
+    NOP                                     MFP.xyz inverse, P
+    MULAx.xyz ACC, lit, cosine0             ERLENG P, toLight
+    MADD.xyz share, ambient, lightAmbient   NOP
+    MUL.xyz lit, diffuse, lightDiffuse      LQI.xyzw position, (readPosition++)
+    MULAx.x ACC, one, cone                  LQI.xyzw normal, (readNormal++)
+    MADDy.x inCone, onAxis, cone            NOP
+    MULx.xyz ray, toLightOf, inverse        NOP
+    NOP                                     MOVE.xyzw toLightOf, toLight
+    SUB.xyz toLight, lightPosition, position NOP
+    MINIx.x inCone1, one, inCone            NOP
+    MUL.xyz products, ray, normal           NOP
+    MUL.xyz axisProducts, ray, axis         NOP
+    MULAx.xyz ACC, share, coneFactor        NOP
+    MADDA.xyz ACC, ambient, scene           NOP
+    MADDw.xyz sum, emission, VF00w          NOP
+    MULw.w sum, diffuse, VF00w              NOP
+    MAXz.x coneFactor, inCone1, cone        NOP
+    MULAx.x ACC, one, axisProducts          NOP
+    MADDAy.x ACC, one, axisProducts         NOP
+    MADDz.x onAxis, one, axisProducts       USE_VERTEX_COLOUR
+    MAXx.x cosine0, cosine, VF00x           NOP
+    MINI.xyzw capped, sum, range            READ_VERTEX_COLOUR
+    MULAx.x ACC, one, products              NEXT_VERTEX_COLOUR
+    MADDAy.x ACC, one, products             WAITP
+    MADDz.x cosine, one, products           NOP
+    NOP                                     MFP.xyz inverse, P
+
+    ; One vertex a turn, five vertices in work.
+vertex:
+    MULAx.xyz ACC, lit, cosine0             ERLENG P, toLight
+    MADD.xyz share, ambient, lightAmbient   NOP
+    MUL.xyz lit, diffuse, lightDiffuse      LQI.xyzw position, (readPosition++)
+    MULAx.x ACC, one, cone                  LQI.xyzw normal, (readNormal++)
+    MADDy.x inCone, onAxis, cone            NOP
+    MULx.xyz ray, toLightOf, inverse        NOP
+    NOP                                     MOVE.xyzw toLightOf, toLight
+    SUB.xyz toLight, lightPosition, position NOP
+    MINIx.x inCone1, one, inCone            NOP
+    MUL.xyz products, ray, normal           NOP
+    MUL.xyz axisProducts, ray, axis         NOP
+    MULAx.xyz ACC, share, coneFactor        NOP
+    MADDA.xyz ACC, ambient, scene           ISUBIU left, left, 1
+    MADDw.xyz sum, emission, VF00w          NOP
+    MULw.w sum, diffuse, VF00w              NOP
+    MAXz.x coneFactor, inCone1, cone        NOP
+    MULAx.x ACC, one, axisProducts          NOP
+    MADDAy.x ACC, one, axisProducts         NOP
+    MADDz.x onAxis, one, axisProducts       USE_VERTEX_COLOUR
+    MAXx.x cosine0, cosine, VF00x           SQI.xyzw capped, (writeColour++)
+    MINI.xyzw capped, sum, range            READ_VERTEX_COLOUR
+    MULAx.x ACC, one, products              NEXT_VERTEX_COLOUR
+    MADDAy.x ACC, one, products             WAITP
+    MADDz.x cosine, one, products           IBGTZ left, vertex
+    NOP                                     MFP.xyz inverse, P
+
+    NOP                                     ILW.x next, 0(chain)
+    NOP                                     IADDIU chain, chain, 1
+    NOP                                     JR next
+    NOP                                     NOP

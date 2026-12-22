@@ -9,8 +9,8 @@ read** (an inlined base constructor stamps the base's table first; `class_vtable
 those gives the RTTI-less vtables (`data/vtables-getvtable.json`, `--json`), and each one's slots are unnamed.
 
 A table ends where the next one starts (its address loaded by code, its header `[0 or a pointer, 0]`), at a
-word that is no function, or at its last slot before the zeros that pad it (`table_words`). A slot body that (a) is an unmatched
-`FUN_`, (b) is used by exactly one class's vtable and pointed at by nothing else, and (c) is not
+word that is no function, or at its last slot before the zeros that pad it (`table_words`). A slot body that (a) still has a
+`FUN_` name, (b) is used by exactly one class's vtable and pointed at by nothing else, and (c) is not
 inherited from a resolved ancestor's vtable, is that class's own override, so it is named `<Namespace>::<Class>::vfunc_N`.  Nothing is guessed from the body: the class comes from
 the class's own `GetVTable`, the namespace from retail strings or the class's row in
 `config/SLUS-20836/regions.tsv` (`Gap` alone when neither gives one), and the role from the slot
@@ -172,7 +172,7 @@ def main():
         if len(p) >= 2:
             parent[p[0]] = p[1]
 
-    # the vtables the RTTI pass already covered are named; the rest are the queue
+    # the vtables the RTTI pass already covered are named; the rest are named here
     rtti_addrs = {int(k, 16) for k in rtti_vtables}
     unique = {v: cs[0] for v, cs in vtable_of.items() if len(cs) == 1}
     table_starts = loaded_addresses() | rtti_addrs | set(vtable_of)

@@ -65,21 +65,13 @@ void bePadManager::removeAllInfos()
 }
 
 void bePadManager::update() {
-    bool connected;
-    bool keyboardTaken;
-    int i;
-    unsigned short id;
-    igControllerList *list;
-    igController *pad;
-    bePadData *slot;
-    igVec2f stick;
     if (_system->_isFrameSkip == 0) {
-        keyboardTaken = false;
-        list = _insight->_dispatcher->_controllerManager->_controllers;
-        for (i = 0; i < list->getCount(); i++) {
-            pad = list->get(i);
-            id = pad->getId();
-            connected = pad->getConnectionState();
+        bool keyboardTaken = false;
+        igControllerList *list = _insight->_dispatcher->_controllerManager->_controllers;
+        for (int i = 0; i < list->getCount(); i++) {
+            igController *pad = list->get(i);
+            unsigned short id = pad->getId();
+            bool connected = pad->getConnectionState();
             if (id == 2) {
                 if (!connected) continue;
                 keyboardTaken = true;
@@ -91,9 +83,10 @@ void bePadManager::update() {
             }
             if ((unsigned short)((unsigned)id >> 1) < 4) {
                 bePadDataList *pads = _padList;
-                slot = pads->get((unsigned short)((unsigned)id >> 1));
+                bePadData *slot = pads->get((unsigned short)((unsigned)id >> 1));
                 slot->_isConnect = connected;
                 if (connected) {
+                    igVec2f stick;
                     pad->getJoystick(0, &stick[0], &stick[1]);
                     slot->updateLeftStick(stick);
                     pad->getJoystick(1, &stick[0], &stick[1]);

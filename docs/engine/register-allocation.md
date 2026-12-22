@@ -87,7 +87,7 @@ Because every region's colouring is the reverse push order of its own group, **t
 permutations in any region**: a clique is drained by picks (smallest cost/degree) and ascending-id scans, and the colours it receives are the
 reverse of that order.  To make a node take a higher/lower register, change its relative id (declaration position,
 block-local vs top-level, joining webs into one variable) or its cost.  Use `regalloc_trace.py --adj/--ctx` then
-`regalloc_sim.py`, and identify a node by adding a dummy use (`beMessenger_AppendInt(arg0->_messenger, var);`) and seeing which
+`regalloc_sim.py`, and identify a node by adding a dummy use (`beMessenger::appendInt(arg0->_messenger, var);`) and seeing which
 cost changes by 8.  Node ids that are stable across such edits are the low ones (below about 900).
 
 Things that were measured and did **not** help: relabelling the ids of the hot loop nodes in every order (all `s0`), scaling

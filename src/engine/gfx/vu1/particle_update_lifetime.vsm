@@ -1,0 +1,244 @@
+; PARTICLE_UPDATE_LIFETIME: moves the particles of a batch and keeps those that live.
+;
+; In:   for each particle a start value, a speed and, when BATCH_MOTION is 1, an acceleration, in the arrays of
+;       positions, sizes (the normals' place) and colours; w of the sizes counts lives; the time and the span of ages
+;       (from the batch when its z says so, otherwise from PARTICLE_TIME).
+; Out:  for every particle whose age, w of size + speed * time, lies in the span: size, position (w 1) and colour (0 to
+;       255, alpha 128) at the front of the arrays, after t = the age's fraction: value + speed * t + acceleration * t^2.
+;       The new count. When none is left the VU stops.
+;
+; Option: ROTATION, as in PARTICLE_UPDATE (PARTICLE_UPDATE_ROTATION_LIFETIME).
+#include "vumem.inc"
+#include "vuflags.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define sizeAt          VI05        /* first the flag */
+#define positionMotion  VI06
+#define colourMotion    VI07
+#define sizeMotion      VI08
+#define colourAt        VI09
+#define kept            VI10
+#define return          VI15
+#define positionAt      VI14
+#define time            VF07
+#define top             VF13        /* 255 255 255 128 */
+#define span            VF18        /* z the first age drawn, w the last */
+#define turns           VF16        /* a quarter, 2 pi, three quarters, 1 */
+
+    NOP                                     ILW.z sizeAt, BATCH_COUNTS(batch)
+    NOP                                     LQ.y time, PARTICLE_TIME(VI00)
+    NOP                                     LQ.zw span, PARTICLE_TIME(VI00)
+    NOP                                     ILW.x next, 0(chain)
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+#if !ROTATION
+    NOP                                     LOI 255.0
+#else
+    MULx.xyzw turns, VF00, VF00x            ILW.x positionMotion, BATCH_MOTION(batch)
+    NOP                                     ILW.y colourMotion, BATCH_MOTION(batch)
+    NOP                                     LOI 0.25
+    ADDi.x turns, VF00, I                   LOI 6.2831855
+    ADDi.y turns, VF00, I                   LOI 0.75
+    ADDi.z turns, VF00, I                   LOI 1.0
+    ADDi.w turns, turns, I                  LOI 255.0
+#endif
+    NOP                                     ILW.x positionMotion, BATCH_MOTION(batch)
+    NOP                                     ILW.y colourMotion, BATCH_MOTION(batch)
+    NOP                                     ILW.z sizeMotion, BATCH_MOTION(batch)
+    ADDi.xyz top, VF00, I                   LOI 128.0
+    NOP                                     IADDIU colourAt, VI00, 0
+    NOP                                     IADDIU positionAt, VI00, 0
+    NOP                                     IADDIU kept, VI00, 0
+    MULi.w top, VF00, I                     IBEQ sizeAt, VI00, particle
+    NOP                                     IADDIU sizeAt, VI00, 0
+
+    NOP                                     LQ.xy span, BATCH_LIFETIME(batch)
+    NOP                                     LQ.y time, BATCH_COUNTS(batch)
+    NOP                                     MR32.xyzw span, span
+    NOP                                     SQ.y time, PARTICLE_TIME(VI00)
+    NOP                                     MR32.xyzw span, span
+    NOP                                     SQ.zw span, PARTICLE_TIME(VI00)
+
+#define at              VI01
+#define start           VF01
+#define speed           VF02
+#define acceleration    VF03
+#define value           VF04
+#define t               VF19        /* and its square in y */
+#define test            VF17
+
+    ; The age; a particle outside the span is left out.
+particle:
+    NOP                                     ILW.y at, BATCH_ARRAYS(batch)
+    NOP                                     IADD at, at, sizeAt
+    NOP                                     LQ.xyzw start, 0(at)
+    NOP                                     LQ.xyzw speed, 1(at)
+    NOP                                     LQ.xyzw acceleration, 2(at)
+    ADDAx.xyzw ACC, start, VF00x            ISUBIU left, left, 1
+    MADDy.xyzw value, speed, time           NOP
+    ADDw.xy t, VF00, value                  NOP
+    SUB.w test, value, span                 NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    SUBz.w test, value, span                FSAND at, STATUS_SIGN
+    NOP                                     IBEQ at, VI00, nextParticle
+    NOP                                     NOP
+
+    NOP                                     NOP
+    NOP                                     FSAND at, STATUS_SIGN
+    NOP                                     IBNE at, VI00, nextParticle
+    NOP                                     LOI 12582912.0      ; 1.5 * 2^23; nothing reads it
+
+    FTOI0.xy test, t                        NOP
+    ITOF0.xy test, test                     NOP
+    SUB.xy t, t, test                       NOP
+
+    MUL.y t, t, t                           NOP
+    NOP                                     IBLTZ sizeMotion, position
+#if !ROTATION
+    NOP                                     ILW.y at, BATCH_ARRAYS(batch)
+    NOP                                     IBGTZ sizeMotion, size
+    NOP                                     IADD at, at, kept
+#else
+    NOP                                     NOP
+    NOP                                     IBGTZ sizeMotion, size
+    NOP                                     NOP
+#endif
+    MULx.xyzw acceleration, VF00, VF00x     NOP
+
+size:
+    NOP                                     BAL return, atTime
+    NOP                                     NOP
+
+#if ROTATION
+    NOP                                     BAL return, angle
+    NOP                                     NOP
+    NOP                                     ILW.y at, BATCH_ARRAYS(batch)
+    NOP                                     IADD at, at, kept
+#endif
+    NOP                                     SQ.xyzw value, 0(at)
+
+position:
+    MUL.w start, VF00, VF00                 ILW.x at, BATCH_ARRAYS(batch)
+    MULx.w speed, VF00, VF00x               IADD at, at, positionAt
+    MULx.w acceleration, VF00, VF00x        LQ.xyz start, 0(at)
+    NOP                                     LQ.xyz speed, 1(at)
+    NOP                                     LQ.xyz acceleration, 2(at)
+    NOP                                     ILW.x at, BATCH_ARRAYS(batch)
+    NOP                                     IBGTZ positionMotion, movePosition
+    NOP                                     IADD at, at, kept
+
+    NOP                                     IBEQ positionMotion, VI00, steadyPosition
+    NOP                                     NOP
+
+    NOP                                     B colour
+    NOP                                     SQ.w VF00, 0(at)
+
+steadyPosition:
+    MULx.xyzw acceleration, VF00, VF00x     NOP
+
+movePosition:
+    NOP                                     BAL return, atTime
+    NOP                                     NOP
+
+    NOP                                     SQ.xyzw value, 0(at)
+
+colour:
+    NOP                                     ILW.z at, BATCH_ARRAYS(batch)
+    NOP                                     IADD at, at, colourAt
+    NOP                                     LQ.xyzw start, 0(at)
+    NOP                                     LQ.xyzw speed, 1(at)
+    NOP                                     LQ.xyzw acceleration, 2(at)
+    NOP                                     IBLTZ colourMotion, keep
+    NOP                                     ILW.z at, BATCH_ARRAYS(batch)
+
+    NOP                                     IBGTZ colourMotion, moveColour
+    NOP                                     IADD at, at, kept
+
+    MULx.xyzw acceleration, VF00, VF00x     NOP
+
+moveColour:
+    NOP                                     BAL return, atTime
+    NOP                                     NOP
+
+    NOP                                     BAL return, cap
+    NOP                                     NOP
+
+    NOP                                     SQ.xyzw value, 0(at)
+
+keep:
+    NOP                                     IADDIU kept, kept, 1
+
+nextParticle:
+    NOP                                     IADDIU at, sizeMotion, 2
+    NOP                                     IADD sizeAt, sizeAt, at
+    NOP                                     IADDIU at, positionMotion, 2
+    NOP                                     IADD positionAt, positionAt, at
+    NOP                                     IADDIU at, colourMotion, 2
+    NOP                                     IBGTZ left, particle
+    NOP                                     IADD colourAt, colourAt, at
+
+    NOP                                     IBEQ kept, VI00, noneLeft
+    NOP                                     ILW.x at, SAVED_CHAIN(VI00)
+
+    NOP                                     ISW.x kept, BATCH_COUNTS(batch)
+    NOP                                     JR next
+    NOP                                     IADDIU at, at, 1
+
+noneLeft:
+    NOP[E]                                  NOP
+    NOP                                     NOP
+
+atTime:
+    ADDAx.xyzw ACC, start, VF00x            NOP
+    MADDAx.xyzw ACC, speed, t               JR return
+    MADDy.xyzw value, acceleration, t       NOP
+
+cap:
+    MAXx.xyzw value, value, VF00x           NOP
+    MINI.xyzw value, value, top             JR return
+    NOP                                     NOP
+
+#define flag            VI01
+
+#if ROTATION
+    ; The fraction of the turns; above a quarter and up to three quarters, one less it; beyond, it less one; times 2 pi.
+angle:
+    FTOI0.z test, value                     NOP
+    ITOF0.z test, test                      NOP
+    SUB.z value, value, test                NOP
+    SUBx.z test, value, VF00x               NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     FSAND flag, STATUS_SIGN
+    NOP                                     IBEQ flag, VI00, positiveAngle
+    NOP                                     NOP
+    ADDw.z value, value, VF00w              NOP
+
+positiveAngle:
+    SUBx.z test, value, turns               NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    SUBz.z test, value, turns               FSAND flag, STATUS_SIGN
+    NOP                                     IBNE flag, VI00, toRadians
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     FSAND flag, STATUS_SIGN
+    NOP                                     IBEQ flag, VI00, lastQuarter
+    NOP                                     NOP
+    SUBx.z value, value, turns              B toRadians
+    SUB.z value, turns, value               NOP
+
+lastQuarter:
+    SUBw.z value, value, turns              NOP
+
+toRadians:
+    NOP                                     JR return
+    MULy.z value, value, turns              NOP
+#endif

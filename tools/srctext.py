@@ -60,3 +60,23 @@ def included(path, root=None):
             out.append(rel)
             out.extend(included(inc, root))
     return out
+
+
+_COMMENT_OR_STRING_RE = re.compile(
+    r"/\*.*?\*/"                      # block comment
+    r"|//[^\n]*"                      # line comment
+    r"|\"(?:\\.|[^\"\\\n])*\""        # string literal
+    r"|'(?:\\.|[^'\\\n])*'",          # character literal
+    re.S)
+
+
+def strip_comments_and_strings(text):
+    """`text` with every comment and string/character literal blanked to spaces.
+
+    Length and newlines are preserved, so spans and line numbers computed on the result
+    index the original file.
+    """
+    def blank(m):
+        s = m.group(0)
+        return "".join("\n" if ch == "\n" else " " for ch in s)
+    return _COMMENT_OR_STRING_RE.sub(blank, text)

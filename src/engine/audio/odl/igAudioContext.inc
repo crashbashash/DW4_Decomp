@@ -31,7 +31,7 @@ void igAudioContext::arkRegister()
 
 __internalFunctionList *igAudioContext::arkRegisterInternal()
 {
-    AudioLibrary_MarkRegistered();
+    _libIGAudio_Init();
     return igArkRegister(
         true,
         &_Meta,

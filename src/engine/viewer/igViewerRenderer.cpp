@@ -156,7 +156,7 @@ void igViewerRenderer::resetParameters() {
     Insight::igViewerDefaults::releaseInstance();
 }
 
-void igViewerRenderer::resetFields(int persistent) {
+void igViewerRenderer::userResetFields(bool resetPersistent) {
     igSmartPointer<Attrs::igColorAttr> color = Attrs::igColorAttr::_instantiateRef();
     color->set(igVec4f(1.0f, 1.0f, 1.0f, 1.0f));
 
@@ -314,7 +314,7 @@ static bool updateSharedAttr(Attrs::igAttr *attribute, Sg::igAttrSet *set)
     Attrs::igAttr *found = findAttrFromType(attribute, set);
     if (found) {
         set->removeAttr(found);
-        igSmartPointer<Attrs::igAttr> unifiedAttr = Attrs::igAttrPool::getStaticAttrPool()->getSharedAttr(igSmartPointer<Attrs::igAttr>(attribute, kRetainReference));
+        igSmartPointer<Attrs::igAttr> unifiedAttr = Attrs::igAttrPool::getStaticAttrPool()->getSharedAttr(igSmartPointer<Attrs::igAttr>(attribute));
         set->appendAttr(unifiedAttr);
         return true;
     }
@@ -337,7 +337,7 @@ void igViewerRenderer::updateAttr(igAttr *attribute) {
 
     updated = updateSharedAttr(attribute, _attrSet);
     if (!updated) {
-        igSmartPointer<Attrs::igAttr> unifiedAttr = Attrs::igAttrPool::getStaticAttrPool()->getSharedAttr(igSmartPointer<Attrs::igAttr>(attribute, kRetainReference));
+        igSmartPointer<Attrs::igAttr> unifiedAttr = Attrs::igAttrPool::getStaticAttrPool()->getSharedAttr(igSmartPointer<Attrs::igAttr>(attribute));
         _attrSet->appendAttr(unifiedAttr);
     }
 }

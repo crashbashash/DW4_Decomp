@@ -1,12 +1,11 @@
 """One translation unit, one profile: the units table, its resolution and the foreign-profile category.
 
-The table and override tests need no compiler. The category tests compile the 16-byte
-`igMetaObject_FindType` (0x2fe460, the body tools/test_oracle_holes.py uses)
+The table and override tests need no compiler. The category tests compile the 16-byte function at 0x2fe460
+(the body tools/test_oracle_holes.py uses)
 under a fixture units table and skip without the private compiler and retail image.
 """
 import hashlib
 import os
-import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -16,18 +15,9 @@ import unitcompilers
 import unitflags
 import unitprofiles
 import verify
+from test_oracle_holes import SOURCE, VA, retail_available
 
 ROOT = Path(unitprofiles.ROOT)
-VA, NAME = 0x2fe460, "igMetaObject_FindType"
-SOURCE = ("extern int igArkCore_GetObjectMeta(void *objectSystem, const char *name);\n"
-          "extern void *g_objectSystem_00586dc8[4];\n"
-          "int igMetaObject_FindType(const char *name)"
-          "{return igArkCore_GetObjectMeta(g_objectSystem_00586dc8[0],name);}\n")
-
-
-def retail_available():
-    return (all(Path(p).exists() for p in (verify.WIBO_DEFAULT, verify.MWCC_DEFAULT, verify.ELF_DEFAULT))
-            and shutil.which("mipsel-linux-gnu-readelf"))
 
 
 class Fixture(unittest.TestCase):

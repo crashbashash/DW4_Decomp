@@ -1,0 +1,326 @@
+; PARTICLE_UPDATE: moves the particles of a batch.
+;
+; In:   for each particle a start value, a speed and, when BATCH_MOTION is 1, an acceleration, in the arrays of
+;       positions, sizes (the normals' place) and colours; the time, from the batch when its z says so, otherwise from
+;       PARTICLE_TIME.
+; Out:  value + speed * t + acceleration * t^2 at the front of each array: positions and sizes with w 1, colours kept in
+;       0..255 (alpha 128).
+;
+; Option: ROTATION. z of the sizes is an angle, in turns, and comes out in radians for TRANS_SPRITE_*_ROTATION: from -90 to
+;       90 degrees as it is, beyond that a full turn less it (PARTICLE_UPDATE_ROTATION). The sizes then have loops of
+;       their own and keep their w.
+#include "vumem.inc"
+#include "vuflags.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define ownTime         VI05
+#define positionMotion  VI06
+#define colourMotion    VI07
+#define sizeMotion      VI08
+#define count           VI09
+#define sizesNow        VI10        /* 0 while the positions are in work, then 1: both take the same loops */
+#define read            VI13
+#define time            VF07
+
+#define size            VF05
+#define unused          VF06
+#define turns           VF16        /* a quarter, 2 pi, three quarters, 1 */
+#define return          VI15
+
+    NOP                                     ILW.z ownTime, BATCH_COUNTS(batch)
+    NOP                                     LQ.y time, PARTICLE_TIME(VI00)
+#if !ROTATION
+    NOP                                     ILW.x next, 0(chain)
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ILW.x read, BATCH_ARRAYS(batch)
+    NOP                                     ILW.x positionMotion, BATCH_MOTION(batch)
+    NOP                                     ILW.y colourMotion, BATCH_MOTION(batch)
+    NOP                                     IBEQ ownTime, VI00, start
+#else
+    MUL.w size, VF00, VF00                  ILW.x next, 0(chain)
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+    MUL.w unused, VF00, VF00                ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ILW.x read, BATCH_ARRAYS(batch)
+    MULx.xyzw turns, VF00, VF00x            ILW.x positionMotion, BATCH_MOTION(batch)
+    NOP                                     ILW.y colourMotion, BATCH_MOTION(batch)
+    NOP                                     LOI 0.25
+    ADDi.x turns, VF00, I                   LOI 6.2831855
+    ADDi.y turns, VF00, I                   LOI 0.75
+    ADDi.z turns, VF00, I                   LOI 1.0
+    ADDi.w turns, turns, I                  IBEQ ownTime, VI00, start
+#endif
+    NOP                                     ILW.z sizeMotion, BATCH_MOTION(batch)
+    NOP                                     LQ.y time, BATCH_COUNTS(batch)
+
+#define time2           VF08
+
+start:
+#if !ROTATION
+    NOP                                     IADDIU sizesNow, VI00, 0
+    NOP                                     IADDIU count, left, 0
+    NOP                                     IBEQ positionMotion, VI00, steady
+    NOP                                     NOP
+#else
+    NOP                                     IADDIU count, left, 0
+    NOP                                     IBEQ positionMotion, VI00, steady
+    NOP                                     LOI 12582912.0      ; 1.5 * 2^23; nothing reads it
+#endif
+    NOP                                     IBGTZ positionMotion, accelerated
+    MUL.y time2, time, time                 NOP
+
+#define write           VI14
+
+    ; Motion below 0: only the w of the positions is set, at the address `write` has from the program ahead.
+fixedPositions:
+    NOP                                     ISUBIU left, left, 4
+    NOP                                     SQI.w VF00, (write++)
+    NOP                                     SQI.w VF00, (write++)
+    NOP                                     SQI.w VF00, (write++)
+    NOP                                     IBGTZ left, fixedPositions
+    NOP                                     SQI.w VF00, (write++)
+
+sizes:
+    MUL.y time2, time, time                 ILW.y read, BATCH_ARRAYS(batch)
+#if !ROTATION
+    NOP                                     IBEQ sizeMotion, VI00, steady
+    NOP                                     SQ.y time, PARTICLE_TIME(VI00)
+    NOP                                     IBGTZ sizeMotion, accelerated
+#else
+    NOP                                     IBEQ sizeMotion, VI00, steadySizes
+    NOP                                     SQ.y time, PARTICLE_TIME(VI00)
+    NOP                                     IBGTZ sizeMotion, acceleratedSizes
+#endif
+    NOP                                     NOP
+
+colours:
+#if ROTATION
+    NOP                                     ILW.x chain, SAVED_CHAIN(VI00)
+#endif
+    NOP                                     ILW.z read, BATCH_ARRAYS(batch)
+    NOP                                     IBEQ colourMotion, VI00, steadyColours
+    NOP                                     LOI 255.0
+
+    NOP                                     IBGTZ colourMotion, acceleratedColours
+    NOP                                     NOP
+
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1
+
+#define start0          VF01
+#define speed0          VF02
+#define value0          VF04
+#define start1          VF09
+#define speed1          VF10
+#define value1          VF12
+
+steady:
+    MUL.w value0, VF00, VF00                IADDIU write, read, 0
+    MUL.w value1, VF00, VF00                LQI.xyzw start0, (read++)
+    NOP                                     LQI.xyzw speed0, (read++)
+    NOP                                     LQI.xyzw start1, (read++)
+    NOP                                     LQI.xyzw speed1, (read++)
+
+steadyPair:
+    ADDAx.xyzw ACC, start0, VF00x           ISUBIU count, count, 2
+    MADDy.xyz value0, speed0, time          LQI.xyzw start0, (read++)
+    ADDAx.xyzw ACC, start1, VF00x           LQI.xyzw speed0, (read++)
+    MADDy.xyz value1, speed1, time          LQI.xyzw start1, (read++)
+    NOP                                     LQI.xyzw speed1, (read++)
+    NOP                                     SQI.xyzw value0, (write++)
+    NOP                                     IBGTZ count, steadyPair
+    NOP                                     SQI.xyzw value1, (write++)
+
+#if !ROTATION
+    NOP                                     IBEQ sizesNow, VI00, steadyDone
+    NOP                                     IADDIU count, left, 0
+
+    NOP                                     B colours
+    NOP                                     IADDIU sizesNow, sizesNow, 1
+
+steadyDone:
+    NOP                                     B sizes
+    NOP                                     IADDIU sizesNow, sizesNow, 1
+#else
+    NOP                                     B sizes
+    NOP                                     IADDIU count, left, 0
+#endif
+
+#define acceleration0   VF03
+#define acceleration1   VF11
+
+accelerated:
+    MUL.w value0, VF00, VF00                IADDIU write, read, 0
+    MUL.w value1, VF00, VF00                LQI.xyzw start0, (read++)
+    NOP                                     LQI.xyzw speed0, (read++)
+    NOP                                     LQI.xyzw acceleration0, (read++)
+    NOP                                     LQI.xyzw start1, (read++)
+    NOP                                     LQI.xyzw speed1, (read++)
+    NOP                                     LQI.xyzw acceleration1, (read++)
+
+acceleratedPair:
+    ADDAx.xyzw ACC, start0, VF00x           ISUBIU count, count, 2
+    MADDAy.xyzw ACC, speed0, time           LQI.xyzw start0, (read++)
+    MADDy.xyz value0, acceleration0, time2  LQI.xyzw speed0, (read++)
+    ADDAx.xyzw ACC, start1, VF00x           LQI.xyzw acceleration0, (read++)
+    MADDAy.xyzw ACC, speed1, time           LQI.xyzw start1, (read++)
+    MADDy.xyz value1, acceleration1, time2  LQI.xyzw speed1, (read++)
+    NOP                                     LQI.xyzw acceleration1, (read++)
+    NOP                                     SQI.xyzw value0, (write++)
+    NOP                                     IBGTZ count, acceleratedPair
+    NOP                                     SQI.xyzw value1, (write++)
+
+#if !ROTATION
+    NOP                                     IBEQ sizesNow, VI00, acceleratedDone
+    NOP                                     IADDIU count, left, 0
+
+    NOP                                     B colours
+    NOP                                     IADDIU sizesNow, sizesNow, 1
+
+acceleratedDone:
+    NOP                                     B sizes
+    NOP                                     IADDIU sizesNow, sizesNow, 1
+#else
+    NOP                                     B sizes
+    NOP                                     IADDIU count, left, 0
+
+    ; The sizes one at a time, each angle through `angle`.
+steadySizes:
+    NOP                                     IADDIU write, read, 0
+    NOP                                     LQI.xyzw start0, (read++)
+    NOP                                     LQI.xyzw speed0, (read++)
+
+steadySize:
+    ADDAx.xyzw ACC, start0, VF00x           ISUBIU count, count, 1
+    MADDy.xyzw size, speed0, time           LQI.xyzw start0, (read++)
+    NOP                                     LQI.xyzw speed0, (read++)
+    NOP                                     BAL return, angle
+    NOP                                     NOP
+
+    NOP                                     IBGTZ count, steadySize
+    NOP                                     SQI.xyzw size, (write++)
+
+    NOP                                     B colours
+    NOP                                     IADDIU count, left, 0
+
+acceleratedSizes:
+    NOP                                     IADDIU write, read, 0
+    NOP                                     LQI.xyzw start0, (read++)
+    NOP                                     LQI.xyzw speed0, (read++)
+    NOP                                     LQI.xyzw acceleration0, (read++)
+
+acceleratedSize:
+    ADDAx.xyzw ACC, start0, VF00x           ISUBIU count, count, 1
+    MADDAy.xyzw ACC, speed0, time           LQI.xyzw start0, (read++)
+    MADDy.xyzw size, acceleration0, time2   LQI.xyzw speed0, (read++)
+    NOP                                     LQI.xyzw acceleration0, (read++)
+    NOP                                     BAL return, angle
+    NOP                                     NOP
+
+    NOP                                     IBGTZ count, acceleratedSize
+    NOP                                     SQI.xyzw size, (write++)
+
+    NOP                                     B colours
+    NOP                                     IADDIU count, left, 0
+#endif
+
+#define top             VF13        /* 255 255 255 128 */
+
+steadyColours:
+    ADDi.xyz top, VF00, I                   LOI 128.0
+    NOP                                     IADDIU write, read, 0
+    NOP                                     LQI.xyzw start0, (read++)
+    NOP                                     LQI.xyzw speed0, (read++)
+    NOP                                     LQI.xyzw start1, (read++)
+    MULi.w top, VF00, I                     LQI.xyzw speed1, (read++)
+
+steadyColour:
+    ADDAx.xyzw ACC, start0, VF00x           ISUBIU count, count, 2
+    MADDy.xyzw value0, speed0, time         LQI.xyzw start0, (read++)
+    ADDAx.xyzw ACC, start1, VF00x           LQI.xyzw speed0, (read++)
+    MADDy.xyzw value1, speed1, time         LQI.xyzw start1, (read++)
+    NOP                                     LQI.xyzw speed1, (read++)
+    MAXx.xyzw value0, value0, VF00x         NOP
+    MINI.xyzw value0, value0, top           NOP
+    MAXx.xyzw value1, value1, VF00x         NOP
+    MINI.xyzw value1, value1, top           NOP
+    NOP                                     NOP
+    NOP                                     SQI.xyzw value0, (write++)
+    NOP                                     IBGTZ count, steadyColour
+    NOP                                     SQI.xyzw value1, (write++)
+
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1
+
+acceleratedColours:
+    ADDi.xyz top, VF00, I                   LOI 128.0
+    NOP                                     IADDIU write, read, 0
+    NOP                                     LQI.xyzw start0, (read++)
+    NOP                                     LQI.xyzw speed0, (read++)
+    MULi.w top, VF00, I                     LQI.xyzw acceleration0, (read++)
+    NOP                                     LQI.xyzw start1, (read++)
+    NOP                                     LQI.xyzw speed1, (read++)
+    NOP                                     LQI.xyzw acceleration1, (read++)
+
+acceleratedColour:
+    ADDAx.xyzw ACC, start0, VF00x           ISUBIU count, count, 2
+    MADDAy.xyzw ACC, speed0, time           LQI.xyzw start0, (read++)
+    MADDy.xyzw value0, acceleration0, time2 LQI.xyzw speed0, (read++)
+    ADDAx.xyzw ACC, start1, VF00x           LQI.xyzw acceleration0, (read++)
+    MADDAy.xyzw ACC, speed1, time           LQI.xyzw start1, (read++)
+    MADDy.xyzw value1, acceleration1, time2 LQI.xyzw speed1, (read++)
+    NOP                                     LQI.xyzw acceleration1, (read++)
+    MAXx.xyzw value0, value0, VF00x         NOP
+    MINI.xyzw value0, value0, top           NOP
+    MAXx.xyzw value1, value1, VF00x         NOP
+    MINI.xyzw value1, value1, top           NOP
+    NOP                                     NOP
+    NOP                                     SQI.xyzw value0, (write++)
+    NOP                                     IBGTZ count, acceleratedColour
+    NOP                                     SQI.xyzw value1, (write++)
+
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1
+
+#define test            VF17
+#define flag            VI01
+
+#if ROTATION
+    ; The fraction of the turns; above a quarter and up to three quarters, one less it; beyond, it less one; times 2 pi.
+angle:
+    FTOI0.z test, size                      NOP
+    ITOF0.z test, test                      NOP
+    SUB.z size, size, test                  NOP
+    SUBx.z test, size, VF00x                NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     FSAND flag, STATUS_SIGN
+    NOP                                     IBEQ flag, VI00, positiveAngle
+    NOP                                     NOP
+    ADDw.z size, size, VF00w                NOP
+
+positiveAngle:
+    SUBx.z test, size, turns                NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    SUBz.z test, size, turns                FSAND flag, STATUS_SIGN
+    NOP                                     IBNE flag, VI00, toRadians
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     FSAND flag, STATUS_SIGN
+    NOP                                     IBEQ flag, VI00, lastQuarter
+    NOP                                     NOP
+    SUBx.z size, size, turns                B toRadians
+    SUB.z size, turns, size                 NOP
+
+lastQuarter:
+    SUBw.z size, size, turns                NOP
+
+toRadians:
+    NOP                                     JR return
+    MULy.z size, size, turns                NOP
+#endif

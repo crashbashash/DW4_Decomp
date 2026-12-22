@@ -27,7 +27,7 @@ void beCriSfpData::arkRegister()
 
 __internalFunctionList *beCriSfpData::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

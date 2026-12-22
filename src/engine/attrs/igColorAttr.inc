@@ -7,9 +7,9 @@ void igColorAttr::initDefaults()
     _colorPacked = _color.packColor();
 }
 
-void igColorAttr::userPostLoad()
+void igColorAttr::postFileRead()
 {
-    igVisualAttribute::userPostLoad();
+    igVisualAttribute::postFileRead();
     _colorPacked = _color.packColor();
 }
 

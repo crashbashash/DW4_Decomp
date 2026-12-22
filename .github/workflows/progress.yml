@@ -37,12 +37,9 @@ jobs:
           # revision), but the follow-up commit below rebases onto and pushes to the branch.
           fetch-depth: 0
 
-      - name: Check typed coverage has not regressed
-        # The count of field accesses written as a recovered struct member must never fall
-        # (tools/typed_coverage.py).  The *percentage* is not gated: new C with
-        # offset casts lowers the ratio while the count grows.  A gain also fails here until the baseline is re-recorded, so
-        # every change in coverage is a reviewed diff in config/typed-coverage.json.
-        run: python3 tools/typed_coverage.py --check
+      - name: Check that no more functions fail the readability test
+        # Every function that fails and is not in config/readable-baseline.tsv is named (tools/readable.py).
+        run: python3 tools/readable.py
 
       - name: Regenerate the progress files
         run: |

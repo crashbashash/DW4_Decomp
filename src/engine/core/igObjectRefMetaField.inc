@@ -1,123 +1,306 @@
 namespace Gap {
 namespace Core {
 
-igMetaObject *igObjectRefMetaField::_Meta;
-igObjectRefMetaField *igObjectRefMetaField::_MetaField;
-igMetaField *igObjectRefMetaField::k_metaObject;
-igMetaField *igObjectRefMetaField::k_refCounted;
-igMetaField *igObjectRefMetaField::k_poolName;
-
-/* Same factory shape for an igObjectRefMetaField (68-byte instance). */
-igObjectRefMetaField *igObjectRefMetaField::_instantiateFromPool(igMemoryPool *pool)
+void igObjectRefMetaField::releaseDefaults()
 {
-    igObjectRefMetaField *field;
+    setDefault(0);
+    igObject::releaseDefaults();
+}
 
-    if (ArkCore->_isBootstrapped != 0) {
-        arkRegister();
-        field = (igObjectRefMetaField *)_Meta->createInstance(pool);
+void igObjectRefMetaField::initDefaults()
+{
+    igObject::initDefaults();
+    setDefaultMemory(0);
+}
+
+void igObjectRefMetaField::set(igObject *obj, igObject *val) const
+{
+    igObject *value = val;
+    igObject *old = get(obj);
+
+    if (_refCounted || _destruct) {
+        if (value != 0) {
+            value->ref();
+        }
+        if (old != 0) {
+        old->release();
+    }
+    }
+    *(igObject **)((char *)obj + _offset) = value;
+}
+
+void igObjectRefMetaField::setFromMemory(igObject *object, const void *fieldStorage)
+{
+    set(object, *(igObject *const *)fieldStorage);
+}
+
+unsigned short igObjectRefMetaField::computeSize()
+{
+    return 4;
+}
+
+void igObjectRefMetaField::setDefault(igObject *val)
+{
+    igObject **slot;
+    igObject *old;
+
+    slot = (igObject **)_default;
+    igObject::ref(val);
+    old = *slot;
+    if (old != 0) {
+        old->release();
+    }
+    *slot = val;
+}
+
+int igObjectRefMetaField::readRawFieldMemory(void *fieldMem, const void *srcMem, igDirectory *dir, bool endianSwap) const
+{
+    int size;
+    igObject *object;
+
+    size = igRefMetaField::readRawFieldMemory(fieldMem, srcMem, dir, endianSwap);
+    if (_refCounted || _destruct) {
+        object = *(igObject **)fieldMem;
+        if (object != 0) {
+            object->ref();
+        }
+    }
+    return size;
+}
+
+void igObjectRefMetaField::construct(igObject *src)
+{
+    igMemoryPool *pool;
+    const char *name;
+    igObject *child;
+
+    if (!_construct) {
+        return;
+    }
+    name = _poolName.p;
+    if ((name != 0) && (*name != 0)) {
+        pool = igGetMemoryPool(name);
+        if (pool == 0) {
+            pool = src->getMemoryPool();
+        }
     } else {
-        field = new (0, pool) igObjectRefMetaField(true);
-        field->initDefaults();
-        field->userConstruct(0);
+        pool = src->getMemoryPool();
     }
-    return field;
-}
-
-igObject *igObjectRefMetaField::cloneViaMetadata(int copyMode)
-{
-    if (ArkCore->_isBootstrapped != 0) {
-        arkRegister();
-        return igObject::cloneViaMetadata(copyMode);
+    child = _metaObject->createInstance(pool);
+    set(src, child);
+    if ((_refCounted || _destruct) && (child != 0)) {
+        child->release();
     }
-    return new (0) igObjectRefMetaField(*this);
 }
 
-igMetaObject *igObjectRefMetaField::getClassTypeSafe()
+void igObjectRefMetaField::destruct(igObject *src)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
-}
+    igObject *child;
 
-void *igObjectRefMetaField::retrieveVTablePointer()
-{
-    igObjectRefMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
-}
-
-void igObjectRefMetaField::arkRegister()
-{
-    igArkRegister(arkRegisterInternal);
-}
-
-__internalFunctionList *igObjectRefMetaField::arkRegisterInternal()
-{
-    static igDeferredFunctionPtr regFunctions[] = { igMetaObject::arkRegister, arkRegisterMetaValidate, 0 };
-
-    return igArkRegister(
-        false,
-        &_Meta,
-        igRefMetaField::arkRegisterInternal,
-        igRefMetaField::getClassMeta,
-        getClassMetaSafe,
-        "igObjectRefMetaField",
-        sizeof(igObjectRefMetaField),
-        retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-
-void igObjectRefMetaField::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { (FieldFactory)_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool };
-    static const char *names[] = { "_metaObject", "_refCounted", "_poolName" };
-    static igMetaField **enumStorage[] = { &k_metaObject, &k_refCounted, &k_poolName };
-    static int offsets[] = { 56, 60, 64 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = metaObject->getMetaFieldCount();
-
-    metaObject->instantiateAndAppendFields(instFuncs, 3);
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
-        metaField->_metaObject = igMetaObject::getClassTypeLazy();
-        metaField->_refCounted = 0;
-        metaField->_deepCopyMethod = 1;
-        metaField->_shallowCopyMethod = 1;
+    if (_destruct) {
+        child = get(src);
+        if (child != 0) {
+        child->release();
     }
-    {
-        igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 1);
-        metaField->setDefault(1);
     }
-    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 
-void igObjectRefMetaField::arkRegisterMetaValidate()
+void igObjectRefMetaField::decommission(igObject *src)
 {
-    igObjectRefMetaField *metaField;
+    igObject *child;
 
-    if (_MetaField == 0) {
-        _MetaField = (igObjectRefMetaField *)_Meta->createInstance(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
-        metaField = _MetaField;
-        if (metaField != 0) {
-            getMetaFieldTypes()->append(metaField);
-            {
-                igObject *held = _MetaField;
-                held->release();
+    if (_refCounted) {
+        child = get(src);
+        if (child != 0) {
+        child->release();
+    }
+    }
+    igRefMetaField::decommission(src);
+}
+
+void igObjectRefMetaField::resetByValue(igObject *src)
+{
+    igObject *child;
+
+    child = get(src);
+    if (child != 0) {
+        child->resetFields();
+    }
+}
+
+void igObjectRefMetaField::resetByReference(igObject *src)
+{
+    set(src, *(igObject **)_default);
+}
+
+void igObjectRefMetaField::copyByReference(igObject *dst, const igObject *src)
+{
+    set(dst, get(src));
+}
+
+void igObjectRefMetaField::copyByValue(igObject *dst, const igObject *src)
+{
+    igObject *to;
+    igObject *from;
+    igObject *copy;
+
+    to = get(dst);
+    from = get(src);
+    if (to != 0 || from != 0) {
+        if (to != 0 && from != 0) {
+            from->clean();
+            to->copyDeep(from);
+            return;
+        }
+        if (to == 0) {
+            from->clean();
+            copy = from->createCopy(kDeepCopy);
+            set(dst, copy);
+            if (_destruct == 0 && copy != 0) {
+                copy->release();
             }
-            _MetaField->_internalIndex = (short)(getMetaFieldTypes()->_count - 1);
-            _MetaField->validate();
+        } else if (from == 0) {
+            set(dst, 0);
         }
     }
 }
 
-igObjectRefMetaField *igObjectRefMetaField::getMetaField()
+void igObjectRefMetaField::copyByValueShallow(igObject *dst, const igObject *src)
 {
-    if (_MetaField == 0)
-        arkRegister();
-    return _MetaField;
-}
-}
+    igObject *to;
+    igObject *from;
+    igObject *copy;
+
+    to = get(dst);
+    from = get(src);
+    if ((to != 0) || (from != 0)) {
+        if ((to != 0) && (from != 0)) {
+            to->copyShallow(from);
+            return;
+        }
+        if (to == 0) {
+            copy = from->createCopy(kShallowCopy);
+            set(dst, copy);
+            if ((_destruct == 0) && (copy != 0)) {
+                copy->release();
+            }
+        } else if (from == 0) {
+            set(dst, 0);
+        }
+    }
 }
 
+void igObjectRefMetaField::copyByReset(igObject *dst, const igObject *src)
+{
+    igObject *child;
+
+    child = get(dst);
+    if (child != 0) {
+        child->resetFields();
+    }
+}
+
+/* Prints `<indent><field> = 0x<value>`, then the referenced object's own fields when `depth` asks
+ * for them. */
+void igObjectRefMetaField::print(const igObject *src, unsigned int deep, const char *indent)
+{
+    igObject *referenced;
+
+    IG_PRINTF(("%s%s = 0x%x\n", indent, getFieldName(), get(src)));
+    if (deep != 0) {
+        referenced = get(src);
+        if (referenced != 0) {
+            referenced->printFields(deep, indent);
+        }
+    }
+}
+
+void igObjectRefMetaField::traverse(igObject *obj, igVisitMetaFieldFuncRef visitFunc, void *traversalData)
+{
+    igObject *child;
+
+    child = get(obj);
+    if (child != 0) {
+        child->traverseFields(visitFunc, traversalData);
+    }
+}
+
+int igObjectRefMetaField::compare(const igObject *obj1, const igObject *obj2) const
+{
+    int offset;
+
+    offset = _offset;
+    return *(const int *)((const char *)obj1 + offset) - *(const int *)((const char *)obj2 + offset);
+}
+
+bool igObjectRefMetaField::isAlikeCompareExactly(const igObject *obj1, const igObject *obj2) const
+{
+    igObject *refA;
+    igObject *refB;
+
+    refA = get(obj1);
+    refB = get(obj2);
+    if (refA == refB) {
+        return 1;
+    }
+    if ((refA == 0) || (refB == 0)) {
+        return 0;
+    }
+    return refA->isAlikeExactly(refB);
+}
+
+bool igObjectRefMetaField::isAlikeCompareDeep(const igObject *obj1, const igObject *obj2) const
+{
+    igObject *refA;
+    igObject *refB;
+
+    refA = get(obj1);
+    refB = get(obj2);
+    if (refA == refB) {
+        return 1;
+    }
+    if ((refA == 0) || (refB == 0)) {
+        return 0;
+    }
+    return refA->isAlikeDeep(refB);
+}
+
+bool igObjectRefMetaField::isAlikeCompareShallow(const igObject *obj1, const igObject *obj2) const
+{
+    igObject *refA;
+    igObject *refB;
+
+    refA = get(obj1);
+    refB = get(obj2);
+    if (refA == refB) {
+        return 1;
+    }
+    if ((refA == 0) || (refB == 0)) {
+        return 0;
+    }
+    return refA->isAlikeShallow(refB);
+}
+
+igObjectRefMetaField::igObjectRefMetaField(bool boot) : igRefMetaField(boot)
+{
+    new (this, 0) igObjectRefMetaField;
+}
+
+igObjectRefMetaField::igObjectRefMetaField()
+{
+    _refCounted = 1;
+    _metaObject = 0;
+}
+
+igObjectRefMetaField::igObjectRefMetaField(const igObjectRefMetaField &other) : igRefMetaField(other)
+{
+    _refCounted = other._refCounted;
+    _metaObject = other._metaObject;
+}
+
+void igObjectRefMetaField::__bootstrapDestruct()
+{
+    igRefMetaField::__bootstrapDestruct();
+}
+}
+}

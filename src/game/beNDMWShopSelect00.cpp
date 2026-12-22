@@ -1,7 +1,6 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igInternalStringPool.h"
-#include "dw4/game/beDataBase.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -84,7 +83,7 @@ void beNDMWShopSelect02::setup() {
     switch (_entCode) {
     case -1: {
         PlayerFontTable fonts = g_shopPlayerNameFonts;
-        for (int i = 0; i < _playerNoList->_count; i++) {
+        for (int i = 0; i < _playerNoList->getCount(); i++) {
             int playerNo = _playerNoList->get(i);
             _messenger->selectGroup("GAMERAM");
             _messenger->appendInt(playerNo);
@@ -92,8 +91,8 @@ void beNDMWShopSelect02::setup() {
             beDataObjList *player = (beDataObjList *)_messenger->getObject(0);
             player->searchBool("ISUSE");
             igObjectList *names = player->searchObjectList("PLAYERNAME")->_data;
-            if (names->_count > 0) {
-                igSmartPointer<igObject> name(names->get(0), kRetainReference);
+            if (names->getCount() > 0) {
+                igSmartPointer<igObject> name(names->get(0));
                 queueObjectText("TALKFONT01", fonts.fonts[i], name, "LEFT");
             }
             _messenger->sendNamed("DATABASE", "shinka", 0, "GETDATABASE");
@@ -212,31 +211,25 @@ void beNDMWShopSelect11::setup() {
 
 /* Shows the raise cost of each of the player's seven stats, or ---- once the stat reached its cap. */
 void beNDMWShopSelect11::refreshStatCosts() {
-    float color[3];
     char text[16];
     StatNameTable properties;
-    StatCapTable caps;
-    StatNameTable fonts;
-    int player;
     int i;
     int value;
     const char **property;
-    int *cap;
-    const char **font;
 
     _messenger->selectGroup("GAMERAM");
     _messenger->appendInt(_playerNo);
     _messenger->dispatchSelected("GETPLAYER");
-    player = (int)_messenger->getObject(0);
+    beDataObjList *player = (beDataObjList *)_messenger->getObject(0);
     properties = g_shopStatPropertyNames;
-    caps = g_shopStatCaps;
-    fonts = g_shopStatValueFonts;
+    StatCapTable caps = g_shopStatCaps;
+    StatNameTable fonts = g_shopStatValueFonts;
     property = properties.names;
-    cap = caps.caps;
-    font = fonts.names;
+    int *cap = caps.caps;
+    const char **font = fonts.names;
     i = 0;
     do {
-        value = ((beDataObjList *)player)->searchInt(*property)->_data;
+        value = player->searchInt(*property)->_data;
         {
             int rest = (value - 45) % 5;
             int cost = (value - 45 - rest) / 5 + (rest ? 1 : 0);
@@ -255,6 +248,7 @@ void beNDMWShopSelect11::refreshStatCosts() {
         _messenger->appendString("STWINFONT14");
         _messenger->appendString(*font);
         if (value >= *cap) {
+            float color[3];
             color[0] = 0.9f;
             color[1] = 0.4f;
             color[2] = 0.2f;
@@ -269,8 +263,7 @@ void beNDMWShopSelect11::refreshStatCosts() {
 
 void beNDMWShopSelect34::setup() {
     char slot[16];
-    int i;
-    i = 0;
+    int i = 0;
     do {
         switch (_entCode) {
         case 3:
@@ -331,12 +324,7 @@ void beNDMWShopSelect34::setup() {
 /* Hides the seven STWINFONT25 digit slots, then shows `value` right-aligned in them. */
 void beNDMWShopSelect34::showValueDigits(int mode, int value) {
     char slot[16];
-    char digits[12];
-    char digit[2];
     const char *slotFormat;
-    int length;
-    int i;
-    int pos;
 
     switch (mode) {
     default:
@@ -346,7 +334,7 @@ void beNDMWShopSelect34::showValueDigits(int mode, int value) {
         slotFormat = "font%03d";
         break;
     }
-    i = 0;
+    int i = 0;
     do {
         sprintf(slot, slotFormat, i);
         _messenger->selectGroup("TEXTCTL");
@@ -356,9 +344,11 @@ void beNDMWShopSelect34::showValueDigits(int mode, int value) {
         _messenger->dispatchSelected("SWITCH");
         i += 1;
     } while (i < 7);
+    char digits[12];
     sprintf(digits, "%d", value);
-    length = strlen(digits);
-    pos = length - 1;
+    int length = strlen(digits);
+    int pos = length - 1;
+    char digit[2];
     digit[1] = 0;
     if (pos > -1) {
         do {
@@ -384,16 +374,14 @@ void beNDMWShopSelect34::showValueDigits(int mode, int value) {
 void beNDMWShopSelect34::showPaddedDigits(int value, unsigned int digits, const char *slotFormat) {
     char slot[16];
     char text[12];
-    char digit[2];
     char *type;
-    int i, length;
 
     if (_entCode == 3) {
         type = "STWINFONT28";
     } else {
         type = "STWINFONT25";
     }
-    i = 0;
+    int i = 0;
     do {
         sprintf(slot, slotFormat, i);
         _messenger->selectGroup("TEXTCTL");
@@ -414,8 +402,9 @@ void beNDMWShopSelect34::showPaddedDigits(int value, unsigned int digits, const 
     case 7: sprintf(text, "%07d", value); break;
     default: return;
     }
-    length = strlen(text);
+    int length = strlen(text);
     i = length - 1;
+    char digit[2];
     digit[1] = 0;
     if (i > -1) {
         do {
@@ -471,7 +460,7 @@ void beNDMWShopSelectB0::setup() {
     runMessageScript("txt_shop.lua", 0x625);
     if (getDecideList() != 0) {
         DecideFontPair rowFonts = g_shopDecideFlagFonts;
-        for (int i = 0; i < getDecideList()->_count; i++) {
+        for (int i = 0; i < getDecideList()->getCount(); i++) {
             const char *color = getDecideList()->get(i) ? "DEFAULTCOLOR" : "CANCELCOLOR";
             _messenger->selectGroup("TEXTCTL");
             _messenger->appendString("STWINFONT29");

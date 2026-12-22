@@ -9,7 +9,9 @@
 #include "dw4/core/igMetaObject.h"
 
 
-extern "C" void SceneSearchLibrary_MarkRegistered(void);
+namespace Gap {
+void _libIGSceneSearch_Init();
+}
 
 #include "dw4/core/igMetaEnum.h"
 #include "dw4/core/igStringMetaField.h"

@@ -38,7 +38,7 @@ void igSphere::arkRegister()
 
 __internalFunctionList *igSphere::arkRegisterInternal()
 {
-    MathsLibrary_MarkRegistered();
+    _libIGMath_Init();
     return igArkRegister(
         false,
         &_Meta,

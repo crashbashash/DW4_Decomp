@@ -23,7 +23,7 @@ void beStaticInfo::arkRegister()
 
 __internalFunctionList *beStaticInfo::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

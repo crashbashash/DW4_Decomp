@@ -11,11 +11,7 @@ Content, save format, and the data-driven systems. Index: [`../README.md`](../RE
 | `items.md` | Item/device database, name table, weapon/armor/core/mod IDs |
 | `techniques.md` | Technique/skill/X-Data storage |
 | [Combat calculations](combat-damage.md) · [generated inventory](combat-inventory.md) | The FIGHTCALC rules: critical hits, damage, spread |
-| [Combat helpers](combat-helpers.md) | Technique-row lookup and the query for nearby targets |
-| [Combat Lua API](combat-lua-api.md) | The 26 BLT and BLP functions the scripts call |
-| [Combat reference helpers](combat-reference-helpers.md) | Who owns an object during a combat command: retain and release, and the cleanup table |
-| [FIGHTCALC direct callees](combat-callees.md) | The functions the combat commands call, and what the hardest three needed |
-| [GAMERAM combat dispatcher](combat-dispatcher.md) | The 41,864-byte command callback: its commands, tables, and how it is built |
+| [The combat commands](combat-dispatcher.md) | How a hit in a script reaches the rules: the BLT and BLP functions, the commands of `GAMERAM` |
 | `enemy-data.md` | Enemy roster, model namespaces, the 649-row stat DB |
 | `digivolution-and-sidequests.md` | Digivolution unlocks and side-quest gating |
 | `dev-stage-debug-menu.md` | Dev stage `stag0000` + the engine's stage-select warp recipe |

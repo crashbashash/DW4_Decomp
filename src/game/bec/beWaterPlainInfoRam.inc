@@ -57,7 +57,7 @@ __internalFunctionList *beWaterPlainInfoRam::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igVertexArray::arkRegister, igFloatList::arkRegister, igIntList::arkRegister, igFloatListList::arkRegister, beWaterMove::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

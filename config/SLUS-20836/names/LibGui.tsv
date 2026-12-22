@@ -91,7 +91,7 @@
 0x00455900	igGuiComponentModel_SetMouseOver	engine	high	kit igGuiComponentModel::setMouseOver, the member of the converted class at this address
 0x00455950	igGuiComponentModel_SetPushed	engine	high	kit igGuiComponentModel::setPushed, the member of the converted class at this address
 0x004559a0	igGuiComponentModel_SetChildHasFocus	engine	high	kit igGuiComponentModel::setChildHasFocus, the member of the converted class at this address
-0x00455ad0	igMousePosObserver_HitFunction	engine	medium	the function resetFields gives the intersection traversal: hands the hit to the observer that is picking. The kit has it as a file function whose name it does not show; alternative: IntersectionCallback
+0x00455ad0	igMousePosObserver_HitFunction	engine	medium	the function userResetFields gives the intersection traversal: hands the hit to the observer that is picking. The kit has it as a file function whose name it does not show; alternative: IntersectionCallback
 0x00455f50	igMousePosObserver_Hit	engine	high	kit igMousePosObserver::hit, the member of the converted class at this address
 0x00456050	igMousePosObserver_SetComponentUnderCursor	engine	high	kit igMousePosObserver::setComponentUnderCursor, the member of the converted class at this address
 0x00456540	igActiveComponentsObserver_PropagateChildHasFocus	engine	high	kit igActiveComponentsObserver::propagateChildHasFocus, the member of the converted class at this address

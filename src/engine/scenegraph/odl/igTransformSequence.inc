@@ -28,7 +28,7 @@ __internalFunctionList *igTransformSequence::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igVec3fList::arkRegister, igQuaternionfList::arkRegister, igDoubleList::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         true,
         &_Meta,

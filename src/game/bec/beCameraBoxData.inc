@@ -30,7 +30,7 @@ __internalFunctionList *beCameraBoxData::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igSwitch::arkRegister, igGeometryList::arkRegister, igTransformList::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

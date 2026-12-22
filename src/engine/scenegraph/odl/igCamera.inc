@@ -43,7 +43,7 @@ void igCamera::arkRegister()
 
 __internalFunctionList *igCamera::arkRegisterInternal()
 {
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

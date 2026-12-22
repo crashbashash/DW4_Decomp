@@ -32,7 +32,7 @@ __internalFunctionList *igSkeletonBoneInfoList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igSkeletonBoneInfo::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

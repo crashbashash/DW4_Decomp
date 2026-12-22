@@ -1,0 +1,589 @@
+; LIGHT_SHARED: the general lighting programs, for any number of lights. Three programs in one file: directional lights
+; without specular light, directional lights with it, and lights of every kind with attenuation and a spot cone. The
+; positional and the spot entry start the same code.
+;
+; In:   normals, positions (the last program), and the lighting block of p2UpdateLights' last branch: the light count,
+;       the scene colour (ambient light and emission; w the material's alpha), then a record a light.
+; Out:  colours, as floats: red, green and blue times 255.
+;
+; The colours are the material's already multiplied with the light's. A specular power s^n is Schlick's fraction
+; s / (n - n*s + s) all through the file, and so is the falloff inside a spot cone.
+#include "vumem.inc"
+#include "vuflags.inc"
+
+#define chain           VI01
+#define left            VI02        /* vertices left */
+#define batch           VI03
+#define next            VI04
+
+    ; The four entries: save the chain, go to the program.
+vu1_entry_LIGHT_N_DIFFUSE_AMBIENT_DIRECTIONAL:
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     B directional
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+
+    .align 4
+
+vu1_end_LIGHT_N_DIFFUSE_AMBIENT_DIRECTIONAL:
+vu1_entry_LIGHT_N_SPECULAR_DIRECTIONAL:
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     B specular
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+
+    .align 4
+
+vu1_end_LIGHT_N_SPECULAR_DIRECTIONAL:
+vu1_entry_LIGHT_N_POSITIONAL:
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     B general
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+
+    .align 4
+
+vu1_end_LIGHT_N_POSITIONAL:
+vu1_entry_LIGHT_N_SPOTLIGHT:
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     B general
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+
+    .align 4
+
+vu1_end_LIGHT_N_SPOTLIGHT:
+#define one             VF01        /* 1 1 1 1 */
+#define readLight       VI07
+#define readNormal      VI08
+#define writeColour     VI10
+#define lightCount      VI12
+#define scene           VF02
+#define normal0         VF07
+#define normal1         VF08
+#define normal2         VF09
+#define normal3         VF10
+#define direction       VF16
+#define diffuse         VF15
+
+    ; Directional lights, diffuse only: four vertices at a time. A record is the direction and the diffuse colour.
+    ; colour = 255 * min(1, scene + sum of max(0, normal . direction) * diffuse); the alpha, too, is times 255 here,
+    ; where the other programs take 128.
+directional:
+    NOP                                     ILW.z readLight, LAYOUT_BLEND(VI00)
+    NOP                                     ILW.y readNormal, BATCH_ARRAYS(batch)
+    NOP                                     ILW.z writeColour, BATCH_ARRAYS(batch)
+    ADDw.xyz one, VF00, VF00w               NOP
+    ADDx.w one, VF00, VF00x                 ILWR.x lightCount, (readLight)
+    NOP                                     IADDI readLight, readLight, 1
+    NOP                                     LQI.xyzw scene, (readLight++)
+    NOP                                     LQI.xyz normal0, (readNormal++)
+    NOP                                     LQI.xyz normal1, (readNormal++)
+    NOP                                     LQI.xyz normal2, (readNormal++)
+    NOP                                     LQI.xyz normal3, (readNormal++)
+    NOP                                     LQI.xyzw direction, (readLight++)
+    NOP                                     LQI.xyzw diffuse, (readLight++)
+
+#define lightsLeft      VI09
+#define sum0            VF03
+#define sum1            VF04
+#define sum2            VF05
+#define sum3            VF06
+
+    ; Every sum starts with the scene colour.
+directionalVertices:
+    NOP                                     IADDI lightsLeft, lightCount, 0
+    NOP                                     ISUBIU left, left, 4
+    NOP                                     MOVE.xyzw sum0, scene
+    NOP                                     MOVE.xyzw sum1, scene
+    NOP                                     MOVE.xyzw sum2, scene
+    NOP                                     MOVE.xyzw sum3, scene
+
+#define cosine0         VF11
+#define cosine1         VF12
+#define cosine2         VF13
+#define cosine3         VF14
+
+    ; The four dot products, spread over x, y and z, not below zero.
+directionalLight:
+    MUL.xyz cosine0, direction, normal0     NOP
+    MUL.xyz cosine1, direction, normal1     NOP
+    MUL.xyz cosine2, direction, normal2     NOP
+    MUL.xyz cosine3, direction, normal3     NOP
+    MULAx.xyz ACC, one, cosine0             ISUBIU lightsLeft, lightsLeft, 1
+    MADDAy.xyz ACC, one, cosine0            NOP
+    MADDz.xyz cosine0, one, cosine0         NOP
+    MULAx.xyz ACC, one, cosine1             NOP
+    MADDAy.xyz ACC, one, cosine1            NOP
+    MADDz.xyz cosine1, one, cosine1         NOP
+    MULAx.xyz ACC, one, cosine2             NOP
+    MADDAy.xyz ACC, one, cosine2            NOP
+    MADDz.xyz cosine2, one, cosine2         NOP
+    MULAx.xyz ACC, one, cosine3             NOP
+    MADDAy.xyz ACC, one, cosine3            NOP
+    MADDz.xyz cosine3, one, cosine3         LOI 0.0
+    MAXi.xyzw cosine0, cosine0, I           NOP
+    MAXi.xyzw cosine1, cosine1, I           NOP
+    MAXi.xyzw cosine2, cosine2, I           NOP
+    MAXi.xyzw cosine3, cosine3, I           NOP
+
+    ; Add the light to the four sums and load the next one.
+    MULA.xyz ACC, one, sum0                 NOP
+    MADD.xyz sum0, cosine0, diffuse         NOP
+    MULA.xyz ACC, one, sum1                 NOP
+    MADD.xyz sum1, cosine1, diffuse         NOP
+    MULA.xyz ACC, one, sum2                 LOI 1.0
+    MADD.xyz sum2, cosine2, diffuse         LQI.xyzw direction, (readLight++)
+    MULA.xyz ACC, one, sum3                 IBGTZ lightsLeft, directionalLight
+    MADD.xyz sum3, cosine3, diffuse         LQI.xyzw diffuse, (readLight++)
+
+    ; All lights done: cap, scale and store, and go back to the first light and the next four normals.
+    MINIi.xyzw sum0, sum0, I                ILW.z readLight, LAYOUT_BLEND(VI00)
+    MINIi.xyzw sum1, sum1, I                LQI.xyz normal0, (readNormal++)
+    MINIi.xyzw sum2, sum2, I                LQI.xyz normal1, (readNormal++)
+    MINIi.xyzw sum3, sum3, I                LOI 255.0
+    NOP                                     IADDIU readLight, readLight, 2
+    MULi.xyzw sum0, sum0, I                 LQI.xyzw direction, (readLight++)
+    MULi.xyzw sum1, sum1, I                 LQI.xyzw diffuse, (readLight++)
+    MULi.xyzw sum2, sum2, I                 LQI.xyz normal2, (readNormal++)
+    MULi.xyzw sum3, sum3, I                 LQI.xyz normal3, (readNormal++)
+    NOP                                     SQI.xyzw sum0, (writeColour++)
+    NOP                                     SQI.xyzw sum1, (writeColour++)
+    NOP                                     SQI.xyzw sum2, (writeColour++)
+    NOP                                     IBGTZ left, directionalVertices
+    NOP                                     SQI.xyzw sum3, (writeColour++)
+
+    NOP                                     B done
+    NOP                                     NOP
+
+    ; Not reached: the branch above always leaves.
+    NOP                                     B general
+    NOP                                     NOP
+
+    ; Directional lights with specular light, a vertex at a time. A record is the direction, the diffuse colour, the
+    ; specular colour, the shininess and the direction the highlight is measured from.
+specular:
+    NOP                                     ILW.y readNormal, BATCH_ARRAYS(batch)
+    ADDw.xyz one, VF00, VF00w               NOP
+    MUL.w one, VF00, VF00                   ILW.z writeColour, BATCH_ARRAYS(batch)
+
+#define normal          VF05
+#define sum             VF03
+
+specularVertex:
+    NOP                                     ILW.z readLight, LAYOUT_BLEND(VI00)
+    NOP                                     ILWR.x lightsLeft, (readLight)
+    NOP                                     LQ.xyzw scene, 1(readLight)
+    NOP                                     IADDI readLight, readLight, 2
+    NOP                                     LQI.xyz normal, (readNormal++)
+    NOP                                     NOP
+    NOP                                     MOVE.xyzw sum, scene
+
+#define lightDirection  VF10
+#define diffuseColour   VF09
+#define specularColour  VF13
+#define shininess       VF14
+#define highlight       VF15
+#define cosine          VF07
+#define shine           VF11        /* normal . highlight */
+#define macBits         VI13
+#define macFlags        VI14
+
+specularLight:
+    NOP                                     LQI.xyzw lightDirection, (readLight++)
+    NOP                                     LQI.xyzw diffuseColour, (readLight++)
+    NOP                                     LQI.xyzw specularColour, (readLight++)
+    NOP                                     LQI.xyzw shininess, (readLight++)
+    MUL.xyz cosine, lightDirection, normal  LQI.xyzw highlight, (readLight++)
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MUL.xyz shine, highlight, normal        LOI 1.0
+    NOP                                     NOP
+    MULAx.x ACC, one, cosine                NOP
+    MADDAy.x ACC, one, cosine               NOP
+    MADDz.x cosine, one, cosine             NOP
+    MULAx.x ACC, one, shine                 NOP
+    MADDAy.x ACC, one, shine                NOP
+    MADDz.x shine, one, shine               LOI 0.0
+
+    ; No highlight when shine is not above zero.
+    MAXi.x cosine, cosine, I                IADDIU macBits, VI00, MAC_NOT_ABOVE_0_X
+    NOP                                     NOP
+    NOP                                     NOP
+    MAXi.xyzw shine, shine, I               NOP
+    NOP                                     FMAND macFlags, macBits
+    NOP                                     IBNE macFlags, VI00, specularDone
+    NOP                                     NOP
+
+#define power           VF16
+
+    ; sum += specular * shine^shininess
+    ADDA.xyz ACC, shine, shininess          NOP
+    MSUB.xyz power, shine, shininess        NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     DIV Q, shine[x], power[x]
+    MULA.xyz ACC, one, sum                  WAITQ
+    MADDq.xyz sum, specularColour, Q        NOP
+
+    ; sum += diffuse * cosine
+specularDone:
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     ISUBIU lightsLeft, lightsLeft, 1
+    MULA.xyz ACC, one, sum                  NOP
+    MADDx.xyz sum, diffuseColour, cosine    NOP
+    NOP                                     IBGTZ lightsLeft, specularLight
+    NOP                                     NOP
+
+    ; Cap the sum; colours times 255, alpha times 128.
+    NOP                                     ISUBIU left, left, 1
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     LOI 1.0
+    MINIi.xyzw sum, sum, I                  NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     LOI 255.0
+    MULi.xyz sum, sum, I                    NOP
+    NOP                                     LOI 128.0
+    MULi.w sum, sum, I                      NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     IBGTZ left, specularVertex
+    NOP                                     SQI.xyzw sum, (writeColour++)
+
+    NOP                                     B done
+    NOP                                     NOP
+
+#define readPosition    VI06
+#define fade            VF11        /* the light's strength at the vertex, from the distance */
+
+    ; Lights of every kind, a vertex at a time. A record is nine quadwords: the position (w 1) or direction (w 0), ambient,
+    ; the attenuation's three coefficients, the spot direction (w the cosine of its cutoff, or 180 for no cone), the
+    ; falloff, diffuse, specular, shininess, and one that is not used.
+    ;   colour += fade * cone * (ambient + diffuse * cosine + specular * shine^shininess)
+general:
+    ADDw.xyz one, VF00, VF00w               ILW.x readPosition, BATCH_ARRAYS(batch)
+    ADDw.xyz fade, VF00, VF00w              ILW.y readNormal, BATCH_ARRAYS(batch)
+    ADDx.w one, VF00, VF00x                 ILW.z writeColour, BATCH_ARRAYS(batch)
+
+#define recordsLeft     VI11
+#define vertex          VF02
+#define vertexNormal    VF04
+#define total           VF06
+
+generalVertex:
+    NOP                                     ILW.z readLight, LAYOUT_BLEND(VI00)
+    NOP                                     LQI.xyzw vertex, (readPosition++)
+    NOP                                     ISUBIU left, left, 1
+    NOP                                     LQI.xyz vertexNormal, (readNormal++)
+    NOP                                     ILWR.x recordsLeft, (readLight)
+    NOP                                     IADDI readLight, readLight, 1
+    NOP                                     LQI.xyzw total, (readLight++)
+
+#define light           VF05
+#define offset          VF13
+#define lit             VF18        /* ambient, then the light's whole share */
+#define attenuation     VF22
+#define macMask         VI12
+#define toLight         VF29
+
+    ; The vector and distance to the light. A direction (w 0) needs neither.
+generalLight:
+    NOP                                     LQI.xyzw light, (readLight++)
+    NOP                                     ISUBIU recordsLeft, recordsLeft, 1
+    MULw.xyzw fade, one, VF00w              NOP
+    SUB.xyz offset, light, vertex           NOP
+    SUBAw.x ACC, VF00, light                LQI.xyzw lit, (readLight++)
+    NOP                                     LQI.xyzw attenuation, (readLight++)
+    NOP                                     IADDIU macMask, VI00, MAC_ZERO_X
+    NOP                                     ELENG P, offset
+    NOP                                     FMAND macBits, macMask
+    NOP                                     IBEQ macBits, macMask, generalDirection
+    NOP                                     MOVE.xyzw toLight, light
+
+#define distance        VF14
+#define squared         VF16
+
+    ; fade = 1 / (a.x + a.y * distance + a.z * distance^2). Coefficients that give 0 skip the rest of the light.
+    NOP                                     WAITP
+    NOP                                     MFP.xyz distance, P
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MUL.xyzw squared, distance, distance    NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MULAz.xyz ACC, squared, attenuation     NOP
+    MADDAy.xyz ACC, distance, attenuation   NOP
+    MADDx.xyz fade, one, attenuation        NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     IADDIU macMask, VI00, MAC_ZERO_X
+    NOP                                     FMAND macBits, macMask
+    NOP                                     IBEQ macBits, macMask, generalNoFade
+    NOP                                     NOP
+
+#define inverse         VF07
+
+    ; Normalise the vector; a vertex at the light's place gets no direction.
+    NOP                                     DIV Q, VF00w, fade[x]
+    NOP                                     WAITQ
+    MULq.xyz fade, one, Q                   DIV Q, VF00w, distance[x]
+    NOP                                     WAITQ
+    NOP                                     FSAND macBits, STATUS_DIVIDE
+    NOP                                     IBEQ macBits, VI00, generalNormalise
+    ADDq.xyz inverse, VF00, Q               NOP
+
+    NOP                                     B generalCone
+    NOP                                     MOVE.xyzw toLight, VF00
+
+generalNormalise:
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MUL.xyzw toLight, offset, inverse       NOP
+
+#define spotDirection   VF23
+#define falloff         VF30
+#define diffuseCosine   VF08
+#define fromLight       VF26
+#define spotAxis        VF17
+#define cone            VF12
+
+    ; cosine = max(0, normal . direction). w of the spot direction is 180 when there is no cone.
+generalCone:
+    NOP                                     LQI.xyzw spotDirection, (readLight++)
+    NOP                                     LQI.xyzw falloff, (readLight++)
+    NOP                                     NOP
+    MUL.xyz diffuseCosine, toLight, vertexNormal MOVE.xyz spotAxis, spotDirection
+    SUB.xyzw fromLight, VF00, toLight       LOI 180.0
+    SUBAi.w ACC, spotDirection, I           NOP
+    MULAx.xyz ACC, one, diffuseCosine       NOP
+    MADDAy.xyz ACC, one, diffuseCosine      LOI 0.0
+    MADDz.xyz diffuseCosine, one, diffuseCosine IADDIU macMask, VI00, MAC_ZERO_W
+    NOP                                     FMAND macBits, macMask
+    NOP                                     NOP
+    NOP                                     IBEQ macBits, macMask, generalDiffuse
+    MAXi.xyzw diffuseCosine, diffuseCosine, I MOVE.xyzw cone, one
+
+#define spotCosine      VF24
+
+    ; The cone: nothing behind the light or outside the cutoff, and falloff towards the edge.
+    MUL.xyz spotCosine, spotAxis, fromLight NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MULAx.xyz ACC, one, spotCosine          NOP
+    MADDAy.xyz ACC, one, spotCosine         NOP
+    MADDz.xyz spotCosine, one, spotCosine   NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     IADDIU macMask, VI00, MAC_NOT_ABOVE_0_XYZ
+    SUBAw.x ACC, spotCosine, spotDirection  FMAND macBits, macMask
+    ADDA.xyz ACC, spotCosine, falloff       IBNE macBits, VI00, generalOutsideCone
+    MSUB.xyz squared, spotCosine, falloff   NOP
+
+    NOP                                     IADDIU macMask, VI00, MAC_NOT_ABOVE_0_X
+    NOP                                     FMAND macBits, macMask
+    NOP                                     IBNE macBits, VI00, generalOutsideCone
+    NOP                                     NOP
+
+    NOP                                     DIV Q, spotCosine[x], squared[x]
+    NOP                                     WAITQ
+    MULq.xyzw cone, one, Q                  B generalDiffuse
+    NOP                                     NOP
+
+    ; A direction: no fade, no cone. The products are cut at zero before they are added, not after: a component of the
+    ; normal that points away from the light does not count against the others. The programs with four fixed lights and
+    ; the two above add first.
+generalDirection:
+    NOP                                     LQI.xyzw spotDirection, (readLight++)
+    NOP                                     LQI.xyzw falloff, (readLight++)
+    NOP                                     MOVE.xyzw cone, one
+    MUL.xyz diffuseCosine, toLight, vertexNormal MOVE.xyzw fade, one
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     LOI 0.0
+    MAXi.xyzw diffuseCosine, diffuseCosine, I NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MULAx.xyz ACC, one, diffuseCosine       NOP
+    MADDAy.xyz ACC, one, diffuseCosine      NOP
+    MADDz.xyz diffuseCosine, one, diffuseCosine IADDIU macMask, VI00, MAC_ZERO_W
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+
+#define lightDiffuse    VF10
+
+    ; lit = ambient + diffuse * cosine. A vertex that faces away gets no highlight.
+generalDiffuse:
+    ADDA.x ACC, diffuseCosine, VF00         LQI.xyzw lightDiffuse, (readLight++)
+    NOP                                     NOP
+    NOP                                     NOP
+    MULA.xyzw ACC, one, lit                 IADDIU macMask, VI00, MAC_ZERO_X
+    MADD.xyzw lit, diffuseCosine, lightDiffuse FMAND macBits, macMask
+    NOP                                     IBEQ macBits, macMask, generalFacingAway
+    NOP                                     NOP
+
+    NOP                                     B generalHalf
+    NOP                                     NOP
+
+#define half            VF19
+#define viewer          VF27
+
+    ; Not reached: the half vector toward a viewer in `viewer`, which nothing sets. The branch above goes to the fixed viewer.
+    NOP                                     MOVE.xyzw half, toLight
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    ADD.xyz half, viewer, half              NOP
+    NOP                                     NOP
+    NOP                                     B generalShine
+    NOP                                     NOP
+
+    ; The half vector toward a viewer on +z.
+generalHalf:
+    NOP                                     MOVE.xyzw half, toLight
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    ADD.z half, one, half                   NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+
+#define halfLength      VF25
+#define inverseLength   VF20
+#define shineCosine     VF21
+
+    ; shine = normal . half / |half|, or 0 for a half vector of no length.
+generalShine:
+    NOP                                     ELENG P, half
+    NOP                                     WAITP
+    NOP                                     MFP.xyz halfLength, P
+    NOP                                     NOP
+    MUL.w inverseLength, VF00, VF00         NOP
+    NOP                                     NOP
+    NOP                                     DIV Q, VF00w, halfLength[x]
+    NOP                                     WAITQ
+    ADDq.xyz inverseLength, VF00, Q         FSAND macBits, STATUS_DIVIDE
+    NOP                                     IBEQ macBits, VI00, generalHalfNormalise
+    NOP                                     NOP
+
+    NOP                                     B generalSpecular
+    NOP                                     MOVE.xyzw shineCosine, VF00
+
+generalHalfNormalise:
+    NOP                                     NOP
+    MUL.xyzw half, half, inverseLength      NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MUL.xyz shineCosine, half, vertexNormal NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MULAx.xyz ACC, one, shineCosine         NOP
+    MADDAy.xyz ACC, one, shineCosine        NOP
+    MADDz.xyz shineCosine, one, shineCosine NOP
+
+#define lightSpecular   VF28
+#define lightShininess  VF31
+
+    ; The highlight, then fade and cone on the whole share.
+generalSpecular:
+    NOP                                     LQI.xyzw lightSpecular, (readLight++)
+    NOP                                     LQI.xyzw lightShininess, (readLight++)
+    NOP                                     LOI 0.0
+    MAXi.xyzw shineCosine, shineCosine, I   LQI.xyzw squared, (readLight++)
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    ADDA.xyz ACC, shineCosine, lightShininess NOP
+    MSUB.xyz squared, shineCosine, lightShininess NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     DIV Q, shineCosine[x], squared[x]
+    NOP                                     WAITQ
+    MUL.xyzw fade, cone, fade               NOP
+    MULA.xyz ACC, one, lit                  NOP
+    MADDq.xyzw lit, lightSpecular, Q        NOP
+    MULq.xyzw squared, one, Q               NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MUL.xyzw lit, lit, fade                 NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     IBGTZ recordsLeft, generalLight
+    ADD.xyz total, lit, total               NOP
+
+    NOP                                     B generalFinish
+    NOP                                     NOP
+
+    ; Coefficients of 0: skip the record. The ambient share counts in full.
+generalNoFade:
+    NOP                                     LQI.xyzw squared, (readLight++)
+    NOP                                     LQI.xyzw squared, (readLight++)
+    NOP                                     LQI.xyzw squared, (readLight++)
+
+generalAdd:
+    NOP                                     LQI.xyzw squared, (readLight++)
+    NOP                                     LQI.xyzw squared, (readLight++)
+    NOP                                     LQI.xyzw squared, (readLight++)
+    ADD.xyz total, lit, total               NOP
+    NOP                                     IBGTZ recordsLeft, generalLight
+    NOP                                     NOP
+
+    ; Cut to 0..1; colours times 255, alpha times 128.
+generalFinish:
+    NOP                                     LOI 1.0
+    MINIi.xyzw total, total, I              NOP
+    NOP                                     NOP
+    NOP                                     LOI 0.0
+    NOP                                     NOP
+    MAXi.xyzw total, total, I               NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     LOI 255.0
+    MULi.xyz total, total, I                NOP
+    NOP                                     LOI 128.0
+    MULi.w total, total, I                  NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     IBNE left, VI00, generalVertex
+    NOP                                     SQI.xyzw total, (writeColour++)
+
+    NOP                                     B done
+    NOP                                     NOP
+
+    ; Only the ambient share, faded.
+generalFacingAway:
+    MUL.xyzw lit, lit, fade                 NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     B generalAdd
+    MUL.xyzw lit, lit, cone                 NOP
+
+    ; Nothing of this light, not even ambient.
+generalOutsideCone:
+    NOP                                     LQI.xyzw squared, (readLight++)
+    NOP                                     LQI.xyzw squared, (readLight++)
+    NOP                                     LQI.xyzw squared, (readLight++)
+    NOP                                     IBGTZ recordsLeft, generalLight
+    NOP                                     LQI.xyzw squared, (readLight++)
+
+    NOP                                     B generalFinish
+    NOP                                     NOP
+
+done:
+    NOP                                     ILW.x next, 0(chain)
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

@@ -24,73 +24,69 @@ float igBitmapFont::getCharWidth(unsigned short c)
 
 void igBitmapFont::rasterize(igVertexArray *va, const char *string)
 {
-    igVec2f position;
     int vertexCount;
-    int offset;
-    const char *character;
-    offset = 0;
+    int offset = 0;
+    igVec2f position;
     position[1] = _baseLine;
     position[0] = 0.0f;
     vertexCount = va->_numVerts;
-    character = string;
+    const char *character = string;
     for (; *character != 0; character++) {
         int index = getCharMetricsIndex(*character);
         if (index >= 0) {
             if (offset + 6 > vertexCount)
                 break;
-            const igCharMetrics &c = _charMetricsList->get(index);
-            rasterizeChar(va, offset, position, c);
+            const igCharMetrics &metrics = _charMetricsList->get(index);
+            rasterizeChar(va, offset, position, metrics);
             offset += 6;
-            position[0] += c.step;
+            position[0] += metrics.step;
         }
     }
 }
 
 void igBitmapFont::rasterize(igVertexArray *va, const unsigned short *string)
 {
-    igVec2f position;
     int vertexCount;
-    int offset;
-    unsigned short code;
-    const unsigned short *character;
-    offset = 0;
+    int offset = 0;
+    igVec2f position;
     position[1] = _baseLine;
     position[0] = 0.0f;
     vertexCount = va->_numVerts;
-    character = string;
+    const unsigned short *character = string;
+    unsigned short code;
     for (; (code = *character) != 0; character++) {
         int index = getCharMetricsIndex(code);
         if (index >= 0) {
             if (offset + 6 >= vertexCount)
                 break;
-            const igCharMetrics &c = _charMetricsList->get(index);
-            rasterizeChar(va, offset, position, c);
+            const igCharMetrics &metrics = _charMetricsList->get(index);
+            rasterizeChar(va, offset, position, metrics);
             offset += 6;
-            position[0] += c.step;
+            position[0] += metrics.step;
         }
     }
 }
 
-void igBitmapFont::rasterizeChar(igVertexArray *va, int offset, const igVec2f &position, const igCharMetrics &c)
+void igBitmapFont::rasterizeChar(igVertexArray *va, int offset, const igVec2f &position, const igCharMetrics &metrics)
 {
-    float x0 = position[0];
-    float y0 = position[1];
-    x0 += c.offset[0];
-    y0 += c.offset[1];
-    float x1 = x0 + c.size[0];
-    float y1 = y0 + c.size[1];
-    va->setPosition(offset, igVec3f(x0, y0, 0.0f));
-    va->setPosition(offset + 1, igVec3f(x1, y1, 0.0f));
-    va->setPosition(offset + 2, igVec3f(x1, y0, 0.0f));
-    va->setPosition(offset + 3, igVec3f(x0, y0, 0.0f));
-    va->setPosition(offset + 4, igVec3f(x0, y1, 0.0f));
-    va->setPosition(offset + 5, igVec3f(x1, y1, 0.0f));
-    va->setTextureCoord(0, offset, c.texCoordMin);
-    va->setTextureCoord(0, offset + 1, c.texCoordMax);
-    va->setTextureCoord(0, offset + 2, igVec2f(c.texCoordMax[0], c.texCoordMin[1]));
-    va->setTextureCoord(0, offset + 3, c.texCoordMin);
-    va->setTextureCoord(0, offset + 4, igVec2f(c.texCoordMin[0], c.texCoordMax[1]));
-    va->setTextureCoord(0, offset + 5, c.texCoordMax);
+    float minX = position[0];
+    float minY = position[1];
+    minX += metrics.offset[0];
+    minY += metrics.offset[1];
+    float maxX = minX + metrics.size[0];
+    float maxY = minY + metrics.size[1];
+    va->setPosition(offset, igVec3f(minX, minY, 0.0f));
+    va->setPosition(offset + 1, igVec3f(maxX, maxY, 0.0f));
+    va->setPosition(offset + 2, igVec3f(maxX, minY, 0.0f));
+    va->setPosition(offset + 3, igVec3f(minX, minY, 0.0f));
+    va->setPosition(offset + 4, igVec3f(minX, maxY, 0.0f));
+    va->setPosition(offset + 5, igVec3f(maxX, maxY, 0.0f));
+    va->setTextureCoord(0, offset, metrics.texCoordMin);
+    va->setTextureCoord(0, offset + 1, metrics.texCoordMax);
+    va->setTextureCoord(0, offset + 2, igVec2f(metrics.texCoordMax[0], metrics.texCoordMin[1]));
+    va->setTextureCoord(0, offset + 3, metrics.texCoordMin);
+    va->setTextureCoord(0, offset + 4, igVec2f(metrics.texCoordMin[0], metrics.texCoordMax[1]));
+    va->setTextureCoord(0, offset + 5, metrics.texCoordMax);
 }
 
 int igBitmapFont::getCharMetricsIndex(unsigned short c)
@@ -100,10 +96,10 @@ int igBitmapFont::getCharMetricsIndex(unsigned short c)
     return _charMetricsList->sortedFind(key, compareCharNumbers);
 }
 
-void igBitmapFont::resetFields(int persistent)
+void igBitmapFont::userResetFields(bool resetPersistent)
 {
-    igObject::resetFields(persistent);
-    if (persistent != 0) {
+    igObject::userResetFields(resetPersistent);
+    if (resetPersistent) {
         _attrList->append(_textureBind);
         igSmartPointer<igBlendStateAttr> blend = igBlendStateAttr::_instantiateRefFromPool(getMemoryPool());
         blend->setState(true);

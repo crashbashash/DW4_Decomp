@@ -29,7 +29,7 @@ void igExtendByVecFunctionList::arkRegister()
 
 __internalFunctionList *igExtendByVecFunctionList::arkRegisterInternal()
 {
-    MathsLibrary_MarkRegistered();
+    _libIGMath_Init();
     return igArkRegister(
         false,
         &_Meta,

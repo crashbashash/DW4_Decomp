@@ -34,7 +34,7 @@ __internalFunctionList *igBitmapFont::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igCharMetricsList::arkRegister, igTextureBindAttr::arkRegister, 0 };
 
-    GuiLibrary_MarkRegistered();
+    _libIGGui_Init();
     return igArkRegister(
         false,
         &_Meta,

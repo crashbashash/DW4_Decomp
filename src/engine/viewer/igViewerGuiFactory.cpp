@@ -18,11 +18,11 @@ igSmartPointer<igViewerAction> igViewerGuiFactory::createAction(igViewerSceneInf
 
 igSmartPointer<igMouseCursor> igViewerGuiFactory::createCursor(CURSOR cursor)
 {
-    return igSmartPointer<igMouseCursor>(0, kRetainReference);
+    return 0;
 }
 
 /* The default colour of each state (highlighted, on, disabled) of every colour changer the factory hands out. */
-void igViewerGuiFactory::resetFields(int flag)
+void igViewerGuiFactory::userResetFields(bool resetPersistent)
 {
     _menuBackColor->setColor(0, 0, 0, elements.BackgroundColor);
     _menuBackColor->setColor(0, 1, 0, elements.BackgroundColor);

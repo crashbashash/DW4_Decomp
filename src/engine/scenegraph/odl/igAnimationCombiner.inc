@@ -39,7 +39,7 @@ __internalFunctionList *igAnimationCombiner::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igAnimationCombinerBoneInfoListList::arkRegister, igIntList::arkRegister, igAnimationStateList::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

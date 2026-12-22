@@ -62,10 +62,10 @@ void igBillboard::computeTransform(igMatrix44f *matrix, const igMatrix44f *model
     igVec3f viewPosition(viewMatInv->mat[3][0], viewMatInv->mat[3][1], viewMatInv->mat[3][2]);
     igVec3f direction = viewPosition - position;
     switch (_mode) {
-    case 1:
+    case ABOUT_AXIS:
         up.transformVector(_axis, *modelMat);
         break;
-    case 2: {
+    case ABOUT_POINT_WORLD_UP: {
         igVec3f side;
         up[0] = 0.0f;
         up[1] = 1.0f;
@@ -74,7 +74,7 @@ void igBillboard::computeTransform(igMatrix44f *matrix, const igMatrix44f *model
         up.cross(direction, side);
         break;
     }
-    case 3:
+    case ABOUT_POINT_EYE_UP:
         if (viewMatInv != 0) {
             igVec3f viewUp;
             igVec3f side;
@@ -88,7 +88,7 @@ void igBillboard::computeTransform(igMatrix44f *matrix, const igMatrix44f *model
             up.scale(1.0f / sqrtf(up.dot(up)));
         }
         break;
-    case 0:
+    case ABOUT_UP:
     default:
         up[0] = 0.0f;
         up[1] = 1.0f;

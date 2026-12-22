@@ -1,0 +1,14 @@
+; EXECUTE_PRE_PATH: starts the lighting functions, the programs that make matrices and bring lights to the model's space.
+; Their table is LIGHTING_FUNCTIONS; no batch comes with them.
+#include "vumem.inc"
+
+#define chain           VI01
+#define batch           VI03
+#define next            VI04
+
+    NOP                                     ILW.x next, LIGHTING_FUNCTIONS(VI00)
+    NOP                                     IADDIU chain, VI00, LIGHTING_FUNCTIONS
+    NOP                                     XTOP batch
+    NOP                                     NOP
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

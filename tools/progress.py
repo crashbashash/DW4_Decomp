@@ -86,12 +86,6 @@ def bar(percent, width=BAR):
     return "\u2588" * filled + "\u2591" * (width - filled)
 
 
-def microcode_bytes():
-    """The size of the VU1 microcode's row of config/SLUS-20836/regions.tsv."""
-    row = regions.named("vu-microcode")
-    return row.hi - row.lo
-
-
 def load_symbols():
     out = []
     for ln in open(SYMBOLS):
@@ -249,6 +243,16 @@ def pct(part, whole):
     return 100.0 * part / whole if whole else 0.0
 
 
+def covered(spans, start=0):
+    """How many bytes from address `start` on the spans [(lo, hi)] hold, a byte in two of them counted once."""
+    total = 0
+    for lo, hi in sorted(spans):
+        lo = max(lo, start)
+        if hi > lo:
+            total, start = total + hi - lo, hi
+    return total
+
+
 def collect():
     syms = load_symbols()
     paths = have_src_paths()
@@ -391,37 +395,22 @@ def collect():
               and not (section in (".bss", ".sbss") and lo < SECTION_HI)]
     linked_data += [(lo, hi) for lo, hi, _align in placed if hi <= SECTION_HI]
     # the alignment between what the link places, which its fill makes (linkgen.leave_alignment); what is left is
-    # the retail data `make link` still copies
+    # retail data, which `make link` refuses to copy
     linked_functions = {name: kind for name, kind in datamap.categories().items() if kind not in unlinked}
     gaps = datamap.alignment_spans(
-        placed + datamap.SECTION_STARTS + datamap.owned_functions(linked_functions),
+        placed + datamap.SECTION_STARTS + datamap.linker_words() + datamap.owned_functions(linked_functions),
         datamap.recorded_zeros(), datamap.recorded_starts())
-    alignment_b = sum(hi - lo for lo, hi in gaps if hi <= SECTION_HI)
+    data_b = covered(linked_data)
+    # the jump tables of one function are one span of the layout, with the alignment between them
+    alignment_b = covered(linked_data + [gap for gap in gaps if gap[1] <= SECTION_HI]
+                          + [(lo, hi) for lo, hi, _align in datamap.linker_words()]) - data_b
     # behind the section the link allocates the units' zeroed data, up to the end of retail's memory: what neither
     # a unit's data nor the alignment between them covers there is defined by nobody
-    zeroed_b, reach = datamap.IMG_HI - SECTION_HI, SECTION_HI
-    for lo, hi in sorted([(lo, hi) for lo, hi, _align in placed] + gaps):
-        lo = max(lo, reach)
-        if hi > lo:
-            zeroed_b, reach = zeroed_b - (hi - lo), hi
-    data_b, reach = 0, 0
-    for lo, hi in sorted(linked_data):
-        lo = max(lo, reach)
-        if hi > lo:
-            data_b += hi - lo
-            reach = hi
+    zeroed_b = datamap.IMG_HI - SECTION_HI - covered([(lo, hi) for lo, hi, _align in placed] + gaps, SECTION_HI)
     asm_body_b = sum(s[1] for s in asm_body)
     assembly_b = sum(s[1] for s in assembly)
     from_c = done_b + data_b                    # the compiler regenerates the tables and the units' data
     from_asm_body = asm_body_b + jtbl_asm_b
-    # Typed coverage: how much of the matched C speaks in recovered structs rather than
-    # offset casts.  It is not a measure of the matching build.
-    try:
-        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__))))
-        from typed_coverage import measure as measure_types
-        typed = measure_types()
-    except Exception as exc:               # never let this metric break the build metric
-        typed = dict(error=str(exc), recovered=0, total=0, recovered_pct=0.0)
     link = dict(section_bytes=SECTION_BYTES,
                 from_c_bytes=from_c, from_c_units=len(matched),
                 from_asm_body_bytes=from_asm_body, from_asm_body_units=len(asm_body),
@@ -429,12 +418,13 @@ def collect():
                 jtbl_bytes=jtbl_b, jtbl_asm_body_bytes=jtbl_asm_b, data_bytes=data_b,
                 alignment_bytes=alignment_b, undefined_zeroed_bytes=zeroed_b,
                 retail_data_bytes=SECTION_BYTES - code_laid_b - data_b - alignment_b - jtbl_asm_b,
-                vu1_microcode_bytes=microcode_bytes(),
                 asm_bytes=total_b - done_b - asm_body_b - assembly_b,
                 image_bytes=dm["image_bytes"],
                 from_c_pct=round(100.0 * from_c / SECTION_BYTES, 2),
                 alignment_pct=round(100.0 * alignment_b / SECTION_BYTES, 2),
-                linked_pct=round(100.0 * (from_c + alignment_b) / SECTION_BYTES, 2),
+                linked_bytes=from_c + assembly_b + alignment_b,
+                linked_pct=round(100.0 * (from_c + assembly_b + alignment_b) / SECTION_BYTES, 2),
+                from_assembly_pct=round(100.0 * assembly_b / SECTION_BYTES, 2),
                 from_asm_body_pct=round(100.0 * from_asm_body / SECTION_BYTES, 2))
 
     # Deliberately no revision, date or commit count: the outputs must be a function of the CODE
@@ -472,26 +462,15 @@ def collect():
                         pct=dm["identified_data_pct"], kinds=dm["kinds"]),
         link=link,
         kernel_patches=kernel_patches,
-        typed=dict(recovered=typed.get("recovered", 0), total=typed.get("total", 0),
-                   pct=typed.get("recovered_pct", 0.0),
-                   offset_casts=typed.get("offset_casts", 0),
-                   synthetic=typed.get("synthetic", 0),
-                   typeable=typed.get("typeable", 0),
-                   typeable_pct=typed.get("typeable_pct", 0.0),
-                   error=typed.get("error")),
         median_size=dict(matched=int(statistics.median(sizes_done)) if sizes_done else 0,
                          unmatched=int(statistics.median(sizes_left)) if sizes_left else None),
         bands=bands, regions=regions,
         largest=[dict(va="0x%08x" % s[0], size=s[1], name=s[2]) for s in biggest],
         metadata=meta,
     )
-    # The two slowest parts read only committed files: they run side by side in forked workers
-    # (tools/forkpool.py), after the declaration index both read is built once here.
-    declarations.index(ROOT)
-    inline, clear = forkpool.imap(lambda job: job(), (inline_asm.counts, lambda: readable(syms, paths)),
-                                  min(2, forkpool.default_jobs()))
-    _READABLE.update(clear)
-    d["debt"] = debt_summary(d, syms, matched, asm_body, paths, typed, inline)
+    # The slowest parts read only committed files: they run side by side in forked workers (tools/forkpool.py).
+    clear, (inline,) = readable(syms, paths, others=(inline_asm.counts,))
+    d["debt"] = debt_summary(d, syms, matched, asm_body, paths, inline)
     d["readable"] = dict(functions=clear["functions"], bytes=clear["bytes"],
                          matched_functions=clear["matched_functions"], failing=clear["failing"])
     return d
@@ -536,8 +515,7 @@ DEBT_COUNTERS = [
     ("struct.a", "struct-report groups: same view name, clashing layouts across units (scripts/check_struct_conflicts.py)"),
     ("struct.b", "struct-report groups: receiver view disagrees with the reflected class"),
     ("struct.c", "struct-report groups: offset-named member whose number is not its offset"),
-    ("m2c_idiom.units", "source files (asm bodies excluded) still carrying m2c idioms: `temp_*`, `var_*` or `argN`"),
-    ("raw_casts.reflected", "raw offset casts on a named receiver where reflection names the field (tools/typed_coverage.py `typeable`)"),
+    ("m2c_idiom.units", "source files (asm bodies excluded) still carrying decompiler names: `temp_*`, `var_*` or `argN`"),
     ("fun_dat_refs", "FUN_/DAT_-named references in matched units' code (comments and strings excluded, definitions subtracted)"),
     ("foreign_profile.functions", "code bytes match only under a provisional per-function override that differs from the unit's profile in config/SLUS-20836/units.tsv (data/check-categories.tsv)"),
     ("foreign_profile.bytes", "bytes of those"),
@@ -565,8 +543,8 @@ DEBT_COUNTERS = [
     ("matching_constructs", "`matching construct` comments in src/: shapes chosen from the compiler's output, not from evidence of the original"),
     ("views.local", "local `…View` structs standing in for real types (dispatch views counted apart)"),
     ("members.offset_named", "struct members still named by offset (`fNN`) in src/ and include/"),
-    ("link.retail_data.bytes", "data bytes `make link` still copies from retail: what no unit defines, the VU1 "
-                               "microcode included (tools/linkgen.py prints the same number)"),
+    ("link.retail_data.bytes", "data bytes no unit defines, which `make link` would have to copy from retail and refuses "
+                               "(tools/linkgen.py prints the same number)"),
     ("link.undefined_zeroed.bytes", "bytes of the `.bss` behind the linked section that no unit's data covers "
                                     "(tools/linkgen.py prints the same number)"),
     ("strings.externs", "strings declared as `text_…` externs instead of written as literals"),
@@ -576,7 +554,7 @@ DEBT_COUNTERS = [
 # Readability is a separate job from matching, so these are tracked and never refuse a change. The free-method and
 # source-accuracy counters measure how far the matched code is from the original's form (member functions, class
 # declarations, the kit's macros, per-class files); they refuse nothing until the owner rules on those conventions.
-READABILITY_COUNTERS = {"m2c_idiom.units", "raw_casts.reflected", "fun_dat_refs",
+READABILITY_COUNTERS = {"m2c_idiom.units", "fun_dat_refs",
                         "free_methods.functions", "free_methods.bytes", "vfunc_slots.functions",
                         "virtual_views.types", "virtual_views.slots", "boilerplate.functions",
                         "reflected.untyped_refs", "layout.tail_fragments", "matching_constructs",
@@ -602,7 +580,6 @@ _TEXT_EXTERN = re.compile(r"\bextern\b[^;{}]*\bchar\s+text_\w+\s*\[\s*\]")
 
 def source_accuracy():
     """{counter: n} for the source-accuracy counters, read from src/ (stock src/third_party/ aside) and include/dw4/."""
-    from typed_coverage import strip_comments_and_strings
     c = dict.fromkeys(("virtual_views.types", "virtual_views.slots", "boilerplate.functions", "layout.tail_fragments",
                        "matching_constructs", "views.local", "members.offset_named", "strings.externs"), 0)
     reflected = os.path.join(ROOT, "include", "dw4", "support", "reflected.h")
@@ -617,7 +594,7 @@ def source_accuracy():
                 if os.path.abspath(path) == os.path.abspath(reflected):
                     continue
                 raw = open(path, errors="replace").read()
-                code = strip_comments_and_strings(raw)
+                code = srctext.strip_comments_and_strings(raw)
                 if f.endswith(".inc") and "_tail" in f:
                     c["layout.tail_fragments"] += 1
                 c["matching_constructs"] += raw.count("matching construct")
@@ -760,7 +737,8 @@ def _profile_key(compiler, flags):
 def profile_split():
     """(units, bytes) of units off their library's main profile, by config/SLUS-20836/regions.tsv. A
     unit whose every function is an owner-approved assembly source is assembled, not compiled, so no
-    compiler profile is its own: it is left out, as the static initialisers are."""
+    compiler profile is its own, and one without a function (the words ahead of crt0.S's first) has no
+    code at all: both are left out, as the static initialisers are."""
     import regions
     assembled = set(asmsources.load())
     starts = sorted((va, name) for va, _size, name in load_symbols())
@@ -776,7 +754,7 @@ def profile_split():
             if region is None or region.build == "data" or region.id in PROFILE_SPLIT_EXEMPT:
                 continue
             members = [name for _, name in starts[bisect.bisect_left(addresses, lo):bisect.bisect_left(addresses, hi)]]
-            if members and set(members) <= assembled:
+            if set(members) <= assembled:
                 continue
             by_region[region.id].append((_profile_key(f[3], f[4]), hi - lo))
     units = size = 0
@@ -818,10 +796,9 @@ def opt_pragmas():
     return n
 
 
-def debt_summary(d, syms, matched, asm_body, paths, typed, inline):
+def debt_summary(d, syms, matched, asm_body, paths, inline):
     """{counter: int|None} for every DEBT_COUNTERS entry, plus the recorded baseline. `inline` is
     `inline_asm.counts()`."""
-    from typed_coverage import strip_comments_and_strings
     cats = d["categories"]
     by, exc = cats["by"], cats["code_only_by_exc"]
     rec = cats["recorded"]
@@ -844,14 +821,14 @@ def debt_summary(d, syms, matched, asm_body, paths, typed, inline):
     st = debt_struct_counts()
     for k in ("a", "b", "c"):
         c["struct." + k] = st[k] if st else None
-    # m2c idioms and FUN_/DAT_ references: over the matched units' source, asm bodies excluded,
+    # decompiler names and FUN_/DAT_ references: over the matched units' source, asm bodies excluded,
     # comments and string literals blanked so prose never counts. Stock source (src/third_party/) is its
     # authors' text, where `arg1` is Lua's own name, so it is not counted.
     asm_names = {s[2] for s in asm_body} | {n for n, p in paths.items() if asmsources.is_assembly(p)}
     idiom_units, refs = 0, 0
     for path, names in _unit_files(paths, asm_names).items():
         try:
-            text = strip_comments_and_strings(open(path, errors="replace").read())
+            text = srctext.strip_comments_and_strings(open(path, errors="replace").read())
         except FileNotFoundError:
             continue
         if M2C_IDIOM_RE.search(text) and not os.path.relpath(path, ROOT).startswith("src/third_party/"):
@@ -864,7 +841,6 @@ def debt_summary(d, syms, matched, asm_body, paths, typed, inline):
                   for nm in names if nm.startswith("FUN_"))
         refs += max(0, n - own)
     c["m2c_idiom.units"] = idiom_units
-    c["raw_casts.reflected"] = None if typed.get("error") else typed.get("typeable", 0)
     c["fun_dat_refs"] = refs
     classes = reflected_classes()
     if classes is None:
@@ -1036,6 +1012,26 @@ SLOT_REF_RE = re.compile(r"vfunc_\d+\b|(?:->|\.)\s*(?:slot_?\d+|vf\d+|v\d+|vX)\s
 OFFSET_MEMBER_RE = re.compile(r"(?:->|\.)\s*(?:f\d+|unk_?[0-9A-Fa-f]+|field_?[0-9A-Fa-fx]+)\b")
 OFFSET_CAST_RE = re.compile(r"\(\s*(?:unsigned\s+|signed\s+)?(?:char|u8|s8|int|u32|s32|void)\s*\*\s*\)\s*\(?\s*\w+\s*\)?"
                             r"\s*\+\s*(?:0x[0-9a-fA-F]+|\d+)")
+# A word of an object by its number, `((int *)this)[6]`. The cast is no finding where the thing it is applied to is
+# itself declared as numbers (`unsigned int *p`, `float v[4]`, `&width` of an `int width`): then it reads the same words
+# as another kind of number, as the packet writers do. `void *` states nothing, so it is no such declaration.
+_NUMBER_TYPE = (r"(?:(?:const|volatile|static|extern|register|unsigned|signed)\s+)*"
+                r"(?:unsigned|signed|char|short|int|float|double|long(?:\s+long)?(?:\s+int)?|bool|__int128|size_t|"
+                r"u_?(?:char|short|int|long)|[usf](?:8|16|32|64|128))\b")
+INDEXED_CAST_RE = re.compile(r"\(\s*\(\s*(?:%s|void\s*\*)\s*\*+\s*\)" % _NUMBER_TYPE)
+_INDEX_RE = re.compile(r"\s*\[\s*(?:0x[0-9a-fA-F]+|\d+)\s*\]")
+_NUMBER_DECL_RE = re.compile(r"(?<![\w(])%s([^;(){}]*)|\(\s*%s([^;(){},]*)(?=[,)])|,\s*%s([^;(){},]*)(?=[,)])"
+                             % (_NUMBER_TYPE, _NUMBER_TYPE, _NUMBER_TYPE))
+_OTHER_DECL_RE = re.compile(r"(?:^|[;{}(,])\s*(?:const\s+|struct\s+|class\s+)*([A-Za-z_][\w:]*(?:<[^<>;]*>)?)\s*[\s*&]\s*[*&]*(\w+)"
+                            r"\s*(?=[;=,)\[])", re.M)
+_NUMBER_ONLY_RE = re.compile(_NUMBER_TYPE + "$")
+_NUMBER_TYPEDEF_RE = re.compile(r"\btypedef\s+%s\s*(\w+)\s*;" % _NUMBER_TYPE)
+_NOT_TYPES = frozenset("return case goto else sizeof delete new throw do typedef using".split())
+# A struct a source file defines whose members are at least half padding: a view that reaches one field at an offset
+# (`struct Group { char pad[24]; int f; };`), not a type of its own.
+_STRUCT_RE = re.compile(r"\b(?:struct|class)\s*(\w*)\s*\{([^{}]*)\}\s*(\w*)")
+_PADDING_RE = re.compile(r"(?:unsigned\s+|signed\s+)?(?:char|short|int|u8|s8)\s+_*(?:pad|padding|gap|unk|unknown|fill|filler|skip|reserved)"
+                         r"_?[0-9a-fA-F]*\s*(?:\[[^\]]*\])?$|(?:unsigned\s+)?char\s+p\d+\s*\[[^\]]*\]$")
 # Leftovers beyond M2C_IDIOM_RE, which the debt ratchet shares: stack-offset locals (`sp5C`, upper-case
 # hex so `spec` stays a word) and the other generated spellings of a local.
 LOCAL_IDIOM_RE = re.compile(r"\b(?:sp[0-9A-F]{1,4}|phi_\w+|saved_reg_\w+|local_[0-9a-f]+|[a-z]{1,2}Var\d+|"
@@ -1057,14 +1053,77 @@ def carries_address(identifier):
                for part in identifier.split("_"))
 
 
+@functools.lru_cache(maxsize=4096)
+def _declared(text, number_types=frozenset()):
+    """(names `text` declares as numbers, or as pointers to or arrays of them; names it declares as anything else).
+    `number_types` are the typedefs that stand for a number."""
+    numbers, others = set(), set()
+    for m in _NUMBER_DECL_RE.finditer(text):
+        for part in next(g for g in m.groups() if g is not None).split(","):
+            name = re.match(r"[\s*&]*(\w+)", part)
+            if name:
+                numbers.add(name.group(1))
+    for kind, name in _OTHER_DECL_RE.findall(text):
+        if kind in number_types:
+            numbers.add(name)
+        elif kind not in _NOT_TYPES and not _NUMBER_ONLY_RE.match(kind):
+            others.add(name)
+    return numbers, others
+
+
+def indexed_casts(body, path, whole):
+    """The `((int *)x)[6]` of a function `body` whose `x` is not declared as numbers: in the body, else in the file as
+    the compiler sees it (`whole`), else in the headers it includes (a member's declaration)."""
+    found = []
+    for m in INDEXED_CAST_RE.finditer(body):
+        close = _paren_end(body, m.start())
+        index = _INDEX_RE.match(body, close)
+        if not index:
+            continue
+        names = re.findall(r"[A-Za-z_]\w*", re.sub(r"\([^()]*\*\s*\)|\[[^\]]*\]", " ", body[m.end():close - 1]))
+        if not names or not _declared_as_numbers(names[-1], body, path, whole):
+            found.append(re.sub(r"\s+", " ", body[m.start():index.end()]))
+    return found
+
+
+def _declared_as_numbers(name, body, path, whole):
+    headers = "\n".join(_included_texts(path))
+    typedefs = frozenset(_NUMBER_TYPEDEF_RE.findall(headers) + _NUMBER_TYPEDEF_RE.findall(whole))
+    for text in (body, whole, headers):
+        numbers, others = _declared(text, typedefs)
+        if name in numbers or name in others:
+            return name not in others
+    return False
+
+
+def _paren_end(text, opened):
+    """The position behind the `)` that closes the `(` at `opened`."""
+    depth = 0
+    for i in range(opened, len(text)):
+        depth += (text[i] == "(") - (text[i] == ")")
+        if depth == 0:
+            return i + 1
+    return len(text)
+
+
+def padding_structs(text):
+    """The names (tag and typedef, "" for none) of the structs `text` defines whose members are at least half padding."""
+    out = set()
+    for tag, body, name in _STRUCT_RE.findall(text):
+        members = [m.strip() for m in body.split(";") if m.strip()]
+        if members and 2 * sum(1 for m in members if _PADDING_RE.match(m)) >= len(members):
+            out.update((tag, name) if tag or name else ("",))
+    return out
+
+
 READABLE_CHECKS = [
     ("name", "the function has a recovered name, not `FUN_<address>` or a numbered virtual slot"),
     ("addresses", "no name holds an address: not the function's own, nor any function, variable or type it uses"),
     ("types", "the types it uses have real names, not a placeholder such as `S`, `Obj`, `Info176` or `DW4VC_232_2`"),
-    ("placed", "it sits in its class or module file, not `src/unmatched/`"),
+    ("placed", "it sits in its class or module file"),
     ("references", "what it calls and reads is named: no `FUN_`/`DAT_` references"),
     ("idioms", "no decompiler leftovers: `temp_*`, `var_*`, `argN`, stack-offset locals such as `sp5C`"),
-    ("fields", "fields are reached through named struct members: no `fNN`/`unkNN` members, no cast of a pointer plus an offset"),
+    ("fields", "fields are reached through named struct members: no `fNN`/`unkNN` members, no cast of a pointer plus an offset, no `((int *)x)[6]` unless `x` is declared as numbers, no local struct made of padding"),
     ("virtuals", "virtual calls go through a named method, not a slot number such as `v216` or a cast function pointer"),
     ("declarations", "what it calls and reads is declared once, in a header, with its real type: no local `extern` of another unit's symbol (a copy with an owner `local-decl` row aside), no `(...)` or C `()` prototype in place of the parameters, no type that differs from the definition"),
 ]
@@ -1073,27 +1132,26 @@ _READABLE = {}
 
 def _function_texts(path):
     """({name: source text of that definition}, whole file, the file's global definitions, the
-    placeholder-named types the file defines) for one file as the compiler sees it (a whole-file unit's
+    placeholder-named types the file defines, its structs made of padding) for one file as the compiler sees it (a whole-file unit's
     `#include "src/..."` fragments expanded), comments and strings blanked; the global definitions are the
     file minus every function definition. The types are the file's, so they are found once per file."""
-    from typed_coverage import strip_comments_and_strings
     try:
         raw = srctext.read(path, errors="replace")
     except OSError:
-        return {}, "", "", frozenset()
+        return {}, "", "", frozenset(), frozenset()
     out = {}
-    whole = strip_comments_and_strings(raw)
+    whole = srctext.strip_comments_and_strings(raw)
     globals_, at = [], 0
     try:
         for name, start, end in units.definitions(raw):
-            out[name] = strip_comments_and_strings(raw[start:end])
+            out[name] = srctext.strip_comments_and_strings(raw[start:end])
             globals_.append(whole[at:start])
             at = end
     except Exception:                       # an unparsable file is judged whole, which is the stricter reading
         globals_, at = [], 0
     placeholders = frozenset(t for t in (a or b for a, b in TYPE_DEFINITION_RE.findall(whole))
                              if PLACEHOLDER_TYPE_RE.fullmatch(t))
-    return out, whole, " ".join(globals_ + [whole[at:]]), placeholders
+    return out, whole, " ".join(globals_ + [whole[at:]]), placeholders, frozenset(padding_structs(whole)) - {""}
 
 
 # ---- a compiler-emitted function is judged by the member definition its compiler name points at ------
@@ -1143,7 +1201,6 @@ def _symbol_address(name):
 
 def _header_texts(path, raw, seen):
     """[(path, comment-and-string-blanked text)] of the headers `raw` includes, recursively."""
-    from typed_coverage import strip_comments_and_strings
     out = []
     for inc in _INCLUDE_RE.findall(raw):
         for base in (os.path.dirname(path), os.path.join(ROOT, "include"), ROOT):
@@ -1157,14 +1214,14 @@ def _header_texts(path, raw, seen):
         seen.add(full)
         if full not in _HEADER_TEXTS:
             text = open(full, errors="replace").read()
-            _HEADER_TEXTS[full] = (text, strip_comments_and_strings(text))
+            _HEADER_TEXTS[full] = (text, srctext.strip_comments_and_strings(text))
         out.append((full, _HEADER_TEXTS[full][1]))
         out.extend(_header_texts(full, _HEADER_TEXTS[full][0], seen))
     return out
 
 
 _BRACE_RE = re.compile(r"[{}]")
-_CLASS_HEAD_RE = re.compile(r"\b(?:struct|class)\s+(\w+)\b")
+_CLASS_HEAD_RE = re.compile(r"\b(?:struct|class)\s+(?:\w+\s*::\s*)*(\w+)\b(?!\s*::)")     # a nested class by its last name
 _C_ARM_RE = re.compile(r"^#ifdef __cplusplus\n((?:(?!#).*\n)*)#else\n(?:(?!#).*\n)*#endif\n", re.M)
 _CLASS_OPEN_RE = re.compile(r"\s*(?::[^;{()]*)?\{")
 
@@ -1201,8 +1258,8 @@ def _class_bodies(text):
 
 
 def _matches(pattern, literal, text):
-    """`re.finditer(pattern, text)` for a pattern whose every match starts with `literal`, tried only where that is."""
-    pattern, at = re.compile(pattern), text.find(literal)
+    """`pattern.finditer(text)` for a pattern whose every match starts with `literal`, tried only where that is."""
+    at = text.find(literal)
     while at >= 0:
         m = pattern.match(text, at)
         if m:
@@ -1210,25 +1267,30 @@ def _matches(pattern, literal, text):
         at = text.find(literal, m.end() if m else at + 1)
 
 
+@functools.lru_cache(maxsize=None)
+def _member_patterns(cls, member):
+    """(the words a text needs to define `cls::member`, how the definition starts, its pattern in the class body or as a
+    free function, its pattern out of the class)."""
+    head = r"(?<![\w~])%s\s*\([^;{}()]*(?:\([^;{}()]*\)[^;{}()]*)*\)\s*(?:const\s*)?(?::[^;{}]*)?\{" % \
+        re.escape(member).replace(r"\~", r"~\s*")
+    words = frozenset(re.findall(r"\w+", member)) | ({cls} if cls else frozenset())
+    return (words, "~" if member.startswith("~") else member, re.compile(head if cls else r"\b" + head),
+            re.compile(r"\b%s\s*(?:<[^<>{};]*>)?\s*::\s*%s" % (re.escape(cls), head)) if cls else None)
+
+
 def _member_definitions(text, cls, member):
     """The definitions of `cls::member` in `text`: inside the class body, or written out of it; with no
     class, the free function's."""
-    words = _words(text)
-    if not words.issuperset(re.findall(r"\w+", member)) or cls and cls not in words:
+    words, start, inside, outside = _member_patterns(cls, member)
+    if not _words(text).issuperset(words):
         return []
+    if not cls:
+        return [text[d.start():_block_end(text, d.end() - 1)] for d in _matches(inside, start, text)
+                if not re.search(r"(?:::|\.|->)\s*$", text[max(0, d.start() - 4):d.start()])]
     found = []
-    name = re.escape(member).replace(r"\~", r"~\s*")
-    start = "~" if member.startswith("~") else member
-    head = r"(?<![\w~])%s\s*\([^;{}()]*(?:\([^;{}()]*\)[^;{}()]*)*\)\s*(?:const\s*)?(?::[^;{}]*)?\{" % name
-    if cls:
-        for body in _class_bodies(text).get(cls, ()):
-            found += [body[d.start():_block_end(body, d.end() - 1)] for d in _matches(head, start, body)]
-        out_of_class = r"\b%s\s*(?:<[^<>{};]*>)?\s*::\s*%s" % (re.escape(cls), head)
-        found += [text[d.start():_block_end(text, d.end() - 1)] for d in _matches(out_of_class, cls, text)]
-    else:
-        found += [text[d.start():_block_end(text, d.end() - 1)] for d in _matches(r"\b" + head, start, text)
-                  if not re.search(r"(?:::|\.|->)\s*$", text[max(0, d.start() - 4):d.start()])]
-    return found
+    for body in _class_bodies(text).get(cls, ()):
+        found += [body[d.start():_block_end(body, d.end() - 1)] for d in _matches(inside, start, body)]
+    return found + [text[d.start():_block_end(text, d.end() - 1)] for d in _matches(outside, cls, text)]
 
 
 @functools.lru_cache(maxsize=None)
@@ -1275,7 +1337,7 @@ def readable_failures(name, path, cache):
         return []
     if path not in cache:
         cache[path] = _function_texts(path)
-    texts, whole, globals_, placeholders = cache[path]
+    texts, whole, globals_, placeholders, padded = cache[path]
     # a static initialiser has no source text of its own: it is the file's global definitions
     if name.startswith("__sinit_"):
         text = globals_
@@ -1299,7 +1361,10 @@ def readable_failures(name, path, cache):
         failed.append("references")
     if M2C_IDIOM_RE.search(body) or LOCAL_IDIOM_RE.search(body):
         failed.append("idioms")
-    if OFFSET_MEMBER_RE.search(body) or OFFSET_CAST_RE.search(body):
+    if (OFFSET_MEMBER_RE.search(body) or OFFSET_CAST_RE.search(body)
+            # file-wide text (a static initialiser's, or a function not found) says nothing about this function's code
+            or text is not whole and text is not globals_
+            and (indexed_casts(body, path, whole) or padded and not padded.isdisjoint(identifiers) or padding_structs(body))):
         failed.append("fields")
     if SLOT_REF_RE.search(body):
         failed.append("virtuals")
@@ -1319,33 +1384,46 @@ def assembly_failures(name):
     return failed
 
 
-def readable(syms=None, paths=None, cats=None):
+def readable(syms=None, paths=None, cats=None, others=None):
     """{"names": set of readable matched functions, "functions", "bytes", "matched_functions",
-    "failing": {check: {"functions", "bytes"}}} over the functions make check classifies as `match`
-    and the owner-approved `assembly` sources."""
-    if _READABLE:
+    "failing": {check: {"functions", "bytes"}}, "failed": {function: (file, [checks])}} over the functions make check
+    classifies as `match` and the owner-approved `assembly` sources. One forked worker takes a file at a time
+    (tools/forkpool.py), after the declaration index they all read is built once here. With `others`, functions to run
+    beside it, the result is (that, [their results])."""
+    if _READABLE and others is None:
         return _READABLE
     syms = syms or load_symbols()
     paths = paths or have_src_paths()
     cats = cats if cats is not None else (load_categories() or {})
-    cache, names = {}, set()
-    failing = {key: {"functions": 0, "bytes": 0} for key, _ in READABLE_CHECKS}
-    functions = size_total = matched = 0
+    files = collections.defaultdict(list)       # path -> [(name, size, is assembly)]
     for va, size, name in syms:
         category = cats.get(va, ("",))[0]
-        if name not in paths or category not in ("match", "assembly"):
-            continue
-        matched += 1
-        failed = assembly_failures(name) if category == "assembly" else readable_failures(name, paths[name], cache)
-        for key in failed:
+        if name in paths and category in ("match", "assembly"):
+            files[paths[name]].append((name, size, category == "assembly"))
+
+    def judge(path):
+        if callable(path):
+            return path()
+        cache = {}
+        return [(name, bad) for name, _size, assembly in files[path]
+                for bad in [assembly_failures(name) if assembly else readable_failures(name, path, cache)] if bad]
+    if any(not assembly for rows in files.values() for _name, _size, assembly in rows):
+        declarations.index(ROOT)
+    # the files with the most functions first, so that no long one is left for the end
+    todo = list(others or ()) + sorted(files, key=lambda path: (-len(files[path]), path))
+    results = list(forkpool.imap(judge, todo, min(8, len(todo), forkpool.default_jobs())))       # more only fork longer
+    failed = {name: (path, bad) for path, rows in zip(todo[len(others or ()):], results[len(others or ()):])
+              for name, bad in rows}
+    failing = {key: {"functions": 0, "bytes": 0} for key, _ in READABLE_CHECKS}
+    rows = [row for path in files for row in files[path]]
+    for name, size, _assembly in rows:
+        for key in failed.get(name, ("", ()))[1]:
             failing[key]["functions"] += 1
             failing[key]["bytes"] += size
-        if not failed:
-            names.add(name)
-            functions += 1
-            size_total += size
-    _READABLE.update(names=names, functions=functions, bytes=size_total, matched_functions=matched, failing=failing)
-    return _READABLE
+    names = {name for name, _size, _assembly in rows if name not in failed}
+    _READABLE.update(names=names, functions=len(names), bytes=sum(size for name, size, _a in rows if name in names),
+                     matched_functions=len(rows), failing=failing, failed=failed)
+    return _READABLE if others is None else (_READABLE, results[:len(others)])
 
 
 def region_table():
@@ -1434,16 +1512,17 @@ def render_md(d):
         """The two parts of a data-bearing bar, always shown apart: nobody writes alignment."""
         A("  written or emitted by the source  %5.1f %%   %s" % (source_pct, format(source, ",")))
         A("  alignment between it              %5.1f %%   %s" % (alignment_pct, format(alignment, ",")))
-    A("fully linked %s %5.1f %%   %s / %s bytes of the section linked from C/C++, alignment included"
-      % (bar(lk["linked_pct"]), lk["linked_pct"],
-         format(lk["from_c_bytes"] + lk["alignment_bytes"], ","), format(lk["section_bytes"], ",")))
+    A("fully linked %s %5.1f %%   %s / %s bytes of the section linked from the source, alignment included"
+      % (bar(lk["linked_pct"]), lk["linked_pct"], format(lk["linked_bytes"], ","), format(lk["section_bytes"], ",")))
     parts(lk["from_c_bytes"], lk["from_c_pct"], lk["alignment_bytes"], lk["alignment_pct"])
+    A("  approved assembly sources         %5.1f %%   %s" % (lk["from_assembly_pct"], format(lk["from_assembly_bytes"], ",")))
     dd = d["data_bytes"]
     A("data bytes %s %5.1f %%   %s / %s   (compared with retail by make check)"
       % (bar(dd["owned_pct"]), dd["owned_pct"], format(dd["owned"], ","), format(dd["total"], ",")))
     parts(dd["matched"], dd["matched_pct"], dd["alignment"], dd["alignment_pct"])
-    A("retail data the link still copies: %s bytes, of them VU1 microcode, %s bytes, not from source"
-      % (format(lk["retail_data_bytes"], ","), format(lk["vu1_microcode_bytes"], ",")))
+    A("taken from the retail executable by the link: %s"
+      % ("%s bytes of data" % format(lk["retail_data_bytes"], ",") if lk["retail_data_bytes"] else
+         "nothing (`make link` refuses any: tools/linkgen.py --no-retail-data)"))
     A("data identified %s %5.1f %%   %s / %s   (matched, or classified; %.1f %% of the data only by where a "
       "datum starts)" % (bar(dd["pct"]), dd["pct"], format(dd["identified"], ","), format(dd["total"], ","),
                          dd["start_only_pct"]))
@@ -1504,11 +1583,11 @@ def render_md(d):
           "(code-bytes-identical) figure, not the fully verified one." % cats.get("warning", "no table"))
     A("")
     A("**Fully linked** is the sibling number a decompilation is read on, and the bar above measures "
-      "bytes built from recovered C/C++ over the **%s-byte "
+      "bytes built from the source over the **%s-byte "
       "section** that `make link` emits and `tools/linkcheck.py` compares (`0x100000..0x554b00`, "
       "code + data). Behind it the link allocates the units' zeroed data (`.bss`), which `tools/linkcheck.py` "
       "bounds by retail's end at `0x58d280`; it has no bytes in the file, so it is not in the denominator, and "
-      "%s bytes of it are defined by no unit yet. %sElsewhere the two "
+      "%s. %sElsewhere the two "
       "headlines differ (Twilight Princess: 12.07 %% decompiled, 8.12 %% fully linked) since "
       "a translation-unit build can only drop a unit's asm stub once the *whole* unit is "
       "decompiled. Counting **code alone**, this repo's two numbers are identical, "
@@ -1522,7 +1601,9 @@ def render_md(d):
       "beside **%s bytes of assembly sources**%s; `make link` "
       "prints the same accounting from the link itself, and the section then compares "
       "byte-identical, so nothing decompiled is waiting to be linked."
-      % (format(lk["section_bytes"], ","), format(lk["undefined_zeroed_bytes"], ","),
+      % (format(lk["section_bytes"], ","),
+         "%s bytes of it are defined by no unit yet" % format(lk["undefined_zeroed_bytes"], ",")
+         if lk["undefined_zeroed_bytes"] else "the units define all of it",
          "The **asm bodies** are not counted: they link from `src/`, but an `asm` body is the retail instructions "
          "wrapped in a function (docs/engine/asm-body-matches.md), not recovered C, so counting it would overstate "
          "the decompilation. " if asm_bodies else "", pct(b["matched"], b["total"]),
@@ -1609,9 +1690,6 @@ def render_md(d):
       "and links, but its source still differs from the original: **%s bytes** are such data and are "
       "not counted as matched." % format(dd["kind_mismatch"], ","))
     A("")
-    A("The **VU1 microcode** is %s bytes of the `region` row: data in the denominator, not from source."
-      % format(lk["vu1_microcode_bytes"], ","))
-    A("")
     A("| kind | bytes | % of data |")
     A("| --- | ---: | ---: |")
     for k in datamap.KINDS[1:]:
@@ -1679,10 +1757,6 @@ def render_md(d):
               % (format(m["tables"], ","), format(m["table_entries"], ","), m["table_functions"]))
         if "lua_chunks" in m:
             A("| Lua chunks decompiled | %s |" % format(m["lua_chunks"], ","))
-        if d.get("typed") and d["typed"].get("total"):
-            t = d["typed"]
-            A("| field accesses using a **recovered** type (not an offset cast) | %s of %s (%.2f %%) |"
-              % (format(t["recovered"], ","), format(t["total"], ","), t["pct"]))
         if "asm_units" in m:
             A("| functions in the retail split (`asm/`, generated) | %s |" % format(m["asm_units"], ","))
         A("")
@@ -1777,11 +1851,11 @@ def main(argv=None):
         else:
             head = ("%.1f %% of the code bytes decompiled (categories not recorded)"
                     % pct(b["matched"], b["total"]))
-        print("%s — %d/%d functions (%.1f %%); fully linked %.1f %% of the section from C/C++ and %.1f %% alignment; "
+        print("%s — %d/%d functions (%.1f %%); fully linked %.1f %% of the section; "
               "%sdata: %.1f %% written or emitted by the "
               "source, %.1f %% alignment between it"
               % (head, f["matched"] + b["functions_assembly"], f["total"],
-                 pct(f["matched"] + b["functions_assembly"], f["total"]), lk["from_c_pct"], lk["alignment_pct"],
+                 pct(f["matched"] + b["functions_assembly"], f["total"]), lk["linked_pct"],
                  "%d asm bodies (%.1f %% of the code bytes) not counted; "
                  % (b["functions_asm_body"], pct(b["asm_body"], b["total"])) if b["functions_asm_body"] else "",
                  d["data_bytes"]["matched_pct"], d["data_bytes"]["alignment_pct"]))

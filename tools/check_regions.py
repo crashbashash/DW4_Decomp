@@ -86,9 +86,12 @@ def check_build(rows, symbols, word, path=regions.DEFAULT_PATH):
     return errors
 
 
+LATCH = re.compile(r"_lib\w+_Init$")
+
+
 def check_latches(symbols, word, path=regions.DEFAULT_PATH):
     """A library's latch and everything that calls it share one row."""
-    latches = {va: name for va, _size, name in symbols if name.endswith("Library_MarkRegistered")}
+    latches = {va: name for va, _size, name in symbols if LATCH.match(name)}
     errors = []
     seen = collections.Counter()
     for va, name in latches.items():

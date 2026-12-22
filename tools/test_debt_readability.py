@@ -113,7 +113,7 @@ class Publishing(unittest.TestCase):
         bytes_ = dict(fully_matched=1, total=4, matched=2, assembly=0, functions_assembly=0, functions_asm_body=0,
                       asm_body=0)
         d = {"functions": dict(fully_matched=1, total=2, matched=1), "code_bytes": bytes_,
-             "link": {"from_c_pct": 50.0, "alignment_pct": 5.0}, "data_bytes": {"matched_pct": 40.0, "alignment_pct": 10.0}, "categories": {"recorded": True}}
+             "link": {"linked_pct": 55.0}, "data_bytes": {"matched_pct": 40.0, "alignment_pct": 10.0}, "categories": {"recorded": True}}
         with mock.patch.multiple(progress, collect=lambda: d, render_md=lambda d: "page\n",
                                  readme_block=lambda d: "<!-- progress:start -->new<!-- progress:end -->",
                                  PROGRESS_MD=paths["PROGRESS.md"], PROGRESS_JSON=paths["progress.json"],
@@ -173,6 +173,14 @@ class FreeMethods(unittest.TestCase):
             "class igOther : public Gap::Core::igObject {\npublic:\n"
             "    int _visualContext;                            /* +8    igObjectRefMetaField */\n};\n")
         self.assertEqual(progress.untyped_refs(reflectedclasses.load(path)), 1)
+
+
+class Covered(unittest.TestCase):
+    def test_a_byte_two_spans_hold_counts_once(self):
+        # the alignment between two jump tables of one function lay in the function's span and among the gaps:
+        # the link's retail data came out as -236 bytes
+        self.assertEqual(progress.covered([(0x10, 0x40), (0x20, 0x24)]), 0x30)
+        self.assertEqual(progress.covered([(0x20, 0x30), (0x10, 0x28), (0x40, 0x44)], start=0x18), 0x1C)
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ enum {
     MPS_STMID_PRV2 = 0x1BF
 };
 
-static SfhHn sfhdr_sfh_work[SFH_MAX_HN];
+static int sfhdr_sfh_work[SFH_WORK_SIZE(SFH_MAX_HN) / sizeof(int)];
 
 
 int sfhds_IsPrvate2PketStart(unsigned char *p);
@@ -30,7 +30,7 @@ int sfhds_CallS(SfhHn *sfh, int id, SfhGetStmFn get);
 void sfhds_SetMvInf(SfdPly *hn);
 
 void SFHDS_Init(void) {
-    SFH_Init(SFH_MAX_HN, sfhdr_sfh_work);
+    SFH_Init(SFH_MAX_HN, (SfhHn *)sfhdr_sfh_work);
 }
 
 void SFHDS_Finish(void) {

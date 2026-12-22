@@ -34,8 +34,7 @@ igVertexData *igVertexDataList::findVertexData(IG_VERTEX_COMPONENT_TYPE type, un
 /* The first vertex data of the list holding component `type` number `index` with `userID`, or 0. */
 igVertexData *igVertexDataList::findVertexDataByUserID(IG_VERTEX_COMPONENT_TYPE type, unsigned int userID, unsigned int index) {
     igVertexData *found = 0;
-    int i;
-    for (i = 0; i < _count; i++) {
+    for (int i = 0; i < _count; i++) {
         igVertexData *data = ((igVertexData **)_data)[i];
         if (matchesUserID(data, type, index, userID)) { found = data; break; }
     }
@@ -45,10 +44,9 @@ igVertexData *igVertexDataList::findVertexDataByUserID(IG_VERTEX_COMPONENT_TYPE 
 igVertexData *igVertexArray2::findVertexData(unsigned int type, unsigned int index) const
 {
     igVertexData *result = 0;
-    int i;
-    int n = _objList->getCount();
-    for (i = 0; i < n; i++) {
-        igVertexData *data = dw4_cast_or_null<igVertexData>(_objList->get(i));
+    int count = _objList->getCount();
+    for (int i = 0; i < count; i++) {
+        igVertexData *data = igVertexData::dynamicCast(_objList->get(i));
         if (type == data->_componentType && index == data->_componentIndex) {
             result = data;
             break;
@@ -114,13 +112,13 @@ bool igVertexArray2::configure(IG_GFX_DRAW primitive, igIndexArray *indexArray, 
             array->setBinormal(i, *helper->getBinormal(i));
         }
     }
-    unsigned char c = format.getPointSpriteCoordCount();
-    if (c) {
-        if (c == 1) {
+    unsigned char spriteCoordCount = format.getPointSpriteCoordCount();
+    if (spriteCoordCount) {
+        if (spriteCoordCount == 1) {
             for (i = 0; i < count; i++) {
                 array->setPointSpriteSize(i, helper->getPointSpriteSize(i));
             }
-        } else if (c == 2) {
+        } else if (spriteCoordCount == 2) {
             for (i = 0; i < count; i++) {
                 igVec2f size;
                 helper->getPointSpriteSize(i, size);
@@ -142,10 +140,9 @@ bool igVertexArray2::configure(IG_GFX_DRAW primitive, igIndexArray *indexArray, 
 
 void igVertexArray2::buildVertexDataList(igSmartPointer<igVertexDataList> list)
 {
-    int i;
     ((igObjectList *)list.p)->setCount(0);
-    for (i = 0; i < _objList->getCount(); i++) {
-        igVertexData *data = dw4_cast_or_null<igVertexData>(_objList->get(i));
+    for (int i = 0; i < _objList->getCount(); i++) {
+        igVertexData *data = igVertexData::dynamicCast(_objList->get(i));
         if (data != 0 && isVertexDataSupported(data)) {
             list->append(data);
         }

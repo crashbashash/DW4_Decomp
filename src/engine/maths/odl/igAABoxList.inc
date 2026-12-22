@@ -32,7 +32,7 @@ __internalFunctionList *igAABoxList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igAABox::arkRegister, 0 };
 
-    MathsLibrary_MarkRegistered();
+    _libIGMath_Init();
     return igArkRegister(
         false,
         &_Meta,

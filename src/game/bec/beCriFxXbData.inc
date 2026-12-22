@@ -42,7 +42,7 @@ void beCriFxXbData::arkRegister()
 
 __internalFunctionList *beCriFxXbData::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

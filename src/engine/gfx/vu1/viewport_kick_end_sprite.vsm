@@ -1,0 +1,87 @@
+; VIEWPORT_KICK_END_SPRITE: brings the sprites of a batch to the screen, builds their packet and sends it.
+;
+; In:   both corners of each sprite in clip space (positions and normals), their texture coordinates with 1/w in z
+;       (texture coordinates and blend weights), colours (floats), FOG.z (0: no fog), the viewport.
+; Out:  the packet: the tag for two vertices a sprite, then (s*q, t*q, q), colour and position with fog a vertex.
+; Option: NOCONVERT, for colours that are integers already (VIEWPORT_KICK_END_SPRITE_NOCONVERT).
+#include "vumem.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define tagWord         VI04        /* 0x8000 | twice the sprite count */
+#define readCorner0     VI07
+#define readCorner1     VI08
+#define readColour      VI09
+#define readTexture0    VI10
+#define write           VI11
+#define readTexture1    VI13
+#define packet          VI15
+#define tag             VF01
+#define scale           VF08
+#define offset          VF09
+#define fog             VF10
+#define st0             VF06
+#define colour          VF05
+#define corner0         VF03
+#define scaleQ0         VF11
+
+    NOP                                     IADDIU tagWord, VI00, 0x7fff
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ILW.x packet, LAYOUT_OUTPUT(VI00)
+    NOP                                     ILW.x readCorner0, BATCH_ARRAYS(batch)
+    NOP                                     ILW.y readCorner1, BATCH_ARRAYS(batch)
+    NOP                                     ILW.w readTexture0, BATCH_ARRAYS(batch)
+    NOP                                     ILW.x readTexture1, LAYOUT_BLEND(VI00)
+    NOP                                     ILW.z readColour, BATCH_ARRAYS(batch)
+    NOP                                     LQ.xyzw tag, GIF_TAG_DRAW(VI00)
+    NOP                                     LQ.xyzw scale, VIEWPORT_SCALE(VI00)
+    NOP                                     LQ.xyzw offset, VIEWPORT_OFFSET(VI00)
+    NOP                                     IADD readTexture1, readTexture1, batch
+    NOP                                     LQI.xyzw st0, (readTexture0++)
+    NOP                                     LQ.xyzw fog, FOG(VI00)
+    NOP                                     IADDIU tagWord, tagWord, 1
+    MULAw.xyz ACC, offset, VF00w            IOR tagWord, tagWord, left
+    MULAw.xyz ACC, offset, VF00w            IADD tagWord, tagWord, left
+    MULz.xyz scaleQ0, scale, st0            MFIR.x tag, tagWord
+    MULz.xy st0, st0, st0                   LQI.xyzw colour, (readColour++)
+    NOP                                     LQI.xyzw corner0, (readCorner0++)
+    NOP                                     IADD packet, packet, batch
+    NOP                                     IADDIU write, packet, 0
+    NOP                                     SQI.xyzw tag, (write++)
+
+#define next            VI04
+
+    NOP                                     ILW.x next, 0(chain)
+
+#define st1             VF07
+#define corner1         VF04
+#define scaleQ1         VF12
+
+sprite:
+    MADD.xyz corner0, scaleQ0, corner0      LQI.xyzw st1, (readTexture1++)
+    MULz.w corner0, st0, fog                LQI.xyzw corner1, (readCorner1++)
+#if !NOCONVERT
+    FTOI0.xyzw colour, colour               NOP
+#else
+    NOP                                     NOP
+#endif
+    NOP                                     NOP
+    MULz.xyz scaleQ1, scale, st1            NOP
+    MULz.xy st1, st1, st1                   ISUBIU left, left, 1
+    FTOI4.xyzw corner0, corner0             SQI.xyzw st0, (write++)
+    NOP                                     SQI.xyzw colour, (write++)
+    MADD.xyz corner1, scaleQ1, corner1      NOP
+    MULz.w corner1, st0, fog                LQI.xyzw st0, (readTexture0++)
+    NOP                                     SQI.xyzw corner0, (write++)
+    NOP                                     LQI.xyzw corner0, (readCorner0++)
+    NOP                                     NOP
+    FTOI4.xyzw corner1, corner1             SQI.xyzw st1, (write++)
+    MULz.xyz scaleQ0, scale, st0            SQI.xyzw colour, (write++)
+    MULz.xy st0, st0, st0                   LQI.xyzw colour, (readColour++)
+    NOP                                     IBGTZ left, sprite
+    NOP                                     SQI.xyzw corner1, (write++)
+
+    NOP                                     XGKICK packet
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

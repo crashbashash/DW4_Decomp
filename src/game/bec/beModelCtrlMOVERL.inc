@@ -25,7 +25,7 @@ void beModelCtrlMOVERL::arkRegister()
 
 __internalFunctionList *beModelCtrlMOVERL::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

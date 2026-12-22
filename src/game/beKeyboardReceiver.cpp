@@ -3,14 +3,14 @@
 namespace Gap {
 namespace Bec {
 
-void beKeyboardReceiver::userConstruct(int flag)
+void beKeyboardReceiver::userInstantiate(bool fromPersistentObject)
 {
-    igObject::userConstruct(flag);
+    igObject::userInstantiate(fromPersistentObject);
 }
 
-void beKeyboardReceiver::userDestruct()
+void beKeyboardReceiver::userRelease()
 {
-    igObject::userDestruct();
+    igObject::userRelease();
 }
 
 bool beKeyboardReceiver::keyEvent(Display::igKey::KEY_VALUES key, bool status)

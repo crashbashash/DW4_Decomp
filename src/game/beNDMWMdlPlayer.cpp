@@ -67,33 +67,22 @@ void beNDMWMdlPlayer::registerReceiver(beBaseInfoRam *ram)
  * the turn attack; the buttons guard, jump, attack, open the panels and, in the main lobby, talk. */
 void beNDMWMdlPlayer::updateControl(beBaseInfoRam *ram)
 {
-    beNDMWMdlPlayerInfoWork *work;
-    bePadData *pad;
-    float stickX, stickY;
-    int stickDir;
-    int pressed, held;
-    bool handled;
-    bool turnTimersFull;
-    igVec3f cameraForward;
 
-    work = (beNDMWMdlPlayerInfoWork *)((beModelCtrlInfoRamData *)ram->getData("ONE"))->_work.p;
-    pad = _padManager->getPadForPlayer(ram->_ramNo);
-    stickDir = pad->_lStk;
-    stickX = pad->_LStick[0];
-    stickY = pad->_LStick[1];
-    turnTimersFull = false;
+    beNDMWMdlPlayerInfoWork *work = (beNDMWMdlPlayerInfoWork *)((beModelCtrlInfoRamData *)ram->getData("ONE"))->_work.p;
+    bePadData *pad = _padManager->getPadForPlayer(ram->_ramNo);
+    int stickDir = pad->_lStk;
+    float stickX = pad->_LStick[0];
+    float stickY = pad->_LStick[1];
+    bool turnTimersFull = false;
     if (stickDir != 0) {
-        int slot;
-        igIntList *timers;
-        int running;
-        int i;
-        timers = work->_turnAtkTimer;
-        slot = g_stickTurnAttackSlot[stickDir];
+        igVec3f cameraForward;
+        igIntList *timers = work->_turnAtkTimer;
+        int slot = g_stickTurnAttackSlot[stickDir];
         if (slot != -1) {
             timers->set(slot, g_turnAttackTimerStart);
         }
-        running = 0;
-        for (i = 0; i < 8; i++) {
+        int running = 0;
+        for (int i = 0; i < 8; i++) {
             int left = timers->get(i);
             if (left > 0) {
                 timers->set(i, left - 1);
@@ -112,17 +101,17 @@ void beNDMWMdlPlayer::updateControl(beBaseInfoRam *ram)
     } else {
         work->_keyInput = 0;
     }
-    pressed = pad->_trigger;
-    held = pad->_button;
+    int pressed = pad->_trigger;
+    int held = pad->_button;
     if (!work->_isMainLobby) {
         if (strcmp(work->_seqCodeName, "SQ_JUMP") != 0 && (pressed & 0x8000)) {
             work->setKeyEventName("SQ_GUARD");
         }
         if (held & 0x8000) {
-            float t = work->_bodyAtkTimer;
-            if (!(t <= 0.0f)) {
-                float n = t - _system->_frameTimeF;
-                if (!(n < 0.0f)) work->_bodyAtkTimer = n;
+            float timer = work->_bodyAtkTimer;
+            if (!(timer <= 0.0f)) {
+                float remaining = timer - _system->_frameTimeF;
+                if (!(remaining < 0.0f)) work->_bodyAtkTimer = remaining;
                 else work->_bodyAtkTimer = 0.0f;
             }
             switch (work->_bodyAtkSt0) {
@@ -160,7 +149,7 @@ void beNDMWMdlPlayer::updateControl(beBaseInfoRam *ram)
     if (strcmp(work->_seqCodeName, "SQ_JUMP") != 0 && strcmp(work->_seqCodeName, "SQ_FALL") != 0) {
         bool panelOpen = work->_isPanel;
         if (panelOpen != 0) {
-            handled = 0;
+            bool handled = 0;
             _messenger->sendNamed("NDMWPANEL", 0, ram->_ramNo, "ISCHECK");
             beMessenger *messenger = _messenger;
             if (messenger->getBoolCount() == 0 || _messenger->getBool(0) == 0) {
@@ -216,18 +205,16 @@ void beNDMWMdlPlayer::updateControl(beBaseInfoRam *ram)
                     _messenger->setRunCheck(1);
                     _messenger->dispatchSelected("ACTION1");
                     if (_messenger->getBoolCount() == 0 && ram->isTimerExpired("ATDELAY")) {
-                        int delay;
-                        int delayStep;
                         if (turnTimersFull) {
                             work->setKeyEventName("SQ_ATCK2");
                             igIntList *timers = work->_turnAtkTimer;
-                            if (timers->_count != 0) memset(timers->_data, 0, timers->_count * 4);
+                            if (timers->getCount() != 0) memset(timers->_data, 0, timers->getCount() * 4);
                         } else {
                             work->setKeyEventName("SQ_ATCK1");
                         }
-                        delay = ((beDataObjList *)(((igObject **)((igObjectList *)_gameRam->_playerDataListList)->_data)[ram->_ramNo]))->searchInt("ATTACKDELAY")->_data;
+                        int delay = _gameRam->_playerDataListList->get(ram->_ramNo)->searchInt("ATTACKDELAY")->_data;
                         ram->startTimer("ATDELAY", __divdi3((long long)delay * 1000000000, 60));
-                        delayStep = (delay - 22) / 4;
+                        int delayStep = (delay - 22) / 4;
                         _messenger->sendNamed("MODELCTRL", "i_stpnl05", ram->_ramNo, g_attackDelaySeqNames[delayStep]);
                     }
                 }
@@ -252,13 +239,10 @@ void beNDMWMdlPlayer::updateControl(beBaseInfoRam *ram)
  * ends, Atck03 when the button is let go. */
 void beNDMWMdlPlayer::onWaitCheck(beBaseInfoRam *ram)
 {
-    beBaseInfo *info;
-    beNDMWMdlPlayerInfoWork *work;
-    int held;
     int ramNo;
-    info = ram->_parentInfo;
-    work = (beNDMWMdlPlayerInfoWork *)((beModelCtrlInfoRamData *)ram->getData("ONE"))->_work.p;
-    held = 0;
+    beBaseInfo *info = ram->_parentInfo;
+    beNDMWMdlPlayerInfoWork *work = (beNDMWMdlPlayerInfoWork *)((beModelCtrlInfoRamData *)ram->getData("ONE"))->_work.p;
+    int held = 0;
     if (work->_isOnCtrl) {
         held = _padManager->getPadForPlayer(ram->_ramNo)->_button;
     }
@@ -305,11 +289,9 @@ void beNDMWMdlPlayer::onWaitCheck(beBaseInfoRam *ram)
  * in use yet), and tells the arms, the meters and the numbers. */
 void beNDMWMdlPlayer::onGenerate(beBaseInfoRam *ram)
 {
-    beBaseInfo *info;
-    beModelCtrlInfoRamData *data;
     beNDMWMdlPlayerInfoWork *work;
-    info = ram->_parentInfo;
-    data = (beModelCtrlInfoRamData *)ram->getData("ONE");
+    beBaseInfo *info = ram->_parentInfo;
+    beModelCtrlInfoRamData *data = (beModelCtrlInfoRamData *)ram->getData("ONE");
     {
         igSmartPointer<beNDMWMdlPlayerInfoWork> newWork = beNDMWMdlPlayerInfoWork::_instantiateRefFromPool(userPool(this));
         data->_work = newWork.p;
@@ -322,7 +304,7 @@ void beNDMWMdlPlayer::onGenerate(beBaseInfoRam *ram)
         timers->setCapacity(8);
         timers->setCount(8);
         igIntList *list = timers;
-        if (list->_count != 0) memset(list->_data, 0, list->_count * 4);
+        if (list->getCount() != 0) memset(list->_data, 0, list->getCount() * 4);
         work->_turnAtkTimer = timers.p;
     }
     if (_messenger->getVec3Count() == 0 && _messenger->getMatrixCount() == 0) {
@@ -366,7 +348,7 @@ void beNDMWMdlPlayer::onGenerate(beBaseInfoRam *ram)
         _messenger->dispatchSelected("GAMESTART");
         player->searchBoolList("BASE_ISUSE")->_data->setAll(g_baseIsUseInitial);
     }
-    if (player->searchStringList("POWERSOCKETNAME")->_data->_count != 0) {
+    if (player->searchStringList("POWERSOCKETNAME")->_data->getCount() != 0) {
         igStringRef socket = player->searchStringList("POWERSOCKETNAME")->_data->get(0);
         _messenger->sendDelayedNamed("PLAYERARMS", socket, ram->_ramNo, "GENERATE", 1);
     }
@@ -432,11 +414,9 @@ void beNDMWMdlPlayer::onFreeze(beBaseInfoRam *ram)
  * (PanelCloseSeqList). */
 void beNDMWMdlPlayer::onSequenceChange(beBaseInfoRam *ram)
 {
-    beNDMWMdlPlayerInfoWork *work;
     beBaseInfo *info = ram->_parentInfo;
     char seqName[24];
-    int enumValue;
-    work = (beNDMWMdlPlayerInfoWork *)((beModelCtrlInfoRamData *)ram->getData("ONE"))->_work.p;
+    beNDMWMdlPlayerInfoWork *work = (beNDMWMdlPlayerInfoWork *)((beModelCtrlInfoRamData *)ram->getData("ONE"))->_work.p;
     if (strcmp(work->_seqCodeName, "SQ_WAIT") == 0) {
         int ramNo = ram->_ramNo;
         _messenger->selectReceivers("MODELCTRL", info->getName(), ramNo);
@@ -450,6 +430,7 @@ void beNDMWMdlPlayer::onSequenceChange(beBaseInfoRam *ram)
         _messenger->dispatchSelected("SETEFFECT");
     }
     if (work->_isPanel) {
+        int enumValue;
         if (getPanelCloseSeqListMetaEnum()->getEnumValue(work->_seqCodeName, enumValue) == g_resultSuccess) {
             work->_isPanel = false;
             _messenger->sendNamed("NDMWPANEL", 0, ram->_ramNo, "REMOVE");

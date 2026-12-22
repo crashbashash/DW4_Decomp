@@ -40,7 +40,7 @@ __internalFunctionList *beGenerater::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beLua::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

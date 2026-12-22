@@ -124,7 +124,7 @@ class Overlay(unittest.TestCase):
 
     # IGBFile's core row (0x2b5d50) once igInfoList became a member class: the C igInfoList_GetElementMeta was left
     # beside the member, compiled at its retail start, while the member's body, the same bytes, became a duplicate
-    ELEMENT_META = "getElementMeta__Q33Gap4Core33igTObjectList<Q33Gap4Core6igInfo>CFv"
+    ELEMENT_META = "getElementType__Q33Gap4Core33igTObjectList<Q33Gap4Core6igInfo>CFv"
 
     def test_a_function_given_two_bodies_names_them(self):
         with self.assertRaises(ValueError) as caught:
@@ -483,7 +483,7 @@ class Rows(unittest.TestCase):
         self.assertEqual(whole_file_rows.leftover(["__dt__30igSmartPointer<12igMetaObject>Fv", element]), [])
         with tempfile.TemporaryDirectory() as tmp:
             path, symbols = Path(tmp) / "unit-objects.json", Path(tmp) / "symbols.txt"
-            symbols.write_text("002b5d50 000010 CoreLibrary_MarkRegistered\n"
+            symbols.write_text("002b5d50 000010 _libIGCore_Init\n"
                                "00331be0 00000c igInfoList_GetElementMeta\n")
             path.write_text("{}\n")
             rows = {"0x002b5d50": {"whole_file": True, "emitted": {"igInfoList_GetElementMeta": "0x00331be0"},
@@ -983,7 +983,7 @@ class ProfileTwin(unittest.TestCase):
         _data, _duplicates, externals = whole_file_rows.reach(
             {self.NAME: self.OWNER}, whole_file_rows.Retail(str(self.elf)), syms, headers, str(self.obj),
             functions, exceptions.load(), self.names(), self.OWNER + 4, twins)
-        # a member's compiler name the compiler-name map binds needs no row (tools/memberize.py drops it)
+        # a member's compiler name the compiler-name map binds needs no row
         bound = compiler_names.load(str(self.CONFIG / "symbols.txt"))
         self.assertEqual({k: v for k, v in externals.items() if k not in bound},
                          dict(unitobjects.group_for(self.OWNER).externals))
@@ -1048,7 +1048,7 @@ class VtableTwin(unittest.TestCase):
     VT, META, RTTI = "__vt__Q33Gap4Core13igNamedObject", "getMeta__Q33Gap4Core13igNamedObjectCFv", \
         "__RTTI__Q33Gap4Core13igNamedObject"
     OWN_VT, OWN_META = "__vt__Q33Gap3Bec8beSeData", "getMeta__Q33Gap3Bec8beSeDataCFv"
-    BASE_INLINE = "userPreWrite__Q33Gap4Core12igObjectListFv"
+    BASE_INLINE = "preWrite__Q33Gap4Core12igObjectListFv"
     MEMBER, VTABLE, COPY = 0x346300, 0x524950, 0x142b60
     SYMS = {"member": (1, 0, 4), VT: (2, 0, 12), RTTI: (3, 0, 8), META: (4, 0, 8), OWN_VT: (5, 0, 12)}
     HEADERS = [("", (0, 0, 0, 0, 0, 0))] + [(label, (1, 0, flags, 0, 0, size)) for label, flags, size in
@@ -1101,7 +1101,7 @@ class VtableTwin(unittest.TestCase):
         with mock.patch.object(verify, "object_relocs", lambda _obj, target_section: relocs[target_section]), \
                 mock.patch.object(verify, "object_syms", lambda _obj: (syms, {})):
             twins = verify.vtable_twins("unit.o", group, {attrs: [self.META, self.BASE_INLINE, sub]})
-        # beSeData's vtable names a base's twin (igObjectList::userPreWrite), but its own getMeta is the unit's;
+        # beSeData's vtable names a base's twin (igObjectList::preWrite), but its own getMeta is the unit's;
         # core's igFolder vtable names another unit's copy of an out-of-line virtual, and stays core's own
         self.assertEqual(twins, {self.VT: attrs})
 

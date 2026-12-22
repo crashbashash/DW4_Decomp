@@ -27,9 +27,8 @@ long long beModelCtrlNode2::localTime(long long now)
 {
     unsigned int ticks = (unsigned int)(now >> CLOCK_TICK_SHIFT);
     float scaled = (float)ticks;
-    long long time;
-    scaled = scaled * _timeScale;
-    time = __fixsfdi(scaled) << CLOCK_TICK_SHIFT;
+    scaled *= _timeScale;
+    long long time = __fixsfdi(scaled) << CLOCK_TICK_SHIFT;
     return time + _timeBias;
 }
 
@@ -60,14 +59,14 @@ Gap::Sg::IG_TRAVERSAL_RETURN beModelCtrlNode2::traverse(igCommonTraversal *trav)
     manager->fastPushAttr(matrixAttr);
     manager->fastPushAttr(timeAttr);
     int i = 0;
-    if (i < overrides(this)->_count) {
+    if (i < overrides(this)->getCount()) {
         do {
             manager->pushOverride(_overrideAttrList->get(i));
             i++;
-        } while (i < _overrideAttrList->_count);
+        } while (i < _overrideAttrList->getCount());
     }
     const Gap::Sg::IG_TRAVERSAL_RETURN result = Gap::Sg::igTraverseGroup(trav, this);
-    for (int j = _overrideAttrList->_count - 1; j >= 0; j--) {
+    for (int j = _overrideAttrList->getCount() - 1; j >= 0; j--) {
         manager->popOverride(_overrideAttrList->get(j));
     }
     manager->fastPopAttr(timeAttr);
@@ -112,12 +111,12 @@ toNodeSpace:
     goto sizeAroundCenter;
 send:
     if (ctrl->_isDebugHitBox && work != 0) {
-        igNode *debugNode = work->_debugHitBoxNode.p;
+        igNode *debugNode = work->_debugHitBoxNode;
         if (debugNode != 0) {
             /* RGBA for each bullet mode */
             static igVec4f debugColors[3] = { igVec4f(0.0f, 0.0f, 1.0f, 0.5f), igVec4f(1.0f, 1.0f, 0.0f, 0.5f), igVec4f(1.0f, 0.0f, 0.0f, 0.5f) };
             igVec4f color = debugColors[_bulletMode];
-            ctrl->drawDebugHitBox(debugNode, hitBox.p, color.vec);
+            ctrl->drawDebugHitBox(debugNode, hitBox, color.vec);
         }
     }
     switch (_bulletMode) {
@@ -132,7 +131,7 @@ send:
         break;
     }
     ctrl->_messenger->appendInt(_kind);
-    ctrl->_messenger->appendObject(hitBox.p);
+    ctrl->_messenger->appendObject(hitBox);
     ctrl->_messenger->appendMatrix(ramData->_node->_m);
     if (work->_hitParentName == 0) {
         ctrl->_messenger->appendString(info->getName());
@@ -183,8 +182,7 @@ bool beModelCtrlSCHitBox::update(beBaseInfoRam *ram, int frames)
 bool beModelCtrlSCEffect::start(beBaseInfoRam *ram, int frames)
 {
     beBaseInfo *info;
-    beBaseInfoManager *manager;
-    manager = ram->_parentManager;
+    beBaseInfoManager *manager = ram->_parentManager;
     info = ram->_parentInfo;
     manager->_messenger->sendNamed("MODELCTRL", _modelName, -1, "FIND_SPACE");
     if (manager->_messenger->getObjectCount() != 0) {
@@ -273,7 +271,7 @@ bool beModelCtrlSubComBase::advance(beBaseInfoRam *ram)
 /* Updates every sub-command and drops the finished ones. */
 void beModelCtrlSubCom::update(beBaseInfoRam *ram)
 {
-    int count = _comList->_count;
+    int count = _comList->getCount();
     for (int i = 0; i < count; i++) {
         if (((beModelCtrlSubComBase *)_comList->get(i))->advance(ram) == false) {
             _comList->remove(i);
@@ -288,8 +286,7 @@ void beModelCtrlSubCom::stopAll(beBaseInfoRam *ram)
 {
     int i;
     beModelCtrlSubComBase *command;
-    int count;
-    count = _comList->_count;
+    int count = _comList->getCount();
     for (i = 0; i < count; i++) {
         command = (beModelCtrlSubComBase *)_comList->get(i);
         if (beModelCtrlSCEffect::getClassMeta() != command->getMeta() || ((beModelCtrlSCEffect *)command)->_isSeqDead) {
@@ -302,7 +299,7 @@ void beModelCtrlSubCom::stopAll(beBaseInfoRam *ram)
 /* Stops and drops every sub-command of one class. */
 void beModelCtrlSubCom::stopType(beBaseInfoRam *ram, igMetaObject *metaObject)
 {
-    int count = _comList->_count;
+    int count = _comList->getCount();
     for (int i = 0; i < count; i++) {
         beModelCtrlSubComBase *command = (beModelCtrlSubComBase *)_comList->get(i);
         if (metaObject == command->getMeta()) {

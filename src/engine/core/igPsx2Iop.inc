@@ -1,0 +1,218 @@
+extern "C" {
+#include "dw4/sony/sif.h"
+}
+#include "dw4/sony/sifdev.h"
+#include "dw4/sony/libdma.h"
+#include "dw4/sony/libcdvd_calls.h"
+
+static inline igMemoryPool *currentAllocator(void) {
+    if (g_useOwnerAllocator != 0) {
+        return (igGetMemoryPool(kIGMemoryPoolHandleCurrent));
+    }
+    return (igGetMemoryPool(kIGMemoryPoolHandleTemporary));
+}
+
+static char *resolveModulePath(const char *name, int kind) {
+    char *joined = 0;
+    char *resolved = 0;
+    if (kind == kIopModulePath) {
+        joined = Gap::Core::igMemory::igStrdupFromPool(name, currentAllocator());
+    } else {
+        char *dirs[3];
+        const char *key;
+        igStringObjRef path = igStringObj::_instantiateRefFromPool(currentAllocator());
+        if (kind == kIopModuleSony) {
+            key ="sonyModulePath";
+        } else {
+            key ="intrinsicModulePath";
+        }
+        if (ArkCore->getRegistry()->getValue(igRegistry::SECTION_CORE, key, path, "", 0)) {
+            igPsx2Folder::trimPath(path);
+            const char *dir = path->getBuffer();
+            igMemoryPool *allocator = currentAllocator();
+            joined = (char *)allocator->malloc(strlen(dir) + strlen(name) + 2);
+            sprintf(joined, "%s/%s", dir, name);
+        } else if (g_igPsx2_useCdrom != 0) {
+            igMemoryPool *allocator = currentAllocator();
+            joined = (char *)allocator->malloc(strlen(name) + 10);
+            sprintf(joined,"\\MODULES\\%s", name);
+        } else {
+            igMemoryPool *allocator = currentAllocator();
+            char *candidate = (char *)allocator->malloc(strlen(name) + 40);
+            int i;
+            if (kind == kIopModuleSony) {
+                dirs[0] ="/usr/local/sce/iop/modules";
+                dirs[1] ="c:/usr/local/sce/iop/modules";
+                dirs[2] ="c:/cygwin/usr/local/sce/iop/modules";
+            } else {
+                dirs[0] ="/usr/local/Alchemy/iop/modules";
+                dirs[1] ="c:/Alchemy/iop/modules";
+                dirs[2] = 0;
+            }
+            for (i = 0; i < 3; i++) {
+                if (dirs[i] != 0) {
+                    int file;
+                    sprintf(candidate, "%s/%s", dirs[i], name);
+                    resolved = igPsx2File::makeCompletePath(candidate);
+                    file = sceOpen(resolved, 1);
+                    if (file < 0) {
+                        Gap::Core::igMemory::igFree(resolved);
+                        continue;
+                    }
+                    sceClose(file);
+                    break;
+                }
+            }
+            Gap::Core::igMemory::igFree(candidate);
+            if (i == 3) {
+                return 0;
+            }
+        }
+    }
+    if (resolved == 0) {
+        resolved = igPsx2File::makeCompletePath(joined);
+        Gap::Core::igMemory::igFree(joined);
+    }
+    if (strlen(resolved) > 251) {
+        Gap::Core::igMemory::igFree(resolved);
+        return 0;
+    }
+    return resolved;
+}
+
+extern "C" igResult igPsx2_LoadIopModuleEx(const char *name, int kind, int argLength, const char *args, int *moduleId);
+
+igResult igPsx2_LoadIopModule(const char *name, int kind, int argLength, const char *args) {
+    int moduleId;
+    return igPsx2_LoadIopModuleEx(name, kind, argLength, args, &moduleId);
+}
+
+/* Resolves the module path, loads it over SIF (retrying cdrom loads until they succeed) and
+ * returns the IOP module id through moduleId. */
+igResult igPsx2_LoadIopModuleEx(const char *name, int kind, int argLength, const char *args, int *moduleId) {
+    int id;
+    char *path;
+
+    if (argLength > 0xFB) {
+        return g_resultFailure;
+    }
+    path = resolveModulePath(name, kind);
+    if (path == 0) {
+        return g_resultFailure;
+    }
+    if (*path == 'c') {
+        do {
+            id = sceSifLoadModule(path, argLength, args);
+        } while (id < 0);
+    } else {
+        id = sceSifLoadModule(path, argLength, args);
+    }
+    if (id < 0) {
+        Gap::Core::igMemory::igFree(path);
+        return g_resultFailure;
+    }
+    *moduleId = id;
+    Gap::Core::igMemory::igFree(path);
+    return g_resultSuccess;
+}
+
+/* Empty in retail. */
+static void beforeRebootIop()
+{
+}
+
+int g_igPsx2_sifCmdBufferCount = 5;
+bool g_igPsx2_resetIopServices = 1;
+const char *g_igPsx2_iopImagePath;
+char *g_igPsx2_loadFileModule;
+
+static void rebootIop() {
+    int n;
+    int device;
+    sceDmaReset(1);
+    if (g_igPsx2_iopImagePath != 0) {
+        sceSifInitRpc(0);
+        if (g_igPsx2_useCdrom != 0) {
+            sceCdInit(0);
+        }
+        if (g_igPsx2_loadFileModule != 0) {
+            while (sceSifLoadModule(g_igPsx2_loadFileModule, 0, 0) < 0) {
+            }
+        }
+        while (!sceSifRebootIop(g_igPsx2_iopImagePath)) {
+        }
+        while (!sceSifSyncIop()) {
+        }
+        g_igPsx2_resetIopServices = 1;
+    }
+    if (g_igPsx2_resetIopServices != 0) {
+        sceSifInitRpc(0);
+        if (g_igPsx2_loadFileModule != 0) {
+            sceSifLoadFileReset();
+        }
+        sceFsReset();
+        device = g_igPsx2_useCdrom;
+        if (device == 1 || device == 0) {
+            sceCdInit(0);
+            sceCdMmode(1);
+        } else if (device == 2) {
+            sceCdInit(0);
+            sceCdMmode(2);
+        }
+        sceSifInitCmd();
+        n = g_igPsx2_sifCmdBufferCount;
+        sceSifSetCmdBuffer((sceSifCmdData *)Gap::Core::igSystemMalloc(n * 12), n);
+    }
+}
+
+void igPsx2_InitializeIop(void) {
+    beforeRebootIop();
+    rebootIop();
+}
+
+static inline igMemoryPool *fileAllocator(void) {
+    igMemoryPool *a = Memory_GetCurrentAllocator();
+    return g_useOwnerAllocator != 0 ? a : igGetMemoryPool(kIGMemoryPoolHandleSystem);
+}
+
+void igPsx2_SetupOutputFiles(void) {
+    bool enabled;
+    ArkCore->getRegistry()->getValue(igRegistry::SECTION_CORE, "useOutputFilesForAtmon", enabled, 1, 0);
+    if (enabled != 0) {
+        Gap::Core::igOutput::setStandardOutFile(0);
+        Gap::Core::igOutput::setStandardErrorFile(0);
+        igSmartPointer<igPsx2File> first = igPsx2File::_instantiateRefFromPool(fileAllocator());
+        igSmartPointer<igPsx2File> second = igPsx2File::_instantiateRefFromPool(fileAllocator());
+        if (g_igPsx2_useCdrom != 0) {
+            first->setPrefix(g_igPsx2_atfilePrefix);
+            second->setPrefix(g_igPsx2_atfilePrefix);
+        }
+        if (first->fopen("stdout.txt", "wb") != 0) {
+            Gap::Core::igOutput::setStandardOutFile(first);
+        }
+        if (second->fopen("stderr.txt", "wb") != 0) {
+            Gap::Core::igOutput::setStandardErrorFile(second);
+        }
+    }
+}
+
+igResult igPsx2_SetAtfilePrefix(const char *text) {
+    int length;
+    const char *cursor;
+
+    if ((text != 0) && (strncasecmp(text, "atfile:", 7) == 0)) {
+        cursor = text + 7;
+        do {
+            cursor += 1;
+        } while (*cursor != ',');
+        length = (cursor - text) + 1;
+        g_igPsx2_atfilePrefix = (char *)Gap::Core::igSystemMalloc(length + 1);
+        strncpy(g_igPsx2_atfilePrefix, text, length);
+        g_igPsx2_atfilePrefix[length] = 0;
+        igPsx2File::defaultPrefix = g_igPsx2_atfilePrefix;
+        igPsx2Media::setDevicePrefix(g_igPsx2_atfilePrefix);
+        return g_resultSuccess;
+    } else {
+        return g_resultFailure;
+    }
+}

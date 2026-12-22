@@ -28,7 +28,7 @@ void beSvPlatDataPC::arkRegister()
 
 __internalFunctionList *beSvPlatDataPC::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

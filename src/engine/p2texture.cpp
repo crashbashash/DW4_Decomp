@@ -47,7 +47,7 @@ int p2UploadRegisters[] = { P2_GS_BITBLTBUF, P2_GS_TRXPOS, P2_GS_TRXREG, P2_GS_T
 /* The register lists p2UploadGsRegisters sends to set up a copy by sprites, and to draw one sprite corner. */
 int p2CopySetupRegisters[9] = {
     P2_GS_PRIM, P2_GS_PRMODE, P2_GS_XYOFFSET_1, P2_GS_TEX0_1, P2_GS_TEST_1, P2_GS_ZBUF_1,
-    P2_GS_FRAME_1, P2_GS_SCISSOR_1, P2_GS_TEXTURE_30
+    P2_GS_FRAME_1, P2_GS_SCISSOR_1, P2_GS_TEXFLUSH
 };
 int p2CopySpriteRegisters[2] = { P2_GS_UV, P2_GS_XYZ2 };
 
@@ -91,18 +91,13 @@ int p2SavedZbuf;
 long long p2SavedScanmsk;
 
 void p2SetTextureCombineMode(int mode) {
-    int idx;
-    long long bitsCleared;
-    int bits;
-    long long bitsWide;
-
-    idx = p2CurrentProgram * 4;
+    int idx = p2CurrentProgram * 4;
     *(int *)((char *)p2TextureCombineMode + idx) = mode;
-    bitsCleared = p2CurrentPassState.combineBits & ~((long long)0xF << idx);
+    long long bitsCleared = p2CurrentPassState.combineBits & ~((long long)0xF << idx);
     p2CurrentPassState.combineBits = bitsCleared;
-    bits = ((mode * 2) | ((*(unsigned int *)((char *)p2ProgramFlags + idx) >> 0xA) & 1)) & 0xF;
-    p2DirtyFlags |= 0x111;
-    bitsWide = bits;
+    int bits = ((mode * 2) | ((*(unsigned int *)((char *)p2ProgramFlags + idx) >> 0xA) & 1)) & 0xF;
+    p2DirtyFlags |= P2_DIRTY_FUNCTION_TABLES | P2_DIRTY_VERTEX_FORMAT | P2_DIRTY_PASSES;
+    long long bitsWide = bits;
     p2CurrentPassState.combineBits = bitsCleared | (bitsWide << idx);
 }
 
@@ -112,11 +107,10 @@ int p2GetTextureHeight(P2Texture *texture)
 }
 
 P2Texture *p2AllocTextureRecord(void) {
-    P2Texture *texture;
     if (p2FreeTextures == 0) {
         p2GrowPool(0xA, &p2FreeTextures);
     }
-    texture = p2FreeTextures;
+    P2Texture *texture = p2FreeTextures;
     p2FreeTextures = texture->next;
     texture->state = P2_TEXTURE_FREE;
     texture->drawSequence = 0;
@@ -140,11 +134,7 @@ static void p2FreeTextureRecord(P2Texture *texture) {
 }
 
 void p2InitTextures(void) {
-    unsigned int i;
-    unsigned int j;
-    P2Texture *head;
-
-    i = 0;
+    unsigned int i = 0;
     p2FreeTextures = 0;
     p2TextureMemoryEnd = 0x4000;
     do {
@@ -153,7 +143,7 @@ void p2InitTextures(void) {
     } while (i < 0x11U);
     p2TextureStageMask = 0;
     p2GrowPool(0xA, &p2FreeTextures);
-    head = p2AllocTextureRecord();
+    P2Texture *head = p2AllocTextureRecord();
     p2TextureBlocks = head;
     head->next = 0;
     p2TextureBlocks->prev = 0;
@@ -165,7 +155,7 @@ void p2InitTextures(void) {
         p2RegisterPredicateName(textureLoadedPredicate, "textureLoadedPredicate");
         p2RegisterPredicateName(textureDeferredPredicate, "textureDeferredPredicate");
     }
-    j = 0;
+    unsigned int j = 0;
     do {
         p2TextureFunction[j] = 0;
         j += 1;
@@ -196,7 +186,7 @@ void p2SetTexture(P2Texture *texture) {
         return;
     }
     p2StatTextureBinds++;
-    *(signed char *)&p2CurrentGsRegisters->texa = texture->texAlpha;
+    p2CurrentGsRegisters->texa.field.ta0 = texture->texAlpha;
     if (texture->source != P2_TEXTURE_SOURCE_IMAGE) {
         if (texture->source == P2_TEXTURE_SOURCE_FRONT) {
             texture->address = p2Display.drawBuffer ? 0 : p2Display.secondBufferPage;
@@ -215,16 +205,16 @@ void p2SetTexture(P2Texture *texture) {
         p2CurrentGsRegisters->tex0[0].field.psm = texture->tex0.field.psm;
         p2CurrentGsRegisters->tex0[0].field.tw = texture->tex0.field.tw;
         p2CurrentGsRegisters->tex0[0].field.th = texture->tex0.field.th;
-        p2DirtyFlags |= 0x40;
-        p2GsDirtyRegisters |= 0x48000040LL;
+        p2DirtyFlags |= P2_DIRTY_GS_REGISTERS;
+        p2GsDirtyRegisters |= P2_GS_BIT(P2_GS_TEX0_1) | P2_GS_BIT(P2_GS_TEXA) | P2_GS_BIT(P2_GS_TEXFLUSH);
     } else {
         p2CurrentGsRegisters->tex0[1].field.tbp0 = texture->address;
         p2CurrentGsRegisters->tex0[1].field.tbw = texture->tex0.field.tbw;
         p2CurrentGsRegisters->tex0[1].field.psm = texture->tex0.field.psm;
         p2CurrentGsRegisters->tex0[1].field.tw = texture->tex0.field.tw;
         p2CurrentGsRegisters->tex0[1].field.th = texture->tex0.field.th;
-        p2DirtyFlags |= 0x40;
-        p2GsDirtyRegisters |= 0x48000080LL;
+        p2DirtyFlags |= P2_DIRTY_GS_REGISTERS;
+        p2GsDirtyRegisters |= P2_GS_BIT(P2_GS_TEX0_2) | P2_GS_BIT(P2_GS_TEXA) | P2_GS_BIT(P2_GS_TEXFLUSH);
         if (p2CurrentProgram == 1 && texture->source == P2_TEXTURE_SOURCE_IMAGE) p2UploadTex0Context2();
     }
 }
@@ -235,8 +225,6 @@ void p2SetTextureMipmapLevels(P2Texture **levels, int palettedStages) {
     int last;
     int limit;
     int base;
-    int width;
-    P2Texture *level;
     int i;
 
     last = 0;
@@ -251,13 +239,13 @@ void p2SetTextureMipmapLevels(P2Texture **levels, int palettedStages) {
         }
     }
     for (i = 0; i < limit; i++) {
-        level = levels[i];
+        P2Texture *level = levels[i];
         if (level == 0 || level->state == P2_TEXTURE_UNPLACED) {
             break;
         }
         last = i;
         base = level->address;
-        width = level->width;
+        int width = level->width;
         switch (i) {
         case 0:
             if (p2CurrentProgram == 0) {
@@ -325,122 +313,85 @@ void p2SetTextureMipmapLevels(P2Texture **levels, int palettedStages) {
     p2CurrentGsRegisters->texflush = 0;
     if (p2CurrentProgram == 0) {
         p2DirtyFlags |= P2_DIRTY_GS_REGISTERS;
-        p2GsDirtyRegisters |= 0x42802000;
+        p2GsDirtyRegisters |= P2_GS_BIT(P2_GS_TEX1_1) | P2_GS_BIT(P2_GS_MIPTBP1_1) | P2_GS_BIT(P2_GS_MIPTBP2_1) | P2_GS_BIT(P2_GS_TEXFLUSH);
     } else {
         p2DirtyFlags |= P2_DIRTY_GS_REGISTERS;
-        p2GsDirtyRegisters |= 0x45004000;
+        p2GsDirtyRegisters |= P2_GS_BIT(P2_GS_TEX1_2) | P2_GS_BIT(P2_GS_MIPTBP1_2) | P2_GS_BIT(P2_GS_MIPTBP2_2) | P2_GS_BIT(P2_GS_TEXFLUSH);
     }
 }
 
 void p2SetProgramTextureFunction(int function) {
-    int shift;
-
-    shift = p2CurrentProgram * 2;
+    int shift = p2CurrentProgram * 2;
     p2CurrentPassState.texture.functions &= ~(3 << shift);
     p2CurrentPassState.texture.functions |= (function & 3) << shift;
 }
 
-/* TEX0.TFX of both contexts, reached a byte at a time. */
-typedef struct p2TextureFunctionBytes {
-    char registersBelow[52];
-    unsigned char tex0Bits32 : 3; unsigned char tfx : 2; unsigned char tex0Bits37 : 3;
-    char tex0Context2[7];
-    unsigned char tex0Context2Bits32 : 3; unsigned char tfxContext2 : 2; unsigned char tex0Context2Bits37 : 3;
-} p2TextureFunctionBytes;
 void p2SetTextureFunction(int function) {
-    int dirty;
-    long long dirtyRegisters;
-
     p2SetProgramTextureFunction(function);
     if (p2CurrentProgram == 0) {
         p2TextureFunction[p2CurrentProgram] = function;
-        ((p2TextureFunctionBytes *)p2CurrentGsRegisters)->tfx = function;
-        p2DirtyFlags |= 0x40;
-        p2GsDirtyRegisters |= 0x40;
+        p2CurrentGsRegisters->tex0[0].field.tfx = function;
+        p2DirtyFlags |= P2_DIRTY_GS_REGISTERS;
+        p2GsDirtyRegisters |= P2_GS_BIT(P2_GS_TEX0_1);
     } else {
         p2TextureFunction[p2CurrentProgram] = function;
-        ((p2TextureFunctionBytes *)p2CurrentGsRegisters)->tfxContext2 = function;
-        dirty = p2DirtyFlags | 0x40;
-        dirtyRegisters = p2GsDirtyRegisters | 0x80;
+        p2CurrentGsRegisters->tex0[1].field.tfx = function;
+        int dirty = p2DirtyFlags | P2_DIRTY_GS_REGISTERS;
+        long long dirtyRegisters = p2GsDirtyRegisters | P2_GS_BIT(P2_GS_TEX0_2);
         p2DirtyFlags = dirty;
         p2GsDirtyRegisters = dirtyRegisters;
         if (p2CurrentProgram == 1) {
             p2UploadTex0Context2();
         }
     }
-    p2DirtyFlags |= 0x11;
+    p2DirtyFlags |= P2_DIRTY_FUNCTION_TABLES | P2_DIRTY_VERTEX_FORMAT;
 }
 
-/* TEX0.TCC and TEX0.TFX of both contexts, reached a byte at a time. */
-typedef struct p2TextureFunctionAlphaBytes {
-    char registersBelow[52];
-    unsigned char tex0Bits32 : 2; unsigned char tcc : 1; unsigned char tfx : 2; unsigned char tex0Bits37 : 3;
-    char tex0Context2[7];
-    unsigned char tex0Context2Bits32 : 2; unsigned char tccContext2 : 1; unsigned char tfxContext2 : 2;
-    unsigned char tex0Context2Bits37 : 3;
-} p2TextureFunctionAlphaBytes;
 void p2SetTextureFunctionAndAlpha(int function, int alpha) {
     p2SetProgramTextureFunction(function);
     if (p2CurrentProgram == 0) {
-        *(int *)((char *)p2TextureFunction + p2CurrentProgram * 4) = function;
-        ((p2TextureFunctionAlphaBytes *)p2CurrentGsRegisters)->tfx = function;
-        ((p2TextureFunctionAlphaBytes *)p2CurrentGsRegisters)->tcc = alpha;
-        p2DirtyFlags |= 0x40;
-        p2GsDirtyRegisters |= 0x40;
+        p2TextureFunction[p2CurrentProgram] = function;
+        p2CurrentGsRegisters->tex0[0].field.tfx = function;
+        p2CurrentGsRegisters->tex0[0].field.tcc = alpha;
+        p2DirtyFlags |= P2_DIRTY_GS_REGISTERS;
+        p2GsDirtyRegisters |= P2_GS_BIT(P2_GS_TEX0_1);
     } else {
-        *(int *)((char *)p2TextureFunction + p2CurrentProgram * 4) = function;
-        ((p2TextureFunctionAlphaBytes *)p2CurrentGsRegisters)->tfxContext2 = function;
-        ((p2TextureFunctionAlphaBytes *)p2CurrentGsRegisters)->tccContext2 = alpha;
-        p2DirtyFlags |= 0x40;
-        p2GsDirtyRegisters |= 0x80;
+        p2TextureFunction[p2CurrentProgram] = function;
+        p2CurrentGsRegisters->tex0[1].field.tfx = function;
+        p2CurrentGsRegisters->tex0[1].field.tcc = alpha;
+        p2DirtyFlags |= P2_DIRTY_GS_REGISTERS;
+        p2GsDirtyRegisters |= P2_GS_BIT(P2_GS_TEX0_2);
         if (p2CurrentProgram == 1) {
             p2UploadTex0Context2();
         }
     }
-    p2DirtyFlags |= 0x11;
+    p2DirtyFlags |= P2_DIRTY_FUNCTION_TABLES | P2_DIRTY_VERTEX_FORMAT;
 }
 
-/* CLAMP: the wrap modes and the clamp window. */
-typedef struct p2GsClampBits {
-    unsigned char wms : 2; unsigned char wmt : 2; unsigned short minu : 10; unsigned long long maxu : 10;
-    unsigned long long minv : 10; unsigned short maxv : 10;
-} p2GsClampBits;
-/* TEX0.TCC and CLAMP of both contexts. */
-typedef struct p2TextureClampBytes {
-    char registersBelow[52];
-    unsigned char tex0Bits32 : 2; unsigned char tcc : 1; unsigned char tex0Bits35 : 5;
-    char tex0Context2[7];
-    unsigned char tex0Context2Bits32 : 2; unsigned char tccContext2 : 1; unsigned char tex0Context2Bits35 : 5;
-    char tex0Context2High[3];
-    p2GsClampBits clamp1;
-    p2GsClampBits clamp2;
-} p2TextureClampBytes;
 void p2SetTextureClamp(int wms, int wmt, int minu, int maxu, int minv, int maxv, int alpha) {
-    int dirty;
-    p2GsClampBits *clamp;
-    long long dirtyRegisters;
+    p2GsClamp *clamp;
     if (p2CurrentProgram == 0) {
-        ((p2TextureClampBytes *)p2CurrentGsRegisters)->tcc = alpha;
-        ((p2TextureClampBytes *)p2CurrentGsRegisters)->clamp1.wms = wms;
-        ((p2TextureClampBytes *)p2CurrentGsRegisters)->clamp1.wmt = wmt;
-        ((p2TextureClampBytes *)p2CurrentGsRegisters)->clamp1.minu = minu;
-        clamp = &((p2TextureClampBytes *)p2CurrentGsRegisters)->clamp1;
-        clamp->maxu = maxu;
-        clamp->minv = minv;
-        clamp->maxv = maxv;
-        p2DirtyFlags |= 0x40;
-        p2GsDirtyRegisters |= 0x140;
+        p2CurrentGsRegisters->tex0[0].field.tcc = alpha;
+        p2CurrentGsRegisters->clamp[0].field.wms = wms;
+        p2CurrentGsRegisters->clamp[0].field.wmt = wmt;
+        p2CurrentGsRegisters->clamp[0].field.minu = minu;
+        clamp = &p2CurrentGsRegisters->clamp[0];
+        clamp->field.maxu = maxu;
+        clamp->field.minv = minv;
+        clamp->field.maxv = maxv;
+        p2DirtyFlags |= P2_DIRTY_GS_REGISTERS;
+        p2GsDirtyRegisters |= P2_GS_BIT(P2_GS_TEX0_1) | P2_GS_BIT(P2_GS_CLAMP_1);
     } else {
-        ((p2TextureClampBytes *)p2CurrentGsRegisters)->tccContext2 = alpha;
-        ((p2TextureClampBytes *)p2CurrentGsRegisters)->clamp2.wms = wms;
-        ((p2TextureClampBytes *)p2CurrentGsRegisters)->clamp2.wmt = wmt;
-        ((p2TextureClampBytes *)p2CurrentGsRegisters)->clamp2.minu = minu;
-        clamp = &((p2TextureClampBytes *)p2CurrentGsRegisters)->clamp2;
-        clamp->maxu = maxu;
-        clamp->minv = minv;
-        clamp->maxv = maxv;
-        dirty = p2DirtyFlags | 0x40;
-        dirtyRegisters = p2GsDirtyRegisters | 0x280;
+        p2CurrentGsRegisters->tex0[1].field.tcc = alpha;
+        p2CurrentGsRegisters->clamp[1].field.wms = wms;
+        p2CurrentGsRegisters->clamp[1].field.wmt = wmt;
+        p2CurrentGsRegisters->clamp[1].field.minu = minu;
+        clamp = &p2CurrentGsRegisters->clamp[1];
+        clamp->field.maxu = maxu;
+        clamp->field.minv = minv;
+        clamp->field.maxv = maxv;
+        int dirty = p2DirtyFlags | P2_DIRTY_GS_REGISTERS;
+        long long dirtyRegisters = p2GsDirtyRegisters | P2_GS_BIT(P2_GS_TEX0_2) | P2_GS_BIT(P2_GS_CLAMP_2);
         p2DirtyFlags = dirty;
         p2GsDirtyRegisters = dirtyRegisters;
         if (p2CurrentProgram == 1) {
@@ -449,134 +400,70 @@ void p2SetTextureClamp(int wms, int wmt, int minu, int maxu, int minv, int maxv,
     }
 }
 
-/* The low half of TEX1: LCM, MXL, MMAG, MMIN. */
-typedef struct p2GsTex1Filter {
-    unsigned short lcm : 2;
-    unsigned short mxl : 3;
-    unsigned short mmag : 1;
-    unsigned short mmin : 3;
-    unsigned short tex1Bits9 : 7;
-} p2GsTex1Filter;
-typedef struct p2TextureFilterBytes {
-    char registersBelow[104];
-    p2GsTex1Filter tex1;
-    char tex1High[6];
-    p2GsTex1Filter tex1Context2;
-} p2TextureFilterBytes;
 void p2SetTextureFilter(int magnify, int minify) {
     if (p2CurrentProgram == 0) {
-        ((p2TextureFilterBytes *)p2CurrentGsRegisters)->tex1.mmag = magnify;
-        ((p2TextureFilterBytes *)p2CurrentGsRegisters)->tex1.mmin = minify;
-        if (((p2TextureFilterBytes *)p2CurrentGsRegisters)->tex1.mmin == 1 || ((p2TextureFilterBytes *)p2CurrentGsRegisters)->tex1.mmin == 0) {
-            ((p2TextureFilterBytes *)p2CurrentGsRegisters)->tex1.mxl = 0;
+        p2CurrentGsRegisters->tex1[0].field.mmag = magnify;
+        p2CurrentGsRegisters->tex1[0].field.mmin = minify;
+        if (p2CurrentGsRegisters->tex1[0].field.mmin == 1 || p2CurrentGsRegisters->tex1[0].field.mmin == 0) {
+            p2CurrentGsRegisters->tex1[0].field.mxl = 0;
         }
-        p2DirtyFlags |= 0x40;
-        p2GsDirtyRegisters |= 0x2000;
+        p2DirtyFlags |= P2_DIRTY_GS_REGISTERS;
+        p2GsDirtyRegisters |= P2_GS_BIT(P2_GS_TEX1_1);
     } else {
-        ((p2TextureFilterBytes *)p2CurrentGsRegisters)->tex1Context2.mmag = magnify;
-        ((p2TextureFilterBytes *)p2CurrentGsRegisters)->tex1Context2.mmin = minify;
-        if (((p2TextureFilterBytes *)p2CurrentGsRegisters)->tex1Context2.mmin == 1 || ((p2TextureFilterBytes *)p2CurrentGsRegisters)->tex1Context2.mmin == 0) {
-            ((p2TextureFilterBytes *)p2CurrentGsRegisters)->tex1Context2.mxl = 0;
+        p2CurrentGsRegisters->tex1[1].field.mmag = magnify;
+        p2CurrentGsRegisters->tex1[1].field.mmin = minify;
+        if (p2CurrentGsRegisters->tex1[1].field.mmin == 1 || p2CurrentGsRegisters->tex1[1].field.mmin == 0) {
+            p2CurrentGsRegisters->tex1[1].field.mxl = 0;
         }
-        p2DirtyFlags |= 0x40;
-        p2GsDirtyRegisters |= 0x4000;
+        p2DirtyFlags |= P2_DIRTY_GS_REGISTERS;
+        p2GsDirtyRegisters |= P2_GS_BIT(P2_GS_TEX1_2);
     }
 }
 
-/* TEX1's LCM, L and K of both contexts, reached a byte or a halfword at a time. */
-typedef struct p2TextureLodBytes {
-    char registersBelow[104];
-    unsigned char lcm : 1; unsigned char tex1Bits1 : 7;
-    char tex1Byte1;
-    unsigned char tex1Bits16 : 3; unsigned char l : 2; unsigned char tex1Bits21 : 3;
-    char tex1Byte3;
-    unsigned short k : 12; unsigned short tex1Bits44 : 4;
-    char tex1High[2];
-    unsigned char lcmContext2 : 1; unsigned char tex1Context2Bits1 : 7;
-    char tex1Context2Byte1;
-    unsigned char tex1Context2Bits16 : 3; unsigned char lContext2 : 2; unsigned char tex1Context2Bits21 : 3;
-    char tex1Context2Byte3;
-    unsigned short kContext2 : 12; unsigned short tex1Context2Bits44 : 4;
-} p2TextureLodBytes;
 void p2SetTextureLod(int lcm, int l, int k) {
     if (p2CurrentProgram == 0) {
-        ((p2TextureLodBytes *)p2CurrentGsRegisters)->lcm = lcm;
-        ((p2TextureLodBytes *)p2CurrentGsRegisters)->l = l;
-        ((p2TextureLodBytes *)p2CurrentGsRegisters)->k = k;
-        p2DirtyFlags |= 0x40;
-        p2GsDirtyRegisters |= 0x2000;
+        p2CurrentGsRegisters->tex1[0].field.lcm = lcm;
+        p2CurrentGsRegisters->tex1[0].field.l = l;
+        p2CurrentGsRegisters->tex1[0].field.k = k;
+        p2DirtyFlags |= P2_DIRTY_GS_REGISTERS;
+        p2GsDirtyRegisters |= P2_GS_BIT(P2_GS_TEX1_1);
     } else {
-        ((p2TextureLodBytes *)p2CurrentGsRegisters)->lcmContext2 = lcm;
-        ((p2TextureLodBytes *)p2CurrentGsRegisters)->lContext2 = l;
-        ((p2TextureLodBytes *)p2CurrentGsRegisters)->kContext2 = k;
-        p2DirtyFlags |= 0x40;
-        p2GsDirtyRegisters |= 0x4000;
+        p2CurrentGsRegisters->tex1[1].field.lcm = lcm;
+        p2CurrentGsRegisters->tex1[1].field.l = l;
+        p2CurrentGsRegisters->tex1[1].field.k = k;
+        p2DirtyFlags |= P2_DIRTY_GS_REGISTERS;
+        p2GsDirtyRegisters |= P2_GS_BIT(P2_GS_TEX1_2);
     }
 }
 
-/* TEXA: TA0, AEM and TA1. */
-struct p2TexaBytes {
-    char registersBelow[216];
-    char ta0;
-    unsigned char texaBit8 : 1;
-    unsigned char texaBit9 : 1;
-    unsigned char texaBit10 : 1;
-    unsigned char texaBit11 : 1;
-    unsigned char texaBit12 : 1;
-    unsigned char texaBit13 : 1;
-    unsigned char texaBit14 : 1;
-    unsigned char aem : 1;
-    char texaBytes2[2];
-    char ta1;
-};
 void p2SetTextureAlpha(char alpha0, unsigned char alpha1, int expandAlpha) {
-    ((struct p2TexaBytes *)p2CurrentGsRegisters)->ta0 = alpha0;
-    ((struct p2TexaBytes *)p2CurrentGsRegisters)->ta1 = alpha1;
-    ((struct p2TexaBytes *)p2CurrentGsRegisters)->aem = expandAlpha;
-    p2DirtyFlags |= 0x40;
-    p2GsDirtyRegisters |= 0x08000000;
+    p2CurrentGsRegisters->texa.field.ta0 = alpha0;
+    p2CurrentGsRegisters->texa.field.ta1 = alpha1;
+    p2CurrentGsRegisters->texa.field.aem = expandAlpha;
+    p2DirtyFlags |= P2_DIRTY_GS_REGISTERS;
+    p2GsDirtyRegisters |= P2_GS_BIT(P2_GS_TEXA);
 }
 
-/* The FRAME and ZBUF pages and the local-to-local transfer registers (BITBLTBUF, TRXPOS, TRXREG,
- * TRXDIR) of the register set, at the widths the transfers write them. */
-struct p2TransferRegisters {
-    char registersBelow[355]; unsigned char framePsm:6; char frameContext2[12];
-    unsigned short zbp:9; char zbufHigh[14];
-    unsigned short sbp:14; unsigned char sbw:6; unsigned char spsm:6;
-    unsigned short dbp:14; unsigned char dbw:6; unsigned char dpsm:6;
-    unsigned short ssax:11; unsigned short ssay:11; unsigned short dsax:11; unsigned short dsay:11; unsigned char dir:2;
-    unsigned short rrw:12; char trxregHigh[2];
-    unsigned short rrh:12; char trxdirLow[2]; unsigned char xdir:2;
-};
 void p2UploadTextures(P2Texture **list, int count) {
-    P2Texture *t;
-    p2DmaPredicate *n;
-    p2PacketQuad *q;
-    int fmt;
-    int w;
-    long long seq;
-    int rows;
+    int rowsLeft;
     int y;
-    int max;
-    int h;
-    int addr;
-    unsigned int qwc;
+    int maxBandHeight;
 
     DIntr();
     if (p2DmaPacketQueued(2, p2DmaLastPacket[P2_DMA_GIF]) != 0) {
-        seq = p2DmaCurrentPacket[P2_DMA_GIF]->waitSequence;
-        if (seq >= 0 && p2DmaLastPacket[P2_DMA_GIF]->waitSequence >= seq && p2DmaLastPacket[P2_DMA_GIF]->cursor < p2DmaLastPacket[P2_DMA_GIF]->limit) {
-            n = p2DmaCurrentPacket[P2_DMA_GIF]->predicates;
+        long long waitSequence = p2DmaCurrentPacket[P2_DMA_GIF]->waitSequence;
+        if (waitSequence >= 0 && p2DmaLastPacket[P2_DMA_GIF]->waitSequence >= waitSequence && p2DmaLastPacket[P2_DMA_GIF]->cursor < p2DmaLastPacket[P2_DMA_GIF]->limit) {
+            p2DmaPredicate *predicates = p2DmaCurrentPacket[P2_DMA_GIF]->predicates;
             p2DmaLastPacket[P2_DMA_GIF]->ready = 0;
             p2DmaCurrentPacket[P2_DMA_GIF]->waitSequence = -1;
-            if (n != 0) {
+            if (predicates != 0) {
                 p2DmaCurrentPacket[P2_DMA_GIF]->predicates = 0;
                 p2DmaCurrentPacket[P2_DMA_GIF]->lastPredicate = 0;
-                n->next = p2DmaLastPacket[P2_DMA_GIF]->predicates;
+                predicates->next = p2DmaLastPacket[P2_DMA_GIF]->predicates;
                 if (p2DmaLastPacket[P2_DMA_GIF]->predicates == 0) {
-                    p2DmaLastPacket[P2_DMA_GIF]->lastPredicate = n;
+                    p2DmaLastPacket[P2_DMA_GIF]->lastPredicate = predicates;
                 }
-                p2DmaLastPacket[P2_DMA_GIF]->predicates = n;
+                p2DmaLastPacket[P2_DMA_GIF]->predicates = predicates;
             }
             p2DmaFreePackets[P2_DMA_GIF]++;
             p2DmaCurrentPacket[P2_DMA_GIF] = p2DmaLastPacket[P2_DMA_GIF];
@@ -585,44 +472,44 @@ void p2UploadTextures(P2Texture **list, int count) {
     }
     EIntr();
     do {
-        ((struct p2TransferRegisters *)p2CurrentGsRegisters)->dpsm = p2TextureFormatPsm[(*list)->format];
-        ((struct p2TransferRegisters *)p2CurrentGsRegisters)->dbw = ((*list)->width + 63) / 64;
-        ((struct p2TransferRegisters *)p2CurrentGsRegisters)->rrw = (*list)->width;
-        ((struct p2TransferRegisters *)p2CurrentGsRegisters)->xdir = 0;
-        t = *list;
-        fmt = t->format;
-        w = t->width;
-        addr = (int)t->image;
-        rows = t->height;
-        max = 0xfffe0 / (w * p2TextureFormatNibbles[fmt]);
+        p2CurrentGsRegisters->bitbltbuf.field.dpsm = p2TextureFormatPsm[(*list)->format];
+        p2CurrentGsRegisters->bitbltbuf.field.dbw = ((*list)->width + 63) / 64;
+        p2CurrentGsRegisters->trxreg.field.rrw = (*list)->width;
+        p2CurrentGsRegisters->trxdir.field.xdir = 0;
+        P2Texture *texture = *list;
+        int format = texture->format;
+        int width = texture->width;
+        int address = (int)texture->image;
+        rowsLeft = texture->height;
+        maxBandHeight = 0xfffe0 / (width * p2TextureFormatNibbles[format]);
         y = 0;
-        while (rows > 0) {
-            h = rows < max ? rows : max;
-            qwc = (p2TextureFormatNibbles[fmt] * (w * h) + 31) >> 5;
-            ((struct p2TransferRegisters *)p2CurrentGsRegisters)->dbp = t->address;
-            ((struct p2TransferRegisters *)p2CurrentGsRegisters)->dsax = 0;
-            ((struct p2TransferRegisters *)p2CurrentGsRegisters)->dsay = y;
-            ((struct p2TransferRegisters *)p2CurrentGsRegisters)->rrh = h;
+        while (rowsLeft > 0) {
+            int bandHeight = rowsLeft < maxBandHeight ? rowsLeft : maxBandHeight;
+            unsigned int qwc = (p2TextureFormatNibbles[format] * (width * bandHeight) + 31) >> 5;
+            p2CurrentGsRegisters->bitbltbuf.field.dbp = texture->address;
+            p2CurrentGsRegisters->trxpos.field.dsax = 0;
+            p2CurrentGsRegisters->trxpos.field.dsay = y;
+            p2CurrentGsRegisters->trxreg.field.rrh = bandHeight;
             p2UploadGsRegistersGif(4, p2UploadRegisters, 0);
-            y += h;
-            rows -= h;
+            y += bandHeight;
+            rowsLeft -= bandHeight;
             p2UploadGifTag.nloop = qwc;
             p2UploadImageRef.qwc = p2UploadGifTag.nloop;
-            q = (p2PacketQuad *)p2DmaCurrentPacket[P2_DMA_GIF]->cursor;
-            p2UploadImageRef.addr = addr;
-            q->tag = p2UploadDmaTag;
-            q++;
-            q->gif = p2UploadGifTag;
-            q++;
-            q->tag = p2UploadImageRef;
-            q++;
-            p2DmaCurrentPacket[P2_DMA_GIF]->cursor = (char *)q;
-            t = *list;
-            fmt = t->format;
-            w = t->width;
-            addr += (p2TextureFormatImageNibbles[fmt] * (w * h)) >> 1;
+            p2PacketQuad *packet = (p2PacketQuad *)p2DmaCurrentPacket[P2_DMA_GIF]->cursor;
+            p2UploadImageRef.addr = address;
+            packet->tag = p2UploadDmaTag;
+            packet++;
+            packet->gif = p2UploadGifTag;
+            packet++;
+            packet->tag = p2UploadImageRef;
+            packet++;
+            p2DmaCurrentPacket[P2_DMA_GIF]->cursor = (char *)packet;
+            texture = *list;
+            format = texture->format;
+            width = texture->width;
+            address += (p2TextureFormatImageNibbles[format] * (width * bandHeight)) >> 1;
         }
-        t->uploadSequence = p2DmaCurrentPacket[P2_DMA_GIF]->sequence;
+        texture->uploadSequence = p2DmaCurrentPacket[P2_DMA_GIF]->sequence;
         p2AddDmaCompletion(2, p2TextureLoadDone, *list);
         count--;
         list++;
@@ -634,39 +521,20 @@ void p2UploadTextures(P2Texture **list, int count) {
 }
 
 int p2Log2(int value) {
-    int n;
-    for (n = 0; (value >>= 1) != 0; n++) {}
-    return n;
+    int exponent;
+    for (exponent = 0; (value >>= 1) != 0; exponent++) {}
+    return exponent;
 }
 
 /* Copies part of the frame buffer (or, with depth set, the depth buffer) into a texture: the buffer
  * is bound as texture 1 and two sprites draw it into the texture's VRAM, flipped vertically. */
 void p2DrawFramebufferToTexture(P2Texture *source, P2Texture *target, int x, int y, int width, int height, int depth) {
-    int antialias;
     int sourceWidth;
     int sourceHeight;
-    unsigned long long tex0;
-    unsigned int test0;
-    unsigned int test1;
-    unsigned int zbuf0;
-    unsigned int zbuf1;
-    unsigned int frame0;
-    unsigned int frame1;
-    unsigned int scissor0;
-    unsigned int scissor1;
-    unsigned int prmode0;
-    unsigned int prmode1;
-    short ofx;
-    short offsetUnused0;
-    short ofy;
-    short offsetUnused1;
-    p2GsRegisterSet *registers;
     int tw;
     int th;
-    int spriteX;
-    int spriteY;
 
-    antialias = (p2GetDisplayFlags() & P2_DISPLAY_ANTIALIAS) != 0;
+    int antialias = (p2GetDisplayFlags() & P2_DISPLAY_ANTIALIAS) != 0;
     if (source != 0) {
         source->used = 1;
         switch (source->state) {
@@ -702,21 +570,21 @@ void p2DrawFramebufferToTexture(P2Texture *source, P2Texture *target, int x, int
         p2PrepareRenderState(P2_DIRTY_VU_BUFFERS | P2_DIRTY_GS_REGISTERS | P2_DIRTY_VERTEX_FORMAT);
         p2SendRenderState(P2_DIRTY_VU_BUFFERS | P2_DIRTY_GS_REGISTERS);
     }
-    tex0 = p2CurrentGsRegisters->tex0[0].word;
-    test0 = p2CurrentGsRegisters->test[0].half[0];
-    test1 = p2CurrentGsRegisters->test[0].half[1];
-    zbuf0 = p2CurrentGsRegisters->zbuf[0].half[0];
-    zbuf1 = p2CurrentGsRegisters->zbuf[0].half[1];
-    frame0 = p2CurrentGsRegisters->frame[0].half[0];
-    frame1 = p2CurrentGsRegisters->frame[0].half[1];
-    scissor0 = p2CurrentGsRegisters->scissor[0].half[0];
-    scissor1 = p2CurrentGsRegisters->scissor[0].half[1];
-    prmode0 = p2CurrentGsRegisters->prmode.half[0];
-    prmode1 = p2CurrentGsRegisters->prmode.half[1];
-    ofx = p2CurrentGsRegisters->xyoffset[0].field.ofx;
-    offsetUnused0 = p2CurrentGsRegisters->xyoffset[0].field.unused0;
-    ofy = p2CurrentGsRegisters->xyoffset[0].field.ofy;
-    offsetUnused1 = p2CurrentGsRegisters->xyoffset[0].field.unused1;
+    unsigned long long tex0 = p2CurrentGsRegisters->tex0[0].word;
+    unsigned int testLow = p2CurrentGsRegisters->test[0].half[0];
+    unsigned int testHigh = p2CurrentGsRegisters->test[0].half[1];
+    unsigned int zbufLow = p2CurrentGsRegisters->zbuf[0].half[0];
+    unsigned int zbufHigh = p2CurrentGsRegisters->zbuf[0].half[1];
+    unsigned int frameLow = p2CurrentGsRegisters->frame[0].half[0];
+    unsigned int frameHigh = p2CurrentGsRegisters->frame[0].half[1];
+    unsigned int scissorLow = p2CurrentGsRegisters->scissor[0].half[0];
+    unsigned int scissorHigh = p2CurrentGsRegisters->scissor[0].half[1];
+    unsigned int prmodeLow = p2CurrentGsRegisters->prmode.half[0];
+    unsigned int prmodeHigh = p2CurrentGsRegisters->prmode.half[1];
+    short ofx = p2CurrentGsRegisters->xyoffset[0].field.ofx;
+    short offsetUnused0 = p2CurrentGsRegisters->xyoffset[0].field.unused0;
+    short ofy = p2CurrentGsRegisters->xyoffset[0].field.ofy;
+    short offsetUnused1 = p2CurrentGsRegisters->xyoffset[0].field.unused1;
     for (tw = 1; tw < sourceWidth; tw <<= 1) {
     }
     for (th = 1; th < sourceHeight; th <<= 1) {
@@ -753,52 +621,50 @@ void p2DrawFramebufferToTexture(P2Texture *source, P2Texture *target, int x, int
     p2CurrentGsRegisters->uv.field.v = (sourceHeight - y) * 16;
     p2CurrentGsRegisters->xyz2.field.x = p2CurrentGsRegisters->xyoffset[0].field.ofx;
     /* matching construct: the sprite extents are held in locals; written in the sums, the two loads swap registers */
-    spriteY = target->height * 16;
+    int spriteY = target->height * 16;
     p2CurrentGsRegisters->xyz2.field.y = spriteY + p2CurrentGsRegisters->xyoffset[0].field.ofy;
     p2CurrentGsRegisters->xyz2.field.z = 0;
     p2UploadGsRegisters(2, p2CopySpriteRegisters);
     p2CurrentGsRegisters->uv.field.u = (x + width) * 16;
     p2CurrentGsRegisters->uv.field.v = (sourceHeight - (y + height)) * 16;
-    spriteX = target->width * 16;
+    int spriteX = target->width * 16;
     p2CurrentGsRegisters->xyz2.field.x = spriteX + p2CurrentGsRegisters->xyoffset[0].field.ofx;
     p2CurrentGsRegisters->xyz2.field.y = p2CurrentGsRegisters->xyoffset[0].field.ofy;
     p2CurrentGsRegisters->xyz2.field.z = 0;
     p2UploadGsRegisters(2, p2CopySpriteRegisters);
     /* matching construct: the register set is fetched again for each register restored; without the local the restore is
      * 64 bytes longer, and with the registers saved as whole structures the function is 116 bytes shorter */
-    registers = p2CurrentGsRegisters;
+    p2GsRegisterSet *registers = p2CurrentGsRegisters;
     registers->xyoffset[0].field.ofx = ofx;
     registers->xyoffset[0].field.unused0 = offsetUnused0;
     registers->xyoffset[0].field.ofy = ofy;
     registers->xyoffset[0].field.unused1 = offsetUnused1;
     registers = p2CurrentGsRegisters;
     registers->tex0[0].word = tex0;
-    registers->test[0].half[0] = test0;
-    registers->test[0].half[1] = test1;
+    registers->test[0].half[0] = testLow;
+    registers->test[0].half[1] = testHigh;
     registers = p2CurrentGsRegisters;
-    registers->zbuf[0].half[0] = zbuf0;
-    registers->zbuf[0].half[1] = zbuf1;
+    registers->zbuf[0].half[0] = zbufLow;
+    registers->zbuf[0].half[1] = zbufHigh;
     registers = p2CurrentGsRegisters;
-    registers->frame[0].half[0] = frame0;
-    registers->frame[0].half[1] = frame1;
+    registers->frame[0].half[0] = frameLow;
+    registers->frame[0].half[1] = frameHigh;
     registers = p2CurrentGsRegisters;
-    registers->scissor[0].half[0] = scissor0;
-    registers->scissor[0].half[1] = scissor1;
+    registers->scissor[0].half[0] = scissorLow;
+    registers->scissor[0].half[1] = scissorHigh;
     registers = p2CurrentGsRegisters;
-    registers->prmode.half[0] = prmode0;
-    registers->prmode.half[1] = prmode1;
+    registers->prmode.half[0] = prmodeLow;
+    registers->prmode.half[1] = prmodeHigh;
     p2DirtyFlags |= P2_DIRTY_GS_REGISTERS;
-    p2GsDirtyRegisters |= 0x0000508140120040LL;
+    p2GsDirtyRegisters |= P2_GS_BIT(P2_GS_TEX0_1) | P2_GS_BIT(P2_GS_XYOFFSET_1) | P2_GS_BIT(P2_GS_PRMODE) | P2_GS_BIT(P2_GS_TEXFLUSH) | P2_GS_BIT(P2_GS_SCISSOR_1) | P2_GS_BIT(P2_GS_TEST_1) | P2_GS_BIT(P2_GS_FRAME_1) | P2_GS_BIT(P2_GS_ZBUF_1);
 }
 
 void p2CopyFramebufferToTexture(P2Texture *texture, int sourceX, int sourceY, int destinationX, int destinationY,
                                 int width, int height, int fromDepth) {
-    int framePsm;
-    int antialiased;
     short bufferWidth;
     short bufferHeight;
-    framePsm = ((struct p2TransferRegisters *)p2CurrentGsRegisters)->framePsm;
-    antialiased = (p2GetDisplayFlags() & 2) != 0;
+    int framePsm = p2CurrentGsRegisters->frame[0].field.psm;
+    int antialiased = (p2GetDisplayFlags() & 2) != 0;
     texture->used = 1;
     switch (texture->state) {
     case P2_TEXTURE_UNPLACED:
@@ -811,40 +677,36 @@ void p2CopyFramebufferToTexture(P2Texture *texture, int sourceX, int sourceY, in
         texture->state = P2_TEXTURE_RESIDENT;
         break;
     }
-    ((struct p2TransferRegisters *)p2CurrentGsRegisters)->dpsm = p2TextureFormatPsm[texture->format];
-    ((struct p2TransferRegisters *)p2CurrentGsRegisters)->dbp = texture->address;
-    ((struct p2TransferRegisters *)p2CurrentGsRegisters)->dbw = (texture->width + 63) / 64;
-    ((struct p2TransferRegisters *)p2CurrentGsRegisters)->spsm = framePsm;
+    p2CurrentGsRegisters->bitbltbuf.field.dpsm = p2TextureFormatPsm[texture->format];
+    p2CurrentGsRegisters->bitbltbuf.field.dbp = texture->address;
+    p2CurrentGsRegisters->bitbltbuf.field.dbw = (texture->width + 63) / 64;
+    p2CurrentGsRegisters->bitbltbuf.field.spsm = framePsm;
     if (fromDepth != 0) {
-        ((struct p2TransferRegisters *)p2CurrentGsRegisters)->sbp = ((struct p2TransferRegisters *)p2CurrentGsRegisters)->zbp << 5;
+        p2CurrentGsRegisters->bitbltbuf.field.sbp = p2CurrentGsRegisters->zbuf[0].field.zbp << 5;
     } else {
-        ((struct p2TransferRegisters *)p2CurrentGsRegisters)->sbp = (p2Display.drawBuffer != 0 && !antialiased) ? (p2Display.width * p2Display.height) / 64 : 0;
+        p2CurrentGsRegisters->bitbltbuf.field.sbp = (p2Display.drawBuffer != 0 && !antialiased) ? (p2Display.width * p2Display.height) / 64 : 0;
     }
     if (antialiased != 0) bufferWidth = p2Display.antialiasWidth; else bufferWidth = p2Display.width;
-    ((struct p2TransferRegisters *)p2CurrentGsRegisters)->sbw = bufferWidth / 64;
-    ((struct p2TransferRegisters *)p2CurrentGsRegisters)->dsax = destinationX;
-    ((struct p2TransferRegisters *)p2CurrentGsRegisters)->dsay = destinationY;
-    ((struct p2TransferRegisters *)p2CurrentGsRegisters)->ssax = sourceX;
+    p2CurrentGsRegisters->bitbltbuf.field.sbw = bufferWidth / 64;
+    p2CurrentGsRegisters->trxpos.field.dsax = destinationX;
+    p2CurrentGsRegisters->trxpos.field.dsay = destinationY;
+    p2CurrentGsRegisters->trxpos.field.ssax = sourceX;
     if (antialiased != 0) bufferHeight = p2Display.antialiasHeight; else bufferHeight = p2Display.height;
-    ((struct p2TransferRegisters *)p2CurrentGsRegisters)->ssay = bufferHeight - (height + sourceY);
-    ((struct p2TransferRegisters *)p2CurrentGsRegisters)->dir = 0;
-    ((struct p2TransferRegisters *)p2CurrentGsRegisters)->rrw = width;
-    ((struct p2TransferRegisters *)p2CurrentGsRegisters)->rrh = height;
-    ((struct p2TransferRegisters *)p2CurrentGsRegisters)->xdir = 2;
+    p2CurrentGsRegisters->trxpos.field.ssay = bufferHeight - (height + sourceY);
+    p2CurrentGsRegisters->trxpos.field.dir = 0;
+    p2CurrentGsRegisters->trxreg.field.rrw = width;
+    p2CurrentGsRegisters->trxreg.field.rrh = height;
+    p2CurrentGsRegisters->trxdir.field.xdir = 2;
     p2UploadGsRegisters(4, p2ScreenCopyRegisters);
 }
 
 /* matching construct: the records arrive as void * and are copied to typed locals, which keeps retail's registers */
 void p2CopyTexture(void *source, int sourceX, int sourceY, void *destination, int destinationX,
                    int destinationY, int width, int height) {
-    int xdir;
-    int ydir;
-    P2Texture *dst;
-    P2Texture *src;
-    xdir = sourceX < destinationX;
-    ydir = sourceY < destinationY;
-    dst = (P2Texture *)destination;
-    src = (P2Texture *)source;
+    int xdir = sourceX < destinationX;
+    int ydir = sourceY < destinationY;
+    P2Texture *dst = (P2Texture *)destination;
+    P2Texture *src = (P2Texture *)source;
     dst->used = 1;
     switch (dst->state) {
     case P2_TEXTURE_UNPLACED:
@@ -869,48 +731,25 @@ void p2CopyTexture(void *source, int sourceX, int sourceY, void *destination, in
         src->state = P2_TEXTURE_RESIDENT;
         break;
     }
-    ((struct p2TransferRegisters *)p2CurrentGsRegisters)->spsm = p2TextureFormatPsm[src->format];
-    ((struct p2TransferRegisters *)p2CurrentGsRegisters)->sbp = src->address;
-    ((struct p2TransferRegisters *)p2CurrentGsRegisters)->sbw = (src->width + 63) / 64;
-    ((struct p2TransferRegisters *)p2CurrentGsRegisters)->dpsm = p2TextureFormatPsm[dst->format];
-    ((struct p2TransferRegisters *)p2CurrentGsRegisters)->dbp = dst->address;
-    ((struct p2TransferRegisters *)p2CurrentGsRegisters)->dbw = (dst->width + 63) / 64;
-    ((struct p2TransferRegisters *)p2CurrentGsRegisters)->dsax = destinationX;
-    ((struct p2TransferRegisters *)p2CurrentGsRegisters)->dsay = destinationY;
-    ((struct p2TransferRegisters *)p2CurrentGsRegisters)->ssax = sourceX;
-    ((struct p2TransferRegisters *)p2CurrentGsRegisters)->ssay = sourceY;
-    ((struct p2TransferRegisters *)p2CurrentGsRegisters)->dir = (xdir << 1) + ydir;
-    ((struct p2TransferRegisters *)p2CurrentGsRegisters)->rrw = width;
-    ((struct p2TransferRegisters *)p2CurrentGsRegisters)->rrh = height;
-    ((struct p2TransferRegisters *)p2CurrentGsRegisters)->xdir = 2;
+    p2CurrentGsRegisters->bitbltbuf.field.spsm = p2TextureFormatPsm[src->format];
+    p2CurrentGsRegisters->bitbltbuf.field.sbp = src->address;
+    p2CurrentGsRegisters->bitbltbuf.field.sbw = (src->width + 63) / 64;
+    p2CurrentGsRegisters->bitbltbuf.field.dpsm = p2TextureFormatPsm[dst->format];
+    p2CurrentGsRegisters->bitbltbuf.field.dbp = dst->address;
+    p2CurrentGsRegisters->bitbltbuf.field.dbw = (dst->width + 63) / 64;
+    p2CurrentGsRegisters->trxpos.field.dsax = destinationX;
+    p2CurrentGsRegisters->trxpos.field.dsay = destinationY;
+    p2CurrentGsRegisters->trxpos.field.ssax = sourceX;
+    p2CurrentGsRegisters->trxpos.field.ssay = sourceY;
+    p2CurrentGsRegisters->trxpos.field.dir = (xdir << 1) + ydir;
+    p2CurrentGsRegisters->trxreg.field.rrw = width;
+    p2CurrentGsRegisters->trxreg.field.rrh = height;
+    p2CurrentGsRegisters->trxdir.field.xdir = 2;
     p2UploadGsRegisters(4, p2TextureCopyRegisters);
 }
 
-/* XYOFFSET, FRAME and ZBUF of the register set, with their context-2 copies. */
-typedef struct p2RenderTargetRegisters {
-    char registersBelow[136];
-    union { struct { short ofx; short pad; short ofy; short high; } offset; long long word; } xyoffset;
-    long long xyoffsetContext2;
-    char registersBetween[24];
-    union { long long word; struct { unsigned char msk : 2; } bits; } scanmsk;
-    char registersBelowFrame[168];
-    union { long long word; int low; struct { unsigned short fbp : 9; unsigned short frameBits9 : 7; unsigned char fbw : 6; unsigned char frameBits22 : 2; unsigned char psm : 6; } bits; } frame;
-    long long frameContext2;
-    union { long long word; int low; struct { unsigned short zbp : 9; unsigned short zbufBits9 : 7; char zbufByte2; unsigned char psm : 4; } bits; } zbuf;
-    long long zbufContext2;
-} p2RenderTargetRegisters;
-/* The texture's PSM, a halfword at a time. */
-typedef struct p2TextureTex0Halfword {
-    char recordBelow[18];
-    unsigned short tex0Bits16 : 4;
-    unsigned short psm : 6;
-    unsigned short tex0Bits26 : 6;
-} p2TextureTex0Halfword;
 int p2SetRenderTarget(P2Texture *colour, P2Texture *depth) {
-    int multipass;
-    p2RenderTargetRegisters *registers;
-
-    multipass = (p2ProgramFlags[p2CurrentProgram] >> 0x17) & 1;
+    int multipass = (p2ProgramFlags[p2CurrentProgram] >> 0x17) & 1;
     colour->used = 1;
     switch (colour->state) {
     case P2_TEXTURE_UNPLACED:
@@ -930,35 +769,35 @@ int p2SetRenderTarget(P2Texture *colour, P2Texture *depth) {
     default:
         return 0;
     }
-    ((p2RenderTargetRegisters *)p2CurrentGsRegisters)->xyoffset.offset.ofx = (0x800 - (colour->width >> 1)) * 0x10;
-    ((p2RenderTargetRegisters *)p2CurrentGsRegisters)->xyoffset.offset.ofy = (0x800 - (colour->height >> 1)) * 0x10;
+    p2CurrentGsRegisters->xyoffset[0].field.ofx = (0x800 - (colour->width >> 1)) * 0x10;
+    p2CurrentGsRegisters->xyoffset[0].field.ofy = (0x800 - (colour->height >> 1)) * 0x10;
     if (p2Display.renderTarget == -1) {
         p2Display.renderTarget = (int)colour;
-        p2SavedFrame = ((p2RenderTargetRegisters *)p2CurrentGsRegisters)->frame.low;
-        p2SavedZbuf = ((p2RenderTargetRegisters *)p2CurrentGsRegisters)->zbuf.low;
-        p2SavedScanmsk = ((p2RenderTargetRegisters *)p2CurrentGsRegisters)->scanmsk.word;
+        p2SavedFrame = p2CurrentGsRegisters->frame[0].half[0];
+        p2SavedZbuf = p2CurrentGsRegisters->zbuf[0].half[0];
+        p2SavedScanmsk = p2CurrentGsRegisters->scanmsk.word;
     }
     if (depth != 0) {
         p2DepthTarget = (int)depth;
-        ((p2RenderTargetRegisters *)p2CurrentGsRegisters)->zbuf.bits.zbp = ((depth->address << 9) / 8) / 2048;
+        p2CurrentGsRegisters->zbuf[0].field.zbp = ((depth->address << 9) / 8) / 2048;
         if (depth->format == 12 && colour->format == 3) {
             depth->format = 11;
             colour->format = 2;
-            ((p2TextureTex0Halfword *)colour)->psm = p2TextureFormatPsm[2];
+            colour->tex0.field.psm = p2TextureFormatPsm[2];
         }
-        ((p2RenderTargetRegisters *)p2CurrentGsRegisters)->zbuf.bits.psm = p2TextureFormatPsm[depth->format] & 0xF;
+        p2CurrentGsRegisters->zbuf[0].field.psm = p2TextureFormatPsm[depth->format] & 0xF;
     } else {
         p2DepthTarget = -1;
     }
-    ((p2RenderTargetRegisters *)p2CurrentGsRegisters)->frame.bits.fbp = ((colour->address << 9) / 8) / 2048;
-    ((p2RenderTargetRegisters *)p2CurrentGsRegisters)->frame.bits.fbw = (unsigned int)colour->width >> 6;
-    ((p2RenderTargetRegisters *)p2CurrentGsRegisters)->frame.bits.psm = p2TextureFormatPsm[colour->format];
-    ((p2RenderTargetRegisters *)p2CurrentGsRegisters)->scanmsk.bits.msk = 0;
+    p2CurrentGsRegisters->frame[0].field.fbp = ((colour->address << 9) / 8) / 2048;
+    p2CurrentGsRegisters->frame[0].field.fbw = (unsigned int)colour->width >> 6;
+    p2CurrentGsRegisters->frame[0].field.psm = p2TextureFormatPsm[colour->format];
+    p2CurrentGsRegisters->scanmsk.field.msk = 0;
     if (multipass != 0) {
-        registers = (p2RenderTargetRegisters *)p2CurrentGsRegisters;
-        registers->frameContext2 = registers->frame.word;
-        registers->xyoffsetContext2 = registers->xyoffset.word;
-        registers->zbufContext2 = registers->zbuf.word;
+        p2GsRegisterSet *registers = p2CurrentGsRegisters;
+        registers->frame[1].word = registers->frame[0].word;
+        registers->xyoffset[1].word = registers->xyoffset[0].word;
+        registers->zbuf[1].word = registers->zbuf[0].word;
         p2UploadGsRegisters(3, p2RenderTargetContext2RegisterList);
     }
     p2UploadGsRegisters(4, p2RenderTargetRegisterList);
@@ -966,27 +805,23 @@ int p2SetRenderTarget(P2Texture *colour, P2Texture *depth) {
 }
 
 void p2RestoreRenderTarget(void) {
-    short size;
-    int antialiased;
-    int multipass;
-    p2RenderTargetRegisters *registers;
-
-    multipass = (p2ProgramFlags[p2CurrentProgram] >> 0x17) & 1;
-    antialiased = (p2GetDisplayFlags() & 2) != 0;
+    int multipass = (p2ProgramFlags[p2CurrentProgram] >> 0x17) & 1;
+    int antialiased = (p2GetDisplayFlags() & 2) != 0;
     if (p2Display.renderTarget != -1) {
-        ((p2RenderTargetRegisters *)p2CurrentGsRegisters)->frame.low = p2SavedFrame;
-        ((p2RenderTargetRegisters *)p2CurrentGsRegisters)->zbuf.low = p2SavedZbuf;
-        registers = (p2RenderTargetRegisters *)p2CurrentGsRegisters;
+        short size;
+        p2CurrentGsRegisters->frame[0].half[0] = p2SavedFrame;
+        p2CurrentGsRegisters->zbuf[0].half[0] = p2SavedZbuf;
+        p2GsRegisterSet *registers = p2CurrentGsRegisters;
         registers->scanmsk.word = p2SavedScanmsk;
         if (antialiased != 0) size = p2Display.antialiasWidth; else size = p2Display.width;
-        registers->xyoffset.offset.ofx = (0x800 - (size >> 1)) * 0x10;
+        registers->xyoffset[0].field.ofx = (0x800 - (size >> 1)) * 0x10;
         if (antialiased != 0) size = p2Display.antialiasHeight; else size = p2Display.height;
-        ((p2RenderTargetRegisters *)p2CurrentGsRegisters)->xyoffset.offset.ofy = (0x800 - (size >> 1)) * 0x10;
+        p2CurrentGsRegisters->xyoffset[0].field.ofy = (0x800 - (size >> 1)) * 0x10;
         if (multipass != 0) {
-            registers = (p2RenderTargetRegisters *)p2CurrentGsRegisters;
-            registers->frameContext2 = registers->frame.word;
-            registers->xyoffsetContext2 = registers->xyoffset.word;
-            registers->zbufContext2 = registers->zbuf.word;
+            registers = p2CurrentGsRegisters;
+            registers->frame[1].word = registers->frame[0].word;
+            registers->xyoffset[1].word = registers->xyoffset[0].word;
+            registers->zbuf[1].word = registers->zbuf[0].word;
             p2UploadGsRegisters(3, p2RestoreTargetContext2Registers);
         }
         p2UploadGsRegisters(4, p2RestoreTargetRegisters);
@@ -1001,20 +836,17 @@ long long p2GetTextureUploadSequence(P2Texture *texture) {
 
 void p2PlaceTextureBlock(P2Texture *texture, P2Texture *block, int address) {
     long long blockState;
-    unsigned short blocks;
     int end;
     P2Texture *below;
-    int covered;
     P2Texture *split;
     int span;
     P2Texture *above;
     long long state;
-    int blockEnd;
     blockState = block->state;
     while (address != block->address) {
-        blocks = block->blocks;
+        unsigned short blocks = block->blocks;
         below = block->prev;
-        covered = address >= block->address + blocks;
+        int covered = address >= block->address + blocks;
         if (below != 0 && below->state == P2_TEXTURE_FREE) {
             if (covered != 0) {
                 below->blocks += blocks;
@@ -1087,7 +919,7 @@ void p2PlaceTextureBlock(P2Texture *texture, P2Texture *block, int address) {
     reload:
         above = block->next;
     }
-    blockEnd = block->address + span;
+    int blockEnd = block->address + span;
     end = address + texture->blocks;
     if (end < blockEnd) {
         if (above != 0 && above->state == P2_TEXTURE_FREE) {
@@ -1136,25 +968,21 @@ static inline int p2ReadTextureState(P2Texture *texture) {
 
 P2Texture *p2FindTextureSpace(P2Texture *texture, int *address, int fenced, long long *drawSequence) {
     P2Texture *stop;
-    P2Texture *block;
     int pass;
     long long latest;
     P2Texture *next;
     int end;
-    int spanEnd;
-    int alignMask;
-    int start;
 
     stop = 0;
-    block = p2TextureSearchStart;
+    P2Texture *block = p2TextureSearchStart;
     latest = 0;
     pass = 0;
     while (pass < 2) {
         while (block != stop) {
             if (block->used == 0 && (p2ReadTextureState(block) == P2_TEXTURE_DRAWN || p2ReadTextureState(block) == P2_TEXTURE_FREE || (fenced == 0 && p2ReadTextureState(block) == P2_TEXTURE_FENCED))) {
-                start = block->address;
-                spanEnd = start + block->blocks;
-                alignMask = texture->alignMask;
+                int start = block->address;
+                int spanEnd = start + block->blocks;
+                int alignMask = texture->alignMask;
                 end = (start + alignMask) & ~alignMask;
                 next = block->next;
                 latest = block->drawSequence;
@@ -1186,16 +1014,12 @@ P2Texture *p2FindTextureSpace(P2Texture *texture, int *address, int fenced, long
 }
 
 int p2AllocTextureMemory(P2Texture *texture) {
-    int address;
-    long long drawn;
-    P2Texture *block;
-    p2DmaPacket *packet;
-    long long *wait;
-    address = -1;
-    block = p2FindTextureSpace(texture, &address, 1, 0);
+    int address = -1;
+    P2Texture *block = p2FindTextureSpace(texture, &address, 1, 0);
     if (address >= 0) {
         p2PlaceTextureBlock(texture, block, address);
     } else {
+        long long drawn;
         block = p2FindTextureSpace(texture, &address, 0, &drawn);
         if (address >= 0) {
             if (p2TextureWaitMode == 1) {
@@ -1205,7 +1029,7 @@ int p2AllocTextureMemory(P2Texture *texture) {
                 p2PlaceTextureBlock(texture, block, address);
                 p2AddDmaPredicate(2, p2SequenceFinishedPredicate, drawn);
             } else {
-                packet = p2DmaCurrentPacket[P2_DMA_VIF1];
+                p2DmaPacket *packet = p2DmaCurrentPacket[P2_DMA_VIF1];
                 if (packet->sequence == drawn || packet->chain == packet->cursor) {
                     packet->restartProgram = 1;
                 }
@@ -1213,7 +1037,7 @@ int p2AllocTextureMemory(P2Texture *texture) {
                 p2PlaceTextureBlock(texture, block, address);
                 p2AddDmaPredicate(2, textureDeferredPredicate, drawn);
             }
-            wait = &p2DmaCurrentPacket[P2_DMA_GIF]->waitSequence;
+            long long *wait = &p2DmaCurrentPacket[P2_DMA_GIF]->waitSequence;
             if (*wait < drawn) {
                 *wait = drawn;
             }
@@ -1247,18 +1071,14 @@ static inline void p2FenceTextureRecord(P2Texture *texture) {
 }
 
 void p2FenceTexture(P2Texture *texture) {
-    P2Texture *level;
-    P2Texture *palette;
-    int records;
-    int completions;
-    records = (texture->palette != 0) + 1;
-    level = texture->chain;
-    completions = texture->chainCount + records;
+    int records = (texture->palette != 0) + 1;
+    P2Texture *level = texture->chain;
+    int completions = texture->chainCount + records;
     if (texture->used == 0) {
         p2ReserveDmaCompletions(completions);
         DIntr();
         p2FenceTextureRecord(texture);
-        palette = texture->palette;
+        P2Texture *palette = texture->palette;
         if (palette != 0) {
             palette->state = P2_TEXTURE_FENCED;
             texture->palette->drawSequence = p2DmaCurrentPacket[P2_DMA_VIF1]->sequence;
@@ -1294,29 +1114,19 @@ static inline void p2ClearPalettedStage(int program) {
  * when a level found no VRAM. */
 int p2BindTexture(void *list, int program, int deferred) {
     P2Texture **textures = (P2Texture **)list;
-    int stage;
     int uploadCount;
     int count;
     int sequence;
-    P2Texture *bound;
-    int state;
     int i;
-    int result;
-    P2Texture *texture;
     P2Texture *palette;
-    int set;
-    P2Texture *level;
     int j;
-    int previous;
-    unsigned int stages;
     P2Texture *uploads[8];
-    P2Texture **slot;
 
-    result = 1;
-    slot = &p2TextureStages[program];
-    bound = *slot;
+    int result = 1;
+    P2Texture **slot = &p2TextureStages[program];
+    P2Texture *bound = *slot;
     uploadCount = 0;
-    state = p2TextureStateOrFree(bound);
+    int state = p2TextureStateOrFree(bound);
     count = textures[0]->chainCount + ((textures[0]->palette != 0) + 1);
     if (bound != 0 && bound != textures[0] &&
         (state == P2_TEXTURE_STALE || state == P2_TEXTURE_RESIDENT || state == P2_TEXTURE_LOADING)) {
@@ -1331,13 +1141,13 @@ int p2BindTexture(void *list, int program, int deferred) {
             } else {
                 p2FenceTexture(bound);
                 p2TextureStageMask &= ~(1 << program);
-                stages = p2TextureStageMask;
-                stage = 0;
+                unsigned int stages = p2TextureStageMask;
+                int stage = 0;
                 while (stages != 0) {
                     stages >>= 1;
                     stage++;
                     if (stages & 1) {
-                        texture = p2TextureStages[stage];
+                        P2Texture *texture = p2TextureStages[stage];
                         if (texture != 0) {
                             state = p2TextureStateOrFree(texture);
                             if (state == P2_TEXTURE_RESIDENT || state == P2_TEXTURE_LOADING) {
@@ -1422,13 +1232,13 @@ int p2BindTexture(void *list, int program, int deferred) {
         }
     }
     p2TextureStageMask &= ~(1 << program);
-    set = program > 1 ? program - 1 : 0;
+    int set = program > 1 ? program - 1 : 0;
     p2CurrentProgram = program;
     p2CurrentGsRegisters = &p2GsRegisterSets[set];
     p2SetTexture(textures[0]);
     if (count > 1) {
         palette = textures[0]->palette;
-        previous = p2ReadStages(&p2CurrentPassState.paletted.stages);
+        int previous = p2ReadStages(&p2CurrentPassState.paletted.stages);
         if (palette != 0) {
             p2SetClut(palette->clut);
             if (program == 0) {
@@ -1441,7 +1251,7 @@ int p2BindTexture(void *list, int program, int deferred) {
         }
         if ((previous & 2) != (p2CurrentPassState.paletted.stages & 2) ||
             ((previous & 1) != (p2CurrentPassState.paletted.stages & 1) && (p2CurrentPassState.paletted.stages & 2))) {
-            p2DirtyFlags |= 0x11;
+            p2DirtyFlags |= P2_DIRTY_FUNCTION_TABLES | P2_DIRTY_VERTEX_FORMAT;
         }
         if (textures[0]->chainCount != 0) {
             p2SetTextureMipmapLevels(textures + 1, p2CurrentPassState.paletted.stages);
@@ -1458,7 +1268,7 @@ int p2BindTexture(void *list, int program, int deferred) {
     }
     if (count > 1) {
         palette = textures[0]->palette;
-        level = textures[0]->chain;
+        P2Texture *level = textures[0]->chain;
         if (palette != 0 && sequence < palette->uploadSequence && textureLoadedPredicate(palette->uploadSequence) == 0) {
             p2AddDmaPredicate(1, &textureLoadedPredicate, palette->uploadSequence);
             sequence = textures[0]->uploadSequence;
@@ -1481,87 +1291,87 @@ int p2BindTexture(void *list, int program, int deferred) {
 }
 
 P2Texture *p2LoadTexture(void *image, int width, int height, int format, int deferred) {
-    P2Texture *t;
-    int w;
-    int h;
+    P2Texture *texture;
+    int paddedWidth;
+    int paddedHeight;
 
-    t = p2AllocTextureRecord();
-    if (t == 0) {
+    texture = p2AllocTextureRecord();
+    if (texture == 0) {
         p2TextureLoadFailures++;
         return 0;
     }
-    t->source = deferred;
-    t->detached = 0;
-    t->address = -1;
-    t->image = image;
-    t->width = width;
-    t->height = height;
-    t->format = format;
-    t->next = 0;
-    t->texAlpha = (format == 1) ? 0x80 : 0;
-    t->tex0.field.tbw = (t->width + 63) / 64;
-    t->tex0.field.psm = p2TextureFormatPsm[t->format];
+    texture->source = deferred;
+    texture->detached = 0;
+    texture->address = -1;
+    texture->image = image;
+    texture->width = width;
+    texture->height = height;
+    texture->format = format;
+    texture->next = 0;
+    texture->texAlpha = (format == 1) ? 0x80 : 0;
+    texture->tex0.field.tbw = (texture->width + 63) / 64;
+    texture->tex0.field.psm = p2TextureFormatPsm[texture->format];
     if (deferred == 0) {
-        t->tex0.field.tw = p2Log2(t->width);
-        t->tex0.field.th = p2Log2(t->height);
-        t->state = P2_TEXTURE_UNPLACED;
+        texture->tex0.field.tw = p2Log2(texture->width);
+        texture->tex0.field.th = p2Log2(texture->height);
+        texture->state = P2_TEXTURE_UNPLACED;
     } else {
-        h = w = 1;
-        while (w < width) w <<= 1;
-        while (h < height) h <<= 1;
-        t->tex0.field.tw = p2Log2(w);
-        t->tex0.field.th = p2Log2(h);
-        t->state = P2_TEXTURE_RESIDENT;
-        t->uploadSequence = 0;
+        paddedHeight = paddedWidth = 1;
+        while (paddedWidth < width) paddedWidth <<= 1;
+        while (paddedHeight < height) paddedHeight <<= 1;
+        texture->tex0.field.tw = p2Log2(paddedWidth);
+        texture->tex0.field.th = p2Log2(paddedHeight);
+        texture->state = P2_TEXTURE_RESIDENT;
+        texture->uploadSequence = 0;
     }
     if (deferred == 0) {
         switch (format) {
         case 0: case 1: case 9: case 10: case 13: case 14:
             width = MAX(width, 8);
             height = MAX(height, 8);
-            w = MIN(height, 64);
-            w = MAX(width, w);
+            paddedWidth = MIN(height, 64);
+            paddedWidth = MAX(width, paddedWidth);
             width = MIN(width, 64);
-            h = width / 2;
-            h = MAX(height, h);
+            paddedHeight = width / 2;
+            paddedHeight = MAX(height, paddedHeight);
             break;
         case 2: case 3: case 11: case 12:
             width = MAX(width, 16);
             height = MAX(height, 8);
-            h = width / 2;
-            h = MIN(h, 64);
-            h = MAX(height, h);
+            paddedHeight = width / 2;
+            paddedHeight = MIN(paddedHeight, 64);
+            paddedHeight = MAX(height, paddedHeight);
             height = MIN(height, 64);
-            w = MAX(width, height);
+            paddedWidth = MAX(width, height);
             break;
         case 4:
             width = MAX(width, 16);
             height = MAX(height, 16);
-            w = MIN(height, 128);
-            w = MAX(width, w);
+            paddedWidth = MIN(height, 128);
+            paddedWidth = MAX(width, paddedWidth);
             width = MIN(width, 128);
-            h = width / 2;
-            h = MAX(height, h);
+            paddedHeight = width / 2;
+            paddedHeight = MAX(height, paddedHeight);
             break;
         case 5:
             width = MAX(width, 32);
             height = MAX(height, 16);
-            h = MIN(width, 128);
-            h = MAX(height, h);
+            paddedHeight = MIN(width, 128);
+            paddedHeight = MAX(height, paddedHeight);
             height = MIN(height, 128);
-            w = height / 2;
-            w = MAX(width, w);
+            paddedWidth = height / 2;
+            paddedWidth = MAX(width, paddedWidth);
             break;
         default:
             printf("Unsupported texture format in p2LoadTexture: %d\n", format);
             return (P2Texture *)-1;
         }
-        t->blocks = (p2TextureFormatNibbles[format] * (w * h)) >> 9;
-        t->blocks = (t->blocks == 0) ? 1 : t->blocks;
-        t->alignMask = t->blocks - 1;
-        if (t->alignMask >= 32 || image == 0) t->alignMask = 31;
+        texture->blocks = (p2TextureFormatNibbles[format] * (paddedWidth * paddedHeight)) >> 9;
+        texture->blocks = (texture->blocks == 0) ? 1 : texture->blocks;
+        texture->alignMask = texture->blocks - 1;
+        if (texture->alignMask >= 32 || image == 0) texture->alignMask = 31;
     }
-    return t;
+    return texture;
 }
 
 void p2ChainTexture(P2Texture *texture, P2Texture *level) {
@@ -1600,21 +1410,19 @@ void p2MarkTextureStage(int stage) {
 typedef struct P2TextureStageState { char recordBelow[70]; volatile signed char state : 7; unsigned char detached : 1; } P2TextureStageState;
 void p2FenceUsedTexture(P2Texture *texture) {
     int stage;
-    unsigned int stages;
-    P2Texture *staged;
 
     if (p2ReadTextureState(texture) == P2_TEXTURE_FENCED || p2ReadTextureState(texture) == P2_TEXTURE_DRAWN || p2ReadTextureState(texture) == P2_TEXTURE_UNPLACED) return;
     if (texture->used != 0) {
         texture->used = 0;
         p2FenceTexture(texture);
         p2TextureStageMask &= ~1;
-        stages = p2TextureStageMask;
+        unsigned int stages = p2TextureStageMask;
         stage = 0;
         while (stages != 0) {
             stages = stages >> 1;
             stage += 1;
             if (stages & 1) {
-                staged = p2TextureStages[stage];
+                P2Texture *staged = p2TextureStages[stage];
                 if (staged != 0 && (((P2TextureStageState *)staged)->state == P2_TEXTURE_RESIDENT || ((P2TextureStageState *)staged)->state == P2_TEXTURE_LOADING)) {
                     p2FenceTexture(staged);
                 }
@@ -1629,15 +1437,11 @@ void p2SetTextureWaitMode(int mode) {
 }
 
 void p2FreeTexture(P2Texture *texture) {
-    P2Texture *merged;
-    P2Texture *neighbour;
-    P2Texture *stage;
-
     texture->used = 0;
     texture->palette = 0;
     texture->chain = 0;
-    stage = p2TextureStages[0];
-    merged = texture;
+    P2Texture *stage = p2TextureStages[0];
+    P2Texture *merged = texture;
     if (stage == texture) {
         while (stage != 0) stage = 0;
         p2TextureStages[0] = stage;
@@ -1648,7 +1452,7 @@ void p2FreeTexture(P2Texture *texture) {
     DIntr();
     texture->state = P2_TEXTURE_FREE;
     EIntr();
-    neighbour = texture->prev;
+    P2Texture *neighbour = texture->prev;
     if (neighbour != 0 && neighbour->state == P2_TEXTURE_FREE) {
         neighbour->blocks += texture->blocks;
         merged = texture->prev;

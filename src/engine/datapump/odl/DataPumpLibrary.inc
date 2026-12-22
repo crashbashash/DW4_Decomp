@@ -1,6 +1,7 @@
 bool g_DataPumpLibrary_registered;
 
-void DataPumpLibrary_MarkRegistered(void) {
+void Gap::_libIGDataPump_Init()
+{
     if (g_DataPumpLibrary_registered == 0) {
         g_DataPumpLibrary_registered = 1;
     }

@@ -68,7 +68,7 @@ __internalFunctionList *beCameraCtrl::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igViewerSceneInfoManager::arkRegister, igViewerParameters::arkRegister, beCameraMode::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

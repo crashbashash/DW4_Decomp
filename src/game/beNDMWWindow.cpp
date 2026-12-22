@@ -5,6 +5,7 @@
 #include "dw4/maths/igVec3f.h"
 #include <stdio.h>
 #include "dw4/maths/igMathConstants.h"
+#include "dw4/game/stateSteps.h"
 
 namespace Gap {
 namespace Bec {
@@ -77,7 +78,7 @@ void beNDMWWindow::clearTextElement(const char *textType, const char *textName) 
 }
 
 void beNDMWWindow::clearQueuedText() {
-    int count = _textCloseTypeList->_count;
+    int count = _textCloseTypeList->getCount();
     for (int i = 0; i < count; i++) {
         const char *textType = _textCloseTypeList->get(i);
         const char *textName = _textCloseNameList->get(i);
@@ -116,7 +117,7 @@ void beNDMWWindow::sendModelSequence(const char *model, int id, const char *sequ
 
 void beNDMWWindow::playQueuedModelClose() {
     int i, id;
-    int count = _modelCloseInfoNameList->_count;
+    int count = _modelCloseInfoNameList->getCount();
     for (i = 0; i < count; i++) {
         const char *model = _modelCloseInfoNameList->get(i);
         id = _modelCloseRamNoList->get(i);
@@ -128,7 +129,7 @@ void beNDMWWindow::playQueuedModelClose() {
 /* Whether every queued model has stopped and every child window is gone; the close queue is emptied then. */
 bool beNDMWWindow::pollCloseComplete() {
     int i, id;
-    int count = _modelCloseInfoNameList->_count;
+    int count = _modelCloseInfoNameList->getCount();
     for (i = 0; i < count; i++) {
         const char *model = _modelCloseInfoNameList->get(i);
         id = _modelCloseRamNoList->get(i);
@@ -136,7 +137,7 @@ bool beNDMWWindow::pollCloseComplete() {
         _messenger->sendNamed("MODELCTRL", model, id, "ISRUN");
         if (_messenger->getBoolCount() > 0 && _messenger->getBool(0)) return false;
     }
-    if (_subWindow->_count) return false;
+    if (_subWindow->getCount()) return false;
     _modelCloseInfoNameList->removeAll();
     _modelCloseRamNoList->removeAll();
     _modelCloseSeqNameList->removeAll();
@@ -145,14 +146,11 @@ bool beNDMWWindow::pollCloseComplete() {
 
 /* Moves every child window that still opens or runs to its close step. */
 static inline void closeChildren(beNDMWWindow *mother) {
-    int count = mother->_subWindow->_count;
+    int count = mother->_subWindow->getCount();
     for (int i = 0; i < count; i++) {
         beNDMWWindow *window = mother->_subWindow->get(i);
         if (window->_st0 < 2) {
-            window->_st0 = 2;
-            window->_st3 = 0;
-            window->_st2 = 0;
-            window->_st1 = 0;
+            setState(window, 2);
         }
     }
 }
@@ -178,7 +176,7 @@ void beNDMWWindow::updateTree() {
     if (!_isRun || _st0 >= 2) {
         closeChildren(this);
     }
-    int count = _subWindow->_count;
+    int count = _subWindow->getCount();
     for (int i = 0; i < count; i++) {
         _subWindow->get(i)->updateTree();
         if (!_subWindow->get(i)->_isRun) {

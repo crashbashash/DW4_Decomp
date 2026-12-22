@@ -17,7 +17,7 @@ void igEventProducer::arkRegister()
 
 __internalFunctionList *igEventProducer::arkRegisterInternal()
 {
-    WindowInputLibrary_MarkRegistered();
+    _libIGDisplay_Init();
     return igArkRegister(
         true,
         &_Meta,

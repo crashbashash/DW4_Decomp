@@ -28,7 +28,7 @@ void igPsx2ParticleArray::arkRegister()
 
 __internalFunctionList *igPsx2ParticleArray::arkRegisterInternal()
 {
-    GfxLibrary_MarkRegistered();
+    _libIGGfx_Init();
     return igArkRegister(
         false,
         &_Meta,

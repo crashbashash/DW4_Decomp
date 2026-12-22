@@ -36,7 +36,7 @@ __internalFunctionList *beNumberCtrlInfoRam::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igGeometry::arkRegister, beNumVerDataList::arkRegister, beNumberCtrlInfoWork::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

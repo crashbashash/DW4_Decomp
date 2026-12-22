@@ -1,6 +1,6 @@
 # beModelCtrlSC.cpp: beModelCtrlNode2 traversal and clock, beModelCtrlSubCom sub-command list; plus the
 # sub-command creators and the node meta-object resolver in BecLibrary, and beModelCtrl's debug hit-box hook.
-# Evidence in docs/engine/model-ctrl-sub-commands.md.
+# Evidence in docs/engine/model-controller.md.
 # <va>	<name>	<module>
 0x0034f4a0	beModelCtrlSCSound_Create	game
 0x0034f6f0	beModelCtrlSCHitBox_Create	game

@@ -41,7 +41,7 @@ __internalFunctionList *beNDMWPanelObjectStat::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igStringRefList::arkRegister, igIntList::arkRegister, beNDMWMdlPlayerInfoWork::arkRegister, 0 };
 
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -75,7 +75,7 @@ void beNDMWPanelObjectStat::arkRegisterInitialize()
     {
         igIntMetaField *metaField = (igIntMetaField *)metaObject->getMetaField("_page");
         int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igIntMetaField *)metaField->cloneViaMetadata(1);
+        metaField = (igIntMetaField *)metaField->createCopy(kDeepCopy);
         metaField->setDefault(2);
         metaField->_externalEnumStorage = &k_page;
         metaObject->validateAndSetMetaField(metaIndex, metaField);

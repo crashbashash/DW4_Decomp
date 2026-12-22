@@ -112,8 +112,8 @@ void igCameraMode::transform(float deltaTime)
     _cameraPath->getTransformMatrixInclusive(&m, model->_drawTime);
     /* The view takes the camera's rotation and place, not its scaling. */
     float rx = 0.0f, ry = 0.0f, rz = 0.0f;
-    igVec3f trans;
     m.getRotationRadians(rx, ry, rz);
+    igVec3f trans;
     m.getTranslation(trans);
     m.makeRotationRadians(rx, ry, rz);
     m.setTranslation(trans);
@@ -223,8 +223,8 @@ void igFlyMode::rotate(float deltaTime)
     }
     _lastRotation = rotation;
     rotation.scale(deltaTime);
-    igVec3f vec;
     igViewModel *model = (igViewModel *)getModel();
+    igVec3f vec;
     vec.transformVector(model->_sceneUpVector, model->_viewMatrix);
     vec.normalize();
     model->_viewMatrix.postRotation(rotation[0], vec);

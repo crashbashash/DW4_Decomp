@@ -80,7 +80,7 @@ __internalFunctionList *igProjectiveShadowShader::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igNodeList::arkRegister, igNonRefCountedAttrList::arkRegister, igModelViewMatrixAttr::arkRegister, igProjectionMatrixAttr::arkRegister, igGeometry::arkRegister, igGeometryAttr::arkRegister, igColorAttr::arkRegister, igTextureMatrixAttr::arkRegister, igRenderDestinationAttr::arkRegister, igSetRenderDestinationAttr::arkRegister, igTextureAttr::arkRegister, igTextureBindAttr::arkRegister, igCopyRenderDestinationAttr::arkRegister, igImage::arkRegister, igViewportAttr::arkRegister, igLightAttr::arkRegister, igTextureUnloadAttr::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

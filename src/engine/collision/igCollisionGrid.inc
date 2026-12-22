@@ -63,8 +63,7 @@ void igCollisionGrid::getCellIndex(const float *point, int *x, int *y, int *z) c
     igAABox *bound = _bound.p;
     const igVec3f &min = bound->_min;
     const igVec3f &origin = bound->_min;
-    float low;
-    low = min[0];
+    float low = min[0];
     if (px < low)
         px = low;
     low = min[1];

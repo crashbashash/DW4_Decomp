@@ -2,18 +2,18 @@ namespace Gap {
 namespace Sg {
 
 /* The registry's enbayaContextPool<bones> keys give the number of contexts to prepare for that many bones. */
-void igEnbayaContextPool::resetFields(int flag) {
-    igObject::resetFields(flag);
+void igEnbayaContextPool::userResetFields(bool resetPersistent) {
+    igObject::userResetFields(resetPersistent);
     igRegistry *registry = ArkCore->getRegistry();
     igMemoryPool *pool = getMemoryPool();
     pool = g_useOwnerAllocator != 0 ? pool : igGetMemoryPool(kIGMemoryPoolHandleTemporary);
     igStringObjRef text = igStringObj::_instantiateRefFromPool(pool);
     int i;
-    int keyCount = registry->getKeyCount(7);
+    int keyCount = registry->getKeyCount(igRegistry::SECTION_SG);
     for (i = 0; i < keyCount; i++) {
-        if (registry->getKeyName(7, i, text)) {
+        if (registry->getKeyName(igRegistry::SECTION_SG, i, text)) {
             int capacity = 0;
-            if (registry->getValue(7, text->getBuffer(), capacity, 0, 0)) {
+            if (registry->getValue(igRegistry::SECTION_SG, text->getBuffer(), capacity, 0, 0)) {
                 int boneCount = 0;
                 if (sscanf(text->getBuffer(), "enbayaContextPool%d", &boneCount) == 1 && boneCount >= 0 && capacity >= 0) {
                     setCapacity(boneCount, capacity);
@@ -23,9 +23,9 @@ void igEnbayaContextPool::resetFields(int flag) {
     }
 }
 
-void igEnbayaContextPool::destructFields() {
+void igEnbayaContextPool::userDeallocateFields() {
     int i;
-    int poolCount = _poolList->_count;
+    int poolCount = _poolList->getCount();
     for (i = 0; i < poolCount; i++) {
         igPointerList *contexts = getPool(i);
         _freeIndexList->set(i, 0);
@@ -37,14 +37,14 @@ void igEnbayaContextPool::destructFields() {
             memoryPool->free(context);
         }
     }
-    igObject::destructFields();
+    igObject::userDeallocateFields();
 }
 
 PgAnimationContextImp *igEnbayaContextPool::allocate(unsigned int boneCount) {
     int poolIndex = _boneCountList->find(boneCount);
     if (poolIndex == -1) {
         appendPool(boneCount);
-        poolIndex = _poolList->_count - 1;
+        poolIndex = _poolList->getCount() - 1;
     }
     int contextIndex = _freeIndexList->get(poolIndex);
     if (contextIndex >= _poolList->get(poolIndex)->getCount()) {
@@ -75,7 +75,7 @@ void igEnbayaContextPool::deallocate(PgAnimationContextImp *context, unsigned in
 void igEnbayaContextPool::appendPool(unsigned int boneCount) {
     if (_boneCountList->find(boneCount) == -1) {
         igSmartPointer<igPointerList> contexts = igPointerList::_instantiateRefFromPool(getMemoryPool());
-        ((igObjectList *)_poolList.p)->append(contexts);
+        _poolList->append(contexts);
         _boneCountList->append(boneCount);
         _freeIndexList->append(0);
     }
@@ -100,7 +100,7 @@ void igEnbayaContextPool::setCapacity(unsigned int boneCount, unsigned int capac
     int poolIndex = _boneCountList->find(boneCount);
     if (poolIndex == -1) {
         appendPool(boneCount);
-        poolIndex = _poolList->_count - 1;
+        poolIndex = _poolList->getCount() - 1;
     }
     setPoolCapacity(getPool(poolIndex), boneCount, capacity);
 }

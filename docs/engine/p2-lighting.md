@@ -54,7 +54,7 @@ order:
 
 `state` is `p2Materials[0]` (`*(void **)0x56AF60`), the visual context's current material: ambient
 at `+0`, diffuse `+16`, specular `+32`, emission `+48`, shininess `+64`, flags `+68`, its slot at `+80`
-(the layout `igPsx2VisualContext_SetMaterial` fills from an `igMaterialAttr`). So record 0
+(the layout `igPsx2VisualContext::setMaterial` fills from an `igMaterialAttr`). So record 0
 carries the emission, records 1 and 2 the ambient and diffuse colours, and record A's `w` the
 shininess. `L` is the light descriptor for this iteration:
 `idx = p2LocalLights[i]` (`0x56AF38`), `L = ((void **)0x56AF40)[idx]`; a NULL `L` is skipped. The loop
@@ -96,7 +96,7 @@ record D on `+0x20` (`_ambient`), record B on `+0x70` (`_shininess` + `_cachedPo
 as a **direction**.
 
 That last point is the honest limit of the mapping: **the runtime descriptor is not the serialised
-`igLightAttr`.** Its array stride is **160 bytes** (`0x00a0`, `igPsx2VisualContext_SetLightState`), it has no `igObject`
+`igLightAttr`.** Its array stride is **160 bytes** (`0x00a0`, `igPsx2VisualContext::setLightState`), it has no `igObject`
 vtable at `+0` and no reflection record, and its fields carry measured roles rather than declared
 names:
 
@@ -104,9 +104,9 @@ names:
 | --- | --- |
 | `+0x10` | 4 words, accumulated by the ambient pass and emitted as record C |
 | `+0x20` | 4 words, emitted as record D; `+0x2c` is the "no-flag" `w` |
-| `+0x40..0x48` | vec3 copied from the scene source (`igPsx2VisualContext_SetLightDirection`) |
-| `+0x50` | an index (used by `FUN_001f72330`) and `+0x54` a `w` for record D |
-| `+0x60..0x68` | a **normalised direction** (`igPsx2VisualContext_SetLightDirection` negates the source, transforms and normalises) |
+| `+0x40..0x48` | vec3 copied from the scene source (`igPsx2VisualContext::setLightDirection`) |
+| `+0x50` | an index (used by the light packet) and `+0x54` a `w` for record D |
+| `+0x60..0x68` | a **normalised direction** (`igPsx2VisualContext::setLightDirection` negates the source, transforms and normalises) |
 | `+0x6c` | capability/flag word (`& 8` clears a bit and marks the state dirty) |
 | `+0x70` | 4 words: the light position for the matrix path / record B |
 | `+0x84`, `+0x90`, `+0x94`, `+0x98` | `w`, registration index, enabled bool, direction mode (0 or 2) |
@@ -148,7 +148,7 @@ so the records are prototypes, not the running values.
 | `0x56AFAC` | `p2LightState.useLocalProgram` | u8[5] | the local-light program selected: 1 `LOCAL`, 2 the same with four infinite lights (`N_INFINITE_4`, also gates the ambient pass and the `p2WriteDirectionalLightColors` tail), 3 `SPOT`, 4 spot with infinite lights |
 | `0x56AFD0` | `p2LightMatrix` | mat4 | the **light matrix** (identity in every state observed) |
 | `0x56AEE0` | `p2LightingColor` | 16 B | the colour emitted as record 3 (`p2SetLightingColor`) |
-| `0x56AED0` | `p2LightingMode` | int | the colour-material mode (`p2SetLightingMode`; `igPsx2VisualContext_SetMaterialColorMode` maps its modes 1-5 to 1, 4, 5, 3, 2); 3 is the specular colour |
+| `0x56AED0` | `p2LightingMode` | int | the colour-material mode (`p2SetLightingMode`; `igPsx2VisualContext::setMaterialColorMode` maps its modes 1-5 to 1, 4, 5, 3, 2); 3 is the specular colour |
 | `0x56AE50` | | u8[?] | light-type → program-index table (`p2InitGsRegisterAddresses`) |
 | `0x554BC0` | `p2LightingEnabled` | bool | lighting on (`p2EnableLighting`) |
 | `0x554BC4` | `p2LightsNeedTransform` | bool | set by `p2UpdateLights`; the unlit path then rotates the lights (with capability 21, CPU light loading) or raises `p2LightCalcPending` |
@@ -179,7 +179,7 @@ when it opens the display:
 
 | capability | set by | effect |
 | --- | --- | --- |
-| 12 | `igPsx2VisualContext_SetMaterialColorMode`, any mode but 0 | colour material: the variant follows `p2LightingMode` |
+| 12 | `igPsx2VisualContext::setMaterialColorMode`, any mode but 0 | colour material: the variant follows `p2LightingMode` |
 | 20 | registry `useEyeLocalLight` | local lights lit in eye space (`LOCAL`) instead of object space (`LOCAL_OBJ`) |
 | 21 | registry `useCpuLightLoading` | the CPU loads the lights (`p2WriteDirectionalLights` transforms them): no `p2LightingProgramBits` |
 | 24 | on unless registry `useSlowSpotLight` | spot lights take the spot programs |
@@ -210,7 +210,7 @@ A lit draw's colour depends on **how many hardware matrix uploads came since the
 light and the normal. Recovered from the asm, a retail savestate (stag0001 practice stage) and a retail GS dump (confirmed for the
 stag0001 values; the generalisation and the event model are unconfirmed):
 
-1. **Eye-space light, once per light apply.** `igLightAttr::apply` (`0x0013eb10`) calls `igPsx2VisualContext_SetLightDirection`, which stores descriptor `+0x60 =
+1. **Eye-space light, once per light apply.** `igLightAttr::apply` (`0x0013eb10`) calls `igPsx2VisualContext::setLightDirection`, which stores descriptor `+0x60 =
    normalise(-src_dir x getMatrix(1))`, the source direction times the model-view top. The `igLightAttr` itself keeps its authored
    `_direction`; nothing on the EE accumulates. In the practice stage the descriptor reads `(0, 0.98499, 0.17261)` while the attribute
    still holds `(0.3214, -0.866, 0.383)`.

@@ -1,0 +1,100 @@
+; TRANS_MVSPRITE_GLOBAL: TRANS_SPRITE_GLOBAL with the model-view matrix ahead: the size counts in eye space.
+;
+; In:   positions (w is taken as 1), half the size of all sprites (SPRITE_SIZE.x), the model-view matrix, the projection.
+; Out:  as TRANS_SPRITE_GLOBAL. Each corner gets 1/w of its own.
+#include "vumem.inc"
+#include "vuflags.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define matrix          VI05
+#define texCoords1      VI06
+#define texCoords0      VI08
+#define allOutside      VI09
+#define corners1        VI12
+#define corners0        VI13
+#define someOutside     VI14
+#define eyeRow0         VF01
+#define eyeRow1         VF02
+#define eyeRow2         VF03
+#define eyeRow3         VF04
+#define row0            VF10
+#define row1            VF11
+#define row2            VF12
+#define row3            VF13
+#define size            VF07
+#define st0             VF08
+#define st1             VF09
+#define middle          VF16
+#define low             VF05
+#define high            VF06
+#define corner0         VF14
+#define corner1         VF15
+
+    ; Load both matrices and run the first sprite into the pipeline.
+    NOP                                     IADDIU matrix, VI00, MODEL_VIEW
+    NOP                                     ILW.x texCoords1, LAYOUT_BLEND(VI00)
+    NOP                                     ILW.x corners0, BATCH_ARRAYS(batch)
+    NOP                                     ILW.y corners1, BATCH_ARRAYS(batch)
+    NOP                                     ILW.w texCoords0, BATCH_ARRAYS(batch)
+    MUL.xy st0, VF00, VF00                  LQ.xyzw eyeRow0, 0(matrix)
+    MUL.xy st1, VF00, VF00                  LQ.xyzw eyeRow1, 1(matrix)
+    NOP                                     LQ.xyzw eyeRow2, 2(matrix)
+    NOP                                     LQ.xyzw eyeRow3, 3(matrix)
+    NOP                                     LQ.xyzw middle, 0(corners0)
+    NOP                                     IADD texCoords1, texCoords1, batch
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+    MULAw.xyzw ACC, eyeRow3, VF00w          ILW.x left, BATCH_COUNTS(batch)
+    MADDAx.xyzw ACC, eyeRow0, middle        IADDIU allOutside, VI00, ALL_PLANES
+    MADDAy.xyzw ACC, eyeRow1, middle        IADDIU someOutside, VI00, 0
+    MADDz.xyzw low, eyeRow2, middle         LQ.xyzw size, SPRITE_SIZE(VI00)
+    NOP                                     IADDIU matrix, VI00, PROJECTION
+    ADDw.y st0, VF00, VF00w                 LQ.xyzw row0, 0(matrix)
+    ADDw.x st1, VF00, VF00w                 LQ.xyzw row1, 1(matrix)
+    ADDx.zw high, low, VF00x                LQ.xyzw row2, 2(matrix)
+    ADDx.xy high, low, size                 LQ.xyzw row3, 3(matrix)
+    SUBx.xy low, low, size                  NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MULAx.xyzw ACC, row0, high              NOP
+    MADDAy.xyzw ACC, row1, high             NOP
+    MADDAz.xyzw ACC, row2, high             NOP
+    MADDw.xyzw corner1, row3, high          NOP
+    MULAx.xyzw ACC, row0, low               LQ.xyzw middle, 1(corners0)
+    MADDAy.xyzw ACC, row1, low              ILW.x next, 0(chain)
+    MADDAz.xyzw ACC, row2, low              NOP
+    MADDw.xyzw corner0, row3, low           NOP
+
+#define flags           VI01
+
+sprite:
+    MULAw.xyzw ACC, eyeRow3, VF00w          DIV Q, VF00w, corner1[w]
+    MADDAx.xyzw ACC, eyeRow0, middle        NOP
+    MADDAy.xyzw ACC, eyeRow1, middle        NOP
+    MADDz.xyzw low, eyeRow2, middle         SQI.xyzw corner0, (corners0++)
+    CLIPw.xyzw corner1, corner1             SQI.xyzw corner1, (corners1++)
+    NOP                                     NOP
+    NOP                                     NOP
+    ADDx.zw high, low, VF00x                NOP
+    ADDq.z st1, VF00, Q                     DIV Q, VF00w, corner0[w]
+    ADDx.xy high, low, size                 NOP
+    SUBx.xy low, low, size                  FCAND flags, LAST_1
+    CLIPw.xyzw corner0, corner0             IOR someOutside, someOutside, flags
+    NOP                                     IAND allOutside, allOutside, flags
+    MULAx.xyzw ACC, row0, high              SQI.xyzw st1, (texCoords1++)
+    MADDAy.xyzw ACC, row1, high             FCAND flags, LAST_1
+    MADDAz.xyzw ACC, row2, high             IOR someOutside, someOutside, flags
+    MADDw.xyzw corner1, row3, high          IAND allOutside, allOutside, flags
+    ADDq.z st0, VF00, Q                     ISUBIU left, left, 1
+    MULAx.xyzw ACC, row0, low               LQ.xyzw middle, 1(corners0)
+    MADDAy.xyzw ACC, row1, low              NOP
+    MADDAz.xyzw ACC, row2, low              IBNE left, VI00, sprite
+    MADDw.xyzw corner0, row3, low           SQI.xyzw st0, (texCoords0++)
+
+    NOP                                     ILW.x chain, SAVED_CHAIN(VI00)
+    NOP                                     ISW.y allOutside, CLIP_RESULT(VI00)
+    NOP                                     ISW.x someOutside, CLIP_RESULT(VI00)
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

@@ -69,9 +69,7 @@ igLuaGlue::Type::Type(int type, int numStars, int refConstStatic, const char *na
 }
 
 void igLuaGlue::Type::init() {
-    int accepts;
-
-    accepts = _isRef != 0;
+    int accepts = _isRef != 0;
     if (accepts != 0) {
         accepts = _numStars > 0;
         if (accepts == 0) {
@@ -132,13 +130,12 @@ int igLuaGlue::Type::isNumber() const {
 /* Whether a userdata of `tag` can stand for `type`, and how many derivations away it is. */
 int igLuaGlue::Type::checkTagType(int tag, void *val, int &depth) {
     if (_meta) {
-        igMetaObject *meta;
         bool isObject = tag == g_luaObjectTag || g_luaObjectTags->sortedFind(tag) >= 0;
         if (!isObject) {
             return 0;
         }
         depth = 0;
-        for (meta = ((igObject *)val)->getMeta(); meta; meta = meta->_parent) {
+        for (igMetaObject *meta = ((igObject *)val)->getMeta(); meta; meta = meta->_parent) {
             if (meta == _meta) {
                 return 1;
             }
@@ -160,13 +157,11 @@ int igLuaGlue::Type::checkTagType(int tag, void *val, int &depth) {
 /* Pushes an object as userdata: tagged as a new instance, as a reference, or keeping the tag it
  * already has. A script's first reference to an Alchemy object adds one to its count. */
 void igLuaGlue::Type::pushUserTag(lua_State *L, void *val, Owner owner) {
-    Class *luaClass;
-
     if (val == 0) {
         lua_pushnil(L);
         return;
     }
-    luaClass = _class;
+    Class *luaClass = _class;
     if (luaClass != 0) {
         if (_meta != 0) {
             luaClass = Class::findClass(((igObject *)val)->getMeta());
@@ -211,33 +206,28 @@ void igLuaGlue::Type::toLua(lua_State *L, Owner owner, void *val) {
 
 /* How well the Lua value at `index` converts to `type`: 0 when it cannot. */
 int igLuaGlue::Type::matchType(lua_State *L, int index, int &depth) {
-    int luaType;
-    int elementType;
-    void *object;
-    int tag;
-    void *peer;
-
     depth = 0;
-    luaType = lua_type(L, index);
+    int luaType = lua_type(L, index);
     if (!(_luaType & (1 << luaType))) return 0;
+    void *object;
     if (luaType == LUA_TTABLE) {
         if (isPeer(L, index) != 0) return _tablePeer;
         if (_tableRef != 0) {
             if (lua_getn(L, index) == 0) return 1;
             lua_rawgeti(L, index, 1);
-            elementType = lua_type(L, -1);
+            int elementType = lua_type(L, -1);
             if (!(_luaType & (1 << elementType))) {
                 lua_settop(L, -2);
                 return 0;
             }
             if (elementType == LUA_TUSERDATA) {
-                tag = lua_tag(L, -1);
+                int tag = lua_tag(L, -1);
                 object = lua_touserdata(L, -1);
                 lua_settop(L, -2);
                 return checkTagType(tag, object, depth);
             }
             if (elementType == LUA_TTABLE) {
-                peer = isPeer(L, -1);
+                void *peer = isPeer(L, -1);
                 lua_settop(L, -2);
                 return peer != 0;
             }
@@ -319,17 +309,12 @@ igLuaGlue::Type igLuaGlue::Type::getMetaFieldType(igMetaField *mf) {
 igLuaGlue::Value::Value(Type &type, lua_State *L, int index)
     : Type(type)
 {
-    int luaType;
-    bool inTable;
-    const char *name;
-    Method *callback;
-
     _long = 0;
     if (index < 0) {
         index = lua_gettop(L) + index + 1;
     }
-    luaType = lua_type(L, index);
-    inTable = false;
+    int luaType = lua_type(L, index);
+    bool inTable = false;
     if (!(_luaType & (1 << luaType))) goto wrongType;
     if (luaType == LUA_TTABLE) {
         if ((_ptr = isPeer(L, index)) != 0) {
@@ -411,8 +396,8 @@ igLuaGlue::Value::Value(Type &type, lua_State *L, int index)
             if (lua_type(L, index) == LUA_TNIL) {
                 _ptr = 0;
             } else {
-                name = lua_tostring(L, index);
-                callback = g_luaGlobalClass ? Method::findMethod(*g_luaGlobalClass, name, true) : 0;
+                const char *name = lua_tostring(L, index);
+                Method *callback = g_luaGlobalClass ? Method::findMethod(*g_luaGlobalClass, name, true) : 0;
                 if (callback != 0) {
                     _ptr = (void *)callback->_cfunc;
                 } else {
@@ -642,9 +627,7 @@ igLuaGlue::Method::Method(lua_CFunction cfunc, int id, const char *name, const T
 /* The function `name` of `owner` or of its nearest base class that has one: a callback (a
  * function with a negative id) or not, as `callback` asks. */
 igLuaGlue::Method *igLuaGlue::Method::findMethod(Class &clss, const char *name, bool callback) {
-    Class *luaClass;
-
-    for (luaClass = &clss; luaClass != 0; luaClass = luaClass->_parent) {
+    for (Class *luaClass = &clss; luaClass != 0; luaClass = luaClass->_parent) {
         Method::Iterator it(hashVoidString(luaClass, name));
 
         while (it) {
@@ -663,35 +646,25 @@ igLuaGlue::Method *igLuaGlue::Method::findMethod(Class &clss, const char *name, 
  * conversions go through the fewest derivations, searched in the owner and then in each base
  * class that has a function of the name. */
 igLuaGlue::Method *igLuaGlue::Method::findMethod(Method *function, lua_State *L, int first, int last) {
-    int top;
-    Class *owner;
-    int argCount;
-    Method *best;
-    Method *overload;
-    int bestScore;
-    int score;
-    Type *argTypes;
-    int i;
-    int distance;
-
-    top = lua_gettop(L);
+    int top = lua_gettop(L);
     if (first < 0) {
         first += top;
     }
     if (last < 0) {
         last += top + 1;
     }
-    owner = &function->_class;
-    argCount = last - first + 1;
+    Class *owner = &function->_class;
+    int argCount = last - first + 1;
     do {
-        best = 0;
-        overload = function;
-        bestScore = 999999;
+        Method *best = 0;
+        Method *overload = function;
+        int bestScore = 999999;
         do {
             if (overload->_numArgs == argCount) {
-                argTypes = overload->getArgs();
-                score = 0;
-                for (i = 0; i < argCount; i++) {
+                Type *argTypes = overload->getArgs();
+                int score = 0;
+                for (int i = 0; i < argCount; i++) {
+                    int distance;
                     if (!argTypes[i].matchType(L, first + i, distance)) goto next;
                     score += distance;
                 }
@@ -744,7 +717,6 @@ void igLuaGlue::Method::updateUniqueness() {
 
     while (walker) {
         Method *function = walker;
-        Class *base;
         Method *last = 0;
 
         if (function->_nextOverride == 0) {
@@ -767,7 +739,7 @@ void igLuaGlue::Method::updateUniqueness() {
         if (last != 0) {
             last->_nextOverride = function;
         }
-        for (base = function->_class._parent; base != 0; base = base->_parent) {
+        for (Class *base = function->_class._parent; base != 0; base = base->_parent) {
             for (Method::Iterator it(hashVoidString(base, function->_name));
                  it; it++) {
                 Method *other = it;
@@ -783,18 +755,11 @@ void igLuaGlue::Method::updateUniqueness() {
 /* Converts the arguments, calls the C++ function with them as userdata on top of the stack and
  * stores the arguments it changed back into the tables they came from. */
 int igLuaGlue::Method::call(lua_State *L) {
-    int argCount;
     Value storage[64];
-    Value *values;
-    Type *argTypes;
-    int first;
-    int i;
-    void *peer;
-    int result;
 
-    argCount = _numArgs;
+    int argCount = _numArgs;
     if (_isVirtual != 0) {
-        peer = isPeer(L, 1);
+        void *peer = isPeer(L, 1);
         if (peer != 0) {
             lua_pushusertag(L, peer, lua_tag(L, 1));
             lua_insert(L, 1);
@@ -804,15 +769,16 @@ int igLuaGlue::Method::call(lua_State *L) {
     if (argCount == 0) {
         return _cfunc(L);
     }
-    values = storage;
-    argTypes = getArgs();
-    first = _hasThisPtr ? 2 : 1;
+    Value *values = storage;
+    Type *argTypes = getArgs();
+    int first = _hasThisPtr ? 2 : 1;
+    int i;
     for (i = 0; i < argCount; i++) {
         new (&values[i]) Value(argTypes[i], L, first + i);
     }
     lua_pushusertag(L, values, 0);
     lua_insert(L, -2);
-    result = _cfunc(L);
+    int result = _cfunc(L);
     if (_hasRefArg != 0) {
         for (i = 0; i < argCount; i++) {
             if (values[i]._hasTableRef != 0) {
@@ -825,16 +791,13 @@ int igLuaGlue::Method::call(lua_State *L) {
 
 /* Binds an operator to a class and every class derived from it. */
 static void setOperator(lua_State *L, igLuaGlue::Class *luaClass, igLuaGlue::Method *function, int event) {
-    const char **eventName;
-    igLuaGlue::Class *derived;
-
     lua_pushusertag(L, function, 0);
     lua_pushcclosure(L, igLuaGlue::doOperator, 1);
     lua_pushvalue(L, -1);
-    eventName = &g_luaOperatorEvents[event];
+    const char **eventName = &g_luaOperatorEvents[event];
     lua_settagmethod(L, luaClass->_luaIsOwnerTag, *eventName);
     lua_settagmethod(L, luaClass->_cxxIsOwnerTag, *eventName);
-    for (derived = luaClass->_child; derived != 0; derived = derived->_next) {
+    for (igLuaGlue::Class *derived = luaClass->_child; derived != 0; derived = derived->_next) {
         setOperator(L, derived, function, event);
     }
 }
@@ -860,10 +823,9 @@ void igLuaGlue::Method::registerWithLua(lua_State *L) {
     Method::AllIterator it;
     while (it) {
         Method *function = it;
-        int i;
         Type *argTypes = function->getArgs();
 
-        for (i = 0; i < function->_numArgs; i++) {
+        for (int i = 0; i < function->_numArgs; i++) {
             if (argTypes[i]._tableRef) {
                 function->_hasRefArg = 1;
                 break;
@@ -1012,16 +974,13 @@ void igLuaGlue::Enum::Value::deleteValues() {
 /* The `getglobal` tag method: a global function of the bound classes, else a meta-object of
  * that name, which becomes a global. */
 int igLuaGlue::getglobal(lua_State *L) {
-    const char *name;
-    igMetaObject *meta;
-
-    name = lua_tostring(L, 1);
+    const char *name = lua_tostring(L, 1);
     if (g_luaGlobalClass != 0) {
         lua_insert(L, 1);
         lua_pushusertag(L, g_luaGlobalClass, 0);
         return non_igObject_gettable(L);
     }
-    meta = igMetaObject::findType(name);
+    igMetaObject *meta = igMetaObject::findType(name);
     if (meta != 0) {
         setGlobalUserdata(L, name, meta, g_luaMetaObjectTag);
         lua_settop(L, 0);
@@ -1033,10 +992,8 @@ int igLuaGlue::getglobal(lua_State *L) {
 
 /* The `setglobal` tag method: a global variable of the bound classes, else a plain global. */
 int igLuaGlue::setglobal(lua_State *L) {
-    Field *property;
-
     if (g_luaGlobalClass != 0) {
-        property = Field::findClassField(*g_luaGlobalClass, lua_tostring(L, 1));
+        Field *property = Field::findClassField(*g_luaGlobalClass, lua_tostring(L, 1));
         if (property != 0) {
             lua_pushusertag(L, property, 0);
             return property->_class._setfield(L);
@@ -1070,7 +1027,6 @@ int igLuaGlue::igObject_constructor(lua_State *L) {
     int tag;
     igObject *object;
     const char *key;
-    igMetaField *field;
 
     if (g_luaMetaObjectTag == lua_tag(L, 1)) {
         meta = (igMetaObject *)lua_touserdata(L, 1);
@@ -1082,6 +1038,7 @@ int igLuaGlue::igObject_constructor(lua_State *L) {
         tag = luaClass->_luaIsOwnerTag;
     }
     object = meta->createInstance();
+    igMetaField *field;
     if (lua_type(L, 2) == LUA_TTABLE) {
         lua_pushnil(L);
         while (lua_next(L, 2)) {
@@ -1121,9 +1078,7 @@ int igLuaGlue::igObject_gc(lua_State *L) {
 
 /* Calls a function stored in a class table, the class userdata the first argument. */
 int igLuaGlue::non_igObject_constructor(lua_State *L) {
-    Method *function;
-
-    function = (Method *)lua_touserdata(L, -1);
+    Method *function = (Method *)lua_touserdata(L, -1);
     lua_remove(L, 1);
     if (function->_isUnique == 0) {
         return resolveMethod(L);
@@ -1140,15 +1095,10 @@ int igLuaGlue::uniqueMethod(lua_State *L) {
 
 /* Calls the overload whose argument types fit the call best. */
 int igLuaGlue::resolveMethod(lua_State *L) {
-    Method *function;
-    const char *name;
-    Class *owner;
-    Method *chosen;
-
-    function = (Method *)lua_touserdata(L, -1);
-    name = function->_name;
-    owner = &function->_class;
-    chosen = Method::findMethod(function, L, function->_hasThisPtr ? 2 : 1, -2);
+    Method *function = (Method *)lua_touserdata(L, -1);
+    const char *name = function->_name;
+    Class *owner = &function->_class;
+    Method *chosen = Method::findMethod(function, L, function->_hasThisPtr ? 2 : 1, -2);
     if (chosen != 0) {
         if (function != chosen) {
             lua_settop(L, -2);
@@ -1163,11 +1113,7 @@ int igLuaGlue::resolveMethod(lua_State *L) {
 
 /* Reads a member of a class: a value of its class table, a property, or an enum constant. */
 static int getMember(lua_State *L, igLuaGlue::Class *luaClass, const char *name) {
-    igLuaGlue::Class *c;
-    igLuaGlue::Field *property;
-    igLuaGlue::Enum::Value *constant;
-
-    for (c = luaClass; c != 0; c = c->_parent) {
+    for (igLuaGlue::Class *c = luaClass; c != 0; c = c->_parent) {
         lua_getref(L, c->_methodTable);
         lua_pushvalue(L, 2);
         lua_rawget(L, -2);
@@ -1175,14 +1121,14 @@ static int getMember(lua_State *L, igLuaGlue::Class *luaClass, const char *name)
             return 1;
         }
         lua_settop(L, -3);
-        property = igLuaGlue::Field::findClassField(*c, name);
+        igLuaGlue::Field *property = igLuaGlue::Field::findClassField(*c, name);
         if (property != 0) {
             lua_settop(L, -2);
             lua_pushusertag(L, property, 0);
             return property->_class._getfield(L);
         }
     }
-    constant = igLuaGlue::Enum::Value::findValue(name, *luaClass);
+    igLuaGlue::Enum::Value *constant = igLuaGlue::Enum::Value::findValue(name, *luaClass);
     if (constant != 0) {
         lua_pushnumber(L, constant->_value);
         return 1;
@@ -1192,9 +1138,7 @@ static int getMember(lua_State *L, igLuaGlue::Class *luaClass, const char *name)
 }
 
 static int getIndexed(lua_State *L, igLuaGlue::Class *luaClass) {
-    igLuaGlue::Class *c;
-
-    for (c = luaClass; c != 0; c = c->_parent) {
+    for (igLuaGlue::Class *c = luaClass; c != 0; c = c->_parent) {
         if (c->_getOperator != 0) {
             lua_settop(L, -2);
             lua_pushusertag(L, c->_getOperator, 0);
@@ -1207,13 +1151,11 @@ static int getIndexed(lua_State *L, igLuaGlue::Class *luaClass) {
 
 /* The `gettable` tag method of class tables and of objects without a meta-object. */
 int igLuaGlue::non_igObject_gettable(lua_State *L) {
-    Class *luaClass;
-
     if (isPeer(L, 1) != 0) {
         return peer_gettable(L);
     }
     if (lua_type(L, 2) == LUA_TSTRING) {
-        luaClass = (Class *)lua_touserdata(L, -1);
+        Class *luaClass = (Class *)lua_touserdata(L, -1);
         return getMember(L, luaClass, lua_tostring(L, 2));
     }
     return getIndexed(L, (Class *)lua_touserdata(L, -1));
@@ -1222,36 +1164,35 @@ int igLuaGlue::non_igObject_gettable(lua_State *L) {
 /* The `settable` tag method of class tables and of objects without a meta-object. */
 int igLuaGlue::non_igObject_settable(lua_State *L) {
     int keyType;
-    Class *c;
+    Class *owner;
     Field *property;
-    const char *name;
-    Class *luaClass;
 
     if (isPeer(L, 1) != 0) {
         return peer_settable(L);
     }
     keyType = lua_type(L, 2);
+    const char *name;
     if (keyType == LUA_TSTRING) {
         name = lua_tostring(L, 2);
     } else {
         name = 0;
     }
-    c = (Class *)lua_touserdata(L, -1);
-    for (; c != 0; c = c->_parent) {
+    owner = (Class *)lua_touserdata(L, -1);
+    for (; owner != 0; owner = owner->_parent) {
         if (name != 0) {
-            property = Field::findClassField(*c, name);
+            property = Field::findClassField(*owner, name);
             if (property != 0) {
                 lua_settop(L, -2);
                 lua_pushusertag(L, property, 0);
                 return property->_class._setfield(L);
             }
-        } else if (c->_setOperator != 0) {
+        } else if (owner->_setOperator != 0) {
             lua_settop(L, -2);
-            lua_pushusertag(L, c->_setOperator, 0);
-            return c->_setOperator->_cfunc(L);
+            lua_pushusertag(L, owner->_setOperator, 0);
+            return owner->_setOperator->_cfunc(L);
         }
     }
-    luaClass = (Class *)lua_touserdata(L, -1);
+    Class *luaClass = (Class *)lua_touserdata(L, -1);
     if (keyType == LUA_TSTRING) {
         igLuaState::reportError("Cannot find field \"%s\" on class \"%s\"", name, luaClass->_name);
     } else {
@@ -1263,25 +1204,18 @@ int igLuaGlue::non_igObject_settable(lua_State *L) {
 /* The `gettable` tag method of objects with a meta-object: a reflected field, else a member of
  * the class. */
 int igLuaGlue::igObject_gettable(lua_State *L) {
-    int tag;
-    int keyType;
-    igObject *object;
-    igMetaObject *meta;
-    Class *luaClass;
-    igMetaField *field;
-    const char *key;
-
     if (isPeer(L, 1) != 0) {
         return peer_gettable(L);
     }
-    tag = lua_tag(L, 1);
-    keyType = lua_type(L, 2);
-    object = (igObject *)lua_touserdata(L, 1);
-    meta = object->getMeta();
+    int tag = lua_tag(L, 1);
+    int keyType = lua_type(L, 2);
+    igObject *object = (igObject *)lua_touserdata(L, 1);
+    igMetaObject *meta = object->getMeta();
+    igMetaField *field;
     if (tag != g_luaObjectTag) {
-        luaClass = (Class *)lua_touserdata(L, -1);
+        Class *luaClass = (Class *)lua_touserdata(L, -1);
         if (keyType == LUA_TSTRING) {
-            key = lua_tostring(L, 2);
+            const char *key = lua_tostring(L, 2);
             field = findMetaField(meta, key);
             return field ? Value::toLua(L, field, *object) : getMember(L, luaClass, key);
         } else {
@@ -1300,19 +1234,14 @@ int igLuaGlue::igObject_gettable(lua_State *L) {
 
 /* The `settable` tag method of objects with a meta-object. */
 int igLuaGlue::igObject_settable(lua_State *L) {
-    igObject *object;
-    igMetaObject *meta;
-    int keyType;
-    int tag;
-    const char *key;
-
     if (isPeer(L, 1) != 0) {
         return peer_settable(L);
     }
-    tag = lua_tag(L, 1);
-    keyType = lua_type(L, 2);
-    object = (igObject *)lua_touserdata(L, 1);
-    meta = object->getMeta();
+    int tag = lua_tag(L, 1);
+    int keyType = lua_type(L, 2);
+    igObject *object = (igObject *)lua_touserdata(L, 1);
+    igMetaObject *meta = object->getMeta();
+    const char *key;
     if (tag != g_luaObjectTag) {
         if (keyType == LUA_TSTRING) {
             key = lua_tostring(L, 2);
@@ -1368,16 +1297,14 @@ static void notePeerSetError(const char *message, void *data) {
 
 /* Writes a key of such a table: to the object when it has the field, else to the table. */
 int igLuaGlue::peer_settable(lua_State *L) {
-    void *data;
-    igLuaState::ErrorHandler handler;
-
     lua_pushvalue(L, 2);
     lua_rawget(L, 1);
     if (lua_type(L, -1) == LUA_TNIL) {
         lua_settop(L, -2);
         lua_pushstring(L, "peer");
         lua_rawget(L, 1);
-        handler = igLuaState::getErrorHandler(&data);
+        void *data;
+        igLuaState::ErrorHandler handler = igLuaState::getErrorHandler(&data);
         igLuaState::setErrorHandler(notePeerSetError, L);
         s_peerSetFailed = 0;
         lua_pushvalue(L, 2);
@@ -1406,13 +1333,9 @@ void igLuaGlue::setMetaField(lua_State *L, igMetaField *mf, igObject &obj, const
 
 /* The tag method an operator binds: the operands first, the function as the upvalue. */
 int igLuaGlue::doOperator(lua_State *L) {
-    Method *function;
-    int tag;
-    Class *owner;
-
-    function = (Method *)lua_touserdata(L, -1);
-    tag = lua_tag(L, 1);
-    owner = &function->_class;
+    Method *function = (Method *)lua_touserdata(L, -1);
+    int tag = lua_tag(L, 1);
+    Class *owner = &function->_class;
     if (tag == owner->_luaIsOwnerTag || tag == owner->_cxxIsOwnerTag) {
         lua_remove(L, 3);
     } else {
@@ -1430,9 +1353,7 @@ int igLuaGlue::doOperator(lua_State *L) {
 }
 
 int igLuaGlue::unm(lua_State *L) {
-    Method *function;
-
-    function = (Method *)lua_touserdata(L, -1);
+    Method *function = (Method *)lua_touserdata(L, -1);
     lua_remove(L, 2);
     lua_remove(L, 2);
     return function->_cfunc(L);
@@ -1469,11 +1390,8 @@ igLuaGlue::Class *igLuaGlue::Class::findClass(int tag) {
 
 /* The Lua class of a meta-object or of its nearest ancestor that has one. */
 igLuaGlue::Class *igLuaGlue::Class::findClass(igMetaObject *meta) {
-    igMetaObject *m;
-    Class *luaClass;
-
-    for (m = meta; m != 0; m = m->_parent) {
-        luaClass = Class::findClass(m->_name);
+    for (igMetaObject *m = meta; m != 0; m = m->_parent) {
+        Class *luaClass = Class::findClass(m->_name);
         if (luaClass != 0) return luaClass;
     }
     return 0;
@@ -1513,18 +1431,14 @@ igLuaGlue::Class::Class(const char *name, const char *parentName, lua_CFunction 
       _getOperator(0), _setOperator(0), _gcFunc(gcFunc), _setfield(setfield), _getfield(getfield),
       _constructor(constructor), _peerConstructor(peerConstructor), _altClass(0)
 {
-    igMetaObject *meta;
-    int count;
-    int i;
-
     _child = 0;
     _prev = 0;
     _next = 0;
     _parent = 0;
-    meta = _meta;
+    igMetaObject *meta = _meta;
     if (meta != 0) {
-        count = meta->getMetaFieldCount();
-        for (i = 0; i < count; i++) {
+        int count = meta->getMetaFieldCount();
+        for (int i = 0; i < count; i++) {
             new (_MemPool) MetaFieldEntry(meta, meta->getIndexedMetaField(i));
         }
     }
@@ -1590,13 +1504,10 @@ static void setTableMethods(lua_State *L, igLuaGlue::Class *luaClass, int tag, l
  * constructor handles its instances itself; one with a meta-object reads and writes the
  * reflected fields; the others go through their class tables. */
 void igLuaGlue::Class::registerWithLua(lua_State *L) {
-    char *peerName;
-    int tag;
-
     _classTag = lua_newtag(L);
     setGlobalUserdata(L, _name, this, _classTag);
     if (_peerConstructor != 0) {
-        peerName = new char[strlen(_name) + 5];
+        char *peerName = new char[strlen(_name) + 5];
         sprintf(peerName, "%sPeer", _name);
         lua_getglobals(L);
         lua_pushstring(L, peerName);
@@ -1616,7 +1527,7 @@ void igLuaGlue::Class::registerWithLua(lua_State *L) {
         return;
     }
     if (_meta != 0) {
-        tag = lua_newtag(L);
+        int tag = lua_newtag(L);
         _cxxIsOwnerTag = tag;
         _luaIsOwnerTag = tag;
         if (g_luaObjectTags->sortedFind(_luaIsOwnerTag) < 0) {
@@ -1656,13 +1567,11 @@ void igLuaGlue::Class::setParent(Class *parent) {
 /* Whether `tag` belongs to the class or a class derived from it; `depth` counts the
  * derivations down to the one it belongs to. */
 int igLuaGlue::Class::isBaseOfInstance(int tag, int &depth) {
-    Class *derived;
-
     if (tag == _luaIsOwnerTag || tag == _cxxIsOwnerTag) {
         return 1;
     }
     depth += 1;
-    for (derived = _child; derived != 0; derived = derived->_next) {
+    for (Class *derived = _child; derived != 0; derived = derived->_next) {
         if (derived->isBaseOfInstance(tag, depth)) {
             return 1;
         }
@@ -1673,9 +1582,7 @@ int igLuaGlue::Class::isBaseOfInstance(int tag, int &depth) {
 
 /* The script function `getClassTags(class)`: the class table's tag, then the two instance tags. */
 int getClassTags(lua_State *L) {
-    igLuaGlue::Class *luaClass;
-
-    luaClass = (igLuaGlue::Class *)lua_touserdata(L, 1);
+    igLuaGlue::Class *luaClass = (igLuaGlue::Class *)lua_touserdata(L, 1);
     if (luaClass == 0) {
         igLuaState::reportError("function getClassTags() requires class as argument");
         return 0;
@@ -1696,12 +1603,12 @@ int NumberArray<bool>::settable(lua_State *L)
         return 0;
     }
     bool *array = (bool *)lua_touserdata(L, 1);
-    int n = (int)lua_tonumber(L, 2);
+    int index = (int)lua_tonumber(L, 2);
     if (lua_type(L, 3) != LUA_TNUMBER) {
         igLuaState::reportError("Value to set must be number");
         return 0;
     }
-    array[n] = lua_tonumber(L, 3) != 0;
+    array[index] = lua_tonumber(L, 3) != 0;
     return 0;
 }
 
@@ -1771,8 +1678,6 @@ void igLuaGlue::shutdown() {
  * tag methods of undefined globals and of the object tags, adds the script functions `new`, `cast`
  * and `getClassTags`, registers every class and the bound functions, then collects garbage. */
 void igLuaGlue::initializeLuaState(lua_State *L) {
-    int nilTag;
-
     if (g_luaObjectTag == LUA_UNMADETAG) {
         g_luaObjectTag = lua_newtag(L);
         g_luaMetaObjectTag = lua_newtag(L);
@@ -1783,7 +1688,7 @@ void igLuaGlue::initializeLuaState(lua_State *L) {
         lua_newtag(L);
     }
     lua_pushnil(L);
-    nilTag = lua_tag(L, -1);
+    int nilTag = lua_tag(L, -1);
     lua_settop(L, -2);
     lua_pushcclosure(L, getglobal, 0);
     lua_settagmethod(L, nilTag, "getglobal");
@@ -1804,7 +1709,7 @@ void igLuaGlue::initializeLuaState(lua_State *L) {
     lua_pushcclosure(L, getClassTags, 0);
     lua_setglobal(L, "getClassTags");
     for (Class::AllIterator it; it; it++) {
-        ((Class *)it)->registerWithLua(L);
+        (*it).registerWithLua(L);
     }
     Method::registerWithLua(L);
     lua_dostring(L, "collectgarbage()");
@@ -1812,14 +1717,12 @@ void igLuaGlue::initializeLuaState(lua_State *L) {
 
 /* The C++ object a script table stands for, in its `peer` field. */
 void *igLuaGlue::isPeer(lua_State *L, int index) {
-    void *peer;
-
     if (lua_type(L, index) != LUA_TTABLE) {
         return 0;
     }
     lua_pushstring(L, "peer");
     lua_rawget(L, index);
-    peer = lua_touserdata(L, -1);
+    void *peer = lua_touserdata(L, -1);
     lua_settop(L, -2);
     return peer;
 }
@@ -1828,10 +1731,6 @@ void *igLuaGlue::isPeer(lua_State *L, int index) {
  * from, runs its peer constructor (else its constructor) and links the new object's table to
  * the argument as its base. */
 int igLuaGlue::newPeer(lua_State *L) {
-    Class *luaClass;
-    char *peerName;
-    lua_CFunction construct;
-
     if (LUA_TTABLE != lua_type(L, 1)) {
         igLuaState::reportError("function new() requires base class table as argument!");
     }
@@ -1839,17 +1738,17 @@ int igLuaGlue::newPeer(lua_State *L) {
         lua_pushstring(L, "base");
         lua_rawget(L, -2);
     } while (lua_type(L, -1) == LUA_TTABLE);
-    luaClass = (Class *)lua_touserdata(L, -1);
+    Class *luaClass = (Class *)lua_touserdata(L, -1);
     if (0 == luaClass) {
         igLuaState::reportError("new() requires that root table in table hierarchy have variable 'base = SomeC++Class'");
         return 0;
     }
-    peerName = new char[strlen(luaClass->_name) + 5];
+    char *peerName = new char[strlen(luaClass->_name) + 5];
     sprintf(peerName, "%sPeer", luaClass->_name);
     lua_getglobals(L);
     lua_pushstring(L, peerName);
     lua_rawget(L, -2);
-    construct = lua_tocfunction(L, -1);
+    lua_CFunction construct = lua_tocfunction(L, -1);
     delete[] peerName;
     if (construct == 0) {
         lua_settop(L, -2);
@@ -1871,38 +1770,32 @@ int igLuaGlue::newPeer(lua_State *L) {
 /* The script function `cast(className, object)`: the object as userdata of the named class, when
  * that class derives from the object's. Both tests compare the same way round. */
 int igLuaGlue::cast(lua_State *L) {
-    const char *className;
-    Class *from;
-    Class *to;
-    void *object;
-    bool derived;
-    Class *c;
-
     if (lua_type(L, 1) != LUA_TSTRING) {
         igLuaState::reportError("function cast() requires classname as first arg");
     }
     if (lua_type(L, 2) != LUA_TUSERDATA) {
         igLuaState::reportError("function cast() requires userdata object as second arg");
     }
-    className = lua_tostring(L, 1);
-    from = Class::findClass(lua_tag(L, 2));
+    const char *className = lua_tostring(L, 1);
+    Class *from = Class::findClass(lua_tag(L, 2));
     if (from == 0) {
         return 0;
     }
-    to = Class::findClass(className);
+    Class *to = Class::findClass(className);
     if (to == 0) {
         return 0;
     }
-    object = lua_touserdata(L, 2);
-    derived = false;
-    for (c = to; c != 0; c = c->_parent) {
-        if (c == from) {
+    void *object = lua_touserdata(L, 2);
+    bool derived = false;
+    Class *base;
+    for (base = to; base != 0; base = base->_parent) {
+        if (base == from) {
             derived = true;
         }
     }
     if (!derived) {
-        for (c = to; c != 0; c = c->_parent) {
-            if (c == from) {
+        for (base = to; base != 0; base = base->_parent) {
+            if (base == from) {
                 derived = true;
             }
         }

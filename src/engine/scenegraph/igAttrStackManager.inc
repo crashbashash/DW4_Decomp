@@ -1,3 +1,6 @@
+igObjectList *g_attrStackManagerAttrMetas;
+igNonRefCountedAttrStackManagerList *g_attrStackManagers;
+
 namespace Gap {
 namespace Sg {
 
@@ -26,10 +29,10 @@ void igAttrStackManager::reset()
     }
 }
 
-void igAttrStackManager::userConstruct(int flag)
+void igAttrStackManager::userInstantiate(bool fromPersistentObject)
 {
-    igObject::userConstruct(flag);
-    if (flag == 0) {
+    igObject::userInstantiate(fromPersistentObject);
+    if (!fromPersistentObject) {
         if (g_attrStackManagers == 0) {
             igMemoryPool *pool = getMemoryPool();
             pool = g_useOwnerAllocator != 0 ? pool : igGetMemoryPool(kIGMemoryPoolHandleAttribute);
@@ -38,19 +41,19 @@ void igAttrStackManager::userConstruct(int flag)
         g_attrStackManagers->append(this);
         igRegistry *registry = ArkCore->getRegistry();
         bool simpleLightMgr = _simpleLightMgr;
-        registry->getValue(7, "simpleLightManagementState", simpleLightMgr, 0, 0);
+        registry->getValue(igRegistry::SECTION_SG, "simpleLightManagementState", simpleLightMgr, 0, 0);
         _simpleLightMgr = simpleLightMgr;
     }
 }
 
-void igAttrStackManager::userDestruct()
+void igAttrStackManager::userRelease()
 {
     g_attrStackManagers->removeByValue(this, 0);
-    if (g_attrStackManagers->_count == 0) {
+    if (g_attrStackManagers->getCount() == 0) {
         g_attrStackManagers->release();
         g_attrStackManagers = 0;
     }
-    igObject::userDestruct();
+    igObject::userRelease();
 }
 
 void igAttrStackManager::userUnregister()
@@ -71,7 +74,7 @@ void igAttrStackManager::registerClass(igMetaObject *meta)
         if (g_attrStackManagerAttrMetas->find(meta, 0) < 0) {
             g_attrStackManagerAttrMetas->append(meta);
             if (g_attrStackManagers != 0) {
-                const int count = g_attrStackManagers->_count;
+                const int count = g_attrStackManagers->getCount();
                 for (int i = 0; i < count; i++) {
                     g_attrStackManagers->get(i)->registerAttribute(meta);
                 }
@@ -82,17 +85,12 @@ void igAttrStackManager::registerClass(igMetaObject *meta)
 
 void igAttrStackManager::registerAttribute(igMetaObject *meta) {
     if (_defaultManager != 0 && _capabilityManager != 0) {
-        int units;
-        int end;
-        int first;
-        int i;
-        int id;
-        id = meta->_id;
+        int id = meta->_id;
         if (id >= _attrStackIndexTableSize) {
             _attrStackIndexTableSize = id + 4;
             _attrStackIndexTable = (int *)realloc(_attrStackIndexTable, _attrStackIndexTableSize * 4);
         }
-        units = getLightStackCount(meta);
+        int units = getLightStackCount(meta);
         if (units <= 0) {
             igSmartPointer<igAttr> def = _defaultManager->getSharedDefaultAttr(meta, 0);
             units = def->getUnitCount(_capabilityManager);
@@ -100,13 +98,13 @@ void igAttrStackManager::registerAttribute(igMetaObject *meta) {
                 units = 1;
             }
         }
-        first = _numAttrStacks;
-        end = first + units;
+        int first = _numAttrStacks;
+        int end = first + units;
         _attrDefaults->setCount(end);
         _attrStacks->setCount(end);
         _attrStackIndexTable[id] = first;
         _numAttrStacks = end;
-        for (i = 0; i < units; i++, first++) {
+        for (int i = 0; i < units; i++, first++) {
             igSmartPointer<igAttr> def = _defaultManager->getSharedDefaultAttr(meta, i);
             igSmartPointer<igAttrStack> stack = igAttrStack::_instantiateRefFromPool(getMemoryPool());
             stack->_default = def;
@@ -122,61 +120,44 @@ void igAttrStackManager::registerAttribute(igMetaObject *meta) {
  * type; the root type is unused. */
 void igAttrStackManager::setup(igMetaObject *rootMeta, igAttrDefaultManager *defaultManager, igCapabilityManager *capabilityManager)
 {
-    int count;
-    int i;
     _defaultManager = defaultManager;
     _capabilityManager = capabilityManager;
     reset();
     _attrDefaults->removeAll();
     _attrStacks->removeAll();
     _numAttrStacks = 0;
-    count = g_attrStackManagerAttrMetas->_count;
-    for (i = 0; i < count; i++) {
+    int count = g_attrStackManagerAttrMetas->getCount();
+    for (int i = 0; i < count; i++) {
         registerAttribute((igMetaObject *)g_attrStackManagerAttrMetas->get(i));
     }
 }
 
 void igAttrStackManager::flushUpdateAttrsNoReset(igNonRefCountedAttrList *al) {
-    igIntList *updates;
     igAttr **out;
     int updateCount;
-    int lightCount;
-    int top;
-    igAttr *attr;
-    int outCount;
-    int *indices;
-    igAttrStack *stack;
-    igAttrStackList *stackList;
-    igAttrStack **stacks;
-    int total;
-    int start;
-    igAttr **lights;
-    int i;
-    start = al->_count;
-    outCount = 0;
-    updateCount = _attrIncrementalUpdateList->_count;
-    total = updateCount + start;
+    int start = al->getCount();
+    int outCount = 0;
+    updateCount = _attrIncrementalUpdateList->getCount();
+    int total = updateCount + start;
     if (_simpleLightMgr == 0) {
         al->setCount(total);
         out = (igAttr **)al->_data + start;
     } else {
-        lightCount = _updateLightAttrs->_count;
+        int lightCount = _updateLightAttrs->getCount();
         total = total + lightCount;
         al->setCount(total);
-        lights = (igAttr **)_updateLightAttrs->_data;
+        igAttr **lights = (igAttr **)_updateLightAttrs->_data;
         out = (igAttr **)al->_data + start;
         for (; outCount < lightCount; outCount++) out[outCount] = lights[outCount];
         _updateLightAttrs->_count = 0;
     }
-    updates = _attrIncrementalUpdateList;
-    indices = (int *)updates->_data;
-    stackList = _attrStacks;
-    stacks = (igAttrStack **)stackList->_data;
-    for (i = 0; i < updateCount; i++) {
-        stack = stacks[indices[i]];
-        if (stack->_cachedOverride >= 0) attr = ((igAttr **)stack->_data)[stack->_cachedOverride];
-        else if ((top = stack->_count) != 0) { top = top - 1; attr = ((igAttr **)stack->_data)[top]; }
-        else attr = stack->_default;
+    igIntList *updates = _attrIncrementalUpdateList;
+    int *indices = (int *)updates->_data;
+    igAttrStackList *stackList = _attrStacks;
+    igAttrStack **stacks = (igAttrStack **)stackList->_data;
+    for (int i = 0; i < updateCount; i++) {
+        igAttrStack *stack = stacks[indices[i]];
+        igAttr *attr = stack->getTopOrDefault();
         stack->_hasChangedFromLastIncrementalFlush = 0;
         if (attr != stack->_lastIncrementalFlushedAttr) {
             out[outCount++] = attr;
@@ -194,30 +175,23 @@ void igAttrStackManager::flushUpdateAttrs(igNonRefCountedAttrList *al) {
 }
 
 void igAttrStackManager::flushAttrs(igNonRefCountedAttrList *al) {
-    igIntList *next;
     int count, outCount;
     igAttr **attrs;
     int *handles;
-    int *nextHandles;
-    igAttrStack **stacks;
-    int i;
     al->_count = 0;
-    count = _attrRootUpdateList->_count;
-    next = _nextAttrUpdateList;
+    count = _attrRootUpdateList->getCount();
+    igIntList *next = _nextAttrUpdateList;
     next->setCount(count);
     outCount = 0;
     al->setCount(count);
     handles = (int *)_attrRootUpdateList->_data;
-    nextHandles = (int *)_nextAttrUpdateList->_data;
+    int *nextHandles = (int *)_nextAttrUpdateList->_data;
     attrs = (igAttr **)al->_data;
-    stacks = (igAttrStack **)_attrStacks->_data;
-    for (i = 0; i < count; i++) {
+    igAttrStack **stacks = (igAttrStack **)_attrStacks->_data;
+    for (int i = 0; i < count; i++) {
         int handle = handles[i];
         igAttrStack *stack = stacks[handle];
-        igAttr *attr;
-        int stackCount;
-        if (stack->_cachedOverride >= 0) attr = ((igAttr **)stack->_data)[stack->_cachedOverride];
-        else { stackCount = stack->_count; if (stackCount != 0) { int top = stackCount - 1; attr = ((igAttr **)stack->_data)[top]; } else attr = stack->_default; }
+        igAttr *attr = stack->getTopOrDefault();
         if (attr != stack->_default) {
             nextHandles[outCount] = handle;
             attrs[outCount] = attr;
@@ -239,8 +213,6 @@ void igAttrStackManager::flushAttrs(igNonRefCountedAttrList *al) {
 void igAttrStackManager::pushLightState(igLightStateAttr *ls, bool override)
 {
     int handle;
-    int index;
-    int offset;
     igLightAttr *light = ls->getLight();
     if (light == 0) {
         return;
@@ -249,12 +221,12 @@ void igAttrStackManager::pushLightState(igLightStateAttr *ls, bool override)
         _updateLightAttrs->append(ls);
         return;
     }
-    index = _lightAttrAddrs->sortedFind(light);
+    int index = _lightAttrAddrs->sortedFind(light);
     if (index != -1) {
         handle = getAttrHandle(ls, _lightAttrStackAddrs->get(index));
     } else {
-        offset = _lightAttrAddrs->_count;
-        if (offset >= getSgMaxLightStateCount()) {
+        int offset = _lightAttrAddrs->getCount();
+        if (offset >= getMaxLightStateCount()) {
             return;
         }
         index = _lightAttrAddrs->sortedAdd(light);
@@ -299,7 +271,7 @@ void igAttrStackManager::popLightState(igLightStateAttr *ls, bool override)
 
 void igAttrStackManager::clearLightHandles() {
     int count, i;
-    count = _lightAttrAddrs->_count;
+    count = _lightAttrAddrs->getCount();
     for (i = 0; i < count; i++) {
         igAttrStack *stack = _attrStacks->get(i + _attrStackIndexTable[igLightStateAttr::getClassMeta()->_id]);
         ((igLightStateAttr *)stack->_default.get())->_light = 0;

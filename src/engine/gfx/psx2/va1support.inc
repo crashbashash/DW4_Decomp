@@ -27,13 +27,11 @@ void igPsx2VertexArray1_1::reset()
 
 unsigned int igPsx2VertexArray1_1::configure(const igVertexFormat &vertexFormat, unsigned int vertexCount, unsigned int usageFlags, igVisualContext *context)
 {
-    unsigned int total;
-
     if (_numVerts != 0) {
         return 0;
     }
     _numVerts = vertexCount;
-    total = 0;
+    unsigned int total = 0;
     _vertexFormat = vertexFormat;
     _vtype = 0;
     _usageFlags = usageFlags;
@@ -62,10 +60,8 @@ void igPsx2VertexArray1_1::allocateBlendedVertexLists()
 
 void igPsx2VertexArray1_1::freeBlendedVertexLists()
 {
-    int i;
-
     _pWaitSeqList.clear();
-    i = 0;
+    int i = 0;
     if (_pBlendedVertsList != 0) {
         for (; i < _pBlendedVertsList->getCount(); i++) {
             Gap::Core::igMemory::igFree((Gap::igMemoryRef)(_pBlendedVertsList->get(i)));
@@ -121,50 +117,38 @@ void igPsx2VertexArray1_1::setColor(unsigned int idx, unsigned int abgr)
 void igPsx2VertexArray1_1::setColor(unsigned int idx, const igVec4f &rgba)
 {
     float scale;
-    float a;
     float b;
     float g;
-    float r;
-    unsigned int alpha;
-    unsigned int blue;
-    unsigned int green;
-    unsigned int red;
 
     scale = 128.0f;
-    a = rgba.vec[3];
-    r = rgba.vec[0];
+    float a = rgba.vec[3];
+    float r = rgba.vec[0];
     g = rgba.vec[1];
     b = rgba.vec[2];
     if (!(a <= 1.0f)) {
         scale = 127.9f;
     }
-    alpha = (unsigned int)(scale * a) << 24;
-    blue = (unsigned int)(255.0f * b) << 16;
-    green = (unsigned int)(255.0f * g) << 8;
-    red = (unsigned int)(255.0f * r);
+    unsigned int alpha = (unsigned int)(scale * a) << 24;
+    unsigned int blue = (unsigned int)(255.0f * b) << 16;
+    unsigned int green = (unsigned int)(255.0f * g) << 8;
+    unsigned int red = (unsigned int)(255.0f * r);
     ((unsigned int *)_vdata[VERTEX_STREAM_COLOR])[idx] = ((alpha | blue) | green) | red;
 }
 
 unsigned int igPsx2VertexArray1_1::getColor(unsigned int idx) const
 {
-    int abgr;
-    unsigned int half;
-
-    abgr = ((int *)_vdata[VERTEX_STREAM_COLOR])[idx];
-    half = (abgr & 0x80000000) >> 7;
+    int abgr = ((int *)_vdata[VERTEX_STREAM_COLOR])[idx];
+    unsigned int half = (abgr & 0x80000000) >> 7;
     return (abgr & 0xFFFFFF) | (half + (((abgr & 0xFF000000) - half) * 2));
 }
 
 void igPsx2VertexArray1_1::getColor(unsigned int idx, igVec4f &rgba) const
 {
     unsigned int abgr = ((unsigned int *)_vdata[VERTEX_STREAM_COLOR])[idx];
-    unsigned int channel;
-    float value;
-    float scale;
 
-    channel = abgr >> 24;
-    scale = (channel > 128) ? 0.007843138f : 0.0078125f;
-    value = (float)(channel & 0xFF);
+    unsigned int channel = abgr >> 24;
+    float scale = (channel > 128) ? 0.007843138f : 0.0078125f;
+    float value = (float)(channel & 0xFF);
     rgba[3] = value * scale;
     channel = (abgr >> 16) & 0xFF;
     value = (float)channel;
@@ -237,17 +221,13 @@ static inline int startIndex(const igComponentEditInfo *componentInfo)
  * entry its component index names in each vertex). An array updated after drawing first waits for its last DMA upload. */
 void igPsx2VertexArray1_1::getEditableComponent(igComponentEditInfo *componentInfo, unsigned int editFlags)
 {
-    int offset;
-    int type;
     int start;
-    unsigned char *indices;
-    int which;
 
     if (componentInfo->_numComponents == 0) {
         componentInfo->_numComponents = _numVerts - componentInfo->_startIndex;
     }
-    type = componentInfo->_componentType._type;
-    which = componentInfo->_componentType._index;
+    int type = componentInfo->_componentType._type;
+    int which = componentInfo->_componentType._index;
     start = componentInfo->_startIndex;
     switch (type) {
     case IG_GFX_POSITION:
@@ -264,14 +244,14 @@ void igPsx2VertexArray1_1::getEditableComponent(igComponentEditInfo *componentIn
         break;
     case IG_GFX_BLEND_WEIGHT: {
         int count = getVertexFormat().getBlendWeightCount();
-        offset = (which + start * count) * 4;
+        int offset = (which + start * count) * 4;
         componentInfo->_componentData = (char *)_blendWeights + offset;
         componentInfo->_stride = count * 4;
         break;
     }
     case IG_GFX_BLEND_INDEX: {
         int count = getVertexFormat().getBlendIndexCount();
-        indices = _blendIndices;
+        unsigned char *indices = _blendIndices;
         componentInfo->_componentData = (char *)(indices + (which + start * count));
         componentInfo->_stride = count;
         break;
@@ -310,12 +290,11 @@ void igPsx2VertexArray1_1::commitComponentEdits(const igComponentEditInfo &compo
 
 }
 
-void igPsx2VertexArray1_1::userApplyWriteProxy(int value)
+void igPsx2VertexArray1_1::makeAbstract(igMetaObject *meta)
 {
     unsigned int i;
     unsigned int *color;
     unsigned int abgr;
-    unsigned int half;
 
     if (_usageFlags & IG_GFX_USAGE_UPDATE_AFTER_DRAW) {
         p2WaitDmaSequence(1, _lSequence);
@@ -325,28 +304,27 @@ void igPsx2VertexArray1_1::userApplyWriteProxy(int value)
         color = (unsigned int *)_vdata[VERTEX_STREAM_COLOR];
         for (i = 0; i < _numVerts; i++) {
             abgr = *color;
-            half = (abgr & 0x80000000) >> 7;
+            unsigned int half = (abgr & 0x80000000) >> 7;
             *color = (abgr & 0xffffff) | (half + (((abgr & 0xff000000) - half) * 2));
             color++;
         }
     }
 }
 
-void igPsx2VertexArray1_1::userMakeConcrete(igMetaObject *meta)
+void igPsx2VertexArray1_1::makeConcrete(igMetaObject *meta)
 {
     unsigned int i;
     unsigned int *color;
-    unsigned int abgr;
 
     checkVDataSize();
     if (igVertexArray::getClassMeta() == meta) {
-        igVertexArray1_1::userMakeConcrete(meta);
+        igVertexArray1_1::makeConcrete(meta);
     }
     allocateBlendedVertexLists();
     if (_vertexFormat.hasVertexColors()) {
         color = (unsigned int *)_vdata[VERTEX_STREAM_COLOR];
         for (i = 0; i < _numVerts; i++) {
-            abgr = *color;
+            unsigned int abgr = *color;
             *color = (abgr & 0xFFFFFF) | (((abgr >> 1) & 0x7F000000) + (abgr & 0x01000000));
             color += 1;
         }

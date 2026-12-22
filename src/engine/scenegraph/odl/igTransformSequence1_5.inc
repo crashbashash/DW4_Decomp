@@ -35,7 +35,7 @@ __internalFunctionList *igTransformSequence1_5::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igLongList::arkRegister, igVec3fList::arkRegister, igCompressedTransformSequence1_5Data::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -69,7 +69,7 @@ void igTransformSequence1_5::arkRegisterInitialize()
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getMetaField("_timeList");
         int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igObjectRefMetaField *)metaField->cloneViaMetadata(1);
+        metaField = (igObjectRefMetaField *)metaField->createCopy(kDeepCopy);
         metaField->setDefault(0);
         metaField->_construct = 0;
         metaField->_externalEnumStorage = &k_timeList;

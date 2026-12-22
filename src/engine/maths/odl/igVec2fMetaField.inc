@@ -32,7 +32,7 @@ __internalFunctionList *igVec2fMetaField::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { arkRegisterMetaValidate, 0 };
 
-    MathsLibrary_MarkRegistered();
+    _libIGMath_Init();
     return igArkRegister(
         false,
         &_Meta,

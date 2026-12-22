@@ -1,6 +1,7 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igInternalStringPool.h"
 #include "dw4/game/ndmw/beNDMWWindow.h"
+#include "dw4/game/stateSteps.h"
 
 namespace Gap {
 namespace Bec {
@@ -17,15 +18,12 @@ void beNDMWWindowSelect::update() {
             _messenger->appendString("NOCANCEL");
         }
         if (getDecideList()) {
-            for (int i = 0; i < getDecideList()->_count; i++) {
+            for (int i = 0; i < getDecideList()->getCount(); i++) {
                 _messenger->appendBool(getDecideList()->get(i));
             }
         }
         _messenger->dispatchSelected("GENERATE");
-        _st0++;
-        _st3 = 0;
-        _st2 = 0;
-        _st1 = 0;
+        nextState(this);
     case 1:
         _messenger->sendNamed("SELECTCTRL", _infoName, _playerNo, "GETSELECT");
         {
@@ -36,17 +34,11 @@ void beNDMWWindowSelect::update() {
         if (_messenger->getBool(0) == 0) {
             break;
         }
-        _st0++;
-        _st3 = 0;
-        _st2 = 0;
-        _st1 = 0;
+        nextState(this);
     case 2:
         playQueuedModelClose();
         clearQueuedText();
-        _st0++;
-        _st3 = 0;
-        _st2 = 0;
-        _st1 = 0;
+        nextState(this);
     case 3:
         if (pollCloseComplete()) {
             _isRun = 0;
@@ -57,7 +49,7 @@ void beNDMWWindowSelect::update() {
             _messenger->selectReceivers("SELECTCTRL", _infoName, _playerNo);
             _messenger->appendInt(_selectMax);
             if (getDecideList()) {
-                for (int i = 0; i < _decideList->_count; i++) {
+                for (int i = 0; i < _decideList->getCount(); i++) {
                     _messenger->appendBool((*(igBoolList **)&_decideList)->get(i));
                 }
             }
@@ -68,10 +60,7 @@ void beNDMWWindowSelect::update() {
             _mother->_retCode = selected;
         }
         }
-        _st0 = 1;
-        _st3 = 0;
-        _st2 = 0;
-        _st1 = 0;
+        setState(this, 1);
         break;
     }
 }

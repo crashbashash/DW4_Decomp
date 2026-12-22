@@ -15668,7 +15668,7 @@
     },
     {
       "address": 1639296,
-      "name": "igMatrix44f_SetIdentity",
+      "name": "igMatrix44f_MakeIdentity",
       "size": 72,
       "source": "src/engine/maths/MathsLibrary.cpp",
       "direct": [],
@@ -15676,7 +15676,7 @@
     },
     {
       "address": 1640688,
-      "name": "igMatrix44f_Copy",
+      "name": "igMatrix44f_CopyMatrix",
       "size": 188,
       "source": "src/engine/maths/MathsLibrary.cpp",
       "direct": [],
@@ -15692,7 +15692,7 @@
     },
     {
       "address": 1641040,
-      "name": "igMatrix44f_TranslateLocal",
+      "name": "igMatrix44f_PreTranslation",
       "size": 212,
       "source": "src/engine/maths/MathsLibrary.cpp",
       "direct": [],
@@ -15700,7 +15700,7 @@
     },
     {
       "address": 1650512,
-      "name": "Vec3f_TransformDirection",
+      "name": "igVec3f_TransformVector",
       "size": 112,
       "source": "src/engine/maths/MathsLibrary.cpp",
       "direct": [],
@@ -15708,7 +15708,7 @@
     },
     {
       "address": 1860832,
-      "name": "StringList_CopyRetained",
+      "name": "igStringRefList_Get",
       "size": 52,
       "source": "src/engine/scenegraph/SceneGraphLibrary.cpp",
       "direct": [],
@@ -15716,7 +15716,7 @@
     },
     {
       "address": 1877536,
-      "name": "StringList_AppendRetained",
+      "name": "igStringRefList_Append",
       "size": 144,
       "source": "src/engine/scenegraph/SceneGraphLibrary.cpp",
       "direct": [
@@ -16287,7 +16287,7 @@
     },
     {
       "address": 2345248,
-      "name": "LuaType_ConstructFromCode",
+      "name": "igLuaGlue_Type_ConstructFromCode",
       "size": 120,
       "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [
@@ -16302,7 +16302,7 @@
     },
     {
       "address": 2345376,
-      "name": "LuaType_Construct",
+      "name": "igLuaGlue_Type_Construct",
       "size": 416,
       "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [
@@ -16335,7 +16335,7 @@
     },
     {
       "address": 2345792,
-      "name": "LuaType_UpdateAccepted",
+      "name": "igLuaGlue_Type_Init",
       "size": 448,
       "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [],
@@ -16343,7 +16343,7 @@
     },
     {
       "address": 2346240,
-      "name": "LuaType_IsNumber",
+      "name": "igLuaGlue_Type_IsNumber",
       "size": 60,
       "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [],
@@ -16357,7 +16357,7 @@
     },
     {
       "address": 2347120,
-      "name": "LuaType_PushString",
+      "name": "igLuaGlue_Type_StringToLua",
       "size": 52,
       "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [
@@ -16378,7 +16378,7 @@
     },
     {
       "address": 2351456,
-      "name": "LuaFunction_Construct",
+      "name": "igLuaGlue_Method_Construct",
       "size": 420,
       "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [
@@ -16399,7 +16399,7 @@
     },
     {
       "address": 2356464,
-      "name": "LuaClass_BindFunctions",
+      "name": "igLuaGlue_Method_CreateMethods",
       "size": 428,
       "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [
@@ -16432,7 +16432,7 @@
     },
     {
       "address": 2364400,
-      "name": "LuaClass_FindByName",
+      "name": "igLuaGlue_Class_FindClass",
       "size": 352,
       "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [
@@ -16465,7 +16465,7 @@
     },
     {
       "address": 2379808,
-      "name": "LuaFunctionTable_Insert",
+      "name": "Hashed_igLuaGlue_Method_AddToTable",
       "size": 88,
       "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [
@@ -16486,7 +16486,7 @@
     },
     {
       "address": 2379904,
-      "name": "LuaFunctionTable_Link",
+      "name": "Hashed_igLuaGlue_Method_AddToGivenTable",
       "size": 64,
       "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [],
@@ -16494,7 +16494,7 @@
     },
     {
       "address": 2379968,
-      "name": "LuaFunctionTable_Resize",
+      "name": "Hashed_igLuaGlue_Method_CheckSize",
       "size": 424,
       "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [
@@ -16545,7 +16545,7 @@
     },
     {
       "address": 2380496,
-      "name": "LuaClassTable_Link",
+      "name": "Hashed_igLuaGlue_Class_AddToGivenTable",
       "size": 64,
       "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [],
@@ -16553,7 +16553,7 @@
     },
     {
       "address": 2380560,
-      "name": "LuaClassTable_Resize",
+      "name": "Hashed_igLuaGlue_Class_CheckSize",
       "size": 424,
       "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [
@@ -16604,7 +16604,7 @@
     },
     {
       "address": 2385824,
-      "name": "LuaError",
+      "name": "igLuaState_ReportError",
       "size": 132,
       "source": "src/engine/lua/igLuaState.cpp",
       "direct": [
@@ -19311,7 +19311,7 @@
     },
     {
       "address": 2975360,
-      "name": "List_Reserve",
+      "name": "igDataList_SetCapacity",
       "size": 264,
       "source": "src/engine/core/CoreLibrary.cpp",
       "direct": [
@@ -19367,7 +19367,7 @@
     },
     {
       "address": 2975632,
-      "name": "List_Resize",
+      "name": "igDataList_ResizeAndSetCount",
       "size": 120,
       "source": "src/engine/core/CoreLibrary.cpp",
       "direct": [
@@ -19382,7 +19382,7 @@
     },
     {
       "address": 2976544,
-      "name": "List_AppendWord",
+      "name": "igDataList_ResizeAndSetCount4For1",
       "size": 84,
       "source": "src/engine/core/CoreLibrary.cpp",
       "direct": [
@@ -19439,7 +19439,7 @@
     },
     {
       "address": 3057296,
-      "name": "ObjectPointerList_EnsureIndex",
+      "name": "__internalNonRefCountedObjectList_SetCapacity",
       "size": 232,
       "source": "src/engine/core/CoreLibrary.cpp",
       "direct": [
@@ -19472,7 +19472,7 @@
     },
     {
       "address": 3057536,
-      "name": "ObjectPointerList_FindByStringField",
+      "name": "__internalNonRefCountedObjectList_Search",
       "size": 160,
       "source": "src/engine/core/CoreLibrary.cpp",
       "direct": [
@@ -19495,7 +19495,7 @@
     },
     {
       "address": 3058176,
-      "name": "ObjectPointerList_EraseAt",
+      "name": "__internalNonRefCountedObjectList_Remove",
       "size": 84,
       "source": "src/engine/core/CoreLibrary.cpp",
       "direct": [],
@@ -19503,7 +19503,7 @@
     },
     {
       "address": 3058272,
-      "name": "ObjectPointerList_Append",
+      "name": "__internalNonRefCountedObjectList_Append",
       "size": 136,
       "source": "src/engine/core/CoreLibrary.cpp",
       "direct": [
@@ -19895,7 +19895,7 @@
     },
     {
       "address": 3125648,
-      "name": "igMetaField_AllocateArray",
+      "name": "igMemoryRefMetaField_AllocateFieldMemory",
       "size": 228,
       "source": "src/engine/core/CoreLibrary.cpp",
       "direct": [
@@ -20202,7 +20202,7 @@
     },
     {
       "address": 3143984,
-      "name": "igObject_ZeroFields",
+      "name": "igObject_Commission",
       "size": 200,
       "source": "src/engine/core/CoreLibrary.cpp",
       "direct": [],
@@ -20245,7 +20245,7 @@
     },
     {
       "address": 3144528,
-      "name": "igObject_ResetUnconstructedFields",
+      "name": "igObject_InternalResetFields",
       "size": 188,
       "source": "src/engine/core/CoreLibrary.cpp",
       "direct": [
@@ -20300,7 +20300,7 @@
     },
     {
       "address": 3144880,
-      "name": "igObject_ClearFieldValues",
+      "name": "igObject_Decommission",
       "size": 144,
       "source": "src/engine/core/CoreLibrary.cpp",
       "direct": [],
@@ -20319,7 +20319,7 @@
     },
     {
       "address": 3149008,
-      "name": "igObject_IsKindOf",
+      "name": "igObject_IsOfType",
       "size": 84,
       "source": "src/engine/core/CoreLibrary.cpp",
       "direct": [],
@@ -20333,7 +20333,7 @@
     },
     {
       "address": 3149104,
-      "name": "igObject_GetAllocationBase",
+      "name": "igObject_GetClassStorage",
       "size": 52,
       "source": "src/engine/core/CoreLibrary.cpp",
       "direct": [],
@@ -20347,7 +20347,7 @@
     },
     {
       "address": 3149168,
-      "name": "igObject_AllocateStorage",
+      "name": "igObject_Malloc",
       "size": 56,
       "source": "src/engine/core/CoreLibrary.cpp",
       "direct": [
@@ -20368,7 +20368,7 @@
     },
     {
       "address": 3149392,
-      "name": "igObject_Reallocate",
+      "name": "igObject_Realloc",
       "size": 72,
       "source": "src/engine/core/CoreLibrary.cpp",
       "direct": [
@@ -20389,7 +20389,7 @@
     },
     {
       "address": 3149648,
-      "name": "igObject_FreeMemory",
+      "name": "igObject_Free",
       "size": 68,
       "source": "src/engine/core/CoreLibrary.cpp",
       "direct": [
@@ -20425,7 +20425,7 @@
     },
     {
       "address": 3153456,
-      "name": "ObjectList_AppendRetained",
+      "name": "igObjectList_Append",
       "size": 88,
       "source": "src/engine/core/CoreLibrary.cpp",
       "direct": [
@@ -20440,7 +20440,7 @@
     },
     {
       "address": 3153632,
-      "name": "ObjectList_ResizeRetained",
+      "name": "igObjectList_SetCount",
       "size": 276,
       "source": "src/engine/core/CoreLibrary.cpp",
       "direct": [
@@ -20467,7 +20467,7 @@
     },
     {
       "address": 3154624,
-      "name": "igProperty_FindByName",
+      "name": "igObjectList_SearchByString",
       "size": 188,
       "source": "src/engine/core/CoreLibrary.cpp",
       "direct": [
@@ -21066,7 +21066,7 @@
     },
     {
       "address": 3198448,
-      "name": "StringList_Resize",
+      "name": "igStringRefList_SetCount",
       "size": 300,
       "source": "src/engine/core/CoreLibrary.cpp",
       "direct": [

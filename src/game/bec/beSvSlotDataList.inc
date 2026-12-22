@@ -32,7 +32,7 @@ __internalFunctionList *beSvSlotDataList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beSvSlotData::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

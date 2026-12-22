@@ -9,6 +9,7 @@
 #include <string.h>
 #include "dw4/maths/igQuaternionf.h"
 #include "dw4/maths/igVec3f.h"
+#include "dw4/game/stateSteps.h"
 
 extern "C" {
 /* per shake step: the eye and interest offsets along x and y, indexed by the move code digit */
@@ -23,13 +24,6 @@ namespace Bec {
  * matching construct: written in place the product loads its operands the other way round (words 651 and 653) or adds them
  * the other way round (655 and 661); an inlined function's const parameter is loaded ahead of the body's operands. */
 static inline void AddShakeOffset(float *coord, const float *direction, const float value) { *coord += *direction * value; }
-
-static inline void setState(beBaseInfoRam *ram, int state) {
-    ram->_st0 = state;
-    ram->_st3 = 0;
-    ram->_st2 = 0;
-    ram->_st1 = 0;
-}
 
 igMetaObject *beCameraCtrl::getInfoMeta()
 {
@@ -82,7 +76,7 @@ void beCameraCtrl::updateBoxCamera(beBaseInfoRam *ram) {
     case 0:
         _avgPos.set(-1.0f, -1.0f, -1.0f);
         _cameraNow = 0;
-        setState(ram, ram->_st0 + 1);
+        nextState(ram);
         break;
     default:
         break;
@@ -92,15 +86,15 @@ void beCameraCtrl::updateBoxCamera(beBaseInfoRam *ram) {
     float z = 0.0f;
     _messenger->sendGroup("PLAYER", "GETMATRIX");
     if (_messenger->getMatrixCount() == 0) return;
-    int n = _messenger->getMatrixCount();
-    for (int i = 0; i < n; i++) {
+    int playerCount = _messenger->getMatrixCount();
+    for (int i = 0; i < playerCount; i++) {
         igMatrix44f matrix = _messenger->getMatrix(i);
         matrix.getTranslation(pos);
         x += pos[0];
         y += pos[1];
         z += pos[2];
     }
-    switch (n) {
+    switch (playerCount) {
     case 0:
         break;
     case 1:
@@ -188,9 +182,9 @@ void beCameraCtrl::updateBoxCamera(beBaseInfoRam *ram) {
             _cameraOld = _cameraNow;
             box->_eyePosList->get(0)->_m = box->_eyePosList->get(_cameraNow)->_m;
             box->_intPosList->get(0)->_m = box->_intPosList->get(_cameraNow)->_m;
-            ((beBaseInfoRam *)ram)->removeTimer("CAMHOKAN");
+            ram->removeTimer("CAMHOKAN");
         } else {
-            float t = _cameraNowFrame / 120.0f;
+            float blend = _cameraNowFrame / 120.0f;
             igMatrix44f *from;
             igMatrix44f *to;
             igMatrix44f *out;
@@ -209,22 +203,22 @@ void beCameraCtrl::updateBoxCamera(beBaseInfoRam *ram) {
                 }
                 from->getTranslation(fromPos);
                 to->getTranslation(toPos);
-                fromPos.lerp(t, fromPos, toPos);
+                fromPos.lerp(blend, fromPos, toPos);
                 out->setTranslation(fromPos);
                 fromRot.setMatrix(*from);
                 toRot.setMatrix(*to);
-                fromRot.lerp(t, fromRot, toRot);
+                fromRot.lerp(blend, fromRot, toRot);
                 out->setQuaternion(fromRot);
             }
-            if (((beBaseInfoRam *)ram)->hasTimer("CAMHOKAN") == 0) {
-                ((beBaseInfoRam *)ram)->startTimer("CAMHOKAN", 0);
+            if (ram->hasTimer("CAMHOKAN") == 0) {
+                ram->startTimer("CAMHOKAN", 0);
             }
             if (_isPosChange == 0) {
                 float frame = _cameraNowFrame;
-                _cameraNowFrame = frame + 1.5f * ((beBaseInfoRam *)ram)->getTimerFrameDelta("CAMHOKAN");
+                _cameraNowFrame = frame + 1.5f * ram->getTimerFrameDelta("CAMHOKAN");
             } else {
                 float frame = _cameraNowFrame;
-                _cameraNowFrame = frame + ((beBaseInfoRam *)ram)->getTimerFrameDelta("CAMHOKAN");
+                _cameraNowFrame = frame + ram->getTimerFrameDelta("CAMHOKAN");
             }
         }
     }
@@ -249,18 +243,18 @@ void beCameraCtrl::updateBoxCamera(beBaseInfoRam *ram) {
                 AddShakeOffset(&shakePos.vec[1], offsetY, shake->_value);
                 transform->setTranslation(shakePos);
             }
-            if (((beBaseInfoRam *)ram)->isTimerExpired("SHAKEONE")) {
+            if (ram->isTimerExpired("SHAKEONE")) {
                 int next = shake->_movePoint + 1;
                 if (shake->_moveCode[next] == 0) next = 0;
                 shake->_movePoint = next;
-                ((beBaseInfoRam *)ram)->startTimer("SHAKEONE", FramesToTime(shake->_oneTime));
+                ram->startTimer("SHAKEONE", FramesToTime(shake->_oneTime));
             }
-            if (((beBaseInfoRam *)ram)->isTimerExpired("SHAKEALL")) {
+            if (ram->isTimerExpired("SHAKEALL")) {
                 box->_eyePosList->get(0)->_m.setTranslation(shake->_svEyePos);
                 box->_intPosList->get(0)->_m.setTranslation(shake->_svIntPos);
                 ram->_dataList->removeByValue(shake, 0);
-                ((beBaseInfoRam *)ram)->removeTimer("SHAKEALL");
-                ((beBaseInfoRam *)ram)->removeTimer("SHAKEONE");
+                ram->removeTimer("SHAKEALL");
+                ram->removeTimer("SHAKEONE");
             }
         }
     }
@@ -289,7 +283,7 @@ void beCameraCtrl::updateDemoCamera(beBaseInfoRam *ram) {
         mode->_nowTimeL = 0;
         mode->_svWorldTimeL = 0;
         _viewerMang->_viewManager->setViewMode(mode);
-        setState(ram, ram->_st0 + 1);
+        nextState(ram);
         break;
     }
     case 1:

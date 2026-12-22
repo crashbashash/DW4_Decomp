@@ -40,7 +40,7 @@ void beNDMWLoadCtrl2CtrlData::arkRegister()
 
 __internalFunctionList *beNDMWLoadCtrl2CtrlData::arkRegisterInternal()
 {
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -69,7 +69,7 @@ void beNDMWLoadCtrl2CtrlData::arkRegisterInitialize()
     {
         igStringMetaField *metaField = (igStringMetaField *)metaObject->getMetaField("_name");
         int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igStringMetaField *)metaField->cloneViaMetadata(1);
+        metaField = (igStringMetaField *)metaField->createCopy(kDeepCopy);
         metaField->setDefault("CTRL");
         metaField->_externalEnumStorage = &k_name;
         metaObject->validateAndSetMetaField(metaIndex, metaField);

@@ -1,8 +1,6 @@
 #include "dw4/support/reflected.h"
-#include "dw4/core/igobject_release.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igObject.h"
-#include "dw4/game/beAction2.h"
 #include "dw4/game/beMemoryPool.h"
 #include "dw4/scenegraph/igActor.h"
 #include "dw4/core/igDataLists.h"
@@ -16,30 +14,6 @@
 #include "dw4/support/softfloat.h"
 #include <string.h>
 
-/* Clears or sets bit n of a bit mask, ignoring a word outside the mask. */
-static inline void ClearMaskBit(igBitMask *mask, unsigned int n) {
-    unsigned int word = n >> 5;
-    int bit = 1 << (n & 0x1F);
-    int *pw = (int *)mask->_data + word;
-    int count = mask->_count;
-    int next = ~bit & *pw;
-    if (count != 0 && (int)word >= 0 && (int)word < count) {
-        *pw = next;
-    }
-}
-
-static inline void SetMaskBit(igBitMask *mask, unsigned int n) {
-    unsigned int word = n >> 5;
-    int bit = 1 << (n & 0x1F);
-    int *pw = (int *)mask->_data + word;
-    int count = mask->_count;
-    int next = bit | *pw;
-    if (count != 0 && (int)word >= 0 && (int)word < count) {
-        *pw = next;
-    }
-}
-
-#include "dw4/support/emptyString.h"
 #include "dw4/maths/igVec4f.h"
 extern "C" {
 float g_randomWaitMinimum;
@@ -68,16 +42,13 @@ void beAction2::onAddRam(beBaseInfoRam *ramArg) {
 
 /* When the FLASH timer runs out, takes the flash's override attributes back off the node. */
 void beAction2::updateFlashSet(beAction2InfoRam *ram) {
-    beAction2InfoWork *work;
-    igAttrList *list;
-    igObject *attr;
-    work = ram->_work;
+    beAction2InfoWork *work = ram->_work;
     switch (work->_flashSt0) {
     case 0:
         break;
     case 1:
         if (ram->isTimerExpired("FLASH")) {
-            list = ram->_node->_overrideAttrList;
+            igAttrList *list = ram->_node->_overrideAttrList;
             if (work->_blendStateAttr == 0) {
                 list->removeByValue(work->_colorAttr, 0);
                 work->_colorAttr = 0;
@@ -122,7 +93,7 @@ bool beAction2::startFlashSet(beAction2InfoRam *ram, beAction2FLASHSET *componen
     work->_lightingStateAttr->setState(false);
     work->_flashSt0 = 1;
     ram->startTimer("FLASH", 66666668);
-    return 1;
+    return true;
 }
 
 /* Waits for the pending WAITCHECK condition (1 the WAIT timer, 2 the motion's end, 3 the JOINTSET
@@ -131,13 +102,9 @@ void beAction2::updateWaitCheck(beAction2InfoRam *ram) {
     unsigned long long duration;
     beAction2InfoWork *work;
     igAnimationState *state;
-    long long startTime;
-    long long offset;
-    igAnimation *animation;
-    beAction2Info *info;
     igAnimationStateList *states;
     work = ram->_work.p;
-    info = (beAction2Info *)ram->_parentInfo;
+    beAction2Info *info = (beAction2Info *)ram->_parentInfo;
     switch (work->_waitSt0) {
     case 1:
         if (ram->isTimerExpired("WAIT")) {
@@ -147,12 +114,12 @@ void beAction2::updateWaitCheck(beAction2InfoRam *ram) {
         break;
     case 2:
         states = info->_animationDatabase->_combinerList->get(ram->_ramNo)->_animationStateList;
-        if (states->_count == 1) {
+        if (states->getCount() == 1) {
             state = states->getArray()[0];
-            animation = state->_animation;
-            offset = state->_localTime - animation->_keyFrameTimeOffset;
+            igAnimation *animation = state->_animation;
+            long long offset = state->_localTime - animation->_keyFrameTimeOffset;
             duration = animation->_duration;
-            startTime = animation->_startTime;
+            long long startTime = animation->_startTime;
             if (duration != 0) {
                 long long remainder;
                 getCycleTime(offset - startTime, duration, &remainder);
@@ -185,7 +152,7 @@ bool beAction2::startWaitCheck(beAction2InfoRam *ram, beAction2WAITCHECK *compon
         unsigned r, range;
         if (component->getName()[3] == 'S') {
             g_randomWaitMinimum = frames;
-            return 1;
+            return true;
         }
         range = (int)(100.0f * frames - 100.0f * g_randomWaitMinimum);
         r = _system->_random->getNumber() % range;
@@ -204,7 +171,7 @@ bool beAction2::startWaitCheck(beAction2InfoRam *ram, beAction2WAITCHECK *compon
     default:
         break;
     }
-    return 0;
+    return false;
 }
 }
 }
@@ -279,7 +246,7 @@ bool beAction2::startFadeSet(beAction2InfoRam *ram, beAction2FADESET *component)
     if (*component->getName() == 'H') {
         beAction2Info *info = (beAction2Info *)ram->_parentInfo;
         igBitMask *mask = info->_switch->_childMask;
-        ClearMaskBit(mask, ram->_ramNo);
+        mask->clearBit(ram->_ramNo);
     } else {
         if (work->_colorAttr == 0) {
             igSmartPointer<igColorAttr> created = igColorAttr::_instantiateRefFromPool(userPool(this));
@@ -321,7 +288,7 @@ bool beAction2::startFadeSet(beAction2InfoRam *ram, beAction2FADESET *component)
         }
         ram->startTimer("FADE", 0);
     }
-    return 1;
+    return true;
 }
 
 /* Past the end of the joint range, loops back by the range (state 1) or holds at its end (state 2),
@@ -349,11 +316,8 @@ void beAction2::updateJointSet(beAction2InfoRam *ram) {
             }
         }
         if (changed) {
-            beModelCtrlNode2 *node = ram->_node;
-            float ticks = (float)(unsigned int)(int)(_insight->_worldTime >> 18);
-            ticks = ticks * node->_timeScale;
-            node->_timeBias = now - (__fixsfdi(ticks) << 18);
-            work->_jointIsEnd = 1;
+            ram->_node->setAnimationTime(now, _insight->_worldTime);
+            work->_jointIsEnd = true;
         }
         break;
     }
@@ -363,13 +327,7 @@ void beAction2::updateJointSet(beAction2InfoRam *ram) {
 /* Converts the component's frame range to nanoseconds, picks loop (L) or one-shot, and rebases the
  * node clock so it reads the start of the range now. */
 bool beAction2::startJointSet(beAction2InfoRam *ram, beAction2JOINTSET *component) {
-    long long start;
-    beAction2InfoWork *work;
-    beModelCtrlNode2 *node;
-    long long clockTicks;
-    float ticks;
-
-    work = ram->_work;
+    beAction2InfoWork *work = ram->_work;
     if (*component->_loopMode == 'L') {
         work->_jointSt0 = 1;
     } else {
@@ -382,67 +340,38 @@ bool beAction2::startJointSet(beAction2InfoRam *ram, beAction2JOINTSET *componen
     scaled = 1e9f * seconds;
     seconds = scaled / 60.0f;
     work->_jointEndTimeL = __fixsfdi(seconds);
-    clockTicks = (int)(_insight->_worldTime >> 18);
-    node = ram->_node;
-    ticks = (float)(unsigned int)(int)clockTicks;
-    ticks = ticks * node->_timeScale;
-    start = work->_jointStartTimeL;
-    node->_timeBias = start - (__fixsfdi(ticks) << 18);
-    work->_jointIsEnd = 0;
-    return 1;
+    ram->_node->setAnimationTime(work->_jointStartTimeL, _insight->_worldTime);
+    work->_jointIsEnd = false;
+    return true;
 }
 
 /* State 1 waits one frame. State 2 brings the combiner up to the node's time while the transition
  * has more than one state, then, with one state left, moves that state onto the node's time scale
  * without a jump and ends. */
 void beAction2::updateMotionSet(beAction2InfoRam *ram) {
-    igAnimationCombiner *combiner;
-    int count;
-    int i;
-    beAction2InfoWork *work;
-    igAnimationStateList *states;
-    igAnimationState *first;
-    float ticks;
-    float scale;
-    beModelCtrlNode2 *node;
-    long long now;
-    long long scaled;
-    long bias;
-
-    work = ram->_work.p;
+    beAction2InfoWork *work = ram->_work;
     switch (work->_motionSt0) {
     case 1:
         work->_motionSt0 = 2;
         return;
-    case 2:
-        combiner = ((beAction2Info *)ram->_parentInfo)->_animationDatabase->_combinerList->get(ram->_ramNo);
-        states = combiner->_animationStateList;
-        if (states->_count != 1) {
-            now = ram->_node->localTime(_insight->_worldTime);
-            combiner->updateAnimStates(now);
-            count = combiner->_animationStateList->_count;
-            i = 0;
-            while (i < count) {
-                combiner->_animationStateList->get(i)->_new = 0;
-                i++;
+    case 2: {
+        igAnimationCombiner *combiner = ((beAction2Info *)ram->_parentInfo)->_animationDatabase->_combinerList->get(ram->_ramNo);
+        igAnimationStateList *states = combiner->_animationStateList;
+        if (states->getCount() != 1) {
+            combiner->updateAnimStates(ram->_node->localTime(_insight->_worldTime));
+            int count = combiner->_animationStateList->getCount();
+            for (int i = 0; i < count; i++) {
+                combiner->_animationStateList->get(i)->_new = false;
             }
         }
-        if (states->_count == 1) {
+        if (states->getCount() == 1) {
             if (states->get(0)->_timeScale != ram->_node->_timeScale) {
-                now = ram->_node->localTime(_insight->_worldTime);
-                node = ram->_node;
-                scale = node->_timeScale;
-                first = states->get(0);
-                ticks = (float)(unsigned int)(int)(now >> 18);
-                scaled = __fixsfdi(ticks * first->_timeScale);
-                bias = first->_timeBias;
-                first->_timeBias = (scaled << 18) + bias;
-                first->_timeBias = first->_timeBias - (__fixsfdi(ticks * scale) << 18);
-                first->_timeScale = scale;
+                states->get(0)->setPlaySpeed(ram->_node->getPlaySpeed(), ram->_node->localTime(_insight->_worldTime));
             }
             work->_motionSt0 = 0;
         }
         break;
+    }
     }
 }
 
@@ -455,47 +384,31 @@ bool beAction2::startMotionSet(beAction2InfoRam *ram, beAction2MOTIONSET *compon
     igAnimationList *animations = info->_animationDatabase->_animationList;
     igAnimation *animation = animations->search((igStringMetaField *)igNamedObject::k_name, component->getName());
     igAnimationCombiner *combiner = info->_animationDatabase->_combinerList->get(ram->_ramNo);
-    long biasOld; /* matching construct: decomp-permuter (found on beAction2MOTIONSET_Update) — the saved time bias is a `long` (igLong, 64-bit under mwccps2), not `long long` */
-    float zero = 0.0f;
     float blend;
     long long transitionTime;
     if (work->_isNoHokan != 0 || component->_hokanTime == 0.0f) {
         blend = 1.0f;
-        work->_isNoHokan = 0;
+        work->_isNoHokan = false;
         transitionTime = 1;
     } else {
         transitionTime = __fixsfdi(1e9f * component->_hokanTime / 60.0f);
         blend = 0.0f;
     }
-    if (combiner->_animationStateList->_count >= 2) combiner->addPausedFromCacheMatrix(0);
+    if (combiner->_animationStateList->getCount() >= 2) combiner->addPausedFromCacheMatrix(0);
     int priority = animation->_priority;
     combiner->add(animation, 1, 1, 1, &priority, 0, transitionTime, blend, 1.0f, 0);
     long long now = ram->_node->localTime(_insight->_worldTime);
     combiner->updateAnimStates(now);
     if (component->_hokanMode[0] == 'S') {
-        igAnimationState *state = combiner->_animationStateList->get(0);
-        float ticks = (float)(unsigned int)(int)(_insight->_worldTime >> 18);
-        long long scaled = __fixsfdi(ticks * state->_timeScale);
-        biasOld = state->_timeBias;
-        state->_timeBias = (scaled << 18) + biasOld;
-        state->_timeBias -= __fixsfdi(ticks * zero) << 18;
-        state->_timeScale = zero;
+        combiner->_animationStateList->get(0)->setPlaySpeed(0.0f, _insight->_worldTime);
     }
     if (component->_hokanMode[1] == 'S') {
         igAnimationStateList *states = combiner->_animationStateList;
-        int last = states->_count - 1;
-        igAnimationState *state = states->get(last);
-        float ticks = (float)(unsigned int)(int)(_insight->_worldTime >> 18);
-        long long scaled = __fixsfdi(ticks * state->_timeScale);
-        biasOld = state->_timeBias;
-        state->_timeBias = (scaled << 18) + biasOld;
-        state->_timeBias -= __fixsfdi(ticks * zero) << 18;
-        state->_timeScale = zero;
+        states->get(states->getCount() - 1)->setPlaySpeed(0.0f, _insight->_worldTime);
     }
     igAnimationTrackList *tracks = animation->_trackList;
     int isLoop = component->_loopMode[0] == 'L';
-    int j;
-    for (j = 0; j < tracks->_count; j++) {
+    for (int j = 0; j < tracks->getCount(); j++) {
         igTransformSource *source = tracks->get(j)->_source;
         if (source != 0) {
             if (source->isOfType(igEnbayaTransformSource::getClassMeta())) {
@@ -514,8 +427,8 @@ bool beAction2::startMotionSet(beAction2InfoRam *ram, beAction2MOTIONSET *compon
         }
     }
     work->_motionSt0 = 1;
-    work->_isMotion = 1;
-    return 1;
+    work->_isMotion = true;
+    return true;
 }
 
 /* Resumes at work._comIndex and starts components until one handler returns false or the list is
@@ -523,19 +436,14 @@ bool beAction2::startMotionSet(beAction2InfoRam *ram, beAction2MOTIONSET *compon
  * comparing its class with the one each start function takes. */
 void beAction2::startComponents(beAction2InfoRam *ram)
 {
-    beAction2Data *data;
-    beAction2InfoWork *work;
-    int index;
+    beAction2InfoWork *work = ram->_work;
+    beAction2Data *data = work->_comData;
+    int index = work->_comIndex;
     bool keepGoing;
-    igNamedObject *component;
-
-    work = ram->_work;
-    data = work->_comData;
-    index = work->_comIndex;
-    if (index != data->_comList->_count) {
+    if (index != data->_comList->getCount()) {
         do {
             keepGoing = true;
-            component = data->_comList->get(index);
+            igNamedObject *component = data->_comList->get(index);
             if (beAction2MOTIONSET::getClassMeta() == component->getMeta()) {
                 keepGoing = startMotionSet(ram, (beAction2MOTIONSET *)component);
                 index++;
@@ -552,8 +460,7 @@ void beAction2::startComponents(beAction2InfoRam *ram)
                 keepGoing = startFlashSet(ram, (beAction2FLASHSET *)component);
                 index++;
             }
-            /* matching construct: masked to its byte, as retail tests it */
-        } while ((keepGoing & 0xFF) && index != data->_comList->_count);
+        } while (keepGoing != false && index != data->_comList->getCount());
     }
     work->_comIndex = index;
 }
@@ -561,12 +468,11 @@ void beAction2::startComponents(beAction2InfoRam *ram)
 /* Slot 31, per frame for each running, unfrozen ram: updates each active component kind. */
 void beAction2::updateRam(beBaseInfoRam *ramArg) {
     beAction2InfoRam *ram = (beAction2InfoRam *)ramArg;
-    beAction2InfoWork *work;
 
     if (ram->_isRun == 0) {
         return;
     }
-    work = ram->_work;
+    beAction2InfoWork *work = ram->_work;
     if (work->_isFreeze != 0) {
         return;
     }
@@ -590,214 +496,150 @@ void beAction2::updateRam(beBaseInfoRam *ramArg) {
 /* Slot 33: answers ISCOMEND, ISRUN, GETNAMELIST, GETAPPEARANCELIST and GETBONEMATRIX, freezes and
  * unfreezes the action on ONFREEZE and OFFREEZE, stops it on NDSP and starts any other name as the
  * action's data. */
-bool beAction2::onMessageText(beBaseInfoRam *ramArg, const char *messageArg)
+bool beAction2::onMessageText(beBaseInfoRam *ramArg, const char *message)
 {
     beAction2InfoRam *ram = (beAction2InfoRam *)ramArg;
-    void *name = (void *)messageArg;
-    beAction2Info *info;
-    unsigned int ramNo;
-    igBitMask *mask;
-
-    igSmartPointer<beAction2InfoWork> workRef(ram->_work);
-    info = (beAction2Info *)ram->_parentInfo;
-    ramNo = ram->_ramNo;
-    switch (_messenger->resolveEnumValue(getMsgActionMetaEnum(), (const char *)name)) {
+    igSmartPointer<beAction2InfoWork> work(ram->_work);
+    beAction2Info *info = (beAction2Info *)ram->_parentInfo;
+    unsigned int ramNo = ram->_ramNo;
+    switch (_messenger->resolveEnumValue(getMsgActionMetaEnum(), message)) {
     case ISRUN:
         _messenger->appendBool(ram->_isRun);
         break;
     case ISCOMEND: {
-        beAction2InfoWork *work = workRef.p;
         beAction2Data *data = work->_comData.p;
         int index = work->_comIndex;
-        if (work->_waitSt0 == 0 && index == ((igObjectList *)data->_comList.p)->_count) {
-            _messenger->appendBool(1);
+        if (work->_waitSt0 == 0 && index == data->_comList->getCount()) {
+            _messenger->appendBool(true);
         } else {
-            _messenger->appendBool(0);
+            _messenger->appendBool(false);
         }
         break;
     }
     case GETAPPEARANCELIST:
-        if (ram->_isRun != 0) {
-            _messenger->appendObject((igObject *)ram->_appearanceList.p);
-            _messenger->appendObject((igObject *)(((int *)((igObjectList *)info->_animationDatabase.p->_skeletonList.p)->_data)[0]));
+        if (ram->_isRun) {
+            _messenger->appendObject(ram->_appearanceList);
+            _messenger->appendObject(info->_animationDatabase->_skeletonList->get(0));
         }
         break;
     case GETBONEMATRIX:
-        if (ram->_isRun != 0) {
-            int boneName = (int)(_messenger->getString(0));
-            igActor *actor = (igActor *)((int *)((igObjectList *)ram->_actorList.p)->_data)[0];
-            int bone = ((igSkeleton *)((igAnimationCombiner *)actor->_animationSystem.p)->_animHierarchy.p)->findBoneIndex((const char *)boneName);
-            int matrix;
-            if (actor->_actorCacheUsed != 0) {
-                matrix = (int)actor->_boneMatrixCacheArray + (bone << 6);
+        if (ram->_isRun) {
+            const char *boneName = _messenger->getString(0);
+            igActor *actor = ram->_actorList->get(0);
+            int bone = actor->_animationSystem.p->_animHierarchy->findBoneIndex(boneName);
+            igMatrix44f *matrix;
+            if (actor->_actorCacheUsed) {
+                matrix = &actor->_boneMatrixCacheArray[bone];
             } else {
-                matrix = (int)actor->_animationSystem->getBoneMatrix(bone);
+                matrix = actor->_animationSystem->getBoneMatrix(bone);
             }
-            _messenger->appendMatrix(*(igMatrix44f *)matrix);
+            _messenger->appendMatrix(*matrix);
         }
         break;
     case GETNAMELIST: {
-        igObjectList *list = (igObjectList *)info->_dataList_.p;
-        int count = list->_count;
-        int i;
-        for (i = 0; i < count; i++) {
-            void *dataName = (void *)((beAction2Data *)((int *)list->_data)[i])->_name.p;
-            void *text;
-            if (dataName != 0) text = dataName; else text = &emptyString[0];
-            _messenger->appendString((const char *)text);
+        beAction2DataList *list = info->_dataList_;
+        int count = list->getCount();
+        for (int i = 0; i < count; i++) {
+            _messenger->appendString(list->get(i)->getName());
         }
         break;
     }
     case ONFREEZE:
-        if (workRef.p != 0) {
-            beModelCtrlNode2 *node;
-            float ticks;
-            int clockTicks;
-            float scale = 0.0f;
-            ram->setAllTimerScales(scale);
-            clockTicks = (int)(_insight->_worldTime >> 0x12);
-            node = ram->_node;
-            ticks = (float)(unsigned int)clockTicks;
-            {
-                long long bias = __fixsfdi(ticks * node->_timeScale);
-                bias <<= 18;
-                bias += node->_timeBias;
-                node->_timeBias = bias;
-            }
-            node->_timeBias -= __fixsfdi(ticks * scale) << 18;
-            node->_timeScale = scale;
-            workRef.p->_isFreeze = 1;
+        if (work != 0) {
+            ram->setAllTimerScales(0.0f);
+            ram->_node->setPlaySpeed(0.0f, _insight->_worldTime);
+            work->_isFreeze = true;
         }
         break;
     case OFFREEZE:
-        if (workRef.p != 0) {
-            beModelCtrlNode2 *node;
-            float ticks;
-            int clockTicks;
-            float scale = 1.0f;
-            ram->setAllTimerScales(scale);
-            clockTicks = (int)(_insight->_worldTime >> 0x12);
-            node = ram->_node;
-            ticks = (float)(unsigned int)clockTicks;
-            {
-                long long bias = __fixsfdi(ticks * node->_timeScale);
-                bias <<= 18;
-                bias += node->_timeBias;
-                node->_timeBias = bias;
-            }
-            node->_timeBias -= __fixsfdi(ticks * scale) << 18;
-            node->_timeScale = scale;
-            workRef.p->_isFreeze = 0;
+        if (work != 0) {
+            ram->setAllTimerScales(1.0f);
+            ram->_node->setPlaySpeed(1.0f, _insight->_worldTime);
+            work->_isFreeze = false;
         }
         break;
-    default:
-        mask = info->_switch.p->_childMask.p;
-        if (strcmp((const char *)name, "NDSP") == 0) {
-            igObjectList *list = (igObjectList *)ram->_node->_overrideAttrList.p;
-            int count = list->_count;
-            int i;
-            int count2;
-            int j;
-            for (i = 0; i < count; i++) {
-                { igObject *held = (igObject *)((int *)list->_data)[i]; IG_OBJECT_RELEASE(held); }
-            }
-            j = 0;
-            count2 = list->_count;
-            for (; j < count2; j++) {
-                ((int *)list->_data)[j] = 0;
-            }
-            list->_count = 0;
-            int nonEmpty = ((igObjectList *)ram->_node->_overrideAttrList.p)->_count > 0;
-            if (!nonEmpty) {
-                ((igDataList *)((void *)ram->_node->_overrideAttrList.p))->setCapacity(0, 4);
-            }
-            ClearMaskBit(mask, ramNo);
+    default: {
+        igBitMask *mask = info->_switch->_childMask;
+        if (strcmp(message, "NDSP") == 0) {
+            ram->_node->_overrideAttrList->removeAll();
+            ram->_node->_overrideAttrList->setCapacity(0);
+            mask->clearBit(ramNo);
             ram->_work = 0;
             ram->removeAllTimers();
-            ram->_isRun = 0;
-            if (info->_animationDatabase.p != 0) {
-                igObjectList *combiners = (igObjectList *)info->_animationDatabase.p->_combinerList.p;
-                int actorCount;
-                int k;
-                igMetaField *field;
-                igMetaField *field2;
-                igObject *actor;
-                int buffer;
-                int buffer2;
+            ram->_isRun = false;
+            if (info->_animationDatabase != 0) {
+                igAnimationCombinerList *combiners = info->_animationDatabase->_combinerList;
                 if (combiners != 0) {
-                    ((igAnimationCombiner *)((int *)combiners->_data)[ram->_ramNo])->removeAll();
+                    combiners->get(ram->_ramNo)->removeAll();
                 }
-                actorCount = ((igObjectList *)ram->_actorList.p)->_count;
-                for (k = 0; k < actorCount; k++) {
-                    actor = (igObject *)((int *)((igObjectList *)ram->_actorList.p)->_data)[k];
-                    field = actor->getMeta()->getMetaField("_boneMatrixCacheArray");
-                    buffer = *(int *)((char *)actor + field->_offset);
-                    if (buffer != 0) {
-                        Gap::Core::igMemory::igFree((Gap::igMemoryRef)buffer);
-                        *(int *)((char *)actor + field->_offset) = 0;
+                int actorCount = ram->_actorList->getCount();
+                for (int k = 0; k < actorCount; k++) {
+                    igActor *actor = ram->_actorList->get(k);
+                    {
+                        igMemoryRefMetaField *field =
+                            (igMemoryRefMetaField *)actor->getMeta()->getMetaField("_boneMatrixCacheArray");
+                        void *buffer = field->get(actor);
+                        if (buffer != 0) {
+                            Gap::Core::igMemory::igFree((Gap::igMemoryRef)buffer);
+                            field->set(actor, 0);
+                        }
                     }
-                    field2 = actor->getMeta()->getMetaField("_blendMatrixCacheArray");
-                    buffer2 = *(int *)((char *)actor + field2->_offset);
-                    if (buffer2 != 0) {
-                        Gap::Core::igMemory::igFree((Gap::igMemoryRef)buffer2);
-                        *(int *)((char *)actor + field2->_offset) = 0;
+                    {
+                        igMemoryRefMetaField *field =
+                            (igMemoryRefMetaField *)actor->getMeta()->getMetaField("_blendMatrixCacheArray");
+                        void *buffer = field->get(actor);
+                        if (buffer != 0) {
+                            Gap::Core::igMemory::igFree((Gap::igMemoryRef)buffer);
+                            field->set(actor, 0);
+                        }
                     }
                 }
             }
-            return 1;
+            return true;
         }
-        if (workRef.p == 0) {
-            void *allocator = ((void *)getMemoryPool());
-            allocator = g_useOwnerAllocator ? allocator : ((void *)igGetMemoryPool(kIGMemoryPoolHandleUser1));
-            workRef = beAction2InfoWork::_instantiateRefFromPool((igMemoryPool *)allocator);
-            ram->_work = workRef;
+        if (work == 0) {
+            work = beAction2InfoWork::_instantiateRefFromPool(userPool(this));
+            ram->_work = work;
         }
-        if (ram->_isRun == 0) {
-            ram->_isRun = 1;
-            workRef.p->_motionSt0 = 0;
-            workRef.p->_fadeSt0 = 0;
-            workRef.p->_waitSt0 = 0;
-            SetMaskBit(mask, ramNo);
-            workRef.p->_isNoHokan = 1;
-            if (info->_animationDatabase.p != 0) {
-                igObjectList *combiners = (igObjectList *)info->_animationDatabase.p->_combinerList.p;
+        if (!ram->_isRun) {
+            ram->_isRun = true;
+            work->_motionSt0 = 0;
+            work->_fadeSt0 = 0;
+            work->_waitSt0 = 0;
+            mask->setBit(ramNo);
+            work->_isNoHokan = true;
+            if (info->_animationDatabase != 0) {
+                igAnimationCombinerList *combiners = info->_animationDatabase->_combinerList;
                 if (combiners != 0) {
-                    igAnimationCombiner *combiner = (igAnimationCombiner *)((int *)combiners->_data)[ram->_ramNo];
-                    int actorCount;
-                    int k;
+                    igAnimationCombiner *combiner = combiners->get(ram->_ramNo);
                     combiner->_animationStateTime = 100000000;
-                    actorCount = ((igObjectList *)ram->_actorList.p)->_count;
-                    for (k = 0; k < actorCount; k++) {
-                        igActor *actor = (igActor *)((int *)((igObjectList *)ram->_actorList.p)->_data)[k];
-                        int hasCache = actor->_boneMatrixCacheArray != 0;
+                    int actorCount = ram->_actorList->getCount();
+                    for (int k = 0; k < actorCount; k++) {
+                        igActor *actor = ram->_actorList->get(k);
+                        int hasCache = actor->_boneMatrixCacheArray != 0; /* matching construct: tested in place, 9 words differ */
                         if (hasCache) break;
                         Gap::setAnimationSystem(actor, combiner);
                     }
-                    combiner->add((igAnimation *)(((int *)((igObjectList *)info->_animationDatabase.p->_animationList.p)->_data)[0]), 0, 4, 0);
+                    combiner->add(info->_animationDatabase->_animationList->get(0), 0, 4, 0);
                 }
             }
         } else {
-            SetMaskBit(mask, ramNo);
-            workRef.p->_isNoHokan = 0;
+            mask->setBit(ramNo);
+            work->_isNoHokan = false;
         }
-        {
-            int data = (int)((igObjectList *)info->_dataList_.p)->search((igStringMetaField *)igNamedObject::k_name, (const char *)name);
-            beAction2InfoWork *work = workRef.p;
-            if ((int)work->_comData.p != data) {
-                if (data != 0) ((igObject *)data)->ref();
-                { igObject *held = work->_comData.p; IG_OBJECT_RELEASE(held); }
-                work->_comData.p = (beAction2Data *)data;
-                workRef.p->_comIndex = 0;
-                startComponents(ram);
-                int ramNumber = ram->_ramNo;
-                void *infoName;
-                if (info->_name.p != 0) infoName = (void *)info->_name.p; else infoName = &emptyString[0];
-                _messenger->sendNamed("ACTION_BROADCAST", (const char *)infoName, ramNumber, (const char *)name);
-            }
+        beAction2Data *data = info->_dataList_->search((igStringMetaField *)igNamedObject::k_name, message);
+        beAction2InfoWork *current = work; /* matching construct: through `work` itself, 13 words differ */
+        if (current->_comData != data) {
+            current->_comData = data;
+            work->_comIndex = 0;
+            startComponents(ram);
+            int ramNumber = ram->_ramNo; /* matching construct: passed in place, 8 bytes longer */
+            _messenger->sendNamed("ACTION_BROADCAST", info->getName(), ramNumber, message);
         }
         break;
     }
-    return 1;
+    }
+    return true;
 }
 }
 }
@@ -816,7 +658,7 @@ void beBaseInfoManager::onAddInfo(beBaseInfo *info)
 
 /* Slot 34 default: always 0. */
 bool beBaseInfoManager::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
-    return 0;
+    return false;
 }
 }
 }

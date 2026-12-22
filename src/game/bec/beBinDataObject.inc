@@ -19,7 +19,7 @@ void beBinDataObject::arkRegister()
 
 __internalFunctionList *beBinDataObject::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         true,
         &_Meta,

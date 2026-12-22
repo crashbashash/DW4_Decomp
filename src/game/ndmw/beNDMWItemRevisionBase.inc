@@ -18,7 +18,7 @@ void beNDMWItemRevisionBase::arkRegister()
 
 __internalFunctionList *beNDMWItemRevisionBase::arkRegisterInternal()
 {
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         true,
         &_Meta,

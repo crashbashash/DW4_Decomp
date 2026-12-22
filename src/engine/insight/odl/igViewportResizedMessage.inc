@@ -31,7 +31,7 @@ void igViewportResizedMessage::arkRegister()
 
 __internalFunctionList *igViewportResizedMessage::arkRegisterInternal()
 {
-    InsightLibrary_MarkRegistered();
+    _libIGInsight_Init();
     return igArkRegister(
         false,
         &_Meta,

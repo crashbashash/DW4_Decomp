@@ -26,10 +26,9 @@ unsigned char g_tgaExpand5To8[32] = {
     131, 139, 148, 156, 164, 172, 180, 189,
     197, 205, 213, 222, 230, 238, 246, 255,
 };
-int g_p2PaletteFormats[3] = {
+/* The p2 format of each palette record layout, then the one storage layout all of them upload with. */
+int g_p2PaletteFormats[4] = {
     0, 1, 2,
-};
-int g_p2PaletteLayouts[1] = {
     0,
 };
 int g_p2DisplayListModes[2] = {

@@ -15,17 +15,18 @@ void igPsx2AudioContext::initDefaults()
 }
 }
 
-/* The IOP's end-of-source message: the source it names stops playing. */
-void igPsx2AudioContext_OnSourceEnd(void *packet)
+/* The IOP's end-of-source command: the source its option word names stops playing. */
+void igPsx2AudioContext_OnSourceEnd(void *packet, void *)
 {
-    g_audioSources->get(((int *)packet)[3])._playing = 0;
+    g_audioSources->get(((sceSifCmdHdr *)packet)->opt)._playing = 0;
 }
 
 int g_pendingIopCallbackValue;
 igSemaphore *g_streamingSemaphore;
 
-void igPsx2AudioContext_OnStreamRequest(void *packet) {
-    g_pendingIopCallbackValue = ((int *)packet)[3] | 0x20000000;
+/* The IOP's stream request: its option word is the request's address, read uncached by the streaming thread. */
+void igPsx2AudioContext_OnStreamRequest(void *packet, void *) {
+    g_pendingIopCallbackValue = ((sceSifCmdHdr *)packet)->opt | 0x20000000;
     g_streamingSemaphore->releaseResourceFromInterrupt();
 }
 
@@ -79,7 +80,7 @@ igResult igPsx2AudioContext::open()
     _connection->callWithData(kSoundCommandSetMasterVolume1, 0x3FFF3FFF, 0, false);
     _batchMemory = (int *)mallocAligned(0x2000, 16);
     DIntr();
-    sceSifAddCmdHandler(3, (void (*)(void *, void *))igPsx2AudioContext_OnSourceEnd, 0);
+    sceSifAddCmdHandler(3, igPsx2AudioContext_OnSourceEnd, 0);
     EIntr();
     return g_resultSuccess;
 }
@@ -217,20 +218,14 @@ igResult igPsx2AudioContext::uploadSource(int index, void *data, int parameter, 
  * the module finds in its header. */
 igResult igPsx2AudioContext::loadSoundFile(int index, char *name, igWaveFormat *format)
 {
-    int *reply;
-    int size;
-    LoadFileMessage *message;
-    char *path;
-    igPsx2AudioSource *source;
-    int length;
-    source = &g_audioSources->get(index);
-    path = igPsx2File::makeCompletePath(name);
-    length = strlen(path) + 5;
-    size = length + ((16 - (length & 0xF)) & 0xF);
+    igPsx2AudioSource *source = &g_audioSources->get(index);
+    char *path = igPsx2File::makeCompletePath(name);
+    int length = strlen(path) + 5;
+    int size = length + ((16 - (length & 0xF)) & 0xF);
     if (size > 128) {
         return g_resultFailure;
     }
-    message = (LoadFileMessage *)mallocAligned(size, 16);
+    LoadFileMessage *message = (LoadFileMessage *)mallocAligned(size, 16);
     if (format != 0) {
         switch (format->_dataType) {
         case igWaveFormat::MS_WAV:
@@ -259,7 +254,7 @@ igResult igPsx2AudioContext::loadSoundFile(int index, char *name, igWaveFormat *
     message->bufferSize[2] = bufferSize >> 16;
     sprintf(message->path, "%s", path);
     Gap::Core::igMemory::igFree((Gap::igMemoryRef)path);
-    reply = (int *)mallocAligned(16, 16);
+    int *reply = (int *)mallocAligned(16, 16);
     _connection->call(index | kSoundCommandLoadFile, message, size, reply, 16, false);
     free(message);
     source->_dirty = 1;
@@ -476,7 +471,7 @@ void igPsx2AudioContext::startStreamingThread(int (*callback)(int))
         _streamingThread->setFunctionArgument((void *)callback);
         _streamingThread->activate();
         DIntr();
-        sceSifAddCmdHandler(0, (void (*)(void *, void *))&igPsx2AudioContext_OnStreamRequest, (void *)&g_pendingIopCallbackValue);
+        sceSifAddCmdHandler(0, igPsx2AudioContext_OnStreamRequest, &g_pendingIopCallbackValue);
         EIntr();
     }
 }

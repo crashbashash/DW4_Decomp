@@ -1,3 +1,6 @@
+int g_maxLights;
+int *g_activeLights;
+
 void p2Light::reset() {
     slot = 0;
     position[0] = 0.0f;
@@ -40,12 +43,9 @@ namespace Gap {
 namespace Gfx {
 
 void igPsx2VisualContext::initializeLighting() {
-    int lightCount;
-    igPsx2LightPool *pool;
-    int i;
-    lightCount = 0x20;
+    int lightCount = 0x20;
     igGetRegistryValue(ArkCore->getRegistry(), 4, "IG_GFX_VC_LIGHT_ARRAY_SIZE", lightCount, 0x20);
-    pool = new (this->getListMemoryPool()) igPsx2LightPool(lightCount, "IG_GFX_VC_LIGHT_ARRAY_SIZE");
+    igPsx2LightPool *pool = new (this->getListMemoryPool()) igPsx2LightPool(lightCount, "IG_GFX_VC_LIGHT_ARRAY_SIZE");
     _pLightList = pool;
     p2Material *material = (p2Material *)Gap::Core::igMemory::igMallocAlignedFromPool(sizeof(p2Material), 0x10, this->getInternalMemoryPool());
     if (material != 0) material->reset();
@@ -53,16 +53,14 @@ void igPsx2VisualContext::initializeLighting() {
     _currentMaterial->reset();
     g_maxLights = getCapability(IG_GFX_CAPABILITY_MAX_LIGHTS);
     g_activeLights = (int *)this->getInternalMemoryPool()->malloc(g_maxLights * 4);
-    for (i = 0; i < g_maxLights; i++) {
+    for (int i = 0; i < g_maxLights; i++) {
         g_activeLights[i] = -1;
     }
     g_gfxIdentityMatrix.makeIdentity();
 }
 
 void igPsx2VisualContext::uninitializeLighting(int keepStorage) {
-    igPsx2LightPool *pool;
-    int handle;
-    handle = _pLightList->capacity - 1;
+    int handle = _pLightList->capacity - 1;
     while (-1 < handle) {
         if (_pLightList->isIndexAllocated(handle)) {
             deleteLight(handle);
@@ -70,7 +68,7 @@ void igPsx2VisualContext::uninitializeLighting(int keepStorage) {
         handle--;
     }
     if (keepStorage == 0) {
-        pool = _pLightList;
+        igPsx2LightPool *pool = _pLightList;
         delete pool;
         _pLightList = 0;
         Gap::Core::igMemory::igFree((Gap::igMemoryRef)g_activeLights);
@@ -113,12 +111,9 @@ bool igPsx2VisualContext::getLightingState() const {
 }
 
 int igPsx2VisualContext::createLight(IG_GFX_LIGHT_TYPE type) {
-    igPsx2LightPool *pool;
-    int handle;
-    p2Light *light;
-    pool = _pLightList;
-    handle = pool->getFreeElement();
-    light = &_pLightList->elements[handle];
+    igPsx2LightPool *pool = _pLightList;
+    int handle = pool->getFreeElement();
+    p2Light *light = &_pLightList->elements[handle];
     light->reset();
     light->lightType = type;
     switch (type) {
@@ -137,14 +132,13 @@ int igPsx2VisualContext::createLight(IG_GFX_LIGHT_TYPE type) {
 
 void igPsx2VisualContext::deleteLight(int lighthandle) {
     p2Light *light = &_pLightList->elements[lighthandle];
-    igPsx2LightPool *pool;
     /* matching construct: retail tests the element pointer twice (the pool's element accessor checks it too); one
      * test is 8 bytes shorter */
     if (light != 0 && light != 0) {
         if (light->enabled != 0) {
             setLightState(lighthandle, 0);
         }
-        pool = _pLightList;
+        igPsx2LightPool *pool = _pLightList;
         pool->freeElement(lighthandle);
     }
 }
@@ -206,8 +200,6 @@ void igPsx2VisualContext::setLightDiffuse(int handle, const igVec4f &d) {
 
 void igPsx2VisualContext::setLightSpecular(int handle, const igVec4f &s) {
     p2Light *light = &_pLightList->elements[handle];
-    unsigned int oldFlags;
-    unsigned int newFlags;
     if (light != 0) {
         if (colorEqual(light->specular, s.vec)) {
             redundantCount(IG_GFX_STATISTIC_REDUNDANT_LIGHT_SPECULAR) += 1;
@@ -216,13 +208,13 @@ void igPsx2VisualContext::setLightSpecular(int handle, const igVec4f &s) {
         light->specular[1] = s[1];
         light->specular[2] = s[2];
         light->specular[3] = s[3];
-        oldFlags = light->flags;
+        unsigned int oldFlags = light->flags;
         if (s[0] != 0.0f || s[1] != 0.0f || s[2] != 0.0f) {
             light->flags = light->flags | P2_LIGHT_SPECULAR;
         } else {
             light->flags = oldFlags & ~P2_LIGHT_SPECULAR;
         }
-        newFlags = light->flags;
+        unsigned int newFlags = light->flags;
         if (oldFlags != newFlags) {
             light->flags = newFlags | P2_LIGHT_CHANGED;
         }
@@ -232,7 +224,6 @@ void igPsx2VisualContext::setLightSpecular(int handle, const igVec4f &s) {
 
 void igPsx2VisualContext::setLightAmbient(int handle, const igVec4f &a) {
     p2Light *light = &_pLightList->elements[handle];
-    unsigned int oldFlags;
     if (light != 0) {
         if (colorEqual(light->ambient, a.vec)) {
             /* a bug of the original: the count is the render sides', not the ambient colour's */
@@ -242,7 +233,7 @@ void igPsx2VisualContext::setLightAmbient(int handle, const igVec4f &a) {
         light->ambient[1] = a[1];
         light->ambient[2] = a[2];
         light->ambient[3] = a[3];
-        oldFlags = light->flags;
+        unsigned int oldFlags = light->flags;
         if (a[0] != 0.0f || a[1] != 0.0f || a[2] != 0.0f) {
             light->flags = light->flags | P2_LIGHT_AMBIENT;
         } else {
@@ -311,10 +302,9 @@ void igPsx2VisualContext::setLightPosition(int handle, const igVec3f &p) {
 
 void igPsx2VisualContext::setLightCutoffAngle(int handle, float c) {
     p2Light *light = &_pLightList->elements[handle];
-    unsigned int oldFlags;
 
     if (light != 0) {
-        oldFlags = light->flags;
+        unsigned int oldFlags = light->flags;
         if (light->cutoffAngle == c) {
             redundantCount(IG_GFX_STATISTIC_REDUNDANT_LIGHT_SPOT_CUTOFF) += 1;
         }
@@ -332,12 +322,9 @@ void igPsx2VisualContext::setLightCutoffAngle(int handle, float c) {
 }
 
 void igPsx2VisualContext::setLightFalloffRate(int handle, float e) {
-    float scaled;
-    p2Light *light;
-
-    light = &_pLightList->elements[handle];
+    p2Light *light = &_pLightList->elements[handle];
     if (light != 0) {
-        scaled = 128.0f * e;
+        float scaled = 128.0f * e;
         if (light->falloff == scaled) {
             redundantCount(IG_GFX_STATISTIC_REDUNDANT_LIGHT_SPOT_EXPONENT) += 1;
         }
@@ -348,7 +335,6 @@ void igPsx2VisualContext::setLightFalloffRate(int handle, float e) {
 
 void igPsx2VisualContext::setLightAttenuation(int handle, const igVec3f &a) {
     p2Light *light = &_pLightList->elements[handle];
-    unsigned int oldFlags;
     if (light != 0) {
         if (light->attenuation[0] == a[0]) {
             redundantCount(IG_GFX_STATISTIC_REDUNDANT_LIGHT_CONSTANT_ATTENUATION) += 1;
@@ -362,7 +348,7 @@ void igPsx2VisualContext::setLightAttenuation(int handle, const igVec3f &a) {
         light->attenuation[0] = a[0];
         light->attenuation[1] = a[1];
         light->attenuation[2] = a[2];
-        oldFlags = light->flags;
+        unsigned int oldFlags = light->flags;
         if (a[0] != 1.0f || a[1] != 0.0f || a[2] != 0.0f) {
             light->flags = light->flags | P2_LIGHT_ATTENUATED;
             if (a[0] == 0.0f && a[1] != 0.0f && a[2] == 0.0f) {

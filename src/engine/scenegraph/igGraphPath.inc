@@ -8,8 +8,8 @@ void igGraphPath::configure(igNode *root)
 
 void igGraphPath::configure(igGraphPath *init)
 {
-    init->_path->trimCapacity();
-    _path->copy(init->_path, 0);
+    init->_path->clean();
+    _path->copy(init->_path, kShallowCopy);
 }
 
 void igGraphPath::configure(igNodeList *nodes)
@@ -28,12 +28,7 @@ igNode *igGraphPath::popNode()
     if (!isTop()) {
         igNodeList *list = _path;
         igNode *top = list->get(list->getCount() - 1);
-        /* matching construct: retail reads the count a second time; through getCount() it is read once
-         * (12 bytes less), as with the list's remove() */
-        int last = list->_count - 1;
-        igObject::release(list->get(last));
-        List_RemoveWordAt((igDataList *)list, last);
-        ((igNode **)list->_data)[list->_count] = 0;
+        list->remove(list->_count - 1);
         return top;
     }
     return 0;
@@ -56,19 +51,17 @@ int igGraphPath::getDepth() const
 
 void igGraphPath::getTransformMatrix(int depth, igMatrix44f *mat, long long time) const
 {
-    int i;
-    igNode *node;
 
     mat->makeIdentity();
-    for (i = 0; i < depth; i++) {
-        node = _path->get(i);
+    for (int i = 0; i < depth; i++) {
+        igNode *node = _path->get(i);
         if (node->getMeta()->isOfType(igTransform::getClassMeta())) {
             igTransform *transform = (igTransform *)node;
-            if (transform->_target == 0) {
+            if (transform->_target == igTransform::MODEL_VIEW_MATRIX) {
                 transform->update(time);
                 mat->multiply(transform->_m);
             }
-        } else if (node->getMeta()->isOfType(g_igTimeTransform_metaObject)) {
+        } else if (node->getMeta()->isOfType(igTimeTransform::getClassMeta())) {
             time = ((igTimeTransform *)node)->getTransformedTime(time);
         }
     }

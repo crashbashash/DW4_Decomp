@@ -26,7 +26,7 @@ __internalFunctionList *igCharMetricsMetaField::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { arkRegisterMetaValidate, 0 };
 
-    GuiLibrary_MarkRegistered();
+    _libIGGui_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -82,68 +82,50 @@ void igCharMetricsMetaField::arkRegisterCompoundFields(igMetaFieldList *fieldLis
 {
     {
         igMetaField *field = igUnsignedShortMetaField::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
-        {
-            igStringRef name("charNumber");
-            field->setFieldName((void **)&name.p);
-        }
+        field->setFieldName("charNumber");
         field->_offset = 0;
         field->validate();
-        ((igObjectList *)fieldList)->append(field);
+        fieldList->append(field);
         field->release();
     }
     {
         igMetaField *field = igFloatMetaField::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
-        {
-            igStringRef name("step");
-            field->setFieldName((void **)&name.p);
-        }
+        field->setFieldName("step");
         field->_offset = 4;
         field->validate();
-        ((igObjectList *)fieldList)->append(field);
+        fieldList->append(field);
         field->release();
     }
     {
         igMetaField *field = igVec2fMetaField::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
-        {
-            igStringRef name("offset");
-            field->setFieldName((void **)&name.p);
-        }
+        field->setFieldName("offset");
         field->_offset = 8;
         field->validate();
-        ((igObjectList *)fieldList)->append(field);
+        fieldList->append(field);
         field->release();
     }
     {
         igMetaField *field = igVec2fMetaField::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
-        {
-            igStringRef name("size");
-            field->setFieldName((void **)&name.p);
-        }
+        field->setFieldName("size");
         field->_offset = 16;
         field->validate();
-        ((igObjectList *)fieldList)->append(field);
+        fieldList->append(field);
         field->release();
     }
     {
         igMetaField *field = igVec2fMetaField::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
-        {
-            igStringRef name("texCoordMin");
-            field->setFieldName((void **)&name.p);
-        }
+        field->setFieldName("texCoordMin");
         field->_offset = 24;
         field->validate();
-        ((igObjectList *)fieldList)->append(field);
+        fieldList->append(field);
         field->release();
     }
     {
         igMetaField *field = igVec2fMetaField::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
-        {
-            igStringRef name("texCoordMax");
-            field->setFieldName((void **)&name.p);
-        }
+        field->setFieldName("texCoordMax");
         field->_offset = 32;
         field->validate();
-        ((igObjectList *)fieldList)->append(field);
+        fieldList->append(field);
         field->release();
     }
 }

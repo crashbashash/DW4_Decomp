@@ -41,7 +41,7 @@ __internalFunctionList *igProbe::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igVolume::arkRegister, igRayList::arkRegister, igIntList::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

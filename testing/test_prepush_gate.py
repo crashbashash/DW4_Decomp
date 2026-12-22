@@ -278,7 +278,7 @@ class GateStamp(unittest.TestCase):
         self.assertIn("2 match, below functions.fully_verified 3", self.run_gate("check"))
 
     def test_push_needs_all_four_stamps(self):
-        for gate in ("check", "link", "typed-check"):
+        for gate in ("check", "link", "readable-check"):
             self.run_gate(gate)
         head = self.commit_all("work")
         rc, out = self.stamp_rule(head)
@@ -288,7 +288,7 @@ class GateStamp(unittest.TestCase):
         self.assertEqual(self.stamp_rule(head)[0], 0)
 
     def test_docs_only_commit_needs_the_override(self):
-        for gate in ("check", "link", "typed-check", "hygiene"):
+        for gate in ("check", "link", "readable-check", "hygiene"):
             self.run_gate(gate)
         stamped = self.commit_all("work")
         self.write("docs/notes.md", "notes\n")

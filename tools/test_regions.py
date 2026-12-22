@@ -69,12 +69,12 @@ class Regions(unittest.TestCase):
 
     def test_a_registrar_outside_its_latch_row_fails(self):
         path = table((0x100000, 0x200000, "a", "mwcc", "-"), (0x200000, cr.IMAGE_END, "b", "mwcc", "-"))
-        symbols = [(0x100040, 24, "ALibrary_MarkRegistered"), (0x200000, 4, "registrar")]
+        symbols = [(0x100040, 24, "_libA_Init"), (0x200000, 4, "registrar")]
         self.assertTrue(cr.check_latches(symbols, image({0x200000: JAL_LATCH}), path))
 
     def test_a_registrar_in_its_latch_row_passes(self):
         path = table((0x100000, cr.IMAGE_END, "a", "mwcc", "-"))
-        symbols = [(0x100040, 24, "ALibrary_MarkRegistered"), (0x200000, 4, "registrar")]
+        symbols = [(0x100040, 24, "_libA_Init"), (0x200000, 4, "registrar")]
         self.assertEqual(cr.check_latches(symbols, image({0x200000: JAL_LATCH}), path), [])
 
     def test_a_class_in_the_wrong_namespace_fails(self):

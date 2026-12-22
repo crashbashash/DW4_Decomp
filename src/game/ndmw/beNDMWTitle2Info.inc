@@ -23,7 +23,7 @@ void beNDMWTitle2Info::arkRegister()
 
 __internalFunctionList *beNDMWTitle2Info::arkRegisterInternal()
 {
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

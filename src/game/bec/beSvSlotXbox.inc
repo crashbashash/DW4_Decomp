@@ -27,7 +27,7 @@ void beSvSlotXbox::arkRegister()
 
 __internalFunctionList *beSvSlotXbox::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -38,7 +38,7 @@ void beNDMWMdlPlayer2InfoWork::arkRegister()
 
 __internalFunctionList *beNDMWMdlPlayer2InfoWork::arkRegisterInternal()
 {
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

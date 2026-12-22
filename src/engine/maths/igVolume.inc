@@ -51,43 +51,43 @@ void igVolume::registerClass(igMetaObject *meta)
     if (root == meta) {
         return;
     }
-    unsigned int n = root->getChildCount();
-    unsigned int j;
-    unsigned int i = _emptyFunctions->getCount();
-    if (i >= n) {
+    unsigned int classCount = root->getChildCount();
+    unsigned int index = _emptyFunctions->getCount();
+    if (index >= classCount) {
         return;
     }
-    (root->getChild(i))->_id = i;
-    _rayIntersectionFunctions->setCount(n);
-    _rayIntersectionFunctions->set(i, igVolumeIntersectRay);
-    _extendByRayFunctions->setCount(n);
-    _extendByRayFunctions->set(i, igVolumeExtendByRay);
-    _containsRayFunctions->setCount(n);
-    _containsRayFunctions->set(i, igVolumeContainsRay);
-    _extendByVecFunctions->setCount(n);
-    _extendByVecFunctions->set(i, igVolumeExtendByVec);
-    _containsVecFunctions->setCount(n);
-    _containsVecFunctions->set(i, igVolumeContainsVec);
-    _transformFunctions->setCount(n);
-    _transformFunctions->set(i, igVolumeTransform);
-    _emptyFunctions->setCount(n);
-    _emptyFunctions->set(i, igVolumeEmpty);
-    _isEmptyFunctions->setCount(n);
-    _isEmptyFunctions->set(i, igVolumeIsEmpty);
-    _getCenterFunctions->setCount(n);
-    _getCenterFunctions->set(i, igVolumeGetCenter);
-    n = n * n;
-    i = i * i;
-    _intersectionFunctions->setCount(n);
-    for (j = i; j < n; j++) {
+    (root->getChild(index))->_id = index;
+    _rayIntersectionFunctions->setCount(classCount);
+    _rayIntersectionFunctions->set(index, igVolumeIntersectRay);
+    _extendByRayFunctions->setCount(classCount);
+    _extendByRayFunctions->set(index, igVolumeExtendByRay);
+    _containsRayFunctions->setCount(classCount);
+    _containsRayFunctions->set(index, igVolumeContainsRay);
+    _extendByVecFunctions->setCount(classCount);
+    _extendByVecFunctions->set(index, igVolumeExtendByVec);
+    _containsVecFunctions->setCount(classCount);
+    _containsVecFunctions->set(index, igVolumeContainsVec);
+    _transformFunctions->setCount(classCount);
+    _transformFunctions->set(index, igVolumeTransform);
+    _emptyFunctions->setCount(classCount);
+    _emptyFunctions->set(index, igVolumeEmpty);
+    _isEmptyFunctions->setCount(classCount);
+    _isEmptyFunctions->set(index, igVolumeIsEmpty);
+    _getCenterFunctions->setCount(classCount);
+    _getCenterFunctions->set(index, igVolumeGetCenter);
+    classCount = classCount * classCount;
+    index = index * index;
+    _intersectionFunctions->setCount(classCount);
+    unsigned int j;
+    for (j = index; j < classCount; j++) {
         _intersectionFunctions->set(j, igVolumeIntersectVolume);
     }
-    _extendByFunctions->setCount(n);
-    for (j = i; j < n; j++) {
+    _extendByFunctions->setCount(classCount);
+    for (j = index; j < classCount; j++) {
         _extendByFunctions->set(j, igVolumeExtendByVolume);
     }
-    _containsFunctions->setCount(n);
-    for (j = i; j < n; j++) {
+    _containsFunctions->setCount(classCount);
+    for (j = index; j < classCount; j++) {
         _containsFunctions->set(j, igVolumeContainsVolume);
     }
 }
@@ -179,9 +179,9 @@ igSmartPointer<igVolumeList> igVolume::getRegisteredVolumesCopy(igMemoryPool *po
  * classes before it, so a class added later moves none. */
 static inline int pairIndex(igMetaObject *meta1, igMetaObject *meta2)
 {
-    unsigned int a = meta1->_id;
-    unsigned int b = meta2->_id;
-    return a < b ? b * (b + 2) - a : b + a * a;
+    unsigned int id = meta1->_id;
+    unsigned int otherId = meta2->_id;
+    return id < otherId ? otherId * (otherId + 2) - id : otherId + id * id;
 }
 
 igIntersectionFunction *igVolume::getIntersectionFunction(igMetaObject *meta1, igMetaObject *meta2)

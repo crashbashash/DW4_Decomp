@@ -42,7 +42,7 @@ __internalFunctionList *igFlyMode::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igWindow::arkRegister, 0 };
 
-    ViewerLibrary_MarkRegistered();
+    _libIGViewer_Init();
     return igArkRegister(
         false,
         &_Meta,

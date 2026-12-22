@@ -1,6 +1,7 @@
 #include "dw4/game/beBaseInfoDataList.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/maths/igMatrix44f.h"
+#include "dw4/game/stateSteps.h"
 #include <string.h>
 
 namespace Gap {
@@ -55,20 +56,14 @@ void beNDMWMdlMapCursor::onUpdateRam(beBaseInfoRam *ram)
             int ramNo = ram->_ramNo;
             _messenger->sendNamed("MODELCTRL", ram->_parentInfo->getName(), ramNo, openSequences[ramNo]);
             isShown = true;
-            ram->_st0 = 1;
-            ram->_st3 = 0;
-            ram->_st2 = 0;
-            ram->_st1 = 0;
+            setState(ram, 1);
         }
         break;
     case 1:
         if (!(hasPlayer & 0xFF)) {
             int ramNo = ram->_ramNo;
             _messenger->sendNamed("MODELCTRL", ram->_parentInfo->getName(), ramNo, "SQ_CLOSE");
-            ram->_st0 = 0;
-            ram->_st3 = 0;
-            ram->_st2 = 0;
-            ram->_st1 = 0;
+            setState(ram, 0);
         }
         isShown = true;
         break;

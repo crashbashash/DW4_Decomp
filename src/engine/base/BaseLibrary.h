@@ -36,7 +36,7 @@
 
 namespace Gap {
 namespace Opt {
-igResult copyField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest);
+igResult copyField(igMetaField *sourceField, igObject *source, igMetaField *destField, igObject *dest);
 /* Reads `field` of `object` from the entry `key` of a registry section, by the field's type, and logs the value read
  * through `log`. Returns whether the field was set. */
 bool configureField(igRegistry *registry, igInterfaced *log, igStringObj *key, int section, igMetaField *field, igObject *object);
@@ -45,8 +45,8 @@ bool configureFields(igObject *object, igRegistry *registry, igInterfaced *log, 
 }
 }
 
-extern "C" {
-void BaseLibrary_MarkRegistered(void);
+namespace Gap {
+void _libIGOpt_Init();
 }
 
 namespace Gap {

@@ -1,7 +1,7 @@
 namespace Gap {
 namespace Display {
 
-void igPsx2Controller::resetState()
+void igPsx2Controller::resetController()
 {
     int i;
     for (i = 0; i < 6; i++)
@@ -26,7 +26,7 @@ void igPsx2Controller::resetState()
 void igPsx2Controller::initDefaults()
 {
     igObject::initDefaults();
-    resetState();
+    resetController();
 }
 
 void igPsx2Controller::releaseDefaults()
@@ -52,7 +52,7 @@ void igPsx2Controller::getEvents(igInterfaceManager *manager)
         if (_connected || _userReset) {
             bool analog = _analogState;
             bool lock = _lockState;
-            resetState();
+            resetController();
             _analogState = analog;
             _lockState = lock;
             if (manager)
@@ -172,7 +172,7 @@ void igPsx2Controller::setMotor(int motor, float speed)
     }
 }
 
-igController::BUTTONS igPsx2Controller::pressureIndexToButton(unsigned int pressureIndex) const
+igController::BUTTONS igPsx2Controller::getButtonFromPressureIndex(unsigned int pressureIndex) const
 {
     BUTTONS button;
     switch (pressureIndex) {
@@ -218,7 +218,7 @@ igController::BUTTONS igPsx2Controller::pressureIndexToButton(unsigned int press
     return button;
 }
 
-int igPsx2Controller::buttonToPressureIndex(BUTTONS button) const
+int igPsx2Controller::getPressureIndexFromButton(BUTTONS button) const
 {
     int original = _isMapped ? getOriginalButtonFromRemapped(button) : button;
     switch ((unsigned int)(original - 4)) {
@@ -250,9 +250,7 @@ void igPsx2Controller::readPad(igInterfaceManager *manager)
     unsigned short changed;
     igWindow *window;
     const unsigned char *reading;
-    unsigned char *last;
     unsigned int pressure;
-    int i;
     if (scePadRead(_port, _slot, reply) != 0 && reply[0] == 0) {
         _term_id = reply[1] >> 4;
         switch (_type) {
@@ -289,14 +287,14 @@ void igPsx2Controller::readPad(igInterfaceManager *manager)
             }
             _buttonState = data->buttons;
             if (_hasPressure && _usePressure) {
-                for (i = 0; i < 12; i++) {
+                for (int i = 0; i < 12; i++) {
                     reading = &data->pressure[i];
                     pressure = *reading;
-                    last = &_lastPressure[i];
+                    unsigned char *last = &_lastPressure[i];
                     if (pressure != *last) {
                         if (manager != 0) {
                             window = _attachedWindow.p;
-                            manager->controllerButtonPressure(window, this, pressureIndexToButton(i),
+                            manager->controllerButtonPressure(window, this, getButtonFromPressureIndex(i),
                                                               pressure / 255.0f);
                         }
                         *last = *reading;

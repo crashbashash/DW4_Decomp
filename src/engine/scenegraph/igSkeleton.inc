@@ -7,7 +7,6 @@ void igSkeleton::update(igCommonTraversal *traversal, igActor *actor, const igMa
     int boneCount;
     int modifierCount;
     int i;
-    int j;
     igVec3f translation;
 
     boneCount = this->getBoneCount();
@@ -32,19 +31,15 @@ void igSkeleton::update(igCommonTraversal *traversal, igActor *actor, const igMa
         return;
     }
     for (i = 1; i < boneCount; i++) {
-        int offset;
-        igSkeletonBoneInfo *info;
         igMatrix44f *global;
-        info = _boneInfoList->get(i);
-        offset = i << 6;
-        igMatrix44f combined(*(const igMatrix44f *)((char *)animResultArray + offset));
-        for (j = 0; j < modifierCount; j++) {
+        igSkeletonBoneInfo *info = _boneInfoList->get(i);
+        igMatrix44f combined(animResultArray[i]);
+        for (int j = 0; j < modifierCount; j++) {
             igAnimationModifier *modifier = modifierList->getArray()[j];
             if (i == modifier->_boneIndex) {
                 igTransform *transform = modifier->getTransform();
-                igMatrix44f *source;
                 transform->update(traversal->getTimeAsLong());
-                source = modifier->getTransform()->getMatrix();
+                igMatrix44f *source = modifier->getTransform()->getMatrix();
                 if (modifier->_type == igAnimationModifier::kOverride) {
                     combined = *source;
                 }
@@ -60,10 +55,10 @@ void igSkeleton::update(igCommonTraversal *traversal, igActor *actor, const igMa
             }
         }
         if (info->_parentIdx != 0) {
-            global = (igMatrix44f *)((char *)boneMatrixResultArray + offset);
+            global = &boneMatrixResultArray[i];
             global->multiply(combined, boneMatrixResultArray[info->_parentIdx]);
         } else {
-            global = (igMatrix44f *)((char *)boneMatrixResultArray + offset);
+            global = &boneMatrixResultArray[i];
             *global = combined;
         }
         if (info->_bmIdx != -1) {
@@ -80,9 +75,8 @@ int igSkeleton::getBoneCount() const
 
 int igSkeleton::findBoneIndex(const char *boneName) const
 {
-    int i;
 
-    for (i = 0; i < _boneInfoList->getCount(); i++) {
+    for (int i = 0; i < _boneInfoList->getCount(); i++) {
         if (strcasecmp(_boneInfoList->get(i)->getName(), boneName) == 0) {
             return i;
         }

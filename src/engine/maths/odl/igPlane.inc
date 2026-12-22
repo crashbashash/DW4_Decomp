@@ -26,7 +26,7 @@ void igPlane::arkRegister()
 
 __internalFunctionList *igPlane::arkRegisterInternal()
 {
-    MathsLibrary_MarkRegistered();
+    _libIGMath_Init();
     return igArkRegister(
         false,
         &_Meta,

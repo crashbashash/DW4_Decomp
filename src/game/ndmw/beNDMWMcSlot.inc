@@ -22,7 +22,7 @@ void beNDMWMcSlot::arkRegister()
 
 __internalFunctionList *beNDMWMcSlot::arkRegisterInternal()
 {
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         true,
         &_Meta,

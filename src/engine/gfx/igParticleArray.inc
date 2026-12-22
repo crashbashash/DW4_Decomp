@@ -29,7 +29,7 @@ int igParticleArray::configure(igParticleFormat *format, unsigned int maxNum, ig
     _context = context;
     _maxNum = maxNum;
     if (_particleFormat == 0) _particleFormat = igParticleFormat::_instantiateRefFromPool(getMemoryPool());
-    _particleFormat->copy(format, 1);
+    _particleFormat->copy(format, kDeepCopy);
     if (_particleDataSize == 0) {
         _particleDataSize = sizeof(igParticleRecord);
     }
@@ -159,8 +159,8 @@ bool igParticleArray::computeParticleTime(const igVec2f &lifetime, float *time) 
     }
     unsigned int control = _timeControlState;
     if (control & IG_GFX_PARTICLE_ARRAY_START_END) {
-        float t = *time;
-        if (t < _particleLifeStart || !(t <= _particleLifeEnd)) alive = false;
+        float current = *time;
+        if (current < _particleLifeStart || !(current <= _particleLifeEnd)) alive = false;
     }
     if (control & IG_GFX_PARTICLE_ARRAY_LOOP) {
         if (alive) *time = fmodf(*time, 1.0f);
@@ -176,7 +176,7 @@ void igParticleArray::writeParticles(int checkLife, int written) {
     bool alive = true;
     unsigned int count = 0;
     float time = _currentTime;
-    float time2 = _currentTime * _currentTime;
+    float timeSquared = _currentTime * _currentTime;
     igVec3f position;
     igVec4f color;
     if (_pointSpriteInterface != 0) {
@@ -186,25 +186,25 @@ void igParticleArray::writeParticles(int checkLife, int written) {
             igParticleRecord *particle = (igParticleRecord *)((char *)_particleArray + i * _particleDataSize);
             if (checkLife) {
                 alive = computeParticleTime(particle->lifetime, &time);
-                time2 = time * time;
+                timeSquared = time * time;
             }
             if (alive) {
-                position = particle->position + particle->velocity * time + particle->acceleration * time2;
+                position = particle->position + particle->velocity * time + particle->acceleration * timeSquared;
                 _pointSpriteInterface->setPosition(count, position);
                 if (_particleFormat->getColor() > written) {
-                    color = particle->color + particle->colorVelocity * time + particle->colorAcceleration * time2;
+                    color = particle->color + particle->colorVelocity * time + particle->colorAcceleration * timeSquared;
                     _pointSpriteInterface->setColor(count, color.packColor());
                 }
                 if (_particleFormat->getHeight() == IG_GFX_PARTICLE_COORD_NONE) {
                     if (_particleFormat->getWidth() > written) {
-                        _pointSpriteInterface->setPointSpriteSize(count, particle->size.vec[0] + time * particle->sizeVelocity.vec[0] + time2 * particle->sizeAcceleration.vec[0]);
+                        _pointSpriteInterface->setPointSpriteSize(count, particle->size.vec[0] + time * particle->sizeVelocity.vec[0] + timeSquared * particle->sizeAcceleration.vec[0]);
                     }
                 } else if (_particleFormat->getHeight() > written) {
-                    igVec2f size = particle->size + particle->sizeVelocity * time + particle->sizeAcceleration * time2;
+                    igVec2f size = particle->size + particle->sizeVelocity * time + particle->sizeAcceleration * timeSquared;
                     _pointSpriteInterface->setPointSpriteSize(count, size);
                 }
                 if (_particleFormat->getRotation() > written) {
-                    _pointSpriteInterface->setRadian(count, particle->rotation.vec[2] + particle->rotation.vec[1] * time + particle->rotation.vec[0] * time2);
+                    _pointSpriteInterface->setRadian(count, particle->rotation.vec[2] + particle->rotation.vec[1] * time + particle->rotation.vec[0] * timeSquared);
                 }
                 count++;
             }
@@ -215,13 +215,13 @@ void igParticleArray::writeParticles(int checkLife, int written) {
             igParticleRecord *particle = (igParticleRecord *)((char *)_particleArray + i * _particleDataSize);
             if (checkLife) {
                 alive = computeParticleTime(particle->lifetime, &time);
-                time2 = time * time;
+                timeSquared = time * time;
             }
             if (alive) {
-                position = particle->position + particle->velocity * time + particle->acceleration * time2;
+                position = particle->position + particle->velocity * time + particle->acceleration * timeSquared;
                 _internalVertexArray->setPosition(count, position);
                 if (_particleFormat->getColor() > written) {
-                    color = particle->color + particle->colorVelocity * time + particle->colorAcceleration * time2;
+                    color = particle->color + particle->colorVelocity * time + particle->colorAcceleration * timeSquared;
                     _internalVertexArray->setColor(count, color.packColor());
                 }
                 count++;
@@ -383,11 +383,11 @@ void igParticleArray::releaseDefaults() {
     }
 }
 
-void igParticleArray::resetFields(int flag) {
+void igParticleArray::userResetFields(bool resetPersistent) {
     _updateFunction = 0;
 }
 
-void igParticleArray::userPostLoad() {
+void igParticleArray::postFileRead() {
     igVisualContext *context = igVisualContext::findFirst();
     if (context != 0) {
         configure(_particleFormat, _maxNum, context, _particleLifeStart, _particleLifeEnd);

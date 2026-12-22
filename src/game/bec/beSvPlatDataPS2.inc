@@ -48,7 +48,7 @@ __internalFunctionList *beSvPlatDataPS2::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igObjectList::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -77,7 +77,7 @@ void beSvPlatDataPS2::arkRegisterInitialize()
     {
         igIntMetaField *metaField = (igIntMetaField *)metaObject->getMetaField("_connectMax");
         int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igIntMetaField *)metaField->cloneViaMetadata(1);
+        metaField = (igIntMetaField *)metaField->createCopy(kDeepCopy);
         metaField->setDefault(5);
         metaField->_externalEnumStorage = &k_connectMax;
         metaObject->validateAndSetMetaField(metaIndex, metaField);

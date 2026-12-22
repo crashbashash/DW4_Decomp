@@ -5,7 +5,7 @@ namespace Viewer {
 
 bool igViewerDataPumpManager::appendInfo(igInfo *info) {
     if (info->isOfType(igDataPumpInfo::getClassMeta())) {
-        _dataPumpManager->appendInfo((igDataPumpInfo *)info);
+        _dataPumpManager->append((igDataPumpInfo *)info);
         _insight->schedule(this);
         return true;
     }

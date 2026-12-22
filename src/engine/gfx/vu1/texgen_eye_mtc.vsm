@@ -1,0 +1,70 @@
+; TEXGEN_EYE_MTC: the positions as texture coordinates, and the positions times a matrix as colours.
+;
+; In:   positions, the matrix of slot 5 (TEXGEN_MATRIX).
+; Out:  texture coordinates: the position as it is. Colours: position * matrix, kept in 0..255, except for the third, fifth,
+;       seventh, ... vertex, which goes out before the two instructions that keep it there.
+#include "vumem.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define writeColour     VI10
+#define writeTexture    VI11
+#define matrix          VI12
+#define readPosition    VI13
+#define row0            VF05
+#define row1            VF06
+#define row2            VF07
+#define row3            VF08
+#define position0       VF11
+#define position1       VF12
+#define colour0         VF10
+
+    NOP                                     ILW.x readPosition, BATCH_ARRAYS(batch)
+    NOP                                     ILW.z writeColour, BATCH_ARRAYS(batch)
+    NOP                                     ILW.w writeTexture, BATCH_ARRAYS(batch)
+    NOP                                     IADDIU matrix, VI00, TEXGEN_MATRIX
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+    NOP                                     LQI.xyzw position0, (readPosition++)
+    NOP                                     LQ.xyzw row0, 0(matrix)
+    NOP                                     LQ.xyzw row1, 1(matrix)
+    NOP                                     LQ.xyzw row2, 2(matrix)
+    NOP                                     LQ.xyzw row3, 3(matrix)
+    NOP                                     ILW.x next, 0(chain)
+    MULAw.xyzw ACC, row3, VF00w             NOP
+    MADDAx.xyzw ACC, row0, position0        LQI.xyzw position1, (readPosition++)
+    MADDAy.xyzw ACC, row1, position0        NOP
+    MADDz.xyzw colour0, row2, position0     LOI 255.0
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MINIi.xyzw colour0, colour0, I          NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MAXx.xyzw colour0, colour0, VF00x       NOP
+
+#define colour1         VF14
+
+twoVertices:
+    MULAw.xyzw ACC, row3, VF00w             SQI.xyzw position0, (writeTexture++)
+    MADDAx.xyzw ACC, row0, position1        LQI.xyzw position0, (readPosition++)
+    MADDAy.xyzw ACC, row1, position1        ISUBIU left, left, 2
+    MADDz.xyzw colour1, row2, position1     SQI.xyzw colour0, (writeColour++)
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MINIi.xyzw colour1, colour1, I          NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MAXx.xyzw colour1, colour1, VF00x       NOP
+    MULAw.xyzw ACC, row3, VF00w             SQI.xyzw position1, (writeTexture++)
+    MADDAx.xyzw ACC, row0, position0        LQI.xyzw position1, (readPosition++)
+    MADDAy.xyzw ACC, row1, position0        IBGTZ left, twoVertices
+    MADDz.xyzw colour0, row2, position0     SQI.xyzw colour1, (writeColour++)
+
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

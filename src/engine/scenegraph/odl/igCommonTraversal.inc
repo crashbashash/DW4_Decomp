@@ -69,7 +69,7 @@ __internalFunctionList *igCommonTraversal::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igAttrStackManager::arkRegister, igTransformStack::arkRegister, igVisualContext::arkRegister, igCapabilityManager::arkRegister, igAttrDefaultManager::arkRegister, igNonRefCountedAttrList::arkRegister, igSorter::arkRegister, igModelViewMatrixAttrPool::arkRegister, igTimeAttrPool::arkRegister, igVertexBlendMatrixAttrPool::arkRegister, igTextureMatrixAttrPool::arkRegister, igVertexBlendMatrixListAttrPool::arkRegister, igMatrixObjectPool::arkRegister, igProjectionMatrixAttrPool::arkRegister, igMatrixOptStateAttr::arkRegister, igNormalizeNormalsStateAttr::arkRegister, igLongStack::arkRegister, igNonRefCountedMatrixObjectList::arkRegister, igNonRefCountedTransformList::arkRegister, igIntList::arkRegister, igStringObjList::arkRegister, igNodeListList::arkRegister, igBlendMatricesAttrPool::arkRegister, igTimeAttr::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

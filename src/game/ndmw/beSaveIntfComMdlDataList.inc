@@ -32,7 +32,7 @@ __internalFunctionList *beSaveIntfComMdlDataList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beSaveIntfComMdlData::arkRegister, 0 };
 
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

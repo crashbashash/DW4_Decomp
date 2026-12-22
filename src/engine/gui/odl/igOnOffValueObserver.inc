@@ -26,7 +26,7 @@ __internalFunctionList *igOnOffValueObserver::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igRadioGroup::arkRegister, 0 };
 
-    GuiLibrary_MarkRegistered();
+    _libIGGui_Init();
     return igArkRegister(
         false,
         &_Meta,

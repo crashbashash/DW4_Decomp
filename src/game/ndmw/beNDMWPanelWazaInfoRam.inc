@@ -31,7 +31,7 @@ __internalFunctionList *beNDMWPanelWazaInfoRam::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beNDMWPanelWazaInfoWork::arkRegister, 0 };
 
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

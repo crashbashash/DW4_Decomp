@@ -35,7 +35,7 @@ __internalFunctionList *beNDMWSaveIntfComMdlCtrl::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beMessenger::arkRegister, beSaveIntfComMdlDataList::arkRegister, 0 };
 
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -64,7 +64,7 @@ void beNDMWSaveIntfComMdlCtrl::arkRegisterInitialize()
     {
         igStringMetaField *metaField = (igStringMetaField *)metaObject->getMetaField("_name");
         int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igStringMetaField *)metaField->cloneViaMetadata(1);
+        metaField = (igStringMetaField *)metaField->createCopy(kDeepCopy);
         metaField->setDefault("COMMDLCTRL");
         metaField->_externalEnumStorage = &k_name;
         metaObject->validateAndSetMetaField(metaIndex, metaField);

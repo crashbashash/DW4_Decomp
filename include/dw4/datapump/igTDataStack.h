@@ -39,7 +39,7 @@ public:
     }
     inline void drop() { _count--; }
     inline void reset() { _count = 0; }
-    inline virtual void trimCapacity() { setCapacityToCount(); }
+    inline virtual void clean() { setCapacityToCount(); }
 };
 }
 }

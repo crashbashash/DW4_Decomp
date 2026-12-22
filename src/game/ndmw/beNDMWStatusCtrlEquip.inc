@@ -30,7 +30,7 @@ void beNDMWStatusCtrlEquip::arkRegister()
 
 __internalFunctionList *beNDMWStatusCtrlEquip::arkRegisterInternal()
 {
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

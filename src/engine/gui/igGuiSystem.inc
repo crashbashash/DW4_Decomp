@@ -8,10 +8,10 @@ Gap::Sg::IG_TRAVERSAL_RETURN igMousePosObserver::hitFunction(igTraversal *traver
     return Gap::Sg::IG_TRAVERSAL_CONTINUE;
 }
 
-void igGuiSystemModel::resetFields(int persistent)
+void igGuiSystemModel::userResetFields(bool resetPersistent)
 {
-    igObject::resetFields(persistent);
-    if (persistent) {
+    igObject::userResetFields(resetPersistent);
+    if (resetPersistent) {
         _viewMatrix.makeIdentity();
         igVec3f texelCenter(0.375f, 0.375f, -0.5f);
         _viewMatrix.setTranslation(texelCenter);
@@ -28,9 +28,9 @@ void igWindowSizeObserver::notify(const igNotifyEvent &event)
     }
 }
 
-void igMousePosObserver::resetFields(int persistent)
+void igMousePosObserver::userResetFields(bool resetPersistent)
 {
-    igObject::resetFields(persistent);
+    igObject::userResetFields(resetPersistent);
     igSmartPointer<igProbe> probe = igProbe::_instantiateRefFromPool(getMemoryPool());
     probe->appendRay(_ray, igRay::BOTH_SIDES);
     _intersectTraversal->setProbe(probe);
@@ -188,9 +188,9 @@ void igGuiSystemRenderer::draw()
     _displayListAttr->apply(_visualContext);
 }
 
-void igGuiSystem::resetFields(int persistent)
+void igGuiSystem::userResetFields(bool resetPersistent)
 {
-    igEventReceiver::resetFields(persistent);
+    igEventReceiver::userResetFields(resetPersistent);
     igSmartPointer<igView> observer;
     observer = igWindowSizeObserver::_instantiateRefFromPool(getMemoryPool());
     observer->setModel(_model);

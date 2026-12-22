@@ -13,6 +13,8 @@ namespace Sg {
  * shared attributes are inferred from the calls made on them: nothing in the game creates them. */
 class igSelfShadowShader : public igGroup {
 public:
+    static igMetaObject *_Meta;
+    static inline igMetaObject *getClassMeta() { return _Meta; }
     bool _inited;                                                                          /* +32 */
     igVec3f _lightPos;                                                                     /* +36 */
     igVec3f _lightDir;                                                                     /* +48 */

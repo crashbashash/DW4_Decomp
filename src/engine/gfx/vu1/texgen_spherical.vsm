@@ -1,0 +1,113 @@
+; TEXGEN_SPHERICAL: texture coordinates of a sphere map.
+;
+; In:   positions and normals in eye space, the matrix of slot 5 (TEXGEN_MATRIX).
+; Out:  s and t: 0.5 + 0.5 * m.xy / |m + (0, 0, 1)|, m = the reflected direction (p - 2 n (n . p)) / |p| times the matrix.
+#include "vumem.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define matrix          VI05
+#define texCoords       VI09
+#define readPosition    VI13
+#define readNormal      VI14
+#define forward         VF13        /* 0 0 1 0 */
+#define one             VF09
+#define row0            VF01
+#define row1            VF02
+#define row2            VF03
+#define row3            VF04
+#define position        VF05
+#define normal          VF07
+#define squares         VF14
+#define products        VF10
+#define reflected       VF08
+#define middle          VF15        /* m + (0, 0, 1) */
+
+    NOP                                     IADDIU matrix, VI00, TEXGEN_MATRIX
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+    MULAx.xyzw ACC, VF00, VF00x             ILW.x readPosition, BATCH_ARRAYS(batch)
+    ADDAw.z ACC, VF00, VF00w                ILW.y readNormal, BATCH_ARRAYS(batch)
+    MADDx.xyzw forward, VF00, VF00x         ILW.w texCoords, BATCH_ARRAYS(batch)
+    NOP                                     ILW.x next, 0(chain)
+    NOP                                     LQI.xyzw position, (readPosition++)
+    NOP                                     LOI 1.0
+    ADDi.xyz one, VF00, I                   NOP
+    MUL.xyzw squares, position, position    NOP
+    NOP                                     LQ.xyzw row0, 0(matrix)
+    NOP                                     LQ.xyzw row1, 1(matrix)
+    NOP                                     LQ.xyzw row2, 2(matrix)
+    ADDAy.x ACC, squares, squares           LQ.xyzw row3, 3(matrix)
+    MADDz.x squares, one, squares           LQI.xyzw normal, (readNormal++)
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     LOI 2.0
+    MUL.xyz products, normal, position      RSQRT Q, one[x], squares[x]
+    MULi.xyz normal, normal, I              NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    ADDAy.x ACC, products, products         NOP
+    MADDz.x products, one, products         NOP
+    ADDA.xyz ACC, VF00, position            LQI.xyzw position, (readPosition++)
+    NOP                                     NOP
+    NOP                                     NOP
+    MSUBx.xyz reflected, normal, products   LQI.xyzw normal, (readNormal++)
+    MUL.xyzw squares, position, position    NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MULq.xyz reflected, reflected, Q        NOP
+    ADDAy.x ACC, squares, squares           NOP
+    MADDz.x squares, one, squares           NOP
+    NOP                                     NOP
+    MULAx.xyzw ACC, row0, reflected         NOP
+    MADDAy.xyzw ACC, row1, reflected        NOP
+    MADDAz.xyzw ACC, row2, reflected        NOP
+    MADDAw.xyzw ACC, row3, VF00w            NOP
+    MADDw.xyz middle, forward, VF00w        NOP
+    MADD.xyz reflected, VF00, VF00          NOP
+    NOP                                     NOP
+    NOP                                     NOP
+
+#define halfOf          VF16
+#define inverse         VF12
+#define texCoord        VF06
+
+vertex:
+    MUL.xyz products, normal, position      ERLENG P, middle
+    NOP                                     RSQRT Q, one[x], squares[x]
+    NOP                                     LOI 2.0
+    MULi.xyz normal, normal, I              NOP
+    ADDAy.x ACC, products, products         NOP
+    MADDz.x products, one, products         LOI 0.5
+    ADDA.xyz ACC, VF00, position            LQI.xyzw position, (readPosition++)
+    MULi.xy halfOf, reflected, I            NOP
+    NOP                                     NOP
+    MSUBx.xyz reflected, normal, products   LQI.xyzw normal, (readNormal++)
+    MUL.xyzw squares, position, position    NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MULq.xyz reflected, reflected, Q        NOP
+    ADDAy.x ACC, squares, squares           NOP
+    MADDz.x squares, one, squares           NOP
+    NOP                                     ISUBIU left, left, 1
+    MULAx.xyzw ACC, row0, reflected         NOP
+    MADDAy.xyzw ACC, row1, reflected        NOP
+    MADDAz.xyzw ACC, row2, reflected        NOP
+    MADDAw.xyzw ACC, row3, VF00w            NOP
+    MADDw.xyz middle, forward, VF00w        NOP
+    MADD.xyz reflected, VF00, VF00          NOP
+    NOP                                     MFP.xyzw inverse, P
+    NOP                                     NOP
+    NOP                                     NOP
+    ADDAi.xy ACC, VF00, I                   NOP
+    MADDx.xy texCoord, halfOf, inverse      NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     IBNE left, VI00, vertex
+    NOP                                     SQI.xy texCoord, (texCoords++)
+
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

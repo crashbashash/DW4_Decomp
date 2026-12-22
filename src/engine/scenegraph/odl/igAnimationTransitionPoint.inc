@@ -27,7 +27,7 @@ __internalFunctionList *igAnimationTransitionPoint::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igAnimationTransitionParams::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -17,7 +17,7 @@ argument and a wrong type are outside its mutations too, and its score ignores b
 ## Setup
 
 Two things must be supplied locally, both under `local/` (gitignored; see
-[`../../README.md`](../../README.md) §Prerequisites):
+[`../../README.md`](../../README.md) Toolchains):
 
 ```sh
 # the permuter source, and its only dependency

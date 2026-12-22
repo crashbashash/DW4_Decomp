@@ -29,8 +29,7 @@ void beSystem::begin()
 {
     _isFirstTime = false;
     _isActive = true;
-    _nextStage = "ndmw.igb"
-;
+    _nextStage = "ndmw.igb";
     _bootDirectory = 0;
     igResource::_asynchronousLoadingThreadStackSize = 100000;
     igIGBResource->_useMemoryPoolAssignmentsState = 0;

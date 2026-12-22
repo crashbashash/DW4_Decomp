@@ -60,7 +60,7 @@ void beNDMWMdlPlayer2::onGenerate(beBaseInfoRam *ram)
     beDataObjList *common = (beDataObjList *)_messenger->getObject(0);
     beDataObjStringList *stages = common->searchStringList("BKCHIPSTAGE");
     beDataObjFloatList *positions = common->searchFloatList("BKCHIPPOS");
-    const char *stageName = (const char *)_system->_stageName.p;
+    const char *stageName = _system->_stageName.p;
     int ramNo = ram->getRamNo();
     dataOf(stages)->set(ramNo, igStringRef(stageName));
     data->_node->_m.getTranslation(position);

@@ -9,7 +9,7 @@ namespace Gap {
 namespace Core {
 
 /* The kit's typed list of unretained objects (alchemy-kit_202309 igCore/igTNonRefCountedObjectList.h): the
- * element type T's meta (the kit's getElementType, DW4's slot getElementMeta). It adds no fields; its vtable is
+ * element type T's meta (the kit's getElementType, DW4's slot getElementType). It adds no fields; its vtable is
  * the compiler's and referenced by nothing, since a derived class's constructor stamps only its own. */
 template <class T> class igTNonRefCountedObjectList : public igNonRefCountedObjectList {
 public:
@@ -23,7 +23,7 @@ public:
     inline int find(const T *obj, int startIndex = 0) const {
         return igNonRefCountedObjectList::find((igObject *const &)obj, startIndex);
     }
-    inline virtual igMetaObject *getElementMeta() const { return T::getClassMeta(); }
+    inline virtual igMetaObject *getElementType() const { return T::getClassMeta(); }
     inline int sortedFind(const T *obj) const {
         return igNonRefCountedObjectList::sortedFind((igObject *const &)obj);
     }

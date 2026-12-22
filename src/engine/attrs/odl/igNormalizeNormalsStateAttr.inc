@@ -31,7 +31,7 @@ void igNormalizeNormalsStateAttr::arkRegister()
 
 __internalFunctionList *igNormalizeNormalsStateAttr::arkRegisterInternal()
 {
-    AttrsLibrary_MarkRegistered();
+    _libIGAttrs_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -1,4 +1,7 @@
 #include "src/engine/maths/MathsLibrary.h"
+#include "dw4/maths/unregisteredMetaFields.h"
+#include "dw4/maths/igVec3ucList.h"
+#include "dw4/maths/igVec4fList.h"
 
 bool g_MathsLibrary_registered;
 
@@ -57,3 +60,12 @@ bool g_MathsLibrary_registered;
 #include "src/engine/maths/igVec3f.inc"
 #include "src/engine/maths/igVec4f.inc"
 #include "src/engine/maths/igMathConstants.inc"
+
+/* The metaobjects of the library's classes the game never registers: they stay null. */
+igMetaObject *Gap::Math::igVec4dMetaField::_Meta;
+igMetaObject *Gap::Math::igVec3ucMetaField::_Meta;
+igMetaObject *Gap::Math::igVec3dMetaField::_Meta;
+igMetaObject *Gap::Math::igVec2dMetaField::_Meta;
+igMetaObject *Gap::Math::igMatrix44dMetaField::_Meta;
+igMetaObject *g_igVec4fList_metaObject;
+igMetaObject *g_igVec3ucList_metaObject;

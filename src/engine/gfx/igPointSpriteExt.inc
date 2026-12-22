@@ -9,7 +9,6 @@ void igPointSpriteExt::setContext(igContext *context)
 int igPointSpriteExt::configureVertexArray(igVertexArray *vertexArray, const igVertexFormat &format, unsigned int maxNum, int usageFlags)
 {
     unsigned int i;
-    int size;
 
     _vertexArray = vertexArray;
     igVertexFormat quadFormat(format);
@@ -17,7 +16,7 @@ int igPointSpriteExt::configureVertexArray(igVertexArray *vertexArray, const igV
         quadFormat.setTextureCoordCount(1);
     }
     unsigned int vertexCount = maxNum * 6;
-    size = _vertexArray->configure(quadFormat, vertexCount, usageFlags, 0);
+    int size = _vertexArray->configure(quadFormat, vertexCount, usageFlags, 0);
     int centerSize = maxNum * 12;
     void *centers = igGetMemoryPool(kIGMemoryPoolHandleDefault)->malloc(centerSize);
     _vertexArray->_vdata[VERTEX_STREAM_SPRITE_CENTER] = centers;
@@ -132,16 +131,13 @@ void igPointSpriteExt::getArrayHalfExtents(unsigned int index, igVec2f &half)
  * transformed centre, turned by its rotation (when the format carries one) and sized by its size source
  * (uniform, per-sprite float, or per-sprite pair). */
 void igPointSpriteExt::draw(int count, int first) {
-    bool rotate;
-    unsigned int sizeMode;
-    int i;
     igComponentEditInfo lock;
     lock._componentType.setType(IG_GFX_POSITION);
     _vertexArray->getEditableComponent(&lock, 1);
     _vertexArray->commitComponentEdits(lock, 2);
-    rotate = _vertexArray->getVertexFormat().hasSpriteRadians();
-    sizeMode = _vertexArray->getVertexFormat().getPointSpriteCoordCount();
-    for (i = 0; i < count; i++) {
+    bool rotate = _vertexArray->getVertexFormat().hasSpriteRadians();
+    unsigned int sizeMode = _vertexArray->getVertexFormat().getPointSpriteCoordCount();
+    for (int i = 0; i < count; i++) {
         igVec3f center;
         igVec3f corner;
         igVec2f half;
@@ -149,15 +145,15 @@ void igPointSpriteExt::draw(int count, int first) {
         unsigned int index;
         /* matching construct: the order of the declarations gives the floats their registers; declared where they are set, in
          * two orders, several swap */
-        float b;
-        float a;
-        float e;
+        float sinY;
+        float cosX;
+        float cosY;
         float angle;
-        float c;
-        float s;
-        float d;
-        float x0;
-        float y0;
+        float cosine;
+        float sine;
+        float sinX;
+        float topX;
+        float topY;
         /* the unsigned sum keeps the sprite index apart from the signed `first + i` the position calls and the
          * vertex base recompute (a shared sum would drop two instructions) */
         index = (unsigned int)first + (unsigned int)i;
@@ -189,32 +185,32 @@ void igPointSpriteExt::draw(int count, int first) {
         } else {
             angle = 0.0f;
         }
-        c = cosf(angle);
-        s = sinf(angle);
-        a = c * half.vec[0];
-        b = s * half.vec[1];
-        d = s * half.vec[0];
-        e = c * half.vec[1];
-        x0 = a + b;
-        y0 = e - d;
-        corner.vec[0] = center.vec[0] - x0;
-        corner.vec[1] = y0 + center.vec[1];
+        cosine = cosf(angle);
+        sine = sinf(angle);
+        cosX = cosine * half.vec[0];
+        sinY = sine * half.vec[1];
+        sinX = sine * half.vec[0];
+        cosY = cosine * half.vec[1];
+        topX = cosX + sinY;
+        topY = cosY - sinX;
+        corner.vec[0] = center.vec[0] - topX;
+        corner.vec[1] = topY + center.vec[1];
         corner.vec[2] = center.vec[2];
         _vertexArray->setPosition(vertex, corner);
-        float a2 = a - b;
-        float d2 = d + e;
-        corner.vec[0] = center.vec[0] - a2;
-        corner.vec[1] = center.vec[1] - d2;
+        float bottomX = cosX - sinY;
+        float bottomY = sinX + cosY;
+        corner.vec[0] = center.vec[0] - bottomX;
+        corner.vec[1] = center.vec[1] - bottomY;
         corner.vec[2] = center.vec[2];
         _vertexArray->setPosition(vertex + 1, corner);
         _vertexArray->setPosition(vertex + 5, corner);
-        corner.vec[0] = a2 + center.vec[0];
-        corner.vec[1] = d2 + center.vec[1];
+        corner.vec[0] = bottomX + center.vec[0];
+        corner.vec[1] = bottomY + center.vec[1];
         corner.vec[2] = center.vec[2];
         _vertexArray->setPosition(vertex + 2, corner);
         _vertexArray->setPosition(vertex + 4, corner);
-        corner.vec[0] = x0 + center.vec[0];
-        corner.vec[1] = center.vec[1] - y0;
+        corner.vec[0] = topX + center.vec[0];
+        corner.vec[1] = center.vec[1] - topY;
         corner.vec[2] = center.vec[2];
         _vertexArray->setPosition(vertex + 3, corner);
     }
@@ -283,18 +279,14 @@ void igPointSpriteExt::getPosition(unsigned int index, igVec3f &position) const
 
 void igPointSpriteExt::setColor(unsigned int index, unsigned int abgr)
 {
-    int i;
-
-    for (i = 0; i < 6; i++) {
+    for (int i = 0; i < 6; i++) {
         _vertexArray->setColor(i + index * 6, abgr);
     }
 }
 
 void igPointSpriteExt::setColor(unsigned int index, const igVec4f &rgba)
 {
-    int i;
-
-    for (i = 0; i < 6; i++) {
+    for (int i = 0; i < 6; i++) {
         _vertexArray->setColor(i + index * 6, rgba);
     }
 }
@@ -313,9 +305,6 @@ void igPointSpriteExt::setTextureCoord(int which, unsigned int index, const igVe
 {
     igVec2f vertexCoord;
     int base;
-    int second;
-    int first;
-    unsigned char other;
 
     if (which == 0) {
         base = index * 6;
@@ -324,13 +313,13 @@ void igPointSpriteExt::setTextureCoord(int which, unsigned int index, const igVe
         base = index * 6;
         _vertexArray->setTextureCoord(0, base + 3, coord);
     }
-    second = base + 2;
+    int second = base + 2;
     _vertexArray->getTextureCoord(0, second, vertexCoord);
-    other = !which;
+    unsigned char other = !which;
     vertexCoord.vec[other] = coord.vec[other];
     _vertexArray->setTextureCoord(0, second, vertexCoord);
     _vertexArray->setTextureCoord(0, base + 4, vertexCoord);
-    first = base + 1;
+    int first = base + 1;
     _vertexArray->getTextureCoord(0, first, vertexCoord);
     vertexCoord.vec[which] = coord.vec[which];
     _vertexArray->setTextureCoord(0, first, vertexCoord);

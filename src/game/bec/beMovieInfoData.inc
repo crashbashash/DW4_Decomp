@@ -28,7 +28,7 @@ __internalFunctionList *beMovieInfoData::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igSceneInfo::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

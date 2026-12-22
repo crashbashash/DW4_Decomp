@@ -5,7 +5,7 @@ forward declarations of include/dw4/support/gap_classes.h.
 `data/reflection.json` holds each reflected class with its fields: a name, a byte offset and a MetaField type.
 Every class config/converted-classes.tsv lists is declared as Alchemy's polymorphic class in its Gap namespace,
 with the members config/class-members.tsv gives it; that class is what its bare name means inside and outside
-`Gap`. A class not converted yet is a struct of its fields over the object header's two words.
+`Gap`. Every reflected class with fields has to have a row there.
 
 Three decisions fix the layouts:
 
@@ -36,10 +36,6 @@ import json
 import os
 import re
 import sys
-
-sys.path.insert(0, "tools")
-from cxxscope import gap_namespace  # noqa: E402
-from typed_coverage import META_TO_C  # noqa: E402  (one source of truth for the mapping)
 
 # Natural size of each C type we emit, for the last field of a class (where no next
 # offset bounds it) and for validating the metadata.
@@ -120,7 +116,7 @@ KIT_VECTOR = {
 FORWARD_TYPES = ("igArenaState", "igArenaChunk", "MediaIoRequest", "MediaHandlePool", "MediaRpcCompletion", "_sif_client_data", "MwsfdPly", "AdxtObj", "AdxfHandle", "igMatrix44f", "igParticleRecord", "Psx2ParticleFormat", "igComponentEditInfo",
                  "igComponentEditInfo2", "igPsx2TextureRecord", "igPsx2ClutRecord", "p2Light", "p2Material", "P2Texture", "p2DisplayList",
                  "igPsx2RenderDestination", "igPsx2RenderList",
-                 "StatisticsCapture", "igCharMetrics", "igHit", "igNodeView",
+                 "StatisticsCapture", "igCharMetrics", "igHit",
                  "igPsx2AudioSource", "igWaveFormat", "igParameterSet", "igParameterSetConstraintList", "lua_State")
 # Kit headers reflected.h reads under C++ for the types converted classes name: the kit's enums (igGfx/igGfx.h:
 # IG_GFX_ALPHA_FUNCTION, ...) the attributes' accessors take and return while their fields keep the reflected
@@ -185,6 +181,45 @@ KEYWORDS = {"int", "char", "float", "double", "short", "long", "unsigned", "sign
             "switch", "while", "for", "if", "else", "return", "bool", "class"}
 
 
+# Reflection's field types are MetaField *classes*; this is the C type they denote. The
+# size is what matters for codegen; where the matched code disagrees, the code wins (see
+# the module docstring) and the disagreement is reported.
+META_TO_C = {
+    "igIntMetaField": "int",
+    "igEnumMetaField": "int",
+    "igUnsignedIntMetaField": "unsigned int",
+    "igBoolMetaField": "int",
+    "igShortMetaField": "short",
+    "igUnsignedShortMetaField": "unsigned short",
+    "igLongMetaField": "long long",
+    "igUnsignedLongMetaField": "unsigned long long",
+    "igCharMetaField": "char",
+    "igUnsignedCharMetaField": "unsigned char",
+    "igFloatMetaField": "float",
+    "igDoubleMetaField": "double",
+    "igStringMetaField": "int",          # a handle/pointer, 4 bytes
+    "igObjectRefMetaField": "int",       # ditto: a reference, not inline data
+    "igRawRefMetaField": "int",
+    "igMemoryRefMetaField": "int",
+    "igStructMetaField": "int",
+    "igVec2fMetaField": "int",           # 8 bytes inline, accessed as words
+    "igVec3fMetaField": "int",
+    "igVec4fMetaField": "int",
+    "igMatrix44fMetaField": "int",
+    "igIntArrayMetaField": "int",
+    "igFloatArrayMetaField": "int",
+    "igCharArrayMetaField": "int",
+    "igUnsignedCharArrayMetaField": "int",
+    "igEnumArrayMetaField": "int",
+    "igShortArrayMetaField": "int",
+    "igBoolArrayMetaField": "int",
+    "igUnsignedIntArrayMetaField": "int",
+    "igUnsignedShortArrayMetaField": "int",
+    "igVec4fArrayMetaField": "int",
+    "igObjectRefArrayMetaField": "int",
+}
+
+
 def ident(name):
     """A safe C identifier for a reflected field name."""
     out = re.sub(r"\W", "_", name)
@@ -216,10 +251,11 @@ def load_instance_sizes(asm_dir, classes):
 
     The registrar passes `sizeof(Class)` as the seventh argument of igArkRegister
     (`li t2,N`; docs/engine/reflection-metadata.md section 1, `_sizeofSize` at metaobj+0x48).
-    The assembly split is generated text, so a tree without it simply gets no sizes.
+    Without them a class ends at its last field: every trailing array and tail padding would be wrong, so a tree
+    without the split is refused. An empty `asm_dir` asks for a header without sizes.
     """
     sizes = {}
-    if not asm_dir or not os.path.isdir(asm_dir):
+    if not asm_dir:
         return sizes
     for cls in classes:
         path = os.path.join(asm_dir, cls + "_Register.s")
@@ -228,6 +264,9 @@ def load_instance_sizes(asm_dir, classes):
         found = REGISTER_SIZE_RE.findall(open(path, errors="replace").read())
         if found:
             sizes[cls] = int(found[-1])
+    if classes and not sizes:
+        raise SystemExit("gen_type_headers: %s holds no registration function, and the classes' sizes come from them; "
+                         "run `make asm` first" % asm_dir)
     return sizes
 
 
@@ -299,10 +338,13 @@ def declare(cls, f, field_name, span, trailing, inst_size):
 def load_members(path):
     """{class: [declaration]} from `config/class-members.tsv`: the member functions and static members a
     class declares under C++, written into its class body in table order (empty when the table is absent).
+    The third column `ours` (a name of ours in a class the kit has) becomes a comment at the declaration.
     A declaration may open with the kit's access label (`protected: igObject();`); one without is public."""
     members = {}
-    for cls, decl in table_rows(path, 2):
-        members.setdefault(cls, []).append(decl.strip())
+    for cls, decl, *mark in table_rows(path, 2, 3):
+        if mark and mark[0].strip() != "ours":
+            sys.exit("%s: %s: the third column is `ours` or absent, not `%s`" % (path, cls, mark[0]))
+        members.setdefault(cls, []).append(decl.strip() + (" /* our name */" if mark else ""))
     return members
 
 
@@ -315,6 +357,34 @@ def split_access(decl):
     return (m.group(1), decl[m.end():]) if m else ("public", decl)
 
 
+def body_lines(text, width=130):
+    """A member row with a body of several statements that is longer than `width`, a statement per line; any other
+    row as it is. Statements end at a `;` outside parentheses, blocks at their braces."""
+    m = re.match(r"((?:[^{}()]|\([^()]*\))*) \{ (.*) \}$", text)
+    if len(text) <= width or not m or text.count('"') or text.count("{") != text.count("}"):
+        return [text]
+    out, depth, parens, line = [m.group(1) + " {"], 1, 0, ""
+
+    def flush():
+        nonlocal line
+        if line.lstrip().startswith("else") and out[-1].endswith("}"):
+            out[-1] += " " + line.strip()
+        elif line.strip():
+            out.append("    " * depth + line.strip())
+        line = ""
+    for c in m.group(2):
+        if c == "}":
+            flush()
+            depth -= 1
+        line += c
+        parens += (c == "(") - (c == ")")
+        if (c == ";" and not parens) or c == "{" or c == "}":
+            flush()
+            depth += c == "{"
+    flush()
+    return out + ["}"] if len(out) > 2 and depth == 1 else [text]
+
+
 def member_lines(decls, access):
     """The class-body lines of a class's rows in table order, a label opening each run of one access (the kit
     header's sections); `access` is the one in effect before them -> (lines, access after them). An object
@@ -325,11 +395,11 @@ def member_lines(decls, access):
         if want != access:
             out.append("%s:" % want)
             access = want
-        out.append("    " + text)
+        out.extend("    " + line for line in body_lines(text))
     return out, access
 
 
-_ENUM_ROW = re.compile(r"^(?:public\s*:\s*)?(enum\s+\w+\s*\{[^}]*\};|struct\s+\w+\s*(?:\{[^}]*\})?;|typedef\s[^;()]*\(\*\w+\)\([^;]*\);)$")
+_ENUM_ROW = re.compile(r"^(?:public\s*:\s*)?(enum\s+\w+\s*\{[^}]*\};|struct\s+\w+\s*(?:\{[^}]*\})?;|typedef\s[^;()]*\(\*\w+\)\([^;]*\);(?: /\* our name \*/)?)$")
 
 
 _DATA_ROW = re.compile(r"^.*;\s*/\* \+(\d+), (\d+) bytes \*/$")
@@ -378,16 +448,21 @@ def typed_declaration(typed, field_name, flat_decl="", meta=""):
     return "%s%s%s%s;" % (typed, "" if typed.endswith("*") else " ", field_name, dims.group(0) if dims else "")
 
 
+def gap_namespace(lib):
+    """The C++ scope of a class of library `lib` (config/converted-classes.tsv): `Gap::<lib>`, or `Gap`
+    itself where the column says `Gap` (the kit declares the class directly in it)."""
+    return "Gap" if lib == "Gap" else "Gap::%s" % lib
+
+
 def load_converted(path):
     """{class: library namespace} from `config/converted-classes.tsv`: the classes declared, under C++, as
     `Gap::<library>::<class>` polymorphic classes."""
     return {row[0]: row[1].strip() for row in table_rows(path, 2, 3)}
 
 
-def forward_header(converted, plain):
-    """include/dw4/support/gap_classes.h: every converted class declared in its namespace and promoted into `Gap`,
-    as the kit's headers do, and outside it as well, so the bare name is the class everywhere; then the reflected
-    classes not converted yet (`plain`), which are C structs."""
+def forward_header(converted):
+    """include/dw4/support/gap_classes.h: every class declared in its namespace and promoted into `Gap`,
+    as the kit's headers do, and outside it as well, so the bare name is the class everywhere."""
     out = ["/* GENERATED by scripts/gen_type_headers.py — do not edit.",
            " *",
            " * The engine's and the game's classes, declared: a header that only names one of them reads this instead of",
@@ -400,7 +475,6 @@ def forward_header(converted, plain):
     out.extend("using %s::%s;" % (converted[c], c) for c in sorted(converted) if converted[c] != "Gap")
     out.append("}")
     out.extend("using %s::%s;" % (gap_namespace(converted[c]), c) for c in sorted(converted))
-    out.extend("struct %s;" % c for c in sorted(plain))
     return out + ["#endif", "", "#endif", ""]
 
 
@@ -427,12 +501,12 @@ def table_rows(path, columns, most=None):
 
 # The root's declarations are config/class-members.tsv's igObject rows, in table order: its constructor (retail's
 # igObject_InitHeader), its class operator delete, its virtual functions in vtable order (slot n at vtable byte
-# offset 8 + 4 * n, after the two-word class header; the order of include/dw4/core/igObjectDispatchView.h) with
+# offset 8 + 4 * n, after the two-word class header) with
 # the inline virtual getMeta at slot 20, then its static members. It declares no destructor: Alchemy's
 # destructors are not virtual, and slot 0 is an ordinary method.
 
 
-def converted_classes(converted, parent, layouts, members, bases=None, words=False):
+def converted_classes(converted, parent, layouts, members, bases=None):
     """The C++ declarations of the converted classes: each `Gap::<library>::<class>` derives from its
     converted parent (the root `Gap::Core::igObject` at the top) and declares only its own fields, at
     their reflected offsets after the parent's registered size, then its config/class-members.tsv rows.
@@ -602,14 +676,6 @@ def converted_classes(converted, parent, layouts, members, bases=None, words=Fal
             out.append("}")
         out.append("}")
         out.extend("#include \"%s\"" % header for needed, header in UNREGISTERED.values() if needed == cls)
-        if cls == "igObject" and words:
-            out.extend(["", "/* The object header as two words, which the structs of the classes not converted yet start with. */",
-                        "struct igObjectWords {", "    int _vtable;", "    unsigned int _refCount;",
-                        "    void ref() const { ((const igObject *)this)->ref(); }",
-                        "    void release() const { ((const igObject *)this)->release(); }",
-                        "    static void ref(const igObjectWords *obj) { if (obj != 0) obj->ref(); }",
-                        "    static void release(const igObjectWords *obj) { if (obj != 0) obj->release(); }",
-                        "};"])
         if cls == "igObject" and smart:
             out.append("#include \"dw4/core/igSmartPointer.h\"")
     out.append("")
@@ -653,12 +719,8 @@ def main(argv=None):
                                                 "overlay": True})
                 own[cls].sort(key=lambda f: f["offset"])
 
-    # A class's struct carries its **ancestors' fields too**.  Reflection lists only a class's
-    # own fields, so `igVec3fList` (whose `_count`/`_capacity`/`_data` come from `igDataList`)
-    # had *no struct at all* -- you could not declare a pointer to it, which is what typing
-    # an object-graph walk needs (`((igVec3fList *)p)->_count`).  The
-    # layout does not change: a base sits at offset 0, so inherited fields keep their
-    # absolute offsets.
+    # A field's size can depend on the next one, which may be an inherited field's, so a class is laid out with
+    # its ancestors' fields; its declaration then holds its own only.
     cache = {}
 
     def merged(cls):
@@ -672,43 +734,24 @@ def main(argv=None):
         cache[cls] = out
         return out
 
-    # The game layer (config/typed-scope.tsv, tools/typed_scope.py): its classes always get a
-    # struct, even a field-less one (igObject's header words only), so a pointer to any of them can be declared.
-    scope_classes = set()
-    scope_tsv = os.path.join(os.path.dirname(os.path.abspath(args.reflection)), "..", "config", "typed-scope.tsv")
-    if os.path.exists(scope_tsv):
-        for line in open(scope_tsv):
-            f = line.rstrip("\n").split("\t")
-            if len(f) > 1 and not line.startswith("#"):
-                scope_classes.add(f[1])
-
-    # a converted class needs its layout for its declaration even when it adds no field
-    converted_names = set(load_converted(args.converted))
-
-    classes = []
-    declared_as_class = set()
-    seen = set()
+    named = set(load_converted(args.converted))
+    classes, seen, missing = [], set(), []
     for handle, o in data["classes"].items():
-        if o["class"] in seen:
+        cls = o["class"]
+        if cls in seen:
             # reflection.json keys by handle, and one name (`igModelViewMatrixBoneSelectList`,
             # two handles, no own fields) appears twice; emitting both would redefine the tag
             continue
-        fields = merged(o["class"])
-        # a class whose only fields are the inherited authoritative overlay (igObject's two words)
-        # gets no struct of its own, except igObject itself
-        if not fields or (o["class"] != "igObject" and o["class"] not in scope_classes
-                          and all(f.get("overlay") for f in fields)):
-            if not fields or o["class"] not in converted_names:
-                continue
-            declared_as_class.add(o["class"])
-        seen.add(o["class"])
-        classes.append((o["class"], int(handle, 16), fields))
-    # a converted class has one declaration, its class
-    declared_as_class |= converted_names
+        if cls in named:
+            seen.add(cls)
+            classes.append((cls, int(handle, 16), merged(cls)))
+        elif any(not f.get("overlay") for f in own[cls]):
+            missing.append(cls)
+    if missing:
+        sys.exit("config/converted-classes.tsv has no row for %s" % ", ".join(sorted(missing)))
     # igObject comes first: under C++ every other class derives from it.
     classes.sort(key=lambda c: (c[0] != "igObject", c[0]))
     inst_sizes = load_instance_sizes(args.asm, [c[0] for c in classes])
-    struct_classes = [c for c in classes if c[0] not in declared_as_class]
 
     lines = [
         "/* GENERATED by scripts/gen_type_headers.py — do not edit.",
@@ -716,8 +759,7 @@ def main(argv=None):
         " * Every class the reflection metadata recovered, as the engine declares it: the polymorphic classes of",
         " * config/converted-classes.tsv in their Gap namespaces, each with its own fields after its parent's and",
         " * its config/class-members.tsv rows. dw4/support/gap_classes.h brings each name to `Gap` and outside it, so",
-        " * a class goes by its bare name everywhere. A class not converted yet is a struct with its ancestors' fields",
-        " * too, over the object header as two words (igObjectWords).",
+        " * a class goes by its bare name everywhere.",
         " *",
         " * Field offsets are the reflected ones, gaps are explicit padding. A field's type and size come from its",
         " * MetaField kind (a bool is one byte, a vector two to four floats, a matrix sixteen, a string or an object",
@@ -744,13 +786,12 @@ def main(argv=None):
                      + ["#include \"%s\"" % header for header in kit_headers]
                      + ["struct %s;" % name for name in FORWARD_TYPES if name not in converted]
                      + ["template <class T> struct igPsx2HandlePool;", ""])
-    first_struct = len(lines)
     mismatches = []
     aggregates = 0
     sized = 0
     layouts = {}
     for name, handle, fields in classes:
-        used, body = set(), []
+        used = set()
         cursor = 0
         maxalign = 1
         inst_size = inst_sizes.get(name)
@@ -780,8 +821,6 @@ def main(argv=None):
             maxalign = max(maxalign, align)
             if mismatch:
                 mismatches.append((name, raw_name, off, f["type"]) + mismatch)
-            if off > cursor:
-                body.append("    char _pad%d[%d];" % (cursor, off - cursor))
             line = "    %-46s /* +%-4d %s */" % (decl, off, f["type"])
             typed = typed_fields.get((name, raw_name))
             array = decl if typed else ""
@@ -792,16 +831,13 @@ def main(argv=None):
             if typed:
                 spelled = typed_declaration(typed, field_name, array, f["type"])
                 typed_line = "    %-46s /* +%-4d %s */" % (spelled, off, f["type"])
-            body.append(typed_line if typed else line)
             if id(f) in own_ids:
                 placed.append((off, size, typed_line if typed else line))
             cursor = off + size
-        # Close the struct at the registered instance size: tail padding so sizeof() on the
+        # The class closes at the registered instance size, so sizeof() on the
         # host is the retail one.  Fields past the registered size are reported (the offsets
         # still win), and a class with no registrar keeps the size its fields imply.
         if inst_size is not None and inst_size >= cursor:
-            if inst_size > cursor:
-                body.append("    char _pad%d[%d];" % (cursor, inst_size - cursor))
             size_note = "sizeof %d (registered instance size)" % inst_size
             struct_size = inst_size
             sized += 1
@@ -814,33 +850,18 @@ def main(argv=None):
                 struct_size, "no registrar found" if inst_size is None
                 else "registered %d is smaller" % inst_size)
         layouts[name] = (handle, len(fields), size_note, struct_size, placed)
-        if name in declared_as_class:
-            continue
-        # a class not converted yet: its ancestors' fields and its own over the object header's two words
-        lines.append("/* handle 0x%06x, %d field(s), %s */" % (handle, len(fields), size_note))
-        if [f["name"] for f in fields[:2]] == ["_vtable", "_refCount"]:
-            lines.append("struct %s : public igObjectWords {" % name)
-            del body[:2]
-        else:
-            lines.append("struct %s {" % name)
-        lines.extend(body)
-        lines.extend(member_lines(members.get(name, []), "public")[0])
-        lines.extend(["};", ""])
 
     if converted:
-        # the classes come first: the structs left are over igObjectWords, declared after igObject's class
-        lines[first_struct:first_struct] = converted_classes(converted, parent, layouts, members,
-                                                             load_bases(args.converted), bool(struct_classes))
+        lines.extend(converted_classes(converted, parent, layouts, members, load_bases(args.converted)))
     for cls in sorted(members):
         if cls not in converted and cls not in layouts:
             sys.exit("config/class-members.tsv: %s has no reflected struct to hold members; "
                      "declare it in config/converted-classes.tsv" % cls)
     lines.extend(["#endif", "#endif /* DW4_REFLECTED_H */"])
     args.forward = args.forward or os.path.join(os.path.dirname(args.out), "gap_classes.h")
-    open(args.forward, "w").write("\n".join(forward_header(converted, {c[0] for c in struct_classes})) + "\n")
+    open(args.forward, "w").write("\n".join(forward_header(converted)) + "\n")
     open(args.out, "w").write("\n".join(lines) + "\n")
-    print("wrote %s: %d classes, %d of them structs not converted yet; %s"
-          % (args.out, len(classes), len(struct_classes), args.forward))
+    print("wrote %s: %d classes; %s" % (args.out, len(classes), args.forward))
     print("  %d field(s) are inline aggregates (vectors, matrices, arrays): emitted as "
           "arrays of the element type" % aggregates)
     print("  %d of %d classes closed at their registered instance size (%s)"

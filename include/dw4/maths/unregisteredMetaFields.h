@@ -1,6 +1,11 @@
 #ifndef DW4_UNREGISTEREDMETAFIELDS_H
 #define DW4_UNREGISTEREDMETAFIELDS_H
 #include "dw4/support/reflected.h"
+#include "dw4/maths/igMatrix44d.h"
+#include "dw4/maths/igVec2d.h"
+#include "dw4/maths/igVec3d.h"
+#include "dw4/maths/igVec3uc.h"
+#include "dw4/maths/igVec4d.h"
 
 /* The maths library's metafields that DW4 never registers, so reflected.h has no struct for them and their handles
  * stay null. */

@@ -55,7 +55,7 @@ void igEnbayaAnimationSource::arkRegister()
 
 __internalFunctionList *igEnbayaAnimationSource::arkRegisterInternal()
 {
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

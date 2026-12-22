@@ -11,13 +11,12 @@ void igPsx2VisualContext::initializeState() {
 }
 
 void igPsx2VisualContext::resetToDefault(int which) {
-    igDecalExt *decalExt;
     igVisualContext::resetToDefault(which);
     if (which & 4) {
         setTextureFuncAndColorComponent(getTextureStageFunc(0), 1);
     }
     if (which & 0x40) {
-        decalExt = (igDecalExt *)getExt("igDecalExt");
+        igDecalExt *decalExt = (igDecalExt *)getExt("igDecalExt");
         if (decalExt != 0) {
             decalExt->setDecalOffset(0);
         }
@@ -52,9 +51,7 @@ void igPsx2VisualContext::resetToDefault(int which) {
 }
 
 void igPsx2VisualContext::setNormalizeNormalsState(bool bEnable) {
-    int state;
-
-    state = bEnable & 0xFF;
+    int state = bEnable & 0xFF;
     if (_bNormalizeNormalsState == state) {
         redundantCount(IG_GFX_STATISTIC_REDUNDANT_NORMALIZE_NORMALS_STATE) += 1;
     }
@@ -140,48 +137,46 @@ void igPsx2VisualContext::setBlendingSourceDestination(IG_GFX_BLENDING_FUNCTION 
 }
 
 void igPsx2VisualContext::setBlendingStageFunc(IG_GFX_BLENDING_FUNCTION source, IG_GFX_BLENDING_FUNCTION destination, unsigned char blendConstant, int stage) {
-    int n;
+    int index;
     int j;
     if (stage < 15) {
-        n = stage;
+        index = stage;
     } else {
-        n = 15;
+        index = 15;
     }
-    if (n < 8) {
-        if (_blendSrcMode[n] == source) {
-            redundantCount(IG_GFX_STATISTIC_REDUNDANT_BLEND_SOURCE_MODE_0 + n) += 1;
+    if (index < 8) {
+        if (_blendSrcMode[index] == source) {
+            redundantCount(IG_GFX_STATISTIC_REDUNDANT_BLEND_SOURCE_MODE_0 + index) += 1;
         }
-        if (_blendDestMode[n] == destination) {
-            redundantCount(IG_GFX_STATISTIC_REDUNDANT_BLEND_DESTINATION_MODE_0 + n) += 1;
+        if (_blendDestMode[index] == destination) {
+            redundantCount(IG_GFX_STATISTIC_REDUNDANT_BLEND_DESTINATION_MODE_0 + index) += 1;
         }
-        if (_blendConst[n] == (blendConstant & 0xFF)) {
-            redundantCount(IG_GFX_STATISTIC_REDUNDANT_BLEND_CONSTANT_0 + n) += 1;
+        if (_blendConst[index] == (blendConstant & 0xFF)) {
+            redundantCount(IG_GFX_STATISTIC_REDUNDANT_BLEND_CONSTANT_0 + index) += 1;
         }
     }
-    _blendSrcMode[n] = source;
-    _blendDestMode[n] = destination;
-    _blendConst[n] = blendConstant & 0xFF;
-    if (n > 1) {
-        j = n - 1;
+    _blendSrcMode[index] = source;
+    _blendDestMode[index] = destination;
+    _blendConst[index] = blendConstant & 0xFF;
+    if (index > 1) {
+        j = index - 1;
     } else {
         j = 0;
     }
-    p2CurrentProgram = n;
+    p2CurrentProgram = index;
     p2CurrentGsRegisters = p2GsRegisterSets + j;
-    applyBlendEquation(n);
+    applyBlendEquation(index);
     p2CurrentProgram = 0;
     p2CurrentGsRegisters = p2GsRegisterSets;
 }
 
 /* Sets the GS blend equation of a stage from the stage's blend functions and constant. */
 void igPsx2VisualContext::applyBlendEquation(int stage) {
-    Psx2BlendEquation *table;
     int a = 2, b = 2, c = 2, d = 0, fix = -1;
-    Psx2BlendEquation *equation;
 
-    table = g_blendEquationTables[_blendSrcMode[stage]];
+    Psx2BlendEquation *table = g_blendEquationTables[_blendSrcMode[stage]];
     if (table != 0) {
-        equation = table + _blendDestMode[stage];
+        Psx2BlendEquation *equation = table + _blendDestMode[stage];
         fix = equation->fix;
         a = equation->a;
         b = equation->b;
@@ -252,11 +247,10 @@ void igPsx2VisualContext::updateAlphaTest() {
 }
 
 void igPsx2VisualContext::setMatrixOptimizationState(bool enable) {
-    int state;
     if (g_igPsx2DisableExt_matrixOptimizationDisabled != 0) {
         enable = 0;
     }
-    state = enable & 0xFF;
+    int state = enable & 0xFF;
     if (_matrixOptimizationEnable == state) {
         redundantCount(IG_GFX_STATISTIC_REDUNDANT_MATRIX_OPTIMIZATION_ENABLE) += 1;
     }
@@ -325,7 +319,6 @@ IG_GFX_SHADING_MODE igPsx2VisualContext::getShadingMode() const {
 }
 
 void igPsx2VisualContext::setCullFaceState(bool enable) {
-
     if (g_igPsx2DisableExt_cullFaceDisabled != 0) {
         enable = false;
     }
@@ -345,9 +338,7 @@ bool igPsx2VisualContext::getCullFaceState() const {
 }
 
 void igPsx2VisualContext::setCullFaceMode(IG_GFX_CULL_FACE_MODE m) {
-    int previousMode;
-
-    previousMode = _cullFaceMode;
+    int previousMode = _cullFaceMode;
     if ((previousMode != m) && (_cullFaceEnable != 0)) {
         p2DisableCapability(g_p2CullFaceCapabilities[previousMode]);
         p2EnableCapability(g_p2CullFaceCapabilities[m]);
@@ -542,12 +533,11 @@ bool igPsx2VisualContext::getFogState() const {
 }
 
 void igPsx2VisualContext::setFogDensity(float density) {
-    int mode;
     if (_fogDensity == density) {
         redundantCount(IG_GFX_STATISTIC_REDUNDANT_FOG_DENSITY) += 1;
     }
     _fogDensity = density;
-    mode = _fogMode;
+    int mode = _fogMode;
     p2SetFog(g_p2FogModes[mode], mode, _fogNear, _fogFar, _fogDensity, 1.0f, 0.0f, 0.0f);
 }
 
@@ -583,13 +573,11 @@ void igPsx2VisualContext::getFogColor(igVec4f &color) const {
 }
 
 void igPsx2VisualContext::setFogNear(float fogNear) {
-    int mode;
-
     if (_fogNear == fogNear) {
         redundantCount(IG_GFX_STATISTIC_REDUNDANT_FOG_NEAR) += 1;
     }
     _fogNear = fogNear;
-    mode = _fogMode;
+    int mode = _fogMode;
     p2SetFog(g_p2FogModes[mode], mode, _fogNear, _fogFar, _fogDensity, 1.0f, 0.0f, 0.0f);
 }
 
@@ -598,13 +586,11 @@ float igPsx2VisualContext::getFogNear() const {
 }
 
 void igPsx2VisualContext::setFogFar(float fogFar) {
-    int mode;
-
     if (_fogFar == fogFar) {
         redundantCount(IG_GFX_STATISTIC_REDUNDANT_FOG_FAR) += 1;
     }
     _fogFar = fogFar;
-    mode = _fogMode;
+    int mode = _fogMode;
     p2SetFog(g_p2FogModes[mode], mode, _fogNear, _fogFar, _fogDensity, 1.0f, 0.0f, 0.0f);
 }
 

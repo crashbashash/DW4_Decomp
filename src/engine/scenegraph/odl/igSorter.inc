@@ -68,7 +68,7 @@ __internalFunctionList *igSorter::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igDisplayListAttr::arkRegister, igRenderPackagePool::arkRegister, igNonRefCountedAttrList::arkRegister, igRenderPackageList::arkRegister, igIntList::arkRegister, igDepthWriteStateAttr::arkRegister, igCullFaceAttr::arkRegister, igRenderPackage::arkRegister, igGeometry::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

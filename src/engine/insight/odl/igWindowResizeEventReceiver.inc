@@ -33,7 +33,7 @@ __internalFunctionList *igWindowResizeEventReceiver::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igInsightCore::arkRegister, 0 };
 
-    InsightLibrary_MarkRegistered();
+    _libIGInsight_Init();
     return igArkRegister(
         false,
         &_Meta,

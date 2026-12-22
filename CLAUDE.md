@@ -15,11 +15,14 @@ readable, evidence-named source that rebuilds to a byte-identical retail ELF.
   fix a reported line rather than allow-list it unless it is a deliberate fixture.
 - **Assets.** No game binaries or extracted assets in the repository (disc images, executables, IRX,
   BIOS, memory cards, savestates, screenshots, small extracts), and no retail code as assembly in any
-  wrapper (see [No asm bodies](#decompilation)); the generated `asm/` tree is gitignored. Recovered
+  wrapper (see [No asm bodies](#decompilation)). One exception, granted by the owner on 22 December 2026: the VU1
+  programs of the PS2 renderer, in `src/engine/gfx/vu1/` and nowhere else
+  ([assembly sources](docs/engine/assembly-sources.md#the-vu1-microcode)). The generated `asm/` tree is gitignored. Recovered
   metadata is fine. The retail executable is reached through the gitignored `orig/<GAMEID>/`. Never
   force-add, and never modify a disc image: work on a copy.
 - **Only the owner approves assembly, inline `asm` and `volatile`.** A hand-written `.S` source needs a row in
-  `config/assembly-sources.tsv` ([assembly sources](docs/engine/assembly-sources.md)); inline `asm`, `volatile`
+  `config/assembly-sources.tsv` ([assembly sources](docs/engine/assembly-sources.md)), and a `.vsm` file has no place
+  outside the folder above; inline `asm`, `volatile`
   or an MWCC `asm` function in C and C++ needs a row in `config/source-approvals.tsv`
   ([source approvals](docs/engine/source-approvals.md)). The owner adds a row after reviewing the evidence
   that the original source used it. An agent writes one when the owner has explicitly told it to add that
@@ -113,8 +116,7 @@ scratch; what lands is both matched and readable.
   one `config/<GAMEID>/units.tsv` row and one `unit-objects.json` row with `whole_file`, measured by
   `tools/whole_file_rows.py`, never typed), in retail address order, and the whole unit must verify. A
   function in a range not yet folded is never banked as a new one-function file: fold the range into its
-  file first (the file's extent from its strings, data and same-file calls, `scripts/same_file_calls.py`;
-  `tools/merge_units.py` for the one-function files already there), then join the function. Compiling
+  file first (the file's extent from its strings, data and same-file calls, `scripts/same_file_calls.py`), then join the function. Compiling
   whole decides code under both compilers, so a candidate that matches alone can differ inside its file and
   one that misses alone can match there ([whole-file units](docs/engine/emitted-functions.md#whole-file-units)):
   `tools/check.py --function` on a one-function candidate is a drafting aid, and the verdict is the
@@ -200,8 +202,8 @@ them from a clean checkout when started by hand):
    that line appears, and the `match` count at or above `functions.fully_verified` in the parent commit's
    `docs/progress.json`.
 2. `make link`: `linkcheck: BYTE-IDENTICAL — the relinked section matches retail exactly`.
-3. `make typed-check`: `typed coverage: N recovered accesses, baseline matches` (or the re-recorded baseline
-   with the reason).
+3. `make readable-check`: `readable: N of M matched functions fail the readability test, baseline B  OK` (or the re-recorded
+   baseline with the reason).
 4. `make hygiene`: `check_host_details: clean`.
 
 Each passing run stamps the tree it ran on, and the pre-push hook refuses a commit whose tree lacks a stamp
@@ -211,7 +213,7 @@ only `docs/` and `*.md` files through ([the local stamp](docs/engine/oracle-runn
 Run `make check-fresh` and `make link-fresh` (cache ignored) before any commit that changes
 `config/<GAMEID>/units.tsv`, `unit-*`, `extent-overrides.tsv`, `jumptables.txt`, `compiler-runtime-symbols.tsv`
 or `tools/`, and before a milestone. A commit that changes only the recorded baselines
-(`config/typed-coverage.json`, `config/debt-baseline.json`) and/or tools test files (`tools/test_*.py`) may use
+(`config/readable-baseline.tsv`, `config/debt-baseline.json`) and/or tools test files (`tools/test_*.py`) may use
 the cached `make check` and `make link`; any other change under `tools/` or `config/` still needs the fresh
 variants. A drop in the `match` count is a regression, including a function moving to `unapproved` (such as
 through a new `volatile`): find the cause, never explain it away. A debt

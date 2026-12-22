@@ -34,7 +34,7 @@ __internalFunctionList *igEventDispatcher::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igEventReceiverOrderedList::arkRegister, igControllerManager::arkRegister, 0 };
 
-    GuiLibrary_MarkRegistered();
+    _libIGGui_Init();
     return igArkRegister(
         false,
         &_Meta,

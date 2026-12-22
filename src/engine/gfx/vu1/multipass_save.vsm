@@ -1,0 +1,214 @@
+; MULTIPASS_SAVE: keeps a finished batch for the next pass.
+;
+; In:   positions, colours, texture coordinates; the passes' table behind function table 0 (p2SendPassSetup): y the PRIM
+;       word of a pass's tag, z that for clipped polygons.
+; Out:  the same arrays in the other batch buffer (z and w of the texture coordinates only), the two GIF tags' PRIM words
+;       of the first pass, the pass number set back to 0.
+; Options: STRIPS copies the strips' tags, too, those there with the next pass's PRIM word and those here with this
+;       pass's (_DRAWMULTIPLE). NORMALS copies the normals (_NORMAL), NO_COLOUR leaves the colours out (_NOCOLOR).
+;
+; No draw of the game runs in passes.
+#include "vumem.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define writeTag        VI05
+#define readTag         VI06
+#define readPosition    VI07
+#define normal          VF12
+#define readColour      VI08
+#define readTexture     VI09
+#define buffer0         VI13
+#define buffer1         VI14
+#define tag             VF01
+
+#define writePosition   VI10
+#define readNormal      VI06
+#define writeNormal     VI05
+
+    NOP                                     LQ.yz tag, PASSES(VI00)
+    NOP                                     ILW.x next, 0(chain)
+    NOP                                     ILW.y buffer0, LAYOUT_OUTPUT(VI00)
+    NOP                                     ILW.z buffer1, LAYOUT_OUTPUT(VI00)
+    NOP                                     SQ.y tag, GIF_TAG_DRAW(VI00)
+    NOP                                     MR32.xyzw tag, tag
+    NOP                                     ILW.x readPosition, LAYOUT_ARRAYS(VI00)
+#if !NO_COLOUR
+    NOP                                     ILW.z readColour, LAYOUT_ARRAYS(VI00)
+#elif NORMALS && !STRIPS
+    NOP                                     ILW.w readTexture, LAYOUT_ARRAYS(VI00)
+#endif
+#if STRIPS
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+#elif NORMALS
+    NOP                                     ILW.y readNormal, LAYOUT_ARRAYS(VI00)
+#endif
+#if !NO_COLOUR || ((STRIPS && NORMALS) || (!STRIPS && !NORMALS))
+    NOP                                     ILW.w readTexture, LAYOUT_ARRAYS(VI00)
+#endif
+#if STRIPS
+    NOP                                     IADDI readTag, readPosition, -0x10
+    NOP                                     MR32.x tag, tag
+    NOP                                     IBNE buffer0, batch, toBuffer0
+#else
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     IBNE buffer0, batch, arraysToBuffer0
+#endif
+    NOP                                     IADDIU chain, chain, 1
+#if STRIPS
+    NOP                                     IADD writeTag, readTag, buffer1
+    NOP                                     B tags
+    NOP                                     IADD readTag, readTag, batch
+#elif NORMALS
+    NOP                                     IADD writePosition, readPosition, buffer1
+    NOP                                     IADD writeNormal, readNormal, buffer1
+#endif
+
+#if STRIPS
+toBuffer0:
+    NOP                                     IADD writeTag, readTag, buffer0
+    NOP                                     IADD readTag, readTag, batch
+#endif
+
+#define strips          VI15
+#define prim            VF10
+#define nextPrim        VF11
+
+#if STRIPS
+tags:
+#endif
+#if STRIPS && !NO_COLOUR && !NORMALS
+    NOP                                     LQ.y prim, PASSES(VI00)
+    NOP                                     LQ.y nextPrim, NEXT_PASS(VI00)
+    NOP                                     ILW.y strips, BATCH_COUNTS(batch)
+    NOP                                     SQ.y tag, GIF_TAG_CLIPPED(VI00)
+#elif STRIPS
+    NOP                                     LQ.y nextPrim, NEXT_PASS(VI00)
+    NOP                                     LQ.y prim, PASSES(VI00)
+    NOP                                     ILW.y strips, BATCH_COUNTS(batch)
+    NOP                                     SQ.y tag, GIF_TAG_CLIPPED(VI00)
+#endif
+
+#if STRIPS
+stripTag:
+    NOP                                     LQ.xzw tag, 0(readTag)
+    NOP                                     MOVE.y tag, nextPrim
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     MOVE.xzw prim, tag
+    NOP                                     ISUBIU strips, strips, 1
+    NOP                                     SQI.xyzw tag, (writeTag++)
+    NOP                                     IBGTZ strips, stripTag
+    NOP                                     SQI.xyzw prim, (readTag++)
+#endif
+
+#define writeColour     VI11
+#define writeTexture    VI12
+
+    ; The addresses in the buffer that is not this one.
+#if STRIPS
+    NOP                                     IBNE buffer0, batch, arraysToBuffer0
+#endif
+
+#if STRIPS && !NO_COLOUR && !NORMALS
+    NOP                                     NOP
+#elif STRIPS && !NORMALS
+    NOP                                     ILW.w readTexture, LAYOUT_ARRAYS(VI00)
+#elif STRIPS
+    NOP                                     ILW.y readNormal, LAYOUT_ARRAYS(VI00)
+#endif
+#if STRIPS || !NORMALS
+    NOP                                     IADD writePosition, readPosition, buffer1
+#endif
+#if !NO_COLOUR
+    NOP                                     IADD writeColour, readColour, buffer1
+#elif STRIPS && !NORMALS
+    NOP                                     IADD readPosition, readPosition, batch
+#endif
+    NOP                                     IADD writeTexture, readTexture, buffer1
+#if !STRIPS || (!NO_COLOUR && !NORMALS)
+    NOP                                     IADD readPosition, readPosition, batch
+#elif NORMALS
+    NOP                                     IADD writeNormal, readNormal, buffer1
+    NOP                                     IADD readPosition, readPosition, batch
+#endif
+#if !NO_COLOUR
+    NOP                                     IADD readColour, readColour, batch
+#endif
+#if NORMALS
+    NOP                                     IADD readNormal, readNormal, batch
+#endif
+    NOP                                     B vertex
+    NOP                                     IADD readTexture, readTexture, batch
+
+arraysToBuffer0:
+#if STRIPS || !NO_COLOUR || !NORMALS
+    NOP                                     IADD writePosition, readPosition, buffer0
+#endif
+#if NORMALS && !STRIPS
+    NOP                                     IADD writeNormal, readNormal, buffer0
+#endif
+#if !NO_COLOUR
+    NOP                                     IADD writeColour, readColour, buffer0
+#elif NORMALS && !STRIPS
+    NOP                                     IADD writePosition, readPosition, buffer0
+#endif
+    NOP                                     IADD writeTexture, readTexture, buffer0
+#if STRIPS && NORMALS
+    NOP                                     IADD writeNormal, readNormal, buffer0
+#endif
+    NOP                                     IADD readPosition, readPosition, batch
+#if !NO_COLOUR
+    NOP                                     IADD readColour, readColour, batch
+#endif
+#if NORMALS
+    NOP                                     IADD readNormal, readNormal, batch
+#endif
+    NOP                                     IADD readTexture, readTexture, batch
+
+#define position        VF02
+#define texCoord        VF08
+#define colour          VF06
+
+vertex:
+    NOP                                     LQI.xyzw position, (readPosition++)
+#if !NORMALS
+    NOP                                     LQI.zw texCoord, (readTexture++)
+#elif STRIPS || NO_COLOUR
+    NOP                                     LQI.xyz normal, (readNormal++)
+    NOP                                     LQI.zw texCoord, (readTexture++)
+#else
+    NOP                                     LQI.zw texCoord, (readTexture++)
+    NOP                                     LQI.xyz normal, (readNormal++)
+#endif
+#if !NO_COLOUR
+    NOP                                     LQI.xyzw colour, (readColour++)
+#endif
+    NOP                                     ISUBIU left, left, 1
+    NOP                                     SQI.xyzw position, (writePosition++)
+#if !NO_COLOUR || (STRIPS && NORMALS)
+    NOP                                     SQI.zw texCoord, (writeTexture++)
+#endif
+#if NORMALS && (!STRIPS || !NO_COLOUR)
+    NOP                                     SQI.xyz normal, (writeNormal++)
+#endif
+    NOP                                     IBGTZ left, vertex
+#if !NO_COLOUR
+    NOP                                     SQI.xyzw colour, (writeColour++)
+#elif !STRIPS || !NORMALS
+    NOP                                     SQI.zw texCoord, (writeTexture++)
+#else
+    NOP                                     SQI.xyz normal, (writeNormal++)
+#endif
+
+#define paletteFlag     VI06
+
+    NOP                                     ILW.y paletteFlag, GIF_TAG(VI00)
+    NOP                                     ISW.w VI00, PASS(VI00)
+#if !STRIPS
+    NOP                                     SQ.y tag, GIF_TAG_CLIPPED(VI00)
+#endif
+    NOP                                     JR next
+    NOP                                     ISW.z paletteFlag, PASS(VI00)

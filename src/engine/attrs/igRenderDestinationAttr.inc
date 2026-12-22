@@ -6,9 +6,6 @@ namespace Attrs {
 
 void igRenderDestinationAttr::apply(igVisualContext *vc)
 {
-    igRenderDestinationFormat desc;
-    int sizeX;
-    int sizeY;
 
     if (!_bEnabled) {
         return;
@@ -16,6 +13,8 @@ void igRenderDestinationAttr::apply(igVisualContext *vc)
     _iPrevRDHandle = APPLY_TO_VC(vc, getCurrentRenderDestination());
     if (_iRDHandle < 0) {
         if (_iCreateMode != RENDERDESTINATION_CREATE_MODE_AUTONOMOUS) {
+            int sizeX;
+            int sizeY;
             APPLY_TO_VC(vc, getRenderDestinationSize(_iPrevRDHandle, sizeX, sizeY));
             _iSizeX = sizeX;
             _iSizeY = sizeY;
@@ -27,6 +26,7 @@ void igRenderDestinationAttr::apply(igVisualContext *vc)
         if (_iCreateMode == RENDERDESTINATION_CREATE_MODE_USE_DEFAULT) {
             _iRDHandle = _iPrevRDHandle;
         } else {
+            igRenderDestinationFormat desc;
             desc._iWidth = _iSizeX;
             desc._iHeight = _iSizeY;
             desc._iColorBitsPerPixel = _iColorBitCount;

@@ -30,7 +30,7 @@ __internalFunctionList *igGeometryElement::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igGeometry::arkRegister, igAttrList::arkRegister, 0 };
 
-    GuiLibrary_MarkRegistered();
+    _libIGGui_Init();
     return igArkRegister(
         true,
         &_Meta,

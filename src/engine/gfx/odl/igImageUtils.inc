@@ -17,7 +17,7 @@ void igImageUtils::arkRegister()
 
 __internalFunctionList *igImageUtils::arkRegisterInternal()
 {
-    GfxLibrary_MarkRegistered();
+    _libIGGfx_Init();
     return igArkRegister(
         true,
         &_Meta,

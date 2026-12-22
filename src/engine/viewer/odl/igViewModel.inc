@@ -43,7 +43,7 @@ void igViewModel::arkRegister()
 
 __internalFunctionList *igViewModel::arkRegisterInternal()
 {
-    ViewerLibrary_MarkRegistered();
+    _libIGViewer_Init();
     return igArkRegister(
         false,
         &_Meta,

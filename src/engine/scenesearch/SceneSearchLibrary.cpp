@@ -4,11 +4,13 @@
 bool g_SceneSearchLibrary_registered;
 
 /* SceneSearch's register list: the library has one registrar. */
-void SceneSearchLibrary_RegisterClasses(void) {
+void Gap::libIGSceneSearch_arkRegister()
+{
     Gap::igSearchSceneGraph::arkRegister();
 }
 
-void SceneSearchLibrary_MarkRegistered(void) {
+void Gap::_libIGSceneSearch_Init()
+{
     if (g_SceneSearchLibrary_registered == 0) {
         g_SceneSearchLibrary_registered = 1;
     }
@@ -58,7 +60,7 @@ __internalFunctionList *igSearchSceneGraph::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igIterateGraph::arkRegister, igMetaObject::arkRegister, 0 };
 
-    SceneSearchLibrary_MarkRegistered();
+    _libIGSceneSearch_Init();
     return igArkRegister(
         false,
         &_Meta,

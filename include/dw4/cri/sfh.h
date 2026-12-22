@@ -12,6 +12,9 @@ typedef struct SfhHn {
     int version;          /* major * 100 + minor */
 } SfhHn;
 
+/* the work area of n handles */
+#define SFH_WORK_SIZE(n) ((n) * sizeof(SfhHn) + 8)
+
 void SFH_Init(int maxHn, SfhHn *hns);
 void SFH_Finish(void);
 SfhHn *SFH_Create(void *hdr, unsigned int size);

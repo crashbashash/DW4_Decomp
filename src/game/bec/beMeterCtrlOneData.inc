@@ -44,7 +44,7 @@ __internalFunctionList *beMeterCtrlOneData::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beMeterCtrlNode::arkRegister, beDataObjInt::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

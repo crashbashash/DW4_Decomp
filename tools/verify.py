@@ -479,8 +479,7 @@ def _elf_section_headers(path):
 # `object_syms` and `object_relocs` used to parse `readelf -sW`/`-rW` (and `-SW`) output. The
 # reader below decodes the same ELF32 tables and lays each entry out as the tokens readelf prints
 # for it, which then go through the very parse the text took, so every quirk of that parse is kept
-# (a symbol size above 99999 prints in hex and is refused, a processor-specific binding is three
-# tokens). Anything whose printed form is not
+# (a processor-specific binding is three tokens). Anything whose printed form is not
 # certain here (a name readelf would escape or that holds a blank, a visibility with extra bits, a
 # special section index, a relocation without a symbol, a type outside TYPES) makes the caller ask
 # readelf itself, so the answers are readelf's, byte for byte.
@@ -605,7 +604,7 @@ class _ElfTables:
                 section = int(f[-2])
             except ValueError:
                 section = f[-2]
-            syms[f[-1]] = (section, int(f[1], 16), int(f[2], 10))
+            syms[f[-1]] = (section, int(f[1], 16), int(f[2], 0))
         return syms
 
     def relocation_sections(self):
@@ -777,11 +776,11 @@ def _object_syms_readelf(obj):
             ndx = int(f[-2])
         except ValueError:
             ndx = f[-2]                      # UND, ABS, ...
-        # readelf prints Value in hex but Size in decimal. A single-function
+        # readelf prints Value in hex, and Size in decimal up to 99999 and as 0x... above. A single-function
         # section used to hide the wrong radix by truncating the oversized slice.
         # Processor-specific bindings print as several tokens. The section
         # index and undecorated name are always the final two columns.
-        syms[f[-1]] = (ndx, int(f[1], 16), int(f[2], 10))
+        syms[f[-1]] = (ndx, int(f[1], 16), int(f[2], 0))
     return syms, secs
 
 

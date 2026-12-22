@@ -20,7 +20,7 @@ indirection on some packs).  This module walks that graph offline; it needs no e
 
 The class vtables below are the recovered no-RTTI ones (the engine's `ig*`/`be*` classes carry no
 `__RTTI__` record, so `data/vtables.json` does not list them).  They were recovered from each class's
-`<Class>_GetVTable` function (`scripts/seed_names_metafield_slots.py`'s first-store rule) and
+`<Class>_GetVTable` function (the first table stored into the new object) and
 cross-checked against the live objects' reflection offsets.
 
 Public API:

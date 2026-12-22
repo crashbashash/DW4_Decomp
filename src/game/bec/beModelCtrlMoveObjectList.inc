@@ -32,7 +32,7 @@ __internalFunctionList *beModelCtrlMoveObjectList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beModelCtrlMoveObject::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

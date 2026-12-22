@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Inventory hub Lua call sites and their known direct retail dependencies.
 
-This is a recovery queue, not a gameplay-completion or source-equivalence test.
 The generated Lua retains string constants but reconstructs control flow only
 best-effort. Dynamic calls, native receiver dispatch and original named-chunk
-ownership require separate recovery; no call graph is inferred from strings.
+ownership are not covered; no call graph is inferred from strings.
 """
 import argparse
 from collections import defaultdict, deque

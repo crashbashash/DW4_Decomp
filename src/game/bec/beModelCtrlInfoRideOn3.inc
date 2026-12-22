@@ -35,7 +35,7 @@ void beModelCtrlInfoRideOn3::arkRegister()
 
 __internalFunctionList *beModelCtrlInfoRideOn3::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -64,7 +64,7 @@ void beModelCtrlInfoRideOn3::arkRegisterInitialize()
     {
         igIntMetaField *metaField = (igIntMetaField *)metaObject->getMetaField("_modelRamNo");
         int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igIntMetaField *)metaField->cloneViaMetadata(1);
+        metaField = (igIntMetaField *)metaField->createCopy(kDeepCopy);
         metaField->setDefault(103);
         metaField->_externalEnumStorage = &k_modelRamNo;
         metaObject->validateAndSetMetaField(metaIndex, metaField);

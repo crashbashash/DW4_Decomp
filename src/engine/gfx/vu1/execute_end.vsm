@@ -1,0 +1,17 @@
+; EXECUTE_END: ends a chain whose programs sent nothing: an empty packet and the end bit.
+; Option: GS_PACKET sends the batch buffer itself, a finished packet of GS registers (XGKICK_GS).
+#include "vumem.inc"
+
+#define batch           VI03
+#define empty           VI08
+
+#if !GS_PACKET
+    NOP                                     IADDIU empty, VI00, GIF_TAG
+    NOP                                     XGKICK empty
+#else
+    NOP                                     XTOP batch
+    NOP                                     XGKICK batch
+#endif
+    NOP                                     NOP
+    NOP[E]                                  NOP
+    NOP                                     NOP

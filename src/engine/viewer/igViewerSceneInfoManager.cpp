@@ -128,8 +128,8 @@ void igViewerSceneInfoManager::updateDrawTime() {
     _insight->setWorldTime(time);
 }
 
-void igViewerSceneInfoManager::resetFields(int persistent) {
-    Core::igObject::resetFields(persistent);
+void igViewerSceneInfoManager::userResetFields(bool resetPersistent) {
+    Core::igObject::userResetFields(resetPersistent);
     Insight::igViewerDefaults *vd = Insight::igViewerDefaults::getInstance();
     _parameters->_showBoundingBox = vd->showBBox;
     _parameters->_showNormals = vd->showNormals;
@@ -452,11 +452,11 @@ void igStatisticsItem::notify(const igNotifyEvent &event)
 {
 }
 
-void igViewerStatisticsManager::constructFields(int flag)
+void igViewerStatisticsManager::userAllocateFields(bool allocatePersistentFields)
 {
 }
 
-void igViewerStatisticsManager::destructFields()
+void igViewerStatisticsManager::userDeallocateFields()
 {
 }
 

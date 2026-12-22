@@ -31,9 +31,7 @@ __int128 *p2StateCachePacketArena;
 p2VifCode p2StateCacheNop;
 
 void p2InitStateCache(void) {
-    int bucket;
-
-    bucket = 0;
+    int bucket = 0;
     do {
         p2StateCache[bucket] = 0;
         bucket += 1;
@@ -128,7 +126,7 @@ enum p2StateCacheState p2LookupStateCacheEntry(void) {
     long long *stale;
     __int128 key;
     p2StateCacheEntry *other;
-    __int128 *p;
+    p2PacketQuad *p;
     unsigned int i;
 
     flags = p2GetProgramFlags();
@@ -209,42 +207,42 @@ enum p2StateCacheState p2LookupStateCacheEntry(void) {
             for (i = 0; i < 3; i++) {
                 ((long long *)&p2VuBuffers)[i] = ((long long *)entry->vuBuffers)[i];
             }
-            p = (__int128 *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
+            p = (p2PacketQuad *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
             p2StateCacheTag.qwc = 3;
-            *(p2DmaTag *)p++ = p2StateCacheTag;
+            (p++)->tag = p2StateCacheTag;
             for (i = 0; i < 3; i++) {
-                *p++ = entry->vuBufferLayout[i];
+                (p++)->quad = entry->vuBufferLayout[i];
             }
             /* the same double buffer: no wait for the GIF, and no VIF OFFSET, which would restart it */
             if (p2VifOffset == entry->vuBuffers[10] && p2VifBase == entry->vuBuffers[9]) {
-                ((p2VifCode *)p)[-12] = p2StateCacheFlushe;
-                ((p2VifCode *)p)[-1] = p2StateCacheNop;
+                p[-3].code[0] = p2StateCacheFlushe;
+                p[-1].code[3] = p2StateCacheNop;
             }
             p2VifBase = entry->vuBuffers[9];
             p2VifOffset = entry->vuBuffers[10];
             if (found == P2_STATE_CACHE_SENT) {
                 p2StateCacheTag.qwc = entry->functionTablesQwc + 4;
-                *(p2DmaTag *)p++ = p2StateCacheTag;
+                (p++)->tag = p2StateCacheTag;
                 for (i = 0; i < entry->functionTablesQwc + 4; i++) {
-                    *p++ = (&entry->lightingFunctionsCode)[i];
+                    (p++)->quad = (&entry->lightingFunctionsCode)[i];
                 }
                 if (multipass) {
                     p2StateCacheTag.qwc = entry->extraPassCount + 3;
-                    *(p2DmaTag *)p++ = p2StateCacheTag;
+                    (p++)->tag = p2StateCacheTag;
                     for (unsigned int i = 0; i < entry->extraPassCount + 3; i++) {
-                        *p++ = entry->packet[i];
+                        (p++)->quad = entry->packet[i];
                     }
                 }
             } else if (entry->spriteBits != p2VuProgramSpriteBits || multipass) {
                 p2DirtyFlags &= ~P2_DIRTY_GIF_TAGS;
                 p2VuProgramSpriteBits = entry->spriteBits;
                 p2StateCacheTag.qwc = 2;
-                *(p2DmaTag *)p++ = p2StateCacheTag;
+                (p++)->tag = p2StateCacheTag;
                 for (i = 0; i < 2; i++) {
-                    *p++ = entry->gifTags[i];
+                    (p++)->quad = entry->gifTags[i];
                 }
             }
-            p2EndVif1Write((unsigned int *)p);
+            p2EndVif1Write(p->word);
         }
         if (entry->lightingBits != p2VuProgramLightingBits) {
             p2VuProgramLightingBits = entry->lightingBits;

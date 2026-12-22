@@ -93,7 +93,7 @@ __internalFunctionList *beModelCtrlInfoWork::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beDataObjInt::arkRegister, beModelCtrlData::arkRegister, igStringRefList::arkRegister, igIntList::arkRegister, igFloatList::arkRegister, beModelCtrlInfoAI::arkRegister, beModelCtrlNode2::arkRegister, beModelCtrlInfoDataTrc::arkRegister, beModelCtrlMoveObjectList::arkRegister, beModelCtrlInfoRideOn::arkRegister, igGroup::arkRegister, beModelCtrlInfoHitBody::arkRegister, beModelCtrlSubCom::arkRegister, igAABox::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

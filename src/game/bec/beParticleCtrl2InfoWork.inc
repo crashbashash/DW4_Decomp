@@ -40,7 +40,7 @@ __internalFunctionList *beParticleCtrl2InfoWork::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beModelCtrlNode2::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

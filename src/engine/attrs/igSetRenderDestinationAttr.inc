@@ -13,7 +13,6 @@ void igSetRenderDestinationAttr::apply(igVisualContext *pVC)
         }
     }
     if (_pRDAttr->getType() == IG_GFX_RENDERDESTINATION_TEXTURE) {
-        int texId;
 
         if (_pRDAttr->getTexture() == 0) {
             return;
@@ -22,7 +21,7 @@ void igSetRenderDestinationAttr::apply(igVisualContext *pVC)
             _pRDAttr->getTexture()->reset();
             _pRDAttr->getTexture()->setSource(IG_GFX_TEXTURE_SOURCE_BUFFER);
         }
-        texId = _pRDAttr->getTexture()->getHandle();
+        int texId = _pRDAttr->getTexture()->getHandle();
         if (texId > -1) {
             APPLY_TO_VC(pVC, setRenderDestination(_pRDAttr->getHandle(), &texId, 0));
         } else if (_pRDAttr->getTextureCreateMode() == igRenderDestinationAttr::RENDERDESTINATION_TEXTURE_CREATE_MODE_AUTO_CREATE) {
@@ -33,20 +32,6 @@ void igSetRenderDestinationAttr::apply(igVisualContext *pVC)
         APPLY_TO_VC(pVC, setRenderDestination(_pRDAttr->getHandle(), 0));
     }
 }
-}
-}
-
-static inline void setDestination(Attr *self, const igSmartPointer<Destination> &destination) {
-    Destination *held = destination.get();
-    Destination *previous;
-    igObject::ref(held);
-    previous = self->f12;
-    igObject::release(previous);
-    self->f12 = held;
-}
-
-namespace Gap {
-namespace Attrs {
 
 void igSetRenderDestinationAttr::synchronizeDefault(igVisualContext *vc)
 {

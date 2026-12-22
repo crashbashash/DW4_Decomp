@@ -29,7 +29,7 @@ void beSvFormatApi::arkRegister()
 
 __internalFunctionList *beSvFormatApi::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

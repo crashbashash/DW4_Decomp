@@ -36,7 +36,7 @@ __internalFunctionList *ParticleArray::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igVertexArray::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -5,7 +5,7 @@ What the verifier relies on in a compiled object, and what it checks.
 ## Exact alias-pool tail calls
 
 Seven virtual wrappers are in
-[`igAliasMemoryPool_tail.inc`](../../src/engine/core/igAliasMemoryPool_tail.inc):
+[`igAliasMemoryPool.inc`](../../src/engine/core/igAliasMemoryPool.inc):
 
 | Entry | Bytes | Operation |
 | --- | ---: | --- |
@@ -64,7 +64,7 @@ python3 tools/test_verify_relocations.py
 python3 testing/test_lua_engine_dependencies.py
 make check
 make link
-make typed-check
+make readable-check
 ```
 
 The four relocation tests cover decimal sizes, selected relocation offsets/order,

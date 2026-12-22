@@ -33,7 +33,7 @@ __internalFunctionList *igViewerDataPumpManager::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igDataPumpManager::arkRegister, 0 };
 
-    ViewerLibrary_MarkRegistered();
+    _libIGViewer_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -62,7 +62,7 @@ void igViewerDataPumpManager::arkRegisterInitialize()
     {
         igStringMetaField *metaField = (igStringMetaField *)metaObject->getMetaField("_name");
         int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igStringMetaField *)metaField->cloneViaMetadata(1);
+        metaField = (igStringMetaField *)metaField->createCopy(kDeepCopy);
         metaField->setDefault("Viewer data pump manager");
         metaField->_externalEnumStorage = &k_name;
         metaObject->validateAndSetMetaField(metaIndex, metaField);

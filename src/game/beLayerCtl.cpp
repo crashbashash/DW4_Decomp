@@ -1,7 +1,6 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igObject.h"
-#include "dw4/game/beLayerCtl.h"
 #include "dw4/game/beMemoryPool.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
@@ -27,9 +26,9 @@ void beLayerCtl::prepare() {
     }
 }
 
-void beLayerCtl::onAddRam(beBaseInfoRam *receiverArg)
+void beLayerCtl::onAddRam(beBaseInfoRam *ram)
 {
-    _messenger->registerReceiver(receiverArg, "LAYERCTL", 0, -1);
+    _messenger->registerReceiver(ram, "LAYERCTL", 0, -1);
 }
 
 igMetaObject *beLayerCtl::getInfoMeta()
@@ -46,7 +45,7 @@ bool beLayerCtl::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
     switch (_messenger->resolveEnumValue(getMessageMetaEnum(), work->_message)) {
     case ORDER: {
         igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)_insight->getManagerByType(igViewerSceneInfoManager::getClassMeta());
-        igGroup *root = viewer->_parameters->_scene.get();
+        igGroup *root = viewer->_parameters->_scene;
         if (_isOrdered == 0) {
             _layerSwt = igSwitch::_instantiateRefFromPool(poolFor(this, kIGMemoryPoolHandleUser0));
             _layerSwt->setName("LayerSwt");

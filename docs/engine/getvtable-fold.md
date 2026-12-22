@@ -20,9 +20,8 @@ and the exception table names their destructors.
 
 ## The source
 
-A converted class has the function from igen's template, over the class itself ([generated boilerplate](reflection-registration.md#generated-boilerplate)):
-the temporary is a class object, and its destructor produces the release code and the exception table. For a class still written as a flat
-struct the temporary is a local view with the same members. In a unit with exceptions on the file must be C++: MWCC keeps a 12-byte exception
+The function comes from igen's template, over the class itself ([generated boilerplate](reflection-registration.md#generated-boilerplate)):
+the temporary is a class object, and its destructor produces the release code and the exception table. In a unit with exceptions on the file must be C++: MWCC keeps a 12-byte exception
 index record for every function with a frame or a call, and only its C++ front end emits one.
 
 ## The addressing rule of the older builds

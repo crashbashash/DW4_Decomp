@@ -25,7 +25,7 @@ __internalFunctionList *beNumberCtrlInfoList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beNumberCtrlInfo::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

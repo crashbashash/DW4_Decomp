@@ -1,0 +1,36 @@
+; NORMALIZE_NORMALS: brings the normals to unit length, in place.
+#include "vumem.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define normals         VI12
+
+    NOP                                     ILW.y normals, BATCH_ARRAYS(batch)
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+    NOP                                     ILW.x next, 0(chain)
+
+#define normal          VF18
+#define inverse         VF23
+
+vertex:
+    NOP                                     LQ.xyz normal, 0(normals)
+    NOP                                     ISUBIU left, left, 1
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     ERLENG P, normal
+    NOP                                     WAITP
+    NOP                                     MFP.xyzw inverse, P
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MUL.xyzw normal, normal, inverse        NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     IBNE left, VI00, vertex
+    NOP                                     SQI.xyz normal, (normals++)
+
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

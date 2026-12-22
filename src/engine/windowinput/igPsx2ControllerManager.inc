@@ -23,7 +23,7 @@ void igPsx2ControllerManager::initializeControllers(igWindow *window)
     }
     scePadInit(0);
     igStringObjRef multitap = igStringObj::_instantiateRefFromPool(temporaryPool(this));
-    if (ArkCore->getRegistry()->getValue(3, "supportMultitap", multitap, "", 0)) {
+    if (ArkCore->getRegistry()->getValue(igRegistry::SECTION_DISPLAY, "supportMultitap", multitap, "", 0)) {
         const char *text = multitap->getBuffer();
         if (strcmp(text, "ALL") == 0) {
             _multitap = ALL;
@@ -95,7 +95,7 @@ int igPsx2ControllerManager::getMaxSupportedControllerCount(igWindow *window) co
     return count;
 }
 
-void igPsx2ControllerManager::userDestruct()
+void igPsx2ControllerManager::userRelease()
 {
     if (_validControllerManager)
         gInitialized = 0;

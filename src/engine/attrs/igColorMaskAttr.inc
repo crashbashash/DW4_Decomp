@@ -19,16 +19,16 @@ void igColorMaskAttr::apply(igVisualContext *vc)
 
 void igColorMaskAttr::synchronizeDefault(igVisualContext *vc)
 {
-    bool r;
-    bool g;
-    bool b;
-    bool a;
+    bool red;
+    bool green;
+    bool blue;
+    bool alpha;
 
-    vc->getColorMask(r, g, b, a);
-    _red = r;
-    _green = g;
-    _blue = b;
-    _alpha = a;
+    vc->getColorMask(red, green, blue, alpha);
+    _red = red;
+    _green = green;
+    _blue = blue;
+    _alpha = alpha;
 }
 }
 }

@@ -1,0 +1,72 @@
+; FOG_LINEAR: fog in proportion to the depth.
+;
+; In:   w of the clip-space positions, scale and offset (FOG.x, FOG.y).
+; Out:  added to w of the texture coordinates: w * scale + offset, kept in 0..255. The drawing programs send it as the
+;       vertex's fog.
+#include "vumem.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define readPosition    VI09
+#define texCoords       VI10
+#define fog             VF23
+#define position0       VF03
+#define position1       VF04
+#define position2       VF05
+#define position3       VF06
+#define fog0            VF07
+#define fog1            VF10
+#define fog2            VF13
+#define fog3            VF16
+#define before0         VF25
+#define before1         VF26
+#define before2         VF27
+#define before3         VF28
+
+    NOP                                     ILW.x readPosition, BATCH_ARRAYS(batch)
+    NOP                                     LQ.xyz fog, FOG(VI00)
+    NOP                                     ILW.w texCoords, BATCH_ARRAYS(batch)
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     LQI.xyzw position0, (readPosition++)
+    NOP                                     LQI.xyzw position1, (readPosition++)
+    NOP                                     LQI.xyzw position2, (readPosition++)
+    MULAy.w ACC, VF00, fog                  LQI.xyzw position3, (readPosition++)
+    MADDx.w fog0, position0, fog            LOI 255.0
+    MADDx.w fog1, position1, fog            ILW.x next, 0(chain)
+    MADDx.w fog2, position2, fog            LQ.w before0, 0(texCoords)
+    MADDx.w fog3, position3, fog            LQ.w before1, 1(texCoords)
+    MINIi.w fog0, fog0, I                   LQ.w before2, 2(texCoords)
+    MINIi.w fog1, fog1, I                   LQ.w before3, 3(texCoords)
+    MINIi.w fog2, fog2, I                   LQI.xyzw position0, (readPosition++)
+    MINIi.w fog3, fog3, I                   LOI 0.0
+    MAXi.w fog0, fog0, I                    LQI.xyzw position1, (readPosition++)
+    MAXi.w fog1, fog1, I                    LQI.xyzw position2, (readPosition++)
+    MAXi.w fog2, fog2, I                    LQI.xyzw position3, (readPosition++)
+    MAXi.w fog3, fog3, I                    LOI 255.0
+    ADD.w fog0, fog0, before0               NOP
+    ADD.w fog1, fog1, before1               NOP
+    ADD.w fog2, fog2, before2               NOP
+    ADD.w fog3, fog3, before3               NOP
+
+fourVertices:
+    MADDx.w fog0, position0, fog            SQI.w fog0, (texCoords++)
+    MADDx.w fog1, position1, fog            SQI.w fog1, (texCoords++)
+    MADDx.w fog2, position2, fog            SQI.w fog2, (texCoords++)
+    MADDx.w fog3, position3, fog            SQI.w fog3, (texCoords++)
+    MINIi.w fog0, fog0, I                   ISUBIU left, left, 4
+    MINIi.w fog1, fog1, I                   LQ.w before0, 0(texCoords)
+    MINIi.w fog2, fog2, I                   LQ.w before1, 1(texCoords)
+    MINIi.w fog3, fog3, I                   LOI 0.0
+    MAXi.w fog0, fog0, I                    LQ.w before2, 2(texCoords)
+    MAXi.w fog1, fog1, I                    LQ.w before3, 3(texCoords)
+    MAXi.w fog2, fog2, I                    LQI.xyzw position0, (readPosition++)
+    MAXi.w fog3, fog3, I                    LQI.xyzw position1, (readPosition++)
+    ADD.w fog0, fog0, before0               LQI.xyzw position2, (readPosition++)
+    ADD.w fog1, fog1, before1               LQI.xyzw position3, (readPosition++)
+    ADD.w fog2, fog2, before2               IBGTZ left, fourVertices
+    ADD.w fog3, fog3, before3               LOI 255.0
+
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

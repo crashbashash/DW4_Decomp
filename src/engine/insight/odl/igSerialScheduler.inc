@@ -27,7 +27,7 @@ __internalFunctionList *igSerialScheduler::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igInfoManagerOrderedList::arkRegister, igInfoManagerList::arkRegister, 0 };
 
-    InsightLibrary_MarkRegistered();
+    _libIGInsight_Init();
     return igArkRegister(
         false,
         &_Meta,

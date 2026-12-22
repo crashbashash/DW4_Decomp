@@ -3,58 +3,50 @@ namespace Gfx {
 
 void igPsx2VisualContext::setColor(const igVec4f &rgba) {
     unsigned int value = rgba.packColor();
-    unsigned int hi;
-    unsigned int lo;
-    int c;
-    hi = ((value >> 1) & 0x7F000000) + (value & 0x01000000);
-    lo = value & 0xFFFFFF;
-    c = (_currentColor == lo);
-    if ((c | hi) != 0) {
+    unsigned int alphaBits = ((value >> 1) & 0x7F000000) + (value & 0x01000000);
+    unsigned int colorBits = value & 0xFFFFFF;
+    int sameColor = (_currentColor == colorBits);
+    if ((sameColor | alphaBits) != 0) {
         g_redundantColorCount += 1;
     }
-    _currentColor = lo | hi;
+    _currentColor = colorBits | alphaBits;
     p2SetColour(_currentColor);
 }
 
 void igPsx2VisualContext::setColor(unsigned int abgr) {
-    unsigned int hi;
-    unsigned int lo;
-    int c;
-    hi = ((abgr >> 1) & 0x7F000000) + (abgr & 0x01000000);
-    lo = abgr & 0xFFFFFF;
-    c = (_currentColor == lo);
-    if ((c | hi) != 0) {
+    unsigned int alphaBits = ((abgr >> 1) & 0x7F000000) + (abgr & 0x01000000);
+    unsigned int colorBits = abgr & 0xFFFFFF;
+    int sameColor = (_currentColor == colorBits);
+    if ((sameColor | alphaBits) != 0) {
         g_redundantColorCount += 1;
     }
-    _currentColor = lo | hi;
+    _currentColor = colorBits | alphaBits;
     p2SetColour(_currentColor);
 }
 
 void igPsx2VisualContext::getColor(igVec4f &rgba) const {
-    unsigned int t;
-    float f;
-    t = (_currentColor >> 24) & 0xFF;
-    f = (float)t;
+    unsigned int component = (_currentColor >> 24) & 0xFF;
+    float value = (float)component;
 
-    rgba[0] = 0.0078125f * f;
-    t = (_currentColor >> 16) & 0xFF;
-    f = (float)t;
+    rgba[0] = 0.0078125f * value;
+    component = (_currentColor >> 16) & 0xFF;
+    value = (float)component;
 
-    rgba[1] = 0.00392156886f * f;
-    t = (_currentColor >> 8) & 0xFF;
-    f = (float)t;
+    rgba[1] = 0.00392156886f * value;
+    component = (_currentColor >> 8) & 0xFF;
+    value = (float)component;
 
-    rgba[2] = 0.00392156886f * f;
-    t = _currentColor & 0xFF;
-    f = (float)t;
+    rgba[2] = 0.00392156886f * value;
+    component = _currentColor & 0xFF;
+    value = (float)component;
 
-    rgba[3] = 0.00392156886f * f;
+    rgba[3] = 0.00392156886f * value;
 }
 
 unsigned int igPsx2VisualContext::getColor() const {
-    unsigned int t = _currentColor;
-    unsigned int a = (t & 0x80000000) >> 7;
-    return (t & 0xFFFFFF) | (a + (((t & 0xFF000000) - a) * 2));
+    unsigned int component = _currentColor;
+    unsigned int alphaHigh = (component & 0x80000000) >> 7;
+    return (component & 0xFFFFFF) | (alphaHigh + (((component & 0xFF000000) - alphaHigh) * 2));
 }
 
 void igPsx2VisualContext::setVertexMask(igVertexComponentFilter attr) {
@@ -113,14 +105,10 @@ namespace Gap {
 namespace Gfx {
 
 void igPsx2VisualContext::draw(IG_GFX_DRAW primType, int numPrimitives, int offset) {
-    void *positions;
-    void *normals;
-    int blendState;
-
     if (_pVertexArray != 0) {
-        positions = 0;
-        normals = 0;
-        blendState = prepareVertexArray(&positions, &normals, -1, -1);
+        void *positions = 0;
+        void *normals = 0;
+        int blendState = prepareVertexArray(&positions, &normals, -1, -1);
         beginDisplayList();
         switch (primType) {
         case IG_GFX_DRAW_POINTS:
@@ -169,16 +157,13 @@ void igPsx2VisualContext::draw(IG_GFX_DRAW primType, int numPrimitives, int offs
 
 void igPsx2VisualContext::drawMultiple(IG_GFX_DRAW_MULTIPLE stripType, int numStrips, int vertexOffset, int primitiveOffset) {
     void *positions;
-    void *normals;
     int *lengths;
     int blendState, i, *texCoords, *colors;
     int *texCoordStream;
-    void **streams;
     igPsx2VertexArray1_1 *array;
-    int t;
     if (_pVertexArray != 0) {
         positions = 0;
-        normals = 0;
+        void *normals = 0;
         blendState = prepareVertexArray(&positions, &normals, -1, -1);
         beginDisplayList();
         lengths = (int *)(_pStripLengthArray->_lengthData + primitiveOffset * 4);
@@ -206,8 +191,8 @@ void igPsx2VisualContext::drawMultiple(IG_GFX_DRAW_MULTIPLE stripType, int numSt
                     lengths++;
                 }
             } else {
-                streams = _pVertexArray->_vdata;
-                t = _texCoordIndex[0] + VERTEX_STREAM_TEXTURE_COORD; texCoordStream = (int *)streams[t];
+                void **streams = _pVertexArray->_vdata;
+                int offset = _texCoordIndex[0] + VERTEX_STREAM_TEXTURE_COORD; texCoordStream = (int *)streams[offset];
                 texCoords = 0;
                 if (texCoordStream != 0) {
                     texCoords = (int *)((char *)texCoordStream + vertexOffset * 8);
@@ -217,8 +202,8 @@ void igPsx2VisualContext::drawMultiple(IG_GFX_DRAW_MULTIPLE stripType, int numSt
                     colors = (int *)streams[VERTEX_STREAM_COLOR] + vertexOffset;
                 }
                 setMultiPassTexCoordArrays(vertexOffset);
-                t = vertexOffset * 12;
-                p2SetVertexArrays((float *)((char *)positions + t), (float *)((char *)normals + t), (unsigned int *)colors, (float *)texCoords);
+                offset = vertexOffset * 12;
+                p2SetVertexArrays((float *)((char *)positions + offset), (float *)((char *)normals + offset), (unsigned int *)colors, (float *)texCoords);
                 p2DrawTriangleStrips(numStrips, lengths);
             }
             break;
@@ -243,9 +228,8 @@ void igPsx2VisualContext::drawMultiple(IG_GFX_DRAW_MULTIPLE stripType, int numSt
  * draw addresses them from the start. */
 static inline unsigned int *ColourArray(igPsx2VisualContext *vc, int first) {
     int start = first;
-    unsigned int *colours;
     if (vc->_pIndexArray != 0) start = 0;
-    colours = (unsigned int *)vc->_pVertexArray->_vdata[VERTEX_STREAM_COLOR];
+    unsigned int *colours = (unsigned int *)vc->_pVertexArray->_vdata[VERTEX_STREAM_COLOR];
     return colours != 0 ? colours + start : 0;
 }
 
@@ -300,9 +284,8 @@ namespace Gfx {
 
 /* Points each further multipass unit at the texture coordinates its pass reads. */
 void igPsx2VisualContext::setMultiPassTexCoordArrays(int first) {
-    int pass;
     if (_bMultiPassNum > 1 && _pixelPipelineMode == IG_GFX_PIXEL_PIPELINE_MODE_PSX2_MULTISTAGE) {
-        for (pass = 1; pass < _bMultiPassNum; pass++) {
+        for (int pass = 1; pass < _bMultiPassNum; pass++) {
             int start = _pIndexArray != 0 ? 0 : first;
             igVec2f *texCoords = (igVec2f *)vertexStream(this, _texCoordIndex[pass] + 11);
             p2SetTexCoordArray(pass, texCoords != 0 ? texCoords[start].vec : 0);
@@ -311,12 +294,10 @@ void igPsx2VisualContext::setMultiPassTexCoordArrays(int first) {
 }
 
 bool igPsx2VisualContext::beginDraw() {
-    StatisticsCapture *capture;
-
     if (_showFrameRate != 0) {
         _frameStartTime = __floatdisf(_timer->getTimeAsLong());
     }
-    capture = _statisticCaptures;
+    StatisticsCapture *capture = _statisticCaptures;
     if (capture != 0) {
         while (capture != 0) {
             if (capture->active != 0) {
@@ -334,7 +315,6 @@ bool igPsx2VisualContext::beginDraw() {
 
 void igPsx2VisualContext::endDraw() {
     float frameTime = 0.0f;
-    StatisticsCapture *n;
     if (_showFrameRate != 0) {
         frameTime = dptofp(_timer->getTimeAsDouble());
         _timer->reset();
@@ -346,16 +326,16 @@ void igPsx2VisualContext::endDraw() {
         updatePrimitiveCountDisplay(frameTime);
         _primitiveCount = 0;
     }
-    n = _statisticCaptures;
-    if (n != 0) {
-      while (n != 0) {
-        if (n->active != 0 && n->startCapture == -n->frameCount) {
-            p2GetStatistics(&n->end);
-            n->time = _timer->getTimeAsLong();
-            printStatisticCapture(n);
-            n->active = 0;
+    StatisticsCapture *capture = _statisticCaptures;
+    if (capture != 0) {
+      while (capture != 0) {
+        if (capture->active != 0 && capture->startCapture == -capture->frameCount) {
+            p2GetStatistics(&capture->end);
+            capture->time = _timer->getTimeAsLong();
+            printStatisticCapture(capture);
+            capture->active = 0;
         }
-        n = n->next;
+        capture = capture->next;
       }
     }
 }
@@ -373,7 +353,6 @@ igVertexArray *igPsx2VisualContext::softwareBlendVertex(const igVertexArray *ver
     int count;
     int j;
     int i;
-    int weightCount;
 
     if (vertexArray != 0) {
         blendedArray = igVertexArray::_instantiateFromPool(getMemoryPool());
@@ -397,7 +376,7 @@ igVertexArray *igPsx2VisualContext::softwareBlendVertex(const igVertexArray *ver
                 blendedArray->setTextureCoord(j, i, *vertexArray->getTextureCoord(j, i));
             }
         }
-        weightCount = vertexArray->getVertexFormat().getBlendWeightCount();
+        int weightCount = vertexArray->getVertexFormat().getBlendWeightCount();
         for (j = 0; j < count; j++) {
             const igVec3f *position = vertexArray->getPosition(j);
             igVec3f blended = *position;

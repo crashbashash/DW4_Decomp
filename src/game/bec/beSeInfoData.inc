@@ -26,7 +26,7 @@ __internalFunctionList *beSeInfoData::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beSeDataList::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

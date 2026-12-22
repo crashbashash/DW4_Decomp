@@ -1,60 +1,57 @@
 namespace Gap {
 namespace Core {
 
-igMetaObject *igMetaFieldInfo::getClassTypeSafe()
+bool igMetaFieldInfo::attemptResolve(igDirectory *parentDir, void *ref)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
-}
-
-void *igMetaFieldInfo::retrieveVTablePointer()
-{
-    igMetaFieldInfo temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
-}
-
-void igMetaFieldInfo::arkRegister()
-{
-    igArkRegister(arkRegisterInternal);
-}
-
-__internalFunctionList *igMetaFieldInfo::arkRegisterInternal()
-{
-    CoreLibrary_MarkRegistered();
-    return igArkRegister(
-        false,
-        &_Meta,
-        igInfo::arkRegisterInternal,
-        igInfo::getClassMeta,
-        getClassMetaSafe,
-        "igMetaFieldInfo",
-        sizeof(igMetaFieldInfo),
-        retrieveVTablePointer,
-        0,
-        0,
-        0
-    );
-}
-}
-}
-
-static const char *g_igMetaField_resetTypeNames[] = {
-    "kResetByValue", "kResetByValueShallow", "kResetByReference", "kResetByNoReset",
-};
-static int g_igMetaField_resetTypeValues[] = {
-    0, 1, 2, 3,
-};
-
-namespace Gap {
-namespace Core {
-
-igMetaEnum *igMetaField::getResetTypeMetaEnum() {
-    if (ResetType_Meta == 0) {
-        ResetType_Meta = igMetaEnum::createMetaEnum("ResetType", g_igMetaField_resetTypeNames, g_igMetaField_resetTypeValues, 4);
+    bool result = false;
+    igSmartPointer<igMetaField> held((igMetaField *)ref);
+    igMetaField *field = cast0(held.get());
+    igMemoryPool *allocator = igMemoryPool::getCurrentMemoryPool();
+    if (field != 0) {
+        char *name = field->getMangledName(allocator);
+        if (ArkCore->getObjectMetaList()->find(field->_parentMetaObject) != -1 || resolve(name) != 0) {
+            result = igDirectory_AddExternalInfoRef(parentDir, this, name, (igObject *)ref);
+        }
+        allocator->free(name);
     }
-    return ResetType_Meta;
-}
-}
+    return result;
 }
 
+void *igMetaFieldInfo::resolve(const char *key)
+{
+    igMetaField *found = 0;
+    if (strncmp(key, g_metaFieldNamePrefix, strlen(g_metaFieldNamePrefix)) == 0) {
+        key += strlen(g_metaFieldNamePrefix);
+        const char *separator = strstr(key, g_metaFieldScopeSeparator);
+        if (separator != 0) {
+            const char *fieldName = separator + strlen(g_metaFieldScopeSeparator);
+            int count;
+            int i;
+            int j;
+            int fieldCount;
+            igMetaObject *meta;
+            __internalObjectList *registry = ArkCore->getObjectMetaList();
+            count = registry->getCount();
+            for (i = 0; i < count; i++) {
+                meta = 0;
+                if (i < registry->getCount()) {
+                    meta = registry->getMetaObject(i);
+                }
+                const char *className = meta->getName();
+                if (strncmp(className, key, strlen(className)) == 0) {
+                    fieldCount = meta->getMetaFieldCount();
+                    for (j = 0; j < fieldCount; j++) {
+                        igMetaField *field = meta->getIndexedMetaField(j);
+                        if (strcmp(field->_fieldName, fieldName) == 0) {
+                            found = field;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return found;
+}
+}
+}

@@ -6,7 +6,6 @@
 struct ObjectRefTarget;
 
 extern "C" {
-int beNDMWLoadIntf2_igIntList_GetData(igDataList *list);
 int beNDMWLoadIntf2_igObjectList_Get(igDataList *list, int index);
 void beNDMWLoadIntf2_igObject_Release(igObject *object);
 void beNDMWLoadIntf2_igObject_Retain(ObjectRefTarget *object);

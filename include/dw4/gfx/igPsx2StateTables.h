@@ -25,8 +25,7 @@ extern int g_p2TextureFilters[6];            /* IG_GFX_TEXTURE_FILTER */
 extern int g_p2TextureFunctions[4];
 
 /* A colour table's layout (igPsx2ClutRecord): p2CreateImage's format, and its colours' GS pixel format. */
-extern int g_p2PaletteFormats[3];
-extern int g_p2PaletteLayouts[1];
+extern int g_p2PaletteFormats[4];
 
 /* The lights the context can switch on, and the p2Light in each p2 light slot (-1 for none). */
 extern int g_maxLights;

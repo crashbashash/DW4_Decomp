@@ -1,6 +1,5 @@
 #include "dw4/support/reflected.h"
 #include "dw4/game/setString.h"
-#include "dw4/game/beFont.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/game/beMemoryPool.h"
 #include "dw4/core/igObject.h"
@@ -60,7 +59,7 @@ void beFileListInfoManager::end() {
 bool beFileListInfoManager::appendInfo(igInfo *info) {
     if (beFileListInfo::getClassMeta() == info->getMeta()) {
         igInfoList *list = _infoList;
-        if (list->_count > 0) {
+        if (list->getCount() > 0) {
             list->insert(0, info);
         } else {
             list->append(info);
@@ -118,7 +117,7 @@ void beFileListInfoManager::update() {
         }
         igIGBResource->enableAsynchronousLoading();
         {
-            igSmartPointer<igStringObj> path(_system->_globalStrObj, kRetainReference);
+            igSmartPointer<igStringObj> path(_system->_globalStrObj);
             path->set(_system->_stageName);
             path->removeSub(0, 2);
             path->prepend("ld");
@@ -149,7 +148,7 @@ void beFileListInfoManager::update() {
             _isReadOnetime = 1;
             _onetimeCount = 2;
         }
-        igSmartPointer<igStringObj> path(_system->_globalStrObj, kRetainReference);
+        igSmartPointer<igStringObj> path(_system->_globalStrObj);
         bool found = false;
         for (int i = 0; i < files->getCount(); i++) {
             igStringRef name(files->get(i)->getName());
@@ -321,7 +320,7 @@ void beFileListInfoManager::update() {
         igStringRef noReset3("stagIS10");
         igStringRef noReset4("stagIS12");
         igStringRef stage(_system->_stageName.p);
-        if (stage.p != noReset1.p && stage.p != noReset2.p && stage.p != noReset3.p && stage.p != noReset4.p) {
+        if (stage != noReset1 && stage != noReset2 && stage != noReset3 && stage != noReset4) {
             _system->_isSResetEnable = 1;
         }
         break;
@@ -336,22 +335,22 @@ void beFileListInfoManager::update() {
  * scene graph is named ROOTATTR is important, any other scene is a plain info, and every other
  * info is a read info. */
 bool beFileListInfoManager::loadNextFile(igStringRefList *fileNames) {
-    int fileCount = fileNames->_count;
+    int fileCount = fileNames->getCount();
     if (_loaded >= fileCount) return 1;
-    if (_dirList->_count != 0) {
+    if (_dirList->getCount() != 0) {
         igDirectory *directory = _dirList->get(0);
         if (igIGBResource->isLoadFinished(directory)) {
             igStringRef rootAttr("ROOTATTR");
             igInfoList *infos = directory->_infoList;
-            for (int i = 0; i < infos->_count; i++) {
+            for (int i = 0; i < infos->getCount(); i++) {
                 igInfo *info = infos->get(i);
                 if (beLuaInfo::getClassMeta() == info->getMeta()) {
                     _insight->appendInfo(info);
                 } else if (igSceneInfo::getClassMeta() == info->getMeta()) {
                     igSceneInfo *scene = igSceneInfo::dynamicCast(info);
-                    if (scene->_cameras != 0 && scene->_cameras->_count > 0) {
+                    if (scene->_cameras != 0 && scene->_cameras->getCount() > 0) {
                         _importantInfoList->append(info);
-                    } else if (scene->_sceneGraph->getName() == rootAttr.p) {
+                    } else if (scene->_sceneGraph->getName() == rootAttr) {
                         _importantInfoList->append(info);
                     } else {
                         _infoList->append(info);
@@ -359,7 +358,7 @@ bool beFileListInfoManager::loadNextFile(igStringRefList *fileNames) {
                 } else {
                     /* the test reads the new info's own type, so it never holds here */
                     int readIndex = -1;
-                    for (int j = 0; j < _readInfoList->_count; j++) {
+                    for (int j = 0; j < _readInfoList->getCount(); j++) {
                         if (igSceneInfo::getClassMeta() == info->getMeta()) {
                             readIndex = j;
                             break;
@@ -374,7 +373,7 @@ bool beFileListInfoManager::loadNextFile(igStringRefList *fileNames) {
             }
             igIGBResource->unload(directory->getName());
             _dirList->removeAll();
-            _loaded = _loaded + 1;
+            _loaded++;
         }
     } else {
         int remaining = _onetimeCount;
@@ -386,7 +385,7 @@ bool beFileListInfoManager::loadNextFile(igStringRefList *fileNames) {
                 igIGBResource->setObjectMemoryPool(userPool(this));
                 igIGBResource->setDataMemoryPool(userPool(this));
             }
-            _onetimeCount = _onetimeCount - 1;
+            _onetimeCount--;
         }
         _dirList->append(igIGBResource->load(fileNames->get(_loaded)));
     }
@@ -395,7 +394,7 @@ bool beFileListInfoManager::loadNextFile(igStringRefList *fileNames) {
 
 /* Hands the infos read so far to the insight core. */
 bool beFileListInfoManager::addReadInfos() {
-    for (int i = 0; i < _readInfoList->_count; i++) {
+    for (int i = 0; i < _readInfoList->getCount(); i++) {
         igInfo *info = _readInfoList->get(i);
         if (info != 0) {
             _insight->appendInfo(info);

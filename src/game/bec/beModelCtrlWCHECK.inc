@@ -23,7 +23,7 @@ void beModelCtrlWCHECK::arkRegister()
 
 __internalFunctionList *beModelCtrlWCHECK::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

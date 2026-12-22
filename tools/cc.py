@@ -2,7 +2,7 @@
 
 MWCC builds run under wibo as `<wibo> <mwccps2.exe> -c <flags> <source> -o <object>`. A unit pinned to
 the Sony EE GCC (`config/SLUS-20836/unit-compilers.tsv` names an `ee-gcc` executable) runs natively through
-tools/eegcc_compile.py instead. Every compile site (verify, check, linkgen) builds its command here.
+tools/eegcc_compile.py instead, and the VU1 programs are assembled by tools/vuasm.py. Every compile site (verify, check, linkgen) builds its command here.
 
 A source that includes a libkernl kernel patch's bytes (`#include "tlbsrc.inc"`) gets the patch built first
 and its include directory added (tools/kpatch.py).
@@ -46,6 +46,11 @@ def is_eegcc(compiler):
     return os.path.basename(str(compiler)) == "ee-gcc"
 
 
+def is_vuasm(compiler):
+    """The assembler of the VU1 programs (tools/vuasm.py): its source is a programs file, and it takes no flags."""
+    return os.path.basename(str(compiler)) == "vuasm.py"
+
+
 def split_session_preludes(flags):
     """-> (flags without the `-session-prelude <file>` pairs, [the prelude files as written, in order]).
 
@@ -74,6 +79,8 @@ def compile_argv(wibo, compiler, flags, source, out):
         include = kpatch.include_dir_for(source)
         if include:
             extra = ["-I" + include]
+    if is_vuasm(compiler):
+        return [sys.executable, str(compiler), source, "-o", out]
     if is_eegcc(compiler):
         if preludes:
             raise ValueError("%s is an MWCC setting and %s is the Sony EE GCC" % (SESSION_PRELUDE, compiler))

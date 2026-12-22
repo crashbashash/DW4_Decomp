@@ -8,10 +8,10 @@ void igProjectionMatrixAttr::apply(igVisualContext *vc)
 
 void igProjectionMatrixAttr::synchronizeDefault(igVisualContext *vc)
 {
-    igMatrix44f m;
+    igMatrix44f matrix;
 
-    vc->getMatrix(IG_GFX_MATRIX_STACK_PROJECTION, m);
-    setMatrix(m);
+    vc->getMatrix(IG_GFX_MATRIX_STACK_PROJECTION, matrix);
+    setMatrix(matrix);
 }
 
 void igProjectionMatrixAttr::setMatrix(const igMatrix44f &matrix)

@@ -29,7 +29,7 @@ void igPsx2AudioSourceList::arkRegister()
 
 __internalFunctionList *igPsx2AudioSourceList::arkRegisterInternal()
 {
-    AudioLibrary_MarkRegistered();
+    _libIGAudio_Init();
     return igArkRegister(
         false,
         &_Meta,

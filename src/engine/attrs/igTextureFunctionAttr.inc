@@ -11,9 +11,9 @@ void igTextureFunctionAttr::setUnitID(short id)
     igAttr::setUnitID(id);
 }
 
-void igTextureFunctionAttr::userPostLoad()
+void igTextureFunctionAttr::postFileRead()
 {
-    igVisualAttribute::userPostLoad();
+    igVisualAttribute::postFileRead();
     igAttr::setUnitID((short)_unitID);
 }
 

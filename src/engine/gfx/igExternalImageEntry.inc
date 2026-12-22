@@ -15,18 +15,13 @@ bool igExternalImageEntry::load(Core::igResolveFunction *userFunction)
 
 bool igExternalImageEntry::loadWork(igImage *image)
 {
-    char *name;
-    char *path;
-    int length;
-    int total;
-
     if (!image->load(_entryName.p)) {
-        name = _entryName.p;
-        length = strlen(_externalFilePath.p);
+        char *name = _entryName.p;
+        int length = strlen(_externalFilePath.p);
         length = length + strlen("/");
-        total = strlen(name);
+        int total = strlen(name);
         total = total + length;
-        path = (char *)malloc(total + 1);
+        char *path = (char *)malloc(total + 1);
         strcpy(path, _externalFilePath.p);
         strcat(path, "/");
         strcat(path, _entryName.p);

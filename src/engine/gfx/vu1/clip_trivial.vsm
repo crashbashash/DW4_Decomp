@@ -1,0 +1,118 @@
+; CLIP_TRIVIAL_*: takes triangles out of the draw without clipping.
+;
+; In:   clip-space positions, texture coordinates with 1/w in z; from the CLIP program ahead: the step from a triangle
+;       to the next, the strips and their lengths; `winding` x and y.
+; Out:  2048 in w of the texture coordinates of all three vertices of such a triangle. It comes out as bit 15 of the
+;       GS vertex's fog word, which keeps the GS from drawing the triangle that ends at the vertex. In a strip the
+;       neighbours that end at a marked vertex go, too.
+; Options: CULLBACK takes out the triangles that lie the wrong way round on the screen (_CULLBACK); without it those that
+;       lie the right way round go (_CULLFRONT). REJECT also takes out those with a vertex outside the clip volume.
+;
+; The size on the screen is the sum of the three edges' cross products.
+#include "vumem.inc"
+#include "vuflags.inc"
+
+#define chain           VI01
+#define batch           VI03
+#define next            VI04
+#define left            VI02        /* vertices left in the strip, less two */
+#define readPosition    VI06
+#define texCoords       VI07
+#define lengths         VI11
+#define step            VI12
+#define strips          VI13
+#define mark            VF02        /* 2048 */
+#define p0              VF03
+#define p1              VF04
+#define p2              VF05
+#define winding         VF27        /* x turns the sign for the next triangle: -1 in a strip; y the sign now */
+
+    NOP                                     ILW.x next, 0(chain)
+    NOP                                     IADDIU chain, chain, 1
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+    NOP                                     LOI 2048.0
+    NOP                                     ILW.x readPosition, BATCH_ARRAYS(batch)
+    NOP                                     ILW.w texCoords, BATCH_ARRAYS(batch)
+    MULi.w mark, VF00, I                    LQ.xyzw p0, 0(readPosition)
+    NOP                                     LQ.xyzw p1, 1(readPosition)
+    NOP                                     LQ.xyzw p2, 2(readPosition)
+
+#define t0              VF06
+#define t1              VF07
+#define t2              VF08
+#define cross01         VF21
+#define cross12         VF22
+#define cross20         VF23
+#define area            VF24
+#define flag            VI01
+
+triangle:
+#if REJECT
+    CLIPw.xyzw p0, p0                       LQ.xyzw t0, 0(texCoords)
+    CLIPw.xyzw p1, p1                       LQ.xyzw t1, 1(texCoords)
+    CLIPw.xyzw p2, p2                       LQ.xyzw t2, 2(texCoords)
+#else
+    NOP                                     LQ.xyzw t0, 0(texCoords)
+    NOP                                     LQ.xyzw t1, 1(texCoords)
+    NOP                                     LQ.xyzw t2, 2(texCoords)
+#endif
+    NOP                                     NOP
+    MULz.xy p0, p0, t0                      ISUB left, left, step
+    MULz.xy p1, p1, t1                      IADD readPosition, readPosition, step
+#if REJECT
+    MULz.xy p2, p2, t2                      FCAND flag, LAST_3
+    NOP                                     IBNE flag, VI00, takeOut
+#else
+    MULz.xy p2, p2, t2                      NOP
+    NOP                                     NOP
+#endif
+    NOP                                     NOP
+    OPMULA.xyz ACC, p0, p1                  NOP
+    OPMSUB.xyz cross01, p1, p0              NOP
+    OPMULA.xyz ACC, p1, p2                  NOP
+    OPMSUB.xyz cross12, p2, p1              NOP
+    OPMULA.xyz ACC, p2, p0                  NOP
+    OPMSUB.xyz cross20, p0, p2              NOP
+    MULAy.z ACC, cross01, winding           NOP
+    MADDAy.z ACC, cross12, winding          NOP
+    NOP                                     NOP
+    MADDy.z area, cross20, winding          NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     FSAND flag, STATUS_SIGN
+#if CULLBACK
+    NOP                                     IBEQ flag, VI00, nextTriangle
+#else
+    NOP                                     IBNE flag, VI00, nextTriangle
+#endif
+    NOP                                     NOP
+
+#if REJECT
+takeOut:
+#endif
+    NOP                                     SQ.w mark, 0(texCoords)
+    NOP                                     SQ.w mark, 1(texCoords)
+    NOP                                     SQ.w mark, 2(texCoords)
+
+nextTriangle:
+    MULx.y winding, winding, winding        LQ.xyzw p0, 0(readPosition)
+    NOP                                     LQ.xyzw p1, 1(readPosition)
+    NOP                                     LQ.xyzw p2, 2(readPosition)
+    NOP                                     IBGTZ left, triangle
+    NOP                                     IADD texCoords, texCoords, step
+
+    ; The next strip starts two vertices on.
+    ADDw.y winding, VF00, VF00w             IADDIU lengths, lengths, 1
+    NOP                                     ILW.x left, 0(lengths)
+    NOP                                     ISUBIU strips, strips, 1
+    NOP                                     IADDIU readPosition, readPosition, 2
+    NOP                                     IADDIU texCoords, texCoords, 2
+    NOP                                     LQ.xyzw p0, 0(readPosition)
+    NOP                                     LQ.xyzw p1, 1(readPosition)
+    NOP                                     LQ.xyzw p2, 2(readPosition)
+    NOP                                     IBGTZ strips, triangle
+    NOP                                     IADDI left, left, -2
+
+    NOP                                     JR next
+    NOP                                     ILW.x flag, SAVED_CHAIN(VI00)

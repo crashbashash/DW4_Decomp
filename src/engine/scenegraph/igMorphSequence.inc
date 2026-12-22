@@ -70,7 +70,6 @@ void igMorphSequence::update(igFloatList *coefficients, long long time) {
     float ratio;
     int targetKey;
     int targetNextKey;
-    float targetRatio;
     if (elapsed <= 0) {
         clampAll(coefficients, 0);
         return;
@@ -99,6 +98,7 @@ void igMorphSequence::update(igFloatList *coefficients, long long time) {
         igMorphSequenceData *data = _coefList->get(i);
         if (data->_dataList->getCount() > 0) {
             float value;
+            float targetRatio;
             if (data->_keyCount > 0) {
                 getKeyPoint(targetKey, targetNextKey, targetRatio, data->_timeList, data->_keyCount, keyTime);
             } else {

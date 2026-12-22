@@ -16,7 +16,9 @@
 #include "dw4/core/igMetaObject.h"
 #include "dw4/core/igDataLists.h"
 extern "C" bool g_GuiLibrary_registered;
-extern "C" void GuiLibrary_MarkRegistered(void);
+namespace Gap {
+void _libIGGui_Init();
+}
 #include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/core/igObject.h"
 #include "dw4/core/igArkCore.h"

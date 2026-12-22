@@ -664,13 +664,12 @@ def main(argv=None):
         compiler, cflags = profile.compiler, unitprofiles.command_flags(profile)
         key = None
         if use_cache:
-            with open(csrc_path) as fh:
-                key = buildcache.sha(link_fp, "data-only", group.owner, cflags, compiler, buildcache.file_sha(compiler),
-                                     buildcache.tools_sha("eegcc_compile.py") if cc.is_eegcc(compiler) else "",
-                                     fh.read(), buildcache.unit_profile_sha(group.owner, a.flags, a.mwcc, a.unit_objects,
-                                                                            units=a.units, unit_flags=a.unit_flags,
-                                                                            unit_compilers=a.unit_compilers,
-                                                                            symbols=a.symbols))
+            key = buildcache.sha(link_fp, "data-only", group.owner, cflags, compiler, buildcache.file_sha(compiler),
+                                 buildcache.tools_sha("eegcc_compile.py") if cc.is_eegcc(compiler) else "",
+                                 buildcache.source_sha(csrc_path),
+                                 buildcache.unit_profile_sha(group.owner, a.flags, a.mwcc, a.unit_objects,
+                                                             units=a.units, unit_flags=a.unit_flags,
+                                                             unit_compilers=a.unit_compilers, symbols=a.symbols))
             hit = store.get(key)
             if hit and "data_pins" in hit:
                 return group.owner, {"data_pins": hit["data_pins"], "key": key}
@@ -807,6 +806,14 @@ def main(argv=None):
             return 2
         slots.append((lo, hi - lo, info["obj"], ".text"))
         placed.append((lo, hi, 4))
+    own_tables = os.path.abspath(a.symbols) == os.path.join(ROOT, "config", "SLUS-20836", "symbols.txt")
+    for address, word in datamap.LINKER_WORDS if own_tables else ():
+        info = build_raw(address, 4, "data", "linker script", os.path.join(a.out, "script_%08x.o" % address),
+                         struct.pack("<I", word))
+        if info.get("fatal"):
+            print("linkgen: " + info["fatal"], file=sys.stderr)
+            return 2
+        slots.append((address, 4, info["obj"], ".text"))
     carve, cuts = {}, {}
     for address, size, obj, section in sorted(slots):
         i = bisect.bisect_right(raw_starts, address) - 1
@@ -840,10 +847,9 @@ def main(argv=None):
         if cursor < unit_end:
             fragments.append((cursor, unit_end - cursor))
         pieces[unit_va] = fragments
-    own_tables = os.path.abspath(a.symbols) == os.path.join(ROOT, "config", "SLUS-20836", "symbols.txt")
     starts = datamap.recorded_starts() if own_tables else ()
     if own_tables:
-        placed += datamap.SECTION_STARTS
+        placed += datamap.SECTION_STARTS + datamap.linker_words()
 
     def zero(lo, hi):
         return lo >= section_end or not any(img[lo - VADDR_BASE + FILE_BASE:hi - VADDR_BASE + FILE_BASE])

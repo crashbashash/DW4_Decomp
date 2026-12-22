@@ -63,7 +63,7 @@ REFLECTED = (
     "    IG_ABSTRACT_OBJECT_DEFINE(igRenderer)\n"
     "    void setVisualContext(igVisualContext *context);\n};\n\n"
     "/* handle 0x2, 1 field(s), sizeof 12 (registered instance size) */\n"
-    "struct igPlain : public igObjectWords {\n"
+    "struct igPlain {\n"
     "    int _value;                                    /* +8    igIntMetaField */\n};\n")
 
 

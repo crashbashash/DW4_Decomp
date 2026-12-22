@@ -23,7 +23,7 @@ void beMovieInfo::arkRegister()
 
 __internalFunctionList *beMovieInfo::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

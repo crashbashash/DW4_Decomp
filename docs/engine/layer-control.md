@@ -2,23 +2,23 @@
 
 `beLayerCtl` ([`src/game/beLayerCtl.cpp`](../../src/game/beLayerCtl.cpp)) splits a stage's scene into named
 layers that scripts and controllers show, hide and fetch by name. It registers with the messenger under the
-`LAYERCTL` group (`beLayerCtl::RegisterReceiver`); its info class is `beLayerInfo`
-(`beLayerCtl::GetInfoMeta`), whose `_groups` is a `beLayerGroupList` of `beLayerGroup` names. The per-frame
-`beLayerCtl::Update` is empty: everything happens in `beLayerCtl::OnMessage`.
+`LAYERCTL` group (`beLayerCtl::onAddRam`); its info class is `beLayerInfo`
+(`beLayerCtl::getInfoMeta`), whose `_groups` is a `beLayerGroupList` of `beLayerGroup` names. The per-frame
+`beLayerCtl::update` is empty: everything happens in `beLayerCtl::onMessage`.
 
 ## Fields
 
 | Field | Use |
 | --- | --- |
-| `_isOrdered` | set once ORDER has built the layer switch; cleared by `beLayerCtl::ReleaseLayerSwitch` |
+| `_isOrdered` | set once ORDER has built the layer switch; cleared by `beLayerCtl::prepare` |
 | `_layerSwt` | the `igSwitch` named `LayerSwt` whose children are the layers |
 
-`beLayerCtl::ReleaseLayerSwitch` removes the switch's children one at a time from index 0
-(`igSwitch_RemoveChildAt`), releases the switch and clears both fields.
+`beLayerCtl::prepare` removes the switch's children one at a time from index 0
+(`igSwitch::removeChild`), releases the switch and clears both fields.
 
 ## Messages
 
-The message is resolved against the `Message` enum (`beLayerCtl_GetMessageEnum`): ORDER, SWITCH, REMOVE,
+The message is resolved against the `Message` enum (`beLayerCtl::getMessageMetaEnum`): ORDER, SWITCH, REMOVE,
 GETNAMELIST, GETLAYERNODE, INFO (0..5). A layer is addressed by the name of a child of the layer switch.
 
 - **ORDER.** The scene root is the `_scene` of the viewer parameters of the `igViewerSceneInfoManager`. On the
@@ -26,13 +26,13 @@ GETNAMELIST, GETLAYERNODE, INFO (0..5). A layer is addressed by the name of a ch
   `g_useOwnerAllocator`) and attaches it under the root's `igLightStateSet` child, or under that child's
   `LAYERPARENT` child when one exists; with no light state set ORDER returns 0. Every ORDER then appends one
   `igGroup` per `beLayerGroup` of the info, named after it, and a final `NONE` group
-  (`igGroup_CreateInstance`, `igSwitch_AppendChild`). Each root child other than `ROOTATTR` and the light
+  (`igGroup::_instantiateFromPool`, `igSwitch::appendChild`). Each root child other than `ROOTATTR` and the light
   state set (an unnamed child is first named `NONE`) moves into the layer of the same name, or into `NONE`,
-  and is removed from the root (`igGroup_RemoveChild`). Replies true.
+  and is removed from the root (`igGroup::removeChild`). Replies true.
 - **SWITCH** *layer*, *control*. *control* is resolved against the `SwtCtl` enum
-  (`beLayerCtl_GetSwtCtlEnum`): `CLR`/`DISPOFF` 0 disables, `SET`/`DISPON` 1 enables, `FLIP` 2 toggles the
+  (`beLayerCtl::getSwtCtlMetaEnum`): `CLR`/`DISPOFF` 0 disables, `SET`/`DISPON` 1 enables, `FLIP` 2 toggles the
   layer's bit in the switch's `_childMask`. The layer name `ALL` applies 0 or 1 to every layer
-  (`igSwitch_DisableAllChildren`, `igSwitch_EnableAllChildren`); FLIP does nothing there. Fewer than two
+  (`igSwitch::deactivateAllChildren`, `igSwitch::activateAllChildren`); FLIP does nothing there. Fewer than two
   strings return 0.
 - **REMOVE** *layer*: removes that layer from the switch.
 - **GETNAMELIST**: appends every layer name as a string.

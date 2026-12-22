@@ -1,171 +1,714 @@
-namespace Gap {
-namespace Core {
+#include "src/engine/core/igMemoryPoolMacros.h"
 
-igObject *igPageMemoryPool::cloneViaMetadata(int copyMode)
-{
-    if (ArkCore->_isBootstrapped != 0) {
-        arkRegister();
-        return igObject::cloneViaMetadata(copyMode);
-    }
-    return new (0, igMemoryPool::getCurrentMemoryPool()) igPageMemoryPool(*this);
-}
-}
-}
-
-namespace Gap {
-namespace Core {
-
-igMetaObject *igPageMemoryPool::_Meta;
-igMetaField *igPageMemoryPool::k_maxSize;
-igMetaField *igPageMemoryPool::k_eventTracker;
-igMetaField *igPageMemoryPool::k_isActive;
-igMetaField *igPageMemoryPool::k_allocationLock;
-igMetaField *igPageMemoryPool::k_poolIndex;
-igMetaField *igPageMemoryPool::k_messageLevel;
-igMetaField *igPageMemoryPool::k_poolOptionFlags;
-igMetaEnum *igArenaMemoryPool::ArenaMemoryPoolFlags_Meta;
-igMetaEnum *igArenaMemoryPool::MessageLevel_Meta;
-igMetaEnum *igArenaMemoryPool::HeapIntegrityCheckLevel_Meta;
-
-igMetaObject *igPageMemoryPool::getClassTypeSafe()
-{
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
-}
-
-void *igPageMemoryPool::retrieveVTablePointer()
-{
-    igPageMemoryPool temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
-}
-
-void igPageMemoryPool::arkRegister()
-{
-    igArkRegister(arkRegisterInternal);
-}
-
-__internalFunctionList *igPageMemoryPool::arkRegisterInternal()
-{
-    static igDeferredFunctionPtr regFunctions[] = { igEventTracker::arkRegister, igSemaphore::arkRegister, 0 };
-
-    return igArkRegister(
-        false,
-        &_Meta,
-        igMemoryPool::arkRegisterInternal,
-        igMemoryPool::getClassMeta,
-        getClassMetaSafe,
-        "igPageMemoryPool",
-        sizeof(igPageMemoryPool),
-        retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-
-int igPageMemoryPool::_defaultPoolOptionFlags = 6;
-
-int igPageMemoryPool::_defaultMessageLevel = 1;
-
-void igPageMemoryPool::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { (FieldFactory)igUnsignedLongMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
-    static const char *names[] = { "_maxSize", "_eventTracker", "_isActive", "_allocationLock", "_poolIndex", "_messageLevel", "_poolOptionFlags" };
-    static igMetaField **enumStorage[] = { &k_maxSize, &k_eventTracker, &k_isActive, &k_allocationLock, &k_poolIndex, &k_messageLevel, &k_poolOptionFlags };
-    static int offsets[] = { 120, 128, 112, 116, 132, 136, 140 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = metaObject->getMetaFieldCount();
-
-    metaObject->instantiateAndAppendFields(instFuncs, 7);
-    {
-        igUnsignedLongMetaField *metaField = (igUnsignedLongMetaField *)metaObject->getIndexedMetaField(start + 0);
-        metaField->setDefault(0xFFFFFFFFFFFFFFFFULL);
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
-        metaField->_metaObject = igEventTracker::getClassTypeLazy();
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 3);
-        metaField->_metaObject = igSemaphore::getClassTypeLazy();
-    }
-    {
-        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 4);
-        metaField->setDefault(-1);
-    }
-    {
-        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 5);
-        metaField->setDefault((int)_defaultMessageLevel);
-        metaField->_getMetaEnumFunction = igPageMemoryPool::getMessageLevelMetaEnum;
-    }
-    {
-        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 6);
-        metaField->setDefault((int)_defaultPoolOptionFlags);
-    }
-    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
-    _Meta->_writeProxy = igMemoryPool::getClassMetaSafe;
-}
-}
-}
-
-static const char *g_arenaMemoryPoolFlagsNames[] = {
-    "kSentinels", "kFillMemory", "kZeroMemory", "kAutoLock",
-    "kContiguous", "kAssertOnMaxSizeReached", "kAssertOnPreSizeReached", "kAssertOnSystemMemoryExhausted",
-    "kAssertOnMemoryOperation", "kInhibitArenaCountMessage",
-};
-static int g_arenaMemoryPoolFlagsValues[] = {
-    1, 2, 4, 8, 0x10, 0x20, 0x40, 0x80,
-    0x100, 0x200,
-};
+/* The kit's constants (alchemy-kit_202309 igCore/igPageMemoryPool.h): 32 regions cover the address space, and a region's
+ * buffer has two bits a page, for the first and the last page of a block. */
+#define kIGPageMemoryRegionCount 32
+#define kIGPageMemoryRegionSizeBytes 134217728
+#define kIGPageMemoryRegionBitBufferSize 2048
+#define kIGPageMemoryRegionWordFieldCount 16
+#define kIGPageMemoryRegionPageSize 4096
+#define kIGPageMemoryBlockStart 0x01
+#define kIGPageMemoryBlockEnd 0x02
+#define kIGPageMemoryBlockBitCount 0x02
+#define kIGPageMemoryBlockEndWordMask 0xaaaaaaaa
 
 namespace Gap {
 namespace Core {
 
-igMetaEnum *igArenaMemoryPool::getArenaMemoryPoolFlagsMetaEnum() {
-    if (ArenaMemoryPoolFlags_Meta == 0) {
-        ArenaMemoryPoolFlags_Meta = igMetaEnum::createMetaEnum("ArenaMemoryPoolFlags", g_arenaMemoryPoolFlagsNames, g_arenaMemoryPoolFlagsValues, 0xA);
+igPageMemoryPool::igPageMemoryPool()
+{
+}
+
+igPageMemoryPool::igPageMemoryPool(const igPageMemoryPool &other) : igMemoryPool(other)
+{
+}
+
+void igPageMemoryPool::__bootstrapDestruct()
+{
+    igMemoryPool::__bootstrapDestruct();
+}
+
+void igPageMemoryPool::userAllocateFields(bool allocatePersistentFields)
+{
+    igObject::userAllocateFields(allocatePersistentFields);
+}
+
+void igPageMemoryPool::userDeallocateFields()
+{
+    igMemoryPool *pool = getMemoryPool();
+    for (int i = 0; i < kIGPageMemoryRegionCount; i++) {
+        if (_regionBits[i] != 0) {
+            pool->free(_regionBits[i]);
+            _regionBits[i] = 0;
+        }
     }
-    return ArenaMemoryPoolFlags_Meta;
-}
-}
+    igObject::userDeallocateFields();
 }
 
-static const char *g_messageLevelNames[] = {
-    "kNoMessages", "kErrorMessages", "kWarningMessages", "kNotifications",
-};
-static int g_messageLevelValues[] = {
-    0, 1, 2, 3,
-};
+void igPageMemoryPool::userResetFields(bool resetPersistent)
+{
+    igObject::userResetFields(resetPersistent);
+    _poolOptionFlags = _defaultPoolOptionFlags;
+    memset(_regionBits, 0, sizeof(_regionBits));
+}
 
-namespace Gap {
-namespace Core {
-
-igMetaEnum *igArenaMemoryPool::getMessageLevelMetaEnum() {
-    if (MessageLevel_Meta == 0) {
-        MessageLevel_Meta = igMetaEnum::createMetaEnum("MessageLevel", g_messageLevelNames, g_messageLevelValues, 4);
+igResult igPageMemoryPool::configureFromInfo(igMemoryPoolInfo *memoryPoolInfo)
+{
+    igResult result;
+    result = igMemoryPool::configureFromInfo(memoryPoolInfo);
+    const char *options = memoryPoolInfo->getReleaseOptions();
+    const char *messages = memoryPoolInfo->getReleaseMessages();
+    const char *source = memoryPoolInfo->getSource();
+    if (options != 0) {
+        int flags = 0;
+        if (strstr(options, "Fill") != 0) {
+            flags |= kFillMemory;
+        }
+        if (strstr(options, "Zero") != 0) {
+            flags |= kZeroMemory;
+        }
+        if (strstr(options, "Physical") != 0) {
+            flags |= kPhysicalAllocator;
+        }
+        if (strstr(options, "AutoLock") != 0) {
+            flags |= kAutoLock;
+        }
+        if (strstr(options, "SystemMemoryExhausted") != 0) {
+            flags |= kAssertOnSystemMemoryExhausted;
+        }
+        if (strstr(options, "MaxSizeReached") != 0) {
+            flags |= kAssertOnMaxSizeReached;
+        }
+        setPoolOptionFlags(flags);
     }
-    return MessageLevel_Meta;
-}
-}
-}
-
-static const char *g_heapIntegrityCheckLevelNames[] = {
-    "kNoChecking", "kLightChecking", "kModerateChecking", "kHeavyChecking",
-};
-static int g_heapIntegrityCheckLevelValues[] = {
-    0, 1, 2, 3,
-};
-
-namespace Gap {
-namespace Core {
-
-igMetaEnum *igArenaMemoryPool::getHeapIntegrityCheckLevelMetaEnum() {
-    if (HeapIntegrityCheckLevel_Meta == 0) {
-        HeapIntegrityCheckLevel_Meta = igMetaEnum::createMetaEnum("HeapIntegrityCheckLevel", g_heapIntegrityCheckLevelNames, g_heapIntegrityCheckLevelValues, 4);
+    if (source != 0 && strstr(source, "Physical") != 0) {
+        setPoolOptionFlags(_poolOptionFlags | kPhysicalAllocator);
     }
-    return HeapIntegrityCheckLevel_Meta;
-}
-}
+    if (messages != 0) {
+        int level = _messageLevel;
+        if (strstr(messages, "NoMessages") != 0) {
+            level = kNoMessages;
+        } else if (strstr(messages, "ErrorMessages") != 0) {
+            level = kErrorMessages;
+        } else if (strstr(messages, "WarningMessages") != 0) {
+            level = kWarningMessages;
+        } else if (strstr(messages, "Notifications") != 0) {
+            level = kNotifications;
+        }
+        _messageLevel = level;
+    }
+    return result;
 }
 
+void igPageMemoryPool::activate()
+{
+    if (!_isActive) {
+        clearLocalStatistics();
+        _isActive = true;
+        if (_poolOptionFlags & kAutoLock) {
+            igResult result = setAutoLockAllocationState(true);
+        }
+    }
+}
+
+void igPageMemoryPool::reset()
+{
+    igMemoryPool *pool;
+    int i;
+    clearLocalStatistics();
+    pool = getMemoryPool();
+    i = 0;
+    do {
+        unsigned int **region = &_regionBits[i];
+        unsigned int *bits = *region;
+        if (bits != 0) {
+            pool->free(bits);
+            *region = 0;
+        }
+        i++;
+    } while (i < kIGPageMemoryRegionCount);
+}
+
+void igPageMemoryPool::deactivate()
+{
+    if (_isActive != 0) {
+        if ((int)_localNetAllocated != 0) {
+            IG_MEMORY_POOL_REPORT_NOTIFICATION(("igPageMemoryPool[%d](E84) being reset with outstanding memory blocks of %d bytes.\n", _poolIndex, (int)_localNetAllocated));
+            displayOutstandingAllocations();
+        } else {
+            if (_localNetAllocationCount != 0) {
+                IG_MEMORY_POOL_REPORT_NOTIFICATION(("igPageMemoryPool[%d](E85) being reset with %d outstanding allocations.\n", _poolIndex, (int)_localNetAllocationCount));
+                displayOutstandingAllocations();
+            }
+        }
+        _isActive = 0;
+        reset();
+    }
+}
+
+bool igPageMemoryPool::isActive() const
+{
+    return _isActive;
+}
+
+void *igPageMemoryPool::getRawMemoryForPool() const
+{
+    return 0;
+}
+
+igResult igPageMemoryPool::setRawMemoryForPool(void *rawMemory, long long bytes, bool isAlchemyMemory)
+{
+    return g_resultFailure;
+}
+
+bool igPageMemoryPool::usesAlchemyRawMemory()
+{
+    return 0;
+}
+
+bool igPageMemoryPool::usesRawMemory() const
+{
+    return 1;
+}
+
+igResult igPageMemoryPool::setAutoLockAllocationState(bool autoLock)
+{
+    setPoolOptionFlags(autoLock ? _poolOptionFlags | kAutoLock : _poolOptionFlags & ~kAutoLock);
+    if (autoLock == false) {
+        igSmartPointer<igSemaphore> held = _allocationLock;
+        _allocationLock = 0;
+        if (held != 0) {
+            held->obtainResource(true);
+            held->deactivate();
+        }
+    } else if (autoLock == true) {
+        if (_allocationLock != 0) {
+            return g_resultSuccess;
+        }
+        igSmartPointer<igSemaphore> created = igSemaphore::_instantiateRefFromPool(getMemoryPool());
+        created->activate();
+        _allocationLock = created;
+    }
+    return g_resultSuccess;
+}
+
+igResult igPageMemoryPool::setPoolSize(long long bytes)
+{
+    return g_resultFailure;
+}
+
+long long igPageMemoryPool::getPoolSize() const
+{
+    return _maxSize;
+}
+
+igResult igPageMemoryPool::setMaxSize(long long bytes)
+{
+    _maxSize = bytes;
+    return g_resultSuccess;
+}
+
+long long igPageMemoryPool::getMaxSize() const
+{
+    return _maxSize;
+}
+
+igResult igPageMemoryPool::setAlignment(unsigned short bytes)
+{
+    return g_resultFailure;
+}
+
+unsigned short igPageMemoryPool::getAlignment() const
+{
+    return kIGPageMemoryRegionPageSize;
+}
+
+igResult igPageMemoryPool::setElementSize(unsigned int bytes)
+{
+    return g_resultSuccess;
+}
+
+unsigned int igPageMemoryPool::getElementSize() const
+{
+    return 0;
+}
+
+long long igPageMemoryPool::getLargestAvailableAllocationSize() const
+{
+    return _maxSize - _localNetAllocatedWithOverhead;
+}
+
+long long igPageMemoryPool::getTotalAllocatedSize() const
+{
+    return _localNetAllocated;
+}
+
+long long igPageMemoryPool::getTotalAllocatedSizeWithOverhead() const
+{
+    return _localNetAllocatedWithOverhead;
+}
+
+long long igPageMemoryPool::getTotalAllocatedSizeHigh() const
+{
+    return _localNetAllocatedHigh;
+}
+
+long long igPageMemoryPool::getTotalAllocatedSizeHighWithOverhead() const
+{
+    return _localNetAllocatedWithOverheadHigh;
+}
+
+long long igPageMemoryPool::getTotalPageSize() const
+{
+    return _localNetAllocatedWithOverhead;
+}
+
+long long igPageMemoryPool::getTotalFreeSize() const
+{
+    return _maxSize - _localNetAllocatedWithOverhead;
+}
+
+void *igPageMemoryPool::allocElement()
+{
+    return 0;
+}
+
+void igPageMemoryPool::lock()
+{
+    if (_allocationLock != 0) {
+        igResult result = _allocationLock->obtainResource(true);
+    }
+}
+
+void *igPageMemoryPool::unlockAndReturn(void *mem)
+{
+    if (_allocationLock != 0) {
+        igResult result = _allocationLock->releaseResource();
+    }
+    return mem;
+}
+
+void *igPageMemoryPool::malloc(unsigned int size)
+{
+    return memoryOperation(0, size, 0);
+}
+
+void *igPageMemoryPool::mallocAligned(unsigned int size, unsigned short alignment)
+{
+    return memoryOperation(0, size, alignment);
+}
+
+void *igPageMemoryPool::calloc(int elementCount, int elementSize)
+{
+    int total = elementCount * elementSize;
+    void *p = memoryOperation(0, total, 0);
+    if (p != 0) {
+        if (total != 0) {
+            if (isFillMemory() || !isZeroMemory()) {
+                memset(p, 0, total);
+            }
+        }
+    }
+    return p;
+}
+
+void *igPageMemoryPool::callocAligned(int elementCount, int elementSize, unsigned short alignment)
+{
+    int total = elementCount * elementSize;
+    void *mem = memoryOperation(0, total, alignment);
+    if (mem != 0) {
+        if (total != 0) {
+            int flags = _poolOptionFlags;
+            if (hasPoolOption(flags, kFillMemory) || !hasPoolOption(flags, kZeroMemory)) {
+                memset(mem, 0, total);
+            }
+        }
+    }
+    return mem;
+}
+
+void *igPageMemoryPool::realloc(void *ptr, unsigned int newSize)
+{
+    return memoryOperation(ptr, newSize, 0);
+}
+
+void *igPageMemoryPool::reallocAligned(void *ptr, unsigned int newSize, unsigned short newAlignment)
+{
+    return memoryOperation(ptr, newSize, newAlignment);
+}
+
+igResult igPageMemoryPool::gangAlloc(int n, unsigned int *size, void **array)
+{
+    return g_resultFailure;
+}
+
+igResult igPageMemoryPool::gangAllocAligned(int n, unsigned int *size, void **array, unsigned short *alignment)
+{
+    return g_resultFailure;
+}
+
+void igPageMemoryPool::gangFree(unsigned int n, void **array)
+{
+
+}
+
+void igPageMemoryPool::free(void *mem)
+{
+    memoryOperation(mem, -1, 0);
+}
+
+bool igPageMemoryPool::contains(const void *mem) const
+{
+    return getPageState((void *)mem);
+}
+
+bool igPageMemoryPool::implementsGetMemorySize() const
+{
+    return 1;
+}
+
+unsigned int igPageMemoryPool::getMemorySize(const void *mem) const
+{
+    return getBlockSize((void *)mem);
+}
+
+void igPageMemoryPool::setPoolOptionFlags(int flags)
+{
+    _poolOptionFlags = flags;
+}
+
+igEventTracker *igPageMemoryPool::getEventTracker()
+{
+    return _eventTracker;
+}
+
+void igPageMemoryPool::setEventTracker(igEventTracker *eventTracker)
+{
+    if (eventTracker == 0 || eventTracker->getMemoryPool() != this) {
+        _eventTracker = eventTracker;
+    }
+}
+
+void igPageMemoryPool::dump(unsigned int bytesPerGrouping, unsigned int groupingsPerLine, unsigned int digitsOfAddr, const char *filename)
+{
+
+}
+
+int igPageMemoryPool::getMemoryPoolIndex()
+{
+    return _poolIndex;
+}
+
+void igPageMemoryPool::setMemoryPoolIndex(int index)
+{
+    _poolIndex = index;
+}
+
+/* The page pool's allocate / reallocate / free core: size -1 frees `block`; otherwise the size is
+ * rounded up to whole 4KB pages and the block (re)allocated from the system allocator, with the
+ * out-of-memory hook given a chance to make room before the maximum size refuses the request. */
+void *igPageMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned short alignment)
+{
+    unsigned int blockSize = 0;
+    void *result;
+    void *pages;
+
+    if (isAssertOnMemoryOperation()) {
+        IG_MEMORY_POOL_REPORT_WARNING(("igPageMemoryPool(E110): Assert-on-memory-operation is in effect and %s was requested.",
+                               (newSize == -1 && oldMem == 0) ?"a deallocation" :"an allocation"));
+        if (allocationFailure(newSize, 4) == 0) {
+            return 0;
+        }
+    }
+    lock();
+    if (alignment < kIGPageMemoryRegionPageSize) {
+        alignment = kIGPageMemoryRegionPageSize;
+    }
+    for (;;) {
+        if (newSize == -1) {
+            result = 0;
+            blockSize = oldMem != 0 ? getBlockSize(oldMem) : 0;
+            if (blockSize != 0 && isFillMemory()) {
+                memset(oldMem, 0xFD, blockSize);
+            }
+            if (_updateStatistics) {
+                updateUserStatistics(blockSize, blockSize, 0);
+            }
+            igPage_free(oldMem, blockSize);
+            break;
+        }
+        if (newSize < kIGPageMemoryRegionPageSize) {
+            newSize = kIGPageMemoryRegionPageSize;
+        } else {
+            int partial = newSize % kIGPageMemoryRegionPageSize;
+            if (partial != 0) {
+                newSize += kIGPageMemoryRegionPageSize - partial;
+            }
+        }
+        if ((unsigned int)(newSize + (int)_localNetAllocated) > _maxSize) {
+            if (allocationFailure(newSize, 1) != 0) {
+                continue;
+            }
+            if (isAssertOnMaxSizeReached()) {
+                if (testMessageLevel(kErrorMessages) && (unsigned int)(newSize + (int)_localNetAllocated) > _maxSize) {
+                    IG_MEMORY_POOL_REPORT_ERROR(("igPageMemoryPool(E101): Maximum memory size limit of %d bytes reached.  %d bytes already allocated.", (int)_maxSize, (int)_localNetAllocated));
+                }
+            } else {
+                IG_MEMORY_POOL_REPORT_NOTIFICATION(("igPageMemoryPool::memoryOperation[%d](E91) - Operation refused request of %d bytes\nPool has already allocated %u bytes of maximum %u bytes\n", _poolIndex, newSize, (int)_localNetAllocated, (int)_maxSize));
+            }
+            result = 0;
+            break;
+        }
+        if (oldMem != 0) {
+            blockSize = getBlockSize(oldMem);
+            if (alignment <= kIGPageMemoryRegionPageSize) {
+                pages = igPage_realloc(oldMem, newSize, blockSize);
+            } else {
+                pages = igPage_memalign(alignment, newSize);
+            }
+        } else if (alignment > kIGPageMemoryRegionPageSize) {
+            pages = igPage_memalign(alignment, newSize);
+        } else {
+            pages = igPage_malloc(newSize);
+        }
+        if (pages != 0) {
+            if (oldMem != 0 && alignment > kIGPageMemoryRegionPageSize) {
+                if (_updateStatistics) {
+                    updateUserStatistics(blockSize, blockSize, 0);
+                }
+                igPage_free(oldMem, blockSize);
+            }
+            if (_updateStatistics) {
+                updateUserStatistics(newSize, newSize, 1);
+            }
+            result = pages;
+        } else {
+            IG_MEMORY_POOL_REPORT_NOTIFICATION(("igPageMemoryPool::memoryOperation[%d](E94) - Operation failed on request of %d bytes\n", _poolIndex, newSize));
+            result = 0;
+        }
+        if (result != 0 && oldMem == 0) {
+            if (isFillMemory()) {
+                memset(result, 0xCD, newSize);
+            } else if (isZeroMemory()) {
+                memset(result, 0, newSize);
+            }
+        }
+        break;
+    }
+    return unlockAndReturn(result);
+}
+
+void *igPageMemoryPool::igPage_malloc(int size)
+{
+    void *mem;
+    if (_poolOptionFlags & kPhysicalAllocator) {
+        mem = igSystemMemoryManager->systemMallocPhysical(size);
+    } else {
+        mem = igSystemMemoryManager->systemMallocPage(size);
+    }
+    if (mem != 0) {
+        setPageState(mem, size, true);
+    }
+    return mem;
+}
+
+void igPageMemoryPool::igPage_free(void *mem, int size)
+{
+    if (isPhysicalAllocator()) {
+        igSystemMemoryManager->systemFreePhysical(mem, size);
+    } else {
+        igSystemMemoryManager->systemFreePage(mem, size);
+    }
+    if (mem != 0) {
+        setPageState(mem, size, false);
+    }
+}
+
+void *igPageMemoryPool::igPage_realloc(void *mem, int newSize, int oldSize)
+{
+    void *newMem;
+    if (mem != 0 && newSize == oldSize) {
+        return mem;
+    }
+    if (mem != 0) {
+        setPageState(mem, oldSize, false);
+    }
+    if (_poolOptionFlags & kPhysicalAllocator) {
+        newMem = igSystemMemoryManager->systemReallocPhysical(mem, newSize, oldSize);
+    } else {
+        newMem = igSystemMemoryManager->systemReallocPage(mem, newSize, oldSize);
+    }
+    if (newMem != 0) {
+        setPageState(newMem, newSize, true);
+    }
+    return newMem;
+}
+
+void *igPageMemoryPool::igPage_memalign(int alignment, int size)
+{
+    void *mem;
+    if (_poolOptionFlags & kPhysicalAllocator) {
+        mem = igSystemMemoryManager->systemMallocPhysical(size);
+    } else {
+        mem = igSystemMemoryManager->systemMallocPage(size);
+    }
+    if (mem != 0) {
+        setPageState(mem, size, true);
+    }
+    return mem;
+}
+
+bool igPageMemoryPool::getPageState(const void *mem) const
+{
+    unsigned int *bits = _regionBits[(unsigned int)mem / kIGPageMemoryRegionSizeBytes];
+    if (bits == 0) {
+        return false;
+    }
+    unsigned int page = (unsigned int)mem % kIGPageMemoryRegionSizeBytes / kIGPageMemoryRegionPageSize;
+    return ((kIGPageMemoryBlockStart << (page % kIGPageMemoryRegionWordFieldCount * kIGPageMemoryBlockBitCount)) & bits[page / kIGPageMemoryRegionWordFieldCount]) != 0;
+}
+
+/* Marks the block's first page as a block start and its last as a block end (the region's bits come with its first
+ * block), or clears both. */
+void igPageMemoryPool::setPageState(void *mem, int size, bool isAllocated)
+{
+    {
+        unsigned int word, bit;
+        unsigned int *bits;
+        unsigned int page;
+        bits = _regionBits[(unsigned int)mem / kIGPageMemoryRegionSizeBytes];
+        page = (unsigned int)mem % kIGPageMemoryRegionSizeBytes / kIGPageMemoryRegionPageSize;
+        word = page / kIGPageMemoryRegionWordFieldCount;
+        bit = kIGPageMemoryBlockStart << (page % kIGPageMemoryRegionWordFieldCount * kIGPageMemoryBlockBitCount);
+        if (bits == 0) {
+            bits = (unsigned int *)getMemoryPool()->calloc(kIGPageMemoryRegionBitBufferSize, sizeof(unsigned int));
+            _regionBits[(unsigned int)mem / kIGPageMemoryRegionSizeBytes] = bits;
+        }
+        if (isAllocated) {
+            bits[word] |= bit;
+        } else {
+            bits[word] &= ~bit;
+        }
+    }
+    if (size > 0) {
+        size -= 1;
+    }
+    mem = (char *)mem + size;
+    {
+        unsigned int *bits;
+        unsigned int page;
+        unsigned int **region;
+        unsigned int word;
+        unsigned int bit;
+        /* matching construct: the pointer goes through char *, which gives the addition its operand order (one
+         * instruction) */
+        region = (unsigned int **)(char *)_regionBits + (unsigned int)mem / kIGPageMemoryRegionSizeBytes;
+        bits = *region;
+        page = (unsigned int)mem % kIGPageMemoryRegionSizeBytes / kIGPageMemoryRegionPageSize;
+        word = page / kIGPageMemoryRegionWordFieldCount;
+        bit = kIGPageMemoryBlockEnd << (page % kIGPageMemoryRegionWordFieldCount * kIGPageMemoryBlockBitCount);
+        if (bits == 0) {
+            bits = (unsigned int *)getMemoryPool()->calloc(kIGPageMemoryRegionBitBufferSize, sizeof(unsigned int));
+            *region = bits;
+        }
+        if (isAllocated) {
+            bits[word] |= bit;
+        } else {
+            bits[word] &= ~bit;
+        }
+    }
+}
+
+/* The size of the block that starts at `mem`, or 0 when none does: its pages up to the next one marked as a last page. */
+unsigned int igPageMemoryPool::getBlockSize(const void *mem) const
+{
+    unsigned int region = (unsigned int)mem / kIGPageMemoryRegionSizeBytes;
+    unsigned int *bits = _regionBits[region];
+    unsigned int size = kIGPageMemoryRegionPageSize;
+    unsigned int page;
+    unsigned int field;
+    unsigned int end;
+    unsigned int word;
+    if (bits == 0) {
+        return 0;
+    }
+    page = (unsigned int)mem % kIGPageMemoryRegionSizeBytes / kIGPageMemoryRegionPageSize;
+    field = page % kIGPageMemoryRegionWordFieldCount;
+    word = page / kIGPageMemoryRegionWordFieldCount;
+    end = kIGPageMemoryBlockEnd << (field * kIGPageMemoryBlockBitCount);
+    if (((kIGPageMemoryBlockStart << (field * kIGPageMemoryBlockBitCount)) & bits[word]) == 0) {
+        return 0;
+    }
+    if ((bits[word] & kIGPageMemoryBlockEndWordMask) != 0) {
+        for (; end != 0; end <<= kIGPageMemoryBlockBitCount) {
+            if (end & bits[word]) {
+                return size;
+            }
+            size += kIGPageMemoryRegionPageSize;
+        }
+    } else {
+        size += (kIGPageMemoryRegionWordFieldCount - field) * kIGPageMemoryRegionPageSize;
+    }
+    for (;;) {
+        word++;
+        if (word >= kIGPageMemoryRegionBitBufferSize) {
+            region++;
+            if (region >= kIGPageMemoryRegionCount) {
+                return 0;
+            }
+            word = 0;
+            bits = _regionBits[region];
+            if (bits == 0) {
+                return 0;
+            }
+        }
+        if ((bits[word] & kIGPageMemoryBlockEndWordMask) != 0) {
+            for (end = kIGPageMemoryBlockEnd; end != 0; end <<= kIGPageMemoryBlockBitCount) {
+                if (end & bits[word]) {
+                    return size;
+                }
+                size += kIGPageMemoryRegionPageSize;
+            }
+            IG_MEMORY_POOL_REPORT_ERROR(("igPageMemoryPool::getBlockSize - Should not be reached."));
+        } else {
+            size += kIGPageMemoryRegionWordFieldCount * kIGPageMemoryRegionPageSize;
+        }
+    }
+}
+
+void igPageMemoryPool::displayOutstandingAllocations()
+{
+    int region;
+    unsigned int *bits;
+    unsigned int word;
+    unsigned int bit;
+
+    for (region = 0; region < kIGPageMemoryRegionCount; region++) {
+        bits = _regionBits[region];
+        if (bits != 0) {
+            for (word = 0; word < kIGPageMemoryRegionBitBufferSize; word++, bits++) {
+                if (*bits != 0) {
+                    /* This counts bits, not pages, so the addresses it prints run ahead, as in retail. */
+                    for (bit = 0; bit < 32; bit++) {
+                        if (*bits & (1 << bit)) {
+                            int address = region * kIGPageMemoryRegionSizeBytes + word * (32 * kIGPageMemoryRegionPageSize) + bit * kIGPageMemoryRegionPageSize;
+                            IG_PRINTF(("    Outstanding allocation at 0x%08x size %d\n", address, getBlockSize((void *)address)));
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+void igPageMemoryPool::displayPoolStatistics(const char *label)
+{
+    igMemoryPool::displayPoolStatistics(label);
+}
+
+void igPageMemoryPool::loadPoolMemoryMap(igPointerList *memoryMap)
+{
+    igMemoryPool::loadPoolMemoryMap(memoryMap);
+}
+}
+}

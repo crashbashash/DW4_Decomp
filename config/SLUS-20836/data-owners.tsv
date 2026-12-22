@@ -66,7 +66,7 @@
 0x004f5aa0	0x004ffe20	1	alchemy-core	1661
 0x004ffe20	0x00501400	1	adx-movie	155
 0x00501400	0x005108f0	1	bec	2181
-0x005108f0	0x0051dd20	1	ndmw	7204
+0x005108f0	0x0051dd20	1	ndmw	7207
 0x0051dd20	0x0051e840	1	alchemy-gui	65
 0x0051e840	0x00522440	1	alchemy-viewer	46
 # section 1: 487 references out of link order

@@ -1,0 +1,121 @@
+; BLEND_W1: moves each position with the one matrix its blend index names.
+;
+; In:   positions, x of the blend indices (as integers), the blend matrices (p2UploadBlendMatrices: four rows each).
+; Out:  positions in place.
+;
+; Option: NORMAL turns the normals, too (BLEND_W1_NORMAL).
+#include "vumem.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define readIndices     VI06
+#define matrices        VI07
+#define positions       VI08
+#define matrix0         VI09
+#define matrix1         VI10
+#define normals         VI13
+#define normal0         VF20        /* then turned by the matrix */
+#define normal1         VF21
+#define index0          VF01
+#define index1          VF02
+#define index0F         VF03
+#define index1F         VF04
+#define matrixBase      VF05
+#define address0F       VF06        /* matrixBase + 4 * index */
+#define address1F       VF07
+#define address0        VF08
+#define address1        VF09
+#define row0            VF12
+#define row1            VF13
+#define row2            VF14
+#define row3            VF15
+#define position0       VF16
+#define position1       VF17
+
+    NOP                                     ILW.y readIndices, LAYOUT_BLEND(VI00)
+    NOP                                     ILW.w matrices, LAYOUT_BLEND(VI00)
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ILW.x positions, BATCH_ARRAYS(batch)
+    NOP                                     IADD readIndices, readIndices, batch
+    NOP                                     MFIR.xyzw matrixBase, matrices
+    NOP                                     LQI.xyzw index0, (readIndices++)
+    NOP                                     LQI.xyzw index1, (readIndices++)
+    NOP                                     ILW.x next, 0(chain)
+    ITOF0.xyzw matrixBase, matrixBase       NOP
+    ITOF0.xyzw index0F, index0              NOP
+    ITOF0.xyzw index1F, index1              NOP
+#if !NORMAL
+    NOP                                     NOP
+#else
+    NOP                                     ILW.y normals, BATCH_ARRAYS(batch)
+#endif
+
+    ; 4 rows a matrix: a little over 4, since FTOI0 cuts the fraction off.
+    ADDA.x ACC, VF00, matrixBase            LOI 4.000001
+    MADDi.x address0F, index0F, I           LQI.xyzw index0, (readIndices++)
+    MADDi.x address1F, index1F, I           LQI.xyzw index1, (readIndices++)
+#if !NORMAL
+    NOP                                     NOP
+#else
+    NOP                                     LQ.xyzw normal0, 0(normals)
+#endif
+    NOP                                     NOP
+    FTOI0.x address0, address0F             NOP
+    FTOI0.x address1, address1F             NOP
+    ITOF0.x index0F, index0                 NOP
+    ITOF0.x index1F, index1                 NOP
+    NOP                                     MTIR matrix0, address0[x]
+    NOP                                     MTIR matrix1, address1[x]
+    MADDi.x address0F, index0F, I           LQ.xyzw position0, 0(positions)
+    MADDi.x address1F, index1F, I           LQ.xyzw position1, 1(positions)
+    NOP                                     LQ.xyzw row0, 0(matrix0)
+    NOP                                     LQ.xyzw row1, 1(matrix0)
+    FTOI0.x address0, address0F             LQ.xyzw row2, 2(matrix0)
+    FTOI0.x address1, address1F             LQ.xyzw row3, 3(matrix0)
+
+twoVertices:
+#if !NORMAL
+    MULAx.xyzw ACC, row0, position0         LQI.xyzw index0, (readIndices++)
+    MADDAy.xyzw ACC, row1, position0        LQI.xyzw index1, (readIndices++)
+    MADDAz.xyzw ACC, row2, position0        MTIR matrix0, address0[x]
+    MADDw.xyzw position0, row3, VF00w       LQ.xyzw row0, 0(matrix1)
+    ITOF0.x index0F, index0                 LQ.xyzw row1, 1(matrix1)
+    ITOF0.x index1F, index1                 LQ.xyzw row2, 2(matrix1)
+    NOP                                     LQ.xyzw row3, 3(matrix1)
+    MULAx.xyzw ACC, row0, position1         ISUBIU left, left, 2
+    MADDAy.xyzw ACC, row1, position1        MTIR matrix1, address1[x]
+    MADDAz.xyzw ACC, row2, position1        LQ.xyzw row0, 0(matrix0)
+    MADDw.xyzw position1, row3, VF00w       LQ.xyzw row1, 1(matrix0)
+    ADDA.x ACC, VF00, matrixBase            SQI.xyzw position0, (positions++)
+    MADDi.x address0F, index0F, I           LQ.xyzw position0, 1(positions)
+    MADDi.x address1F, index1F, I           LQ.xyzw row2, 2(matrix0)
+#else
+    MULAx.xyzw ACC, row0, normal0           NOP
+    MADDAy.xyzw ACC, row1, normal0          LQ.xyzw normal1, 1(normals)
+    MADDz.xyzw normal0, row2, normal0       LQI.xyzw index0, (readIndices++)
+    MULAx.xyzw ACC, row0, position0         LQI.xyzw index1, (readIndices++)
+    MADDAy.xyzw ACC, row1, position0        MTIR matrix0, address0[x]
+    MADDAz.xyzw ACC, row2, position0        LQ.xyzw row0, 0(matrix1)
+    MADDw.xyzw position0, row3, VF00w       LQ.xyzw row1, 1(matrix1)
+    ITOF0.x index0F, index0                 LQ.xyzw row2, 2(matrix1)
+    ITOF0.x index1F, index1                 LQ.xyzw row3, 3(matrix1)
+    MULAx.xyzw ACC, row0, normal1           SQI.xyzw normal0, (normals++)
+    MADDAy.xyzw ACC, row1, normal1          LQ.xyzw normal0, 1(normals)
+    MADDz.xyzw normal1, row2, normal1       MTIR matrix1, address1[x]
+    MULAx.xyzw ACC, row0, position1         ISUBIU left, left, 2
+    MADDAy.xyzw ACC, row1, position1        LQ.xyzw row0, 0(matrix0)
+    MADDAz.xyzw ACC, row2, position1        LQ.xyzw row1, 1(matrix0)
+    MADDw.xyzw position1, row3, VF00w       SQI.xyzw position0, (positions++)
+    ADDA.x ACC, VF00, matrixBase            LQ.xyzw position0, 1(positions)
+    MADDi.x address0F, index0F, I           LQ.xyzw row2, 2(matrix0)
+    MADDi.x address1F, index1F, I           SQI.xyzw normal1, (normals++)
+#endif
+    NOP                                     SQI.xyzw position1, (positions++)
+    NOP                                     LQ.xyzw position1, 1(positions)
+    FTOI0.x address0, address0F             IBGTZ left, twoVertices
+    FTOI0.x address1, address1F             LQ.xyzw row3, 3(matrix0)
+
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

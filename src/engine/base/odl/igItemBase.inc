@@ -17,7 +17,7 @@ void igItemBase::arkRegister()
 
 __internalFunctionList *igItemBase::arkRegisterInternal()
 {
-    BaseLibrary_MarkRegistered();
+    _libIGOpt_Init();
     return igArkRegister(
         true,
         &_Meta,

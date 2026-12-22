@@ -26,7 +26,7 @@ void beAction2JOINTSET::arkRegister()
 
 __internalFunctionList *beAction2JOINTSET::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

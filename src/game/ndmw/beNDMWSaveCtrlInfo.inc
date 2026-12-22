@@ -23,7 +23,7 @@ void beNDMWSaveCtrlInfo::arkRegister()
 
 __internalFunctionList *beNDMWSaveCtrlInfo::arkRegisterInternal()
 {
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -38,7 +38,7 @@ __internalFunctionList *igPlanarShadowShader::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igLightList::arkRegister, igModelViewMatrixAttrList::arkRegister, igGeometryList::arkRegister, igAttrList::arkRegister, igVolume::arkRegister, igColorAttr::arkRegister, igStencilStateAttr::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -24,7 +24,7 @@ void igTransformSource::arkRegister()
 
 __internalFunctionList *igTransformSource::arkRegisterInternal()
 {
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         true,
         &_Meta,

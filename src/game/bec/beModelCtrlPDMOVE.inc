@@ -25,7 +25,7 @@ void beModelCtrlPDMOVE::arkRegister()
 
 __internalFunctionList *beModelCtrlPDMOVE::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -15,6 +15,15 @@ enum IG_GFX_VERTEX_COMPONENT {
     IG_GFX_POINT_SPRITE_RADIAN
 };
 
+/* How a component is opened for editing and how the edits are given back (alchemy-kit_202309 igGfx/igGfx.h). */
+enum IG_GFX_EDIT_FLAGS {
+    IG_GFX_EDIT_DISCARD_CONTENTS = 1
+};
+enum IG_GFX_COMMIT_FLAGS {
+    IG_GFX_COMMIT_UNCHANGED = 1,
+    IG_GFX_COMMIT_NO_OVERWRITE = 2
+};
+
 /* A component of a vertex, and which one where a vertex has several (texture coordinates, blend weights). */
 class igVertexComponent {
 public:

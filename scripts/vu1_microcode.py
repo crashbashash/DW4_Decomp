@@ -352,7 +352,8 @@ def main():
       "which adds the table's offsets to it. The 96 bytes ahead of it, from `0x00467120`, are zeros that align it to "
       "128 bytes. A pair is stored lower instruction first. The first two pairs belong to no program: a branch to "
       "itself with the end bit, and one that loads a number nothing reads (`0x2ded`). `EXECUTE_PATH` follows at "
-      "offset 16.\n" % (BLOB_VA, BLOB_VA + BLOB_SIZE))
+      "offset 16. The source is VU assembly, `src/engine/gfx/vu1/`, "
+      "[assembled](assembly-sources.md#the-vu1-microcode) by `tools/vuasm.py`.\n" % (BLOB_VA, BLOB_VA + BLOB_SIZE))
     w("The PS2 releases for Europe and Japan hold the same image, symbol table and program list, byte for byte; the "
       "image is at `0x00467e80` and `0x00468880` there. `scripts/vu1_microcode.py --elf <game.elf> --extract <out>` "
       "writes the image out (it is game data and is never committed).\n")

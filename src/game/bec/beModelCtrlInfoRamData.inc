@@ -33,7 +33,7 @@ __internalFunctionList *beModelCtrlInfoRamData::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beModelCtrlNode2::arkRegister, beModelCtrlInfoWork::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -62,7 +62,7 @@ void beModelCtrlInfoRamData::arkRegisterInitialize()
     {
         igStringMetaField *metaField = (igStringMetaField *)metaObject->getMetaField("_name");
         int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igStringMetaField *)metaField->cloneViaMetadata(1);
+        metaField = (igStringMetaField *)metaField->createCopy(kDeepCopy);
         metaField->setDefault("ONE");
         metaField->_externalEnumStorage = &k_name;
         metaObject->validateAndSetMetaField(metaIndex, metaField);

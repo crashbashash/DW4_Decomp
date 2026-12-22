@@ -5,7 +5,7 @@ namespace Sg {
 IG_TRAVERSAL_RETURN igAppearance::traverse(igCommonTraversal *traversal) {
     int i;
     IG_TRAVERSAL_RETURN result = IG_TRAVERSAL_CONTINUE;
-    int overrideCount = _segmentOverrideNameList->_count;
+    int overrideCount = _segmentOverrideNameList->getCount();
     for (i = 0; i < overrideCount; i++) {
         igNode *graph = _segmentOverrideGraphList->get(i);
         traversal->pushSegmentOverride(_segmentOverrideNameList->get(i)->getBuffer(), graph);
@@ -25,12 +25,12 @@ IG_TRAVERSAL_RETURN igAppearance::traverse(igCommonTraversal *traversal) {
     return result;
 }
 
-void igAppearance::attachGraph(igNode *graph) {
-    ((igObjectList *)_attachedGraphs.p)->append(graph);
+void igAppearance::attachGraph(igModelViewMatrixBoneSelect *graph) {
+    _attachedGraphs->append(graph);
 }
 
-bool igAppearance::detachGraph(igNode *graph) {
-    return ((igObjectList *)((igTDataList<igObject *> *)_attachedGraphs.p))->removeAllByValue(graph, 0) > 0;
+bool igAppearance::removeAttachedGraph(igModelViewMatrixBoneSelect *graph) {
+    return _attachedGraphs->removeAllByValue(graph, 0) > 0;
 }
 }
 }

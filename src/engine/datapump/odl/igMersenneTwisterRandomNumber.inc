@@ -25,7 +25,7 @@ void igMersenneTwisterRandomNumber::arkRegister()
 
 __internalFunctionList *igMersenneTwisterRandomNumber::arkRegisterInternal()
 {
-    DataPumpLibrary_MarkRegistered();
+    _libIGDataPump_Init();
     return igArkRegister(
         false,
         &_Meta,

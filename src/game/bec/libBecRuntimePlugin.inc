@@ -69,7 +69,7 @@ __internalFunctionList *libBecRuntimePlugin::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beParticleCtrl2::arkRegister, beLua::arkRegister, beMatCtrl::arkRegister, beSelectCtrl::arkRegister, beWaterPlain::arkRegister, beAction2::arkRegister, beMeterCtrl::arkRegister, beTargetObj::arkRegister, beWeapon::arkRegister, beCameraCtrl::arkRegister, bePoint01::arkRegister, beBkColor::arkRegister, beChangePosTransform::arkRegister, beShadow01::arkRegister, beGenerater::arkRegister, beHitLandModel::arkRegister, beHitLandDeliv::arkRegister, beSound::arkRegister, beSeCtl::arkRegister, beActionStarter::arkRegister, beLayerCtl::arkRegister, beFont::arkRegister, beSwitchCtrl::arkRegister, beLightCtrl::arkRegister, beNumberCtrl::arkRegister, beStaticInfoCtl::arkRegister, beMovie::arkRegister, beDBManager::arkRegister, beSaveUtil::arkRegister, beTextureCtrl::arkRegister, beSystem::arkRegister, beMessenger::arkRegister, beFileListInfoManager::arkRegister, bePadManager::arkRegister, beCri::arkRegister, be::arkRegister, beDemoManager::arkRegister, beTimer::arkRegister, beMemory::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

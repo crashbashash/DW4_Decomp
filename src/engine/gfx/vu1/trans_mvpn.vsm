@@ -1,0 +1,108 @@
+; TRANS_MVPN: TRANS_MVP with the normals to eye space.
+;
+; In:   positions, normals, MVP, NORMAL_MATRIX.
+; Out:  as TRANS_MVP, and the normals times the normal matrix, in place.
+;
+; The two matrices lie over each other: CALC_NORMAL_MATRIX writes its rows over the last two of CALC_MVP.
+; The upper instructions that add a register to VF00 do nothing; the registers they name spell INTRINSIC.
+#include "vumem.inc"
+#include "vuflags.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define matrix          VI05
+#define readColour      VI06
+#define writeColour     VI07
+#define texCoords       VI08
+#define allOutside      VI09        /* planes every vertex is outside of */
+#define normalMatrix    VI11
+#define normals         VI12
+#define positions       VI13
+#define someOutside     VI14        /* planes some vertex is outside of */
+#define zero            VF29
+#define row0            VF01
+#define row1            VF02
+#define row2            VF03
+#define row3            VF04
+#define normalRow0      VF14
+#define normalRow1      VF15
+#define normalRow2      VF16
+#define depth           VF08        /* z 1/w, w 0 */
+#define position0       VF05
+#define colour0         VF07
+#define normal0         VF18
+
+    NOP                                     IADDIU matrix, VI00, MVP
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+    ADD.xyzw VF00, VF00, VF09               IADDIU someOutside, VI00, 0
+    ADD.xyzw VF00, VF00, VF14               IADDIU allOutside, VI00, ALL_PLANES
+    ADD.xyzw VF00, VF00, VF20               ILW.x positions, BATCH_ARRAYS(batch)
+    ADD.xyzw VF00, VF00, VF18               ILW.y normals, BATCH_ARRAYS(batch)
+    ADD.xyzw VF00, VF00, VF09               ILW.w texCoords, BATCH_ARRAYS(batch)
+    ADD.xyzw VF00, VF00, VF14               ILW.z readColour, BATCH_ARRAYS(batch)
+    ADD.xyzw VF00, VF00, VF19               ILW.z writeColour, BATCH_ARRAYS(batch)
+    ADD.xyzw VF00, VF00, VF09               IADDIU normalMatrix, VI00, NORMAL_MATRIX
+    ADD.xyzw VF00, VF00, VF03               ILW.x next, 0(chain)
+    MULx.xyzw zero, VF00, VF00x             LQ.xyzw row0, 0(matrix)
+    NOP                                     LQ.xyzw row1, 1(matrix)
+    NOP                                     LQ.xyzw row2, 2(matrix)
+    NOP                                     LQ.xyzw row3, 3(matrix)
+    NOP                                     LQ.xyzw position0, 0(positions)
+    NOP                                     LQI.xyzw colour0, (readColour++)
+    NOP                                     LQ.xyzw normal0, 0(normals)
+    NOP                                     LQ.xyzw normalRow0, 0(normalMatrix)
+    NOP                                     LQ.xyzw normalRow1, 1(normalMatrix)
+    MULx.w depth, VF00, VF00x               LQ.xyzw normalRow2, 2(normalMatrix)
+
+#define position1       VF19
+#define colour1         VF22
+#define normal1         VF20
+#define flags           VI01
+
+twoVertices:
+    ADDA.xyzw ACC, zero, row3               ISUBIU left, left, 2
+    MADDAx.xyzw ACC, row0, position0        LQ.xyzw position1, 1(positions)
+    MADDAy.xyzw ACC, row1, position0        LQI.xyzw colour1, (readColour++)
+    MADDz.xyzw position0, row2, position0   LQ.xyzw normal1, 1(normals)
+    MULAx.xyz ACC, normalRow0, normal0      NOP
+    MADDAy.xyz ACC, normalRow1, normal0     NOP
+    MADDz.xyz normal0, normalRow2, normal0  NOP
+    NOP                                     DIV Q, VF00w, position0[w]
+    CLIPw.xyzw position0, position0         SQI.xyzw position0, (positions++)
+    ADDA.xyzw ACC, zero, row3               LQ.xyzw position0, 1(positions)
+    MADDAx.xyzw ACC, row0, position1        SQI.xyzw normal0, (normals++)
+    MADDAy.xyzw ACC, row1, position1        LQ.xyzw normal0, 1(normals)
+    MADDz.xyzw position1, row2, position1   SQI.xyzw colour0, (writeColour++)
+    MULAx.xyz ACC, normalRow0, normal1      LQI.xyzw colour0, (readColour++)
+    ADDq.z depth, VF00, Q                   FCGET flags
+    MADDAy.xyz ACC, normalRow1, normal1     IOR someOutside, someOutside, flags
+    MADDz.xyz normal1, normalRow2, normal1  DIV Q, VF00w, position1[w]
+    NOP                                     SQI.xyzw position1, (positions++)
+    CLIPw.xyzw position1, position1         SQI.zw depth, (texCoords++)
+    NOP                                     IAND allOutside, allOutside, flags
+    NOP                                     SQI.xyzw normal1, (normals++)
+    NOP                                     SQI.xyzw colour1, (writeColour++)
+    NOP                                     FCGET flags
+    ADDq.z depth, VF00, Q                   IOR someOutside, someOutside, flags
+    NOP                                     IAND allOutside, allOutside, flags
+
+    NOP                                     ILW.x chain, SAVED_CHAIN(VI00)
+    NOP                                     IBGTZ left, twoVertices
+    NOP                                     SQI.zw depth, (texCoords++)
+
+#define mask            VI05
+
+    ; One vertex too many was tested for an odd count: keep its flags out of `someOutside`.
+    NOP                                     IBEQ left, VI00, done
+    NOP                                     IADDIU mask, VI00, FIRST_OF_2
+
+    NOP                                     IAND someOutside, someOutside, mask
+
+done:
+    NOP                                     ISW.x someOutside, CLIP_RESULT(VI00)
+    NOP                                     ISW.y allOutside, CLIP_RESULT(VI00)
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

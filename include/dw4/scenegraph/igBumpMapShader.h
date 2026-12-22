@@ -10,6 +10,8 @@ namespace Sg {
 /* Alchemy's emboss bump-map shader. The game does not register the class; the scene graph keeps its drawing code. */
 class igBumpMapShader : public igGroup {
 public:
+    static igMetaObject *_Meta;
+    static inline igMetaObject *getClassMeta() { return _Meta; }
     igSmartPointer<igTextureBindAttr> _bumpTex;                                            /* +32 */
     igSmartPointer<igTextureBindAttr> _invBumpTex;                                         /* +36 */
     igSmartPointer<igModelViewMatrixAttrList> _mats;                                       /* +40 */

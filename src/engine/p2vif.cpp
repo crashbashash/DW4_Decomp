@@ -34,10 +34,7 @@ p2VifCode p2VifNop;
 /* Puts VIF1 into a known state: the cycle, base and offset registers, the VU1 constants the
  * programs expect, then the row and mask registers. */
 void p2InitVifRegisters(void) {
-    p2PacketQuad *p;
-    p2PacketQuad *tag;
-
-    p = (p2PacketQuad *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
+    p2PacketQuad *p = (p2PacketQuad *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
     p2VifInitStcycl.immediate = 0xFFFF;
     p2VifInitTag.qwc = 1;
     p->tag = p2VifInitTag;
@@ -67,7 +64,7 @@ void p2InitVifRegisters(void) {
     p->word[3] = 0;
     p++;
 
-    tag = p++;
+    p2PacketQuad *tag = p++;
     p2VifCode unpackVector3 = p2VifInitUnpackVector3;
     p2VifInitTag.qwc = 1;
     tag->tag = p2VifInitTag;

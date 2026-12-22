@@ -29,7 +29,7 @@ void beNDMWGameRamInfo::arkRegister()
 
 __internalFunctionList *beNDMWGameRamInfo::arkRegisterInternal()
 {
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

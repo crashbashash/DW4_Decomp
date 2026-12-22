@@ -14,7 +14,7 @@ the Royal Knights!" card) → the title ("DIGIMON 4 / DIGIMON WORLD", "▸ Press
 
 ## It is a stage sequence, scripted in Lua
 
-The front-end is not one function. It is a chain of **stage entries** in `NDMW.AFS` (800…814), each a
+The front-end is not one function. The very first file is `ndmw.igb`; the info in it asks for `stagis08`. From there it is a chain of **stage entries** in `NDMW.AFS` (800…814), each a
 set of Lua chunks run in order, each driving a named 3-D scene stage. From the decompiled scripts
 ([`lua-tree-layout.md`](lua-tree-layout.md) §00):
 
@@ -27,11 +27,7 @@ set of Lua chunks run in order, each driving a named 3-D scene stage. From the d
 | 808 / 810 / 812 | `character-select-1..3` | | character select / difficulty |
 | 814 | `endroll` | | staff credits |
 
-The scene-stage names sit in one run of the ELF's `.data` at **`0x50e668`**:
-`start.lua`, `first.lua`, `stagIS08`, `stagIS09`, `stagIS10`, `stagIS12` (the neighbouring strings
-`ROOTATTR`, `Gap::Bec::beFileListInfoManager` are the same table's tail). The title's own Lua writes
-the names lower-case (`stagis09`, `stagis10`); the ELF spells them upper-case, so one side is
-normalised at lookup.
+The Lua writes the names lower-case (`stagis09`), the program upper-case; both find the same file.
 
 The front-end stages are in the game's own stage list (`data/lua_stages.txt`, recovered from the
 master stage list, AFS entry 603): **`stagIS07`…`stagIS13`, `stagIS20`, `stagML02`, and
@@ -44,9 +40,7 @@ over these, which is why the same names appear in it.
 
 ## Who drives the transitions
 
-- **`beNDMWStageCtl`** (vtable `0x53dea0`, RTTI `0x515708`) with its info record
-  **`beNDMWStageCtlInfo`** (vtable `0x53d9d0`, RTTI `0x515238`) carrying `_stageName` (`0x501d00`),
-  `_nextStage` (`0x501d10`) and `_isStageLoop` (`0x501d20`), the stage machine's own fields.
+- **`STAGECTL`** takes the request, and the system and the file-list manager load the stage ([stage loading](stage-loading.md)).
 - **The Lua API does the switching.** Every front-end entry has a `dm-run` chunk that ends with the
   same template, differing only in stage name and mode:
 
@@ -58,23 +52,8 @@ over these, which is why the same names appear in it.
   and the input gate `be:sd("STAGECTL", nil, -2, "PADINPUT", "ENABLE", 29)`. Seen with
   `stagis09` 0 (bandai-logo), `stagis10` 0 (opening) and `stagML11` 9 (title / menu-database /
   bandai-logo tails).
-- **`beNDMWLoadCtrl2::Update` @ `0x3f1a80`** (2,512 B): the front-end **load controller**. Its
-  name table (`0x518130…`) is the sequence of things it loads and does: `COMMONINTF`,
-  `LOADINTF2_ALL`, `j_chrselback`, `SQ_OPEN` / `SQ_WTIN60` / `SQ_BLOUT30` / `SQ_CLOSE`,
-  `SETSELECT_DATA`, `GAMERAM`, `GETCOMMON`, `NINZU`, `DIFFICULTY`, `CAMERAMODE`, `LIGHTMODE`,
-  `TITLE2`, `GAMESTART`, `gameStart.lua`, `PLAYERPOINT`, `SETGENERATEPOS`, `STAGECTL`, `stagML11`,
-  `NEXTSTAGE`, `LOADCTRL2`, `GAMEDATAINIT`.
-- **`beNDMWTitle2`** (vtable `0x53e9a0`, RTTI `0x5186f8`): `vfunc_31` @ `0x3f2ef0` (**8,700 B**)
-  references `stagIS08` and `stagIS09`, and `vfunc_29` @ `0x3f5320` references `TITLE2`, so the
-  title controller also runs the logo scenes. Its menu rows are **`beNDMWTitle2Option`**
-  (vtable `0x53dcf0`, RTTI `0x515450`), the "Game Start" / "Option" entries.
-- **`beNDMWLogo`** (vtable `0x5409d0`, RTTI `0x51db88`) with `beNDMWLogoInfo` /
-  `beNDMWLogoCtrlData`: the logo splash.
-
-The small slot-29 wrappers only forward. `beNDMWTitle2::vfunc_29`
-(`0x3f5320`) forwards `(this->_field14, callerArgument, descriptor 0x5186a8)` to
-`beMessenger_RegisterReceiverFromInfo`; `beNDMWLogo::vfunc_29` (`0x44abc0`) is the same operation with descriptor
-`0x51db38`.
+- **`beNDMWLogo`** ([source](../../src/game/beNDMWLogo.cpp)) runs the logos, **`beNDMWTitle2`** the [title and its menu](title-menu-controller.md), and
+  **`beNDMWLoadCtrl2`** what follows [Game Start](load-screens.md).
 
 ## The title screen itself
 
@@ -162,7 +141,7 @@ after closing; Circle accepts those changes.
 
 - **The opening cannot be skipped** (retail behaviour, reported by the project owner). The
   title controller agrees: `beNDMWTitle2Ctrl` reads the START bit only in `_st0=1/_st1=2/_st2=1`, after
-  `beNDMWLoadIntf2ComMdlCtrl__IsOpenQueueEmpty` reports the open queue empty for the logo's and
+  `beNDMWLoadIntf2ComMdlCtrl::isOpenQueueEmpty` reports the open queue empty for the logo's and
   `j_startmenu01`'s `SQ_OPEN` starts, so no button is read earlier.
   The stage script agrees
   (`lua/00-title-menus/04-title-screen_e806/004-layer-setup-sq-open.lua`): it generates `j_startback`
@@ -320,7 +299,7 @@ panels join; they are not a separate loader screen.
 ### Keyframes
 
 Keyframes for the layer live in `igTransformSequence1_5`, reached by `igTransform._transformInput`
-(+0x68), not in any `beAction2*` or `beModelCtrl*` record. `igTransform::vfunc_29` (`0x1dd080`) is the
+(+0x68), not in any `beAction2*` or `beModelCtrl*` record. `igNode::setFlags` (`0x1dd080`) is the
 link. Entry 620 has no `igSkeleton`, `igSkin` or `igAnimation`: the "joints" are `j_startback`'s 23
 animated `igTransform` nodes, which share 12 sequences. A sequence holds `_xlateList` +0x08
 (`igVec3fList`), `_quatList` +0x0c (`igQuaternionfList`), `_scaleList` +0x10, `_startTime` +0x18 (-1.0),
@@ -355,11 +334,11 @@ The title camera is the `entry` `beCameraCtrlInfo`/`igSceneInfo` in `NDMW.AFS` e
 `SETDEMOCAMERA "entry"`. Its `beCameraDemoData` (`_cameraPath`, `_endTime` 1e9 ns, `_totalSec` 1) walks
 an `igGraphPath` through `animCamera01_60`, `cameraanim_GP1` (+600), `cameraanim_group01`,
 `cameraanim01` (+130) and `igCamera` `cameraanimShape01`. All four chain transforms have
-`_transformInput` NULL and a static `_m`, so `beCameraMode::vfunc_28` (`0x37a900`, via
-`igGraphPath_GetTransform`/`igGraphPath_GetTransformMatrix`) composes the same matrix at every time: an on-axis eye at (0,~0,730) with
+`_transformInput` NULL and a static `_m`, so `beCameraMode` (via
+`igGraphPath::getTransformMatrixInclusive`/`igGraphPath::getTransformMatrix`) composes the same matrix at every time: an on-axis eye at (0,~0,730) with
 about 0.04 degrees of tilt. It is not a dolly; `_totalSec` only runs `_nowTimeL` to its end and latches
-`_isEnd`. `beCameraCtrl::vfunc_31` (`0x379c40`) selects the box path `beCameraCtrl_UpdateBoxCamera` or the demo path
-`beCameraCtrl_UpdateDemoCamera`. The `stagML11` box camera is the wrong camera for this layer: it gives an off-axis arc.
+`_isEnd`. `beCameraCtrl::updateRam` selects the box path `beCameraCtrl::updateBoxCamera` or the demo path
+`beCameraCtrl::updateDemoCamera`. The `stagML11` box camera is the wrong camera for this layer: it gives an off-axis arc.
 
 ### Render state in the pack
 
@@ -445,11 +424,6 @@ tunnel is submitted; the covering batch is the ordinary meshes (`pCubeShape4` 19
 
 ## Open questions
 
-- **What starts the very first entry** (the power-on `menu-database` stage) is not pinned yet; the
-  tail of the engine boot chain ([`engine-boot.md`](engine-boot.md)) is the candidate.
-- The `0x30xxxxxx` addresses in `data/strings.json` for several of these names (`start.lua`,
-  `stagIS10`, `beNDMWStageCtlInfo`, `gameStart.lua`, `NEXTSTAGE`) are a second image in the dump, not
-  the ELF's `.data`; the ELF copies are the `0x0050…`/`0x0051…` ones cited above.
 - Unproven: the layer's vertex colours look lit, as `min(1, ambient + diffuse * max(0, N.L))` in the GS
   0x80 domain. A fit over 4,494 stream vertices gives ambient (0.5, 0.5, 0.55), L = (0.297, 0.414,
   0.861) and diffuse about 1.5 x (1, 1, 0.875), RMS 17 levels. It is not recovered data: entry 620 has

@@ -1,21 +1,22 @@
 # Digimon World 4: documentation
 
-How *Digimon World 4* (USA, `SLUS-20836`) works under the hood: the engine, the data formats and the
-game systems, as recovered from the binary and from the game's own Lua.
+How *Digimon World 4* (USA, `SLUS-20836`) works: the engine, the data formats and the game's rules, as recovered from the
+executable, its data and the game's own scripts. The source is in [`../src/`](../src/README.md); how to build it is in the
+[README](../README.md).
 
-The repository is a matching decompilation: every function of the game has its source in `../src/`, and it
-rebuilds the retail executable byte for byte. What still comes from the retail executable is part of the
-[data](engine/data-regions.md). The [build system](build-system.md) covers the layout (`config/<GAMEID>/`,
-`orig/<GAMEID>/`) and objdiff.
+The game shipped without symbols. A page states what is known; what is not proven stands under its "Open questions", and what was tried
+without success under "What didn't work".
 
-Everything here is a recovery. The retail game shipped without symbols, so each page says what is
-known and how sure it is. Anything unproven is marked as an open question, and approaches that failed
-are kept so nobody repeats them.
+## Start here
 
-New to the project? [`engine/architecture.md`](engine/architecture.md) is the overall picture;
-[`engine/binary.md`](engine/binary.md) and [`engine/toolchain.md`](engine/toolchain.md) cover the ELF
-and how it was built. [`../PROGRESS.md`](../PROGRESS.md) is the state of the work, and
-[`systems/open-questions.md`](systems/open-questions.md) is what nobody has worked out yet.
+1. [Architecture](engine/architecture.md): the game as a whole, C++ engine, C++ game and Lua scripts.
+2. [Engine boot](engine/engine-boot.md) and [front-end boot](engine/front-end-boot.md): from power-on to the title menu.
+3. [The classes](engine/classes.md) and [reflection metadata](engine/reflection-metadata.md): how the engine describes its own objects.
+4. [Lua and its API](engine/script-engine-lua.md): the 116 functions through which the scripts run the game.
+5. [Game data and mechanics](systems/README.md): items, combat, enemies, drops, saves.
+
+Everything, by subject: [`engine/`](engine/README.md) for the code, [`systems/`](systems/README.md) for the game's data and rules,
+[`reference/`](reference/README.md) for the manual's side. What nobody has worked out yet: [open questions](systems/open-questions.md).
 
 ## The game at a glance
 
@@ -31,112 +32,56 @@ and how it was built. [`../PROGRESS.md`](../PROGRESS.md) is the state of the wor
 | Classes recovered | 579 RTTI records, 478 vtables, 11,714 vfunc slots → `Class::vfunc_NN` names for the slot functions (47 shared bodies left unnamed). Named functions: see the "Recovered metadata" table in [`../PROGRESS.md`](../PROGRESS.md), which separates *any* recovered name (role names such as `*_Register` and `::vfunc_NN` included) from *semantic* names |
 | Reflection metadata | 1,075 MetaObjects, 659 with fields → 3,680 fields with name, byte offset and type; see [`engine/reflection-metadata.md`](engine/reflection-metadata.md) |
 
-## Contents
-
-| Folder | |
-|---|---|
-| [`engine/`](engine) | How the binary and engine work: the ELF and toolchain, the architecture, RTTI/vtables, the Lua engine, live game-state globals, the property/method system, the archives, reflection and igBinary, and the matching-decompilation build |
-| [`systems/`](systems) | Game data and mechanics: items, techniques, enemy data, spawns, drops, digivolution, flags, the critical path, the save format, and the debug stage-select |
-| [Reference](reference/README.md) | Retail reference write-ups |
-
-Each folder also has its own `README.md` listing what is in it.
-
 ## Finding things
+
+**Playing and data**
 
 | Looking for | Read |
 |---|---|
-| How much of the data is written, and how readable the source is | [`../PROGRESS.md`](../PROGRESS.md) |
-| The lobby hub: its scripts, services and the native code they reach | [Hub](systems/hub-recovery.md), [generated inventory](systems/hub-inventory.md) |
-| Original hub menu selection and pad handling | [SELECTCTRL manager](engine/selectctrl.md), [shared shop selector widgets](engine/shop-selectors.md) |
-| Shared shop page controls and chip-list text | [ListCtrl/chip-list helper recovery](engine/list-controller-chip-view.md) |
-| Original allocation and cleanup behind hub controllers | [Object creation/destruction](engine/object-creation.md), [window object cleanup](engine/window-object-lifetime.md) |
-| What the progress numbers mean | [`engine/progress-metrics.md`](engine/progress-metrics.md) |
-| Why a function stopped matching after a change | [`engine/understanding-shapes.md`](engine/understanding-shapes.md), [`engine/matching-decomp.md`](engine/matching-decomp.md) |
-| The debt ratchet: the counters that may only go down, and how to re-record them | [`engine/debt-ratchet.md`](engine/debt-ratchet.md) (`tools/progress.py --debt-check`, `config/debt-baseline.json`) |
-| What all the non-code bytes are | [`engine/data-regions.md`](engine/data-regions.md) |
-| Which code is the Sony SDK | [`engine/platform-boundary.md`](engine/platform-boundary.md) |
-| How much of the C is typed rather than casts | [`engine/typed-coverage.md`](engine/typed-coverage.md) |
-| Moving classes from structs to `Gap::` polymorphic classes: the root, boundary rules, order | [`engine/member-conversion.md`](engine/member-conversion.md) |
-| What is still unknown, with status | [`systems/open-questions.md`](systems/open-questions.md) |
-| Original loading-card selection and node timing | [Stage loading recovery](engine/stage-loading.md) |
-| Hard/Soft lighting and shadows | [Retail recovery](engine/light-modes.md) |
-| Workspace drop-table and enemy-stat analysis tools | [Analysis tools](../scripts/analysis/README.md) |
-| Host dynamic-testing instructions and tools | [Testing](../testing/README.md) |
-| The overall engine, and its two state systems | [`engine/architecture.md`](engine/architecture.md) |
-| How the game boots to the title menu | [`engine/front-end-boot.md`](engine/front-end-boot.md), [`engine/engine-boot.md`](engine/engine-boot.md) |
-| The title, menu and options controller | [`engine/title-menu-controller.md`](engine/title-menu-controller.md), [`engine/common-model-controller.md`](engine/common-model-controller.md) |
-| The Game Start slot/character/name/difficulty/card controller family | [`engine/load-intf2.md`](engine/load-intf2.md) |
-| When a model-controller ACTION completes: WAIT/WAITCHECK, the named timer, JOINTSET completion, the node clock and the EE float arithmetic under them | [`engine/system-clock.md`](engine/system-clock.md), [`engine/action2-timing.md`](engine/action2-timing.md), [`engine/action2-jointset.md`](engine/action2-jointset.md), [`engine/model-sequence-waits.md`](engine/model-sequence-waits.md) |
-| How the binary was built, or how to import it into Ghidra | [`engine/binary.md`](engine/binary.md), [`engine/toolchain.md`](engine/toolchain.md) |
-| A kernel syscall, its number, or a `libkernel` stub | [`engine/binary.md`](engine/binary.md) §Kernel syscall stubs, `../config/SLUS-20836/syscalls.txt` |
-| Number literals in the decompiled Lua, and the flag evidence they affect | [Lua numeric audit](engine/lua-numeric-audit.md) |
-| The Lua native API and its calling convention | [`engine/script-engine-lua.md`](engine/script-engine-lua.md) |
-| Engine code the Lua API reaches | [Dependency inventory](engine/lua-dependencies.md), [material-contact recovery](engine/material-contact.md) |
-| Messenger byte/int/float/long/vector/matrix/object/string channels | [Result-channel recovery](engine/messenger-results.md) |
-| The matrix class: layout, order of products, aliasing, inverses | [The matrix class](engine/matrix-primitives.md) |
-| List capacity/growth, mutation/search and string/object ownership | [List service recovery](engine/list-services.md) |
-| Pooled token interning, ordered lookup and final release | [String pool/table recovery](engine/string-pool.md) |
-| Packed string-chunk storage, growth and coalescing | [String chunk recovery](engine/string-chunks.md) |
-| A function name, a class's vtable or its base class | [`engine/rtti-and-vtables.md`](engine/rtti-and-vtables.md) |
-| How to name a function, or where the names live | [`engine/naming.md`](engine/naming.md) |
-| Live game state: player position, globals, pointer chains | [`engine/game-state.md`](engine/game-state.md) |
-| Reading or setting a player stat by name | [`engine/property-system.md`](engine/property-system.md) |
-| Something inside `NDMW.AFS` / `AREA.AFS` | [`engine/afs-archives.md`](engine/afs-archives.md) |
-| A stage's sound effects, or the `.sfp` / `ps2_` bank format | [`engine/sound-format.md`](engine/sound-format.md) |
-| How a model's geometry is laid out (vertices, strips, why there are no indices) | [`engine/model-format.md`](engine/model-format.md) |
-| How a model's vertex streams are addressed by `(componentType, componentIndex)` | [`engine/igvertexarray2helper.md`](engine/igvertexarray2helper.md) |
-| How the skeleton animations are compressed and decoded | [`systems/enbaya.md`](systems/enbaya.md) |
-| How a model is lit: the per-vertex colour the VU1 produces | [`engine/vertex-shading.md`](engine/vertex-shading.md) |
-| How the destructible props are textured: the inline `igAttrSet` atlas and its orientation | [`engine/inline-textures.md`](engine/inline-textures.md) |
-| An `.igb` file, or a reflection (`be*`) structure | [`engine/igbinary-format.md`](engine/igbinary-format.md), [`engine/reflection-metadata.md`](engine/reflection-metadata.md) |
-| The decompiled game scripts | [`engine/lua-decompilation.md`](engine/lua-decompilation.md), [`engine/lua-tree-layout.md`](engine/lua-tree-layout.md) |
-| The save file's byte layout, checksum or level formula | [`systems/save-format.md`](systems/save-format.md) |
-| Items, their inventory word and database record lookup | [Items and database lookup](engine/item-database.md) |
-| An item, weapon, core or mod ID | [`systems/items.md`](systems/items.md) |
-| A technique, skill or X-Data slot | [`systems/techniques.md`](systems/techniques.md) |
-| Combat calculation rules | [Damage and critical hits](systems/combat-damage.md), [generated combat inventory](systems/combat-inventory.md) |
-| Technique-row lookup and nearby target collection | [Combat helpers](systems/combat-helpers.md) |
-| Enemy models, the stat table, bosses | [`systems/enemy-data.md`](systems/enemy-data.md) |
-| How enemies spawn (`GENERATER` / `GENE-xx`) | [`systems/enemy-spawn-system.md`](systems/enemy-spawn-system.md) |
-| What enemies and boxes drop, and how the roll works | [`systems/drop-tables.md`](systems/drop-tables.md) |
-| The RNG: its seed, every draw site, how to predict it | [`systems/rng.md`](systems/rng.md), [`systems/rng-sites.tsv`](systems/rng-sites.tsv) |
-| How to reach any stage (the engine's own stage select) | [`systems/dev-stage-debug-menu.md`](systems/dev-stage-debug-menu.md) §6 |
-| Which flags gate the ending, and the critical path | [`systems/critical-path.md`](systems/critical-path.md), [`systems/flags/`](systems/flags) |
-| Digivolution unlocks and side-quest gating | [`systems/digivolution-and-sidequests.md`](systems/digivolution-and-sidequests.md) |
-| A script to run | [Scripts](#scripts) |
-| What you may reuse, and under what terms | [`../LICENSE`](../LICENSE), [`../NOTICE`](../NOTICE) |
+| The save file: layout, checksum, level formula | [save format](systems/save-format.md) |
+| Items, weapons, cores, mods and their IDs | [items](systems/items.md), [item database](engine/item-database.md) |
+| Techniques, skills, X-Data | [techniques](systems/techniques.md) |
+| Damage, critical hits | [combat](systems/combat-damage.md) |
+| Enemies, their stats and where they appear | [enemy data](systems/enemy-data.md), [spawning](systems/enemy-spawn-system.md) |
+| What enemies and boxes drop, and the random numbers behind it | [drops](systems/drop-tables.md), [the RNG](systems/rng.md) |
+| Digivolution and side quests; which flags lead to the ending | [digivolution](systems/digivolution-and-sidequests.md), [critical path](systems/critical-path.md), [flags](systems/flags/README.md) |
+| The lobby: shops, terminal, commander | [the hub](systems/hub-recovery.md) |
+| How to reach any stage | [stage select](systems/dev-stage-debug-menu.md) |
 
-- [Lua loading and ownership](engine/lua-loading-ownership.md): retail scene startup, duplicate names, global cleanup and coordinated SD/Lua/DM teardown.
+**Files and formats**
 
-## Scripts
-
-Two trees, split by what they operate on. `scripts/` is analysis: reading the binary, its data, retail captures and
-its intermediate files. The [analysis-script guide](../scripts/README.md) indexes
-emulator probes, model/texture capture and stage/save evidence utilities. `tools/` is the matching build, proving that `src/` compiles back to
-retail. Both take `--help`.
-
-`scripts/`:
-
-| Script | Purpose |
+| Looking for | Read |
 |---|---|
-| `dump_function_extents.py` | Export reviewed contiguous function spans when a Ghidra body count would truncate the build; consumed by `tools/split.py` |
-| `clock_dispatch_probe.py` | Check the logo scheduler chain in a savestate; [contracts](engine/system-clock.md) |
-| `dump_functions.py`, `dump_strings.py`, `dump_xrefs.py`, `dump_symbols.py` | Ghidra dumps → `../data/` |
-| `dump_vtables.py`, `apply_vtable_names.py` | Recover `__RTTI__`/`__vt__` records, and write `Class::vfunc_NN` names back into the analysed program |
-| `decompile_funcs.py` | Ghidra's decompiler, by address |
-| `find_table_refs.py` | Find the instructions that reference an address range (locating data tables) |
-| `igb_parse.py`, `igb_dir.py`, `igb_inst.py` | igBinary (`be*`) headers; the type-directory / `{type_id, ordinal, size}` descriptor chain; and the **instance records** (`{classIndex, recordSize, nameLen}{name}{fields}`, size-verified), which read a stage's generator and drop rows offline |
-| `lua_extract.py`, `lua_dump.py`, `lua_decompile.py`, `lua_names.py`, `build_lua_tree.py`, `lua_tree.py` | Lua 4.0.1 chunk extraction, bytecode parsing, decompilation, local naming from use, and the `lua/` tree |
-| `lua_roundtrip.py` | Recompile every `../lua/` chunk with stock Lua 4.0.1 `luac` and compare it with the game's bytecode; fails below `../config/lua-roundtrip-baseline.json` (`make lua-roundtrip`) |
-| `flag_xref.py`, `flag_meanings.py` | Every flag operation in the decompiled Lua → `systems/flags/` |
-| `dw4_rng.py`, `p2s_ram.py` | MT19937 identification and draw sites; reading a savestate's RAM without the emulator |
-| `same_file_calls.py` | Retail calls that keep a caller-saved register across the call: the callee was compiled earlier in the caller's file, so both belong in one [whole-file unit](engine/emitted-functions.md#whole-file-units) |
-| `sync_data.sh` | Refresh the committed `../data/` snapshot |
+| What is inside `NDMW.AFS` and `AREA.AFS` | [archives](engine/afs-archives.md) |
+| An `.igb` file | [igBinary](engine/igbinary-format.md) |
+| Models, textures, lighting | [models](engine/model-format.md), [texture packs](engine/texture-packs.md), [vertex shading](engine/vertex-shading.md) |
+| Skeleton animations | [Enbaya](systems/enbaya.md) |
+| Sound effects | [sound format](engine/sound-format.md) |
+| The scripts | [how they were decompiled](engine/lua-decompilation.md), [how `lua/` is laid out](engine/lua-tree-layout.md) |
 
-The tools are listed in [`../tools/README.md`](../tools/README.md).
+**The running game**
 
-Ghidra work needs the analysed project (`../ghidra-projects/dw4/`) and **one Ghidra process at a
-time**: a second one against the same project fails with a project lock error.
+| Looking for | Read |
+|---|---|
+| Player position, globals, pointer chains | [game state](engine/game-state.md) |
+| Reading or setting a stat by name | [game RAM](engine/game-ram.md#reading-and-writing-a-value) |
+| Trying something in an emulator | [testing](../testing/README.md) |
+
+**The source and the build**
+
+| Looking for | Read |
+|---|---|
+| How the build works | [build system](build-system.md), [build profiles](engine/build-profiles.md) |
+| Why a function stopped matching after a change | [understanding a resisting shape](engine/understanding-shapes.md), [the matching build](engine/matching-decomp.md) |
+| Where a name comes from, and how to change one | [naming](engine/naming.md) |
+| A class's functions, base class or vtable | [the classes](engine/classes.md), [RTTI and vtables](engine/rtti-and-vtables.md) |
+| How far the work is, and what the numbers mean | [PROGRESS](../PROGRESS.md), [progress metrics](engine/progress-metrics.md) |
+| The counters that may only go down | [debt ratchet](engine/debt-ratchet.md) |
+| What the bytes are that are not code | [data regions](engine/data-regions.md) |
+| Which code is Sony's | [platform boundary](engine/platform-boundary.md) |
+| The compilers, the ELF, importing it into Ghidra | [toolchain](engine/toolchain.md), [binary](engine/binary.md) |
+| A tool or a script | [tools](../tools/README.md), [scripts](../scripts/README.md) |
+| What you may reuse | [`../LICENSE`](../LICENSE), [`../NOTICE`](../NOTICE) |
 
 ## Data and working directories
 
@@ -189,13 +134,13 @@ Committed files, and the gitignored working directories the analysis writes to. 
   categories), and CI re-runs it on every push. `../PROGRESS.md` is the
   single source of counts: other pages point at it rather than restating numbers that go stale.
 - **CI counts; the author's gates prove.** The hosted GitHub workflows can only run what needs no
-  game and no compiler: the hygiene scan, the typed-coverage gate and `tools/progress.py`. The byte
+  game and no compiler: the hygiene scan, the readability gate and `tools/progress.py`. The byte
   oracle (`make check`, `make link`) needs the retail ELF and the proprietary toolchains: the author
   of a change runs it on the final tree and quotes its lines, and the self-hosted
   [oracle runner](engine/oracle-runner.md) repeats it from a clean checkout when started by hand. The
   **pre-push hook** (`.githooks/pre-push`, enabled by `scripts/install_git_hooks.sh`) does not run it
   again: it checks the pushed lines and commit messages for host details, refuses a commit whose tree has
-  no stamp from the author's passing `make check`, `make link`, `make typed-check` and `make hygiene`
+  no stamp from the author's passing `make check`, `make link`, `make readable-check` and `make hygiene`
   ([the local stamp](engine/oracle-runner.md#the-local-stamp)), and applies the oracle-change rule when a
   push touches the oracle's own files.
 - **Game data stays out of the repo.** `.gitignore` enforces it; a disc image dropped into a working

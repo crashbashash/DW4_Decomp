@@ -1,6 +1,6 @@
 # The object property/registry system and the MetaObject reflection driver.
 #
-# Recovered from docs/engine/property-system.md and docs/engine/reflection-metadata.md,
+# Recovered from docs/engine/game-ram.md and docs/engine/reflection-metadata.md,
 # which name each function by address and role:
 #   * the container lookup (FindByName/FindByPointer/FindBySortedKey) and the
 #     record accessors the game reaches player/world state through;

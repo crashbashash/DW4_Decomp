@@ -105,11 +105,8 @@ void igLuaState::setThreadLuaState(igLuaState *state) {
 }
 
 /* Opens the Lua state in the object's memory pool with the standard libraries and the glue's. */
-void igLuaState::userConstruct(int flag) {
-    igMemoryPool *pool;
-    lua_State *L;
-
-    pool = getMemoryPool();
+void igLuaState::userInstantiate(bool fromPersistentObject) {
+    igMemoryPool *pool = getMemoryPool();
     pool = g_useOwnerAllocator != 0 ? pool : igGetMemoryPool(kIGMemoryPoolHandleLevel);
     _memPool = pool;
     _luaState = lua_open(0, _memPool.get());
@@ -117,14 +114,14 @@ void igLuaState::userConstruct(int flag) {
         setThreadLuaState(this);
     }
     g_luaStateSlot = newThreadLocal(_luaState);
-    L = _luaState;
+    lua_State *L = _luaState;
     lua_baselibopen(L);
     lua_strlibopen(L);
     lua_mathlibopen(L);
     igLuaGlue::initializeLuaState(L);
 }
 
-void igLuaState::userDestruct() {
+void igLuaState::userRelease() {
     lua_close(_luaState);
     deleteThreadLocal(g_luaStateSlot);
 }

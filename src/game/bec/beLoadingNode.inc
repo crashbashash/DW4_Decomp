@@ -25,7 +25,7 @@ void beLoadingNode::arkRegister()
 
 __internalFunctionList *beLoadingNode::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

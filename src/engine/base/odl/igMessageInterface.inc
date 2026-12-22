@@ -33,7 +33,7 @@ __internalFunctionList *igMessageInterface::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igMessageList::arkRegister, 0 };
 
-    BaseLibrary_MarkRegistered();
+    _libIGOpt_Init();
     return igArkRegister(
         false,
         &_Meta,

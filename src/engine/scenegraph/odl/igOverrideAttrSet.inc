@@ -30,7 +30,7 @@ void igOverrideAttrSet::arkRegister()
 
 __internalFunctionList *igOverrideAttrSet::arkRegisterInternal()
 {
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

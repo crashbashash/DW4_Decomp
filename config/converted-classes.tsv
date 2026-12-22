@@ -1,6 +1,6 @@
 # config/converted-classes.tsv — the classes scripts/gen_type_headers.py declares, under C++, as Alchemy's
 # polymorphic classes: `namespace Gap { namespace <library> { class <class> : public <parent> ... } }`, the
-# parent converted too and the root Gap::Core::igObject implied. The flat struct of each stays the C view.
+# parent has a row too (docs/engine/classes.md).
 # Columns: <class>	<library namespace as retail's RTTI spells it (Core, Gfx, Sg, Attrs, Gui, Bec, ...)>
 # [	<C++ base: the kit template instance it derives from over its registered parent, whose header
 # include/dw4/<library>/<template>.h declares it; a template of another library than the parent's is spelled with it,

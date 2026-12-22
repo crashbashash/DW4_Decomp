@@ -125,6 +125,11 @@ union igIeeeFloat {
 static inline bool igIsNegativef(float value) { return ((igIeeeFloat &)value).number.sign != 0; }
 static inline bool igIsPositivef(float value) { return !igIsNegativef(value); }
 
+/* The kit's igMath/igMath.h defines it where the C library's header does not. */
+#ifndef FLT_MAX
+#define FLT_MAX (3.40282347e+38F)
+#endif
+
 /* The absolute value, by clearing the sign bit. */
 static inline float igAbsf(float value) {
     ((igIeeeFloat &)value).number.sign = 0;

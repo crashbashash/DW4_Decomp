@@ -1,5 +1,4 @@
 #include "src/game/ndmw/NdmwLibrary.h"
-int g_beNDMWPanelWazaInfoWork_textColorNoneReset = -1;
 bool g_NdmwLibrary_registered;
 
 #include "src/game/ndmw/LibraryFront.inc"
@@ -37,9 +36,6 @@ bool g_NdmwLibrary_registered;
 #include "src/game/ndmw/beNDMWStatusInfoRam.inc"
 #include "src/game/ndmw/beNDMWStatusInfoWork.inc"
 #include "src/game/ndmw/beNDMWShopJunk.inc"
-#include "src/game/ndmw/beNDMWShopJunk_tail.inc"
-#include "src/game/ndmw/beNDMWWindowCtrl_tail.inc"
-#include "src/game/ndmw/beNDMWShopJunk_tail2.inc"
 #include "src/game/ndmw/beNDMWShopDevice.inc"
 #include "src/game/ndmw/beNDMWShopCtrlXdataChip.inc"
 #include "src/game/ndmw/beNDMWShopCtrlSales.inc"
@@ -65,15 +61,14 @@ bool g_NdmwLibrary_registered;
 #include "src/game/ndmw/beNDMWStatusCtrlFlag.inc"
 #include "src/game/ndmw/beNDMWStatusCtrlFolder.inc"
 #include "src/game/ndmw/beNDMWStatusSubSlot.inc"
-#include "src/game/ndmw/beNDMWStatusSubSlot_tail.inc"
 #include "src/game/ndmw/beNDMWStatusMainSlot.inc"
 #include "src/game/ndmw/beNDMWStatusPowerSocket.inc"
-#include "src/game/ndmw/beNDMWStatusCtrlBaseEquip_tail.inc"
+#include "src/game/ndmw/beNDMWStatusCtrlBaseEquip.inc"
 #include "src/game/ndmw/beNDMWStatusCtrlEquip.inc"
 #include "src/game/ndmw/beNDMWStatusCtrlD0.inc"
 #include "src/game/ndmw/beNDMWStatusCtrl00.inc"
 #include "src/game/ndmw/beNDMWListCtrl.inc"
-#include "src/game/ndmw/beNDMWWindowCtrl_tail2.inc"
+#include "src/game/ndmw/beNDMWWindowCtrl.inc"
 #include "src/game/ndmw/beNDMWStatus.inc"
 #include "src/game/ndmw/beNDMWStageCtlInfoRam.inc"
 #include "src/game/ndmw/beNDMWStageCtlInfo.inc"
@@ -170,4 +165,3 @@ bool g_NdmwLibrary_registered;
 #include "src/game/ndmw/beNDMWAfsSetupData.inc"
 #include "src/game/ndmw/beNDMWAfsStageLoad.inc"
 #include "src/game/ndmw/beNDMWAfsSetup.inc"
-#include "src/game/ndmw/InlineTail.inc"

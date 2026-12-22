@@ -51,11 +51,11 @@ cross-file reference the compiler-name map binds (config/SLUS-20836/compiler-nam
 a member another unit's row places) gets no `externals` row, nor a `data` row when the file does not define the
 datum; any other cross-file reference stays an external. The map is read without the rows this run replaces, so
 a name only they bound (a call into the file's own range through a view's member name) stays an external.
-`--write` then regenerates the map, so a converted class's defining unit is written first and the units that
+`--write` then regenerates the map, so a changed member's defining unit is written first and the units that
 call it after. The range's present rows settle what they settled before, so regenerating an unchanged unit writes
-its row unchanged and a conversion's row diff is what the conversion changed (stable_row):
+its row unchanged and a row's diff is what the change did (stable_row):
 
-  * a compiler name they bind keeps its address (tools/memberize.py renames a converted member's key, and empty
+  * a compiler name they bind keeps its address (empty
     virtual functions fit many starts), and a name they strip is dropped (C++ files) unless it alone fits a retail
     start no other function takes, where it is placed (a body the object emits again: igDirectory's destructor at
     0x2c3b00 once igIGBFile no longer calls its C copy); a function whose name
@@ -131,6 +131,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import buildlock
 import cc
 import compiler_names
+import datamap
 import demangle
 import exceptions
 import unitprofiles
@@ -382,7 +383,7 @@ def moved_vtables(syms, functions, members=None):
     if os.path.exists(members):
         with open(members) as fh:
             for line in fh:
-                cls, _, declaration = line.rstrip("\n").partition("\t")
+                cls, declaration = (line.rstrip("\n").split("\t") + [""])[:2]
                 declaration = re.sub(r"^(?:(?:public|protected|private):\s*)+", "", declaration)
                 method = re.search(r"(~?\w+)\s*\(", declaration)
                 if (method and declaration.startswith("virtual ") and "{" not in declaration
@@ -536,7 +537,7 @@ def unreached_data(syms, data, bound, placed, fits):
 
     MWCC emits a class's vtable with its key function, and the constructor that names it can be inlined in
     another file only (a library's registration instantiates the class). The other file's row then binds the
-    name, `bound`; the datum is this file's when `fits(section, address)` and no other unit places it,
+    name, `bound`, as the file's present row or `--at` does; the datum is this file's when `fits(section, address)` and no other unit places it,
     `placed(address)`."""
     return {name: bound[name] for name, (section, _value, size) in syms.items()
             if isinstance(section, int) and size and name not in data
@@ -1074,7 +1075,7 @@ def main(argv=None):
     settled = previous_places(previous)
     was_stripped = []
     if a.cxx:
-        # a compiler name they bind (tools/memberize.py renames a converted member's key) keeps its address,
+        # a compiler name they bind keeps its address,
         # since members of one shape (empty virtual functions) fit several starts, and a function they strip is
         # dropped, since byte-identical inline copies (one shape of destructor) fit the start one of them owns;
         # one that alone fits a start nothing else takes is placed there (locate's `stripped`); an inline copy they
@@ -1103,6 +1104,9 @@ def main(argv=None):
     addresses = overlay_addresses(os.path.join(a.config, "unit-objects.json"))
     # the data the other units' rows bind: a name the present row spelled still binds while one of them does
     elsewhere = overlay_addresses(os.path.join(a.config, "unit-objects.json"), skip=set(previous))
+    # the addresses known for a datum nothing refers to: another row's, the present row's, `--at`
+    unreferenced = {**elsewhere, **{name: int(va, 16) for row in previous.values()
+                                    for name, va in (row.get("data") or {}).items()}, **forced}
     rows, spans, data_spans, names, owned = {}, [], [], {}, {}
     with tempfile.TemporaryDirectory(prefix="dw4-whole-file-rows-") as tmp:
         compiled = []
@@ -1152,17 +1156,19 @@ def main(argv=None):
                 continue
             data, duplicates, externals = reach(at, retail, syms, headers, obj, functions, records, known, hi,
                                                 twins)
-            if a.cxx:
-                def fits(section, address, obj=obj, headers=headers):
-                    return not headers[section][1][2] & 4 and datum_fits(verify.object_section(obj, headers[section][0], section),
-                                       {r[1] for r in verify.object_relocs(obj, target_section=section)},
-                                       retail, address)
-                vtables = unreached_data(syms, data, elsewhere, placed_by_others(CHECK_DATA, lo, hi), fits)
-                if vtables:
-                    data, duplicates, externals = reach(
-                        at, retail, syms, headers, obj, functions, records, known, hi, twins,
-                        sorted((address - syms[name][1], syms[name][0]) for name, address in vtables.items()))
-                    data.update(vtables)
+            def fits(section, address, obj=obj, headers=headers):
+                header = headers[section][1]
+                if header[1] == 8:      # NOBITS: zeroed data has its place behind the file image alone
+                    return address >= datamap.FILE_HI
+                return not header[2] & 4 and datum_fits(
+                    verify.object_section(obj, headers[section][0], section),
+                    {r[1] for r in verify.object_relocs(obj, target_section=section)}, retail, address)
+            vtables = unreached_data(syms, data, unreferenced, placed_by_others(CHECK_DATA, lo, hi), fits)
+            if vtables:
+                data, duplicates, externals = reach(
+                    at, retail, syms, headers, obj, functions, records, known, hi, twins,
+                    sorted((address - syms[name][1], syms[name][0]) for name, address in vtables.items()))
+                data.update(vtables)
             twinned = {name for name, va in duplicates.items() if twins(name, va)}
             literals(at, duplicates, retail, syms, headers, obj, functions, data, twinned)
             externals = table_externals({**at, **{n: v for n, v in duplicates.items() if n not in twinned}},

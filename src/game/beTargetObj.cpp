@@ -81,94 +81,61 @@ void beTargetObj::gatherPositions(igVec3fList *positions, igIntList *ramNos, cha
 }
 
 /* The candidate closest to `from`. */
-void beTargetObj::findNearest(igVec3fList *positions, igIntList *ramNos, igVec3f *from, igVec3f *outPosition, float *outDistanceSq, int *outRamNo)
+void beTargetObj::findNearest(igVec3fList *positions, igIntList *ramNos, igVec3f from, igVec3f *outPosition, float *outDistanceSq, int *outRamNo)
 {
-    int ramNo;
-    int count;
-    int i;
-    float dx, dy, dz, distanceSq, best, px, py, pz, bestX, bestY, bestZ;
-
-    ramNo = 0;
-    count = positions->_count;
-    for (i = 0; i < count; i++) {
-        const igVec3f *p = &positions->getArray()[i];
-        px = p->vec[0];
-        py = p->vec[1];
-        pz = p->vec[2];
-        dy = from->vec[1] - py;
-        dx = from->vec[0] - px;
-        dz = from->vec[2] - pz;
-        distanceSq = dx * dx + dy * dy + dz * dz;
+    float best;
+    igVec3f bestPosition;
+    int ramNo = 0;
+    int count = positions->getCount();
+    for (int i = 0; i < count; i++) {
+        igVec3f position = positions->get(i);
+        float distanceSq = from.distance2(position);
         if (i == 0 || !(best <= distanceSq)) {
             best = distanceSq;
-            bestX = px;
-            bestY = py;
-            bestZ = pz;
-            if (ramNos) ramNo = ramNos->get(i);
+            bestPosition = position;
+            if (ramNos != 0) ramNo = ramNos->get(i);
         }
     }
-    outPosition->vec[0] = bestX;
-    outPosition->vec[1] = bestY;
-    outPosition->vec[2] = bestZ;
+    *outPosition = bestPosition;
     *outDistanceSq = best;
     *outRamNo = ramNo;
 }
 
 /* The candidate whose bearing from `from` lies closest to the origin's heading. */
-void beTargetObj::findFacing(igVec3fList *positions, igIntList *ramNos, igVec3f *from, igVec3f *outPosition, float *outDistanceSq, int *outRamNo)
+void beTargetObj::findFacing(igVec3fList *positions, igIntList *ramNos, igVec3f from, igVec3f *outPosition, float *outDistanceSq, int *outRamNo)
 {
+    igVec3f bestPosition;
     int ramNo;
-    int count;
-    int i;
-    float heading, best, px, py, pz, bestX, bestY, bestZ, turn, dx, dy, dz;
-
-    heading = getOriginHeading();
-    count = positions->_count;
-    for (i = 0; i < count; i++) {
-        const igVec3f *p = &positions->getArray()[i];
-        px = p->vec[0];
-        py = p->vec[1];
-        pz = p->vec[2];
-        turn = atan2f(px - from->vec[0], pz - from->vec[2]) - heading;
+    float heading = getOriginHeading();
+    float best;
+    int count = positions->getCount();
+    for (int i = 0; i < count; i++) {
+        igVec3f position = positions->get(i);
+        float turn = atan2f(position[0] - from[0], position[2] - from[2]) - heading;
         if (turn < 0.0f) turn = -turn;
         while (turn > TWO_PI) turn -= TWO_PI;
         if (i == 0 || !(best <= turn)) {
             best = turn;
-            bestX = px;
-            bestY = py;
-            bestZ = pz;
+            bestPosition = position;
             ramNo = ramNos->get(i);  /* the original has no null test: enemies come without a list */
         }
     }
-    outPosition->vec[0] = bestX;
-    outPosition->vec[1] = bestY;
-    outPosition->vec[2] = bestZ;
-    dy = from->vec[1] - bestY;
-    dx = from->vec[0] - bestX;
-    dz = from->vec[2] - bestZ;
-    *outDistanceSq = dx * dx + dy * dy + dz * dz;
+    *outPosition = bestPosition;
+    *outDistanceSq = from.distance2(bestPosition);
     *outRamNo = ramNo;
 }
 
 /* The mean position of the players, gathering them first if none are held. */
-bool beTargetObj::getPlayerCentre(float *out)
+bool beTargetObj::getPlayerCentre(igVec3f &out)
 {
-    int count, i;
-
-    if (g_targetObj->_playerPosList->_count == 0) {
-        g_targetObj->gatherPositions(g_targetObj->_playerPosList,
-                                    g_targetObj->_playerRamNoList, "PLAYER", "GETMATRIX");
-        if (g_targetObj->_playerPosList->_count == 0) return 0;
+    if (g_targetObj->_playerPosList->getCount() == 0) {
+        g_targetObj->gatherPositions(g_targetObj->_playerPosList, g_targetObj->_playerRamNoList, "PLAYER", "GETMATRIX");
+        if (g_targetObj->_playerPosList->getCount() == 0) return 0;
     }
-    out[0] = g_vec3Zero[0];
-    out[1] = g_vec3Zero[1];
-    out[2] = g_vec3Zero[2];
-    count = g_targetObj->_playerPosList->_count;
-    for (i = 0; i < count; i++) {
-        const igVec3f *p = &g_targetObj->_playerPosList->getArray()[i];
-        out[0] += p->vec[0];
-        out[1] += p->vec[1];
-        out[2] += p->vec[2];
+    out = g_vec3Zero;
+    int count = g_targetObj->_playerPosList->getCount();
+    for (int i = 0; i < count; i++) {
+        out += g_targetObj->_playerPosList->get(i);
     }
     switch (count) {
     case 0:
@@ -193,58 +160,30 @@ bool beTargetObj::getPlayerCentre(float *out)
     return 1;
 }
 
-bool beTargetObj::targetPlayer(float *from, int nearest)
+bool beTargetObj::targetPlayer(igVec3f from, int nearest)
 {
-    float nearFrom[3];
-    float facingFrom[3];
-
-    if (_playerPosList->_count == 0) {
-        gatherPositions(_playerPosList,
-                                    _playerRamNoList, "PLAYER", "GETMATRIX");
-        if (_playerPosList->_count == 0) {
-            return 0;
-        }
+    if (_playerPosList->getCount() == 0) {
+        gatherPositions(_playerPosList, _playerRamNoList, "PLAYER", "GETMATRIX");
+        if (_playerPosList->getCount() == 0) return 0;
     }
     if (nearest != 0) {
-        nearFrom[0] = from[0];
-        nearFrom[1] = from[1];
-        nearFrom[2] = from[2];
-        findNearest(_playerPosList, _playerRamNoList,
-                                (igVec3f *)nearFrom, &g_targetPosition, &g_targetDistanceSq, &g_targetRamNo);
+        findNearest(_playerPosList, _playerRamNoList, from, &g_targetPosition, &g_targetDistanceSq, &g_targetRamNo);
     } else {
-        facingFrom[0] = from[0];
-        facingFrom[1] = from[1];
-        facingFrom[2] = from[2];
-        findFacing(_playerPosList, _playerRamNoList,
-                               (igVec3f *)facingFrom, &g_targetPosition, &g_targetDistanceSq, &g_targetRamNo);
+        findFacing(_playerPosList, _playerRamNoList, from, &g_targetPosition, &g_targetDistanceSq, &g_targetRamNo);
     }
     return 1;
 }
 
-bool beTargetObj::targetEnemy(float *from, int nearest)
+bool beTargetObj::targetEnemy(igVec3f from, int nearest)
 {
-    float nearFrom[4];
-    float facingFrom[4];
-
-    if (_enemyPosList->_count == 0) {
-        gatherPositions(_enemyPosList, (igIntList *)0, "ENEMY",
-                                    "GETMATRIX_ACTIVE");
-        if (_enemyPosList->_count == 0) {
-            return 0;
-        }
+    if (_enemyPosList->getCount() == 0) {
+        gatherPositions(_enemyPosList, 0, "ENEMY", "GETMATRIX_ACTIVE");
+        if (_enemyPosList->getCount() == 0) return 0;
     }
     if (nearest != 0) {
-        nearFrom[0] = from[0];
-        nearFrom[1] = from[1];
-        nearFrom[2] = from[2];
-        findNearest(_enemyPosList, (igIntList *)0, (igVec3f *)nearFrom,
-                                &g_targetPosition, &g_targetDistanceSq, &g_targetRamNo);
+        findNearest(_enemyPosList, 0, from, &g_targetPosition, &g_targetDistanceSq, &g_targetRamNo);
     } else {
-        facingFrom[0] = from[0];
-        facingFrom[1] = from[1];
-        facingFrom[2] = from[2];
-        findFacing(_enemyPosList, (igIntList *)0, (igVec3f *)facingFrom,
-                               &g_targetPosition, &g_targetDistanceSq, &g_targetRamNo);
+        findFacing(_enemyPosList, 0, from, &g_targetPosition, &g_targetDistanceSq, &g_targetRamNo);
     }
     return 1;
 }
@@ -254,52 +193,27 @@ bool beTargetObj::targetEnemy(float *from, int nearest)
 bool beTargetObj::selectTarget(const igMatrix44f &matrix, const char *group, const char *mode)
 {
     igVec3f origin;
-    igVec3f playerFrom;
-    igVec3f enemyFrom;
-    int nearest;
-
     g_targetOriginMatrix = matrix;
     matrix.getTranslation(origin);
-    g_targetOrigin[0] = origin[0];
-    g_targetOrigin[1] = origin[1];
-    g_targetOrigin[2] = origin[2];
+    g_targetOrigin = origin;
     g_targetOriginHeading = TARGET_HEADING_UNSET;
-    nearest = strcmp(mode, "NEAR") == 0;
-    if (strcmp(group, "PLAYER") == 0) {
-        playerFrom[0] = origin[0];
-        playerFrom[1] = origin[1];
-        playerFrom[2] = origin[2];
-        return g_targetObj->targetPlayer((float *)&playerFrom, nearest);
-    }
-    if (strcmp(group, "ENEMY") == 0) {
-        enemyFrom[0] = origin[0];
-        enemyFrom[1] = origin[1];
-        enemyFrom[2] = origin[2];
-        return g_targetObj->targetEnemy((float *)&enemyFrom, nearest);
-    }
+    int nearest = strcmp(mode, "NEAR") == 0;
+    if (strcmp(group, "PLAYER") == 0) return g_targetObj->targetPlayer(origin, nearest);
+    if (strcmp(group, "ENEMY") == 0) return g_targetObj->targetEnemy(origin, nearest);
     return 0;
 }
 
 /* Makes `position` the target as seen from `matrix`, with no RAM number. */
-bool beTargetObj::setTarget(const igMatrix44f &matrix, float *position)
+bool beTargetObj::setTarget(const igMatrix44f &matrix, const igVec3f &position)
 {
     igVec3f origin;
-    float dx, dy, dz;
-
     matrix.getTranslation(origin);
-    g_targetOrigin[0] = origin[0];
-    g_targetOrigin[1] = origin[1];
-    g_targetOrigin[2] = origin[2];
+    g_targetOrigin = origin;
     g_targetOriginMatrix = matrix;
     g_targetOriginHeading = TARGET_HEADING_UNSET;
-    g_targetPosition[0] = position[0];
-    g_targetPosition[1] = position[1];
-    g_targetPosition[2] = position[2];
-    dy = origin[1] - position[1];
-    dx = origin[0] - position[0];
-    dz = origin[2] - position[2];
+    g_targetPosition = position;
+    g_targetDistanceSq = origin.distance2(position);
     g_targetRamNo = 0;
-    g_targetDistanceSq = dx * dx + dy * dy + dz * dz;
     return 1;
 }
 
@@ -311,10 +225,9 @@ igVec3f *beTargetObj::getOrigin()
 /* The yaw of the origin matrix's forward axis, worked out on first use after each query. */
 float beTargetObj::getOriginHeading()
 {
-    float forward[4];
-
     if (g_targetOriginHeading == TARGET_HEADING_UNSET) {
-        ((igVec3f *)forward)->transformVector(g_vec3ZAxis, g_targetOriginMatrix);
+        igVec3f forward;
+        forward.transformVector(g_vec3ZAxis, g_targetOriginMatrix);
         g_targetOriginHeading = atan2f(forward[0], forward[2]);
     }
     return g_targetOriginHeading;

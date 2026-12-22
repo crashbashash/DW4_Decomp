@@ -5,15 +5,15 @@
 
 namespace Gap {
 
-void igAdxAudio::userConstruct(int flag) {
-    igObject::userConstruct(flag);
+void igAdxAudio::userInstantiate(bool fromPersistentObject) {
+    igObject::userInstantiate(fromPersistentObject);
     getMeta()->getInstanceCount(true);
     _bIsInitialized = 0;
     _adxt = 0;
 }
 
-void igAdxAudio::userDestruct()
+void igAdxAudio::userRelease()
 {
-    igObject::userDestruct();
+    igObject::userRelease();
 }
 }

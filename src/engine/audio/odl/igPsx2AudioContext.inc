@@ -35,7 +35,7 @@ __internalFunctionList *igPsx2AudioContext::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igPsx2IopRpcConnection::arkRegister, igThread::arkRegister, igWindow::arkRegister, 0 };
 
-    AudioLibrary_MarkRegistered();
+    _libIGAudio_Init();
     return igArkRegister(
         false,
         &_Meta,

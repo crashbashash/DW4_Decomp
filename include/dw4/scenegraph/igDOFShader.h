@@ -10,6 +10,8 @@ namespace Sg {
  * blurred copy of what lies farther. The game does not register the class; the scene graph keeps its drawing code. */
 class igDOFShader : public igGroup {
 public:
+    static igMetaObject *_Meta;
+    static inline igMetaObject *getClassMeta() { return _Meta; }
     bool _bEnabled;                                                                        /* +32 */
     float _fBlurriness;                                                                    /* +36 */
     float _fFocusRange;                                                                    /* +40 */

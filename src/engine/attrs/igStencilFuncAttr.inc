@@ -5,7 +5,7 @@ void igStencilFunctionAttr::apply(igVisualContext *vc)
 {
     APPLY_TO_VC(vc, setStencilOps(_stenFailOp, _stenPassZPassOp, _stenPassZFailOp));
     APPLY_TO_VC(vc, setStencilRefVal(_refVal));
-    APPLY_TO_VC(vc, setStencilFunc(getFunc()));
+    APPLY_TO_VC(vc, setStencilFunc(getFunction()));
     APPLY_TO_VC(vc, setStencilReadMask(_readMask));
     APPLY_TO_VC(vc, setStencilWriteMask(_writeMask));
 }
@@ -13,12 +13,12 @@ void igStencilFunctionAttr::apply(igVisualContext *vc)
 void igStencilFunctionAttr::synchronizeDefault(igVisualContext *vc)
 {
     setRefVal(vc->getStencilRefVal());
-    setFunc(vc->getStencilFunc());
+    setFunction(vc->getStencilFunc());
 }
 
 /* Setter for the reflected _func field (the stencil compare function enum). */
 
-void igStencilFunctionAttr::setFunc(IG_GFX_STENCIL_FUNCTION func)
+void igStencilFunctionAttr::setFunction(IG_GFX_STENCIL_FUNCTION func)
 {
     _func = func;
 }

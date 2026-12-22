@@ -58,6 +58,10 @@ p2VifCode p2SpriteSizeNop;
 int p2CurrentProgram;
 p2GsRegisterSet p2GsRegisterSets[15];
 p2GsRegisterSet *p2CurrentGsRegisters;
+long long p2GsUnusedRegister;
+
+/* An image of each of the GS's privileged registers. Nothing sets or writes those of SMODE1, SRFSH, SYNCH1, SYNCH2 and
+ * SYNCV: which of the five is which is not known. */
 p2GsBgcolorImage p2GsBgcolor;
 long long p2GsBusdir;
 p2GsCsrImage p2GsCsr;
@@ -66,11 +70,16 @@ p2GsDispfbImage p2GsDispfb2;
 p2GsDisplayImage p2GsDisplay1;
 p2GsDisplayImage p2GsDisplay2;
 long long p2GsExtbuf;
+long long p2GsSmode1;
 long long p2GsExtwrite;
 p2GsImrImage p2GsImr;
+long long p2GsSrfsh;
 p2GsPmodeImage p2GsPmode;
+long long p2GsSynch1;
 long long p2GsSiglblid;
+long long p2GsSynch2;
 p2GsSmode2Image p2GsSmode2;
+long long p2GsSyncv;
 long long p2GsExtdata;
 int p2GsSignalInterrupts;
 int p2GsVsyncInterrupts;
@@ -176,15 +185,16 @@ void p2GetStatistics(void *statistics) {
 
 /* Sends the current colour, packed RGBA, to VU1 data memory. */
 void p2SetColour(unsigned int colour) {
-    unsigned int *p = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
+    p2PacketCursor packet;
+    packet.byte = p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
     p2ColourUnpack.immediate = P2_VIF_UNPACK_UNSIGNED | P2_VU1_COLOUR;
-    *(p2DmaTag *)p = p2ColourTag;
-    *(p2VifCode *)&p[4] = p2ColourFlushe;
-    *(p2VifCode *)&p[5] = p2ColourNop;
-    *(p2VifCode *)&p[6] = p2ColourUnpack;
-    p += 7;
-    *p++ = colour;
-    p2EndVif1Write(p);
+    *packet.tag = p2ColourTag;
+    packet.code[4] = p2ColourFlushe;
+    packet.code[5] = p2ColourNop;
+    packet.code[6] = p2ColourUnpack;
+    packet.word += 7;
+    *packet.word++ = colour;
+    p2EndVif1Write(packet.word);
 }
 
 void p2InitGs(void)
@@ -193,7 +203,7 @@ void p2InitGs(void)
 
 void p2SetSpriteSizeMode(int mode) {
     p2SpriteSizeMode = mode;
-    p2DirtyFlags |= 0x11;
+    p2DirtyFlags |= P2_DIRTY_FUNCTION_TABLES | P2_DIRTY_VERTEX_FORMAT;
 }
 
 int p2GetSpriteSizeMode(void)
@@ -203,31 +213,29 @@ int p2GetSpriteSizeMode(void)
 
 /* Sends half the size of a sprite to the first word of its VU1 vector; the STMASK keeps the other three. */
 void p2SetSpriteHalfSize(float halfSize) {
-    unsigned int *p = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
-    *(p2DmaTag *)p = p2SpriteSizeTag;
-    *(p2VifCode *)&p[4] = p2SpriteSizeFlushe;
-    *(p2VifCode *)&p[5] = p2SpriteSizeStmask;
-    p[6] = 0xFCFCFCFC;
-    *(p2VifCode *)&p[7] = p2SpriteSizeNop;
-    *(p2VifCode *)&p[8] = p2SpriteSizeUnpack;
-    ((float *)p)[9] = halfSize;
-    *(p2VifCode *)&p[10] = p2SpriteSizeNop;
-    *(p2VifCode *)&p[11] = p2SpriteSizeNop;
-    p2EndVif1Write(p + 12);
+    p2PacketQuad *packet = (p2PacketQuad *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
+    packet->tag = p2SpriteSizeTag;
+    packet[1].code[0] = p2SpriteSizeFlushe;
+    packet[1].code[1] = p2SpriteSizeStmask;
+    packet[1].word[2] = 0xFCFCFCFC;
+    packet[1].code[3] = p2SpriteSizeNop;
+    packet[2].code[0] = p2SpriteSizeUnpack;
+    packet[2].real[1] = halfSize;
+    packet[2].code[2] = p2SpriteSizeNop;
+    packet[2].code[3] = p2SpriteSizeNop;
+    p2EndVif1Write(packet[3].word);
 }
 
 void p2SetPolygonMode(int mode) {
     p2PolygonMode = mode;
-    p2DirtyFlags |= 0x19;
+    p2DirtyFlags |= P2_DIRTY_FUNCTION_TABLES | P2_DIRTY_GIF_TAGS | P2_DIRTY_VERTEX_FORMAT;
 }
 
 void p2PrintGsRevision(void) {
     long long csr = p2readGSPrivRegister(GSPRIV_CSR);
-    int id;
-    int revision;
 
-    id = (csr >> 0x18) & 0xFF;
-    revision = (csr >> 0x10) & 0xFF;
+    int id = (csr >> 0x18) & 0xFF;
+    int revision = (csr >> 0x10) & 0xFF;
     printf("GS csr.id = %d, csr.rev = %d\n", id, revision);
 }
 
@@ -237,20 +245,16 @@ int p2SequenceFinishedPredicate(long long sequence)
 }
 
 void p2RecordFinishedSequence(p2FinishFunc *finish, int arg) {
-    long long sequence;
-
-    sequence = finish->sequence;
+    long long sequence = finish->sequence;
     if (p2FinishedSequence < sequence) {
         p2FinishedSequence = sequence;
     }
 }
 
 int p2GsInterruptHandler(int cause) {
-    long long status;
-
     p2GsImr.word = -1;
     p2writeGSPrivRegister(GSPRIV_IMR);
-    status = p2readGSPrivRegister(GSPRIV_CSR);
+    long long status = p2readGSPrivRegister(GSPRIV_CSR);
     p2GsInterrupts++;
     p2GsCsr.field.finish = (status & 2) ? 1 : 0;
     p2GsCsr.field.vsint = (status & 8) ? 1 : 0;
@@ -276,42 +280,39 @@ int p2GsInterruptHandler(int cause) {
 }
 
 void p2SendGsRegister(int registerIndex) {
-    int registers;
-
-    registers = registerIndex;
+    int registers = registerIndex;
     p2UploadGsRegisters(1, &registers);
 }
 
 void p2UploadGsRegisters(int count, int *regs) {
-    int n;
-
     if (p2CurrentProgram == 0) {
+        int batchSize;
         p2GsRegisterPacketTail.code[2].immediate = p2GetVuProgramAddress(p2GsRegisterProgram);
-        for (; count > 0; count -= n, regs += n) {
+        for (; count > 0; count -= batchSize, regs += batchSize) {
             int i;
-            unsigned __int128 *p;
+            p2PacketQuad *packet;
             int *r;
-            p2PacketQuad ad;
+            p2PacketQuad entry;
 
-            n = count < 16 ? count : 16;
-            p = (unsigned __int128 *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
+            batchSize = count < 16 ? count : 16;
+            packet = (p2PacketQuad *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
             r = regs;
-            p2GsRegisterGifTag.gif.nreg = n;
-            p2GsRegisterDmaTag.qwc = n + 3;
-            *(p2DmaTag *)p = p2GsRegisterDmaTag;
-            p2GsRegisterPacketHead.code[3].num = n + 1;
-            p[1] = p2GsRegisterPacketHead.quad;
-            *(p += 2) = p2GsRegisterGifTag.quad;
-            p++;
-            for (i = 0; i < n; i++) {
+            p2GsRegisterGifTag.gif.nreg = batchSize;
+            p2GsRegisterDmaTag.qwc = batchSize + 3;
+            packet->tag = p2GsRegisterDmaTag;
+            p2GsRegisterPacketHead.code[3].num = batchSize + 1;
+            packet[1].quad = p2GsRegisterPacketHead.quad;
+            (packet += 2)->quad = p2GsRegisterGifTag.quad;
+            packet++;
+            for (i = 0; i < batchSize; i++) {
                 int reg = *r++;
-                ad.data[0] = ((unsigned long long *)p2CurrentGsRegisters)[reg];
-                ad.data[1] = p2GsRegisterAddresses[reg];
-                *p = ad.quad;
-                p++;
+                entry.data[0] = ((unsigned long long *)p2CurrentGsRegisters)[reg];
+                entry.data[1] = p2GsRegisterAddresses[reg];
+                packet->quad = entry.quad;
+                packet++;
             }
-            *p++ = p2GsRegisterPacketTail.quad;
-            p2EndVif1Write((unsigned int *)p);
+            (packet++)->quad = p2GsRegisterPacketTail.quad;
+            p2EndVif1Write(packet->word);
         }
     } else {
         p2UploadGsRegistersGif(count, regs, 1);
@@ -325,12 +326,9 @@ void p2UploadGsRegisters(int count, int *regs) {
  */
 void p2UploadDirtyGsRegisters(void) {
     int more;
-    int n;
+    int count;
     int reg;
-    unsigned __int128 *p;
-    unsigned int *packet;
-    unsigned __int128 *head;
-    p2PacketQuad ad;
+    unsigned __int128 *data;
     long long bits;
     long long zeros;
     int top;
@@ -342,14 +340,14 @@ void p2UploadDirtyGsRegisters(void) {
     if (p2CurrentProgram == 0) {
         p2GsRegisterPacketTail.code[2].immediate = p2GetVuProgramAddress(p2GsRegisterProgram);
         do {
-            n = 0;
+            count = 0;
             asm {
                 la      dirty, p2GsDirtyRegisters
                 li      top, 31
             }
-            packet = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
-            p = (unsigned __int128 *)packet + 3;
-            while (n < 16 && more) {
+            p2PacketQuad *packet = (p2PacketQuad *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
+            data = (unsigned __int128 *)packet + 3;
+            while (count < 16 && more) {
                 asm {
                     ld      bits, 0(dirty)
                     plzcw   zeros, bits
@@ -372,24 +370,25 @@ void p2UploadDirtyGsRegisters(void) {
                 done:
                 }
                 if (more) {
-                    ad.data[0] = ((unsigned long long *)p2CurrentGsRegisters)[reg];
-                    ad.data[1] = p2GsRegisterAddresses[reg];
-                    n++;
-                    *p = ad.quad;
-                    p++;
+                    p2PacketQuad entry;
+                    entry.data[0] = ((unsigned long long *)p2CurrentGsRegisters)[reg];
+                    entry.data[1] = p2GsRegisterAddresses[reg];
+                    count++;
+                    *data = entry.quad;
+                    data++;
                 }
             }
-            if (n != 0) {
-                p2DirtyGsRegisterGifTag.gif.nreg = n;
-                p2DirtyGsRegisterDmaTag.qwc = n + 3;
-                p2GsRegisterPacketHead.code[3].num = n + 1;
-                *(p2DmaTag *)packet = p2DirtyGsRegisterDmaTag;
-                head = (unsigned __int128 *)packet;
+            if (count != 0) {
+                p2DirtyGsRegisterGifTag.gif.nreg = count;
+                p2DirtyGsRegisterDmaTag.qwc = count + 3;
+                p2GsRegisterPacketHead.code[3].num = count + 1;
+                packet->tag = p2DirtyGsRegisterDmaTag;
+                unsigned __int128 *head = (unsigned __int128 *)packet;
                 head++;
                 *head++ = p2GsRegisterPacketHead.quad;
                 *head = p2DirtyGsRegisterGifTag.quad;
-                *p++ = p2GsRegisterPacketTail.quad;
-                p2EndVif1Write((unsigned int *)p);
+                *data++ = p2GsRegisterPacketTail.quad;
+                p2EndVif1Write((unsigned int *)data);
             }
         } while (more);
     }
@@ -411,29 +410,29 @@ enum {
  * sequence and writes FINISH, through the GIF (A+D). A DMA tag, the VIF codes ahead of the GIF tag,
  * the GIF tag with its two register writes, then the VIF codes that start the program. */
 void p2AppendGsFinish(void) {
-    p2PacketCursor p;
+    p2PacketCursor packet;
     p2PacketCursor write;
 
-    p.word = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
+    packet.word = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
     p2GifTag tag = p2FinishPacketGifTag;
     p2FinishPacketMscal.immediate = p2GetVuProgramAddress(p2GsRegisterProgram);
     tag.nreg = 2;
     p2FinishPacketTag.qwc = 5;
-    *p.tag++ = p2FinishPacketTag;
+    *packet.tag++ = p2FinishPacketTag;
     p2FinishPacketMark.immediate = 2;
     p2FinishPacketUnpack.num = 3;
-    p.code[0] = p2FinishPacketFlusha;
-    p.code[1] = p2FinishPacketNop;
-    p.code[2] = p2FinishPacketMark;
-    p.code[3] = p2FinishPacketUnpack;
-    p.quad++;
-    *p.gif = tag;
-    write.quad = p.quad + 1;
+    packet.code[0] = p2FinishPacketFlusha;
+    packet.code[1] = p2FinishPacketNop;
+    packet.code[2] = p2FinishPacketMark;
+    packet.code[3] = p2FinishPacketUnpack;
+    packet.quad++;
+    *packet.gif = tag;
+    write.quad = packet.quad + 1;
     *write.data++ = p2CurrentGsRegisters->label.word;
     *write.data++ = P2_GS_ADDRESS_LABEL;
     *write.data++ = p2CurrentGsRegisters->finish;
     *write.data++ = P2_GS_ADDRESS_FINISH;
-    p.gif->regs = (~0ULL << 8) | 0xEE;
+    packet.gif->regs = (~0ULL << 8) | 0xEE;
     p2FinishPacketMark.immediate = 3;
     write.code[0] = p2FinishPacketMark;
     write.code[1] = p2FinishPacketMscal;
@@ -445,28 +444,28 @@ void p2AppendGsFinish(void) {
 /* Restarts the VU1 program: a DMA tag, the VIF codes around the program's GIF tag, then an MSCAL of
  * its entry address. */
 void p2AppendProgramRestart(void) {
-    p2PacketCursor p;
+    p2PacketCursor packet;
 
-    p.word = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
+    packet.word = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
     p2RestartPacketMscal.immediate = p2GetVuProgramAddress(p2GsRegisterProgram);
-    *p.tag++ = p2RestartPacketTag;
-    *p.code++ = p2RestartPacketNop;
-    *p.code++ = p2RestartPacketNop;
-    *p.code++ = p2RestartPacketMark;
-    *p.code++ = p2RestartPacketUnpack;
-    *p.gif++ = p2RestartPacketGifTag;
-    *p.code++ = p2RestartPacketMscal;
-    *p.code++ = p2RestartPacketNop;
-    *p.code++ = p2RestartPacketNop;
-    *p.code++ = p2RestartPacketNop;
-    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (char *)p.word;
+    *packet.tag++ = p2RestartPacketTag;
+    *packet.code++ = p2RestartPacketNop;
+    *packet.code++ = p2RestartPacketNop;
+    *packet.code++ = p2RestartPacketMark;
+    *packet.code++ = p2RestartPacketUnpack;
+    *packet.gif++ = p2RestartPacketGifTag;
+    *packet.code++ = p2RestartPacketMscal;
+    *packet.code++ = p2RestartPacketNop;
+    *packet.code++ = p2RestartPacketNop;
+    *packet.code++ = p2RestartPacketNop;
+    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (char *)packet.word;
 }
 
-void p2CallGifChain(unsigned int chain, int unused, int flush) {
-    unsigned int *p = (unsigned int *)p2DmaCurrentPacket[P2_DMA_GIF]->cursor;
-    p2GifCallTag.addr = chain & 0x7FFFFFFF;
-    *(p2DmaTag *)p = p2GifCallTag;
-    p2DmaCurrentPacket[P2_DMA_GIF]->cursor = (char *)(p + 4);
+void p2CallGifChain(void *chain, int unused, int flush) {
+    p2DmaTag *tag = (p2DmaTag *)p2DmaCurrentPacket[P2_DMA_GIF]->cursor;
+    p2GifCallTag.addr = (unsigned int)chain & 0x7FFFFFFF;
+    *tag++ = p2GifCallTag;
+    p2DmaCurrentPacket[P2_DMA_GIF]->cursor = (char *)tag;
     if (flush != 0) {
         p2SubmitDmaPacket(P2_DMA_GIF);
     } else if (p2DmaCurrentPacket[P2_DMA_GIF]->cursor >= p2DmaCurrentPacket[P2_DMA_GIF]->limit) {
@@ -482,36 +481,34 @@ void p2CallGifChain(unsigned int chain, int unused, int flush) {
  * and a GIF tag in A+D mode, then each register as its data and address doublewords. The tag's
  * register list names A+D (0xE) for each register sent and NOP (0xF) for the slots above them. */
 void p2UploadGsRegistersGif(int count, int *regs, int flush) {
-    int n;
+    int batchSize;
     int i;
-    unsigned long long *p;
+    unsigned long long *packet;
     p2GifTag *gif;
-    long long descriptors;
-    long long unused;
 
     while (count > 0) {
-        n = count < 16 ? count : 16;
-        p = (unsigned long long *)p2DmaCurrentPacket[P2_DMA_GIF]->cursor;
+        batchSize = count < 16 ? count : 16;
+        packet = (unsigned long long *)p2DmaCurrentPacket[P2_DMA_GIF]->cursor;
         p2GifTag tag = p2GsRegisterGifBatchTag;
-        descriptors = 0;
-        tag.nreg = n;
-        p2GsRegisterGifDmaTag.qwc = n + 1;
-        *(p2DmaTag *)p = p2GsRegisterGifDmaTag;
-        gif = (p2GifTag *)(p + 2);
+        long long descriptors = 0;
+        tag.nreg = batchSize;
+        p2GsRegisterGifDmaTag.qwc = batchSize + 1;
+        *(p2DmaTag *)packet = p2GsRegisterGifDmaTag;
+        gif = (p2GifTag *)(packet + 2);
         *gif = tag;
-        p += 4;
-        for (i = 0; i < n; i++) {
+        packet += 4;
+        for (i = 0; i < batchSize; i++) {
             int reg = regs[i];
             descriptors |= 0xELL << (i * 4);
-            p[0] = ((unsigned long long *)p2CurrentGsRegisters)[reg];
-            p[1] = p2GsRegisterAddresses[reg];
-            p += 2;
+            packet[0] = ((unsigned long long *)p2CurrentGsRegisters)[reg];
+            packet[1] = p2GsRegisterAddresses[reg];
+            packet += 2;
         }
-        unused = -1;
-        unused <<= n * 4;
+        long long unused = -1;
+        unused <<= batchSize * 4;
         descriptors |= unused;
         gif->regs = descriptors;
-        p2DmaCurrentPacket[P2_DMA_GIF]->cursor = (char *)p;
+        p2DmaCurrentPacket[P2_DMA_GIF]->cursor = (char *)packet;
         if (flush != 0 && p2DmaCurrentPacket[P2_DMA_GIF]->cursor >= p2DmaCurrentPacket[P2_DMA_GIF]->limit) {
             if (p2DisplayListMode != 0) {
                 p2GrowDisplayList();
@@ -519,8 +516,8 @@ void p2UploadGsRegistersGif(int count, int *regs, int flush) {
                 p2SubmitDmaPacket(P2_DMA_GIF);
             }
         }
-        count -= n;
-        regs += n;
+        count -= batchSize;
+        regs += batchSize;
     }
 }
 
@@ -713,6 +710,6 @@ int p2GetActivePointLightCount(void)
 
 void p2SetMaterialSpecularState(int enable) {
     p2MaterialSpecularState = enable;
-    p2DirtyFlags |= 0x84;
+    p2DirtyFlags |= P2_DIRTY_LIGHTS | P2_DIRTY_VU_BUFFERS;
     p2StatLightingModeSets += 1;
 }

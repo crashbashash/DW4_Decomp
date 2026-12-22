@@ -95,23 +95,16 @@ does. What no unit defines there is the counter `link.undefined_zeroed.bytes`.
 
 A matched datum must also be compiled into the section kind retail's region holds (`.data` from
 `0x481c00`, `.rodata` from `0x4d1c00` as `config/SLUS-20836/regions.tsv` records it, `.vtables` from
-`0x522480`, `.exception` from `0x542ae0`, `.exceptix` from `0x546fb0`, `.sdata` from `0x554974`, `.sbss` from `0x554b00`, `.bss` from `0x554f00`;
+`0x522480`, `.exception` from `0x542ae0`, `.exceptix` from `0x546fb0`, `.sdata` from `0x554980`, `.sbss` from `0x554b00`, `.bss` from `0x554f00`;
 [data regions](data-regions.md)). A literal compiled into `.data` at a
 read-only address (the unit lacks read-only strings) or a zero global in `.bss` at a `.data` address
 compares equal and links, since the link places by address, but its source still differs from the
 original. Such bytes are published apart and not counted.
 
-### The third number: typed coverage
-
-**Typed coverage is the share of field accesses that use a recovered type**, measured by `tools/typed_coverage.py` and carried into
-`PROGRESS.md` and `docs/progress.json` beside the other two. It counts accesses written as a member of a recovered class
-(`igMetaObject *g; g->_validity`) against accesses written as an offset cast (`*(int *)((char *)p + 36)`): matched bytes say how much of the
-binary is reproduced, this says how much of the source is typed ([typed coverage](typed-coverage.md)).
-
 ## Fully linked
 
-How much of the image `make link` places from compiled source, code and data together. All code links from the source; what keeps the figure
-below the whole is data no source file defines. The link prints its own accounting:
+How much of the image `make link` places from compiled source, code and data together. All of it does: `make link` runs
+`tools/linkgen.py --no-retail-data`, which fails and names the bytes when no source file defines a datum. The link prints its own accounting:
 
 ```
 linkgen: linked from C        N units     B bytes    P % of the section
@@ -125,8 +118,8 @@ linkgen: data from retail     N objects   B bytes that no unit defines; B bytes 
 
 `PROGRESS.md` shows it as the `fully linked` bar: the code plus the data the link places from C (the units' verified data
 sections, their exception metadata and float literals, and the jump tables the compiler regenerates), and, shown apart, the alignment
-between them, which the link's own fill makes. `data from retail` is what the link still copies, the counter `link.retail_data.bytes`: the
-VU1 microcode is in it, since nothing under `src/` gives it, and at 0 the link takes no retail data at all.
+between them, which the link's own fill makes, and the approved assembly sources. `data from retail` is what no source defines, the counter
+`link.retail_data.bytes`, and stays 0.
 
 ## Publishing
 

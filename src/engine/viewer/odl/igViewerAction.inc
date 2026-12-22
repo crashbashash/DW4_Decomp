@@ -33,7 +33,7 @@ __internalFunctionList *igViewerAction::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igViewerSceneInfoManager::arkRegister, 0 };
 
-    ViewerLibrary_MarkRegistered();
+    _libIGViewer_Init();
     return igArkRegister(
         false,
         &_Meta,

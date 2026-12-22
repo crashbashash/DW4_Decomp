@@ -1,113 +1,59 @@
 namespace Gap {
 namespace Core {
 
-igMetaObject *igEnumMetaField::_Meta;
-igEnumMetaField *igEnumMetaField::_MetaField;
-igMetaField *igEnumMetaField::k_getMetaEnumFunction;
-
-igEnumMetaField *igEnumMetaField::_instantiateFromPool(igMemoryPool *pool)
+void igEnumMetaField::setDefault(const int &def)
 {
-    igEnumMetaField *field;
-
-    if (ArkCore->_isBootstrapped != 0) {
-        arkRegister();
-        field = (igEnumMetaField *)_Meta->createInstance(pool);
-    } else {
-        field = new (0, pool) igEnumMetaField(true);
-        field->initDefaults();
-        field->userConstruct(0);
-    }
-    return field;
+    setDefaultMemory(&def);
 }
 
-igObject *igEnumMetaField::cloneViaMetadata(int copyMode)
+int igEnumMetaField::setMemoryByString(void *dstMem, const char *strVal, igDirectory *dir)
 {
-    if (ArkCore->_isBootstrapped != 0) {
-        arkRegister();
-        return igObject::cloneViaMetadata(copyMode);
-    }
-    return new (0) igEnumMetaField(*this);
-}
+    int consumed;
+    int named;
+    int scanned;
 
-igMetaObject *igEnumMetaField::getClassTypeSafe()
-{
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
-}
-
-void *igEnumMetaField::retrieveVTablePointer()
-{
-    igEnumMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
-}
-
-void igEnumMetaField::arkRegister()
-{
-    igArkRegister(arkRegisterInternal);
-}
-
-__internalFunctionList *igEnumMetaField::arkRegisterInternal()
-{
-    static igDeferredFunctionPtr regFunctions[] = { arkRegisterMetaValidate, 0 };
-
-    return igArkRegister(
-        false,
-        &_Meta,
-        igMetaField::arkRegisterInternal,
-        igMetaField::getClassMeta,
-        getClassMetaSafe,
-        "igEnumMetaField",
-        sizeof(igEnumMetaField),
-        retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-
-void igEnumMetaField::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { (FieldFactory)igRawRefMetaField::_instantiateFromPool };
-    static const char *names[] = { "_getMetaEnumFunction" };
-    static igMetaField **enumStorage[] = { &k_getMetaEnumFunction };
-    static int offsets[] = { 52 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = metaObject->getMetaFieldCount();
-
-    metaObject->instantiateAndAppendFields(instFuncs, 1);
-    {
-        igRawRefMetaField *metaField = (igRawRefMetaField *)metaObject->getIndexedMetaField(start + 0);
-        metaField->_persistent = 0;
-    }
-    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
-}
-
-void igEnumMetaField::arkRegisterMetaValidate()
-{
-    igEnumMetaField *metaField;
-
-    if (_MetaField == 0) {
-        _MetaField = (igEnumMetaField *)_Meta->createInstance(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
-        metaField = _MetaField;
-        if (metaField != 0) {
-            getMetaFieldTypes()->append(metaField);
-            {
-                igObject *held = _MetaField;
-                held->release();
-            }
-            _MetaField->_internalIndex = (short)(getMetaFieldTypes()->_count - 1);
-            _MetaField->validate();
+    consumed = 0;
+    scanned = sscanf(strVal, "%d%n", (int *)dstMem, &consumed);
+    if (((scanned == 0) || (scanned == -1)) && (strVal != 0)) {
+        if (g_resultSuccess == ((igMetaEnum *)(getMetaEnum()))->getEnumValue(strVal, named)) {
+            *(int *)dstMem = named;
+            consumed = strlen(strVal);
         }
     }
+    return consumed;
 }
 
-igEnumMetaField *igEnumMetaField::getMetaField()
+igStringRef igEnumMetaField::getStringFromMemory(const void *srcMem, igDirectory *dir)
 {
-    if (_MetaField == 0)
-        arkRegister();
-    return _MetaField;
-}
-}
+    return ((igMetaEnum *)(getMetaEnum()))->getEnumName(*(const int *)srcMem);
 }
 
+igEnumMetaField::igEnumMetaField(bool boot) : igMetaField(boot)
+{
+    new (this, 0) igEnumMetaField;
+}
+
+igEnumMetaField::igEnumMetaField()
+{
+}
+
+igEnumMetaField::igEnumMetaField(const igEnumMetaField &other) : igMetaField(other)
+{
+}
+
+void igEnumMetaField::__bootstrapDestruct()
+{
+    igMetaField::__bootstrapDestruct();
+}
+
+unsigned short igEnumMetaField::computeSize()
+{
+    return 4;
+}
+
+int igEnumMetaField::computeRequiredAlignment()
+{
+    return 4;
+}
+}
+}

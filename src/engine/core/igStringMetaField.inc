@@ -1,142 +1,261 @@
 namespace Gap {
 namespace Core {
 
-igMetaObject *igStringMetaField::_Meta;
-igStringMetaField *igStringMetaField::_MetaField;
-igMetaField *igStringMetaField::k_shallowCopyMethod;
-igMetaField *igStringMetaField::k_destruct;
-igMetaField *igStringMetaField::k_refCounted;
-
-/* Factory for an igStringMetaField (60-byte instance). Once the object system is live, ensure the
- * class is registered and let its MetaObject create the instance with the given allocator. Before
- * that, allocate by hand, construct in place (second argument 1 is the flag retail passes) and run
- * the post-construction hooks, vfunc_09 then vfunc_07(0). */
-igStringMetaField *igStringMetaField::_instantiateFromPool(igMemoryPool *pool)
+void igStringMetaField::releaseDefaults()
 {
-    igStringMetaField *field;
+    setDefault(0);
+    igObject::releaseDefaults();
+}
 
-    if (ArkCore->_isBootstrapped != 0) {
-        arkRegister();
-        field = (igStringMetaField *)_Meta->createInstance(pool);
-    } else {
-        field = new (0, pool) igStringMetaField(true);
-        field->initDefaults();
-        field->userConstruct(0);
+/* Post-construction defaults: the root's, then a default slot of its own. */
+void igStringMetaField::initDefaults()
+{
+    igObject::initDefaults();
+    setDefaultMemory(0);
+}
+
+int igStringMetaField::setMemoryByString(void *dstMem, const char *strVal, igDirectory *dir)
+{
+    igStringRef *string = (igStringRef *)dstMem;
+
+    *string = strVal;
+    return strlen(strVal);
+}
+
+/* The kit's inline set() is left out of line here (scenegraph's copy is the one retail keeps). */
+void igStringMetaField::setFromMemory(igObject *object, const void *fieldStorage)
+{
+    set(object, *(const char *const *)fieldStorage);
+}
+
+igStringRef igStringMetaField::getStringFromMemory(const void *srcMem, igDirectory *dir)
+{
+    return *(const igStringRef *)srcMem;
+}
+
+/* Value storage size: one pointer. */
+unsigned short igStringMetaField::computeSize()
+{
+    return 4;
+}
+
+void igStringMetaField::setDefault(const char *def)
+{
+    *(igStringRef *)_default = def;
+}
+
+int igStringMetaField::getIoSize(const igObject *obj) const
+{
+    const char *text;
+    int size;
+    int len;
+
+    if (_persistent == 0) {
+        return 0;
     }
-    return field;
-}
-
-igObject *igStringMetaField::cloneViaMetadata(int copyMode)
-{
-    if (ArkCore->_isBootstrapped != 0) {
-        arkRegister();
-        return igObject::cloneViaMetadata(copyMode);
+    size = 0;
+    text = get(obj);
+    size += 4;
+    if (text != 0) {
+        len = strlen(text) + 1;
+        size += (len + 3) & ~3;
     }
-    return new (0) igStringMetaField(*this);
+    return size;
+}
+}
 }
 
-igMetaObject *igStringMetaField::getClassTypeSafe()
-{
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+/* The pool a temporary buffer for a field of `owner` comes from. */
+static inline igMemoryPool *temporaryPool(const igObject *owner) {
+    igMemoryPool *pool = owner->getMemoryPool();
+    return g_useOwnerAllocator != 0 ? pool : igGetMemoryPool(kIGMemoryPoolHandleTemporary);
 }
 
-void *igStringMetaField::retrieveVTablePointer()
+/* The raw form of a string field: a byte count, then the characters padded to a word. */
+struct RawStringValue { int size; char text[4]; };
+
+namespace Gap {
+namespace Core {
+
+/* Reads a string written by writeRawFieldMemory. Returns the bytes consumed. */
+int igStringMetaField::readRawFieldMemory(void *fieldMem, const void *srcMem, igDirectory *dir, bool endianSwap) const
 {
-    igStringMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
-}
-
-void igStringMetaField::arkRegister()
-{
-    igArkRegister(arkRegisterInternal);
-}
-
-__internalFunctionList *igStringMetaField::arkRegisterInternal()
-{
-    static igDeferredFunctionPtr regFunctions[] = { arkRegisterMetaValidate, 0 };
-
-    return igArkRegister(
-        false,
-        &_Meta,
-        igRefMetaField::arkRegisterInternal,
-        igRefMetaField::getClassMeta,
-        getClassMetaSafe,
-        "igStringMetaField",
-        sizeof(igStringMetaField),
-        retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-
-igMetaObject *igRefMetaField::_Meta;
-igRefMetaField *igRefMetaField::_MetaField;
-igMetaField *igRefMetaField::k_construct;
-igMetaField *igRefMetaField::k_destruct;
-
-void igStringMetaField::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { (FieldFactory)igBoolMetaField::_instantiateFromPool };
-    static const char *names[] = { "_refCounted" };
-    static igMetaField **enumStorage[] = { &k_refCounted };
-    static int offsets[] = { 56 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = metaObject->getMetaFieldCount();
-
-    metaObject->instantiateAndAppendFields(instFuncs, 1);
-    {
-        igCharMetaField *metaField = (igCharMetaField *)metaObject->getMetaField("_shallowCopyMethod");
-        int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igCharMetaField *)metaField->cloneViaMetadata(1);
-        metaField->setDefault(2);
-        metaField->_externalEnumStorage = &k_shallowCopyMethod;
-        metaObject->validateAndSetMetaField(metaIndex, metaField);
-        metaField->release();
+    int consumed = 0;
+    igStringRef *string = (igStringRef *)fieldMem;
+    RawStringValue *raw = (RawStringValue *)srcMem;
+    int size = raw->size;
+    if (endianSwap) {
+        igIntMetaField::getMetaField()->endianSwapMemory(&size, 1);
     }
-    {
-        igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getMetaField("_destruct");
-        int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igBoolMetaField *)metaField->cloneViaMetadata(1);
-        metaField->setDefault(1);
-        metaField->_externalEnumStorage = &k_destruct;
-        metaObject->validateAndSetMetaField(metaIndex, metaField);
-        metaField->release();
-    }
-    {
-        igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 0);
-        metaField->setDefault(1);
-    }
-    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
-}
-
-void igStringMetaField::arkRegisterMetaValidate()
-{
-    igStringMetaField *metaField;
-
-    if (_MetaField == 0) {
-        _MetaField = (igStringMetaField *)_Meta->createInstance(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
-        metaField = _MetaField;
-        if (metaField != 0) {
-            getMetaFieldTypes()->append(metaField);
-            {
-                igObject *held = _MetaField;
-                held->release();
-            }
-            _MetaField->_internalIndex = (short)(getMetaFieldTypes()->_count - 1);
-            _MetaField->validate();
+    consumed += 4;
+    if (size > 0) {
+        const char *p = raw->text;
+        int remaining = size;
+        while (remaining && *p) {
+            remaining--;
+            p++;
         }
+        if (remaining != 0) {
+            *string = raw->text;
+        } else {
+            char *copy = (char *)temporaryPool(this)->malloc(size + 1);
+            memcpy(copy, raw->text, size);
+            copy[size] = 0;
+            *string = copy;
+            temporaryPool(this)->free(copy);
+        }
+        consumed += size;
+    } else {
+        *string = (const char *)0;
+    }
+    return consumed;
+}
+
+int igStringMetaField::writeRawFieldMemory(const void *fieldMem, void *dstMem, igDirectory *dir, bool endianSwap) const
+{
+    char *const *v;
+    char *cursor;
+    int size;
+    int len;
+
+    v = (char *const *)fieldMem;
+    cursor = (char *)dstMem;
+    if (*v != 0) {
+        len = strlen(*v) + 1;
+        size = (len + 3) & ~3;
+        *(int *)cursor = size;
+        if (endianSwap) {
+            igIntMetaField *d = igIntMetaField::getMetaField();
+            d->endianSwapMemory((int *)cursor, 1);
+        }
+        cursor += 4;
+        strcpy(cursor, *v);
+        cursor += size;
+    } else {
+        *(int *)cursor = 0;
+        cursor += 4;
+    }
+    return cursor - (char *)dstMem;
+}
+
+/* no-op value hook. */
+void igStringMetaField::endianSwapMemory(void *mem, int nElts) const
+{
+}
+
+/* no-op value hook. */
+void igStringMetaField::endianSwap(igObject *obj) const
+{
+}
+
+void igStringMetaField::resetByValue(igObject *src)
+{
+    set(src, getDefault());
+}
+
+void igStringMetaField::copyByValue(igObject *dst, const igObject *src)
+{
+    set(dst, get(src));
+}
+
+void igStringMetaField::copyByValueShallow(igObject *dst, const igObject *src)
+{
+    set(dst, get(src));
+}
+
+/* Null-aware lexical comparison: two nulls compare equal, null sorts before non-null, otherwise
+ * strcmp. */
+int igStringMetaField::compare(const igObject *obj1, const igObject *obj2) const
+{
+    const char *tokenA;
+    const char *tokenB;
+
+    tokenA = get(obj1);
+    tokenB = get(obj2);
+    if (tokenA == 0) {
+        return -(tokenB != 0);
+    }
+    if (tokenB == 0) {
+        return 1;
+    }
+    return strcmp(tokenA, tokenB);
+}
+
+void igStringMetaField::construct(igObject *src)
+{
+}
+
+/* When the field is flagged _destruct, assigns a null token to the object's member, which releases
+ * the string it held. */
+void igStringMetaField::destruct(igObject *src)
+{
+    if (_destruct != 0) {
+        set(src, igStringRef());
     }
 }
 
-igStringMetaField *igStringMetaField::getMetaField()
+bool igStringMetaField::isAlikeCompareExactly(const igObject *obj1, const igObject *obj2) const
 {
-    if (_MetaField == 0)
-        arkRegister();
-    return _MetaField;
-}
-}
+    const char *left = get(obj1);
+    const char *right = get(obj2);
+
+    if (left == right) {
+        return true;
+    }
+    if (!left || !right) {
+        return false;
+    }
+    return !strcmp(left, right);
 }
 
+bool igStringMetaField::isAlikeCompareDeep(const igObject *obj1, const igObject *obj2) const
+{
+    const char *left = get(obj1);
+    const char *right = get(obj2);
+
+    if (left == right) {
+        return true;
+    }
+    if (!left || !right) {
+        return false;
+    }
+    return !strcmp(left, right);
+}
+
+bool igStringMetaField::isAlikeCompareShallow(const igObject *obj1, const igObject *obj2) const
+{
+    const char *left = get(obj1);
+    const char *right = get(obj2);
+
+    if (left == right) {
+        return true;
+    }
+    if (!left || !right) {
+        return false;
+    }
+    return !strcmp(left, right);
+}
+
+igStringMetaField::igStringMetaField(bool boot) : igRefMetaField(boot)
+{
+    new (this, 0) igStringMetaField;
+}
+
+igStringMetaField::igStringMetaField()
+{
+    _refCounted = 1;
+    _shallowCopyMethod = 2;
+    _destruct = 1;
+}
+
+igStringMetaField::igStringMetaField(const igStringMetaField &other) : igRefMetaField(other)
+{
+    _refCounted = other._refCounted;
+}
+
+void igStringMetaField::__bootstrapDestruct()
+{
+    igRefMetaField::__bootstrapDestruct();
+}
+}
+}

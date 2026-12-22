@@ -10,7 +10,9 @@
 
 #include "dw4/core/igMetaObject.h"
 #include "dw4/core/igRegistry.h"
-extern "C" void DataPumpLibrary_MarkRegistered(void);
+namespace Gap {
+void _libIGDataPump_Init();
+}
 #include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/core/igArkCore.h"
 #include "dw4/core/igDataLists.h"
@@ -20,7 +22,6 @@ extern "C" void DataPumpLibrary_MarkRegistered(void);
 #include "dw4/core/igInfo.h"
 extern "C" void igCompressVec3fListRange(igVec3fList *list, unsigned short *quantized, float minimum, float range);
 
-typedef void (*Notify)(int);
 #include <stdio.h>
 #include "dw4/datapump/igUtils.h"
 #include "dw4/core/igStringRef.h"
@@ -28,8 +29,6 @@ typedef void (*Notify)(int);
 #include "dw4/datapump/igMatrixObject.h"
 #include "dw4/datapump/igCompressVec.h"
 
-/* The kit's igMetaObject::isNotOfType. */
-static inline bool isNotOfType(igMetaObject *meta, igMetaObject *type) { return !(meta->isOfType(type) != 0); }
 
 extern "C" void igCompressVec4fListRange(igQuaternionfList *list, short *quantized, float minimum, float range);
 

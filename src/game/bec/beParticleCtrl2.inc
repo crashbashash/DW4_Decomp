@@ -36,7 +36,7 @@ void beParticleCtrl2::arkRegister()
 
 __internalFunctionList *beParticleCtrl2::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

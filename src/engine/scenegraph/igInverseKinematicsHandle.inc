@@ -1,3 +1,8 @@
-Gap::Sg::igJoint *igInverseKinematicsHandle_GetJoint(Gap::Sg::igInverseKinematicsHandle *handle, int index) {
-    return (Gap::Sg::igJoint *)handle->_joints->get(index);
+namespace Gap {
+namespace Sg {
+
+igJoint *igInverseKinematicsHandle::getJoint(int index) const {
+    return (igJoint *)_joints->get(index);
+}
+}
 }

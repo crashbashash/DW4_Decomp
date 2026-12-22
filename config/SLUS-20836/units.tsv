@@ -18,6 +18,8 @@
 @compiler	ee-gcc	local/ee-gcc2.96/bin/ee-gcc	b8c284d16c9c0a0e8788e9522c46881e224ad01fa1c732aed43f821cc32f168b
 @compiler	ee-gcc-2.9	local/ee-gcc2.9-991111-01/bin/ee-gcc	64d0a50fef499da0b98177eb5e79e41dfb066ad44246b137c78a266ef97ee265
 @compiler	ee-gcc-2.9-as210	local/ee-gcc2.9-991111-01-as210/bin/ee-gcc	64d0a50fef499da0b98177eb5e79e41dfb066ad44246b137c78a266ef97ee265
+@compiler	vuasm	tools/vuasm.py	eec8784f57673b68d83e656c06066d22fa40266c9e0b11e4db9734639770596f
+0x00100000	0x00100008	runtime_crt0	ee-gcc-2.9	-O2 -G0 -Iinclude --data-only	off	-	whole file
 0x00100008	0x00100240	runtime_crt0	ee-gcc-2.9	-O2 -G0 -Iinclude	off	-	crt0.s: the start-up file, the approved assembly source src/runtime/crt0.S (docs/engine/assembly-sources.md)
 0x00100240	0x00100390	runtime_runtime	b52	-O4,p -sdatathreshold 0 -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
 0x00100390	0x001007e0	runtime_New	b52	-O4,p -sdatathreshold 0 -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
@@ -144,7 +146,7 @@
 0x00129068	0x001290d0	newlib_realloc	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
 0x001290d0	0x00129670	newlib_reallocr	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
 0x00129670	0x00129828	newlib_refill	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	-	whole file
-0x00129828	0x00129880	newlib_sbrkr	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x00129828	0x00129880	newlib_sbrkr	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc --allocate-common	off	-	whole file
 0x00129880	0x00129940	newlib-libc_129880	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) outside any mapped run; `sd` prologues (Sony EE GCC); exceptions off: none of 14 non-leaf functions has a retail index record; no compiled C member yet; `sd` prologues: Sony EE GCC
 0x00129940	0x00129c28	newlib_signal	ee-gcc	-O2 -G0 -g -fno-builtin -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
 0x00129c28	0x00129ca0	newlib_signalr	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	-	whole file
@@ -180,23 +182,23 @@
 0x00194380	0x001e3ff0	alchemy-scene-graph_SceneGraphLibrary	b52	-O4,s -sdatathreshold 2 -str readonly -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
 0x001e3ff0	0x001e74b0	alchemy-data-pump_DataPumpLibrary	b52	-O4,s -sdatathreshold 2 -str readonly -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
 0x001e74b0	0x001eef70	engine_p2core	b52	-O4,s -sdatathreshold 2 -str readonly -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x001eef70	0x001f0d10	engine_dmaChannel	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x001f0d10	0x001f6f50	engine_p2draw	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x001f6f50	0x001f8784	engine_p2gs	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x001f8790	0x001fc310	engine_psx2Lighting	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x001fc310	0x001fd5a0	engine_p2multipass	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x001fd5a0	0x001ff3b0	engine_psx2ParticleFormat	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x001ff3b0	0x00203580	engine_renderState	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x00203580	0x002040fc	engine_p2readback	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x00204100	0x00204e30	engine_p2pool	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x00204e30	0x00206570	engine_p2stateCache	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
+0x001eef70	0x001f0d10	engine_dmaChannel	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	off	-	whole file
+0x001f0d10	0x001f6f50	engine_p2draw	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	off	-	whole file
+0x001f6f50	0x001f8784	engine_p2gs	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	off	-	whole file
+0x001f8790	0x001fc310	engine_psx2Lighting	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	off	-	whole file
+0x001fc310	0x001fd5a0	engine_p2multipass	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	off	-	whole file
+0x001fd5a0	0x001ff3b0	engine_psx2ParticleFormat	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	off	-	whole file
+0x001ff3b0	0x00203580	engine_renderState	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	off	-	whole file
+0x00203580	0x002040fc	engine_p2readback	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	off	-	whole file
+0x00204100	0x00204e30	engine_p2pool	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	off	-	whole file
+0x00204e30	0x00206570	engine_p2stateCache	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	off	-	whole file
 0x00206570	0x00208170	engine_p2swap	b52	-O4,s -sdatathreshold 2 -str readonly -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
 0x00208170	0x0020cc10	engine_p2texture	b52	-O4,s -sdatathreshold 2 -str readonly -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
 0x0020cc10	0x0020d790	engine_p2timer	b52	-O4,s -sdatathreshold 2 -str readonly -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x0020d790	0x0020d900	engine_p2vu1Symbols	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x0020d900	0x0020df00	engine_p2viewport	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x0020df00	0x0020e080	engine_p2vu0	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x0020e080	0x0020e400	engine_p2vif	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
+0x0020d790	0x0020d900	engine_p2vu1Symbols	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	off	-	whole file
+0x0020d900	0x0020df00	engine_p2viewport	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	off	-	whole file
+0x0020df00	0x0020e080	engine_p2vu0	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	off	-	whole file
+0x0020e080	0x0020e400	engine_p2vif	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	off	-	whole file
 0x0020e400	0x0020e750	engine_p2watchdog	b52	-O4,s -sdatathreshold 2 -str readonly -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
 0x0020e750	0x0020f068	libpng_png	combat	-O4,p -sdatathreshold 2 -lang c -I- -Isrc/third_party/libc -Isrc/third_party/zlib -Isrc/third_party/libpng -prefix libpng_prefix.h -str readonly	off	-	whole file
 0x0020f070	0x0020f340	libpng_pngerror	combat	-O4,p -sdatathreshold 2 -lang c -I- -Isrc/third_party/libc -Isrc/third_party/zlib -Isrc/third_party/libpng -prefix libpng_prefix.h -str readonly	off	-	whole file
@@ -234,7 +236,7 @@
 0x0023c440	0x0023c858	alchemy-lua_LuaRegistration	b52	-O4,s -sdatathreshold 2 -str readonly -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
 0x0023c860	0x00245e7c	alchemy-lua_igLuaGlue	b52	-O4,s -sdatathreshold 2 -str readonly -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
 0x00245e80	0x00246b24	alchemy-lua_igLuaState	b52	-O4,s -sdatathreshold 2 -str readonly -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x00246b30	0x00246d28	alchemy-lua_LuaDoFile	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
+0x00246b30	0x00246d28	alchemy-lua_LuaDoFile	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	off	-	whole file
 0x00246d30	0x00247ee8	lua_lapi	b52	-O4,s -sdatathreshold 2 -str readonly -lang c++ -Dlong=int -I- -Isrc/third_party/libc -Isrc/third_party/lua	off	-	whole file
 0x00247ef0	0x00248714	lua_lauxlib	b52	-O4,s -sdatathreshold 2 -str readonly -lang c++ -I- -Isrc/third_party/libc -Isrc/third_party/lua -prefix dw4_lualib_config.h	off	-	whole file
 0x00248720	0x0024a048	lua_lbaselib	b52	-O4,s -sdatathreshold 2 -str readonly -lang c++ -I- -Isrc/third_party/libc -Isrc/third_party/lua -prefix dw4_lualib_config.h	off	-	whole file
@@ -459,22 +461,25 @@
 0x0044ac60	0x0044b260	ndmw_beNDMWMdlMapBase	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
 0x0044b260	0x0044b860	ndmw_beNDMWMdlMapCursor	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
 0x0044b860	0x004583f0	alchemy-gui_GuiLibrary	b52	-O4,s -sdatathreshold 2 -str readonly -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x004583f0	0x00458674	viewer_ViewerInlineCopies	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
+0x004583f0	0x00458674	viewer_ViewerInlineCopies	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
 0x00458680	0x0045e9a0	viewer_ViewerRegistration	b52	-O4,p -sdatathreshold 2 -str readonly -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x0045e9a0	0x0045e9f0	viewer_igLogoRenderer	b52	-O4,p -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x0045e9f0	0x0045ea40	viewer_igNormalsRenderer	b52	-O4,p -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x0045ea40	0x0045ec90	viewer_igViewerDataPumpManager	b52	-O4,p -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x0045ec90	0x0045f200	viewer_igViewerGuiFactory	b52	-O4,p -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x0045f200	0x00460f90	viewer_igViewerRenderer	b52	-O4,p -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
+0x0045e9a0	0x0045e9f0	viewer_igLogoRenderer	b52	-O4,p -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	off	-	whole file
+0x0045e9f0	0x0045ea40	viewer_igNormalsRenderer	b52	-O4,p -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	off	-	whole file
+0x0045ea40	0x0045ec90	viewer_igViewerDataPumpManager	b52	-O4,p -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	off	-	whole file
+0x0045ec90	0x0045f200	viewer_igViewerGuiFactory	b52	-O4,p -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	off	-	whole file
+0x0045f200	0x00460f90	viewer_igViewerRenderer	b52	-O4,p -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	off	-	whole file
 0x00460f90	0x00463560	viewer_igViewerSceneInfoManager	b52	-O4,p -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	off	-	whole file
 0x00463560	0x00463c88	viewer_igViewerWrapper	b52	-O4,p -sdatathreshold 2 -str readonly -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
 0x00463c90	0x00464f90	viewer_igViewManager	b52	-O4,p -sdatathreshold 2 -str readonly -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
 0x00464f90	0x00466d00	viewer_igViewMode	b52	-O4,p -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
 0x00466d00	0x004670d0	viewer_igActorManager	b52	-O4,p -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
 0x004670d0	0x00467120	viewer_igBoundingBoxRenderer	b52	-O4,p -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
+0x00467180	0x00481c00	gfx_vu1	vuasm		off	-	whole file
+0x00481e40	0x00481e50	sony_libkernl_klib	ee-gcc-2.9	-O2 -G0 -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
 0x00485158	0x00485180	sony_libsdr_sdr_cb	ee-gcc-2.9	-O2 -G0 -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
 0x004851a0	0x004851a8	newlib_environ	ee-gcc	-O2 -G0 -g -fno-builtin -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
 0x004851b0	0x004854a8	newlib_impure	ee-gcc	-O2 -G0 -g -fno-builtin -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
 0x004d3c80	0x004d3c88	newlib_s_infconst	ee-gcc	-O2 -G0 -g -fno-builtin -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
 0x004d3d10	0x004d3e18	newlib_ctype_	ee-gcc	-O2 -G0 -g -fno-builtin -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x004e83a8	0x004e83c0	libgcc__thenan_df	ee-gcc	-O2 -G0 -g -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
 0x00559700	0x0055a930	sony_libkernl_tlbtrap	ee-gcc-2.9	-O2 -G0 -Iinclude -Isrc/third_party/libc --data-only	off	-	whole file

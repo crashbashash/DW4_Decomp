@@ -579,7 +579,7 @@ layout; the setting is a matching-build requirement, not proof of original flags
 
 ## Complete title update unit
 
-The [title-menu update](title-menu-controller.md#complete-matching-unit)
+The [title-menu update](title-menu-controller.md#reproducing-the-code)
 (`0x3f2ef0`) uses the full code/table path: an 8,992-byte primary body, five
 128-byte cleanup copies, three switch tables and its original exception
 index/payload. The five copies are `duplicates` of independently matched
@@ -651,8 +651,8 @@ after the decrement store depends on the holder, not on the class:
 - The out-of-line copy is 128 bytes because `this->p` goes through the parameter.
 
 A class with virtual functions has its vtable pointer where `igObject` keeps `_vtable`, so it derives from
-`igVirtualObject` instead, which has a real virtual first slot and `_refCount` at +4. A plain constructor adopts the
-reference; a retaining one takes `kRetainReference`, an enum that costs no bytes.
+`igVirtualObject` instead, which has a real virtual first slot and `_refCount` at +4. The constructor from a
+pointer takes a reference, as the kit's does; a new object comes from `_instantiateRef()`, whose wrapper hands its own on.
 
 ## Tests
 
@@ -722,14 +722,11 @@ table of that kind says which build compiled a file.
   `const T *p = &v`, which is what keeps it on the stack. A plain read or a reference folds it into a register. The
   bytes show the store, not the reason, and nothing yet shows why the source would write this.
 - **What the empty tag objects were.** The `sb zero` beside a factory call shows an empty class passed by value. Its
-  purpose is not shown: it may have selected a constructor, or been a default argument or an allocator. Names such as
-  `AdoptReference` and `DriverType` are best guesses and need more evidence. One context is known: the five tags of
-  the viewer setup's constructor (`0x463560`) are the adopting `igSmartPointer` constructor's argument in member
-  initialisers, with no helper, and its destructor (`0x463910`) is the compiler's teardown of those members.
+  purpose is not shown: it may have selected a constructor, or been a default argument or an allocator. The name
+  `DriverType` is a best guess and needs more evidence. The five tags of the viewer setup's constructor (`0x463560`) are
+  the kit's type wrappers, which `_instantiateRef()` hands to the `igSmartPointer` constructor in member initialisers, and its destructor (`0x463910`) is the compiler's teardown of those members.
 - **One root.** `igVirtualObject` stands beside `igObject` because a polymorphic class puts its vtable pointer at +0. A
   polymorphic `igObject` under C++ would give one root, but needs another pass over the generated header.
-- **What the retain tag was.** `RetainReference` selects the retaining constructor at no cost in bytes. The name and the
-  mechanism are best guesses: the original may have used a separate function or another overload.
 - **Helpers holding only an empty tag.** Some inline factories exist to hold an empty tag object for its `sb zero`, and
   some take one. The bytes show the object, not these helpers or their names, which need a later pass.
 - **Names from the reflection accessors.** Unproven: `0x195a90` is the `igNode` destructor
@@ -741,8 +738,8 @@ table of that kind says which build compiled a file.
   the same either way.
 - **Names of the library initialisers' objects.** A defined object needs a name that spells no address, but most
   of these names are inferred:
-  - **From the creating function.** `g_<Class>_instance` names the one object a function creates. The three pools
-    `main` creates are in [engine boot](engine-boot.md#the-managers-are-named).
+  - **From the creating function.** `g_<Class>_instance` names the one object a function creates. `main` creates three pools
+    that way.
   - **From the GameCube owner and type.** `g_igFloatConstantAttr_stateList` and its siblings, and
     `g_igStatisticsNodeUsage_definitions`/`_intList`.
   - **From what the creator sets.** In `g_envMapTextureUnit1On` the unit and enable values are its creator's

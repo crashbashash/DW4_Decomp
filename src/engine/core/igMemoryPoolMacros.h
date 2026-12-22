@@ -8,7 +8,7 @@
  * integrity level asks for it. */
 #define IG_MEMORY_POOL_REPORT_ERROR(msg) \
     if (testMessageLevel(kErrorMessages)) { \
-        igDisplayMemoryPoolStatistics(0, this); \
+        igDisplayMemoryPoolStatistics(0, (igMemoryPool *)this); \
         IG_REPORT_ALWAYS(NOTICE, msg); \
     }
 #define IG_MEMORY_POOL_REPORT_WARNING(msg) \
@@ -56,5 +56,8 @@
 #define IG_MEMORY_TRIGGER_CHECK(pool, allocationFlag, address, size) \
     if (_triggerCheckCallback) \
         { igArenaTriggerCheck(pool, allocationFlag, address, size); }
+
+/* Whether a pool-option bit is set, as 0 or 1. */
+static inline int hasPoolOption(int flags, int mask) { return (flags & mask) != 0; }
 
 #endif

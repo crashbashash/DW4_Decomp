@@ -31,7 +31,7 @@ void beModelCtrlSCSound::arkRegister()
 
 __internalFunctionList *beModelCtrlSCSound::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

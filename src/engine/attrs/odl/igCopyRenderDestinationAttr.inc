@@ -71,7 +71,7 @@ __internalFunctionList *igCopyRenderDestinationAttr::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igRenderDestinationAttr::arkRegister, igImage::arkRegister, igTextureAttr::arkRegister, 0 };
 
-    AttrsLibrary_MarkRegistered();
+    _libIGAttrs_Init();
     return igArkRegister(
         false,
         &_Meta,

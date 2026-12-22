@@ -42,9 +42,9 @@ void igShaderData::setChildList(int passIndex, igNodeList *childList)
     _childLists->set(passIndex, childList);
 }
 
-void igShaderData::userPostLoad()
+void igShaderData::postFileRead()
 {
-    igObject::userPostLoad();
+    igObject::postFileRead();
     if (_attrPushLists->getCount() != _childLists->getCount()) {
         _childLists->setCount(_attrPushLists->getCount());
         _childLists->clearAll();

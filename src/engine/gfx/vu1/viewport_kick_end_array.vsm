@@ -1,0 +1,110 @@
+; VIEWPORT_KICK_END_ARRAY: brings the strips of a batch to the screen and sends a packet for each.
+;
+; In:   clip-space positions, colours (floats), texture coordinates (z 1/w, w fog), the strips' tags with their vertex
+;       counts ahead of the positions, the viewport.
+; Out:  a packet a strip: the tag, then (s*q, t*q, q), colour and position with fog a vertex.
+;
+; Option: NOCONVERT, for colours that are integers already (VIEWPORT_KICK_END_ARRAY_NOCONVERT).
+#include "vumem.inc"
+
+#if !NOCONVERT
+#define COLOUR_0_TO_INTEGER FTOI0.xyzw colour0Out, colour0
+#else
+#define COLOUR_0_TO_INTEGER NOP
+#endif
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define readColour      VI06
+#define readPosition    VI07
+#define write           VI09
+#define readTexture     VI10
+#define strips          VI12
+#define readTag         VI13
+#define tagBit          VI14        /* 0x8000 */
+#define scale           VF04
+#define offset          VF05
+#define st0             VF06
+#define colour0         VF02
+#define position0       VF03
+
+    NOP                                     IADDIU tagBit, VI00, 0x7fff
+    NOP                                     ILW.y strips, BATCH_COUNTS(batch)
+    NOP                                     ILW.x write, LAYOUT_OUTPUT(VI00)
+    NOP                                     ILW.z readColour, BATCH_ARRAYS(batch)
+    NOP                                     ILW.x readPosition, BATCH_ARRAYS(batch)
+    NOP                                     ILW.w readTexture, BATCH_ARRAYS(batch)
+    NOP                                     LQ.xyzw scale, VIEWPORT_SCALE(VI00)
+    NOP                                     LQ.xyzw offset, VIEWPORT_OFFSET(VI00)
+    NOP                                     IADDIU tagBit, tagBit, 1
+    NOP                                     IADD write, write, batch
+    NOP                                     IADDI readTag, readPosition, -0x10
+    NOP                                     LQI.xyzw st0, (readTexture++)
+    MULAw.xyz ACC, offset, VF00w            ISUBIU strips, strips, 1
+    NOP                                     LQI.xyzw colour0, (readColour++)
+    NOP                                     LQI.xyzw position0, (readPosition++)
+    NOP                                     ILW.x next, 0(chain)
+
+#define tagWord         VI08
+#define packet          VI15
+#define tag             VF01
+#define scaleQ0         VF13        /* scale / w */
+#define colour0Out      VF15
+#define st0Out          VF18
+
+strip:
+    NOP                                     ILW.x left, 0(readTag)
+    MULz.xyz scaleQ0, scale, st0            LQI.xyzw tag, (readTag++)
+    NOP                                     IADD packet, VI00, write
+    COLOUR_0_TO_INTEGER                     IADDIU write, write, 1
+    MULz.xy st0Out, st0, st0                IOR tagWord, tagBit, left
+
+#define st1             VF11
+#define position1       VF10
+#define colour1         VF09
+#define scaleQ1         VF14
+
+twoVertices:
+    MADD.xyz position0, scaleQ0, position0  LQI.xyzw st1, (readTexture++)
+    FTOI4.w position0, st0                  LQI.xyzw position1, (readPosition++)
+    ADD.z st0Out, VF00, st0                 LQI.xyzw colour1, (readColour++)
+    NOP                                     MFIR.x tag, tagWord
+    MULz.xyz scaleQ1, scale, st1            NOP
+    MULz.xy st1, st1, st1                   ISUBIU left, left, 2
+    FTOI4.xyz position0, position0          SQI.xyzw st0Out, (write++)
+#if !NOCONVERT
+    FTOI0.xyzw colour1, colour1             SQI.xyzw colour0Out, (write++)
+#else
+    NOP                                     SQI.xyzw colour0, (write++)
+#endif
+    MADD.xyz position1, scaleQ1, position1  LQI.xyzw colour0, (readColour++)
+    FTOI4.w position1, st1                  LQI.xyzw st0, (readTexture++)
+    NOP                                     NOP
+    NOP                                     SQI.xyzw position0, (write++)
+    NOP                                     LQI.xyzw position0, (readPosition++)
+    FTOI4.xyz position1, position1          SQI.xyzw st1, (write++)
+    MULz.xyz scaleQ0, scale, st0            SQ.xyzw tag, 0(packet)
+    MULz.xy st0Out, st0, st0                SQI.xyzw colour1, (write++)
+    COLOUR_0_TO_INTEGER                     IBGTZ left, twoVertices
+    NOP                                     SQI.xyzw position1, (write++)
+
+    NOP                                     IBEQ left, VI00, nextStrip
+    NOP                                     XGKICK packet
+
+    ; An odd strip took one vertex of the next: step back.
+    NOP                                     ISUBIU readColour, readColour, 2
+    NOP                                     ISUBIU readPosition, readPosition, 2
+    NOP                                     ISUBIU readTexture, readTexture, 2
+    NOP                                     ISUBIU write, write, 3
+    NOP                                     LQI.xyzw colour0, (readColour++)
+    NOP                                     LQI.xyzw position0, (readPosition++)
+    NOP                                     LQI.xyzw st0, (readTexture++)
+
+nextStrip:
+    NOP                                     IBGTZ strips, strip
+    NOP                                     ISUBIU strips, strips, 1
+
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

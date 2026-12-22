@@ -26,7 +26,7 @@ __internalFunctionList *igLightStateSet::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igLightStateAttrList::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

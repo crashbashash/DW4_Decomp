@@ -13,7 +13,7 @@ bool igShaderFactory::configureShader(igSimpleShader *toConfigure, igInterpreted
 
 igStringObjRef igShaderFactory::getInterfaceParameterString(const char *parameterName)
 {
-    return igStringObjRef((igStringObj *)0, kRetainReference);
+    return 0;
 }
 
 void igShaderFactory::setFileCachingMode(FILE_CACHING_MODE mode)

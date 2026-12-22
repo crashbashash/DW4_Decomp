@@ -32,7 +32,7 @@ void beLoadIntf2ComMdlData::arkRegister()
 
 __internalFunctionList *beLoadIntf2ComMdlData::arkRegisterInternal()
 {
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

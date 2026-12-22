@@ -23,7 +23,7 @@ void igExternalImageEntry::arkRegister()
 
 __internalFunctionList *igExternalImageEntry::arkRegisterInternal()
 {
-    GfxLibrary_MarkRegistered();
+    _libIGGfx_Init();
     return igArkRegister(
         false,
         &_Meta,

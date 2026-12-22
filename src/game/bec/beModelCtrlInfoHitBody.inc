@@ -45,7 +45,7 @@ __internalFunctionList *beModelCtrlInfoHitBody::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igAABoxList::arkRegister, igVec3fList::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

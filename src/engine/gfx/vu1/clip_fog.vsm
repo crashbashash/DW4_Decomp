@@ -1,0 +1,84 @@
+; CLIP_FOG_EXP: exponential fog for one clipped polygon.
+;
+; In:   from the clipper: the vertex count, the addresses of the clip-space positions, colours and texture coordinates.
+; Out:  w of the texture coordinates: 255 * e^-x, x = w * density (FOG.x), kept in 0..255.
+; Options: SQUARED takes x^2 for x (CLIP_FOG_EXP2). LINEAR: w * scale + offset (CLIP_FOG_LINEAR).
+#include "vumem.inc"
+
+#define chain           VI01
+#define left            VI05
+#define count           VI07
+#define readPosition    VI09        /* the register of the colours' address, which is set aside */
+#define writeTexture    VI12
+#define positions       VI14
+#define fog             VF23
+
+    NOP                                     ISW.x writeTexture, CLIP_SAVE(VI00)
+    NOP                                     ISW.y readPosition, CLIP_SAVE(VI00)
+#if !LINEAR
+    NOP                                     LQ.xyz fog, FOG(VI00)
+#else
+    NOP                                     LQ.xyzw fog, FOG(VI00)
+#endif
+    NOP                                     IADD readPosition, VI00, positions
+    NOP                                     IADDIU left, count, 0
+
+#define value           VF03
+
+vertex:
+    NOP                                     LQI.xyzw value, (readPosition++)
+#if !LINEAR
+    NOP                                     ISUBIU left, left, 1
+    NOP                                     NOP
+    NOP                                     NOP
+    MULx.w value, value, fog                NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+#else
+    NOP                                     NOP
+    NOP                                     NOP
+    MULAy.w ACC, VF00, fog                  NOP
+    MADDx.w value, value, fog               ISUBIU left, left, 1
+    NOP                                     NOP
+    NOP                                     NOP
+#endif
+#if SQUARED
+    MUL.w value, value, value               NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+#endif
+#if !LINEAR
+    NOP                                     EEXP P, value[w]
+    NOP                                     WAITP
+    NOP                                     MFP.w value, P
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     LOI 255.0
+    MULi.w value, value, I                  NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+#else
+    NOP                                     LOI 255.0
+#endif
+    MINIi.w value, value, I                 NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     LOI 0.0
+    MAXi.w value, value, I                  NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     IBGTZ left, vertex
+    NOP                                     SQI.w value, (writeTexture++)
+
+#define program         VI05
+#define colours         VI09
+
+    NOP                                     ILW.x program, TABLE_1(chain)
+    NOP                                     ILW.x writeTexture, CLIP_SAVE(VI00)
+    NOP                                     ILW.y colours, CLIP_SAVE(VI00)
+    NOP                                     NOP
+    NOP                                     JR program
+    NOP                                     IADDIU chain, chain, 1

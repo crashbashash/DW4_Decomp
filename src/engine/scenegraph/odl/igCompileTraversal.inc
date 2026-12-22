@@ -43,7 +43,7 @@ __internalFunctionList *igCompileTraversal::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igModelViewMatrixAttrList::arkRegister, igCompiledTransformList::arkRegister, igNonRefCountedMatrixObjectList::arkRegister, igAABox::arkRegister, igNonRefCountedTransformList::arkRegister, igEnvironmentMapShader2List::arkRegister, igBlendMatrixPaletteAttrList::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

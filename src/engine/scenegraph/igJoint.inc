@@ -12,7 +12,7 @@ void igJoint::traverseJoint(igCommonTraversal *traversal, const igMatrix44f &com
     const int count = getChildCount();
     for (int i = 0; i < count; i++) {
         igNode *child = getChild(i);
-        if (Gap::Sg::igJoint::getClassMeta() == child->getMeta()) {
+        if (igJoint::getClassMeta() == child->getMeta()) {
             ((igJoint *)child)->traverseJoint(traversal, world, time);
         } else {
             igModelViewMatrixAttr *attr = traversal->_matrixPool->allocate();

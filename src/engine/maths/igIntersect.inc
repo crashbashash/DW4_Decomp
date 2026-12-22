@@ -19,16 +19,15 @@ float igIntersect::intersectRay(const igRay *ray, const igVec3f &v0, const igVec
             return -2.0f;
         }
     }
-    float t = -norm.dot(ray->_pos - v0) / denominator;
-    if (igIsNegativef(t) || t > ray->_len) {
+    float distance = -norm.dot(ray->_pos - v0) / denominator;
+    if (igIsNegativef(distance) || distance > ray->_len) {
         return -3.0f;
     }
-    float step;
-    step = t * ray->_dir[0];
+    float step = distance * ray->_dir[0];
     pt[0] = ray->_pos.vec[0] + step;
-    step = t * ray->_dir[1];
+    step = distance * ray->_dir[1];
     pt[1] = ray->_pos.vec[1] + step;
-    step = t * ray->_dir[2];
+    step = distance * ray->_dir[2];
     pt[2] = ray->_pos.vec[2] + step;
     igVec3f to0, to1, to2;
     to0.subtract(v0, pt);
@@ -43,7 +42,7 @@ float igIntersect::intersectRay(const igRay *ray, const igVec3f &v0, const igVec
     float side20 = cross20.dot(norm);
     if ((igIsNegativef(side01) & igIsNegativef(side12) & igIsNegativef(side20)) ||
         (igIsPositivef(side01) & igIsPositivef(side12) & igIsPositivef(side20))) {
-        return t;
+        return distance;
     }
     return -4.0f;
 }

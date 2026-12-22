@@ -1,8 +1,8 @@
 namespace Gap {
 namespace Sg {
 
-void igLightStateSet::userConstruct(int flag) {
-    igNode::userConstruct(flag);
+void igLightStateSet::userInstantiate(bool fromPersistentObject) {
+    igNode::userInstantiate(fromPersistentObject);
 }
 
 void igLightStateSet::reset() {

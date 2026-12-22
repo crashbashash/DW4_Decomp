@@ -1,0 +1,99 @@
+; VIEWPORT_KICK_END: brings a batch to the screen, builds its packet and sends it.
+;
+; In:   clip-space positions, colours (floats), texture coordinates (z 1/w, w fog), the viewport.
+; Out:  the packet: the tag with the vertex count, then (s*q, t*q, q), colour as integers, and position (four bits of
+;       fraction) with fog a vertex; q is 1/w.
+;
+; Option: NOCONVERT, for colours that are integers already (VIEWPORT_KICK_END_NOCONVERT).
+#include "vumem.inc"
+
+#if !NOCONVERT
+#define COLOUR_0_TO_INTEGER FTOI0.xyzw colour0Out, colour0
+#else
+#define COLOUR_0_TO_INTEGER NOP
+#endif
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define tagWord         VI04        /* 0x8000 | the vertex count */
+#define readColour      VI06
+#define readPosition    VI07
+#define write           VI09
+#define readTexture     VI10
+#define packet          VI15
+#define tag             VF01
+#define scale           VF04
+#define offset          VF05
+#define st0             VF06
+#define colour0         VF02
+#define position0       VF19
+#define scaleQ0         VF13        /* scale / w */
+#define st1             VF11
+#define position1       VF20
+#define screen0         VF03
+#define colour0Out      VF15
+#define colour1         VF09
+
+    NOP                                     IADDIU tagWord, VI00, 0x7fff
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ILW.x packet, LAYOUT_OUTPUT(VI00)
+    NOP                                     ILW.z readColour, BATCH_ARRAYS(batch)
+    NOP                                     ILW.x readPosition, BATCH_ARRAYS(batch)
+    NOP                                     ILW.w readTexture, BATCH_ARRAYS(batch)
+    NOP                                     LQ.xyzw tag, GIF_TAG_DRAW(VI00)
+    NOP                                     LQ.xyzw scale, VIEWPORT_SCALE(VI00)
+    NOP                                     LQ.xyzw offset, VIEWPORT_OFFSET(VI00)
+    NOP                                     IADDIU tagWord, tagWord, 1
+    NOP                                     IOR tagWord, tagWord, left
+    NOP                                     MFIR.x tag, tagWord
+
+#define next            VI04
+
+    NOP                                     ILW.x next, 0(chain)
+    NOP                                     IADD packet, packet, batch
+    NOP                                     IADDIU write, packet, 0
+    NOP                                     LQI.xyzw st0, (readTexture++)
+    NOP                                     LQI.xyzw colour0, (readColour++)
+    MULAw.xyz ACC, offset, VF00w            LQI.xyzw position0, (readPosition++)
+    NOP                                     SQI.xyzw tag, (write++)
+    MULz.xyz scaleQ0, scale, st0            NOP
+    MULz.xy st0, st0, st0                   LQI.xyzw st1, (readTexture++)
+    MADD.xyz screen0, scaleQ0, position0    LQI.xyzw position1, (readPosition++)
+    FTOI4.w screen0, st0                    NOP
+    COLOUR_0_TO_INTEGER                     LQI.xyzw colour1, (readColour++)
+
+#define scaleQ1         VF14
+#define screen1         VF10
+#define colour1Out      VF21
+
+twoVertices:
+    MULz.xyz scaleQ1, scale, st1            ISUBIU left, left, 2
+    MULz.xy st1, st1, st1                   SQI.xyzw st0, (write++)
+    FTOI4.xyz screen0, screen0              LQI.xyzw st0, (readTexture++)
+    MADD.xyz screen1, scaleQ1, position1    LQI.xyzw position0, (readPosition++)
+#if !NOCONVERT
+    FTOI4.w screen1, st1                    SQI.xyzw colour0Out, (write++)
+    FTOI0.xyzw colour1Out, colour1          LQI.xyzw colour0, (readColour++)
+#else
+    FTOI4.w screen1, st1                    SQI.xyzw colour0, (write++)
+    NOP                                     LQI.xyzw colour0, (readColour++)
+#endif
+    MULz.xyz scaleQ0, scale, st0            SQI.xyzw screen0, (write++)
+    MULz.xy st0, st0, st0                   SQI.xyzw st1, (write++)
+    FTOI4.xyz screen1, screen1              LQI.xyzw position1, (readPosition++)
+#if !NOCONVERT
+    MADD.xyz screen0, scaleQ0, position0    LQI.xyzw colour1, (readColour++)
+    FTOI4.w screen0, st0                    LQI.xyzw st1, (readTexture++)
+    NOP                                     SQI.xyzw colour1Out, (write++)
+#else
+    MADD.xyz screen0, scaleQ0, position0    SQI.xyzw colour1, (write++)
+    FTOI4.w screen0, st0                    LQI.xyzw st1, (readTexture++)
+    NOP                                     LQI.xyzw colour1, (readColour++)
+#endif
+    COLOUR_0_TO_INTEGER                     IBGTZ left, twoVertices
+    NOP                                     SQI.xyzw screen1, (write++)
+
+    NOP                                     XGKICK packet
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

@@ -126,6 +126,7 @@ import srctree
 import unitobjects
 import unitprofiles
 import units
+import vuasm
 
 
 def TMP_TAG():
@@ -322,6 +323,8 @@ def main(argv=None):
             if tmp:
                 os.remove(tmp)
         print(report)
+        if not ok and vuasm.is_programs(src):
+            print("  " + (vuasm.difference(src, a.elf) or "the bytes are retail's; the object differs otherwise"))
         if not ok and report.startswith("compile failed"):
             return 2
         return 0 if ok else 1
@@ -635,11 +638,10 @@ def main(argv=None):
             return group, label, "compile", "its source %s/%s does not exist" % (a.src_dir, group.source), []
         key = None
         if use_cache:
-            with open(path) as fh:
-                key = buildcache.sha(cover_fp, "data-only", group.owner, fh.read(),
-                                     buildcache.unit_profile_sha(group.owner, a.flags, a.mwcc, a.unit_objects,
-                                                                 units=a.units, unit_flags=a.unit_flags,
-                                                                 unit_compilers=a.unit_compilers, symbols=a.symbols))
+            key = buildcache.sha(cover_fp, "data-only", group.owner, buildcache.source_sha(path),
+                                 buildcache.unit_profile_sha(group.owner, a.flags, a.mwcc, a.unit_objects,
+                                                             units=a.units, unit_flags=a.unit_flags,
+                                                             unit_compilers=a.unit_compilers, symbols=a.symbols))
             hit = cover_store.get(key)
             if isinstance(hit, dict):
                 return group, label, hit["category"], hit.get("diagnostic", "-"), hit.get("data", [])
@@ -648,6 +650,8 @@ def main(argv=None):
                                         mwcc=a.mwcc, wibo=a.wibo, unit_flags=a.unit_flags,
                                         unit_compilers=a.unit_compilers, unit_objects=a.unit_objects, units=a.units)
         kind, _exc, diagnostic, _override = classify(ok, report)
+        if not ok and vuasm.is_programs(path):
+            diagnostic = vuasm.difference(path, a.elf) or diagnostic
         found = data_spans(report, group.owner)
         if key and kind != "compile":
             cover_store.put(key, {"category": kind, "diagnostic": diagnostic, "data": found})

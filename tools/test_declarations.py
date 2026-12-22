@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Declaration debt (tools/declarations.py) and the `declarations` readable check on a small tree."""
 import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -169,6 +170,16 @@ class ApprovedLocalDeclarations(unittest.TestCase):
 
     def local(self, idx):
         return sorted((d.path, d.name) for d in idx.local)
+
+    def test_the_vu1_programs_are_not_read_as_c(self):
+        # `.extern int x` in a program's vumem.inc was counted as a unit's own declaration of another's symbol
+        folder = os.path.join(self.folder.name, "src/engine/gfx/vu1")
+        os.makedirs(folder)
+        self.addCleanup(shutil.rmtree, folder)
+        with open(os.path.join(folder, "vumem.inc"), "w") as fh:
+            fh.write("; one entry an int in x(g_count)\nextern int g_count;\n")
+        idx = declarations.Index(self.folder.name, {})
+        self.assertEqual([p for p, _name in self.local(idx) if "vu1" in p], [])
 
     def test_an_approved_copy_is_not_counted_or_bad(self):
         idx = self.index(g_count=1)
@@ -375,6 +386,25 @@ class MemberDeclarations(unittest.TestCase):
         self.assertIn("void Helper::run(int)", why["run"])
         self.assertIn("no declaration of missing", why["missing"])
         self.assertIn("Widget::k_count", why["k_count"])
+
+
+class Unused(unittest.TestCase):
+    TREE = {
+        "include/dw4/a.h": ("extern \"C\" void Widget_Old(int *widget);\nvoid used(void);\nvoid inMacro(void);\n"
+                            "extern int gone;\n#define RUN() inMacro()\nextern Handle kHandle;\nvoid only_named_in_a_comment(void);\n"),
+        "src/game/a.cpp": ("#include \"dw4/a.h\"\nHandle kHandle(1, 2);\nHandle kByFunction(caller);\nvoid caller(void) { used(); }  /* only_named_in_a_comment */\n"),
+        "src/third_party/z.h": "void stock(void);\n",
+    }
+
+    def test_a_name_that_stands_only_in_declarations(self):
+        with tempfile.TemporaryDirectory() as root:
+            for rel, text in self.TREE.items():
+                path = os.path.join(root, rel)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, "w") as fh:
+                    fh.write(text)
+            found = [d.name for d in declarations.Index(root, approvals={}).unused()]
+        self.assertEqual(found, ["Widget_Old", "gone", "only_named_in_a_comment"])
 
 
 class FunctionMacros(unittest.TestCase):

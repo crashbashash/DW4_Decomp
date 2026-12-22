@@ -9,8 +9,8 @@ bool igPsx2VertexArray2::configure(IG_GFX_DRAW primitive, igIndexArray *indexArr
         igSmartPointer<igVertexStream> stream = igVertexStream::_instantiateRefFromPool(getMemoryPool());
         _vertexStream = stream;
     }
-    igVertexStream *vs = _vertexStream.p;
-    if (vs->isConfigured()) {
+    igVertexStream *vertexStream = _vertexStream.p;
+    if (vertexStream->isConfigured()) {
         return true;
     }
     igSmartPointer<igVertexDataList> list = igVertexDataList::_instantiateRefFromPool(getMemoryPool());
@@ -28,9 +28,9 @@ bool igPsx2VertexArray2::configure(IG_GFX_DRAW primitive, igIndexArray *indexArr
             break;
         }
     }
-    vs->setPrimitive(primitive);
+    vertexStream->setPrimitive(primitive);
     vc->setVertexArray(this, 0);
-    return vs->configure(list, indexArray, primLengthArray, vc);
+    return vertexStream->configure(list, indexArray, primLengthArray, vc);
 }
 
 void igPsx2VertexArray2::releaseDefaults()
@@ -47,23 +47,16 @@ void igPsx2VertexArray2::reset()
 }
 }
 
-static inline igMemoryRefMetaField *castMemoryRefMetaField(igMetaField *field) {
-    if (field != 0 && field->isOfType(igMemoryRefMetaField::getClassMeta()) != 0) {
-        return (igMemoryRefMetaField *)field;
-    }
-    return 0;
-}
-
 namespace Gap {
 namespace Gfx {
 
 void igPsx2VertexStream::userRegister()
 {
     igIGBResource->addAlignmentPair("DMABuffer_PS2", 0x10);
-    castMemoryRefMetaField(_Meta->getMetaField("_dmaBuffer"))->setAlignmentType("DMABuffer_PS2");
+    igMemoryRefMetaField::dynamicCast(_Meta->getMetaField("_dmaBuffer"))->setAlignmentType("DMABuffer_PS2");
 }
 
-void igPsx2VertexStream::userWriteFilePreProcess()
+void igPsx2VertexStream::preFileWrite()
 {
     if (_isConfigured) {
         if (_renderListHandle != 0 && (_accessMode == IG_VERTEX_ACCESS_WRITE_ONCE || _accessMode == IG_VERTEX_ACCESS_WRITE) && _dmaBuffer == 0) {
@@ -74,9 +67,9 @@ void igPsx2VertexStream::userWriteFilePreProcess()
     }
 }
 
-void igPsx2VertexStream::userPostLoad()
+void igPsx2VertexStream::postFileRead()
 {
-    igVertexStream::userPostLoad();
+    igVertexStream::postFileRead();
     if (_dmaBuffer != 0 && _dmaBufferStruct != 0) {
         _isConfigured = true;
         _renderListHandle = p2RebaseDisplayList((char *)_dmaBuffer, (p2DisplayList *)_dmaBufferStruct);
@@ -108,7 +101,7 @@ bool igPsx2VertexStream::configure(igSmartPointer<igVertexDataList> vertexDataLi
         int colorCount = colors->_count;
         igSmartPointer<igUnsignedIntList> scaled = igUnsignedIntList::_instantiateRefFromPool(getMemoryPool());
         scaled->setCount(colorCount);
-        scaleAlpha(igSmartPointer<igUnsignedIntList>(colors, kRetainReference), scaled, 128);
+        scaleAlpha(igSmartPointer<igUnsignedIntList>(colors), scaled, 128);
         igSmartPointer<igVertexData> replacement = igVertexData::_instantiateRefFromPool(getMemoryPool());
         ::setVertexDataList(replacement, scaled);
         replacement->_componentType = IG_VERTEX_COMPONENT_COLOR;
@@ -172,12 +165,11 @@ IG_GFX_PIXEL_PIPELINE_MODE igPsx2VisualContext::getPixelPipelineMode() const {
 /* A colour with its alpha rescaled between the full 0-255 range and the GS's 0-128 range:
  * alphaRange 0x80 halves it, 0xFF doubles it back, anything else leaves the colour as it is. */
 static inline unsigned int rescaleColorAlpha(unsigned int color, int alphaRange) {
-    unsigned int carry;
     if (alphaRange == 0x80) {
         return (color & 0xFFFFFF) | (((color >> 1) & 0x7F000000) + (color & 0x01000000));
     }
     if (alphaRange == 0xFF) {
-        carry = (color & 0x80000000) >> 7;
+        unsigned int carry = (color & 0x80000000) >> 7;
         return (color & 0xFFFFFF) | (carry + (((color & 0xFF000000) - carry) * 2));
     }
     return color;
@@ -199,7 +191,7 @@ void igPsx2VertexStream::getEditableComponent(igComponentEditInfo2 &componentInf
         waitForSync();
     }
     if (!(_accessMode == IG_VERTEX_ACCESS_WRITE_ONCE || _accessMode == IG_VERTEX_ACCESS_WRITE)) {
-        igSmartPointer<igVertexData> vertexData(_vertexDataList->findVertexData(componentInfo._componentType, componentInfo._componentIndex), kRetainReference);
+        igSmartPointer<igVertexData> vertexData(_vertexDataList->findVertexData(componentInfo._componentType, componentInfo._componentIndex));
         unsigned int componentSize = vertexData->_componentSize;
         unsigned int elementSize = vertexData->_data->getElementSize();
         unsigned int stride = elementSize * componentSize;

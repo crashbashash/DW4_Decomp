@@ -32,7 +32,7 @@ __internalFunctionList *igFieldChangeView::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igFieldSynchronizer::arkRegister, igMetaField::arkRegister, 0 };
 
-    GuiLibrary_MarkRegistered();
+    _libIGGui_Init();
     return igArkRegister(
         false,
         &_Meta,

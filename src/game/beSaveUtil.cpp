@@ -2,9 +2,9 @@
 #include "dw4/core/igobject_release.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/game/beSaveUtil.h"
 #include "dw4/game/beMemoryPool.h"
 #include "dw4/core/igObject.h"
+#include "dw4/game/stateSteps.h"
 
 namespace Gap {
 namespace Bec {
@@ -18,15 +18,9 @@ bool beSaveUtil::startApi(beSaveUtilInfoRam *info, beSaveApi *request) {
         _api->start(info->_deliver);
         info->_deliver->_operate = _api->_orderType;
         info->_deliver->_isEndOperat = 0;
-        info->_st0 = 1;
-        info->_st3 = 0;
-        info->_st2 = 0;
-        info->_st1 = 0;
-        info->_st1 = 1;
-        info->_st3 = 0;
-        info->_st2 = 0;
-        info->_st2 = 1;
-        info->_st3 = 0;
+        setState(info, 1);
+        setStep(info, 1);
+        setSubStep(info, 1);
         started = true;
     }
     return started;
@@ -51,8 +45,9 @@ static inline void clearList(igIntList *list) {
  * and the slot lists are made, then a start request is issued), 1 serves requests (polling the
  * cards, one request at a time) and 2 ends the session with an end request; _st2 is the sub-step
  * of a request, issued at 0 and polled at 1. _st0 3 is idle once the session has ended. */
-void beSaveUtil::updateRam(beBaseInfoRam *infoArg) {
-    beSaveUtilInfoRam *info = (beSaveUtilInfoRam *)infoArg;
+void beSaveUtil::updateRam(beBaseInfoRam *ram) {
+    beSaveUtilInfoRam *info = (beSaveUtilInfoRam *)ram;
+
     int i;
     switch (info->_st0) {
     case 0:
@@ -80,18 +75,15 @@ void beSaveUtil::updateRam(beBaseInfoRam *infoArg) {
                 {
                     igSmartPointer<beSvStartApi> request = beSvStartApi::_instantiateRefFromPool(userPool(this));
                     request->start(info->_deliver);
-                    _api = request.get();
-                    info->_st2 = info->_st2 + 1;
-                    info->_st3 = 0;
+                    _api = request;
+                    nextSubStep(info);
                 }
                 break;
             case 1:
                 if (_api->update()) {
                     _api = 0;
                     info->_isRdy = 1;
-                    info->_st1 = 1;
-                    info->_st3 = 0;
-                    info->_st2 = 0;
+                    setStep(info, 1);
                 }
                 break;
             }
@@ -103,12 +95,10 @@ void beSaveUtil::updateRam(beBaseInfoRam *infoArg) {
                 break;
             case 1:
                 if (_api == 0) {
-                    info->_st2 = 0;
-                    info->_st3 = 0;
+                    setSubStep(info, 0);
                 } else if (_api->update()) {
                     _api->report(info->_deliver);
-                    info->_st2 = 0;
-                    info->_st3 = 0;
+                    setSubStep(info, 0);
                     _api = 0;
                 }
                 break;
@@ -119,18 +109,14 @@ void beSaveUtil::updateRam(beBaseInfoRam *infoArg) {
             case 0: {
                 igSmartPointer<beSvEndApi> request = beSvEndApi::_instantiateRefFromPool(userPool(this));
                 request->start(info->_deliver);
-                _api = request.get();
-                info->_st2 = info->_st2 + 1;
-                info->_st3 = 0;
+                _api = request;
+                nextSubStep(info);
                 break;
             }
             case 1:
                 if (_api->update()) {
                     _api = 0;
-                    info->_st0 = 2;
-                    info->_st3 = 0;
-                    info->_st2 = 0;
-                    info->_st1 = 0;
+                    setState(info, 2);
                 }
                 break;
             }
@@ -143,10 +129,7 @@ void beSaveUtil::updateRam(beBaseInfoRam *infoArg) {
         clearList(info->_deliver->_freeFileList);
         clearList(info->_deliver->_formatList);
         info->_isRdy = 0;
-        info->_st0 = 3;
-        info->_st3 = 0;
-        info->_st2 = 0;
-        info->_st1 = 0;
+        setState(info, 3);
         break;
     case 3:
         break;
@@ -158,9 +141,9 @@ igMetaObject *beSaveUtil::getInfoMeta()
     return beSaveUtilInfo::getClassMeta();
 }
 
-void beSaveUtil::onAddRam(beBaseInfoRam *ramArg)
+void beSaveUtil::onAddRam(beBaseInfoRam *ram)
 {
-    _messenger->registerReceiverFromInfo(ramArg, "SAVEUTILITY");
+    _messenger->registerReceiverFromInfo(ram, "SAVEUTILITY");
 }
 
 #define TAKE_SLOT_ARGUMENT(info) \
@@ -170,26 +153,26 @@ void beSaveUtil::onAddRam(beBaseInfoRam *ramArg)
         switch (i) { case 0: info->_deliver->_targetConnect = v; break; } \
     }
 
-bool beSaveUtil::onMessage(beBaseInfoRam *ramArg, beMessengerWork *messageArg) {
+bool beSaveUtil::onMessage(beBaseInfoRam *ramArg, beMessengerWork *work) {
     beSaveUtilInfoRam *info = (beSaveUtilInfoRam *)ramArg;
     int i;
-    switch (_messenger->resolveEnumValue(getMessageMetaEnum(), messageArg->_message)) {
+    switch (_messenger->resolveEnumValue(getMessageMetaEnum(), work->_message)) {
     case REQUEST_FILEFIND: {
         igSmartPointer<beSvFileFindApi> request = beSvFileFindApi::_instantiateRefFromPool(userPool(this));
         TAKE_SLOT_ARGUMENT(info)
-        startApi(info, request.get());
+        startApi(info, request);
         break;
     }
     case REQUEST_USE_CHECK: {
         igSmartPointer<beSvUseCheckApi> request = beSvUseCheckApi::_instantiateRefFromPool(userPool(this));
         TAKE_SLOT_ARGUMENT(info)
-        startApi(info, request.get());
+        startApi(info, request);
         break;
     }
     case REQUEST_GETFREESIZE: {
         igSmartPointer<beSvGetFreeSizeApi> request = beSvGetFreeSizeApi::_instantiateRefFromPool(userPool(this));
         TAKE_SLOT_ARGUMENT(info)
-        startApi(info, request.get());
+        startApi(info, request);
         break;
     }
     case REQUEST_FILEMAKE: {
@@ -199,13 +182,13 @@ bool beSaveUtil::onMessage(beBaseInfoRam *ramArg, beMessengerWork *messageArg) {
             igObject *gameData = _messenger->getObject(0);
             info->_deliver->_gameData = (beSaveDataDeliver *)gameData;
         }
-        startApi(info, request.get());
+        startApi(info, request);
         break;
     }
     case REQUEST_FORMAT: {
         igSmartPointer<beSvFormatApi> request = beSvFormatApi::_instantiateRefFromPool(userPool(this));
         TAKE_SLOT_ARGUMENT(info)
-        startApi(info, request.get());
+        startApi(info, request);
         break;
     }
     case REQUEST_WRITE_MEDIA: {
@@ -215,7 +198,7 @@ bool beSaveUtil::onMessage(beBaseInfoRam *ramArg, beMessengerWork *messageArg) {
             igObject *gameData = _messenger->getObject(0);
             info->_deliver->_gameData = (beSaveDataDeliver *)gameData;
         }
-        startApi(info, request.get());
+        startApi(info, request);
         break;
     }
     case REQUEST_READ_MEDIA: {
@@ -225,7 +208,7 @@ bool beSaveUtil::onMessage(beBaseInfoRam *ramArg, beMessengerWork *messageArg) {
             igObject *gameData = _messenger->getObject(0);
             info->_deliver->_gameData = (beSaveDataDeliver *)gameData;
         }
-        startApi(info, request.get());
+        startApi(info, request);
         break;
     }
     case GETDELIVER:
@@ -234,9 +217,8 @@ bool beSaveUtil::onMessage(beBaseInfoRam *ramArg, beMessengerWork *messageArg) {
         }
         break;
     case GENERATE:
-        info->_st0 = 1;
-        info->_st3 = 0; info->_st2 = 0; info->_st1 = 0;
-        info->_st1 = 0; info->_st3 = 0; info->_st2 = 0;
+        setState(info, 1);
+        setStep(info, 0);
         {
             beSvDeliver *deliver = info->_deliver;
             if (_messenger->getIntCount() != 0) {
@@ -248,10 +230,8 @@ bool beSaveUtil::onMessage(beBaseInfoRam *ramArg, beMessengerWork *messageArg) {
         }
         break;
     case REMOVE:
-        info->_st0 = 1;
-        info->_st3 = 0; info->_st2 = 0; info->_st1 = 0;
-        info->_st1 = 2;
-        info->_st3 = 0; info->_st2 = 0;
+        setState(info, 1);
+        setStep(info, 2);
         break;
     case ISBUSY:
         if (_messenger->getBoolCount() == 0) {

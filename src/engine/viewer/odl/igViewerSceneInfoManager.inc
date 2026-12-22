@@ -101,7 +101,7 @@ __internalFunctionList *igViewerSceneInfoManager::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igViewerSceneInfoManagerController::arkRegister, igViewerParameters::arkRegister, igViewerRenderer::arkRegister, igBoundingBoxRenderer::arkRegister, igNormalsRenderer::arkRegister, igFlushRenderer::arkRegister, igGuiSystem::arkRegister, igViewerGuiFactory::arkRegister, igBoxComponent::arkRegister, igGuiComponent::arkRegister, igStatisticsItem::arkRegister, igHotKeyEventReceiver::arkRegister, igViewManager::arkRegister, igViewerStatisticsManager::arkRegister, igGuiComponentList::arkRegister, igObjectList::arkRegister, igRadioGroup::arkRegister, igTextureList::arkRegister, igViewerModeChangeMessage::arkRegister, 0 };
 
-    ViewerLibrary_MarkRegistered();
+    _libIGViewer_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -130,7 +130,7 @@ void igViewerSceneInfoManager::arkRegisterInitialize()
     {
         igStringMetaField *metaField = (igStringMetaField *)metaObject->getMetaField("_name");
         int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igStringMetaField *)metaField->cloneViaMetadata(1);
+        metaField = (igStringMetaField *)metaField->createCopy(kDeepCopy);
         metaField->setDefault("Viewer scene manager");
         metaField->_externalEnumStorage = &k_name;
         metaObject->validateAndSetMetaField(metaIndex, metaField);

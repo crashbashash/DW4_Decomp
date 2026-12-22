@@ -37,7 +37,7 @@ void beNDMWStageCtl::arkRegister()
 
 __internalFunctionList *beNDMWStageCtl::arkRegisterInternal()
 {
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

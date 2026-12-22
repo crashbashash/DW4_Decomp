@@ -32,7 +32,7 @@ __internalFunctionList *beNDMWAfsSetupInfo::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { Gap::igAdxAfsFileList::arkRegister, beNDMWAfsSetupDataList::arkRegister, 0 };
 
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

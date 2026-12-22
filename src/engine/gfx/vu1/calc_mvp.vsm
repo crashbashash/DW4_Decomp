@@ -1,0 +1,51 @@
+; CALC_MVP: model-view times projection.
+;
+; In:   MODEL_VIEW, PROJECTION.
+; Out:  MVP.
+#include "vumem.inc"
+
+#define chain           VI01
+#define next            VI04
+#define projection      VI06
+#define modelView       VI07
+#define result          VI08
+#define m0              VF01        /* the model-view matrix */
+#define m1              VF02
+#define m2              VF03
+#define m3              VF04
+#define p0              VF05        /* the projection */
+#define p1              VF06
+#define p2              VF07
+#define p3              VF08
+#define row0            VF09        /* m * p */
+#define row1            VF10
+#define row2            VF11
+#define row3            VF12
+
+    NOP                                     IADDIU modelView, VI00, MODEL_VIEW
+    NOP                                     IADDIU projection, VI00, PROJECTION
+    NOP                                     LQI.xyzw m0, (modelView++)
+    NOP                                     LQI.xyzw p0, (projection++)
+    NOP                                     LQI.xyzw p1, (projection++)
+    NOP                                     LQI.xyzw p2, (projection++)
+    NOP                                     LQI.xyzw p3, (projection++)
+    MULAx.xyzw ACC, p0, m0                  LQI.xyzw m1, (modelView++)
+    MADDAy.xyzw ACC, p1, m0                 LQI.xyzw m2, (modelView++)
+    MADDAz.xyzw ACC, p2, m0                 LQI.xyzw m3, (modelView++)
+    MADDw.xyzw row0, p3, m0                 IADDIU result, VI00, MVP
+    MULAx.xyzw ACC, p0, m1                  NOP
+    MADDAy.xyzw ACC, p1, m1                 NOP
+    MADDAz.xyzw ACC, p2, m1                 NOP
+    MADDw.xyzw row1, p3, m1                 SQ.xyzw row0, 0(result)
+    MULAx.xyzw ACC, p0, m2                  NOP
+    MADDAy.xyzw ACC, p1, m2                 NOP
+    MADDAz.xyzw ACC, p2, m2                 NOP
+    MADDw.xyzw row2, p3, m2                 SQ.xyzw row1, 1(result)
+    MULAx.xyzw ACC, p0, m3                  NOP
+    MADDAy.xyzw ACC, p1, m3                 NOP
+    MADDAz.xyzw ACC, p2, m3                 ILW.x next, 0(chain)
+    MADDw.xyzw row3, p3, m3                 SQ.xyzw row2, 2(result)
+    NOP                                     IADDIU chain, chain, 1
+    NOP                                     NOP
+    NOP                                     JR next
+    NOP                                     SQ.xyzw row3, 3(result)

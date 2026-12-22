@@ -32,7 +32,7 @@ __internalFunctionList *igDefaultAspectElementList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igDefaultAspectElement::arkRegister, 0 };
 
-    GuiLibrary_MarkRegistered();
+    _libIGGui_Init();
     return igArkRegister(
         false,
         &_Meta,

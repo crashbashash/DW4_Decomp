@@ -933,7 +933,7 @@
 0012fe38	vsprintf_r	match	-
 0012fe90	_write_r	match	-
 0012fef0	__swsetup	match	-
-00130000	AttrsLibrary_MarkRegistered	match	-
+00130000	_libIGAttrs_Init	match	-
 00130020	igVisualContextAttrDefaultManager_Create	match	-
 00130060	igVisualContextAttrDefaultManager_GetMetaObject	match	-
 001300b0	igVisualContextAttrDefaultManager_GetVTable	match	-
@@ -1878,7 +1878,7 @@
 00142d90	igSmartPointer_igCustomMatrixStateList_Destruct	match	-
 00142e10	igSmartPointer_igCustomVectorStateList_Destruct	match	-
 00142e90	igSmartPointer_igAttrPool_Destruct	match	-
-00142f10	AudioLibrary_MarkRegistered	match	-
+00142f10	_libIGAudio_Init	match	-
 00142f30	igAudioContext_CreateInstance	match	-
 00142f70	igAudioContext_GetOrCreateMetaObject	match	-
 00142fc0	igAudioContext_GetMetaObject	match	-
@@ -1957,7 +1957,7 @@
 00145c20	igPsx2AudioSourceList_GetElementSize	match	-
 00145c30	igPsx2AudioSourceList_TrimCapacity	match	-
 00145c60	igSmartPointer_igPsx2AudioSourceList_Destruct	match	-
-00145ce0	WindowInputLibrary_MarkRegistered	match	-
+00145ce0	_libIGDisplay_Init	match	-
 00145d00	igWindow_CreateInstance	match	-
 00145d40	igWindow_GetOrCreateMetaObject	match	-
 00145d90	igWindow_GetMetaObject	match	-
@@ -2133,7 +2133,7 @@
 00149aa0	IG_GFX_DRAW_GetMetaEnum	match	-
 00149b00	IG_GFX_RENDERDESTINATION_TYPE_GetMetaEnum	match	-
 00149b60	IG_GFX_STATISTIC_GetMetaEnum	match	-
-00149bc0	GfxLibrary_MarkRegistered	match	-
+00149bc0	_libIGGfx_Init	match	-
 00149c30	igVisualContextCapabilityManager_Create	match	-
 00149c70	igVisualContextCapabilityManager_GetMetaObject	match	-
 00149cc0	igVisualContextCapabilityManager_GetVTable	match	-
@@ -2854,7 +2854,7 @@
 00166fb0	igVisualContext_SetPixelPipelineMode	match	-
 00166fc0	igVisualContext_GetPixelPipelineMode	match	-
 00166fd0	igVisualContext_GetLastError	match	-
-00166fe0	FUN_00166fe0	match	-
+00166fe0	igVisualContext_SetVertexArray	match	-
 00167130	igVertexArray2_GetInternalBuffer	match	-
 00167160	igVisualContext_GetVertexArray2	match	-
 00167170	igVisualContext_SetViewMatrixHint	match	-
@@ -3445,7 +3445,7 @@
 00186300	updateParticles_QuadraticQuadraticQuadraticFloat	match	-
 00186660	updateParticles_QuadraticQuadraticQuadraticVec2	match	-
 001869e0	IG_MATH_SPATIAL_REGION_GetMetaEnum	match	-
-00186a40	MathsLibrary_MarkRegistered	match	-
+00186a40	_libIGMath_Init	match	-
 00186a80	igVolume_GetOrCreateMetaObject	match	-
 00186ad0	igVolume_GetMetaObject	match	-
 00186b20	igVolume_EnsureRegistered	match	-
@@ -3949,7 +3949,7 @@
 001942f0	igVec4ucList_TrimCapacity	match	-
 00194320	igQuaternionfList_TrimCapacity	match	-
 00194350	igMatrix44fList_TrimCapacity	match	-
-00194380	SceneGraphLibrary_MarkRegistered	match	-
+00194380	_libIGSg_Init	match	-
 001943a0	igGroup_GetPublishedMetaObject	match	-
 001943b0	igTraversal_GetMetaObject	match	-
 00194400	igTraversal_GetVTable	match	-
@@ -5727,7 +5727,7 @@
 001e3e70	igSmartPointer_igEnbayaContextPool_Destruct	match	-
 001e3ef0	igSmartPointer_igAnimationStatePool_Destruct	match	-
 001e3f70	igSmartPointer_igAnimationCombinerBoneInfoPool_Destruct	match	-
-001e3ff0	DataPumpLibrary_MarkRegistered	match	-
+001e3ff0	_libIGDataPump_Init	match	-
 001e4010	igLongStack_GetOrCreateMetaObject	match	-
 001e4060	igLongStack_GetMetaObject	match	-
 001e40b0	igLongStack_GetVTable	match	-
@@ -6374,7 +6374,7 @@
 00225620	sceMtapGetConnection	match	-
 00225690	sceMtapChangeThreadPriority	match	-
 00225700	sceMtapGetModVersion	match	-
-00225770	BaseLibrary_MarkRegistered	match	-
+00225770	_libIGOpt_Init	match	-
 00225790	igOptBase_Destruct	match	-
 00225870	igCompoundList_GetMetaObject	match	-
 002258c0	igCompoundList_GetVTable	match	-
@@ -6715,7 +6715,7 @@
 00230e20	__make_dp	match	-
 00230e50	dptofp	match	-
 00230ea8	dptoul	match	-
-00230f50	InsightLibrary_MarkRegistered	match	-
+00230f50	_libIGInsight_Init	match	-
 00230f70	igRenderer_Destroy	match	-
 00231010	igRenderer_GetPublishedMetaObject	match	-
 00231020	igMessage_GetPublishedMetaObject	match	-
@@ -6966,8 +6966,8 @@
 00238d10	igMessageFilterList_GetElementMeta	match	-
 00238d20	igInfoManagerList_GetElementMeta	match	-
 00238d30	igMessageReceiverList_GetElementMeta	match	-
-00238d40	SceneSearchLibrary_RegisterClasses	match	-
-00238d50	SceneSearchLibrary_MarkRegistered	match	-
+00238d40	libIGSceneSearch_arkRegister	match	-
+00238d50	_libIGSceneSearch_Init	match	-
 00238d70	igSearchSceneGraph_GetIG_APPLICATION_FIND_TYPEMetaEnum	match	-
 00238dd0	igSearchSceneGraph_GetMetaObject	match	-
 00238e20	igSearchSceneGraph_GetVTable	match	-
@@ -6980,8 +6980,8 @@
 00239280	igSmartPointer_igLightSet_Destruct	match	-
 00239300	igSmartPointer_igCamera_Destruct	match	-
 00239380	igSearchSceneGraph_GetMeta	match	-
-00239390	CollisionLibrary_RegisterClasses	match	-
-002393f0	CollisionLibrary_MarkRegistered	match	-
+00239390	libIGCollision_arkRegister	match	-
+002393f0	_libIGCollision_Init	match	-
 00239410	igCreateCollisionDatabase_GetMetaObject	match	-
 00239460	igCreateCollisionDatabase_GetVTable	match	-
 00239530	igSmartPointer_igCollisionGrid_Destruct	match	-
@@ -7071,7 +7071,7 @@
 0023c410	igCollisionInfo_GetMeta	match	-
 0023c420	igCollisionCellList_GetElementMeta	match	-
 0023c430	igCollisionGroupList_GetElementMeta	match	-
-0023c440	LuaLibrary_MarkRegistered	match	-
+0023c440	_libIGLua_Init	match	-
 0023c460	igLuaState_GetMetaObject	match	-
 0023c4b0	igLuaState_GetVTable	match	-
 0023c590	igLuaState_EnsureRegistered	match	-
@@ -9011,7 +9011,7 @@
 00280890	PgAnimationStreamImp_Destruct	match	-
 002808f0	PgAnimationStreamImp_Create	match	-
 00280920	PgAnimationStreamImp_GetSize	match	-
-002809a0	FUN_002809a0	match	-
+002809a0	PgAnimationStreamImp_Reserved	match	-
 002809b0	PgAnimationStreamImp_GetHeaderSize	match	-
 002809c0	PgAnimationStreamImp_GetTrackCount	match	-
 002809d0	PgAnimationStreamImp_GetDuration	match	-
@@ -10749,7 +10749,7 @@
 002b5ce0	utytmr_SetUnit	match	-
 002b5cf0	UTY_InitTsum	match	-
 002b5d10	UTY_AddTsum	match	-
-002b5d50	CoreLibrary_MarkRegistered	match	DEFERRED duplicate 0x259bf0 createStack__Q33Gap4Core8igThreadFUi 204B (compared under the profile of its retail unit)
+002b5d50	_libIGCore_Init	match	DEFERRED duplicate 0x259bf0 createStack__Q33Gap4Core8igThreadFUi 204B (compared under the profile of its retail unit)
 002b5da0	igVirtualCFuncMetaField_GetMetaObject	match	DEFERRED duplicate 0x259bf0 createStack__Q33Gap4Core8igThreadFUi 204B (compared under the profile of its retail unit)
 002b5df0	igVirtualCFuncMetaField_GetVTable	match	DEFERRED duplicate 0x259bf0 createStack__Q33Gap4Core8igThreadFUi 204B (compared under the profile of its retail unit)
 002b5e80	igVirtualCFuncMetaField_EnsureRegistered	match	DEFERRED duplicate 0x259bf0 createStack__Q33Gap4Core8igThreadFUi 204B (compared under the profile of its retail unit)
@@ -12841,7 +12841,7 @@
 002fecb0	igNamedObject_SetName	match	DEFERRED duplicate 0x259bf0 createStack__Q33Gap4Core8igThreadFUi 204B (compared under the profile of its retail unit)
 002fed50	igNamedObjectInfo_AttemptResolve	match	DEFERRED duplicate 0x259bf0 createStack__Q33Gap4Core8igThreadFUi 204B (compared under the profile of its retail unit)
 002fede0	igNamedObjectInfo_Resolve	match	DEFERRED duplicate 0x259bf0 createStack__Q33Gap4Core8igThreadFUi 204B (compared under the profile of its retail unit)
-002feeb0	igObjectList_SearchByInt	match	DEFERRED duplicate 0x259bf0 createStack__Q33Gap4Core8igThreadFUi 204B (compared under the profile of its retail unit)
+002feeb0	igNonRefCountedObjectList_SearchByInt	match	DEFERRED duplicate 0x259bf0 createStack__Q33Gap4Core8igThreadFUi 204B (compared under the profile of its retail unit)
 002fef20	igObject_InitHeader	match	DEFERRED duplicate 0x259bf0 createStack__Q33Gap4Core8igThreadFUi 204B (compared under the profile of its retail unit)
 002fef70	igObject_CopyConstructHeader	match	DEFERRED duplicate 0x259bf0 createStack__Q33Gap4Core8igThreadFUi 204B (compared under the profile of its retail unit)
 002ff010	igObject_ConstructHeader	match	DEFERRED duplicate 0x259bf0 createStack__Q33Gap4Core8igThreadFUi 204B (compared under the profile of its retail unit)
@@ -14080,8 +14080,8 @@
 00334330	igAdxFile_Ftell	match	-
 00334360	igAdxFile_Ungetc	match	-
 00334370	igAdxFile_GetFileSize	match	-
-003343a0	AdxMovieLibrary_RegisterClasses	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
-00334440	AdxMovieLibrary_MarkRegistered	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
+003343a0	libAdxMovie_arkRegister	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
+00334440	_libAdxMovie_Init	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
 00334460	igAdx_GetMetaObject	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
 003344b0	igAdx_GetVTable	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
 003344f0	igAdx_EnsureRegistered	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
@@ -14288,8 +14288,8 @@
 0033be60	igMoviePlugin_RegisterPlugin	match	-
 0033bf10	igMoviePlugin_UnregisterPlugin	match	-
 0033bf40	igMoviePlugin_GetMeta	match	-
-0033bf50	BecLibrary_RegisterClasses	match	DEFERRED duplicate 0x229270 __ct__11igStringRefFv 12B (compared under the profile of its retail unit)
-0033c8e0	BecLibrary_MarkRegistered	match	DEFERRED duplicate 0x229270 __ct__11igStringRefFv 12B (compared under the profile of its retail unit)
+0033bf50	libBec_arkRegister	match	DEFERRED duplicate 0x229270 __ct__11igStringRefFv 12B (compared under the profile of its retail unit)
+0033c8e0	_libBec_Init	match	DEFERRED duplicate 0x229270 __ct__11igStringRefFv 12B (compared under the profile of its retail unit)
 0033c900	libBecRuntimePlugin_GetMetaObject	match	DEFERRED duplicate 0x229270 __ct__11igStringRefFv 12B (compared under the profile of its retail unit)
 0033c950	libBecRuntimePlugin_GetVTable	match	DEFERRED duplicate 0x229270 __ct__11igStringRefFv 12B (compared under the profile of its retail unit)
 0033cd20	igSmartPointer_beParticleCtrl2_Destruct	match	DEFERRED duplicate 0x229270 __ct__11igStringRefFv 12B (compared under the profile of its retail unit)
@@ -17397,15 +17397,15 @@
 003a2130	libBecRuntimePlugin_Attach	match	-
 003a3470	libBecRuntimePlugin_Detach	match	-
 003a3840	libBecRuntimePlugin_GetMeta	match	-
-003a3850	ParticleTimer_TraversalFunction	match	-
-003a3900	ParticleTimer_RegisterTraversalFunction	match	-
-003a3940	ParticleTimer_resetFields	match	-
-003a3960	ParticleTimer_Traverse	match	-
-003a3bb0	ParticleArray_resetFields	match	-
-003a3bf0	ParticleArray_UsesBaseUpdate	match	-
-003a3c10	ParticleArray_Update	match	-
-003a4910	ParticleArray_GetMeta	match	-
-003a4920	ParticleTimer_GetMeta	match	-
+003a3850	ParticleTimer_TraversalFunction	match	DEFERRED duplicate 0x1e2840 hasChildren__Q33Gap2Sg7igGroupFv 32B (compared under the profile of its retail unit)
+003a3900	ParticleTimer_RegisterTraversalFunction	match	DEFERRED duplicate 0x1e2840 hasChildren__Q33Gap2Sg7igGroupFv 32B (compared under the profile of its retail unit)
+003a3940	ParticleTimer_resetFields	match	DEFERRED duplicate 0x1e2840 hasChildren__Q33Gap2Sg7igGroupFv 32B (compared under the profile of its retail unit)
+003a3960	ParticleTimer_Traverse	match	DEFERRED duplicate 0x1e2840 hasChildren__Q33Gap2Sg7igGroupFv 32B (compared under the profile of its retail unit)
+003a3bb0	ParticleArray_resetFields	match	DEFERRED duplicate 0x1e2840 hasChildren__Q33Gap2Sg7igGroupFv 32B (compared under the profile of its retail unit)
+003a3bf0	ParticleArray_UsesBaseUpdate	match	DEFERRED duplicate 0x1e2840 hasChildren__Q33Gap2Sg7igGroupFv 32B (compared under the profile of its retail unit)
+003a3c10	ParticleArray_Update	match	DEFERRED duplicate 0x1e2840 hasChildren__Q33Gap2Sg7igGroupFv 32B (compared under the profile of its retail unit)
+003a4910	ParticleArray_GetMeta	match	DEFERRED duplicate 0x1e2840 hasChildren__Q33Gap2Sg7igGroupFv 32B (compared under the profile of its retail unit)
+003a4920	ParticleTimer_GetMeta	match	DEFERRED duplicate 0x1e2840 hasChildren__Q33Gap2Sg7igGroupFv 32B (compared under the profile of its retail unit)
 003a4930	beNumberCtrl_Prepare	match	-
 003a4940	beNumberCtrl_GetInfoMeta	match	-
 003a4950	beNumberCtrl_UpdateRam	match	-
@@ -17614,8 +17614,8 @@
 003b0160	beTextureCtrl_OnAddRam	match	DEFERRED duplicate 0x19aa10 __dt__47igSmartPointer<Q33Gap5Attrs17igTextureBindAttr>Fv 128B (compared under the profile of its retail unit)
 003b02c0	beTextureCtrl_UpdateRam	match	DEFERRED duplicate 0x19aa10 __dt__47igSmartPointer<Q33Gap5Attrs17igTextureBindAttr>Fv 128B (compared under the profile of its retail unit)
 003b04d0	beTextureCtrl_GetMeta	match	DEFERRED duplicate 0x19aa10 __dt__47igSmartPointer<Q33Gap5Attrs17igTextureBindAttr>Fv 128B (compared under the profile of its retail unit)
-003b04e0	NdmwLibrary_RegisterClasses	match	DEFERRED duplicate 0x229270 __ct__11igStringRefFv 12B (compared under the profile of its retail unit)
-003b0a10	NdmwLibrary_MarkRegistered	match	DEFERRED duplicate 0x229270 __ct__11igStringRefFv 12B (compared under the profile of its retail unit)
+003b04e0	libNdmw_arkRegister	match	DEFERRED duplicate 0x229270 __ct__11igStringRefFv 12B (compared under the profile of its retail unit)
+003b0a10	_libNdmw_Init	match	DEFERRED duplicate 0x229270 __ct__11igStringRefFv 12B (compared under the profile of its retail unit)
 003b0a30	libNdmwRuntimePlugin_GetMetaObject	match	DEFERRED duplicate 0x229270 __ct__11igStringRefFv 12B (compared under the profile of its retail unit)
 003b0a80	libNdmwRuntimePlugin_GetVTable	match	DEFERRED duplicate 0x229270 __ct__11igStringRefFv 12B (compared under the profile of its retail unit)
 003b0ce0	igSmartPointer_beNDMWAfsSetup_Destruct	match	DEFERRED duplicate 0x229270 __ct__11igStringRefFv 12B (compared under the profile of its retail unit)
@@ -19593,7 +19593,7 @@
 0044b290	beNDMWMdlMapCursor_OnGenerate	match	-
 0044b520	beNDMWMdlMapCursor_OnUpdateRam	match	-
 0044b850	beNDMWMdlMapCursor_GetMeta	match	-
-0044b860	GuiLibrary_MarkRegistered	match	DEFERRED duplicate 0x3cafa0 __dt__42igSmartPointer<Q33Gap3Gui14igGuiComponent>Fv 128B (compared under the profile of its retail unit)
+0044b860	_libIGGui_Init	match	DEFERRED duplicate 0x3cafa0 __dt__42igSmartPointer<Q33Gap3Gui14igGuiComponent>Fv 128B (compared under the profile of its retail unit)
 0044b880	igNonRefCountedViewList_GetOrCreateMetaObject	match	DEFERRED duplicate 0x3cafa0 __dt__42igSmartPointer<Q33Gap3Gui14igGuiComponent>Fv 128B (compared under the profile of its retail unit)
 0044b8d0	igNonRefCountedViewList_GetMetaObject	match	DEFERRED duplicate 0x3cafa0 __dt__42igSmartPointer<Q33Gap3Gui14igGuiComponent>Fv 128B (compared under the profile of its retail unit)
 0044b920	igNonRefCountedViewList_GetVTable	match	DEFERRED duplicate 0x3cafa0 __dt__42igSmartPointer<Q33Gap3Gui14igGuiComponent>Fv 128B (compared under the profile of its retail unit)
@@ -20143,7 +20143,7 @@
 00458610	igSmartPointer_igBoxComponent_Construct	match	DEFERRED duplicate 0x2c3d50 __ct__41igSmartPointer<Q33Gap4Core12igObjectList>Fv 12B (compared under the profile of its retail unit)
 00458620	igSmartPointer_igViewerGuiFactory_Construct	match	DEFERRED duplicate 0x2c3d50 __ct__41igSmartPointer<Q33Gap4Core12igObjectList>Fv 12B (compared under the profile of its retail unit)
 00458630	igInfoManager_Construct	match	-
-00458680	ViewerLibrary_MarkRegistered	match	DEFERRED duplicate 0x2c3d50 __ct__41igSmartPointer<Q33Gap4Core12igObjectList>Fv 12B (compared under the profile of its retail unit)
+00458680	_libIGViewer_Init	match	DEFERRED duplicate 0x2c3d50 __ct__41igSmartPointer<Q33Gap4Core12igObjectList>Fv 12B (compared under the profile of its retail unit)
 004586a0	igViewerStatisticsManager_GetOrCreateMetaObject	match	DEFERRED duplicate 0x2c3d50 __ct__41igSmartPointer<Q33Gap4Core12igObjectList>Fv 12B (compared under the profile of its retail unit)
 004586f0	igViewerStatisticsManager_GetMetaObject	match	DEFERRED duplicate 0x2c3d50 __ct__41igSmartPointer<Q33Gap4Core12igObjectList>Fv 12B (compared under the profile of its retail unit)
 00458740	igViewerStatisticsManager_GetVTable	match	DEFERRED duplicate 0x2c3d50 __ct__41igSmartPointer<Q33Gap4Core12igObjectList>Fv 12B (compared under the profile of its retail unit)

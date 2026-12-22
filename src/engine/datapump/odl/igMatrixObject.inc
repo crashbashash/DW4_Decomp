@@ -30,7 +30,7 @@ void igMatrixObject::arkRegister()
 
 __internalFunctionList *igMatrixObject::arkRegisterInternal()
 {
-    DataPumpLibrary_MarkRegistered();
+    _libIGDataPump_Init();
     return igArkRegister(
         false,
         &_Meta,

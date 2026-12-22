@@ -401,7 +401,7 @@ class TwinCallingAUnitBody(EmittedMetadata):
 
 class RejectedUnit(unittest.TestCase):
     """GeomAttr's attrs unit: two igGeometryAttr1_5 members compiled longer than retail (configureVertexArray 284
-    bytes against 268 at 0x13d070, userMakeConcrete 380 against 360 at 0x13d180), and the report named only the
+    bytes against 268 at 0x13d070, makeConcrete 380 against 360 at 0x13d180), and the report named only the
     first. A rejected unit reports every body that differs: those two, and one of the right size whose words differ
     (the 8-byte getClassMetaSafe at 0x137760)."""
     BODIES = {0x13d070: "int %s(int x) { return x + 1; }", 0x13d180: "int %s(int x) { return x * 3; }",

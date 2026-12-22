@@ -32,7 +32,7 @@ __internalFunctionList *beActionStarterDataList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beActionStarterData::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

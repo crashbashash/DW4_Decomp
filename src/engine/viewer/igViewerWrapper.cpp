@@ -14,7 +14,7 @@ igViewerWrapper::igViewerWrapper(Display::igWindow *win)
       _dpManager(igViewerDataPumpManager::_instantiateRef()),
       _logo(true),
       _logoRenderer(igLogoRenderer::_instantiateRef()),
-      _window(win, kRetainReference)
+      _window(win)
 {
     if (_window) {
         _insight->setWindow(_window);

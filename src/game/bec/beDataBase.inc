@@ -1,6 +1,10 @@
 namespace Gap {
 namespace Bec {
 
+/* A beDataBase is a table of records (rows). Its cells are split by type into six data lists (char,
+ * short, int, float, bool, string); each data list is paired with an "offset list" that names the
+ * table's columns for that type. A cell of record R and column C is stored row-major at index
+ * (columnCount * R + C) of the matching data list. The record getters look a cell up by column name. */
 igMetaObject *beDataBase::_Meta;
 igMetaField *beDataBase::k_charOffsetList;
 igMetaField *beDataBase::k_charData;
@@ -44,7 +48,7 @@ __internalFunctionList *beDataBase::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igNamedObjectList::arkRegister, igCharList::arkRegister, igShortList::arkRegister, igIntList::arkRegister, igFloatList::arkRegister, igBoolList::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -1,0 +1,89 @@
+; CLIP_TRIVIAL_REJECT: takes out the triangles that reach over the clip volume, without clipping.
+;
+; In:   clip-space positions, the clip result of the batch; from the CLIP program ahead: the step from a triangle to the
+;       next, the strips and their lengths.
+; Out:  2048 in w of the texture coordinates of all three vertices of a triangle with a vertex outside. It comes out as
+;       bit 15 of the GS vertex's fog word, which keeps the GS from drawing the triangle that ends at the vertex.
+#include "vumem.inc"
+#include "vuflags.inc"
+
+#define chain           VI01
+#define batch           VI03
+#define next            VI04
+#define left            VI02        /* vertices left in the strip, less two */
+#define readPosition    VI06
+#define texCoords       VI07
+#define allOutside      VI10
+#define lengths         VI11
+#define step            VI12
+#define strips          VI13
+#define someOutside     VI15
+#define mark            VF02        /* 2048 */
+#define p0              VF03
+#define p1              VF04
+#define p2              VF05
+
+    ; Nothing to do when no vertex is outside; nothing to draw when all are outside one plane.
+    NOP                                     ILW.x next, 0(chain)
+    NOP                                     IADDIU chain, chain, 1
+    NOP                                     IBEQ someOutside, VI00, done
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+
+    NOP                                     IBNE allOutside, VI00, drawNothing
+    NOP                                     LOI 2048.0
+
+    NOP                                     ILW.x readPosition, BATCH_ARRAYS(batch)
+    NOP                                     ILW.w texCoords, BATCH_ARRAYS(batch)
+    MULi.w mark, VF00, I                    LQ.xyzw p0, 0(readPosition)
+    NOP                                     LQ.xyzw p1, 1(readPosition)
+    NOP                                     LQ.xyzw p2, 2(readPosition)
+    NOP                                     NOP
+
+#define flag            VI01
+
+triangle:
+    CLIPw.xyzw p0, p0                       ISUB left, left, step
+    CLIPw.xyzw p1, p1                       IADD readPosition, readPosition, step
+    CLIPw.xyzw p2, p2                       LQ.xyzw p0, 0(readPosition)
+    NOP                                     LQ.xyzw p1, 1(readPosition)
+    NOP                                     LQ.xyzw p2, 2(readPosition)
+    NOP                                     NOP
+    NOP                                     FCAND flag, LAST_3
+    NOP                                     IBEQ flag, VI00, nextTriangle
+    NOP                                     NOP
+
+    NOP                                     SQ.w mark, 0(texCoords)
+    NOP                                     SQ.w mark, 1(texCoords)
+    NOP                                     SQ.w mark, 2(texCoords)
+
+nextTriangle:
+    NOP                                     IBGTZ left, triangle
+    NOP                                     IADD texCoords, texCoords, step
+
+    ; The next strip starts two vertices on.
+    NOP                                     IADDIU lengths, lengths, 1
+    NOP                                     ILW.x left, 0(lengths)
+    NOP                                     ISUBIU strips, strips, 1
+    NOP                                     IADDIU readPosition, readPosition, 2
+    NOP                                     IADDIU texCoords, texCoords, 2
+    NOP                                     LQ.xyzw p0, 0(readPosition)
+    NOP                                     LQ.xyzw p1, 1(readPosition)
+    NOP                                     LQ.xyzw p2, 2(readPosition)
+    NOP                                     IBGTZ strips, triangle
+    NOP                                     IADDI left, left, -2
+
+done:
+    NOP                                     JR next
+    NOP                                     ILW.x chain, SAVED_CHAIN(VI00)
+
+#define empty           VI08
+#define exit            VI05
+
+    ; Send an empty packet and go to the program that ends the stage.
+drawNothing:
+    NOP                                     ILW.x exit, TABLE_1(VI00)
+    NOP                                     IADDIU empty, VI00, GIF_TAG
+    NOP                                     XGKICK empty
+    NOP                                     NOP
+    NOP                                     JR exit
+    NOP                                     ILW.x chain, SAVED_CHAIN(VI00)

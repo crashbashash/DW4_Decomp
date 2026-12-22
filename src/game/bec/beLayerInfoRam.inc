@@ -23,7 +23,7 @@ void beLayerInfoRam::arkRegister()
 
 __internalFunctionList *beLayerInfoRam::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

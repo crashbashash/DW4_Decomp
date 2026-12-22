@@ -29,7 +29,7 @@ void igContainsRayFunctionList::arkRegister()
 
 __internalFunctionList *igContainsRayFunctionList::arkRegisterInternal()
 {
-    MathsLibrary_MarkRegistered();
+    _libIGMath_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -51,7 +51,7 @@ __internalFunctionList *libNdmwRuntimePlugin::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beNDMWAfsSetup::arkRegister, beNDMWStageCtl::arkRegister, beNDMWPanelWaza::arkRegister, beNDMWLogo::arkRegister, beNDMWTitle2::arkRegister, beNDMWLoadCtrl2::arkRegister, beNDMWLoadIntf2::arkRegister, beNDMWSaveCtrl::arkRegister, beNDMWSaveIntf::arkRegister, beNDMWGameRam::arkRegister, beNDMWStatus::arkRegister, beNDMWMdlPlayer::arkRegister, beNDMWMdlPlayer2::arkRegister, beNDMWMdlPBullet::arkRegister, beNDMWMdlEnemy::arkRegister, beNDMWMdlEBullet::arkRegister, beNDMWMdlObject::arkRegister, beNDMWMdlItem::arkRegister, beNDMWMdlEffect::arkRegister, beNDMWMdlMapBase::arkRegister, beNDMWMdlMapCursor::arkRegister, 0 };
 
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

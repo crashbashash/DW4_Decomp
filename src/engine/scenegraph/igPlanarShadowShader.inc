@@ -11,9 +11,9 @@ igAlphaStateAttr *igPlanarShadowShader::alphaDisable;
 igStencilFunctionAttr *igPlanarShadowShader::sf;
 igCullFaceAttr *igPlanarShadowShader::cullingDisable;
 
-void igPlanarShadowShader::userConstruct(int flag)
+void igPlanarShadowShader::userInstantiate(bool fromPersistentObject)
 {
-    igNode::userConstruct(flag);
+    igNode::userInstantiate(fromPersistentObject);
     if (getMeta()->getInstanceCount(true) == 0) {
         bf_blend = igBlendFunctionAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         bf_black = igBlendFunctionAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
@@ -31,14 +31,14 @@ void igPlanarShadowShader::userConstruct(int flag)
         gm->_mask = 1;
         sf = igStencilFunctionAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         sf->setRefVal(1);
-        sf->setFunc(IG_GFX_STENCIL_FUNCTION_EQUAL);
-        sf->setOperations(IG_GFX_STENCIL_OPERATION_KEEP, IG_GFX_STENCIL_OPERATION_INCR, IG_GFX_STENCIL_OPERATION_INCR);
+        sf->setFunction(IG_GFX_STENCIL_FUNCTION_EQUAL);
+        sf->setOps(IG_GFX_STENCIL_OPERATION_KEEP, IG_GFX_STENCIL_OPERATION_INCR, IG_GFX_STENCIL_OPERATION_INCR);
         cullingDisable = igCullFaceAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         cullingDisable->setState(false);
     }
 }
 
-void igPlanarShadowShader::userDestruct()
+void igPlanarShadowShader::userRelease()
 {
     if (getMeta()->getInstanceCount(true) == 0) {
         igObject::release(bf_blend);
@@ -51,7 +51,7 @@ void igPlanarShadowShader::userDestruct()
         igObject::release(sf);
         igObject::release(cullingDisable);
     }
-    igGroup::userDestruct();
+    igGroup::userRelease();
 }
 
 void igPlanarShadowShader::appendGeometry(igGeometry *geom, igModelViewMatrixAttr *mvm, igAttr *blend)
@@ -60,6 +60,8 @@ void igPlanarShadowShader::appendGeometry(igGeometry *geom, igModelViewMatrixAtt
     _mats->append(mvm);
     _blendmats->append(blend);
 }
+
+static inline igVec4f &matrixRow(igMatrix44f &matrix, int row) { return *(igVec4f *)matrix.mat[row]; }
 
 /* Sets each light's model-view matrix to the projection onto the shadow plane: dot(plane, light) times the identity
  * less the outer product of the plane and the light, with the light a point (w 1) or a direction (w 0). */
@@ -83,22 +85,22 @@ void igPlanarShadowShader::computeProjectionMatrices(igCommonTraversal *ct) {
         zProduct.scale(light[2], _shadowPlane);
         wProduct.scale(light[3], _shadowPlane);
         igMatrix44f shadow(0);
-        matrixRow(shadow.mat[0], 0)[0] = dot - xProduct[0];
-        matrixRow(shadow.mat[0], 0)[1] = -yProduct[0];
-        matrixRow(shadow.mat[0], 0)[2] = -zProduct[0];
-        matrixRow(shadow.mat[0], 0)[3] = -wProduct[0];
-        matrixRow(shadow.mat[0], 1)[0] = -xProduct[1];
-        matrixRow(shadow.mat[0], 1)[1] = dot - yProduct[1];
-        matrixRow(shadow.mat[0], 1)[2] = -zProduct[1];
-        matrixRow(shadow.mat[0], 1)[3] = -wProduct[1];
-        matrixRow(shadow.mat[0], 2)[0] = -xProduct[2];
-        matrixRow(shadow.mat[0], 2)[1] = -yProduct[2];
-        matrixRow(shadow.mat[0], 2)[2] = dot - zProduct[2];
-        matrixRow(shadow.mat[0], 2)[3] = -wProduct[2];
-        matrixRow(shadow.mat[0], 3)[0] = -xProduct[3];
-        matrixRow(shadow.mat[0], 3)[1] = -yProduct[3];
-        matrixRow(shadow.mat[0], 3)[2] = -zProduct[3];
-        matrixRow(shadow.mat[0], 3)[3] = dot - wProduct[3];
+        matrixRow(shadow, 0)[0] = dot - xProduct[0];
+        matrixRow(shadow, 0)[1] = -yProduct[0];
+        matrixRow(shadow, 0)[2] = -zProduct[0];
+        matrixRow(shadow, 0)[3] = -wProduct[0];
+        matrixRow(shadow, 1)[0] = -xProduct[1];
+        matrixRow(shadow, 1)[1] = dot - yProduct[1];
+        matrixRow(shadow, 1)[2] = -zProduct[1];
+        matrixRow(shadow, 1)[3] = -wProduct[1];
+        matrixRow(shadow, 2)[0] = -xProduct[2];
+        matrixRow(shadow, 2)[1] = -yProduct[2];
+        matrixRow(shadow, 2)[2] = dot - zProduct[2];
+        matrixRow(shadow, 2)[3] = -wProduct[2];
+        matrixRow(shadow, 3)[0] = -xProduct[3];
+        matrixRow(shadow, 3)[1] = -yProduct[3];
+        matrixRow(shadow, 3)[2] = -zProduct[3];
+        matrixRow(shadow, 3)[3] = dot - wProduct[3];
         _mvmList->get(i)->setMatrix(shadow);
     }
 }
@@ -108,7 +110,6 @@ void igPlanarShadowShader::computeProjectionMatrices(igCommonTraversal *ct) {
 void igPlanarShadowShader::shade(igCommonTraversal *ct)
 {
     igAttrStackManager *manager = ct->_attrStack;
-    int i;
     _shadowColorAttr->set(_shadowColor);
     _stencilState->setState(_shadowUseStencil);
     manager->pushOverride(blendEnable0);
@@ -126,7 +127,7 @@ void igPlanarShadowShader::shade(igCommonTraversal *ct)
         manager->pushOverride(bf_black);
     }
     computeProjectionMatrices(ct);
-    for (i = 0; i < _lights->_count; i++) {
+    for (int i = 0; i < _lights->getCount(); i++) {
         if (manager->getLightState(_lights->get(i))) {
             igModelViewMatrixAttr *projection = _mvmList->get(i);
             igMatrix44f shadow(ct->_viewMatInv);

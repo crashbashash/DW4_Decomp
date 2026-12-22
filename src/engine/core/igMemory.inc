@@ -1,3 +1,9 @@
+#define EMIT(...) \
+    do { \
+        if (file) { file->fprintf(__VA_ARGS__); } \
+        else IG_PRINTF((__VA_ARGS__)) \
+    } while (0)
+
 namespace Gap {
 namespace Core {
 
@@ -95,13 +101,13 @@ void igMemory::igFreeToPool(igRawRef ptr, igMemoryPool *pool)
 
 unsigned int igMemory::getSize() const
 {
-    igMemoryPool *pool = igMemoryPool::getContainingMemoryPool((void *)this);
-    return pool->getMemorySize((void *)this);
+    igMemoryPool *pool = igMemoryPool::getContainingMemoryPool(this);
+    return pool->getMemorySize(this);
 }
 
 igMemoryPool *igMemory::getMemoryPool() const
 {
-    return igMemoryPool::getContainingMemoryPool((void *)this);
+    return igMemoryPool::getContainingMemoryPool(this);
 }
 
 igMemoryRef igMemory::createCopy() const
@@ -113,7 +119,7 @@ igMemoryRef igMemory::createCopy() const
 
 char *igMemory::igStrdupFromPool(const char *str, igMemoryPool *pool)
 {
-    return (char *)pool->strdup(str);
+    return pool->strdup(str);
 }
 
 void igMemory::operator delete(void *ptr)
@@ -142,7 +148,7 @@ void igMemory::release()
                 addr = addr + N; \
                 if ((unsigned long long)addr >= end) { more = 0; break; } \
             } \
-            EMIT(newline_2); \
+            EMIT("\n"); \
         } \
         break;
 void igMemory::dump(unsigned int bytesPerGrouping, unsigned int groupingsPerLine, unsigned int digitsOfAddr,
@@ -160,7 +166,7 @@ void igMemory::dump(unsigned int bytesPerGrouping, unsigned int groupingsPerLine
         if (g_useOwnerAllocator) pool = igGetMemoryPool(kIGMemoryPoolHandleCurrent);
         else pool = igGetMemoryPool(kIGMemoryPoolHandleTemporary);
         file = igFile::_instantiateFromPool(pool);
-        if (0 == file->fopen(filename, "w")) goto done;
+        if (0 == file->fopen(filename, "w")) return;
     }
     {
         unsigned int mask;
@@ -181,7 +187,6 @@ void igMemory::dump(unsigned int bytesPerGrouping, unsigned int groupingsPerLine
         file->fclose();
         file->release();
     }
-done:;
 }
 #undef DUMP_CASE
 

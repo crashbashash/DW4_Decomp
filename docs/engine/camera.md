@@ -48,32 +48,14 @@ view is the inverse of the live eye world matrix. Passing an identity world as t
 
 ## The runtime controller
 
-`beCameraCtrl` (vtable `0x53a210`) fields:
-
-| Offset | Field |
-| --- | --- |
-| +0x20 | `_viewerMang` |
-| +0x24 | `_viewerPara` |
-| +0x28 | `_cameraMode` |
-| +0x2c | `_avgPos` |
-| +0x38 | `_savePos` |
-| +0x44 | `_isPosChange` |
-| +0x48 | `_cameraNowFrame` |
-| +0x4c | `_cameraNow` |
-| +0x50 | `_cameraOld` |
-| +0x54 | `_eyeMatrix` |
-| +0x94 | `_intMatrix` |
-
-`src/game/beCameraCtrl.cpp` (unit `bec_beCameraCtrl`, `0x378d80`-`0x37a7b0`) holds it. `beCameraCtrl::vfunc_31`
-(`0x379c40`) is the per-frame update: `beCameraCtrl_UpdateBoxCamera` when the info's data is a `beCameraBoxData`
-(`beCameraCtrl_IsBoxCamera`), else `beCameraCtrl_UpdateDemoCamera` (`beCameraCtrl_IsDemoCamera`).
+`beCameraCtrl` ([source](../../src/game/beCameraCtrl.cpp)) moves the camera in the game. A stage has a **box camera**, which follows the players, and may have **demo cameras** for scenes.
 
 The box camera sends GETMATRIX to the PLAYER group and averages the player positions. When the average moves, it looks
-for the first box (`_geometryList` entries 1..n, the bound's corners from `igAABox_GetCorner`) holding it; a new box
-starts a `beCameraMode` on the viewer (`beCameraMode_Create`, `beCameraMode_SetCameraPath`,
-`igViewManager_SetViewMode`) and the eye and interest transforms (entry 0 of `_eyePosList`/`_intPosList`) blend from
-the saved matrices to the new box's entry over 120 frames under the CAMHOKAN timer: translations by `igVec3f_Lerp`,
-rotations through `igQuaternionf_SetMatrix`, `igQuaternionf_Lerp` and `igMatrix44f_SetQuaternion`. The demo camera starts its
+for the first box (`_geometryList` entries 1..n, the bound's corners from `igAABox::getCorner`) holding it; a new box
+starts a `beCameraMode` on the viewer (`beCameraMode::_instantiateFromPool`, `beCameraMode::setCameraPath`,
+`igViewManager::setViewMode`) and the eye and interest transforms (entry 0 of `_eyePosList`/`_intPosList`) blend from
+the saved matrices to the new box's entry over 120 frames under the CAMHOKAN timer: translations by `igVec3f::lerp`,
+rotations through `igQuaternionf::setMatrix`, `igQuaternionf::lerp` and `igMatrix44f::setQuaternion`. The demo camera starts its
 `_cameraPath` once and plays it for `_endTime`.
 
 A shake is a `beCameraCtrlInfoRamShake` (`SHK`) in the ram's data list. Each frame offsets the eye and interest
@@ -81,31 +63,17 @@ positions by `_value` times the entries of `g_cameraShakeOffsetX`/`g_cameraShake
 of `_moveCode`; the SHAKEONE timer (`_oneTime` frames at 60 per second) steps `_movePoint`, and the SHAKEALL timer
 (`_endTime` frames) restores the saved positions and removes the shake.
 
-`beCameraCtrl_GetMessageEnum` names the 15 messages `beCameraCtrl::vfunc_33` answers (SHOWPOLYGON ... DBGZOOMOUT,
-enum `beCameraCtrlMessage` in the source). SHOWPOLYGON and HIDEPOLYGON set or clear the box switch's child mask
-(`igBitMask_SetAll`, `igBitMask_ClearAll`); SETBOXCAMERA and SETDEMOCAMERA pick which info runs (the box camera stops
+`beCameraCtrl::getMsgActionMetaEnum` names its 15 messages. SHOWPOLYGON and HIDEPOLYGON set or clear the box switch's child mask
+(`igBitMask::setAll`, `igBitMask::clearAll`); SETBOXCAMERA and SETDEMOCAMERA pick which info runs (the box camera stops
 while a demo camera of the given name exists); SHAKE creates the shake; ONFREEZE/OFFREEZE set the mode's `_isFreeze`.
 The DBGZOOM messages step `_debugZoom` by 0.2.
 
-`beCameraCtrlInfo._data` (+0x1c) is a `beCameraBoxData` (`_switch` +8, `_geometryList` +0xc, `_transformList` +0x10,
-`_eyePosList` +0x14, `_intPosList` +0x18) or a `beCameraDemoData`.
-
-`beCameraMode` has `_cameraPath` +0x4c, `_camera` +0x50, `_insight` +0x54, `_svWorldTimeL` +0x58, `_nowTimeL` +0x60,
-`_timeLength` +0x68, `_isEnd` +0x70, `_isFreeze` +0x71. `vfunc_29` (`0x37a7f0`) copies `_camera`'s position
-(+0x2c/+0x30/+0x34) into the Insight object (`beCameraMode`+8) at +0x50/+0x58/+0x54 and sets fov, near and far. `vfunc_28`
-(`0x37a900`) advances the camera path by `_nowTimeL`/`_timeLength` and pushes transforms. `beCameraMode_SetCameraPath`
-stores an `igGraphPath` as `_cameraPath` and its last node (`igGraphPath_GetTail`), when an `igCamera`, as `_camera`.
-
 ## Open questions
 
-- `beCameraCtrl_EnableDebugZoom` and `igViewerSceneInfoManager_DebugZoomOut` are empty in retail; their names come from
+- `beCameraCtrl::enableDebugZoom` and `igViewerSceneInfoManager::debugZoomOut` are empty in retail; their names come from
   the DBGZOOM messages that call them.
-- `igCamera` slots 33 and 34 are `igCamera_Activate` and `igCamera_Deactivate` (medium confidence): the camera
-  modes' attach handlers call 33 and their detach handlers call 34. Both are empty on PS2 (`0x1e3760`,
-  `0x1e3770`, no override). The GameCube and Xbox builds have an `igDOFCamera` subclass whose `_shader` is an
-  `igDOFShader`; it overrides 33 to set the shader's `_bEnabled` and load it with the camera's `_blurriness`,
-  `_focusDistance`, field of view and clip planes, and 34 to clear `_bEnabled`. The spelling is inferred from
+- `igCamera::activate` and `igCamera::deactivate` are named from use (medium confidence): the camera
+  modes call them when they start and stop. Both are empty on PS2 and nothing overrides them. The GameCube and Xbox builds have an `igDOFCamera` subclass whose `_shader` is an
+  `igDOFShader`; it overrides the first to set the shader's `_bEnabled` and load it with the camera's `_blurriness`,
+  `_focusDistance`, field of view and clip planes, and the second to clear `_bEnabled`. The spelling is inferred from
   that behaviour; `Enable`/`Disable` would fit it equally.
-- `igViewerSceneInfoManager_SwitchToRotate` sets the viewer parameters' `_operationMode` to 1 and posts a change;
-  what mode 1 is has not been traced.
-- `igQuaternionf_Lerp` has no square root or trigonometry; whether it normalises its result is not checked.

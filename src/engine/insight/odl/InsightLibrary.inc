@@ -1,25 +1,16 @@
 bool g_InsightLibrary_registered;
 
-void InsightLibrary_MarkRegistered(void) {
+void Gap::_libIGInsight_Init()
+{
     if (g_InsightLibrary_registered == 0) {
         g_InsightLibrary_registered = 1;
     }
 }
 
-/* Retail's out-of-line copy of igInfoManager's destructor; nothing in this library destroys a manager. */
-void *igInfoManager_Destroy(igInfoManager *manager, short flags) {
-    if (manager != 0) {
-        *(int **)manager = g_igInfoManager_vtable;
-        if (manager != 0) {
-            *(int **)manager = g_igNamedObject_vtable;
-            if (&manager->_name) {
-                releaseString(manager->_name);
-            }
-        }
-        if (flags > 0) {
-            Gap::Core::igObject::operator delete(manager);
-        }
-    }
-    return manager;
+/* Retail's file holds the destructor and the vtable of igInfoManager, which only a use of them puts there; the function
+ * that used them is not in the executable, and what it was is not known. */
+void igInfoManager_DeleteArray(igInfoManager *managers)
+{
+    delete[] managers;
 }
 

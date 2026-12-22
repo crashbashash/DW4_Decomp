@@ -1,7 +1,7 @@
 namespace Gap {
 namespace Gfx {
 
-void igPsx2Image::userApplyWriteProxy(int value)
+void igPsx2Image::makeAbstract(igMetaObject *meta)
 {
     unScaleAlpha();
     if (_order == IG_GFX_IMAGE_ORDER_PSX2) {
@@ -9,7 +9,7 @@ void igPsx2Image::userApplyWriteProxy(int value)
     }
 }
 
-void igPsx2Image::userMakeConcrete(igMetaObject *meta)
+void igPsx2Image::makeConcrete(igMetaObject *meta)
 {
     int order = _order;
     if ((order == IG_GFX_IMAGE_ORDER_DEFAULT) || (order == 0)) {
@@ -190,18 +190,16 @@ bool igPsx2Image::platformLoad(igFile *file)
 bool igPsx2Image::platformSave(igFile *file)
 {
     igSmartPointer<igImage> converted = igImage::_instantiateRefFromPool(getMemoryPool());
-    int word;
-    int masks;
     converted->copy(this, true);
     converted->unScaleAlpha();
-    word = 0x312A57F2;
+    int word = 0x312A57F2;
     file->fwrite(&word, 4, 1);
     file->fwrite(&_imageSize, 4, 1);
     file->fwrite(&_px, 4, 1);
     file->fwrite(&_py, 4, 1);
     file->fwrite(&_pz, 4, 1);
     file->fwrite(&_ps, 4, 1);
-    masks = (_bitsRed << 24) | (_bitsGrn << 16) | (_bitsBlu << 8) | _bitsAlpha;
+    int masks = (_bitsRed << 24) | (_bitsGrn << 16) | (_bitsBlu << 8) | _bitsAlpha;
     file->fwrite(&masks, 4, 1);
     word = 0;
     file->fwrite(&word, 4, 1);
@@ -224,7 +222,6 @@ bool igPsx2Image::oldLoad(igFile *file)
     unsigned int bitsBlu;
     unsigned int bitsAlpha;
     unsigned int bitsDepth;
-    IG_GFX_TEXTURE_FORMAT format;
     file->fread(&_imageSize, 4, 1);
     file->fread(&_pz, 4, 1);
     file->fread(&_px, 4, 1);
@@ -236,7 +233,7 @@ bool igPsx2Image::oldLoad(igFile *file)
     file->fclose();
     _pfmt = guessPixelFormatFromNumComponents(_pz);
     scaleAlpha();
-    format = (IG_GFX_TEXTURE_FORMAT)_pfmt;
+    IG_GFX_TEXTURE_FORMAT format = (IG_GFX_TEXTURE_FORMAT)_pfmt;
     estimateImageSize(format, _px, _py, imageSize, components, bytesPerRow);
     _bytesPerRow = bytesPerRow;
     estimateBitDepths(format, bitsInt, bitsIdx, bitsRed, bitsGrn, bitsBlu, bitsAlpha, bitsDepth);

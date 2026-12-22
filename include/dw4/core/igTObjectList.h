@@ -9,7 +9,7 @@ namespace Gap {
 namespace Core {
 
 /* The kit's typed object list (alchemy-kit_202309 igCore/igTObjectList.h): igObjectList's services taking and
- * returning T, and the element type T's meta (the kit's getElementType, DW4's slot getElementMeta). It adds no
+ * returning T, and the element type T's meta (the kit's getElementType, DW4's slot getElementType). It adds no
  * fields; its vtable is the compiler's, and a derived class's inlined constructor stamps only its own, so only an
  * out-of-line constructor copy references it (igDirectory's, which stamps igTObjectList<igDirEntry>'s, retail's
  * 0x532590). */
@@ -28,12 +28,14 @@ public:
     inline int find(const T *obj, int startIndex) const { return igObjectList::find(obj, startIndex); }
     inline int sortedFind(const T *obj) const { return igObjectList::sortedFind((const igObject *)obj); }
     inline int sortedAdd(T *object) { return igObjectList::sortedAdd((igObject *)object); }
+    inline int sortedFind(const T *obj, igCompareFunction *compare) const { return igObjectList::sortedFind(obj, compare); }
+    inline int sortedAdd(T *object, igCompareFunction *compare) { return igObjectList::sortedAdd(object, compare); }
     inline int appendUnique(T *obj) { return igObjectList::appendUnique(obj); }
     inline T *search(igStringMetaField *field, const char *name) const { return (T *)igObjectList::search(field, name); }
     inline T *search(igObjectRefMetaField *field, const igObject *obj) const {
         return (T *)igObjectList::search(field, obj);
     }
-    inline virtual igMetaObject *getElementMeta() const { return T::getClassMeta(); }
+    inline virtual igMetaObject *getElementType() const { return T::getClassMeta(); }
 };
 }
 }

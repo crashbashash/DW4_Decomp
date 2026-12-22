@@ -1,12 +1,12 @@
 namespace Gap {
 namespace Gui {
 
-void igView::userDestruct()
+void igView::userRelease()
 {
     if (_model) {
         _model->removeView(this);
     }
-    igObject::userDestruct();
+    igObject::userRelease();
 }
 
 int igActiveComponentsObserver::isCompatible(igModel *model)

@@ -18,20 +18,16 @@ namespace Gfx {
  * While a render list is recorded, what the array is compiled for is noted in it; with a display list and the render
  * list it belongs to, that is compared with the state now. */
 int igPsx2VisualContext::prepareVertexArray(void **positions, void **normals, int displayList, int renderList) {
-    int pass;
     igPsx2VertexArray1_1 *compiled;
     int pass2; /* matching construct: a counter of its own, declared here; one local to its loop, or `pass`, gives passCount a1 for a0 */
-    int matrixCount;
-    int passCount;
     bool blended = false;
     int result = BLEND_STATE_NONE;
     int weightCount = 0;
-    igPsx2VertexArray1_1 *array;
 
     if (_bVertexBlendingEnabled) {
         if (displayList > -1) {
             weightCount = p2GetDisplayListBlendWeightCount((p2DisplayList *)displayList);
-            matrixCount = p2GetDisplayListBlendMatrixCount((p2DisplayList *)displayList);
+            int matrixCount = p2GetDisplayListBlendMatrixCount((p2DisplayList *)displayList);
             if (weightCount != 0) {
                 blended = true;
                 if (weightCount > 0 && weightCount <= VU1_BLEND_WEIGHTS && _blendMatricesCount <= VU1_BLEND_MATRICES && !g_igPsx2DisableExt_vertexBlendingVu1Disabled
@@ -42,7 +38,7 @@ int igPsx2VisualContext::prepareVertexArray(void **positions, void **normals, in
                 }
             }
         } else {
-            array = _pVertexArray;
+            igPsx2VertexArray1_1 *array = _pVertexArray;
             weightCount = array->getVertexFormat().getBlendWeightCount();
             if (weightCount > 0) {
                 blended = true;
@@ -62,7 +58,7 @@ int igPsx2VisualContext::prepareVertexArray(void **positions, void **normals, in
     if (_pVertexArray != 0 && _currentDListHandle != -1) {
         _pVertexArray->_textureCoordCompiled[0] = _texCoordIndex[0];
         if (_pixelPipelineMode == IG_GFX_PIXEL_PIPELINE_MODE_PSX2_MULTISTAGE) {
-            for (pass = 1; pass < _bMultiPassNum; pass++) {
+            for (int pass = 1; pass < _bMultiPassNum; pass++) {
                 _pVertexArray->_textureCoordCompiled[pass] = _texCoordIndex[pass];
             }
             _pVertexArray->_multipassCompiled = _bMultiPassNum;
@@ -81,7 +77,7 @@ int igPsx2VisualContext::prepareVertexArray(void **positions, void **normals, in
                 result = BLEND_STATE_RECOMPILE;
             }
             if (_pixelPipelineMode == IG_GFX_PIXEL_PIPELINE_MODE_PSX2_MULTISTAGE) {
-                passCount = _bMultiPassNum;
+                int passCount = _bMultiPassNum;
                 if (passCount != compiled->_multipassCompiled) {
                     result = BLEND_STATE_RECOMPILE;
                 } else {
@@ -132,27 +128,23 @@ int igPsx2VisualContext::prepareVertexArray(void **positions, void **normals, in
 /* The same for a vertex stream: its own blend weights and indices, and what its display list was compiled for.
  * `fixedPointWeights` receives whether the weights are fixed-point. */
 int igPsx2VisualContext::prepareVertexStream(igPsx2VertexStream *stream, bool *fixedPointWeights) {
-    int pass;
     int matrixCount;
     igVertexData *component;
-    igObject *list;
-    igVertexDataList *vertexData;
     int weightCount = 0;
-    void *indices;
     void *weights;
     int result = BLEND_STATE_NONE;
     p2DisplayList *compiled = stream->_renderListHandle;
     *fixedPointWeights = false;
     if (_bVertexBlendingEnabled) {
-        indices = 0;
+        void *indices = 0;
         weights = 0;
         if (compiled) {
             weightCount = stream->_blendIndexCount;
             matrixCount = stream->_blendMatrixCount;
         } else {
-            vertexData = stream->_vertexDataList.p;
+            igVertexDataList *vertexData = stream->_vertexDataList.p;
             component = vertexData->findVertexData(IG_VERTEX_COMPONENT_INDEX);
-            int charMeta = (int)igUnsignedCharList::getClassMeta(); /* matching construct: the compared metas are ints, spilled to a slot below the pointers' */
+            int charMeta = (int)igUnsignedCharList::getClassMeta(); /* matching construct: the compared metas are ints, spilled to a slot below the pointers'; as igMetaObject pointers 4 words differ */
             if (charMeta == (int)componentList(component)->getMeta()) {
                 indices = listData(componentList(component));
                 weightCount = component->_componentSize;
@@ -171,7 +163,7 @@ int igPsx2VisualContext::prepareVertexStream(igPsx2VertexStream *stream, bool *f
             }
             component = vertexData->findVertexData(IG_VERTEX_COMPONENT_WEIGHT);
             if (component != 0) {
-                list = componentList(component);
+                igObject *list = componentList(component);
                 if (igCharList::getClassMeta() == list->getMeta()) {
                     int fraction = component->_componentFraction;
                     p2SetComponentLayout(3, 1, 7 - fraction, fraction);
@@ -228,7 +220,7 @@ int igPsx2VisualContext::prepareVertexStream(igPsx2VertexStream *stream, bool *f
             if (_bMultiPassNum != stream->_multipassCompiled) {
                 result = BLEND_STATE_RECOMPILE;
             } else {
-                for (pass = 1; pass < _bMultiPassNum; pass++) {
+                for (int pass = 1; pass < _bMultiPassNum; pass++) {
                     if (_texEnable[pass] && _texCoordIndex[pass] != stream->_textureCoordCompiled[pass]) {
                         result = BLEND_STATE_RECOMPILE;
                     }

@@ -2,18 +2,20 @@
 const int g_shadowTexFormats[3] = { 7, 7, 7 };
 int g_maxLightStateCount = -1;
 
+namespace Gap {
+namespace Sg {
+
 /* Two triangles over the whole viewport. */
-int igSelfShadowShader_BuildQuad(igGeometryAttr **out) {
+static int buildViewportQuad(igGeometryAttr **out) {
     float positions[18];
     igSmartPointer<igGeometryAttr> quad = igGeometryAttr::_instantiateRefFromPool(Memory_GetCurrentAllocator());
     igVertexFormat format;
-    int i;
     format.setHasPositions(true);
     quad->configureVertexArray(format, 6, 0, 0);
     quad->configurePrimitive(IG_GFX_DRAW_TRIANGLES, 2, 0);
     positions[2] = 0.0f;
     positions[0] = -1.0f;
-    i = 0;
+    int i = 0;
     positions[1] = -1.0f;
     positions[3] = 1.0f;
     positions[4] = -1.0f;
@@ -38,9 +40,6 @@ int igSelfShadowShader_BuildQuad(igGeometryAttr **out) {
     igObject::ref(*out);
     return 0;
 }
-
-namespace Gap {
-namespace Sg {
 
 igTraversalFunctionList *igSelfShadowShader::_casterFunctions;
 igTraversalFunctionList *igSelfShadowShader::_receiverFunctions;
@@ -104,10 +103,10 @@ void igSelfShadowShader::initStaticAttrs()
     _pTexStage0Off->setState(false);
     _lightingDisable->setState(false);
     _depthClear->setDepth(1.0f);
-    _depthClear->setMode(2);
+    _depthClear->setMode(IG_GFX_RENDER_BUFFER_BITS_DEPTH);
     white.set(1.0f, 1.0f, 1.0f, 1.0f);
     _pOneClear->setColor(white);
-    _pOneClear->setMode(3);
+    _pOneClear->setMode(IG_GFX_RENDER_BUFFER_BITS_COLOR | IG_GFX_RENDER_BUFFER_BITS_DEPTH);
     _texgenCameraXYZ0->setMode(IG_GFX_TEXTURE_COORD_SOURCE_CAMERA_SPACE_POSITION_WITH_COLOR_PS2);
     _texgenCameraXYZ0->setUnitID(0);
     _texGenMatrixEnable0->setState(true);
@@ -129,9 +128,9 @@ void igSelfShadowShader::initStaticAttrs()
     _pBlendOn->setState(true);
     _pBlendFunc->setSource(IG_GFX_BLENDING_FUNCTION_SOURCE_ALPHA);
     _pBlendFunc->setDestination(IG_GFX_BLENDING_FUNCTION_ONE_MINUS_SOURCE_ALPHA);
-    _textureFunction0->_mode = 2;
+    _textureFunction0->setMode(igPsx2MultiTextureExt::IG_MULTITEXTURE_FUNCTION_ADD);
     _textureFunction0->setUnitID(0);
-    igSelfShadowShader_BuildQuad(&quad);
+    buildViewportQuad(&quad);
     _quadGeom->_attributes->removeAll();
     _quadGeom->_attributes->append(quad);
     _quadProjAttr->_m.makeOrthographicProjection(-1.0f, 1.0f, -1.0f, 1.0f, -5.0f, 5.0f);
@@ -145,7 +144,7 @@ void igSelfShadowShader::initStaticAttrs()
     black.set(0.0f, 0.0f, 0.0f, 1.0f);
     _opaqueBlack->set(black);
     _stencilOn->setState(true);
-    _stencilFunction->setFunc(IG_GFX_STENCIL_FUNCTION_EQUAL);
+    _stencilFunction->setFunction(IG_GFX_STENCIL_FUNCTION_EQUAL);
     _stencilFunction->setRefVal(0);
     _cullFrontFaces->setMode(IG_GFX_CULL_FACE_MODE_FRONT);
     _cullFrontFaces->setState(true);
@@ -158,7 +157,7 @@ void igSelfShadowShader::initAttrs()
         _shadowTexFormat = 0;
     }
     _noTexBind1->setUnitID(1);
-    igSmartPointer<igTextureAttr> none(0, kRetainReference);
+    igSmartPointer<igTextureAttr> none(0);
     _noTexBind1->setTexture(none);
     _pShadowTexBind0->setUnitID(0);
     _pShadowTexBind0->setTexture(_pShadowTex);
@@ -217,10 +216,6 @@ void igSelfShadowShader::updateMatrices(const igMatrix44f &inverseViewMatrix)
     igMatrix44f lightView(0);
     igMatrix44f lightProj(0);
     igVec3f target;
-    igMatrix44f *viewToLight;
-    igMatrix44f *lightDepth;
-    igMatrix44f *viewDepth;
-    float range;
     if (_light != 0) {
         _lightPos = _light->_cachedPosition;
         _lightDir = _light->_cachedDirection;
@@ -233,12 +228,12 @@ void igSelfShadowShader::updateMatrices(const igMatrix44f &inverseViewMatrix)
     if (_useOrthographic) {
         lightProj.makeOrthographicProjection(_left, _right, _bottom, _top, _zNear, _zFar);
     } else {
-        const float fieldOfView = 0.0174532924f * (2.0f * _cutoff);
+        const float fieldOfView = degToRad(2.0f * _cutoff);
         lightProj.makePerspectiveProjectionRadians(fieldOfView, fieldOfView, 1.0f, _zNear, _zFar);
     }
     _lightMVMAttr->setMatrix(lightView);
     _lightProjAttr->setMatrix(lightProj);
-    viewToLight = _viewToProjectedLightTextureMatrix->getMatrix();
+    igMatrix44f *viewToLight = _viewToProjectedLightTextureMatrix->getMatrix();
     *viewToLight = inverseViewMatrix;
     viewToLight->multiply(*viewToLight, lightView);
     viewToLight->multiply(*viewToLight, lightProj);
@@ -248,11 +243,11 @@ void igSelfShadowShader::updateMatrices(const igMatrix44f &inverseViewMatrix)
     igVec3f offset(0.5f, 0.5f, 0.0f);
     toTexture.setTranslation(offset);
     viewToLight->multiply(*viewToLight, toTexture);
-    lightDepth = _lightDepthTexGenMatrix->getMatrix();
-    viewDepth = _viewDepthTexGenMatrix->getMatrix();
+    igMatrix44f *lightDepth = _lightDepthTexGenMatrix->getMatrix();
+    igMatrix44f *viewDepth = _viewDepthTexGenMatrix->getMatrix();
     *viewDepth = inverseViewMatrix;
     viewDepth->multiply(*viewDepth, lightView);
-    range = _zFar - _zNear;
+    float range = _zFar - _zNear;
     igMatrix44f depthToColor(g_matrix44Zero);
     depthToColor.mat[2][3] = 128.0f / range;
     depthToColor.mat[3][3] = 128.0f + (128.0f * (_depthBias + _zNear)) / range;
@@ -264,21 +259,20 @@ void igSelfShadowShader::updateMatrices(const igMatrix44f &inverseViewMatrix)
 
 void igSelfShadowShader::initTraversalFunctions()
 {
-    int i;
     int count;
     int child;
-    _casterFunctions->copy(igCommonTraversal::_getTraversalFunctions(), 1);
-    _receiverFunctions->copy(igCommonTraversal::_getTraversalFunctions(), 1);
+    _casterFunctions->copy(igCommonTraversal::_getTraversalFunctions(), kDeepCopy);
+    _receiverFunctions->copy(igCommonTraversal::_getTraversalFunctions(), kDeepCopy);
     igMetaObject *skipped[7] = {
         igLightStateSet::getClassMeta(),
         igEnvironmentMapShader2::getClassMeta(),
-        g_igMultiTextureShader_metaObject,
-        g_igCartoonShader_metaObject,
-        g_igBumpMapShader_metaObject,
-        g_igShader_metaObject,
-        g_igShader2_metaObject,
+        igMultiTextureShader::getClassMeta(),
+        igCartoonShader::getClassMeta(),
+        igBumpMapShader::getClassMeta(),
+        igShader::getClassMeta(),
+        igShader2::getClassMeta(),
     };
-    for (i = 0; i < 7; i++) {
+    for (int i = 0; i < 7; i++) {
         igMetaObject **meta = &skipped[i];
         count = (*meta)->getDerivedTypeCount();
         for (child = 0; child < count; child++) {
@@ -289,12 +283,12 @@ void igSelfShadowShader::initTraversalFunctions()
         igMetaObject *meta;
         igTraversalFunction *function;
     } functions[] = {
-        { g_igMultiTextureShader_metaObject, igTraverseGroup },
-        { g_igCartoonShader_metaObject, igTraverseGroup },
-        { g_igBumpMapShader_metaObject, igTraverseGroup },
+        { igMultiTextureShader::getClassMeta(), igTraverseGroup },
+        { igCartoonShader::getClassMeta(), igTraverseGroup },
+        { igBumpMapShader::getClassMeta(), igTraverseGroup },
         { igEnvironmentMapShader2::getClassMeta(), igSelfShadowTraverseEnvironmentMapShader2 },
     };
-    for (i = 0; i < 4; i++) {
+    for (int i = 0; i < 4; i++) {
         const TraversalEntry &entry = functions[i];
         const int n = entry.meta->getDerivedTypeCount();
         for (int j = 0; j < n; j++) {
@@ -341,7 +335,7 @@ void igSelfShadowShader::shade(igCommonTraversal *ct)
         casterManager->pushAttr(_lightMVMAttr);
         casterManager->pushAttr(_lightProjAttr);
         casterManager->pushAttr(_shadowInnerViewport);
-        const int casterCount = _shadowCasters->_count;
+        const int casterCount = _shadowCasters->getCount();
         for (int caster = 0; caster < casterCount; caster++) {
             ct->dispatch(_shadowCasters->get(caster));
         }
@@ -439,17 +433,18 @@ void igSelfShadowShader::shade(igCommonTraversal *ct)
 
 bool g_disableBumpDotProduct;
 
-int getSgMaxLightStateCount(void) {
+namespace Gap {
+namespace Sg {
+
+/* The registry's limit of lights, read once. */
+int getMaxLightStateCount() {
     if (g_maxLightStateCount == -1) {
         igRegistry *registry = ArkCore->getRegistry();
-        registry->getValue(7, "maxLightStateCount", g_maxLightStateCount, 0x100, true);
-        registry->getValue(7, "disableBumpDotProduct", g_disableBumpDotProduct, false, true);
+        registry->getValue(igRegistry::SECTION_SG, "maxLightStateCount", g_maxLightStateCount, 0x100, true);
+        registry->getValue(igRegistry::SECTION_SG, "disableBumpDotProduct", g_disableBumpDotProduct, false, true);
     }
     return g_maxLightStateCount;
 }
-
-namespace Gap {
-namespace Sg {
 
 /* The stacks the attribute stack manager keeps for a light class, or 0 for another one, which has one per unit. */
 int getLightStackCount(igMetaObject *meta) {
@@ -457,7 +452,7 @@ int getLightStackCount(igMetaObject *meta) {
         return 1;
     }
     if (meta == igLightStateAttr::getClassMeta()) {
-        return getSgMaxLightStateCount();
+        return getMaxLightStateCount();
     }
     return 0;
 }

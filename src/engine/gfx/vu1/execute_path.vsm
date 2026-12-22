@@ -1,0 +1,68 @@
+; EXECUTE_PATH: starts a batch.
+;
+; Out:  `batch`, the addresses of the four main arrays (BATCH_ARRAYS), and the first program of function table 0.
+; Options: RENDERLIST runs the program at PARTICLE_TIME.x first, when there is one, and clears it; that program goes on
+;       with EXECUTE_PATH (EXECUTE_RENDERLIST). ENDSTAGE stops, and starts the next batch when the VU runs again, further
+;       down the same table (EXECUTE_ENDSTAGE).
+#include "vumem.inc"
+
+#define chain           VI01
+#define batch           VI03
+#define next            VI04
+#define positions       VI09
+#define normals         VI10
+#define colours         VI11
+#define texCoords       VI12
+#define pass            VI06
+
+#if RENDERLIST
+    NOP                                     ILW.x next, PARTICLE_TIME(VI00)
+#elif ENDSTAGE
+    NOP[E]                                  NOP
+    NOP                                     NOP
+
+    ; The VU starts here again.
+#endif
+
+#if !RENDERLIST && !ENDSTAGE
+    NOP                                     XTOP batch
+    NOP                                     ILW.x next, TABLE_0(VI00)
+#elif RENDERLIST
+    NOP                                     ISW.x VI00, PARTICLE_TIME(VI00)
+    NOP                                     XTOP batch
+#else
+    NOP                                     ILW.x next, 0(chain)
+    NOP                                     XTOP batch
+    NOP                                     IADDIU pass, VI00, 1
+    NOP                                     ISW.w pass, PASS(VI00)
+#endif
+    NOP                                     ILW.x positions, LAYOUT_ARRAYS(VI00)
+    NOP                                     ILW.y normals, LAYOUT_ARRAYS(VI00)
+    NOP                                     ILW.z colours, LAYOUT_ARRAYS(VI00)
+    NOP                                     ILW.w texCoords, LAYOUT_ARRAYS(VI00)
+    NOP                                     IADD positions, positions, batch
+    NOP                                     IADD normals, normals, batch
+    NOP                                     IADD colours, colours, batch
+#if !RENDERLIST
+    NOP                                     IADD texCoords, texCoords, batch
+#else
+    NOP                                     IBNE next, VI00, runFirst
+    NOP                                     IADD texCoords, texCoords, batch
+    NOP                                     ILW.x next, TABLE_0(VI00)
+#endif
+    NOP                                     ISW.x positions, BATCH_ARRAYS(batch)
+    NOP                                     ISW.y normals, BATCH_ARRAYS(batch)
+    NOP                                     ISW.z colours, BATCH_ARRAYS(batch)
+    NOP                                     ISW.w texCoords, BATCH_ARRAYS(batch)
+    NOP                                     JR next
+#if !ENDSTAGE
+    NOP                                     IADDIU chain, VI00, TABLE_0_SECOND
+#else
+    NOP                                     IADDIU chain, chain, 1
+#endif
+
+#if RENDERLIST
+runFirst:
+    NOP                                     JR next
+    NOP                                     NOP
+#endif

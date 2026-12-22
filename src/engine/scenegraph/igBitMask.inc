@@ -91,16 +91,13 @@ void igBitMask::clearAll() {
 }
 
 void igBitMask::setBitCount(unsigned int bitCount) {
-    unsigned int old;
     int partial;
-    int i;
-    int n;
-    old = _bitCount;
+    unsigned int old = _bitCount;
     if (bitCount <= old) {
         _bitCount = bitCount;
         setCount((bitCount + 31) >> 5);
     } else {
-        i = _count;
+        int i = _count;
         partial = old & 31;
         _bitCount = bitCount;
         setCount((bitCount + 31) >> 5);
@@ -108,9 +105,9 @@ void igBitMask::setBitCount(unsigned int bitCount) {
             unsigned int mask = ((1 << partial) - 1) & get(i - 1);
             set(i - 1, mask);
         }
-        n = _count;
+        int n = _count;
         for (; i < n; i++) {
-            set(i, g_bitMaskNewWord);
+            set(i, 0);
         }
     }
 }

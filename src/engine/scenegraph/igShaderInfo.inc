@@ -6,12 +6,12 @@ void igShaderInfo::userRegister()
     igShaderFactoryList::arkRegister();
     igSmartPointer<igShaderInfo> info = _instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
     info->setName("shaderInfo");
-    igIGBResource->getDirectory((const char *)text_system)->appendInfo(info);
+    igIGBResource->getDirectory("system")->appendInfo(info);
 }
 
 void igShaderInfo::userUnregister()
 {
-    igIGBResource->getDirectory((const char *)text_system)->removeInfo("shaderInfo");
+    igIGBResource->getDirectory("system")->removeInfo("shaderInfo");
 }
 
 bool igShaderInfo::attemptResolve(igDirectory *parentDir, void *ref)

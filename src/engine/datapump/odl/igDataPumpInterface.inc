@@ -24,7 +24,7 @@ void igDataPumpInterface::arkRegister()
 
 __internalFunctionList *igDataPumpInterface::arkRegisterInternal()
 {
-    DataPumpLibrary_MarkRegistered();
+    _libIGDataPump_Init();
     return igArkRegister(
         true,
         &_Meta,

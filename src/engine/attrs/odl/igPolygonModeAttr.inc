@@ -31,7 +31,7 @@ void igPolygonModeAttr::arkRegister()
 
 __internalFunctionList *igPolygonModeAttr::arkRegisterInternal()
 {
-    AttrsLibrary_MarkRegistered();
+    _libIGAttrs_Init();
     return igArkRegister(
         false,
         &_Meta,

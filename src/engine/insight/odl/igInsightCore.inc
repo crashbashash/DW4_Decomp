@@ -56,7 +56,7 @@ __internalFunctionList *igInsightCore::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igInfoManagerOrderedList::arkRegister, igInsightScheduler::arkRegister, igInfoList::arkRegister, igWindow::arkRegister, igVisualContext::arkRegister, igRendererOrderedList::arkRegister, igEventDispatcher::arkRegister, igWindowResizeEventReceiver::arkRegister, igMessenger::arkRegister, igClearRenderer::arkRegister, igTimer::arkRegister, igInsightPluginList::arkRegister, 0 };
 
-    InsightLibrary_MarkRegistered();
+    _libIGInsight_Init();
     return igArkRegister(
         false,
         &_Meta,

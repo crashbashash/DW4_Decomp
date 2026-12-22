@@ -31,7 +31,7 @@ __internalFunctionList *igTraversal::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igTraversalFunctionList::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

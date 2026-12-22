@@ -5,8 +5,6 @@
 #include "dw4/support/reflected.h"
 
 extern "C" {
-igMetaEnum *FightCom_GetMetaEnum(void);
-igMetaEnum *GameRamMessage_GetMetaEnum(void);
 void beNDMWGameRam_igObjectList_Remove(void *list, int index);
 }
 

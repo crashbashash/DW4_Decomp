@@ -36,7 +36,7 @@ void beModelCtrlSCEffect::arkRegister()
 
 __internalFunctionList *beModelCtrlSCEffect::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -44,7 +44,7 @@ __internalFunctionList *igStatisticsItem::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igGuiComponent::arkRegister, igDefaultAspect::arkRegister, igTextElement::arkRegister, igViewerStatisticsManager::arkRegister, 0 };
 
-    ViewerLibrary_MarkRegistered();
+    _libIGViewer_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -1,6 +1,9 @@
 namespace Gap {
 namespace Attrs {
 
+extern "C" igMetaObject *g_igGeometryAttr2_metaObject;
+igMetaObject *g_igGeometryAttr2_metaObject;
+
 igMetaObject *igGeometryAttr::_Meta;
 igMetaField *igGeometryAttr::k_vertexArray;
 igMetaField *igGeometryAttr::k_indexArray;
@@ -42,7 +45,7 @@ __internalFunctionList *igGeometryAttr::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igVertexArray::arkRegister, igIndexArray::arkRegister, igUnsignedIntList::arkRegister, igVec3fList::arkRegister, 0 };
 
-    AttrsLibrary_MarkRegistered();
+    _libIGAttrs_Init();
     return igArkRegister(
         true,
         &_Meta,

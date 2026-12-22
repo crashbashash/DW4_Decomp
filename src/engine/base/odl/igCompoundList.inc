@@ -26,7 +26,7 @@ void igCompoundList::arkRegister()
 
 __internalFunctionList *igCompoundList::arkRegisterInternal()
 {
-    BaseLibrary_MarkRegistered();
+    _libIGOpt_Init();
     return igArkRegister(
         false,
         &_Meta,

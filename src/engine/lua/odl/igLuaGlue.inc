@@ -30,7 +30,7 @@ void igLuaGlue::arkRegister()
 
 __internalFunctionList *igLuaGlue::arkRegisterInternal()
 {
-    LuaLibrary_MarkRegistered();
+    _libIGLua_Init();
     return igArkRegister(
         false,
         &_Meta,

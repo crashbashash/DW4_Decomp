@@ -30,7 +30,7 @@ void igWindow::arkRegister()
 
 __internalFunctionList *igWindow::arkRegisterInternal()
 {
-    WindowInputLibrary_MarkRegistered();
+    _libIGDisplay_Init();
     return igArkRegister(
         true,
         &_Meta,

@@ -1,0 +1,154 @@
+; FOG_EXP: exponential fog.
+;
+; In:   w of the clip-space positions, the density (FOG.x).
+; Out:  added to w of the texture coordinates: 255 * e^-x, x = w * density, by the fraction
+;       255 / (1 + 0.24999869 x + 0.031257585 x^2)^4, kept in 0..255. The drawing programs send it as the vertex's fog.
+;
+; Option: SQUARED takes x = (w * density)^2 (FOG_EXP2).
+#include "vumem.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define readPosition    VI09
+#define texCoords       VI10
+#define fog             VF23
+#define full            VF24        /* 255 */
+#define x0              VF03
+#define x1              VF04
+#define x2              VF05
+#define x3              VF06
+#define part0           VF08        /* x^2, then the sum's square */
+#define sum0            VF07
+#define fog0            VF09
+#define part1           VF11
+#define sum1            VF10
+#define fog1            VF12
+#define part2           VF14
+#define sum2            VF13
+#define fog2            VF15
+#define part3           VF17
+#define sum3            VF16
+#define fog3            VF18
+
+    NOP                                     ILW.x readPosition, BATCH_ARRAYS(batch)
+    NOP                                     ILW.w texCoords, BATCH_ARRAYS(batch)
+    NOP                                     LQ.xyz fog, FOG(VI00)
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     LQI.xyzw x0, (readPosition++)
+    NOP                                     LQI.xyzw x1, (readPosition++)
+    NOP                                     LQI.xyzw x2, (readPosition++)
+    NOP                                     LQI.xyzw x3, (readPosition++)
+    MULx.w x0, x0, fog                      ILW.x next, 0(chain)
+    MULx.w x1, x1, fog                      NOP
+    MULx.w x2, x2, fog                      NOP
+    MULx.w x3, x3, fog                      NOP
+#if SQUARED
+    MUL.w x0, x0, x0                        NOP
+    MUL.w x1, x1, x1                        NOP
+    MUL.w x2, x2, x2                        NOP
+    MUL.w x3, x3, x3                        NOP
+#endif
+    MUL.w part0, x0, x0                     LOI 0.24999869
+    MULi.w sum0, x0, I                      NOP
+    MUL.w part1, x1, x1                     NOP
+    MULi.w sum1, x1, I                      NOP
+    MUL.w part2, x2, x2                     NOP
+    MULi.w sum2, x2, I                      NOP
+    ADDA.w ACC, VF00, sum0                  LOI 0.031257585
+    MADDi.w sum0, part0, I                  LOI 0.24999869
+    MUL.w part3, x3, x3                     NOP
+    MULi.w sum3, x3, I                      NOP
+    ADDA.w ACC, VF00, sum1                  LOI 0.031257585
+    MADDi.w sum1, part1, I                  NOP
+    MUL.w part0, sum0, sum0                 NOP
+    MUL.w sum0, sum0, sum0                  NOP
+    ADDA.w ACC, VF00, sum2                  NOP
+    MADDi.w sum2, part2, I                  NOP
+    MUL.w part1, sum1, sum1                 NOP
+    MUL.w sum1, sum1, sum1                  NOP
+    ADDA.w ACC, VF00, sum3                  NOP
+    MADDi.w sum3, part3, I                  NOP
+    MUL.w fog0, sum0, part0                 LQI.xyzw x0, (readPosition++)
+    MUL.w part2, sum2, sum2                 LQI.xyzw x1, (readPosition++)
+    MUL.w sum2, sum2, sum2                  LQI.xyzw x2, (readPosition++)
+    MUL.w part3, sum3, sum3                 LQI.xyzw x3, (readPosition++)
+    MUL.w sum3, sum3, sum3                  DIV Q, VF00w, fog0[w]
+    MUL.w fog1, sum1, part1                 LOI 255.0
+    MULi.w full, VF00, I                    NOP
+
+#define before0         VF25
+#define before1         VF26
+#define before2         VF27
+#define before3         VF28
+
+fourVertices:
+    MULx.w x0, x0, fog                      ISUBIU left, left, 4
+    MULx.w x1, x1, fog                      NOP
+    MULx.w x2, x2, fog                      NOP
+    MULx.w x3, x3, fog                      NOP
+#if SQUARED
+    MUL.w x0, x0, x0                        NOP
+    MUL.w x1, x1, x1                        NOP
+    MUL.w x2, x2, x2                        NOP
+    MUL.w x3, x3, x3                        NOP
+#endif
+    MUL.w fog2, sum2, part2                 NOP
+    MUL.w fog3, sum3, part3                 NOP
+    MULq.w fog0, full, Q                    DIV Q, VF00w, fog1[w]
+    MUL.w part0, x0, x0                     LOI 0.24999869
+    MULi.w sum0, x0, I                      NOP
+    MUL.w part1, x1, x1                     NOP
+    MINI.w fog0, fog0, full                 NOP
+#if !SQUARED
+    MULi.w sum1, x1, I                      NOP
+    MUL.w part2, x2, x2                     LQ.w before0, 0(texCoords)
+    MULi.w sum2, x2, I                      LOI 0.0
+    MULq.w fog1, full, Q                    DIV Q, VF00w, fog2[w]
+    MAXi.w fog0, fog0, I                    LQ.w before1, 1(texCoords)
+    ADDA.w ACC, VF00, sum0                  LOI 0.031257585
+    ADD.w fog0, fog0, before0               LQ.w before2, 2(texCoords)
+    MADDi.w sum0, part0, I                  LQ.w before3, 3(texCoords)
+#else
+    MULi.w sum1, x1, I                      LQ.w before0, 0(texCoords)
+    MUL.w part2, x2, x2                     LQ.w before1, 1(texCoords)
+    MULi.w sum2, x2, I                      LOI 0.0
+    MULq.w fog1, full, Q                    DIV Q, VF00w, fog2[w]
+    MAXi.w fog0, fog0, I                    LQ.w before2, 2(texCoords)
+    ADDA.w ACC, VF00, sum0                  LOI 0.031257585
+    ADD.w fog0, fog0, before0               LQ.w before3, 3(texCoords)
+    MADDi.w sum0, part0, I                  NOP
+#endif
+    MINI.w fog1, fog1, full                 NOP
+    MUL.w part3, x3, x3                     LOI 0.24999869
+    MULi.w sum3, x3, I                      SQI.w fog0, (texCoords++)
+    ADDA.w ACC, VF00, sum1                  LOI 0.0
+    MAXi.w fog1, fog1, I                    LOI 0.031257585
+    ADD.w fog1, fog1, before1               NOP
+    MULq.w fog2, full, Q                    DIV Q, VF00w, fog3[w]
+    MADDi.w sum1, part1, I                  NOP
+    MUL.w part0, sum0, sum0                 NOP
+    MUL.w sum0, sum0, sum0                  SQI.w fog1, (texCoords++)
+    MINI.w fog2, fog2, full                 NOP
+    ADDA.w ACC, VF00, sum2                  LOI 0.031257585
+    MADDi.w sum2, part2, I                  NOP
+    MULq.w fog3, full, Q                    NOP
+    MUL.w part1, sum1, sum1                 LOI 0.0
+    MAXi.w fog2, fog2, I                    NOP
+    MUL.w sum1, sum1, sum1                  NOP
+    MINI.w fog3, fog3, full                 LQI.xyzw x0, (readPosition++)
+    ADDA.w ACC, VF00, sum3                  LOI 0.031257585
+    MADDi.w sum3, part3, I                  LOI 0.0
+    MUL.w fog0, sum0, part0                 LQI.xyzw x1, (readPosition++)
+    MAXi.w fog3, fog3, I                    LQI.xyzw x2, (readPosition++)
+    ADD.w fog2, fog2, before2               NOP
+    ADD.w fog3, fog3, before3               NOP
+    MUL.w part2, sum2, sum2                 LQI.xyzw x3, (readPosition++)
+    MUL.w sum2, sum2, sum2                  SQI.w fog2, (texCoords++)
+    MUL.w part3, sum3, sum3                 DIV Q, VF00w, fog0[w]
+    MUL.w sum3, sum3, sum3                  IBGTZ left, fourVertices
+    MUL.w fog1, sum1, part1                 SQI.w fog3, (texCoords++)
+
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

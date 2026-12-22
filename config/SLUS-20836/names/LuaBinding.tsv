@@ -154,8 +154,8 @@
 0x00246130	Lua_NewThreadLocal	engine	medium	file function of the binding; named by what it does
 0x00246230	Lua_DeleteThreadLocal	engine	medium	file function of the binding; named by what it does
 0x002464c0	igLuaState_SetThreadLuaState	engine	high	kit igLua/igLuaState.h setThreadLuaState
-0x00246500	igLuaState_UserConstruct	engine	high	kit igLua/igLuaState.h userConstruct
-0x002465f0	igLuaState_UserDestruct	engine	high	kit igLua/igLuaState.h userDestruct
+0x00246500	igLuaState_UserConstruct	engine	high	kit igLua/igLuaState.h userInstantiate
+0x002465f0	igLuaState_UserDestruct	engine	high	kit igLua/igLuaState.h userRelease
 0x00246760	igLuaState_SetErrorHandler	engine	high	kit igLua/igLuaState.h setErrorHandler
 0x00246780	igLuaState_GetErrorHandler	engine	high	kit igLua/igLuaState.h getErrorHandler
 0x002467a0	igLuaState_ReportError	engine	high	kit igLua/igLuaState.h reportError

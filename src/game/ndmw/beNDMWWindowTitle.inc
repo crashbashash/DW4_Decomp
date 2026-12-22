@@ -17,7 +17,7 @@ void beNDMWWindowTitle::arkRegister()
 
 __internalFunctionList *beNDMWWindowTitle::arkRegisterInternal()
 {
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         true,
         &_Meta,

@@ -23,6 +23,9 @@ class NonzeroTails(unittest.TestCase):
         starts = [0x1000, 0x1030, 0x1034, 0x1040]
         self.assertEqual(datamap.nonzero_tails(spans, starts, [(0x1024, 0x1030), (0x1036, 0x1040)]), [])
 
+    def test_a_datum_that_runs_into_the_next_is_named(self):
+        self.assertEqual(datamap.overlaps([(0x2000, 0x2040), (0x2030, 0x2050), (0x2050, 0x2060)]), [(0x2000, 0x2040, 0x2030)])
+
     def test_the_zero_initialised_tail_is_not_read(self):
         self.assertEqual(datamap.nonzero_tails([(0x2000, 0x2004)], [0x2000, 0x2010], [], end=0x2000), [])
 
@@ -65,6 +68,12 @@ class AlignmentSpans(unittest.TestCase):
         self.assertEqual(self.spans([(start - 40, start - 30, 8)] + starts), [(start - 30, start)])
         self.assertEqual(self.spans([(start - 40, start - 30, 8), (start + 8, start + 12, 4)] + starts), [(start - 30, start)])
         self.assertEqual(self.spans([(start - 200, start - 140, 8)] + starts), [])
+
+    def test_only_an_address_a_datum_could_have_counts_as_a_start(self):
+        a = self.RODATA
+        neighbours = [(a, a + 5, 8), (a + 16, a + 40, 16)]
+        self.assertEqual(self.spans(neighbours, starts=[a + 8]), [])
+        self.assertEqual(self.spans(neighbours, starts=[a + 12, a + 7]), [(a + 5, a + 16)])
 
     def test_a_longer_gap_holds_data_nobody_owns(self):
         a = self.RODATA

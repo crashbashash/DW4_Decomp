@@ -29,7 +29,7 @@ __internalFunctionList *igShaderData::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igAttrListList::arkRegister, igDataPumpInfo::arkRegister, igNodeListList::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

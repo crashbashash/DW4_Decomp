@@ -79,7 +79,7 @@ __internalFunctionList *igPointSpriteExt::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igVisualContext::arkRegister, igVertexArray::arkRegister, 0 };
 
-    GfxLibrary_MarkRegistered();
+    _libIGGfx_Init();
     return igArkRegister(
         false,
         &_Meta,

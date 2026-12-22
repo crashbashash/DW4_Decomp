@@ -1,72 +1,122 @@
+extern "C" {
+#include "dw4/support/eekernel.h"
+#include "dw4/sony/sif.h"
+}
+#include "dw4/sony/libkernl.h"
+
 namespace Gap {
 namespace Core {
 
-igMetaObject *igPsx2IopRpcConnection::_Meta;
-igMetaField *igPsx2IopRpcConnection::k_sifData;
-igMetaField *igPsx2IopRpcConnection::k_dataMemory;
-igMetaField *igPsx2IopRpcConnection::k_sema;
-
-igPsx2IopRpcConnection *igPsx2IopRpcConnection::_instantiateFromPool(igMemoryPool *pool)
+/* Allocate the SIF client block and create the connection's semaphore, initially free. */
+/* The semaphore is free at first. */
+void igPsx2IopRpcConnection::initDefaults()
 {
-    arkRegister();
-    return (igPsx2IopRpcConnection *)_Meta->createInstance(pool);
+    _sifData = (sceSifClientData *)malloc(sizeof(sceSifClientData));
+    SemaParam param = { 0, 1, 1, 0, 0, 0 };
+    _sema = CreateSema(&param);
 }
 
-igMetaObject *igPsx2IopRpcConnection::getClassTypeLazy()
+void igPsx2IopRpcConnection::releaseDefaults()
 {
-    if (_Meta == 0)
-        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
-    return _Meta;
+    if (_dataMemory != 0) {
+        WaitSema(_sema);
+        free(_dataMemory);
+    }
+    free(_sifData);
+    DeleteSema(_sema);
 }
 
-igMetaObject *igPsx2IopRpcConnection::getClassTypeSafe()
+/* Binds the SIF client to RPC server `serverId`, polling until the server answers. */
+/* Polls until the server answers. */
+igResult igPsx2IopRpcConnection::bind(int serverId)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    while (true) {
+        if (sceSifBindRpc(_sifData, serverId, 0) < 0) {
+            return g_resultFailure;
+        }
+        if (_sifData->serve != 0) {
+            _dataMemory = (char *)mallocAligned(0x20, 0x10);
+            return g_resultSuccess;
+        }
+    }
 }
 
-void *igPsx2IopRpcConnection::retrieveVTablePointer()
+/* Calls RPC function `function` with the 16-byte-aligned send and receive buffers; a call with
+ * neither a receive buffer nor `wait` returns at once and its end callback releases the
+ * semaphore. */
+/* Both buffers and their sizes are multiples of 16 bytes. A call that neither blocks nor receives anything returns at
+ * once, and its end releases the semaphore. */
+igResult igPsx2IopRpcConnection::call(int function, void *send, int sendSize, void *receive, int receiveSize, bool block)
 {
-    igPsx2IopRpcConnection temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    if ((int)send & 0xF) {
+        return g_resultFailure;
+    }
+    if (sendSize & 0xF) {
+        return g_resultFailure;
+    }
+    if ((int)receive & 0xF) {
+        return g_resultFailure;
+    }
+    if (receiveSize & 0xF) {
+        return g_resultFailure;
+    }
+    WaitSema(_sema);
+    int status;
+    if (receive == 0 && !block) {
+        status = sceSifCallRpc(_sifData, function, SIF_RPCM_NOWAIT, send, sendSize, 0, 0, rpcEndCallback, (void *)_sema);
+    } else {
+        status = sceSifCallRpc(_sifData, function, 0, send, sendSize, receive, receiveSize, 0, 0);
+        SignalSema(_sema);
+    }
+    return status >= 0 ? g_resultSuccess : g_resultFailure;
 }
 
-void igPsx2IopRpcConnection::arkRegister()
+/* Sends the one-word `data` to RPC function `function`; with `reply` the call waits and stores the
+ * server's first word there, otherwise `noWait` chooses between a fire-and-forget call and one
+ * whose end callback signals the semaphore. */
+/* Sends one word; with `reply` the call waits for the server's word. */
+igResult igPsx2IopRpcConnection::callWithData(int function, int data, int *reply, bool block)
 {
-    igArkRegister(arkRegisterInternal);
+    WaitSema(_sema);
+    *(int *)_dataMemory = data;
+    int status;
+    if (reply == 0) {
+        SyncDCache(_dataMemory, _dataMemory + 0xF);
+        if (block) {
+            status = sceSifCallRpc(_sifData, function, SIF_RPCM_NOWBDC, _dataMemory, 0x10, 0, 0, 0, 0);
+            SignalSema(_sema);
+        } else {
+            status = sceSifCallRpc(_sifData, function, SIF_RPCM_NOWAIT | SIF_RPCM_NOWBDC, _dataMemory, 0x10, 0, 0,
+                                   rpcEndCallback, (void *)_sema);
+        }
+    } else {
+        char *receive = _dataMemory + 0x10;
+        status = sceSifCallRpc(_sifData, function, 0, _dataMemory, 0x10, receive, 0x10, 0, 0);
+        *reply = *(int *)receive;
+        SignalSema(_sema);
+    }
+    return status >= 0 ? g_resultSuccess : g_resultFailure;
 }
 
-__internalFunctionList *igPsx2IopRpcConnection::arkRegisterInternal()
+/* Calls RPC function `function` with no data; `blocking` waits for the server, otherwise the end
+ * callback releases the semaphore. */
+igResult igPsx2IopRpcConnection::callNoData(int function, bool block)
 {
-    CoreLibrary_MarkRegistered();
-    return igArkRegister(
-        false,
-        &_Meta,
-        igObject::arkRegisterInternal,
-        igObject::getClassMeta,
-        getClassMetaSafe,
-        "igPsx2IopRpcConnection",
-        sizeof(igPsx2IopRpcConnection),
-        retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        0
-    );
+    WaitSema(_sema);
+    int status;
+    if (block) {
+        status = sceSifCallRpc(_sifData, function, SIF_RPCM_NOWBDC, 0, 0, 0, 0, 0, 0);
+        SignalSema(_sema);
+    } else {
+        status = sceSifCallRpc(_sifData, function, SIF_RPCM_NOWAIT | SIF_RPCM_NOWBDC, 0, 0, 0, 0, rpcEndCallback, (void *)_sema);
+    }
+    return status >= 0 ? g_resultSuccess : g_resultFailure;
 }
 
-void igPsx2IopRpcConnection::arkRegisterInitialize()
+/* The SIF end function of a call that does not wait: its parameter is the connection's semaphore. */
+void igPsx2IopRpcConnection::rpcEndCallback(void *sema)
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
-    static const char *names[] = { "_sifData", "_dataMemory", "_sema" };
-    static igMetaField **enumStorage[] = { &k_sifData, &k_dataMemory, &k_sema };
-    static int offsets[] = { 8, 12, 16 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = metaObject->getMetaFieldCount();
-
-    metaObject->instantiateAndAppendFields(instFuncs, 3);
-    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
+    iSignalSema((int)sema);
 }
 }
 }
-

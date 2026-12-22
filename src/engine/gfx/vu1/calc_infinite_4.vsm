@@ -1,0 +1,63 @@
+; CALC_INFINITE_4: brings the four directional lights from eye space to the model's.
+;
+; In:   the model-view matrix, which may turn and move only; the lighting block: 0 to 2 the x, y and z of the four
+;       directions.
+; Out:  the directions in place.
+; Option: HIGHLIGHTS does the same for the half vectors, 3 and 4 their x and y, 5 their z (CALC_INFINITE_4_SPEC). The z is
+;       taken as 1 on the way in, not read from 5.
+#include "vumem.inc"
+
+#define chain           VI01
+#define next            VI04
+#define modelView       VI07
+#define block           VI08
+#define row0            VF01
+#define row1            VF02
+#define row2            VF03
+#define directionsX     VF05
+#define directionsY     VF06
+#define directionsZ     VF07
+#define movedX          VF09
+#define movedY          VF10
+#define movedZ          VF11
+#define halfX           VF12        /* loaded without HIGHLIGHTS, too, for nothing */
+#define halfY           VF13
+#define halfZ           VF14        /* 1 1 1 1 */
+
+    NOP                                     IADDIU modelView, VI00, MODEL_VIEW
+    NOP                                     ILW.z block, LAYOUT_BLEND(VI00)
+    NOP                                     LQ.xyzw row0, 0(modelView)
+    NOP                                     LQ.xyzw row1, 1(modelView)
+    NOP                                     LQ.xyzw row2, 2(modelView)
+    NOP                                     LQ.xyzw directionsX, 0(block)
+    NOP                                     LQ.xyzw directionsY, 1(block)
+    NOP                                     LQ.xyzw directionsZ, 2(block)
+    MULAx.xyzw ACC, directionsX, row0       ILW.x next, 0(chain)
+    MADDAy.xyzw ACC, directionsY, row0      IADDIU chain, chain, 1
+    MADDz.xyzw movedX, directionsZ, row0    NOP
+    MULAx.xyzw ACC, directionsX, row1       LQ.xyzw halfX, 3(block)
+    MADDAy.xyzw ACC, directionsY, row1      LQ.xyzw halfY, 4(block)
+    MADDz.xyzw movedY, directionsZ, row1    NOP
+    MULAx.xyzw ACC, directionsX, row2       SQ.xyzw movedX, 0(block)
+    MADDAy.xyzw ACC, directionsY, row2      NOP
+    MADDz.xyzw movedZ, directionsZ, row2    NOP
+#if !HIGHLIGHTS
+    NOP                                     SQ.xyzw movedY, 1(block)
+    NOP                                     JR next
+    NOP                                     SQ.xyzw movedZ, 2(block)
+#else
+    ADDw.xyz halfZ, VF00, VF00w             SQ.xyzw movedY, 1(block)
+    MUL.w halfZ, VF00, VF00                 NOP
+    MULAx.xyzw ACC, halfX, row0             NOP
+    MADDAy.xyzw ACC, halfY, row0            SQ.xyzw movedZ, 2(block)
+    MADDz.xyzw movedX, halfZ, row0          NOP
+    MULAx.xyzw ACC, halfX, row1             NOP
+    MADDAy.xyzw ACC, halfY, row1            NOP
+    MADDz.xyzw movedY, halfZ, row1          NOP
+    MULAx.xyzw ACC, halfX, row2             SQ.xyzw movedX, 3(block)
+    MADDAy.xyzw ACC, halfY, row2            NOP
+    MADDz.xyzw movedZ, halfZ, row2          NOP
+    NOP                                     SQ.xyzw movedY, 4(block)
+    NOP                                     JR next
+    NOP                                     SQ.xyzw movedZ, 5(block)
+#endif

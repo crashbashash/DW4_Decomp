@@ -70,9 +70,9 @@ public:
 
     inline igMemoryPool *getMemoryPool() const { return igObject::getMemoryPool(); }
 
-    virtual void destructFields();
-    virtual void resetFields(int flag);
-    virtual void trimCapacity();
+    virtual void userDeallocateFields();
+    virtual void userResetFields(bool resetPersistent);
+    virtual void clean();
     inline virtual igMetaObject *getMeta() const { return _Meta; }
 
     virtual igMemoryPool *getMemoryPool(int handle);

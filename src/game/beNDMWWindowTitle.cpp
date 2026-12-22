@@ -3,6 +3,7 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igInternalStringPool.h"
 #include "dw4/game/ndmw/beNDMWWindow.h"
+#include "dw4/game/stateSteps.h"
 
 namespace Gap {
 namespace Bec {
@@ -20,10 +21,7 @@ void beNDMWWindowTitle::update() {
     switch (_st0) {
     case 0:
         setup();
-        _st0++;
-        _st3 = 0;
-        _st2 = 0;
-        _st1 = 0;
+        nextState(this);
         break;
     case 1:
         break;
@@ -31,10 +29,7 @@ void beNDMWWindowTitle::update() {
         playQueuedModelClose();
         clearQueuedText();
         requestChildrenClose();
-        _st0++;
-        _st3 = 0;
-        _st2 = 0;
-        _st1 = 0;
+        nextState(this);
         break;
     case 3:
         if (pollCloseComplete()) {
@@ -109,8 +104,6 @@ void beNDMWStatusTitle01::setup() {
  * and empties the close lists, refreshes the sub-window and game RAM for the player, then presents
  * i_stdigiface opening on the sequence of that Digimon (DIGIMONNO 0..15; anything else Agumon). */
 void beNDMWStatusTitle01::showDigimonFace() {
-    unsigned int digimonNo;
-    beDataObjList *player;
 
     playQueuedModelClose();
     _modelCloseInfoNameList->removeAll();
@@ -122,10 +115,10 @@ void beNDMWStatusTitle01::showDigimonFace() {
     _messenger->selectGroup("GAMERAM");
     _messenger->appendInt(_playerNo);
     _messenger->dispatchSelected("GETPLAYER");
-    player = (beDataObjList *)_messenger->getObject(0);
+    beDataObjList *player = (beDataObjList *)_messenger->getObject(0);
     {
         igStringRef sequence;
-        digimonNo = player->searchInt("DIGIMONNO")->_data;
+        unsigned int digimonNo = player->searchInt("DIGIMONNO")->_data;
         switch (digimonNo) {
         default: sequence = "SQ_agumonOPEN"; break;
         case 1:  sequence = "SQ_vmonOPEN"; break;
@@ -144,19 +137,17 @@ void beNDMWStatusTitle01::showDigimonFace() {
         case 14: sequence = "SQ_dukecrimOPEN"; break;
         case 15: sequence = "SQ_susanooOPEN"; break;
         }
-        presentModel("i_stdigiface", _playerNo, (const char *)sequence.p, "SQ_CLOSE", igVec3f(-410.0f, 240.0f, 0.0f));
+        presentModel("i_stdigiface", _playerNo, sequence.p, "SQ_CLOSE", igVec3f(-410.0f, 240.0f, 0.0f));
     }
 }
 
 /* Status layout: the Digimon face and the status base plate, with every layout font shown and the
  * STWINFONT04 font001 element shown. */
 void beNDMWStatusTitle01::showStatusLayout() {
-    FontNameList fonts;
-    const char **font;
     showDigimonFace();
     presentModelAtOrigin("i_stbase", _playerNo, "SQ_LOPEN", "SQ_CLOSE");
-    fonts = g_statusLayoutFontNames;
-    font = fonts.name;
+    FontNameList fonts = g_statusLayoutFontNames;
+    const char **font = fonts.name;
     if (*font != 0) {
         do {
             _messenger->selectGroup("TEXTCTL");
@@ -177,12 +168,10 @@ void beNDMWStatusTitle01::showStatusLayout() {
 /* Shop layout: the Digimon face on the shop base plate, with every layout font and the STWINFONT04
  * font001 element hidden. */
 void beNDMWStatusTitle01::showShopLayout() {
-    FontNameList fonts;
-    const char **font;
     showDigimonFace();
     presentModelAtOrigin("j_shbase", _playerNo, "SQ_OPEN", "SQ_CLOSE");
-    fonts = g_shopLayoutFontNames;
-    font = fonts.name;
+    FontNameList fonts = g_shopLayoutFontNames;
+    const char **font = fonts.name;
     if (fonts.name[0] != 0) {
         do {
             _messenger->selectGroup("TEXTCTL");

@@ -4,10 +4,9 @@ namespace Gfx {
 void igImageConvert::pal_8_To_pal_4(unsigned char *dest, const unsigned char *source, int nSample, void *misc)
 {
     int i;
-    unsigned int packed;
 
     for (i = 0; i < nSample - 1; i += 2) {
-        packed = source[0] & 0xF;
+        unsigned int packed = source[0] & 0xF;
         packed |= source[1] << 4;
         *dest++ = packed;
         source += 2;
@@ -85,12 +84,12 @@ void igImageLoader::estimateImageSize(igImage *image, IG_GFX_TEXTURE_FORMAT form
 }
 
 const char *igImageUtils::getExt(const char *path) {
-    int n = strlen(path);
+    int length = strlen(path);
 
-    while (n > 0) {
-        n--;
-        if (path[n] == 0x2E) {
-            return path + n;
+    while (length > 0) {
+        length--;
+        if (path[length] == 0x2E) {
+            return path + length;
         }
     }
     return 0;

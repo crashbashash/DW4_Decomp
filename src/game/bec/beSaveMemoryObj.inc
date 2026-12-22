@@ -37,7 +37,7 @@ void beSaveMemoryObj::arkRegister()
 
 __internalFunctionList *beSaveMemoryObj::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

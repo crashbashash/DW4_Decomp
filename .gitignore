@@ -100,7 +100,7 @@ build/
 
 # =============================================================================
 # Local toolchain copies — your wibo, the proprietary mwcps2, the open-source
-# decomp-permuter. `DW4_*` points at these (see README §Prerequisites);
+# decomp-permuter. `DW4_*` points at these (see README, Toolchains);
 # they are never redistributed here, so they are never committed.
 # =============================================================================
 local/

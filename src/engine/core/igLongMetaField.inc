@@ -1,79 +1,34 @@
 namespace Gap {
 namespace Core {
 
-igMetaObject *igLongMetaField::_Meta;
-igLongMetaField *igLongMetaField::_MetaField;
-
-igLongMetaField *igLongMetaField::_instantiateFromPool(igMemoryPool *pool)
+int igLongMetaField::setMemoryByString(void *dstMem, const char *strVal, igDirectory *dir)
 {
-    arkRegister();
-    return (igLongMetaField *)_Meta->createInstance(pool);
+    int consumed;
+
+    consumed = 0;
+    sscanf(strVal, "%ld%n", (long long *)dstMem, &consumed);
+    return consumed;
 }
 
-igMetaObject *igLongMetaField::getClassTypeSafe()
+igStringRef igLongMetaField::getStringFromMemory(const void *srcMem, igDirectory *dir)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    char buffer[1024];
+
+    sprintf(buffer, "%ld", *(const long long *)srcMem);
+    return igStringRef(buffer);
 }
 
-void *igLongMetaField::retrieveVTablePointer()
+unsigned short igLongMetaField::computeSize() {
+    return 8;
+}
+
+void igLongMetaField::setDefault(long long def)
 {
-    igLongMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    setDefaultMemory(&def);
 }
 
-void igLongMetaField::arkRegister()
-{
-    igArkRegister(arkRegisterInternal);
-}
-
-__internalFunctionList *igLongMetaField::arkRegisterInternal()
-{
-    static igDeferredFunctionPtr regFunctions[] = { arkRegisterMetaValidate, 0 };
-
-    CoreLibrary_MarkRegistered();
-    return igArkRegister(
-        false,
-        &_Meta,
-        igMetaField::arkRegisterInternal,
-        igMetaField::getClassMeta,
-        getClassMetaSafe,
-        "igLongMetaField",
-        sizeof(igLongMetaField),
-        retrieveVTablePointer,
-        0,
-        0,
-        regFunctions
-    );
-}
-
-
-void igLongMetaField::arkRegisterMetaValidate()
-{
-    igLongMetaField *metaField;
-
-    if (_MetaField == 0) {
-        _MetaField = (igLongMetaField *)_Meta->createInstance(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
-        metaField = _MetaField;
-        if (metaField != 0) {
-            getMetaFieldTypes()->append(metaField);
-            {
-                igObject *held = _MetaField;
-                held->release();
-            }
-            _MetaField->_internalIndex = (short)(getMetaFieldTypes()->_count - 1);
-            _MetaField->validate();
-        }
-    }
-}
-
-igLongMetaField *igLongMetaField::getMetaField()
-{
-    if (_MetaField == 0)
-        arkRegister();
-    return _MetaField;
+int igLongMetaField::computeRequiredAlignment() {
+    return 8;
 }
 }
 }
-

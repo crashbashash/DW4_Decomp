@@ -104,58 +104,56 @@ p2VifCode p2FunctionTablePad;
 p2VifCode p2VuBufferLayoutNop;
 
 void p2PrepareRenderState(int mask) {
-    int s;
-    int f;
-    int n, a;
-    s = p2DirtyFlags & mask;
-    if (s != 0) {
+    int count, a;
+    int dirty = p2DirtyFlags & mask;
+    if (dirty != 0) {
         p2StatStateSends += 1;
     }
     if (p2DisplayListMode == 0) {
-        if (s & 4) {
+        if (dirty & P2_DIRTY_LIGHTS) {
             p2StatLightsSent += 1;
             p2RefreshLightState();
-            s = p2DirtyFlags & mask;
+            dirty = p2DirtyFlags & mask;
         }
-        if (s & 0x193) {
+        if (dirty & (P2_DIRTY_FUNCTION_TABLES | P2_DIRTY_LIGHTING_FUNCTIONS | P2_DIRTY_VERTEX_FORMAT | P2_DIRTY_VU_BUFFERS | P2_DIRTY_PASSES)) {
             p2StateCacheStatus = p2LookupStateCacheEntry();
-            s = p2DirtyFlags & mask;
+            dirty = p2DirtyFlags & mask;
             if (p2StateCacheStatus == P2_STATE_CACHE_MISS ||
-                (p2StateCacheStatus == P2_STATE_CACHE_STALE && (s & 0x100))) {
-                if (s & 0x10) {
+                (p2StateCacheStatus == P2_STATE_CACHE_STALE && (dirty & P2_DIRTY_PASSES))) {
+                if (dirty & P2_DIRTY_VERTEX_FORMAT) {
                     p2BuildVertexFormat();
-                    s |= 0x80;
-                    p2DirtyFlags |= 0x80;
+                    dirty |= P2_DIRTY_VU_BUFFERS;
+                    p2DirtyFlags |= P2_DIRTY_VU_BUFFERS;
                 }
-                if (s & 1) {
+                if (dirty & P2_DIRTY_FUNCTION_TABLES) {
                     p2BuildFunctionTables();
-                    s = p2DirtyFlags & mask;
+                    dirty = p2DirtyFlags & mask;
                 }
-                if (s & 2) {
+                if (dirty & P2_DIRTY_LIGHTING_FUNCTIONS) {
                     if (p2DisplayListMode == 0) {
-                        f = p2VuProgramLightingBits;
-                        a = f & 0x10;
-                        n = 0;
-                        if (a && (f & 0x20)) {
-                            n++;
+                        int lightingBits = p2VuProgramLightingBits;
+                        a = lightingBits & 0x10;
+                        count = 0;
+                        if (a && (lightingBits & 0x20)) {
+                            count++;
                             p2LightingFunctions[0] = p2VariantsBit29[2];
-                        } else if (f & 0x20) {
-                            n++;
+                        } else if (lightingBits & 0x20) {
+                            count++;
                             p2LightingFunctions[0] = p2VariantsBit29[1];
                         } else if (a) {
-                            n++;
+                            count++;
                             p2LightingFunctions[0] = p2VariantsBit29[0];
                         }
-                        if (f & 0x40) {
-                            p2LightingFunctions[n] = p2VariantsBit29[4];
-                            n++;
+                        if (lightingBits & 0x40) {
+                            p2LightingFunctions[count] = p2VariantsBit29[4];
+                            count++;
                         }
-                        if (f & 0x1C00) {
-                            p2LightingFunctions[n] = p2VariantsBit29[4 + ((f & 0x1C00) >> 10)];
-                            n++;
+                        if (lightingBits & 0x1C00) {
+                            p2LightingFunctions[count] = p2VariantsBit29[4 + ((lightingBits & 0x1C00) >> 10)];
+                            count++;
                         }
-                        p2LightingFunctions[n] = p2VariantsBit30[2];
-                        p2FunctionTableSizes[2] = n + 1;
+                        p2LightingFunctions[count] = p2VariantsBit30[2];
+                        p2FunctionTableSizes[2] = count + 1;
                         if (p2FunctionTableSizes[2] > 1) {
                             p2LightCalcPending = 1;
                         } else {
@@ -163,19 +161,19 @@ void p2PrepareRenderState(int mask) {
                         }
                     }
                 }
-                if (s & 0x80) {
+                if (dirty & P2_DIRTY_VU_BUFFERS) {
                     p2LayoutVuBuffers();
                 }
             }
         }
-        if (s & 1) p2StatFunctionTablesSent += 1;
-        if (s & 2) p2StatLightingFunctionsSent += 1;
-        if (s & 0x10) p2StatVertexFormatsSent += 1;
-        if (s & 0x80) p2StatVuBufferLayoutsSent += 1;
-        if (s & 8) p2StatGifTagsSent += 1;
-        if (s & 0x100) p2StatPassSetupsSent += 1;
-        if (s & 0x40) p2StatGsRegistersSent += 1;
-        if (s & 0x20) p2StatBlendMatricesSent += 1;
+        if (dirty & P2_DIRTY_FUNCTION_TABLES) p2StatFunctionTablesSent += 1;
+        if (dirty & P2_DIRTY_LIGHTING_FUNCTIONS) p2StatLightingFunctionsSent += 1;
+        if (dirty & P2_DIRTY_VERTEX_FORMAT) p2StatVertexFormatsSent += 1;
+        if (dirty & P2_DIRTY_VU_BUFFERS) p2StatVuBufferLayoutsSent += 1;
+        if (dirty & P2_DIRTY_GIF_TAGS) p2StatGifTagsSent += 1;
+        if (dirty & P2_DIRTY_PASSES) p2StatPassSetupsSent += 1;
+        if (dirty & P2_DIRTY_GS_REGISTERS) p2StatGsRegistersSent += 1;
+        if (dirty & P2_DIRTY_BLEND_MATRICES) p2StatBlendMatricesSent += 1;
     }
 }
 
@@ -227,20 +225,14 @@ static inline unsigned int p2VifCodeWord(const p2VifCode &code) {
  * marked. */
 int p2SendRenderState(int mask) {
     int k;
-    int qwc;
-    int j;
-    unsigned int *p;
+    unsigned int *packet;
     int dirty;
     int lightingCount;
     int i;
-    int load;
-    p2PacketCursor q;
-    int vertexCount;
-    __int128 *addresses;
 
     dirty = p2DirtyFlags & mask;
-    load = dirty;
-    vertexCount = p2FunctionTableSizes[0] + p2FunctionTableSizes[1];
+    int load = dirty;
+    int vertexCount = p2FunctionTableSizes[0] + p2FunctionTableSizes[1];
     lightingCount = p2FunctionTableSizes[2];
     if (p2DisplayListMode == 0) {
         if (p2StateCacheStatus != P2_STATE_CACHE_SENT) {
@@ -256,66 +248,67 @@ int p2SendRenderState(int mask) {
                         load |= P2_DIRTY_FUNCTION_TABLES | P2_DIRTY_LIGHTING_FUNCTIONS;
                     }
                 }
-                p = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
+                packet = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
                 if (load & P2_DIRTY_FUNCTION_TABLES) {
+                    p2PacketCursor data;
                     /* tables 0 and 1 as halfwords, each padded to whole words, the packet to a quadword */
                     p2FunctionTable0Unpack.num = p2FunctionTableSizes[0];
                     if (p2FunctionTableSizes[0] % 2 != 0) {
                         p2FunctionTable0Unpack.num++;
                     }
-                    q.word = p + 4;
-                    *q.code++ = p2FunctionTablesFlushe;
-                    *q.code++ = p2FunctionTable0Unpack;
+                    data.word = packet + 4;
+                    *data.code++ = p2FunctionTablesFlushe;
+                    *data.code++ = p2FunctionTable0Unpack;
                     for (i = 0; i < p2FunctionTableSizes[0]; i++) {
-                        *q.half++ = p2GetVuProgramAddress(p2FunctionTables[i]);
+                        *data.half++ = p2GetVuProgramAddress(p2FunctionTables[i]);
                     }
                     if (p2FunctionTableSizes[0] % 2 != 0) {
-                        *q.half++ = 0;
+                        *data.half++ = 0;
                     }
                     if (p2FunctionTableSizes[1] != 0) {
                         p2FunctionTable1Unpack.num = p2FunctionTableSizes[1];
                         if (p2FunctionTableSizes[1] % 2 != 0) {
                             p2FunctionTable1Unpack.num++;
                         }
-                        *q.code++ = p2FunctionTable1Unpack;
-                        for (j = 0; j < p2FunctionTableSizes[1]; j++) {
-                            *q.half++ = p2GetVuProgramAddress(p2FunctionTables[i++]);
+                        *data.code++ = p2FunctionTable1Unpack;
+                        for (int j = 0; j < p2FunctionTableSizes[1]; j++) {
+                            *data.half++ = p2GetVuProgramAddress(p2FunctionTables[i++]);
                         }
                         if (p2FunctionTableSizes[1] % 2 != 0) {
-                            *q.half++ = 0;
+                            *data.half++ = 0;
                         }
                     }
-                    while ((unsigned int)q.word & 0xF) {
-                        *q.code++ = p2FunctionTablePad;
+                    while ((unsigned int)data.word & 0xF) {
+                        *data.code++ = p2FunctionTablePad;
                     }
-                    qwc = (q.word - (p + 4)) >> 2;
+                    int qwc = (data.word - (packet + 4)) >> 2;
                     p2FunctionTablesTag.qwc = qwc;
-                    *(p2DmaTag *)p = p2FunctionTablesTag;
+                    *(p2DmaTag *)packet = p2FunctionTablesTag;
                     for (k = 0; k < qwc; k++) {
-                        p2SentFunctionTables[k] = ((__int128 *)(p + 4))[k];
+                        p2SentFunctionTables[k] = ((__int128 *)(packet + 4))[k];
                     }
-                    p = q.word;
+                    packet = data.word;
                     p2SentFunctionTablesQwc = k;
                 }
                 if (load & P2_DIRTY_LIGHTING_FUNCTIONS) {
                     /* table 2 as the first word of four vectors, a missing entry padded */
                     p2FunctionTablesTag.qwc = 2;
-                    *(p2DmaTag *)p = p2FunctionTablesTag;
+                    *(p2DmaTag *)packet = p2FunctionTablesTag;
                     p2LightingFunctionsUnpack.num = p2FunctionTableSizes[2];
-                    *(p2VifCode *)&p[4] = p2FunctionTablesFlushe;
-                    *(p2VifCode *)&p[5] = p2LightingFunctionsStmask;
-                    p[6] = P2_LIGHTING_FUNCTIONS_MASK;
-                    *(p2VifCode *)&p[7] = p2LightingFunctionsUnpack;
-                    p[8] = lightingCount-- > 0 ? p2GetVuProgramAddress(p2LightingFunctions[0]) : p2VifCodeWord(p2FunctionTablePad);
-                    addresses = (__int128 *)(p + 8);
-                    p[9] = lightingCount-- > 0 ? p2GetVuProgramAddress(p2LightingFunctions[1]) : p2VifCodeWord(p2FunctionTablePad);
-                    p[10] = lightingCount-- > 0 ? p2GetVuProgramAddress(p2LightingFunctions[2]) : p2VifCodeWord(p2FunctionTablePad);
-                    p[11] = lightingCount > 0 ? p2GetVuProgramAddress(p2LightingFunctions[3]) : p2VifCodeWord(p2FunctionTablePad);
-                    p2SentLightingFunctionsCode = ((__int128 *)p)[1];
-                    p += 12;
+                    *(p2VifCode *)&packet[4] = p2FunctionTablesFlushe;
+                    *(p2VifCode *)&packet[5] = p2LightingFunctionsStmask;
+                    packet[6] = P2_LIGHTING_FUNCTIONS_MASK;
+                    *(p2VifCode *)&packet[7] = p2LightingFunctionsUnpack;
+                    packet[8] = lightingCount-- > 0 ? p2GetVuProgramAddress(p2LightingFunctions[0]) : p2VifCodeWord(p2FunctionTablePad);
+                    __int128 *addresses = (__int128 *)(packet + 8);
+                    packet[9] = lightingCount-- > 0 ? p2GetVuProgramAddress(p2LightingFunctions[1]) : p2VifCodeWord(p2FunctionTablePad);
+                    packet[10] = lightingCount-- > 0 ? p2GetVuProgramAddress(p2LightingFunctions[2]) : p2VifCodeWord(p2FunctionTablePad);
+                    packet[11] = lightingCount > 0 ? p2GetVuProgramAddress(p2LightingFunctions[3]) : p2VifCodeWord(p2FunctionTablePad);
+                    p2SentLightingFunctionsCode = ((__int128 *)packet)[1];
+                    packet += 12;
                     p2SentLightingFunctions = *addresses;
                 }
-                p2EndVif1Write(p);
+                p2EndVif1Write(packet);
                 if (dirty & P2_DIRTY_GIF_TAGS) {
                     p2SendGifTags();
                     dirty |= P2_DIRTY_PASSES;
@@ -349,19 +342,17 @@ int p2SendRenderState(int mask) {
 
 p2DmaTag p2GifTagsDmaTag = { 2, 0, 0, P2_DMA_TAG_CNT };
 p2VifCode p2GifTagsUnpack = { 0, 1, P2_VIF_UNPACK_V3 };
-p2GifTag p2GifTagTexPrim = { 1, 1, 0, 0, 1, 0, 0, 3, 0xFFFFFFFFFFFFF412ULL };
-p2GifTag p2GifTagPrimColour = { 1, 1, 0, 0, 1, 0, 0, 2, 0xFFFFFFFFFFFFFF41ULL };
-p2GifTag p2GifTagPrimTextured = { 1, 1, 0, 0, 1, 0, 0, 3, 0xFFFFFFFFFFFFF412ULL };
+p2PacketQuad p2GifTagTexPrim = { { 1, 1, 0, 0, 1, 0, 0, 3, 0xFFFFFFFFFFFFF412ULL } };
+p2PacketQuad p2GifTagPrimColour = { { 1, 1, 0, 0, 1, 0, 0, 2, 0xFFFFFFFFFFFFFF41ULL } };
+p2PacketQuad p2GifTagPrimTextured = { { 1, 1, 0, 0, 1, 0, 0, 3, 0xFFFFFFFFFFFFF412ULL } };
 
 void p2SendGifTags(void) {
     int texPrim;
     int prim;
-    unsigned int *p;
-    int flag;
-    p2GifTag *tag;
-    int bits;
+    p2PacketQuad *packet;
+    p2PacketQuad *tag;
 
-    p = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
+    packet = (p2PacketQuad *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
     prim = p2CurrentPrimitive;
     if (prim == P2_PRIM_POINT) {
         texPrim = 0;
@@ -386,7 +377,7 @@ void p2SendGifTags(void) {
         prim = remap(prim);
         texPrim = 5;
     }
-    flag = (p2ProgramFlags[p2CurrentProgram] >> 23) & 1;
+    int flag = (p2ProgramFlags[p2CurrentProgram] >> 23) & 1;
     p2GifTagsUnpack.immediate = 24;
     if (p2VuProgramSpriteBits & 0x100) {
         tag = &p2GifTagPrimColour;
@@ -394,25 +385,25 @@ void p2SendGifTags(void) {
         tag = &p2GifTagPrimTextured;
     }
     if (flag) {
-        bits = p2CurrentGsRegisters->prmode.half[0] & 0x7F8;
+        int bits = p2CurrentGsRegisters->prmode.half[0] & 0x7F8;
         texPrim |= bits;
         prim |= bits;
     }
-    p2GifTagTexPrim.prim = texPrim;
-    tag->prim = prim;
-    *(p2DmaTag *)p = p2GifTagsDmaTag;
-    *(p2VifCode *)&p[4] = p2GifTagsUnpack;
-    p[5] = ((unsigned int *)tag)[0];
-    p[6] = ((unsigned int *)tag)[1];
-    p[7] = ((unsigned int *)tag)[2];
+    p2GifTagTexPrim.gif.prim = texPrim;
+    tag->gif.prim = prim;
+    packet->tag = p2GifTagsDmaTag;
+    packet[1].code[0] = p2GifTagsUnpack;
+    packet[1].word[1] = tag->word[0];
+    packet[1].word[2] = tag->word[1];
+    packet[1].word[3] = tag->word[2];
     p2GifTagsUnpack.immediate++;
-    *(p2VifCode *)&p[8] = p2GifTagsUnpack;
-    p[9] = ((unsigned int *)&p2GifTagTexPrim)[0];
-    p[10] = ((unsigned int *)&p2GifTagTexPrim)[1];
-    p[11] = ((unsigned int *)&p2GifTagTexPrim)[2];
-    p2SentGifTags[0].quad = ((__int128 *)p)[1];
-    p2SentGifTags[1].quad = ((__int128 *)p)[2];
-    p2EndVif1Write(p + 12);
+    packet[2].code[0] = p2GifTagsUnpack;
+    packet[2].word[1] = p2GifTagTexPrim.word[0];
+    packet[2].word[2] = p2GifTagTexPrim.word[1];
+    packet[2].word[3] = p2GifTagTexPrim.word[2];
+    p2SentGifTags[0].quad = packet[1].quad;
+    p2SentGifTags[1].quad = packet[2].quad;
+    p2EndVif1Write(packet[3].word);
 }
 
 /* Chooses the vertex format and the VU program feature mask the current program, the bound arrays and the
@@ -420,7 +411,6 @@ void p2SendGifTags(void) {
  * lighting features p2RefreshLightState chose (bits 7, 8, 13 to 15 and 29) and gets the others added.
  * Capabilities 15 and 16, whose meaning is not known, count with viewport clipping and lines. */
 void p2BuildVertexFormat(void) {
-    unsigned int flags;
     int lighting;
     int textureMatrix;
     int textured;
@@ -434,15 +424,12 @@ void p2BuildVertexFormat(void) {
     int lines;
     int normalize;
     int arrayFormat;
-    int colourMaterial;
     int vertexColourAll;
     int vertexColourAny;
     int guardBandClipping;
     int fixedPoint;
-    int normals;
-    bool colourArray;
 
-    flags = p2ProgramFlags[p2CurrentProgram];
+    unsigned int flags = p2ProgramFlags[p2CurrentProgram];
     lighting = (flags >> P2_CAP_LIGHTING) & 1;
     textureMatrix = (flags >> P2_CAP_TEXTURE_MATRIX) & 1;
     textured = p2StagesTextured(0, 1, 0);
@@ -457,14 +444,14 @@ void p2BuildVertexFormat(void) {
     normalize = (flags >> P2_CAP_NORMALIZE_NORMALS) & 1;
     vertexBlend = (flags >> P2_CAP_VERTEX_BLEND) & 1;
     arrayFormat = (flags >> P2_CAP_ARRAY_FORMAT) & 1;
-    colourMaterial = (flags >> P2_CAP_COLOUR_MATERIAL) & 1;
+    int colourMaterial = (flags >> P2_CAP_COLOUR_MATERIAL) & 1;
     vertexColourAll = p2StagesUseVertexColour(1);
     vertexColourAny = p2StagesUseVertexColour(0);
     flags = p2ProgramFlags[p2CurrentProgram];
     guardBandClipping = (flags >> P2_CAP_GUARD_BAND_CLIPPING) & 1;
     fixedPoint = (flags >> P2_CAP_FIXED_POINT) & 1;
-    normals = lighting || p2StagesUseOddCombineMode(0);
-    colourArray = !(vertexColourAll || (lighting && !colourMaterial));
+    int normals = lighting || p2StagesUseOddCombineMode(0);
+    bool colourArray = !(vertexColourAll || (lighting && !colourMaterial));
     /* the pipeline store at the end is unreachable: arrayFormat is clear here (kept as retail has it) */
     if (!(p2VertexFormat & P2_FORMAT_RECORDING) && arrayFormat == 0) {
         p2VertexFormat = colourArray ? P2_FORMAT_COLOURS : 0;
@@ -599,49 +586,41 @@ void p2BuildVertexFormat(void) {
 }
 
 int p2SelectVariantTables(p2VariantTable *table, long long *out) {
-    int res = 0;
-    long long m;
-    int i;
-    int j;
-    int w;
-    int k;
-    int f;
-    int lo;
-    int hi;
-    p2VariantSlot *e;
+    int found = 0;
+    int lowestBit;
     for (; table != 0; table = table->next) {
-        m = table->key;
-        if (m == (m & p2VertexArrayMask)) {
+        long long key = table->key;
+        if (key == (key & p2VertexArrayMask)) {
             if (!(table->excluded & p2VertexArrayMask)) {
-                for (i = 0; i < 32; i++) {
-                    if (m & (1LL << i)) break;
+                for (lowestBit = 0; lowestBit < 32; lowestBit++) {
+                    if (key & (1LL << lowestBit)) break;
                 }
-                j = 32;
-                for (; j > 0; j--) {
-                    if (m & (1LL << j)) break;
+                int highestBit = 32;
+                for (; highestBit > 0; highestBit--) {
+                    if (key & (1LL << highestBit)) break;
                 }
-                e = &p2VariantSlots[i];
-                w = e->index | (p2VariantSlots[j].index << table->shift);
-                k = table->programs[w];
-                if (k != -1) {
-                    e->index = w;
-                    e->programs = table->programs;
-                    *out &= ~table->key | (1LL << i);
-                    f = p2VuPrograms[k].flags;
-                    lo = f & 0x30;
-                    if (lo != 0) {
-                        p2VuProgramLightingBits = (p2VuProgramLightingBits & 0x1cc0) | lo;
+                p2VariantSlot *slot = &p2VariantSlots[lowestBit];
+                int index = slot->index | (p2VariantSlots[highestBit].index << table->shift);
+                int program = table->programs[index];
+                if (program != -1) {
+                    slot->index = index;
+                    slot->programs = table->programs;
+                    *out &= ~table->key | (1LL << lowestBit);
+                    int programFlags = p2VuPrograms[program].flags;
+                    int lightingBits = programFlags & 0x30;
+                    if (lightingBits != 0) {
+                        p2VuProgramLightingBits = (p2VuProgramLightingBits & 0x1cc0) | lightingBits;
                     }
-                    hi = f & 0x300;
-                    if (hi != 0) {
-                        p2VuProgramSpriteBits = hi;
+                    int spriteBits = programFlags & 0x300;
+                    if (spriteBits != 0) {
+                        p2VuProgramSpriteBits = spriteBits;
                     }
-                    res = 1;
+                    found = 1;
                 }
             }
         }
     }
-    return res;
+    return found;
 }
 
 /* STMASK patterns: write only the last three words of each vector, or only the second. */
@@ -659,26 +638,19 @@ int p2SelectVariantTables(p2VariantTable *table, long long *out) {
  * stages), table 1 the programs that run after the vertex is lit. */
 void p2BuildFunctionTables(void) {
     long long mask;
-    unsigned int flags;
     int separatePrograms;
     int multipass;
     int bit6;
     int oldSpriteBits;
-    int oldLightingBits;
     int bit21;
     int lineMode;
     int vertexColour;
     int colourStages;
     int bit25;
     int extraCount;
-    int extraProgram;
-    int normals;
-    int arrayFormat;
-    int odd;
-    int formatBits;
     int extra[3];
     int i;
-    int n;
+    int count;
     int stage;
 
     mask = p2VertexArrayMask;
@@ -687,17 +659,17 @@ void p2BuildFunctionTables(void) {
     lineMode = (p2ProgramFlags[p2CurrentProgram] >> 15) & 3;
     vertexColour = (mask & 0xE1B2) || ((mask & 0x1000) && p2TextureCombineMode[0] == 2);
     colourStages = p2StagesUseVertexColour(1);
-    flags = p2ProgramFlags[p2CurrentProgram];
-    normals = mask & 0x180;
+    unsigned int flags = p2ProgramFlags[p2CurrentProgram];
+    int normals = mask & 0x180;
     extraCount = 0;
-    extraProgram = 0;
-    oldLightingBits = p2VuProgramLightingBits;
+    int extraProgram = 0;
+    int oldLightingBits = p2VuProgramLightingBits;
     oldSpriteBits = p2VuProgramSpriteBits;
     p2VuProgramSpriteBits = 0;
     multipass = (flags >> P2_CAP_MULTIPASS) & 1;
     bit25 = (flags >> 25) & 1;
     bit6 = (flags >> 6) & 1;
-    odd = (mask & 0xE000) || p2StagesUseOddCombineMode(0);
+    int odd = (mask & 0xE000) || p2StagesUseOddCombineMode(0);
     p2VuProgramLightingBits = 0;
     if (odd) {
         p2VuProgramLightingBits |= 0x40;
@@ -705,12 +677,12 @@ void p2BuildFunctionTables(void) {
     if (normals && !bit21) {
         p2VuProgramLightingBits |= p2LightingProgramBits;
     }
-    formatBits = p2CurrentPrimitive == P2_PRIM_TRIANGLE_STRIPS;
+    int formatBits = p2CurrentPrimitive == P2_PRIM_TRIANGLE_STRIPS;
     formatBits |= p2StagesTextured(0, 1, 0) ? 0 : 4;
     formatBits |= colourStages ? 8 : 0;
     formatBits |= vertexColour ? 2 : 0;
     if (p2ConstantColour != 0) {
-        arrayFormat = (p2ProgramFlags[p2CurrentProgram] >> P2_CAP_ARRAY_FORMAT) & 1;
+        int arrayFormat = (p2ProgramFlags[p2CurrentProgram] >> P2_CAP_ARRAY_FORMAT) & 1;
         if ((p2VertexFormat & P2_FORMAT_COLOURS) && !(p2VertexFormat & P2_FORMAT_RECORDING) && !arrayFormat) {
             p2VertexFormat &= ~P2_FORMAT_COLOURS;
         }
@@ -885,15 +857,15 @@ void p2BuildFunctionTables(void) {
         }
     }
     mask &= ~0x28000000;
-    n = 0;
+    count = 0;
     for (i = 0; i < 32; i++) {
         if (mask & (1 << i)) {
-            p2FunctionTables[n++] = p2VariantSlots[i].programs[p2VariantSlots[i].index];
+            p2FunctionTables[count++] = p2VariantSlots[i].programs[p2VariantSlots[i].index];
         }
     }
     if (multipass) {
         if (mask & 0x210400) {
-            p2FunctionTables[n++] = p2VariantsBit30[5];
+            p2FunctionTables[count++] = p2VariantsBit30[5];
             for (stage = 1; stage <= p2ExtraPassCount; stage++) {
                 unsigned int stageFlags = p2ProgramFlags[stage];
                 int combined = (stageFlags >> P2_CAP_TEXTURE_COMBINE) & 1;
@@ -901,12 +873,12 @@ void p2BuildFunctionTables(void) {
 
                 if (combined && stageTextured) {
                     if ((mask & 0x400) && p2TextureCombineMode[stage] == 4) {
-                        p2FunctionTables[n++] = p2VariantsBit9[0];
+                        p2FunctionTables[count++] = p2VariantsBit9[0];
                     } else {
-                        p2FunctionTables[n++] = p2VariantsBit12[p2TextureCombineMode[stage]];
+                        p2FunctionTables[count++] = p2VariantsBit12[p2TextureCombineMode[stage]];
                     }
                 } else {
-                    p2FunctionTables[n++] = p2VariantsBit30[7];
+                    p2FunctionTables[count++] = p2VariantsBit30[7];
                 }
             }
         } else {
@@ -914,34 +886,34 @@ void p2BuildFunctionTables(void) {
                 p2VariantSlots[31].index = 2;
             }
             for (stage = 2; stage <= p2ExtraPassCount; stage++) {
-                p2FunctionTables[n++] = p2VariantsBit30[5];
-                p2FunctionTables[n++] = p2VariantsBit31[p2VariantSlots[31].index];
+                p2FunctionTables[count++] = p2VariantsBit30[5];
+                p2FunctionTables[count++] = p2VariantsBit31[p2VariantSlots[31].index];
             }
             /* `> 1`, not `>= 2`: byte-only, the compare then goes through at as in retail. */
             if (p2ExtraPassCount > 1) {
-                p2FunctionTables[n++] = p2VariantsBit30[5];
+                p2FunctionTables[count++] = p2VariantsBit30[5];
             }
         }
     }
     /* `> 12`, not `>= 13`: byte-only, as above. */
-    if ((p2FunctionTableSizes[0] > 12 || n > 12) && p2FunctionTableSizes[0] != n) {
+    if ((p2FunctionTableSizes[0] > 12 || count > 12) && p2FunctionTableSizes[0] != count) {
         p2DirtyFlags |= P2_DIRTY_BLEND_MATRICES | P2_DIRTY_LIGHTS;
     }
-    p2FunctionTableSizes[0] = n;
+    p2FunctionTableSizes[0] = count;
     if (extraCount != 0) {
         p2FunctionTableSizes[1] = extraCount + 2;
-        p2FunctionTables[n++] = extraProgram;
-        p2FunctionTables[n++] = p2VariantsBit30[4];
+        p2FunctionTables[count++] = extraProgram;
+        p2FunctionTables[count++] = p2VariantsBit30[4];
         for (i = 0; i < extraCount; i++) {
-            p2FunctionTables[n++] = extra[i];
+            p2FunctionTables[count++] = extra[i];
         }
     } else if (bit25 && (lineMode != 0 || (mask & 0x800000))) {
         p2FunctionTableSizes[1] = 1;
-        p2FunctionTables[n++] = p2VariantsBit30[4];
+        p2FunctionTables[count++] = p2VariantsBit30[4];
     } else {
         p2FunctionTableSizes[1] = 0;
     }
-    p2FunctionTables[n] = p2VariantsBit30[2];
+    p2FunctionTables[count] = p2VariantsBit30[2];
     if (oldSpriteBits != p2VuProgramSpriteBits) {
         p2DirtyFlags |= P2_DIRTY_GIF_TAGS;
     }
@@ -959,50 +931,48 @@ p2VifCode p2PaletteFlagUnpack = { 0x49, 1, P2_VIF_UNPACK_V4 | P2_VIF_UNPACK_BYTE
 /* Sends the multipass setup when the current program draws in passes: for each pass a vector of
  * the PRIM words of its two GIF tags and the address of its VU program, then the palette flag. */
 void p2SendPassSetup(void) {
-    int n;
+    int quadwords;
     int pass;
     int mode;
-    unsigned int *start;
-    unsigned int *p;
-    int i;
     unsigned int tag;
-    unsigned int clippedTag;
 
     if ((p2ProgramFlags[p2CurrentProgram] >> P2_CAP_MULTIPASS) & 1) {
+        p2PacketCursor packet;
         mode = p2GetPassCombineMode();
-        p = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
-        start = p;
+        packet.byte = p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
+        unsigned __int128 *start = packet.quad;
         p2PassSetupTag.qwc = p2ExtraPassCount + 3;
-        *(p2DmaTag *)p = p2PassSetupTag;
-        p += 4;
-        *(p2VifCode *)p++ = p2PassSetupFlushe;
-        *(p2VifCode *)p++ = p2PassSetupStmask;
-        *p++ = P2_PASS_MASK;
+        *packet.tag = p2PassSetupTag;
+        packet.word += 4;
+        *packet.code++ = p2PassSetupFlushe;
+        *packet.code++ = p2PassSetupStmask;
+        *packet.word++ = P2_PASS_MASK;
         p2PassSetupUnpack.num = p2ExtraPassCount + 1;
-        *(p2VifCode *)p++ = p2PassSetupUnpack;
+        *packet.code++ = p2PassSetupUnpack;
         for (pass = 0; pass <= p2ExtraPassCount; pass++) {
+            unsigned int clippedTag;
             p2GetPassPrims(pass, &tag, &clippedTag);
-            *p++ = 0;
-            *p++ = tag;
-            *p++ = clippedTag;
-            *p++ = p2GetPassProgramAddress(pass + 1, mode);
+            *packet.word++ = 0;
+            *packet.word++ = tag;
+            *packet.word++ = clippedTag;
+            *packet.word++ = p2GetPassProgramAddress(pass + 1, mode);
         }
         if (p2CurrentPassState.paletted.stages == P2_STAGES_BOTH_PALETTED) {
-            *(p2VifCode *)p++ = p2PassSetupStmask;
-            *p++ = P2_PALETTE_FLAG_MASK;
-            *(p2VifCode *)p++ = p2PaletteFlagUnpack;
-            *p++ = P2_PALETTE_FLAG_BOTH;
+            *packet.code++ = p2PassSetupStmask;
+            *packet.word++ = P2_PALETTE_FLAG_MASK;
+            *packet.code++ = p2PaletteFlagUnpack;
+            *packet.word++ = P2_PALETTE_FLAG_BOTH;
         } else {
-            *(p2VifCode *)p++ = p2PassSetupStmask;
-            *p++ = P2_PALETTE_FLAG_MASK;
-            *(p2VifCode *)p++ = p2PaletteFlagUnpack;
-            *p++ = P2_PALETTE_FLAG_OTHER;
+            *packet.code++ = p2PassSetupStmask;
+            *packet.word++ = P2_PALETTE_FLAG_MASK;
+            *packet.code++ = p2PaletteFlagUnpack;
+            *packet.word++ = P2_PALETTE_FLAG_OTHER;
         }
-        n = p2ExtraPassCount + 3;
-        for (i = 0; i < n; i++) {
-            p2SentPassSetup[i] = ((__int128 *)start)[i + 1];
+        quadwords = p2ExtraPassCount + 3;
+        for (int i = 0; i < quadwords; i++) {
+            p2SentPassSetup[i] = start[i + 1];
         }
-        p2EndVif1Write(p);
+        p2EndVif1Write(packet.word);
     }
 }
 
@@ -1016,46 +986,37 @@ void p2SendPassSetup(void) {
 void p2LayoutVuBuffers(void) {
     /* matching construct: the order of the declarations gives retail's registers and stack slots; with the values set
      * where they are declared, the first registers saved and cleared differ */
-    unsigned int flags;
     int vertexBlend;
     int lighting;
     int addedNormals;
-    int clipping;
-    int textured;
-    int vertexColour;
     int arrayFormat;
     int separatePrograms;
-    int multipass;
     int oldBlendMatrices;
-    int oldLighting;
-    int secondSpriteArray;
     int address;
-    int batch;
     int inputQuadwords;
     int components;
     int sprites;
     int outputQuadwords;
-    int recording;
 
     addedNormals = 0;
-    secondSpriteArray = 0;
+    int secondSpriteArray = 0;
     sprites = 0;
     outputQuadwords = 3;
-    flags = p2ProgramFlags[p2CurrentProgram];
+    unsigned int flags = p2ProgramFlags[p2CurrentProgram];
     vertexBlend = (flags >> P2_CAP_VERTEX_BLEND) & 1;
     lighting = (flags >> P2_CAP_LIGHTING) & 1;
-    clipping = (flags >> P2_CAP_VIEWPORT_CLIPPING) & 1;
-    textured = p2StagesTextured(0, 1, 0);
-    vertexColour = p2StagesUseVertexColour(1);
+    int clipping = (flags >> P2_CAP_VIEWPORT_CLIPPING) & 1;
+    int textured = p2StagesTextured(0, 1, 0);
+    int vertexColour = p2StagesUseVertexColour(1);
     flags = p2ProgramFlags[p2CurrentProgram];
     inputQuadwords = 2;
     components = P2_FORMAT_TEXCOORDS;
-    recording = p2VertexFormat & P2_FORMAT_RECORDING;
+    int recording = p2VertexFormat & P2_FORMAT_RECORDING;
     oldBlendMatrices = p2VuBuffers.blendMatrices;
-    oldLighting = p2VuBuffers.lighting;
+    int oldLighting = p2VuBuffers.lighting;
     arrayFormat = (flags >> P2_CAP_ARRAY_FORMAT) & 1;
     separatePrograms = (flags >> P2_CAP_SEPARATE_PROGRAMS) & 1;
-    multipass = (flags >> P2_CAP_MULTIPASS) & 1;
+    int multipass = (flags >> P2_CAP_MULTIPASS) & 1;
     if (p2VertexFormat & P2_FORMAT_NORMALS) {
         components |= P2_FORMAT_NORMALS;
         inputQuadwords += 1;
@@ -1145,7 +1106,7 @@ void p2LayoutVuBuffers(void) {
     } else {
         p2VuBuffers.blendMatrices = -1;
     }
-    batch = P2_VU1_QUADWORDS - address;
+    int batch = P2_VU1_QUADWORDS - address;
     batch -= 2 * P2_VU_BATCH_FIXED;
     batch /= (inputQuadwords + outputQuadwords) * 2;
     p2VuBuffers.base = address;
@@ -1213,40 +1174,37 @@ p2VifCode p2VuBufferOffset = { 0, 0, P2_VIF_OFFSET };
 /* Sends p2VuBuffers: its addresses as bytes and halfwords to the VU1 program's constants, and its
  * double buffer as the VIF BASE and OFFSET, which p2VifBase and p2VifOffset keep for the state cache. */
 void p2SendVuBufferLayout(void) {
-    unsigned int *p;
-    __int128 *data;
-
-    p = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
-    *(p2DmaTag *)p = p2VuBufferLayoutTag;
-    data = (__int128 *)(p + 4);
-    *(p2VifCode *)&p[4] = p2VuBufferLayoutFlush;
-    *(p2VifCode *)&p[5] = p2VuBufferBytesUnpack;
-    ((unsigned char *)p)[24] = p2VuBuffers.positions;
-    ((unsigned char *)p)[25] = p2VuBuffers.normals;
-    ((unsigned char *)p)[26] = p2VuBuffers.colours;
-    ((unsigned char *)p)[27] = p2VuBuffers.texCoords;
-    ((unsigned char *)p)[28] = p2VuBuffers.blendWeights;
-    ((unsigned char *)p)[29] = p2VuBuffers.blendIndices;
-    ((unsigned char *)p)[30] = p2VuBuffers.lighting;
-    ((unsigned char *)p)[31] = p2VuBuffers.blendMatrices;
-    *(p2VifCode *)(p += 8) = p2VuBufferHalvesUnpack;
-    ((short *)p)[2] = p2VuBuffers.output;
-    ((short *)p)[3] = p2VuBuffers.base;
-    ((short *)p)[4] = p2VuBuffers.offset + p2VuBuffers.base;
-    ((short *)p)[5] = -1;
+    unsigned int *packet = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
+    *(p2DmaTag *)packet = p2VuBufferLayoutTag;
+    __int128 *data = (__int128 *)(packet + 4);
+    *(p2VifCode *)&packet[4] = p2VuBufferLayoutFlush;
+    *(p2VifCode *)&packet[5] = p2VuBufferBytesUnpack;
+    ((unsigned char *)packet)[24] = p2VuBuffers.positions;
+    ((unsigned char *)packet)[25] = p2VuBuffers.normals;
+    ((unsigned char *)packet)[26] = p2VuBuffers.colours;
+    ((unsigned char *)packet)[27] = p2VuBuffers.texCoords;
+    ((unsigned char *)packet)[28] = p2VuBuffers.blendWeights;
+    ((unsigned char *)packet)[29] = p2VuBuffers.blendIndices;
+    ((unsigned char *)packet)[30] = p2VuBuffers.lighting;
+    ((unsigned char *)packet)[31] = p2VuBuffers.blendMatrices;
+    *(p2VifCode *)(packet += 8) = p2VuBufferHalvesUnpack;
+    ((short *)packet)[2] = p2VuBuffers.output;
+    ((short *)packet)[3] = p2VuBuffers.base;
+    ((short *)packet)[4] = p2VuBuffers.offset + p2VuBuffers.base;
+    ((short *)packet)[5] = -1;
     p2VuBufferBase.immediate = p2VuBuffers.base;
     p2VifBase = p2VuBuffers.base;
     p2VuBufferOffset.immediate = p2VuBuffers.offset;
     p2VifOffset = p2VuBuffers.offset;
-    *(p2VifCode *)&p[3] = p2VuBufferLayoutNop;
-    *(p2VifCode *)&p[4] = p2VuBufferLayoutNop;
-    *(p2VifCode *)&p[5] = p2VuBufferLayoutNop;
-    *(p2VifCode *)&p[6] = p2VuBufferBase;
-    *(p2VifCode *)&p[7] = p2VuBufferOffset;
+    *(p2VifCode *)&packet[3] = p2VuBufferLayoutNop;
+    *(p2VifCode *)&packet[4] = p2VuBufferLayoutNop;
+    *(p2VifCode *)&packet[5] = p2VuBufferLayoutNop;
+    *(p2VifCode *)&packet[6] = p2VuBufferBase;
+    *(p2VifCode *)&packet[7] = p2VuBufferOffset;
     p2SentVuBufferLayout[0] = data[0];
     p2SentVuBufferLayout[1] = data[1];
     p2SentVuBufferLayout[2] = data[2];
-    p2EndVif1Write(p + 8);
+    p2EndVif1Write(packet + 8);
 }
 
 int p2VariantsFirstSetup = 1;
@@ -1255,11 +1213,8 @@ void p2SetupProgramVariants(void) {
     int i;
     int program;
     long long excluded;
-    p2VuProgram *entry;
     p2VariantTable *last;
     p2VariantTable **list;
-    int bitCount;
-    p2VariantTable *table;
 
     p2VariantsBit3[0] = -1;
     p2VariantsBit4[0] = -1;
@@ -1437,14 +1392,14 @@ void p2SetupProgramVariants(void) {
         p2VariantsFirstSetup = 0;
     }
     program = 0;
-    bitCount = 0;
+    int bitCount = 0;
     do {
         last = 0;
         list = &p2VariantLists[bitCount];
         while ((program = p2FindVuProgramByBitCount(bitCount + 2, program)) != 0) {
-            entry = &p2VuPrograms[program];
+            p2VuProgram *entry = &p2VuPrograms[program];
             excluded = p2MaskGaps(entry->key);
-            table = p2FindVariantTable(*list, entry->key);
+            p2VariantTable *table = p2FindVariantTable(*list, entry->key);
             if (table == 0) {
                 table = p2CreateVariantTable(program);
                 if (table != 0) {
@@ -1467,16 +1422,12 @@ void p2SetupProgramVariants(void) {
 
 /* The VU program of a pass; p2SendPassSetup also passes the combine mode, which the choice ignores. */
 int p2GetPassProgramAddress(int pass, int combineMode) {
-    int flagBits15;
-    int flagBit6;
-    int address;
-
-    address = 0;
+    int address = 0;
     if (p2ExtraPassCount < pass) {
         return 0;
     }
-    flagBit6 = (p2ProgramFlags[0] >> 6) & 1;
-    flagBits15 = (p2ProgramFlags[0] >> 0xF) & 3;
+    int flagBit6 = (p2ProgramFlags[0] >> 6) & 1;
+    int flagBits15 = (p2ProgramFlags[0] >> 0xF) & 3;
     if (pass == 1) {
         if (p2VertexArrayMask & 0x400) {
             return p2GetVuProgramAddress(p2VariantsBit11[p2VariantSlots[11].index]);
@@ -1506,18 +1457,16 @@ int p2MaskGaps(long long mask) {
     long long filled;
     unsigned int i;
     int bit;
-    int j;
-    int low;
 
     filled = mask;
     for (i = 0; i < 0x20U; i++) {
-        low = 1 << i;
+        int low = 1 << i;
         if (mask & low) {
             break;
         }
         filled |= low;
     }
-    j = 0x1F;
+    int j = 0x1F;
     while (1) {
         bit = 1 << j;
         if (mask & bit) {
@@ -1532,47 +1481,45 @@ int p2MaskGaps(long long mask) {
 p2VariantTable *p2CreateVariantTable(int program) {
     p2VariantTable *table;
     int counts[32];
-    int n;
-    long long mask;
+    int dimensions;
     int i;
     int total;
-    int prev;
 
-    n = 0;
-    mask = p2VuPrograms[program].key;
-    if (mask & 1) counts[n++] = 1;
-    if (mask & 2) counts[n++] = 4;
-    if (mask & 4) counts[n++] = 8;
-    if (mask & 8) counts[n++] = 1;
-    if (mask & 0x40) counts[n++] = 1;
-    if (mask & 0x20) counts[n++] = 0x10;
-    if (mask & 0x80) counts[n++] = 0xB;
-    if (mask & 0x200) counts[n++] = 1;
-    if (mask & 0x800) counts[n++] = 2;
-    if (mask & 0x1000) counts[n++] = 4;
-    if (mask & 0x2000) counts[n++] = 2;
-    if (mask & 0x100) counts[n++] = 0x14;
-    if (mask & 0x4000) counts[n++] = 0x16;
-    if (mask & 0x8000) counts[n++] = 0x10;
-    if (mask & 0x40000) counts[n++] = 1;
-    if (mask & 0x20000) counts[n++] = 2;
-    if (mask & 0x100000) counts[n++] = 1;
-    if (mask & 0x1000000) counts[n++] = 3;
-    if (mask & 0x80000) counts[n++] = 0xE;
-    if (mask & 0x800000) counts[n++] = 8;
-    if (mask & 0x2000000) counts[n++] = 0x10;
-    if (mask & 0x4000000) counts[n++] = 2;
-    if (mask & 0x10000000) counts[n++] = 2;
-    if (mask & 0x8000000) counts[n++] = 8;
-    if (mask & 0x20000000) counts[n++] = 0xB;
-    if (mask & 0x40000000) counts[n++] = 8;
-    if (mask & 0x400) counts[n++] = 8;
-    if (mask & 0x10000) counts[n++] = 8;
-    if (mask & 0x200000) counts[n++] = 4;
-    if (mask & 0x80000000LL) counts[n++] = 3;
+    dimensions = 0;
+    long long mask = p2VuPrograms[program].key;
+    if (mask & 1) counts[dimensions++] = 1;
+    if (mask & 2) counts[dimensions++] = 4;
+    if (mask & 4) counts[dimensions++] = 8;
+    if (mask & 8) counts[dimensions++] = 1;
+    if (mask & 0x40) counts[dimensions++] = 1;
+    if (mask & 0x20) counts[dimensions++] = 0x10;
+    if (mask & 0x80) counts[dimensions++] = 0xB;
+    if (mask & 0x200) counts[dimensions++] = 1;
+    if (mask & 0x800) counts[dimensions++] = 2;
+    if (mask & 0x1000) counts[dimensions++] = 4;
+    if (mask & 0x2000) counts[dimensions++] = 2;
+    if (mask & 0x100) counts[dimensions++] = 0x14;
+    if (mask & 0x4000) counts[dimensions++] = 0x16;
+    if (mask & 0x8000) counts[dimensions++] = 0x10;
+    if (mask & 0x40000) counts[dimensions++] = 1;
+    if (mask & 0x20000) counts[dimensions++] = 2;
+    if (mask & 0x100000) counts[dimensions++] = 1;
+    if (mask & 0x1000000) counts[dimensions++] = 3;
+    if (mask & 0x80000) counts[dimensions++] = 0xE;
+    if (mask & 0x800000) counts[dimensions++] = 8;
+    if (mask & 0x2000000) counts[dimensions++] = 0x10;
+    if (mask & 0x4000000) counts[dimensions++] = 2;
+    if (mask & 0x10000000) counts[dimensions++] = 2;
+    if (mask & 0x8000000) counts[dimensions++] = 8;
+    if (mask & 0x20000000) counts[dimensions++] = 0xB;
+    if (mask & 0x40000000) counts[dimensions++] = 8;
+    if (mask & 0x400) counts[dimensions++] = 8;
+    if (mask & 0x10000) counts[dimensions++] = 8;
+    if (mask & 0x200000) counts[dimensions++] = 4;
+    if (mask & 0x80000000LL) counts[dimensions++] = 3;
     total = 1;
-    prev = 0;
-    for (i = 0; i < n; i++) {
+    int prev = 0;
+    for (i = 0; i < dimensions; i++) {
         prev = total;
         total *= counts[i];
     }
@@ -1592,15 +1539,11 @@ p2VariantTable *p2CreateVariantTable(int program) {
 }
 
 void p2FreeVariantTables(void) {
-    int i;
-    p2VariantTable *table;
-    p2VariantTable *next;
-
-    i = 0;
+    int i = 0;
     do {
-        table = p2VariantLists[i];
+        p2VariantTable *table = p2VariantLists[i];
         while (table != 0) {
-            next = table->next;
+            p2VariantTable *next = table->next;
             Memory_FreeToSelector(table, 0x14);
             table = next;
         }

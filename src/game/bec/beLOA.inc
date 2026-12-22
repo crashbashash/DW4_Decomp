@@ -35,7 +35,7 @@ __internalFunctionList *beLOA::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igAttrList::arkRegister, igBlendStateAttr::arkRegister, igBlendFunctionAttr::arkRegister, igColorAttr::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

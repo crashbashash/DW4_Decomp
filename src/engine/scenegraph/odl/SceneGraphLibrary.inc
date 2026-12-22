@@ -1,6 +1,7 @@
 bool g_SceneGraphLibrary_registered;
 
-void SceneGraphLibrary_MarkRegistered(void) {
+void Gap::_libIGSg_Init()
+{
     if (g_SceneGraphLibrary_registered == 0) {
         g_SceneGraphLibrary_registered = 1;
     }

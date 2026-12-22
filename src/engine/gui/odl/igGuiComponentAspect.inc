@@ -29,7 +29,7 @@ __internalFunctionList *igGuiComponentAspect::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igGuiComponentNode::arkRegister, 0 };
 
-    GuiLibrary_MarkRegistered();
+    _libIGGui_Init();
     return igArkRegister(
         true,
         &_Meta,

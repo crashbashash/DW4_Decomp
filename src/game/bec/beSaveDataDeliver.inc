@@ -32,7 +32,7 @@ void beSaveDataDeliver::arkRegister()
 
 __internalFunctionList *beSaveDataDeliver::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

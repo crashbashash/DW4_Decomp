@@ -34,7 +34,7 @@ __internalFunctionList *igHotKeyBinding::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igAction::arkRegister, 0 };
 
-    GuiLibrary_MarkRegistered();
+    _libIGGui_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -25,7 +25,7 @@ import tempfile
 from pathlib import Path
 
 SYS_CLOCK = 0x006E98D8             # clock object; the +0x50 clock is read as (mgr+0xc)+0x50
-DURATION_30F = 499_999_968          # EE model of 1e9f*30/60 (see docs/engine/action2-timing.md)
+DURATION_30F = 499_999_968          # EE model of 1e9f*30/60 (see docs/engine/model-actions.md)
 ONE_F32 = 0x3F800000
 
 

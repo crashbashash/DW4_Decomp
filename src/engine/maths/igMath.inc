@@ -1,75 +1,74 @@
 int igConvertStringToArray(const char *text, void *values, int count, int size, int isFloat) {
     char separator = 0;
-    const char *p = text;
+    const char *cursor = text;
     char close = 0;
     int length;
     int index = 0;
-    const char *start;
     char buffer[512];
     if (text == 0 || values == 0 || count == 0 || size == 0) {
         return 0;
     }
-    while (*p && isspace(*p)) {
-        p++;
+    while (*cursor && isspace(*cursor)) {
+        cursor++;
     }
-    switch (*p) {
+    switch (*cursor) {
     case '(':
         close = ')';
-        p++;
+        cursor++;
         break;
     case '<':
         close = '>';
-        p++;
+        cursor++;
         break;
     case '[':
         close = ']';
-        p++;
+        cursor++;
         break;
     case '{':
         close = '}';
-        p++;
+        cursor++;
         break;
     }
     while (count != 0) {
-        while (*p && isspace(*p)) {
-            p++;
+        while (*cursor && isspace(*cursor)) {
+            cursor++;
         }
-        char c = *p;
-        if (!isdigit(c) && c != '-' && !(isFloat && c == '.')) {
+        char first = *cursor;
+        if (!isdigit(first) && first != '-' && !(isFloat && first == '.')) {
 fail: /* the return every other parse failure of the loop jumps to */
             return 0;
         }
-        start = p;
-        if (*p == '-') {
-            p++;
+        const char *start = cursor;
+        if (*cursor == '-') {
+            cursor++;
         }
-        if (!isdigit(*p) && !(isFloat && *p == '.')) {
+        if (!isdigit(*cursor) && !(isFloat && *cursor == '.')) {
             goto fail;
         }
-        while (*p && isdigit(*p)) {
-            p++;
+        while (*cursor && isdigit(*cursor)) {
+            cursor++;
         }
         if (isFloat) {
-            if (*p == '.') {
-                p++;
+            if (*cursor == '.') {
+                cursor++;
             }
-            while (*p && isdigit(*p)) {
-                p++;
+            while (*cursor && isdigit(*cursor)) {
+                cursor++;
             }
-            if (*p == 'e' || *p == 'E') {
-                p++;
-                if (*p == '+' || *p == '-') {
-                    p++;
+            if (*cursor == 'e' || *cursor == 'E') {
+                cursor++;
+                if (*cursor == '+' || *cursor == '-') {
+                    cursor++;
                 }
-                if (!isdigit(*p)) {
+                if (!isdigit(*cursor)) {
                     goto fail;
                 }
-                while (*p && isdigit(*p)) {
-                    p++;
+                while (*cursor && isdigit(*cursor)) {
+                    cursor++;
                 }
             }
         }
-        length = p - start;
+        length = cursor - start;
         if (length >= 512) {
             goto fail;
         }
@@ -114,30 +113,30 @@ fail: /* the return every other parse failure of the loop jumps to */
         }
         values = (char *)values + size;
         count--;
-        while (*p && isspace(*p)) {
-            p++;
+        while (*cursor && isspace(*cursor)) {
+            cursor++;
         }
         if (count == 0) {
             if (close) {
-                if (*p != close) {
+                if (*cursor != close) {
                     goto fail;
                 }
-                p++;
+                cursor++;
             }
         } else if (index == 0) {
-            switch (*p) {
+            switch (*cursor) {
             case ',':
                 separator = ',';
-                p++;
+                cursor++;
                 break;
             }
         } else if (separator) {
-            if (*p != separator) {
+            if (*cursor != separator) {
                 goto fail;
             }
-            p++;
+            cursor++;
         }
         index++;
     }
-    return p - text;
+    return cursor - text;
 }

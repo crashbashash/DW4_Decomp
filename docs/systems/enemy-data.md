@@ -196,20 +196,20 @@ number cannot serve as an anchor. Any "HP ≈ N" anchor should name the **row**
 > **This section corroborates the decode.** The path is confirmed and documented in
 > [`enemy-spawn-system.md`](enemy-spawn-system.md); the table it reads from is decoded
 > [below](#the-enemy-stat-table-areaafs--iso). Read it as confirmation that the same conclusions reproduce
-> from savestates, and for the `beModelCtrl_CallLua`/`"ONE"` mechanism, which only this
+> from savestates, and for the `beModelCtrl::callLua`/`"ONE"` mechanism, which only this
 > section describes.
 
 Read out of a running game rather than decoded from the igBinary layout, which is the
 project's standard for a stat claim.
 
-### The populator: `beModelCtrl_CallLua` (`0x394400`)
+### The populator: `beModelCtrl::callLua` (`0x394400`)
 
 This is the "focus this model and refresh the cached stat block" function. Its
 provenance, read off `0x394520`–`0x3945bc`:
 
 ```
 container = *(model + 0x28)                       // model is the arg (MDL entity)
-record    = igObjectList_SearchByString(container, *(0x585be0), "ONE")   // key "ONE" @0x50ef60
+record    = igObjectList::search(container, *(0x585be0), "ONE")   // key "ONE" @0x50ef60
 status    = *(record + 0x14)
 *(0x58a1e4) = *(model + 8)                  // RamNo
 *(0x58a1e8) = *(record + 0x10) + 0x20       // transform
@@ -231,7 +231,7 @@ inference, not an established name; nothing else corroborates it. For the uncrow
 max-HP field object, but treat the name as unverified and check it (the same
 field-object mechanism reaches current HP through `+0x0c`).
 
-`beModelCtrl_CallLua` is also the **sole writer** of the MDL block (one store site in the
+`beModelCtrl::callLua` is also the **sole writer** of the MDL block (one store site in the
 whole ELF), and it re-writes HP after the UI update when HP did not change: a meter
 clamp, not a second stat source.
 

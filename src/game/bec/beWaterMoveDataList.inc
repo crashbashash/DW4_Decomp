@@ -32,7 +32,7 @@ __internalFunctionList *beWaterMoveDataList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beWaterMoveData::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

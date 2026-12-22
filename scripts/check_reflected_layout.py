@@ -17,9 +17,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
-import cxxscope  # noqa: E402
 import reflectedclasses  # noqa: E402
-from gen_type_headers import ARRAY, C_SIZE, SCALAR, VECTOR, load_converted  # noqa: E402
+from gen_type_headers import ARRAY, C_SIZE, SCALAR, VECTOR, gap_namespace, load_converted  # noqa: E402
 
 # The headers are the compiler's of 2003: friend injection, `long` typedefs of the runtime and unnamed types are fine.
 FLAGS = ["-x", "c++", "-std=gnu++98", "-mx32", "-nostdinc", "-fsyntax-only", "-fpermissive", "-fno-access-control",
@@ -48,7 +47,7 @@ def assertions(classes, converted):
         lines.append('typedef char check_%d[(%s) ? 1 : -1]; /* %s */' % (len(lines), what, text))
     for name in sorted(classes):
         cls = classes[name]
-        spelled = "%s::%s" % (cxxscope.gap_namespace(converted[name]), name) if name in converted else name
+        spelled = "%s::%s" % (gap_namespace(converted[name]), name) if name in converted else name
         short = 4 if cls.fields and cls.fields[-1].type in MEMBER_POINTERS else 0
         check("sizeof(%s) == %d" % (spelled, cls.size - short), "size of %s" % name)
         for f in cls.fields:

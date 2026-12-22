@@ -27,7 +27,7 @@ __internalFunctionList *igEnbayaTransformSource::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igEnbayaAnimationSource::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

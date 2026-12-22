@@ -33,7 +33,7 @@ __internalFunctionList *beSvFileMakeApi::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beSvPlatBaseData::arkRegister, beSaveMemoryObj::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

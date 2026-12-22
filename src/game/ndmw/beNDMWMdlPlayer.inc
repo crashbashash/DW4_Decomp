@@ -41,7 +41,7 @@ __internalFunctionList *beNDMWMdlPlayer::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igViewerSceneInfoManager::arkRegister, bePadManager::arkRegister, beNDMWGameRam::arkRegister, 0 };
 
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -23,10 +23,10 @@ void igFrustCullTraversal::reset()
     _curProjectionMat = 0;
 }
 
-void igFrustCullTraversal::userConstruct(int flag)
+void igFrustCullTraversal::userInstantiate(bool fromPersistentObject)
 {
-    igCommonTraversal::userConstruct(flag);
-    if (flag == 0) {
+    igCommonTraversal::userInstantiate(fromPersistentObject);
+    if (!fromPersistentObject) {
         cacheTravProcs();
         _modeMask |= FRUST_CULL;
         _cd->setState(false);
@@ -292,8 +292,8 @@ IG_TRAVERSAL_RETURN igFrustCullNode(igTraversal *trav, igObject *object) {
                 box = around;
                 float *min = around->_min.vec;
                 float *max = around->_max.vec;
-                min[0] = min[1] = min[2] = 3.4028235e38f;
-                max[0] = max[1] = max[2] = -3.4028235e38f;
+                min[0] = min[1] = min[2] = FLT_MAX;
+                max[0] = max[1] = max[2] = -FLT_MAX;
                 around->extendBy(bound);
             }
             return traversal->traverseTested(node, traversal->testBound(box));

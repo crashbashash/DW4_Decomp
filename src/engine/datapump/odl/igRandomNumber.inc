@@ -24,7 +24,7 @@ void igRandomNumber::arkRegister()
 
 __internalFunctionList *igRandomNumber::arkRegisterInternal()
 {
-    DataPumpLibrary_MarkRegistered();
+    _libIGDataPump_Init();
     return igArkRegister(
         true,
         &_Meta,

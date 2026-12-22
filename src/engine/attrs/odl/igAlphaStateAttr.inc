@@ -37,7 +37,7 @@ void igAlphaStateAttr::arkRegister()
 
 __internalFunctionList *igAlphaStateAttr::arkRegisterInternal()
 {
-    AttrsLibrary_MarkRegistered();
+    _libIGAttrs_Init();
     return igArkRegister(
         false,
         &_Meta,

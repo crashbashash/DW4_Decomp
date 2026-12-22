@@ -1,63 +1,30 @@
 namespace Gap {
 namespace Core {
 
-igMetaObject *igErrorHandler::_Meta;
-
-igErrorHandler *igErrorHandler::_instantiateFromPool(igMemoryPool *pool)
+void igErrorHandler::userRegister()
 {
-    arkRegister();
-    return (igErrorHandler *)_Meta->createInstance(pool);
+    getErrorHandler();
 }
 
-igMetaObject *igErrorHandler::getClassTypeSafe()
+bool igErrorHandler::_Unregistered;
+igErrorHandler *igErrorHandler::_Handler;
+
+void igErrorHandler::userUnregister()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    if (_Handler != 0) {
+        _Handler->release();
+    }
+    _Handler = 0;
+    _Unregistered = true;
 }
 
-void *igErrorHandler::retrieveVTablePointer()
+/* The engine's handler, made on first use while the class is registered. */
+igErrorHandler *igErrorHandler::getErrorHandler()
 {
-    igErrorHandler temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
-}
-
-void igErrorHandler::arkRegister()
-{
-    igArkRegister(arkRegisterInternal);
-}
-
-__internalFunctionList *igErrorHandler::arkRegisterInternal()
-{
-    CoreLibrary_MarkRegistered();
-    return igArkRegister(
-        false,
-        &_Meta,
-        igObject::arkRegisterInternal,
-        igObject::getClassMeta,
-        getClassMetaSafe,
-        "igErrorHandler",
-        sizeof(igErrorHandler),
-        retrieveVTablePointer,
-        &arkRegisterInitialize,
-        igErrorHandler::arkRegisterUser,
-        0
-    );
-}
-
-void igErrorHandler::arkRegisterInitialize()
-{
-    igMetaObject::registerClassDestructor(igErrorHandler_ExitCallback);
-}
-
-void igErrorHandler::arkRegisterUser()
-{
-    userRegister();
+    if (_Handler == 0 && _Meta != 0 && !_Unregistered) {
+        _Handler = _instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+    }
+    return _Handler;
 }
 }
 }
-
-void igErrorHandler_ExitCallback(void) {
-    igErrorHandler::userUnregister();
-}
-

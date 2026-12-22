@@ -29,9 +29,7 @@ bool igClut::loadBuffer(IG_GFX_TEXTURE_FORMAT fmt, unsigned int numEntries, unsi
 
 bool igClut::load(IG_GFX_TEXTURE_FORMAT fmt, unsigned int numEntries, unsigned char *clutData)
 {
-    bool result;
-
-    result = loadBuffer(fmt, numEntries, clutData);
+    bool result = loadBuffer(fmt, numEntries, clutData);
     scaleAlpha();
     return result;
 }
@@ -39,11 +37,10 @@ bool igClut::load(IG_GFX_TEXTURE_FORMAT fmt, unsigned int numEntries, unsigned c
 bool igClut::unScaleAlphaWork()
 {
     unsigned int i;
-    unsigned char *entry;
     bool done = false;
 
     if (_fmt == IG_GFX_TEXTURE_FORMAT_RGBA_8888_32) {
-        entry = _pData;
+        unsigned char *entry = _pData;
         for (i = 0; i < _numEntries; i++) {
             entry[3] = (entry[3] & 0x80) ? ~(entry[3] & 0xFF) << 1 : entry[3] << 1;
             entry += 4;
@@ -57,10 +54,8 @@ bool igClut::unScaleAlphaWork()
 
 bool igClut::unScaleAlpha()
 {
-    bool result;
-
     if (_isAlphaScaled) {
-        result = unScaleAlphaWork();
+        bool result = unScaleAlphaWork();
         _isAlphaScaled = false;
         return result;
     }
@@ -111,10 +106,8 @@ void igClut::copy(const igClut *src, bool copy)
 
 bool igClut::scaleAlpha()
 {
-    bool result;
-
     if (!_isAlphaScaled) {
-        result = scaleAlphaWork();
+        bool result = scaleAlphaWork();
         _isAlphaScaled = true;
         return result;
     }
@@ -124,11 +117,10 @@ bool igClut::scaleAlpha()
 bool igClut::scaleAlphaWork()
 {
     unsigned int i;
-    unsigned char *entry;
     bool done = false;
 
     if (_fmt == IG_GFX_TEXTURE_FORMAT_RGBA_8888_32) {
-        entry = _pData;
+        unsigned char *entry = _pData;
         for (i = 0; i < _numEntries; i++) {
             entry[3] = (entry[3] >> 1) + (entry[3] & 1);
             entry += 4;
@@ -159,9 +151,7 @@ void igClut::resize(int numClutEntries)
 
 bool igClut::load(const char *fileName)
 {
-    const char *extension;
-
-    extension = igImageUtils::getExt(fileName);
+    const char *extension = igImageUtils::getExt(fileName);
     if (extension != 0 && (strcmp(extension, ".act") == 0 || strcmp(extension, ".ACT") == 0)) {
         return loadAct(fileName);
     }
@@ -171,9 +161,10 @@ bool igClut::load(const char *fileName)
 bool igClut::loadAct(const char *fileName)
 {
     int i;
-    unsigned char *entry;
 
-    igSmartPointer<igFile> file(igFile::_instantiateFromPool(poolOf(this, kIGMemoryPoolHandleTemporary)), kRetainReference);
+    /* matching construct: _instantiateRefFromPool, which takes the new object without a second reference, gives 68
+     * bytes less */
+    igSmartPointer<igFile> file(igFile::_instantiateFromPool(poolOf(this, kIGMemoryPoolHandleTemporary)));
     file->release();
     if (_pData != 0) free(_pData);
     _pData = 0;
@@ -181,7 +172,7 @@ bool igClut::loadAct(const char *fileName)
         return false;
     }
     _pData = (unsigned char *)mallocAligned(0x400, 0x80);
-    entry = _pData;
+    unsigned char *entry = _pData;
     i = 0;
     do {
         file->fread(entry, 1, 3);

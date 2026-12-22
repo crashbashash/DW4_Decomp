@@ -2,7 +2,7 @@
 # Columns: <va>  <name>  <module>  <confidence>  <evidence>. tools/split.py reads the first three; the
 # last two record why the name holds (assert strings, the shared class views' slot names carried to every
 # override, registrar arguments, bodies). Medium rows are a fair reading where another name is plausible.
-0x002b5d50	CoreLibrary_MarkRegistered	engine	high	first function of the Core library run: one-shot flag (DAT_00554bf4) like every <X>Library_MarkRegistered (AttrsLibrary_MarkRegistered...), here also registering igThreadManager/igThreadList/igThread/igErrorHandler/igContextExt
+0x002b5d50	_libIGCore_Init	engine	high	alchemy-kit_202309 declares Gap::_libIGCore_Init and libIGCore.dll exports it: the one-shot latch every class of the library calls first; was CoreLibrary_MarkRegistered
 0x002b5e80	igVirtualCFuncMetaField_EnsureRegistered	engine	high	runs igMetaObject_RunStaticInit(igVirtualCFuncMetaField_Register); sibling convention <Class>_EnsureRegistered
 0x002b5f10	igVirtualCFuncMetaField_CreateDefaultDescriptor	engine	high	callback-list item: creates the igVirtualCFuncMetaField descriptor in the metadata pool, appends it to the metafield type list, finalizes; pairs with <Class>_GetDefaultDescriptor
 0x002b5fe0	igUnsignedShortMetaField_Create	engine	high	ensures igUnsignedShortMetaField registered then igMetaObject_CreateInstance(handle, allocator); core convention <Class>_Create (igStringMetaField_Create)
@@ -510,7 +510,7 @@
 0x002d7aa0	igDirEntry_InitDefaults	engine	high	word 11 InitDefaults (igObjectRefMetaField_InitDefaults)
 0x002d7ad0	igDirEntry_SetRef	engine	high	igDirEntry vtable word 23: Trivial setter writing arg1 to +24, the reflected _ref field
 0x002d7af0	igDirEntry_ReleaseRef	engine	medium	igDirEntry vtable word 25 (base): release twin of word 24; igObjectDirEntry override drops the object reference (igObject_Destroy at zero); alt igDirEntry_RemoveRef
-0x002d7b60	igDirectory_ReleaseDefaults	engine	medium	word 12: run by igObject_Destroy after userDestruct; frees owned state
+0x002d7b60	igDirectory_ReleaseDefaults	engine	medium	word 12: run by igObject_Destroy after userRelease; frees owned state
 0x002d81f0	igDirectory_RemoveInfoByName	engine	high	igDirectory_RemoveInfo(dir, igObjectList_SearchByString(_infoList (+28), name field, name))
 0x002d8230	igDirectory_RemoveInfo	engine	medium	Finds object in _infoList and removes it (releasing ref) if found; caller removes info by name
 0x002d8370	igDirectory_GetInfo	engine	medium	Bounds-checked index into _infoList (+28) data array, returns element or 0
@@ -521,7 +521,7 @@
 0x002d9120	igDirectory_GetInfoCount	engine	medium	Returns *(_infoList+8), the _count of the _infoList object at +28
 0x002d9330	igDirectory_CreateLoadingSemaphore	engine	medium	If _loadingSemaphore is null, it creates a new semaphore and calls create() on it. Called from LoadDirectory.
 0x002d9540	igDriverDatabase_InitDefaults	engine	high	word 11 InitDefaults (igObjectRefMetaField_InitDefaults)
-0x002d96c0	igDriverDatabase_ReleaseDefaults	engine	medium	word 12: run by igObject_Destroy after userDestruct; frees owned state
+0x002d96c0	igDriverDatabase_ReleaseDefaults	engine	medium	word 12: run by igObject_Destroy after userRelease; frees owned state
 0x002d96f0	igDriverDatabase_SetProperty	engine	high	kit member igDriverDatabase::setProperty(DRIVER_PROPERTY_TYPE propertyType, const igString value) (alchemy-kit_202309 igCore/igDriverDatabase.h): stores the value in _currentProperties[property]; igPsx2VisualContext::detectDriverDatabaseProperties sets PLATFORM to DRIVER with it
 0x002d9710	igDriverDatabase_GetProperty	engine	high	kit member igDriverDatabase::getProperty(DRIVER_PROPERTY_TYPE propertyType) (alchemy-kit_202309 igCore/igDriverDatabase.h): the text of _currentProperties[property], the empty string when null
 0x002d9cf0	igDriverDatabase_GetSubProperty	engine	high	kit member igDriverDatabase::getSubProperty(DRIVER_PROPERTY_TYPE propertyType, const igString subType) (alchemy-kit_202309 igCore/igDriverDatabase.h): the getter of 0x2d9740, looking the interned sub-type up in _subPropertyNames[property]
@@ -581,20 +581,20 @@
 0x002e15f0	igEventTracker_GetNotificationCodeName	engine	high	returns _names string at _notificationCodeNameOffsets[i] (+548, [64])
 0x002e18f0	igEventTracker_PrintEvent	engine	medium	Fills an event record for the index argument, formats it into the text buffer, then prints the text in 128-character chunks while the lock is held
 0x002e1a40	igEventTracker_PrintAllEvents	engine	high	igEventTracker word 42: from offset 0 calls word 41 (igEventTracker_PrintEvent) then word 34 (igEventTracker_GetNextEventOffset) until -1
-0x002e1f50	Gap__Core__igEventTracker__resetFields	engine	high	vtable word 13 = igObject resetFields hook (Gap__Core__igObject__resetFields)
+0x002e1f50	Gap__Core__igEventTracker__resetFields	engine	high	vtable word 13 = igObject userResetFields hook (Gap__Core__igObject__resetFields)
 0x002e26b0	igExternalDirEntry_SetDirectoryName	engine	high	Interns the string, releases the old _directoryName (+28) reference, then stores the new one
 0x002e2750	igExternalDirEntry_SetRef	engine	high	igDirEntry vtable word 23: Refcounted setter of the reflected _ref field (+24): addref new, release old, store
 0x002e2bc0	igExternalDirEntry_InitDefaults	engine	high	word 11 InitDefaults (igObjectRefMetaField_InitDefaults)
-0x002e2bf0	igExternalDirEntry_ReleaseDefaults	engine	medium	word 12: run by igObject_Destroy after userDestruct; frees owned state
+0x002e2bf0	igExternalDirEntry_ReleaseDefaults	engine	medium	word 12: run by igObject_Destroy after userRelease; frees owned state
 0x002e30b0	igFile_SetFileName	engine	high	Interns the name in the string pool, drops the old string's refcount and stores the new one at +12 (_fileName). Callers in several file classes pass a fileName.
 0x002e3810	igFloatMetaField_SetDefault	engine	high	Thin wrapper: stores the float arg on the stack and calls the virtual SetDefault(&value); called from InitFields
 0x002e4120	igIGBFile_BuildMemoryPoolNameBuffer	engine	medium	Works out the buffer size, allocates _memoryPoolNameBuffer, writes a size/count header and then the 46 pool name strings, swapping bytes when endianSwap is set
 0x002e5b20	igIGBFile_WriteFile	engine	medium	Takes fileName, reads the forceWriteMemoryPoolInfo config, then runs a chain of write stages and an optional auto post-process step for writing
 0x002e6330	igIGBFile_ReadMetaObjectBuffer	engine	medium	Gets a section buffer of _metaObjectBufferSize, assigns it to _metaObjectBuffer, then reads that many bytes from _file
 0x002e7f20	igIGBFile_ReadMetaFieldList	engine	medium	Reads the metafield buffer from the file, swaps bytes if needed, matches each name against the registered metafields and fills _metaFieldListInFile
-0x002e8c40	Gap__Core__igIGBFile__destructFields	engine	high	vtable word 4 = igObject destructFields hook (Gap__Core__igObject__destructFields)
+0x002e8c40	Gap__Core__igIGBFile__destructFields	engine	high	vtable word 4 = igObject userDeallocateFields hook (Gap__Core__igObject__destructFields)
 0x002e91e0	igIGBFile_ReadMemoryPoolNames	engine	medium	Reads a header and a block of names, maps each name through FUN_002f89e0 to a pool handle, stores the handles in _memoryPoolHandles and pads the list to 46 entries.
-0x002e9c30	igIGBFile_EnsureConcrete	engine	medium	igIGBFile word 32: igDirectory_MakeAllConcrete unless _concreteState (+56) is already set; returns success; alt igIGBFile_MakeConcreteIfNeeded
+0x002e9c30	igIGBFile_EnsureConcrete	engine	high	igIGBFile word 32: igDirectory_MakeAllConcrete unless _concreteState (+56) is already set; returns success; alt igIGBFile_MakeConcreteIfNeeded; the kit's igIGBFile::writeFilePostProcess: slot after readFilePostProcessRecursive, called by writeFile when _autoWriteFilePostProcessState is set
 0x002e9c70	igIGBFile_ReadFilePostProcess	engine	medium	Guarded by _readFilePostProcessedState; runs post-processing, notifies managing resource with name, sets flag, returns result
 0x002ea460	igIntMetaField_CopyConstruct	engine	high	Calls igMetaField_CopyConstruct(this, src), then sets the igIntMetaField vtable. Used by CloneViaMetadata (vfunc_21).
 0x002ea4a0	igIntMetaField_Destruct	engine	high	word 2 Destruct (igMetaField_Destruct siblings)
@@ -604,7 +604,7 @@
 0x002eb840	igLocationTable_Hash	engine	medium	Returns the key modulo _hashCapacity (0 when capacity is 0), which gives the hash bucket index
 0x002eb980	igLocationTable_Rehash	engine	medium	Resizes _hashIndex to arg1, fills it with a sentinel, then re-inserts every location record via vfunc_31(address, index)
 0x002ebc00	igLongMetaField_SetDefault	engine	high	Typed wrapper: stores the long argument on the stack and passes it to the virtual SetDefault (slot 35). It is called from InitFields functions.
-0x002ebdd0	igMedia_SetDefaultMedia	engine	medium	stores the media in 0x586f28, which igMedia_FindMedia falls back to; igPsx2Media userConstruct and core start-up call it; alt igMedia_SetCurrentMedia
+0x002ebdd0	igMedia_SetDefaultMedia	engine	medium	stores the media in 0x586f28, which igMedia_FindMedia falls back to; igPsx2Media userInstantiate and core start-up call it; alt igMedia_SetCurrentMedia
 0x002ec250	igMediaFile_Close	engine	medium	igFile vtable word 24: Only runs if _isOpen. Flushes, calls media methods on _fileHandle, releases _media, sets the handle
 0x002ee510	igMemoryDictionary_GetCapacity	engine	high	The body only returns the reflected field _capacity at offset +8.
 0x002ee520	igMemoryDictionary_SetCapacity	engine	high	Trivial setter of reflected field _capacity (+8)
@@ -621,7 +621,7 @@
 0x002f0050	igObject_OperatorDelete	engine	medium	`j free` stub after igObject_OperatorNew (0x2f0040, malloc of the pools); igMemoryPoolContextInfo_Shutdown frees each pool through it after unregistering and shutting it down; alt igMemoryPool_OperatorDelete
 0x002f0060	igMemoryPool_HandleOutOfMemory	engine	medium	igMemoryPool vtable word 23 HandleOutOfMemory: Word 23 is shared by all memory-pool vtables. It calls a global hook if one is set, otherw
 0x002f00a0	igMemoryPool_InitDefaults	engine	high	word 11 InitDefaults (igObjectRefMetaField_InitDefaults)
-0x002f00b0	igMemoryPool_ReleaseDefaults	engine	medium	word 12: run by igObject_Destroy after userDestruct; frees owned state
+0x002f00b0	igMemoryPool_ReleaseDefaults	engine	medium	word 12: run by igObject_Destroy after userRelease; frees owned state
 0x002f00f0	igMemoryDictionary_SetCurrent	engine	medium	Swaps a global singleton slot: calls vfunc_26 on the old igMemoryDictionary, drops its ref (destroying it at 0), then stores the new pointer
 0x002f0180	Memory_LookupAllocation	engine	medium	asks the current igMemoryDictionary (0x586f68) for the address (dictionary word 30 GetValue) and turns the stored value into the allocator with igAllocator_ResolveEncodedIndex; failure and 0 when absent; used by igAliasMemoryPool_OwnsAllocation; lookup twin of Memory_RegisterAllocation; alt Memory_FindAllocatorForAddress
 0x002f0220	Memory_RegisterAllocation	engine	medium	Lazily creates the global memory dictionary (its size is read from the 'memoryDictionarySize' config), then records the allocation (arg1) with the pool index via vfunc_31.
@@ -708,7 +708,7 @@
 0x00300600	igObject_CopyFields	engine	medium	Loops over the meta fields that come after igObject's base fields and calls igMetaField_ConstructCopy from source into self.
 0x00300c00	igObject_Copy	engine	medium	CloneViaMetadata passes (copy, source, copyMode); the body switches on the mode (0/1/2) and calls a different copy routine for each.
 0x00300db0	igObject_MallocAligned	engine	high	Thin wrapper: gets the object's allocator pool and calls AllocateAligned(size, alignment)
-0x003010f0	igObjectDirEntry_ReleaseDefaults	engine	medium	word 12: run by igObject_Destroy after userDestruct; frees owned state
+0x003010f0	igObjectDirEntry_ReleaseDefaults	engine	medium	word 12: run by igObject_Destroy after userRelease; frees owned state
 0x00301520	igObjectDirEntry_GetMeta	engine	high	word 22 GetMeta: returns the class metaobject
 0x00301590	igObjectDirEntry_SetTypeMeta	engine	high	Assigns the _typeMeta smart pointer and sets _typeMetaName to the interned meta name, or to 'NoMeta' when null
 0x003016f0	igObjectDirEntry_SetRef	engine	high	igDirEntry vtable word 23: Ref-counted assign of object to the _ref field (+24), releasing the old one; virtual slot, so the na
@@ -717,7 +717,7 @@
 0x00301c80	igObjectDirEntry_GetMemoryPoolHandle	engine	high	igDirEntry vtable word 30: Trivial getter that returns the reflected field _memoryPoolHandle at +44
 0x003028d0	igObjectRefArrayMetaField_ConstructValue	engine	high	igMetaField vtable word 31 ConstructValue (igMetaFieldView)
 0x003029e0	igObjectRefArrayMetaField_DestructValue	engine	high	igMetaField vtable word 32 DestructValue (igMetaFieldView)
-0x00303320	igObjectRefMetaField_ReleaseDefaults	engine	medium	word 12: run by igObject_Destroy after userDestruct; frees owned state
+0x00303320	igObjectRefMetaField_ReleaseDefaults	engine	medium	word 12: run by igObject_Destroy after userRelease; frees owned state
 0x00303460	igObjectRefMetaField_SetDefault	engine	medium	Writes a ref-counted object into the storage at _default, adding a ref to the new object and releasing the old one; vfunc_12 calls it with 0 to release it
 0x003039b0	igObjectRefMetaField_Print	engine	high	igMetaField vtable word 41 Print (igMetaFieldView)
 0x00303a80	igObjectRefMetaField_Compare	engine	medium	igMetaField vtable word 44 Compare: Returns the difference between the int-sized field at _offset in two objects, which is how
@@ -731,7 +731,7 @@
 0x00303e80	igObjectStringMap_GetNameAt	engine	high	returns the text of _names (+8) element i (emptyString for a null text, 0 for a missing entry)
 0x00303ed0	igObjectStringMap_Clear	engine	medium	Releases refs and empties both the _names and _data object lists of an igObjectStringMap
 0x00304030	igObjectStringMap_RemoveAt	engine	medium	Moves the last entry into slot arg1 in both the _data and _names lists, adjusting refcounts, then releases the tail entry and removes it. This is a swap-with-last removal by index.
-0x00304d90	Gap__Core__igPluginHelper__userDestruct	engine	high	vtable word 10 = igObject userDestruct hook (Gap__Core__igObject__userDestruct)
+0x00304d90	Gap__Core__igPluginHelper__userDestruct	engine	high	vtable word 10 = igObject userRelease hook (Gap__Core__igObject__userDestruct)
 0x00305380	igRawRefMetaField_Print	engine	high	igMetaField vtable word 41 Print (igMetaFieldView)
 0x00305400	igRawRefMetaField_Construct	engine	high	Calls base igRefMetaField_Construct, installs the igRawRefMetaField vtable, runs init helper and returns this
 0x00305440	igRawRefMetaField_Init	engine	high	Calls the base igRefMetaField_Init, sets the igRawRefMetaField vtable and returns this, so it is a constructor.
@@ -761,7 +761,7 @@
 0x003087a0	igResource_GetDirectory	engine	medium	Called by igResource Load/UnloadDirectory; special-cases 'igImageDirectory', otherwise finds by name in the list at +16
 0x00308a90	igResource_GetImageDirectory	engine	medium	Lazily creates _imageDirectory named 'igImageDirectory', sets managingResource, returns it
 0x00308c00	igResource_AsyncLoadThreadProc	engine	medium	igResource_EnableAsynchronousLoading passes it as a thread entry. It works on an IGB file's resource: it calls FUN_00309640, then igResource_Unload, and returns a success or failure result.
-0x00308f00	igResource_ReleaseDefaults	engine	medium	word 12: run by igObject_Destroy after userDestruct; frees owned state
+0x00308f00	igResource_ReleaseDefaults	engine	medium	word 12: run by igObject_Destroy after userRelease; frees owned state
 0x00309c90	igDirectory_ConvertObjectsOfType	engine	medium	For each directory entry whose object is of meta arg1, creates an instance of meta arg2, shallow-copies the fields with matching names into it, and replaces the old object in the directory.
 0x00309fe0	igResource_WrapRootInSceneInfo	engine	medium	Looks up the 'root' igNode in the directory, creates an igSceneInfo, sets _sceneGraph and _sceneGraphList to it, clears _cameras, and adds the scene info to the directory
 0x0030a440	igShortMetaField_Construct	engine	high	Calls igMetaField_Construct base, sets the igShortMetaField vtable, runs an init helper, returns this
@@ -770,7 +770,7 @@
 0x0030a500	igShortMetaField_Destruct	engine	high	word 2 Destruct (igMetaField_Destruct siblings)
 0x0030a520	igShortMetaField_SetDefault	engine	high	Typed wrapper: copies short to stack and calls virtual SetDefault(&value)
 0x0030a710	igStringArrayMetaField_DestructValue	engine	high	igMetaField vtable word 32 DestructValue (igMetaFieldView)
-0x0030a7f0	igStringMetaField_ReleaseDefaults	engine	medium	word 12: run by igObject_Destroy after userDestruct; frees owned state
+0x0030a7f0	igStringMetaField_ReleaseDefaults	engine	medium	word 12: run by igObject_Destroy after userRelease; frees owned state
 0x0030b060	igStringMetaField_Compare	engine	medium	igMetaField vtable word 44 Compare: Compares the string at _offset in two objects, strcmp-style: null sorts before non-null, o
 0x0030b2c0	igStringMetaField_CopyConstruct	engine	high	Calls the base igRefMetaField_CopyConstruct, sets the igStringMetaField vtable, copies the byte at +56 and returns this. Its only caller is CloneViaMetadata (vfunc_21).
 0x0030b310	igStringMetaField_Destruct	engine	high	word 2 Destruct (igMetaField_Destruct siblings)
@@ -788,7 +788,7 @@
 0x0030bed0	igStrcasecmp	engine	medium	`j strcasecmp` stub inside the igStringObj code; igRegistry_FindSection/igRegistry_FindValue compare names through it; alt igStringCompareNoCase
 0x0030bee0	igStringObj_Trim	engine	medium	Duplicates the string, strips whitespace (ctype bit 8) from both ends, then calls igStringObj_Set with the result
 0x0030bfa0	igStringObjList_BinarySearch	engine	medium	Runs a binary search over the igStringObjList's _data using a caller-supplied compare function; returns the matching index or -1
-0x0030cd10	igStringRefList_ReleaseDefaults	engine	medium	word 12: run by igObject_Destroy after userDestruct; frees owned state
+0x0030cd10	igStringRefList_ReleaseDefaults	engine	medium	word 12: run by igObject_Destroy after userRelease; frees owned state
 0x0030cf20	igStringTable_SetCapacity	engine	high	Trivial setter storing arg into +8 (_capacity) of igStringTable; callers pass sizes
 0x0030cf30	igStringTable_SetHashCapacity	engine	high	Trivial setter: stores arg into +12 (_hashCapacity) of igStringTable
 0x0030d080	igStringTable_GetCount	engine	medium	Counts NUL bytes in _strings->_data across _count chars, which gives the number of strings stored
@@ -875,9 +875,9 @@
 0x0031f060	igArenaMemoryPool_TransferAllocation	engine	medium	view slot 91 vfunc_93(block,pool): rewrites the block header pool index to `pool` when accepted by slot 92
 0x0031f1c0	igArenaMemoryPool_CanTransferTo	engine	medium	view slot 92 "may pool alias this pool": index<0x40 pools refuse pools >=0x40
 0x0031f230	igArenaMemoryPool_GetAllocationPoolIndex	engine	medium	slot 93: decodes the owning pool index (x2) from the block header, -1 for null
-0x0031f2f0	Gap__Core__igArenaMemoryPool__constructFields	engine	high	igObject slot 1 constructFields hook (docs/engine/cri-movie-codec.md); ends in Gap__Core__igObject__constructFields
-0x0031f410	Gap__Core__igArenaMemoryPool__destructFields	engine	high	igObject slot 2 destructFields hook (cri-movie-codec.md); ends in Gap__Core__igObject__destructFields
-0x0031f450	Gap__Core__igArenaMemoryPool__resetFields	engine	high	igObject slot 11 resetFields hook (cri-movie-codec.md); calls Gap__Core__igObject__resetFields then sets default _poolOptionFlags
+0x0031f2f0	Gap__Core__igArenaMemoryPool__constructFields	engine	high	igObject slot 1 userAllocateFields hook (docs/engine/cri-movie-codec.md); ends in Gap__Core__igObject__constructFields
+0x0031f410	Gap__Core__igArenaMemoryPool__destructFields	engine	high	igObject slot 2 userDeallocateFields hook (cri-movie-codec.md); ends in Gap__Core__igObject__destructFields
+0x0031f450	Gap__Core__igArenaMemoryPool__resetFields	engine	high	igObject slot 11 userResetFields hook (cri-movie-codec.md); calls Gap__Core__igObject__resetFields then sets default _poolOptionFlags
 0x00320780	igArenaMemoryPool_SystemAllocate	engine	medium	when _size==0 takes memory from igSystemMemoryManager slot 17, adds to _systemAllocated and updates arena bounds
 0x00320830	igArenaMemoryPool_SystemFree	engine	medium	when _size==0 returns memory through igSystemMemoryManager slot 18, subtracts from _systemAllocated
 0x003208a0	igArenaMemoryPool_GetStackSize	engine	medium	igArenaMemoryPool-only word 107: tail-calls the active system allocator word 19 igSystemMemory_GetSystemTop; alt igArenaMemoryPool_GetSystemStackSize
@@ -927,7 +927,7 @@
 0x00322a60	igMallocMemoryPool_ReallocateAligned	engine	high	include/dw4/core/igMemoryPoolView.h slot 57 ReallocateAligned
 0x00323400	igMallocMemoryPool_GangAllocAligned	engine	high	include/dw4/core/igMemoryPoolView.h slot 61 gangAllocAligned
 0x00323410	igMallocMemoryPool_GangFree	engine	high	include/dw4/core/igMemoryPoolView.h slot 62 gangFree
-0x00323490	Gap__Core__igMallocMemoryPool__resetFields	engine	high	igObject slot 11 resetFields hook (cri-movie-codec.md); calls Gap__Core__igObject__resetFields then sets default _poolOptionFlags
+0x00323490	Gap__Core__igMallocMemoryPool__resetFields	engine	high	igObject slot 11 userResetFields hook (cri-movie-codec.md); calls Gap__Core__igObject__resetFields then sets default _poolOptionFlags
 0x003234c0	igMallocMemoryPool_SetDefaults	engine	medium	view slot 95 "prepares a new pool before activate": resets refcount, statistics and fields to defaults
 0x003235c0	igMallocMemoryPool_Initialize	engine	high	igMemoryPool_Initialize, stamps the class vtable (0x530e90), clears lock/tracker; same as igAliasMemoryPool_Initialize
 0x00323600	igMallocMemoryPool_CopyConstruct	engine	high	igMemoryPool_CopyConstruct, stamps the class vtable; same as igAliasMemoryPool_CopyConstruct
@@ -951,9 +951,9 @@
 0x003257d0	igPageMemoryPool_Initialize	engine	high	igMemoryPool_Initialize, stamps the class vtable (0x5311f0), clears lock/tracker; same as igAliasMemoryPool_Initialize
 0x00325810	igPageMemoryPool_CopyConstruct	engine	high	igMemoryPool_CopyConstruct, stamps the class vtable; same as igAliasMemoryPool_CopyConstruct
 0x00325850	igPageMemoryPool_Destruct	engine	high	igObject slot 0 (word 2) = Destruct (igMetaField_Destruct/igMemoryRefMetaField_Destruct); runs vfunc_98 teardown then igObject slot-0 body
-0x00325860	Gap__Core__igPageMemoryPool__constructFields	engine	high	igPageMemoryPool vtable word 3 (igObject constructFields hook); forwards to Gap__Core__igObject__constructFields
-0x00325870	Gap__Core__igPageMemoryPool__destructFields	engine	high	igObject slot 2 destructFields hook (cri-movie-codec.md); ends in Gap__Core__igObject__destructFields
-0x00325900	Gap__Core__igPageMemoryPool__resetFields	engine	high	igObject slot 11 resetFields hook (cri-movie-codec.md); calls Gap__Core__igObject__resetFields then sets default _poolOptionFlags
+0x00325860	Gap__Core__igPageMemoryPool__constructFields	engine	high	igPageMemoryPool vtable word 3 (igObject userAllocateFields hook); forwards to Gap__Core__igObject__constructFields
+0x00325870	Gap__Core__igPageMemoryPool__destructFields	engine	high	igObject slot 2 userDeallocateFields hook (cri-movie-codec.md); ends in Gap__Core__igObject__destructFields
+0x00325900	Gap__Core__igPageMemoryPool__resetFields	engine	high	igObject slot 11 userResetFields hook (cri-movie-codec.md); calls Gap__Core__igObject__resetFields then sets default _poolOptionFlags
 0x00325940	igPageMemoryPool_Configure	engine	medium	slot 43 vfunc_45(igMemoryPoolInfo*): base step FUN_002f0880 then parses the info options/checking/messages strings
 0x00325b10	igPageMemoryPool_Activate	engine	high	include/dw4/core/igMemoryPoolView.h slot 28 activate()
 0x00325b80	igPageMemoryPool_Reset	engine	medium	slot 29: drops the pool contents (arena clears arena state or trims, stack rewinds _stackPtr, page frees page tables); called by Deactivate
@@ -1049,7 +1049,7 @@
 0x003284c0	igStackMemoryPool_SetPoolIndex	engine	high	include/dw4/core/igMemoryPoolView.h slot 90; sibling igAliasMemoryPool_SetPoolIndex
 0x003284d0	igStackMemoryPool_CollectMemoryRegions	engine	medium	view slot 94 vfunc_96(list): inserts the pool memory range(s) as named region records into a sorted list
 0x00328590	igStandardQueue_InitDefaults	engine	high	igObject slot 9 (word 11) = InitDefaults (igObjectRefMetaField_/igStringMetaField_InitDefaults, post-construction hook); creates the insert/remove locks and the queue semaphore
-0x00328620	igStandardQueue_ReleaseDefaults	engine	medium	igObject slot 10 (word 12), counterpart of InitDefaults (run by igObject_Destroy after userDestruct): releases what word 11 created
+0x00328620	igStandardQueue_ReleaseDefaults	engine	medium	igObject slot 10 (word 12), counterpart of InitDefaults (run by igObject_Destroy after userRelease): releases what word 11 created
 0x003286e0	igStandardQueue_Insert	engine	high	igStandardQueueView insert(val, block)
 0x00328930	igStandardQueue_IsFull	engine	high	igStandardQueueView isFull()
 0x00328970	igStandardQueue_Remove	engine	high	igStandardQueueView remove(out, block)
@@ -1070,17 +1070,17 @@
 0x0032d220	igPsx2_SetupOutputFiles	engine	medium	when useOutputFilesForAtmon is set, redirects output to stdout.txt / stderr.txt files
 0x0032d4b0	igPsx2_SetAtfilePrefix	engine	medium	for an "atfile:" path stores the prefix up to the comma as the default file prefix
 0x0032d5a0	igPsx2IopRpcConnection_InitDefaults	engine	high	igObject slot 9 (word 11) = InitDefaults (igObjectRefMetaField_/igStringMetaField_InitDefaults); allocates the SIF data block and creates _sema
-0x0032d5f0	igPsx2IopRpcConnection_ReleaseDefaults	engine	medium	igObject slot 10 (word 12), counterpart of InitDefaults (run by igObject_Destroy after userDestruct): releases what word 11 created
+0x0032d5f0	igPsx2IopRpcConnection_ReleaseDefaults	engine	medium	igObject slot 10 (word 12), counterpart of InitDefaults (run by igObject_Destroy after userRelease): releases what word 11 created
 0x0032d640	igPsx2IopRpcConnection_Bind	engine	high	sceSifBindRpc(_sifData, id) until the server answers, then allocates _dataMemory
 0x0032d6d0	igPsx2IopRpcConnection_Call	engine	medium	sceSifCallRpc with 16-byte-aligned send/receive buffers under _sema (sync or async)
 0x0032d850	igPsx2IopRpcConnection_CallWithData	engine	medium	copies the arguments into _dataMemory and calls the RPC under _sema
 0x0032d9b0	igPsx2IopRpcConnection_CallNoData	engine	medium	sceSifCallRpc with no buffers under _sema, optionally waiting
 0x0032daa0	igPsx2IopRpcConnection_RpcEndCallback	engine	high	`j iSignalSema` stub passed as the end function (t3) of sceSifCallRpc by igPsx2IopRpcConnection_Call/CallWithData/CallNoData with the connection semaphore as end parameter
 0x0032dae0	igPsx2LongTimer_InitTimer	engine	medium	sets the timer-ready flag (checked by igPsx2Thread_InternalSleep) and p2InitTimer()
-0x0032db00	igPsx2Media_RpcCompletionHandler	engine	medium	SIF command handler registered by resetFields (sceSifAddCmdHandler(4, ...)): copies unaligned head/tail bytes and runs the completion callback
-0x0032dc10	Gap__Core__igPsx2Media__constructFields	engine	high	igObject slot 1 constructFields hook (cri-movie-codec.md); calls Gap__Core__igObject__constructFields
-0x0032dcf0	Gap__Core__igPsx2Media__destructFields	engine	high	igObject slot 2 destructFields hook (cri-movie-codec.md)
-0x0032dd50	Gap__Core__igPsx2Media__userConstruct	engine	high	igObject slot 7 userConstruct (igMemoryPoolView slot 7; Gap__Core__igObject__userConstruct at word 9), calls it first
+0x0032db00	igPsx2Media_RpcCompletionHandler	engine	medium	SIF command handler registered by userResetFields (sceSifAddCmdHandler(4, ...)): copies unaligned head/tail bytes and runs the completion callback
+0x0032dc10	Gap__Core__igPsx2Media__constructFields	engine	high	igObject slot 1 userAllocateFields hook (cri-movie-codec.md); calls Gap__Core__igObject__constructFields
+0x0032dcf0	Gap__Core__igPsx2Media__destructFields	engine	high	igObject slot 2 userDeallocateFields hook (cri-movie-codec.md)
+0x0032dd50	Gap__Core__igPsx2Media__userConstruct	engine	high	igObject slot 7 userInstantiate (igMemoryPoolView slot 7; Gap__Core__igObject__userConstruct at word 9), calls it first
 0x0032ded0	igPsx2Media_SetDevicePrefix	engine	medium	stores the media device prefix and sets the disc flag when it starts with "cdrom"
 0x0032e130	igPsx2Media_MakeDevicePath	engine	medium	builds the device path for a handle from the prefix and the name (disc-specific form) and interns it
 0x0032e4d0	igPsx2Media_Open	engine	medium	opens handle slot on the IOP: sends the open command with the mode's sceOpen flags
@@ -1120,9 +1120,9 @@
 0x003307b0	Memory_ReallocateAligned16	engine	medium	ReallocateAligned(block, size, 16) on Memory_GetAllocatorOrDefault(selector)
 0x00330800	igPsx2ThreadManager_GetMeta	engine	high	slot 20 getMeta (igMemoryPoolView/igObject GetMeta, 56 named siblings): returns g_igPsx2ThreadManager_metaObject
 0x00330810	igPsx2Thread_GetMeta	engine	high	slot 20 getMeta (igMemoryPoolView/igObject GetMeta, 56 named siblings): returns g_igPsx2Thread_metaObject
-0x00330840	igPsx2Thread_ReleaseDefaults	engine	medium	igObject slot 10 (word 12), counterpart of InitDefaults (run by igObject_Destroy after userDestruct): releases what word 11 created
+0x00330840	igPsx2Thread_ReleaseDefaults	engine	medium	igObject slot 10 (word 12), counterpart of InitDefaults (run by igObject_Destroy after userRelease): releases what word 11 created
 0x003309b0	igPsx2Semaphore_GetMeta	engine	high	slot 20 getMeta (igMemoryPoolView/igObject GetMeta, 56 named siblings): returns g_igPsx2Semaphore_metaObject
-0x003309d0	igPsx2Semaphore_ReleaseDefaults	engine	medium	igObject slot 10 (word 12), counterpart of InitDefaults (run by igObject_Destroy after userDestruct): releases what word 11 created
+0x003309d0	igPsx2Semaphore_ReleaseDefaults	engine	medium	igObject slot 10 (word 12), counterpart of InitDefaults (run by igObject_Destroy after userRelease): releases what word 11 created
 0x00330a30	igPsx2Media_GetMeta	engine	high	slot 20 getMeta (igMemoryPoolView/igObject GetMeta, 56 named siblings): returns g_igPsx2Media_metaObject
 0x00330a40	igPsx2LongTimer_GetMeta	engine	high	slot 20 getMeta (igMemoryPoolView/igObject GetMeta, 56 named siblings): returns g_igPsx2LongTimer_metaObject
 0x00330e60	igPsx2IopRpcConnection_GetMeta	engine	high	slot 20 getMeta (igMemoryPoolView/igObject GetMeta, 56 named siblings): returns g_igPsx2IopRpcConnection_metaObject
@@ -1189,7 +1189,7 @@
 0x00331470	igBoolArrayMetaField_GetMeta	engine	high	slot 20 getMeta (igMemoryPoolView/igObject GetMeta, 56 named siblings): returns g_igBoolArrayMetaField_metaObject
 0x00331490	igMemoryDescriptorMetaField_GetMeta	engine	high	slot 20 getMeta (igMemoryPoolView/igObject GetMeta, 56 named siblings): returns g_igMemoryDescriptorMetaField_metaObject
 0x003314b0	igMallocMemoryPool_GetMeta	engine	high	slot 20 getMeta (igMemoryPoolView/igObject GetMeta, 56 named siblings): returns g_igMallocMemoryPool_metaObject
-0x003314c0	igMallocMemoryPool_ReleaseDefaults	engine	medium	igObject slot 10 (word 12), counterpart of InitDefaults (run by igObject_Destroy after userDestruct): releases what word 11 created
+0x003314c0	igMallocMemoryPool_ReleaseDefaults	engine	medium	igObject slot 10 (word 12), counterpart of InitDefaults (run by igObject_Destroy after userRelease): releases what word 11 created
 0x003314d0	igMallocMemoryPool_Reset	engine	medium	slot 29: drops the pool contents (arena clears arena state or trims, stack rewinds _stackPtr, page frees page tables); called by Deactivate
 0x003314e0	igMallocMemoryPool_Deactivate	engine	high	slot 30: clears _isActive and runs slot 29 (counterpart of activate, slot 28)
 0x003314f0	igMallocMemoryPool_SetRawMemory	engine	medium	slot 22 view vfunc_24(buffer,size,owned): when inactive stores _rawMemory, _size, _isAlchemyMemory; else failure

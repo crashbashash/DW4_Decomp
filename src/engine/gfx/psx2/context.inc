@@ -1,13 +1,12 @@
 namespace Gap {
 namespace Gfx {
 
-void igPsx2VisualContext::constructFields(int flags) {
-    igVisualContext::constructFields(flags);
+void igPsx2VisualContext::userAllocateFields(bool allocatePersistentFields) {
+    igVisualContext::userAllocateFields(allocatePersistentFields);
 }
 
-void igPsx2VisualContext::userConstruct(int flag) {
-    int renderListCount;
-    igVisualContext::userConstruct(flag);
+void igPsx2VisualContext::userInstantiate(bool fromPersistentObject) {
+    igVisualContext::userInstantiate(fromPersistentObject);
     _iContextOpen = 0;
     initializeRenderDestinations();
     initializeTextures();
@@ -44,14 +43,14 @@ void igPsx2VisualContext::userConstruct(int flag) {
     if (_showFrameRate) {
         _commandLineFrameRate = true;
     }
-    renderListCount = 10;
+    int renderListCount = 10;
     igGetRegistryValue(ArkCore->getRegistry(), 4, "IG_GFX_VC_RENDERLIST_ARRAY_SIZE", renderListCount, 10);
     _pDLists = new (getListMemoryPool()) igPsx2RenderListPool(renderListCount, "IG_GFX_VC_RENDERLIST_ARRAY_SIZE");
     _currentDListHandle = -1;
-    _scissoringExt = (int)getExt("igPsx2ScissorExt");
+    _scissoringExt = (igPsx2ScissorExt *)getExt("igPsx2ScissorExt");
 }
 
-void igPsx2VisualContext::userDestruct() {
+void igPsx2VisualContext::userRelease() {
     if (_inverseTranspose != 0) {
         Gap::Core::igMemory::igFree((Gap::igMemoryRef)_inverseTranspose);
         _inverseTranspose = 0;
@@ -65,7 +64,7 @@ void igPsx2VisualContext::userDestruct() {
     if (_iContextOpen != 0) {
         p2CloseDisplay();
     }
-    igVisualContext::userDestruct();
+    igVisualContext::userRelease();
 }
 }
 }
@@ -86,12 +85,6 @@ namespace Gap {
 namespace Gfx {
 
 igResult igPsx2VisualContext::open() {
-    igPsx2RenderDestination *record;
-    igRegistry *registry;
-    int colorBits;
-    int alphaBits;
-    int depthBits;
-    bool useWatchdog;
     int width;
     int height;
 
@@ -99,8 +92,7 @@ igResult igPsx2VisualContext::open() {
     igSmartPointer<igStringObj> ucodeConfig = igStringObj::_instantiateRefFromPool(getInternalMemoryPool());
     igSmartPointer<igStringObj> ucodeSym = igStringObj::_instantiateRefFromPool(getInternalMemoryPool());
     int size;
-    int syncMode;
-    record = renderDestination(this, _currentBuf);
+    igPsx2RenderDestination *record = renderDestination(this, _currentBuf);
     if (record->type != 0 && record->type != 1 && record->type != 2) {
         igPsx2RenderDestinationPool *pool = destinationPool(this);
         record = 0;
@@ -129,9 +121,9 @@ igResult igPsx2VisualContext::open() {
     if (_videoMode._fRefreshRate < 40.0f) {
         p2SetSwapInterval(1);
     }
-    colorBits = getColorBitsPerPixel(_currentBuf);
-    alphaBits = getAlphaBitsPerPixel(_currentBuf);
-    depthBits = getDepthBitsPerPixel(_currentBuf);
+    int colorBits = getColorBitsPerPixel(_currentBuf);
+    int alphaBits = getAlphaBitsPerPixel(_currentBuf);
+    int depthBits = getDepthBitsPerPixel(_currentBuf);
     if (colorBits >= 32 || colorBits <= 0) {
         colorBits = 32;
     } else if (colorBits >= 24) {
@@ -159,7 +151,7 @@ igResult igPsx2VisualContext::open() {
     record->alphaBitsPerPixel = alphaBits;
     record->depthBitsPerPixel = depthBits;
     record->stencilBitsPerPixel = 0;
-    registry = ArkCore->getRegistry();
+    igRegistry *registry = ArkCore->getRegistry();
     igGetRegistryValue(registry, 4, "ucodeConfig", ucodeConfig);
     igGetRegistryValue(registry, 4, "ucodeSym", ucodeSym);
     igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_CLUT_PSX2", size, -1);
@@ -190,14 +182,14 @@ igResult igPsx2VisualContext::open() {
     if (size > 0) p2SetPoolSize(P2_POOL_MULTIPASS, size);
     igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_RENDERLIST_PSX2", size, -1);
     if (size > 0) p2SetPoolSize(P2_POOL_DISPLAY_LIST, size);
-    registry->getValue(4, "IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES", _maxStageNum, 1, 0);
+    registry->getValue(igRegistry::SECTION_GFX, "IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES", _maxStageNum, 1, 0);
     _maxStageNum = _maxStageNum < 16 ? _maxStageNum : 16;
     _maxStageNum = _maxStageNum > 1 ? _maxStageNum : 1;
-    syncMode = 0;
-    registry->getValue(4, "IG_GFX_TEXTURE_SYNC_MODE_PSX2", syncMode, 1, 0);
+    int syncMode = 0;
+    registry->getValue(igRegistry::SECTION_GFX, "IG_GFX_TEXTURE_SYNC_MODE_PSX2", syncMode, 1, 0);
     p2SetTextureWaitMode(syncMode);
-    useWatchdog = true;
-    registry->getValue(4, "useWatchdog", useWatchdog, true, false);
+    bool useWatchdog = true;
+    registry->getValue(igRegistry::SECTION_GFX, "useWatchdog", useWatchdog, true, false);
     p2EnableWatchdog(useWatchdog);
     loadStatisticCaptures();
     {
@@ -338,22 +330,19 @@ int igPsx2VisualContext::getCapability(IG_GFX_CAPABILITY which) const {
 
 /* Deletes every render list and, unless the pool is kept, the pool itself. */
 void igPsx2VisualContext::uninitializeRenderLists(int keepPool) {
-    int handle;
-    igPsx2RenderListPool *pool;
-    handle = _pDLists->capacity - 1;
+    int handle = _pDLists->capacity - 1;
     for (; handle > -1; handle--) {
         deleteRenderList(handle);
     }
     if (keepPool == 0) {
-        pool = _pDLists;
+        igPsx2RenderListPool *pool = _pDLists;
         delete pool;
         _pDLists = 0;
     }
 }
 
 int igPsx2VisualContext::createRenderList() {
-    int handle;
-    handle = _pDLists->getFreeElement();
+    int handle = _pDLists->getFreeElement();
     {
         igPsx2RenderList *list = new (getDriverDataMemoryPool()) igPsx2RenderList;
         igIntList *displayLists = igIntList::_instantiateFromPool(getDriverDataMemoryPool());
@@ -365,13 +354,10 @@ int igPsx2VisualContext::createRenderList() {
 }
 
 void igPsx2VisualContext::deleteRenderList(int dlistHandle) {
-    igPsx2RenderListPool *pool;
-    igIntList *displayLists;
-    int i;
-    pool = _pDLists;
+    igPsx2RenderListPool *pool = _pDLists;
     if (pool->isIndexAllocated(dlistHandle) != 0) {
-        displayLists = pool->elements[dlistHandle]->displayLists;
-        for (i = 0; i < displayLists->_count; i++) {
+        igIntList *displayLists = pool->elements[dlistHandle]->displayLists;
+        for (int i = 0; i < displayLists->_count; i++) {
             p2ReleaseDisplayList((p2DisplayList *)displayLists->get(i));
         }
         displayLists->release();
@@ -388,34 +374,27 @@ void igPsx2VisualContext::beginRenderListDraw(int dlistHandle) {
 }
 
 bool igPsx2VisualContext::endRenderListDraw() {
-    int count;
-    count = _blendMatricesCount;
+    int count = _blendMatricesCount;
     if (count > 0) {
-        p2SetBlendMatrices((int)_blendMatrices, count);
+        p2SetBlendMatrices(_blendMatrices, count);
     }
     _currentDListHandle = -1;
     return _dlistErrors == 0;
 }
 
 bool igPsx2VisualContext::executeRenderList(int dlistHandle) {
-    igIntList *displayLists;
-    int state;
-    int weightCount;
-    int i;
-    int listWeights;
-
-    displayLists = _pDLists->elements[dlistHandle]->displayLists;
+    igIntList *displayLists = _pDLists->elements[dlistHandle]->displayLists;
     if (displayLists->_count > 0) {
-        state = prepareVertexArray(0, 0, displayLists->get(0), dlistHandle);
+        int state = prepareVertexArray(0, 0, displayLists->get(0), dlistHandle);
         if ((state == 1) || (state == 3)) {
             return false;
         }
-        weightCount = 0;
+        int weightCount = 0;
         if (state == 2) {
             weightCount = p2GetDisplayListBlendWeightCount((p2DisplayList *)displayLists->get(0));
         }
-        for (i = 0; i < displayLists->_count; i += 1) {
-            listWeights = p2GetDisplayListBlendWeightCount((p2DisplayList *)displayLists->get(i));
+        for (int i = 0; i < displayLists->_count; i += 1) {
+            int listWeights = p2GetDisplayListBlendWeightCount((p2DisplayList *)displayLists->get(i));
             if ((state == 2) && (weightCount != listWeights)) {
                 p2SetBlendWeightCount(listWeights, listWeights);
             }
@@ -431,13 +410,10 @@ void igPsx2VisualContext::setRenderListMode(int mode) {
 
 /* Starts recording a p2 display list into the current render list, in the render-list mode's p2 mode. */
 void igPsx2VisualContext::beginDisplayList() {
-    int handle;
-    igIntList *displayLists;
-    int list;
-    handle = _currentDListHandle;
+    int handle = _currentDListHandle;
     if (handle >= 0) {
-        displayLists = _pDLists->elements[handle]->displayLists;
-        list = (int)p2BeginDisplayList(g_p2DisplayListModes[_renderlistMode]);
+        igIntList *displayLists = _pDLists->elements[handle]->displayLists;
+        int list = (int)p2BeginDisplayList(g_p2DisplayListModes[_renderlistMode]);
         displayLists->append(list);
     }
 }
@@ -457,7 +433,7 @@ void igPsx2VisualContext::detectDriverDatabaseProperties(igDriverDatabase *datab
 }
 
 void igPsx2VisualContext::callDmaChain(void *packet, int size, int flush) {
-    p2CallGifChain((unsigned int)packet, size, flush);
+    p2CallGifChain(packet, size, flush);
 }
 
 int igPsx2VisualContext::isDisplayingFirstBuffer() {

@@ -21,9 +21,8 @@ template <class T> static inline void readOption(igRegistry *registry, int secti
 
 void igViewerDefaults::loadFromRegistry()
 {
-    int section;
     igRegistry *registry = ArkCore->getRegistry();
-    section = registry->findSection((char *)"INSIGHT", 0);
+    int section = registry->findSection((char *)"INSIGHT", 0);
     if (section < 0) {
         section = registry->findSection((char *)"Viewer", 0);
         if (section < 0)

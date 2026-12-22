@@ -1,0 +1,574 @@
+; CLIP_SHARED: clips the batch's primitives to the view volume and draws each one that is left.
+;
+; In:   clip-space positions, colours, texture coordinates; from the CLIP program ahead (by kind of primitive): the
+;       vertices a primitive (CLIP_RESULT.z), the step to the next one, the number of strips and their lengths, and
+;       the clip results of the transform.
+; Out:  every polygon that is left goes to the drawing programs of function table 1, by a call with the vertex count
+;       and the addresses of its positions, colours and texture coordinates.
+;
+; The clip volume is larger than the screen (the guard band): a primitive wholly inside it is drawn as it is and the GS
+; cuts it at the screen's edge. One that is outside is dropped, by the volume and then by the screen. The rest are cut
+; plane by plane, Sutherland and Hodgman's way.
+;
+; A polygon lies in memory as nine quadwords each for positions, colours and texture coordinates. Two are in use in
+; turn, CLIP_POLYGON and the batch's normals, which the layout adds for this.
+;
+; The upper instructions that add a register to VF00 do nothing: VF00 cannot be written. The registers they name, as
+; letters of the alphabet, spell INTRINSIC, twice in this file. Intrinsic made the engine.
+#include "vumem.inc"
+#include "vuflags.inc"
+
+#define chain           VI01
+#define left            VI02        /* vertices left in the strip, less two */
+#define batch           VI03
+#define position        VI06        /* the primitive's first vertex */
+#define count           VI07        /* vertices of the polygon */
+#define offset          VI04
+#define colours         VI09        /* of the polygon */
+#define texCoords       VI10
+#define texCoords2      VI12
+#define polygon         VI14        /* its positions */
+#define return          VI15
+#define p0              VF09
+#define p1              VF10
+#define p2              VF11
+
+    ; Vertex setup for lists and strips: load the three positions from `position` on, test them, and find the primitive's
+    ; colours and texture coordinates.
+vu1_entry_CLIP_VERTEX_SETUP:
+    NOP                                     ILW.z count, CLIP_RESULT(VI00)
+    NOP                                     ILW.x offset, BATCH_ARRAYS(batch)
+    NOP                                     ILW.z colours, BATCH_ARRAYS(batch)
+    NOP                                     ILW.w texCoords, BATCH_ARRAYS(batch)
+    NOP                                     LQ.xyzw p0, 0(position)
+    NOP                                     LQ.xyzw p1, 1(position)
+    NOP                                     LQ.xyzw p2, 2(position)
+    CLIPw.xyzw p0, p0                       ISUB offset, position, offset
+    CLIPw.xyzw p1, p1                       IADD colours, colours, offset
+    CLIPw.xyzw p2, p2                       IADD texCoords, texCoords, offset
+    NOP                                     IADDIU texCoords2, texCoords, 0
+    NOP                                     JR return
+    NOP                                     IADD polygon, VI00, position
+
+    .align 4
+
+vu1_end_CLIP_VERTEX_SETUP:
+#define colour0         VF12
+#define colour1         VF13
+#define colour2         VF14
+#define tex0            VF15
+#define tex1            VF16
+#define tex2            VF17
+
+    ; The same for fans: the first vertex of the batch and two from `position` on, copied together into the normals' place.
+vu1_entry_CLIP_VERTEX_SETUP_FAN:
+    NOP                                     ILW.y polygon, BATCH_ARRAYS(batch)
+    NOP                                     ILW.x offset, BATCH_ARRAYS(batch)
+    NOP                                     ILW.z count, CLIP_RESULT(VI00)
+    NOP                                     ILW.z colours, BATCH_ARRAYS(batch)
+    NOP                                     ILW.w texCoords, BATCH_ARRAYS(batch)
+    NOP                                     LQ.xyzw p0, 0(offset)
+    NOP                                     LQ.xyzw p1, 1(position)
+    NOP                                     LQ.xyzw p2, 2(position)
+    NOP                                     LQ.xyzw colour0, 0(colours)
+    NOP                                     LQ.xyzw tex0, 0(texCoords)
+    CLIPw.xyzw p0, p0                       ISUB offset, position, offset
+    CLIPw.xyzw p1, p1                       IADD colours, colours, offset
+    CLIPw.xyzw p2, p2                       IADD texCoords, texCoords, offset
+    NOP                                     SQ.xyzw p0, 0(polygon)
+    NOP                                     SQ.xyzw p1, 1(polygon)
+    NOP                                     SQ.xyzw p2, 2(polygon)
+    NOP                                     LQ.xyzw colour1, 1(colours)
+    NOP                                     LQ.xyzw colour2, 2(colours)
+    NOP                                     LQ.xyzw tex1, 1(texCoords)
+    NOP                                     LQ.xyzw tex2, 2(texCoords)
+    NOP                                     IADDIU colours, polygon, 9
+    NOP                                     IADDIU texCoords, polygon, 0x12
+    NOP                                     IADDIU texCoords2, texCoords, 0
+    NOP                                     SQ.xyzw colour0, 0(colours)
+    NOP                                     SQ.xyzw colour1, 1(colours)
+    NOP                                     SQ.xyzw colour2, 2(colours)
+    NOP                                     SQ.xyzw tex0, 0(texCoords)
+    NOP                                     SQ.xyzw tex1, 1(texCoords)
+    NOP                                     JR return
+    NOP                                     SQ.xyzw tex2, 2(texCoords)
+
+vu1_end_CLIP_VERTEX_SETUP_FAN:
+#define next            VI04
+
+    ; No vertex is outside: leave the batch to the programs that draw it whole.
+nothingOutside:
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1
+
+#define pass            VI09
+#define step            VI12
+#define writeColour     VI08
+
+    ; Entry for colours that are still integers: make floats of them, in the first pass only, then clip.
+    ; `return` holds CLIP_RESULT.x here and `texCoords` CLIP_RESULT.y: some vertex is outside a plane, all of them are.
+vu1_entry_CLIP_COLOR_CONVERT_TO_FLOAT:
+    NOP                                     ILW.w pass, PASS(VI00)
+    NOP                                     IBEQ return, VI00, nothingOutside
+    NOP                                     ISW.w step, CLIP_RESULT(VI00)
+
+    NOP                                     IBNE texCoords, VI00, finish
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+
+    NOP                                     ISUBIU pass, pass, 1
+    NOP                                     ISW.x position, CLIP_SAVE(VI00)
+    NOP                                     ILW.z position, BATCH_ARRAYS(batch)
+    NOP                                     ISW.y writeColour, CLIP_SAVE(VI00)
+    NOP                                     IBGTZ pass, converted
+    NOP                                     ISW.z left, CLIP_SAVE(VI00)
+
+#define readColour      VI06
+#define int0            VF07
+#define int1            VF08
+#define int2            VF09
+#define int3            VF10
+#define float0          VF11
+#define float1          VF12
+#define float2          VF13
+#define float3          VF14
+
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     IADDIU writeColour, readColour, 0
+    NOP                                     LQI.xyzw int0, (readColour++)
+    NOP                                     LQI.xyzw int1, (readColour++)
+    NOP                                     LQI.xyzw int2, (readColour++)
+    NOP                                     LQI.xyzw int3, (readColour++)
+
+convertColours:
+    ITOF0.xyzw float0, int0                 LQI.xyzw int0, (readColour++)
+    ITOF0.xyzw float1, int1                 LQI.xyzw int1, (readColour++)
+    ITOF0.xyzw float2, int2                 LQI.xyzw int2, (readColour++)
+    ITOF0.xyzw float3, int3                 LQI.xyzw int3, (readColour++)
+    NOP                                     ISUBIU left, left, 4
+    NOP                                     SQI.xyzw float0, (writeColour++)
+    NOP                                     SQI.xyzw float1, (writeColour++)
+    NOP                                     SQI.xyzw float2, (writeColour++)
+    NOP                                     IBGTZ left, convertColours
+    NOP                                     SQI.xyzw float3, (writeColour++)
+
+converted:
+    NOP                                     ILW.x position, CLIP_SAVE(VI00)
+    NOP                                     ILW.y writeColour, CLIP_SAVE(VI00)
+    NOP                                     B setup
+    NOP                                     ILW.z left, CLIP_SAVE(VI00)
+
+    .align 4
+
+vu1_end_CLIP_COLOR_CONVERT_TO_FLOAT:
+    ; Entry for colours that are floats.
+vu1_entry_CLIP_STANDARD:
+    NOP                                     IBEQ return, VI00, nothingOutside
+    NOP                                     ISW.w step, CLIP_RESULT(VI00)
+
+    NOP                                     IBNE texCoords, VI00, finish
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+
+vu1_end_CLIP_STANDARD:
+#define buffer          VI04
+#define program         VI05
+#define viewScale       VF04
+#define viewOffset      VF05
+
+    ; Two buffers in the output area; the first polygon goes to the first.
+setup:
+    NOP                                     ILW.x buffer, LAYOUT_OUTPUT(VI00)
+    NOP                                     ILW.x program, TABLE_1(VI00)
+    NOP                                     ILW.x position, BATCH_ARRAYS(batch)
+    NOP                                     LQ.xyzw viewScale, VIEWPORT_SCALE(VI00)
+    NOP                                     LQ.xyzw viewOffset, VIEWPORT_OFFSET(VI00)
+    NOP                                     IADD buffer, buffer, batch
+    NOP                                     ISW.z buffer, TABLE_1(VI00)
+    NOP                                     IADDIU buffer, VI00, 2
+    NOP                                     ISW.w buffer, TABLE_1(VI00)
+
+#define outside         VI01
+#define screen0         VF22        /* x and y against the screen instead of the guard band */
+#define screen1         VF23
+#define screen2         VF24
+
+    ; Load and test a primitive. The clip flags hold its three vertices, six planes each; none set: draw it as it is.
+primitive:
+    NOP                                     JALR return, program
+    NOP                                     NOP
+
+    MULw.xy screen0, p0, viewScale          NOP
+    MULw.xy screen1, p1, viewScale          ILW.x program, TABLE_1_DRAW(VI00)
+    MULw.xy screen2, p2, viewScale          FCAND outside, LAST_3
+    NOP                                     IBEQ outside, VI00, draw
+
+    ; Outside: all three vertices beyond the same plane of +x -x +y -y +z -z. FCOR gives 1 when its number, which has zeros
+    ; for one plane, fills the flags up to all ones.
+    ADD.xyzw VF00, VF00, VF09               FCOR outside, ALL_RIGHT_3
+
+    ADD.xyzw VF00, VF00, VF14               IBNE outside, VI00, nextPrimitive
+    ADD.xyzw VF00, VF00, VF20               FCOR outside, ALL_LEFT_3
+
+    ADD.xyzw VF00, VF00, VF18               IBNE outside, VI00, nextPrimitive
+    ADD.xyzw VF00, VF00, VF09               FCOR outside, ALL_TOP_3
+
+    ADD.xyzw VF00, VF00, VF14               IBNE outside, VI00, nextPrimitive
+    ADD.xyzw VF00, VF00, VF19               FCOR outside, ALL_BOTTOM_3
+
+    ADD.xyzw VF00, VF00, VF09               IBNE outside, VI00, nextPrimitive
+    ADD.xyzw VF00, VF00, VF03               FCOR outside, ALL_FAR_3
+
+    NOP                                     IBNE outside, VI00, nextPrimitive
+    NOP                                     FCOR outside, ALL_NEAR_3
+
+    ; The same against the screen's four sides.
+    CLIPw.xyzw screen0, p0                  IBNE outside, VI00, nextPrimitive
+    CLIPw.xyzw screen1, p1                  NOP
+
+    CLIPw.xyzw screen2, p2                  NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     FCOR outside, ALL_RIGHT_3
+    NOP                                     IBNE outside, VI00, nextPrimitive
+    NOP                                     FCOR outside, ALL_LEFT_3
+
+    NOP                                     IBNE outside, VI00, nextPrimitive
+    NOP                                     FCOR outside, ALL_TOP_3
+
+    NOP                                     IBNE outside, VI00, nextPrimitive
+    NOP                                     FCOR outside, ALL_BOTTOM_3
+
+#define output          VI05        /* the polygon being built */
+#define wScale          VF25
+#define plane           VF21
+
+    ; It has to be cut. Get the flags of the volume back, and cut at each plane a vertex is beyond.
+    ; `plane` is the plane as x y z w: a point is inside while its product with the plane is not below zero.
+    ; z of wScale is a factor for the w that a new vertex's 1/w is taken from: a little over 1 at the far plane.
+    CLIPw.xyzw p0, p0                       IBNE outside, VI00, nextPrimitive
+    CLIPw.xyzw p1, p1                       NOP
+
+    CLIPw.xyzw p2, p2                       IADDIU output, VI00, CLIP_POLYGON
+    NOP                                     LOI 1.0000001
+    ADDi.y wScale, VF00, I                  LOI 1.0
+    ADDi.x wScale, VF00, I                  NOP
+
+    ; -z, the near plane. New vertices can be beyond any other plane, so one vertex's flags are all set and every plane
+    ; below is cut at.
+    ADDx.xy plane, VF00, VF00x              FCAND outside, SOME_NEAR_3
+    ADDx.w plane, VF00, VF00x               IBEQ outside, VI00, planeRight
+    ADDw.z plane, VF00, VF00w               NOP
+
+    ADDx.z wScale, VF00, wScale             FCSET FIRST_OF_3
+    NOP                                     BAL return, cutPolygon
+    NOP                                     NOP
+
+    NOP                                     IBEQ count, VI00, nextPrimitive
+    NOP                                     NOP
+
+planeRight:
+    ADDx.yz plane, VF00, VF00x              FCAND outside, SOME_RIGHT_3
+    ADDx.w plane, VF00, VF00x               IBEQ outside, VI00, planeLeft
+    SUBw.x plane, VF00, VF00w               NOP
+
+    ADDx.z wScale, VF00, wScale             BAL return, cutPolygon
+    NOP                                     NOP
+
+    NOP                                     IBEQ count, VI00, nextPrimitive
+
+planeLeft:
+    ADDx.yz plane, VF00, VF00x              FCAND outside, SOME_LEFT_3
+
+    ADDx.w plane, VF00, VF00x               IBEQ outside, VI00, planeTop
+    ADDw.x plane, VF00, VF00w               NOP
+
+    ADDx.z wScale, VF00, wScale             BAL return, cutPolygon
+    NOP                                     NOP
+
+    NOP                                     IBEQ count, VI00, nextPrimitive
+
+planeTop:
+    ADDx.xz plane, VF00, VF00x              FCAND outside, SOME_TOP_3
+
+    ADDx.w plane, VF00, VF00x               IBEQ outside, VI00, planeBottom
+    SUBw.y plane, VF00, VF00w               NOP
+
+    ADDx.z wScale, VF00, wScale             BAL return, cutPolygon
+    NOP                                     NOP
+
+    NOP                                     IBEQ count, VI00, nextPrimitive
+
+planeBottom:
+    ADDx.xz plane, VF00, VF00x              FCAND outside, SOME_BOTTOM_3
+
+    ADDx.w plane, VF00, VF00x               IBEQ outside, VI00, planeFar
+    ADDw.y plane, VF00, VF00w               NOP
+
+    ADDx.z wScale, VF00, wScale             BAL return, cutPolygon
+    NOP                                     NOP
+
+    NOP                                     IBEQ count, VI00, nextPrimitive
+
+planeFar:
+    ADDx.xy plane, VF00, VF00x              FCAND outside, SOME_FAR_3
+
+    ADDx.w plane, VF00, VF00x               IBEQ outside, VI00, cutDone
+    SUBw.z plane, VF00, VF00w               NOP
+
+    ADDy.z wScale, VF00, wScale             BAL return, cutPolygon
+    NOP                                     NOP
+
+    NOP                                     IBEQ count, VI00, nextPrimitive
+
+cutDone:
+    NOP                                     ILW.x program, TABLE_1_DRAW(VI00)
+
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+
+    ; Call the drawing programs: `outside` is their place in table 1, `buffer` the end bit of the GIF tag's count.
+draw:
+    NOP                                     IADDIU buffer, VI00, 0x7fff
+    NOP                                     IADDIU buffer, buffer, 1
+    NOP                                     JALR return, program
+    NOP                                     IADDIU outside, VI00, 3
+
+#define winding         VF27        /* x -1 for strips; y the triangle's sign */
+#define lengths         VI11        /* the lengths of the strips */
+#define stripsLeft      VI13
+
+    ; Step to the next primitive, then to the next strip. The winding flips with every triangle of a strip, for culling.
+nextPrimitive:
+    NOP                                     ILW.w step, CLIP_RESULT(VI00)
+    NOP                                     ILW.x program, TABLE_1(VI00)
+    NOP                                     NOP
+    NOP                                     NOP
+    MULx.y winding, winding, winding        ISUB left, left, step
+    NOP                                     IADD position, position, step
+    NOP                                     IBGTZ left, primitive
+    NOP                                     ILW.x chain, SAVED_CHAIN(VI00)
+
+    ADDw.y winding, VF00, VF00w             IADDIU lengths, lengths, 1
+    NOP                                     ILW.x left, 0(lengths)
+    NOP                                     ISUBIU stripsLeft, stripsLeft, 1
+    NOP                                     IADDIU position, position, 2
+    NOP                                     IBGTZ stripsLeft, primitive
+    NOP                                     IADDI left, left, -2
+
+#define fog             VF04
+#define skip            VI04
+#define gifTag          VI08
+
+    ; All primitives done, or all vertices beyond one plane. End the packet and leave the stage, past the programs that draw
+    ; the batch whole: two, and one more with fog.
+finish:
+    NOP                                     ILW.x program, TABLE_1_EXIT(VI00)
+    NOP                                     LQ.z fog, FOG(VI00)
+    NOP                                     IADDIU gifTag, VI00, GIF_TAG
+    NOP                                     XGKICK gifTag
+    FTOI0.z fog, fog                        NOP
+    NOP                                     NOP
+    NOP                                     MTIR skip, fog[z]
+    NOP                                     IADDIU skip, skip, 2
+    NOP                                     JR program
+    NOP                                     IADD chain, chain, skip
+
+    ; Cuts `polygon` at `plane` and leaves the result as the new `polygon`, with its count (0: nothing is left).
+    ; Edges run from `last` to `current`, the first one from the last vertex to the first. The caller's registers go aside.
+cutPolygon:
+    ADD.xyzw VF00, VF00, VF09               ISW.x left, CLIP_SAVE(VI00)
+    ADD.xyzw VF00, VF00, VF14               ISW.y lengths, CLIP_SAVE(VI00)
+    ADD.xyzw VF00, VF00, VF20               ISW.z stripsLeft, CLIP_SAVE(VI00)
+    ADD.xyzw VF00, VF00, VF18               ISW.w gifTag, CLIP_SAVE(VI00)
+
+#define write           VI08
+#define current         VI13
+#define last            VI11
+#define temp            VI04
+#define edges           VI02
+#define isLine          VI01
+
+    ADD.xyzw VF00, VF00, VF09               IADDIU current, polygon, 0
+    ADD.xyzw VF00, VF00, VF14               ISUBIU temp, count, 1
+    ADD.xyzw VF00, VF00, VF19               IADD last, polygon, temp
+    ADD.xyzw VF00, VF00, VF09               ISUBIU temp, temp, 1
+    ADD.xyzw VF00, VF00, VF03               IADD edges, count, VI00
+    NOP                                     IADDIU isLine, VI00, 0
+    NOP                                     IBLTZ temp, single
+    NOP                                     IADD count, VI00, VI00
+
+    ; Two vertices are a line: its one edge must not be cut twice, so a crossing outward adds no vertex.
+    NOP                                     IBGTZ temp, edge
+    NOP                                     IADD write, output, VI00
+
+    NOP                                     IADDIU isLine, VI00, 1
+
+#define lastPos         VF01
+#define curPos          VF11
+#define lastColour      VF02
+#define curColour       VF12
+#define lastTex         VF03
+#define curTex          VF06
+#define curTexZ         VF29
+#define sums            VF31
+#define dLast           VF09
+#define dCur            VF10
+
+    ; Load both ends. d = the product of each with the plane.
+edge:
+    NOP                                     IBEQ edges, VI00, swap
+    NOP                                     LQ.xyzw lastPos, 0(last)
+
+    NOP                                     LQ.xyzw curPos, 0(current)
+    NOP                                     ISUB temp, last, polygon
+    NOP                                     IADD temp, temp, colours
+    MUL.xyzw dLast, lastPos, plane          LQ.xyzw lastColour, 0(temp)
+    MUL.xyzw dCur, curPos, plane            ISUB temp, last, polygon
+    NOP                                     IADD temp, temp, texCoords
+    NOP                                     LQ.xyzw lastTex, 0(temp)
+    ADDy.x sums, dLast, dLast               ISUB temp, current, polygon
+    ADDw.z sums, dLast, dLast               IADD temp, temp, colours
+    ADDx.y sums, dCur, dCur                 LQ.xyzw curColour, 0(temp)
+    ADDz.w sums, dCur, dCur                 ISUB temp, current, polygon
+    NOP                                     IADD temp, temp, texCoords
+    ADDAz.x ACC, VF00, sums                 LQ.xyzw curTex, 0(temp)
+    MADDw.x dLast, sums, VF00w              ISUB temp, current, polygon
+    ADDAw.y ACC, VF00, sums                 IADD temp, temp, texCoords2
+    MADDw.y dCur, sums, VF00w               LQ.xyzw curTexZ, 0(temp)
+    NOP                                     NOP
+    ADD.x VF00, dLast, VF00                 NOP
+    NOP                                     ISUBIU edges, edges, 1
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     FSAND temp, STATUS_SIGN
+    NOP                                     IBNE temp, VI00, lastOutside
+
+#define weightCur       VF07
+
+    ADDy.x dCur, VF00, dCur                 NOP
+
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    SUB.x weightCur, dLast, dCur            FSAND temp, STATUS_SIGN
+    NOP                                     IBNE temp, VI00, currentOutside
+    NOP                                     NOP
+
+    ; Both inside: keep the current vertex.
+    ADD.z curTex, VF00, curTexZ             NOP
+    NOP                                     SQ.xyzw curPos, 0(write)
+    NOP                                     SQ.xyzw curColour, 9(write)
+    NOP                                     IADDIU count, count, 1
+    NOP                                     SQ.xyz curTex, 0x12(write)
+    NOP                                     B nextEdge
+    NOP                                     IADDIU write, write, 1
+
+lastOutside:
+    ADD.x dCur, dCur, VF00                  NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    SUB.x weightCur, dCur, dLast            FSAND temp, STATUS_SIGN
+    NOP                                     IBNE temp, VI00, nextEdge
+    NOP                                     NOP
+
+#define weightLast      VF08
+#define newPos          VF30
+
+    ; Coming in: a new vertex on the plane, then the current one. weights: -dLast and dCur over dCur - dLast.
+    SUB.x dLast, VF00, dLast                NOP
+    NOP                                     DIV Q, VF00w, weightCur[x]
+    NOP                                     WAITQ
+    MULq.x weightCur, dLast, Q              NOP
+    MULq.x weightLast, dCur, Q              NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MULAx.xyzw ACC, curPos, weightCur       NOP
+    MADDx.xyzw newPos, lastPos, weightLast  NOP
+    MULAx.xyzw ACC, curColour, weightCur    NOP
+    MADDx.xyzw lastColour, lastColour, weightLast NOP
+    MULAx.xyzw ACC, curTex, weightCur       NOP
+    MULz.w newPos, newPos, wScale           SQ.xyzw newPos, 0(write)
+    ADD.z curTex, VF00, curTexZ             SQ.xyzw curPos, 1(write)
+    MADDx.xyzw lastTex, lastTex, weightLast SQ.xyzw lastColour, 9(write)
+    NOP                                     SQ.xyzw curColour, 0xa(write)
+    NOP                                     DIV Q, VF00w, newPos[w]
+    NOP                                     SQ.xyz curTex, 0x13(write)
+    NOP                                     IADDIU count, count, 2
+    NOP                                     IADDIU write, write, 2
+    NOP                                     WAITQ
+    ADDq.z lastTex, VF00, Q                 NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     B nextEdge
+    NOP                                     SQ.xyzw lastTex, 0x10(write)
+
+    ; Going out: a new vertex on the plane. weights: dLast and -dCur over dLast - dCur.
+currentOutside:
+    SUB.x dCur, VF00, dCur                  IBNE isLine, VI00, nextEdge
+    NOP                                     DIV Q, VF00w, weightCur[x]
+
+    NOP                                     WAITQ
+    MULq.x weightCur, dLast, Q              NOP
+    MULq.x weightLast, dCur, Q              NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MULAx.xyzw ACC, curPos, weightCur       NOP
+    MADDx.xyzw newPos, lastPos, weightLast  NOP
+    MULAx.xyzw ACC, curColour, weightCur    NOP
+    MADDx.xyzw lastColour, lastColour, weightLast NOP
+    MULAx.xyzw ACC, curTex, weightCur       NOP
+    MULz.w newPos, newPos, wScale           SQ.xyzw newPos, 0(write)
+    MADDx.xyzw lastTex, lastTex, weightLast IADDIU count, count, 1
+    NOP                                     SQ.xyzw lastColour, 9(write)
+    NOP                                     IADDIU write, write, 1
+    NOP                                     DIV Q, VF00w, newPos[w]
+    NOP                                     WAITQ
+    ADDq.z lastTex, VF00, Q                 NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     SQ.xyz lastTex, 0x11(write)
+
+nextEdge:
+    NOP                                     IADD last, current, VI00
+    NOP                                     B edge
+    NOP                                     IADDIU current, current, 1
+
+    ; The result becomes the polygon, and the other place the next output: the old polygon's, or the normals' when the old
+    ; one is the batch itself.
+swap:
+    NOP                                     IBEQ position, polygon, swapFirst
+    NOP                                     IADD temp, polygon, VI00
+
+    NOP                                     IADD polygon, output, VI00
+    NOP                                     B restore
+    NOP                                     IADD output, VI00, temp
+
+swapFirst:
+    NOP                                     IADD polygon, output, VI00
+    NOP                                     ILW.y output, BATCH_ARRAYS(batch)
+
+    ; Point `colours` and `texCoords` at the new polygon and give the caller its registers back.
+restore:
+    NOP                                     IADDIU colours, polygon, 9
+    NOP                                     IADDIU texCoords, polygon, 0x12
+    NOP                                     IADDIU texCoords2, texCoords, 0
+    NOP                                     ILW.x left, CLIP_SAVE(VI00)
+    NOP                                     ILW.y lengths, CLIP_SAVE(VI00)
+    NOP                                     ILW.z stripsLeft, CLIP_SAVE(VI00)
+    NOP                                     JR return
+    NOP                                     ILW.w write, CLIP_SAVE(VI00)
+
+    ; One vertex (a point) cannot be cut: it goes when it is beyond any plane.
+single:
+    NOP                                     FCAND isLine, FIRST_OF_3
+    NOP                                     IBNE isLine, VI00, restore
+    NOP                                     ILW.x left, CLIP_SAVE(VI00)
+
+    NOP                                     ILW.y lengths, CLIP_SAVE(VI00)
+    NOP                                     ILW.z stripsLeft, CLIP_SAVE(VI00)
+    NOP                                     ILW.w write, CLIP_SAVE(VI00)
+    NOP                                     JR return
+    NOP                                     IADDIU count, VI00, 1

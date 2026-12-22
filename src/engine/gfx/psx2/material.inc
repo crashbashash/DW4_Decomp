@@ -26,11 +26,10 @@ namespace Gfx {
 
 void igPsx2VisualContext::setMaterialDiffuse(const igVec4f &d) {
     float *cur = _currentMaterial->diffuse;
-    p2Material *material;
     if (colorEqual(cur, d.vec)) {
         redundantCount(IG_GFX_STATISTIC_REDUNDANT_MATERIAL_DIFFUSE) += 1;
     }
-    material = _currentMaterial;
+    p2Material *material = _currentMaterial;
     material->diffuse[0] = d[0];
     material->diffuse[1] = d[1];
     material->diffuse[2] = d[2];
@@ -47,9 +46,8 @@ void igPsx2VisualContext::getMaterialDiffuse(igVec4f &d) const {
 }
 
 void igPsx2VisualContext::setMaterialAmbient(const igVec4f &a) {
-    p2Material *material;
     unsigned old, *f;
-    material = _currentMaterial;
+    p2Material *material = _currentMaterial;
     if (*(const igVec4f *)material->ambient == a) redundantCount(IG_GFX_STATISTIC_REDUNDANT_MATERIAL_AMBIENT)++;
     material = _currentMaterial;
     material->ambient[0] = a.vec[0]; material->ambient[1] = a.vec[1]; material->ambient[2] = a.vec[2]; material->ambient[3] = a.vec[3];
@@ -73,12 +71,10 @@ void igPsx2VisualContext::getMaterialAmbient(igVec4f &a) const {
 }
 
 void igPsx2VisualContext::setMaterialEmissive(const igVec4f &e) {
-    p2Material *material;
-
     if (colorEqual(_currentMaterial->emission, e.vec)) {
         redundantCount(IG_GFX_STATISTIC_REDUNDANT_MATERIAL_EMMISIVE) += 1;
     }
-    material = _currentMaterial;
+    p2Material *material = _currentMaterial;
     material->emission[0] = e[0];
     material->emission[1] = e[1];
     material->emission[2] = e[2];
@@ -95,15 +91,9 @@ void igPsx2VisualContext::getMaterialEmissive(igVec4f &d) const {
 }
 
 void igPsx2VisualContext::setMaterialSpecular(const igVec4f &s) {
-    p2Material *material;
-    unsigned old;
-    unsigned *fp;
-    float *current;
-    bool same;
-
-    material = _currentMaterial;
-    current = material->specular;
-    same = current[0] == s.vec[0] && current[1] == s.vec[1] && current[2] == s.vec[2] && current[3] == s.vec[3];
+    p2Material *material = _currentMaterial;
+    float *current = material->specular;
+    bool same = current[0] == s.vec[0] && current[1] == s.vec[1] && current[2] == s.vec[2] && current[3] == s.vec[3];
     if (same) {
         redundantCount(IG_GFX_STATISTIC_REDUNDANT_MATERIAL_SPECULAR) += 1;
     }
@@ -113,17 +103,17 @@ void igPsx2VisualContext::setMaterialSpecular(const igVec4f &s) {
     material->specular[2] = s.vec[2];
     material->specular[3] = s.vec[3];
     material = _currentMaterial;
-    fp = &material->flags;
-    old = *fp;
+    unsigned *flags = &material->flags;
+    unsigned old = *flags;
     if (s.vec[0] != 0.0f || s.vec[1] != 0.0f || s.vec[2] != 0.0f) {
-        *fp = *fp | P2_MATERIAL_SPECULAR;
+        *flags = *flags | P2_MATERIAL_SPECULAR;
     } else {
-        *fp = old & ~P2_MATERIAL_SPECULAR;
+        *flags = old & ~P2_MATERIAL_SPECULAR;
     }
     material = _currentMaterial;
-    fp = &material->flags;
-    if (old != *fp) {
-        *fp = *fp | P2_MATERIAL_CHANGED;
+    flags = &material->flags;
+    if (old != *flags) {
+        *flags = *flags | P2_MATERIAL_CHANGED;
     }
     commitMaterial(_currentMaterial);
 }
@@ -233,11 +223,10 @@ int igPsx2VisualContext::getMaterialColorMode() const {
 }
 
 void igPsx2VisualContext::setSceneAmbient(const igVec4f &sceneAmbient) {
-    p2Material *material;
     if (colorEqual(_currentMaterial->color, sceneAmbient.vec)) {
         redundantCount(IG_GFX_STATISTIC_REDUNDANT_MATERIAL_SCENE_AMBIENT) += 1;
     }
-    material = _currentMaterial;
+    p2Material *material = _currentMaterial;
     material->color[0] = sceneAmbient[0];
     material->color[1] = sceneAmbient[1];
     material->color[2] = sceneAmbient[2];

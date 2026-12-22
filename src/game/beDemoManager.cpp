@@ -13,7 +13,7 @@ namespace Bec {
 /* Points a keep-message string at the pooled copy of `text`. */
 static inline void setText(beDemoKeepMes *mes, igStringRef beDemoKeepMes::*field, const char *text) {
     char *token = (char *)Gap::Core::igInternalStringPool::getDefault()->setString(text);
-    releaseString((mes->*field).p);
+    releaseString((mes->*field));
     (mes->*field).p = token;
 }
 
@@ -143,11 +143,11 @@ void beDemoManager::removeAllInfos() {
 /* Plays each active demo from where it stopped until a wait holds it, then drops the finished ones. */
 void beDemoManager::update() {
     _disableRemoveAll = 1;
-    int count = _activeDataList->_count;
+    int count = _activeDataList->getCount();
     for (int i = count - 1; i >= 0; i--) {
         int index = _activeDataList->get(i)->_advancec;
-        int end = _activeDataList->get(i)->_keepMesList->_count;
-        bool held = 0;
+        int end = _activeDataList->get(i)->_keepMesList->getCount();
+        bool held = false;
         for (; index < end; index++) {
             beDemoKeepMes *mes = _activeDataList->get(i)->_keepMesList->get(index);
             switch (mes->_kind) {
@@ -158,11 +158,11 @@ void beDemoManager::update() {
                 long long delay = mes->_sendTime;
                 if (delay <= 0) {
                     _messenger->selectReceivers(mes->_groupName, mes->_infoName, mes->_ramNo);
-                    if (mes->_mesParam.p != 0) Lua_sd_OptionalArg(mes->_mesParam);
+                    if (mes->_mesParam != 0) Lua_sd_OptionalArg(mes->_mesParam);
                     _messenger->dispatchSelected(mes->_message);
                 } else {
                     _messenger->prepareDelayedSelection(mes->_groupName, mes->_infoName, mes->_ramNo);
-                    if (mes->_mesParam.p != 0) Lua_sd_OptionalArg(mes->_mesParam);
+                    if (mes->_mesParam != 0) Lua_sd_OptionalArg(mes->_mesParam);
                     _messenger->enqueueSelected(mes->_message, delay);
                 }
                 switch (mes->_kind) {
@@ -209,7 +209,7 @@ void beDemoManager::update() {
     }
     for (int i = count - 1; i >= 0; i--) {
         beDemoManagerWork *work = _activeDataList->get(i);
-        if (work->_advancec < work->_keepMesList->_count) continue;
+        if (work->_advancec < work->_keepMesList->getCount()) continue;
         _activeDataList->remove(i);
     }
     _disableRemoveAll = 0;

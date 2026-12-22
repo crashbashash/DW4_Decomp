@@ -24,7 +24,7 @@ void igInsightScheduler::arkRegister()
 
 __internalFunctionList *igInsightScheduler::arkRegisterInternal()
 {
-    InsightLibrary_MarkRegistered();
+    _libIGInsight_Init();
     return igArkRegister(
         true,
         &_Meta,

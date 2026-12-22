@@ -3,12 +3,11 @@ namespace Attrs {
 
 void igClearAttr::apply(igVisualContext *vc)
 {
-    unsigned int mode;
 
     APPLY_TO_VC(vc, setClearDepth(getDepth()));
     APPLY_TO_VC(vc, setClearColor(_colorPacked));
     APPLY_TO_VC(vc, setClearStencil(getStencil()));
-    mode = getMode();
+    unsigned int mode = getMode();
     if (mode != 0) {
         APPLY_TO_VC(vc, clearRenderDestination(mode));
     }
@@ -28,9 +27,9 @@ void igClearAttr::initDefaults()
     _depthF = _depth;
 }
 
-void igClearAttr::userPostLoad()
+void igClearAttr::postFileRead()
 {
-    igVisualAttribute::userPostLoad();
+    igVisualAttribute::postFileRead();
     _colorPacked = _color.packColor();
     _depthF = _depth;
 }

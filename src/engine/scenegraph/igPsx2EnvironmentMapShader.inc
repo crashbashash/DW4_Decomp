@@ -1,16 +1,16 @@
 namespace Gap {
 namespace Sg {
 
-void igPsx2EnvironmentMapShader::userConstruct(int flag)
+void igPsx2EnvironmentMapShader::userInstantiate(bool fromPersistentObject)
 {
-    igEnvironmentMapShader2::userConstruct(flag);
+    igEnvironmentMapShader2::userInstantiate(fromPersistentObject);
 }
 
-void igPsx2EnvironmentMapShader::userDestruct()
+void igPsx2EnvironmentMapShader::userRelease()
 {
     if (getMeta()->getInstanceCount(true) == 0)
         destroyStaticAttrs();
-    igEnvironmentMapShader2::userDestruct();
+    igEnvironmentMapShader2::userRelease();
 }
 
 void igPsx2EnvironmentMapShader::initStaticAttrs(igCapabilityManager *capabilityManager)
@@ -117,7 +117,7 @@ void igPsx2EnvironmentMapShader::destroyAttrs() {
 /* The sphere map's texture matrix: the inverse view without its translation. */
 void igPsx2EnvironmentMapShader::update(igCommonTraversal *ct)
 {
-    static igVec4f origin(0.0f, 0.0f, 0.0f, 1.0f);
+    static const igVec4f origin(0.0f, 0.0f, 0.0f, 1.0f);
     igMatrix44f matrix(ct->_viewMatInv);
     float *row = &matrix.mat[3][0];
     row[0] = origin[0];
@@ -174,7 +174,7 @@ void igPsx2EnvironmentMapShader::configureMultiStage(igCapabilityManager *capabi
     popList->append(g_envMapTextureMatrixStateAttr);
     pushList->append(_envMapTextureBind);
     popList->append(_envMapTextureBind);
-    _envMapTextureFunc->setMode(0);
+    _envMapTextureFunc->setMode(igPsx2MultiTextureExt::IG_MULTITEXTURE_FUNCTION_REPLACE);
     pushList->append(_envMapTextureFunc);
     popList->append(_envMapTextureFunc);
     float amount = _reflectionAmount;
@@ -262,7 +262,7 @@ void igPsx2EnvironmentMapShader::configureMultiPass(igCapabilityManager *capabil
     popEnvMap->append(g_envMapTextureMatrixStateAttr);
     pushEnvMap->append(_envMapTextureBind);
     popEnvMap->append(_envMapTextureBind);
-    _envMapTextureFunc->setMode(0);
+    _envMapTextureFunc->setMode(igPsx2MultiTextureExt::IG_MULTITEXTURE_FUNCTION_REPLACE);
     pushEnvMap->append(_envMapTextureFunc);
     popEnvMap->append(_envMapTextureFunc);
 }
@@ -300,7 +300,7 @@ void igPsx2EnvironmentMapShader::configureGlossMultiPass(igCapabilityManager *ca
         pushGloss->append(_texEnableStage0);
         popEnvMap->append(_texEnableStage0);
     }
-    _envMapTextureFunc->setMode(0);
+    _envMapTextureFunc->setMode(igPsx2MultiTextureExt::IG_MULTITEXTURE_FUNCTION_REPLACE);
     pushGloss->append(_envMapTextureFunc);
     popEnvMap->append(_envMapTextureFunc);
     pushGloss->append(_blendingDisable);
@@ -334,7 +334,7 @@ void igPsx2EnvironmentMapShader::configureGlossMultiStage(igCapabilityManager *c
     if (_glossMapCoordSource == _diffuseCoordSource) {
         _glossMapCoordSource = igSmartPointer<igTextureCoordSourceAttr>(igTextureCoordSourceAttr::_instantiateRefFromPool(getMemoryPool()));
         _glossMapCoordSource->setMode(IG_GFX_TEXTURE_COORD_SOURCE_VERTEX);
-        _glossMapCoordSource->setTexCoordIndex(_glossTextureCoordIndex);
+        _glossMapCoordSource->setCoordIndex(_glossTextureCoordIndex);
     }
     igSmartPointer<igAttrList> pushList = igAttrList::_instantiateRefFromPool(getMemoryPool());
     igSmartPointer<igAttrList> popList = igAttrList::_instantiateRefFromPool(getMemoryPool());
@@ -357,7 +357,7 @@ void igPsx2EnvironmentMapShader::configureGlossMultiStage(igCapabilityManager *c
     popList->append(g_envMapTextureMatrixStateAttr);
     pushList->append(_envMapTextureBind);
     popList->append(_envMapTextureBind);
-    _envMapTextureFunc->setMode(0);
+    _envMapTextureFunc->setMode(igPsx2MultiTextureExt::IG_MULTITEXTURE_FUNCTION_REPLACE);
     pushList->append(_envMapTextureFunc);
     popList->append(_envMapTextureFunc);
     _envMapBlendFunc->setSource(IG_GFX_BLENDING_FUNCTION_ONE);
@@ -375,7 +375,7 @@ void igPsx2EnvironmentMapShader::configureGlossMultiStage(igCapabilityManager *c
     pushList->append(g_envMapTextureUnit1On);
     popList->append(g_envMapTextureUnit1On);
     _glossMapTextureFunc->setUnitID(1);
-    _glossMapTextureFunc->setMode(0);
+    _glossMapTextureFunc->setMode(igPsx2MultiTextureExt::IG_MULTITEXTURE_FUNCTION_REPLACE);
     pushList->append(_glossMapTextureFunc);
     popList->append(_glossMapTextureFunc);
     pushList->append(g_envMapBlendZeroSrcAlphaUnit1);

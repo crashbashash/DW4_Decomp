@@ -1,78 +1,134 @@
 namespace Gap {
 namespace Core {
 
-igMetaObject *igMemoryPoolInfo::_Meta;
-igMetaField *igMemoryPoolInfo::k_handleName;
-igMetaField *igMemoryPoolInfo::k_aliasedTo;
-igMetaField *igMemoryPoolInfo::k_size;
-igMetaField *igMemoryPoolInfo::k_maxSize;
-igMetaField *igMemoryPoolInfo::k_address;
-igMetaField *igMemoryPoolInfo::k_class;
-igMetaField *igMemoryPoolInfo::k_arenaType;
-igMetaField *igMemoryPoolInfo::k_source;
-igMetaField *igMemoryPoolInfo::k_scope;
-igMetaField *igMemoryPoolInfo::k_debugOptions;
-igMetaField *igMemoryPoolInfo::k_releaseOptions;
-igMetaField *igMemoryPoolInfo::k_debugChecking;
-igMetaField *igMemoryPoolInfo::k_releaseChecking;
-igMetaField *igMemoryPoolInfo::k_debugMessages;
-igMetaField *igMemoryPoolInfo::k_releaseMessages;
-igMetaField *igMemoryPoolInfo::k_eventTrackerCapacity;
-
-igMemoryPoolInfo *igMemoryPoolInfo::_instantiateFromPool(igMemoryPool *pool)
+/* Read the pool info from its section of `registry` (the configuration registry by default). Without a
+ * section, the defaults section names it under the info's own name. */
+igResult igMemoryPoolInfo::loadFromRegistry(igRegistry *registry, const char *sectionName)
 {
-    arkRegister();
-    return (igMemoryPoolInfo *)_Meta->createInstance(pool);
+    igStringObjRef value;
+    int sectionHandle = -1;
+    if (registry == 0) {
+        registry = ArkCore->getRegistry();
+    }
+    if (registry == 0) {
+        return g_resultFailure;
+    }
+    if (sectionName == 0 || *sectionName == 0) {
+        int defaults = registry->findSection(g_memoryPoolsSectionName, false);
+        if (defaults == -1) {
+            return g_resultFailure;
+        }
+        if (!registry->getValue(defaults, getName(), value, "", false)) {
+            return g_resultFailure;
+        }
+        sectionName = value->getBuffer();
+    }
+    if (sectionName != 0 && *sectionName != 0) {
+        sectionHandle = registry->findSection(sectionName, false);
+        if (sectionHandle == -1) {
+            return g_resultFailure;
+        }
+    }
+    if (loadFromRegistry(registry, sectionHandle) == g_resultSuccess) {
+        return g_resultSuccess;
+    }
+    return g_resultFailure;
+}
+}
 }
 
-igMetaObject *igMemoryPoolInfo::getClassTypeSafe()
+char *g_memoryPoolInfoNameKey = "Name";
+char *g_memoryPoolInfoHandleKey = "Handle";
+char *g_memoryPoolInfoAliasedToKey = "AliasedTo";
+char *g_memoryPoolInfoSizeKey = "Size";
+char *g_memoryPoolInfoMaxSizeKey = "MaxSize";
+char *g_memoryPoolInfoAddressKey = "Address";
+char *g_memoryPoolInfoClassKey = "Class";
+char *g_memoryPoolInfoArenaTypeKey = "ArenaType";
+char *g_memoryPoolInfoSourceKey = "Source";
+char *g_memoryPoolInfoScopeKey = "Scope";
+char *g_memoryPoolInfoDebugOptionsKey = "DebugOptions";
+char *g_memoryPoolInfoReleaseOptionsKey = "ReleaseOptions";
+char *g_memoryPoolInfoDebugCheckingKey = "DebugChecking";
+char *g_memoryPoolInfoReleaseCheckingKey = "ReleaseChecking";
+char *g_memoryPoolInfoDebugMessagesKey = "DebugMessages";
+char *g_memoryPoolInfoReleaseMessagesKey = "ReleaseMessages";
+char *g_memoryPoolInfoEventTrackerCapacityKey = "EventTrackerCapacity";
+
+namespace Gap {
+namespace Core {
+
+igResult igMemoryPoolInfo::loadFromRegistry(igRegistry *registry, int sectionHandle)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    if (registry == 0) {
+        registry = ArkCore->getRegistry();
+    }
+    if (registry == 0) {
+        return g_resultFailure;
+    }
+    registry->getValue(sectionHandle, g_memoryPoolInfoNameKey, _name, _name, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoHandleKey, _handleName, _handleName, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoAliasedToKey, _aliasedTo, _aliasedTo, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoSizeKey, _size, _size, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoMaxSizeKey, _maxSize, _maxSize, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoAddressKey, _address, _address, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoClassKey, _class, _class, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoArenaTypeKey, _arenaType, _arenaType, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoSourceKey, _source, _source, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoScopeKey, _scope, _scope, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoDebugOptionsKey, _debugOptions, _debugOptions, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoReleaseOptionsKey, _releaseOptions, _releaseOptions, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoDebugCheckingKey, _debugChecking, _debugChecking, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoReleaseCheckingKey, _releaseChecking, _releaseChecking, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoDebugMessagesKey, _debugMessages, _debugMessages, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoReleaseMessagesKey, _releaseMessages, _releaseMessages, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoEventTrackerCapacityKey, _eventTrackerCapacity, _eventTrackerCapacity, false);
+    return g_resultSuccess;
 }
 
-void *igMemoryPoolInfo::retrieveVTablePointer()
+void igMemoryPoolInfo::clean()
 {
-    igMemoryPoolInfo temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+    igInfo::clean();
+    _handleName = 0;
+    _aliasedTo = 0;
+    _size = 0;
+    _maxSize = 0;
+    _address = 0;
+    _class = 0;
+    _arenaType = 0;
+    _source = 0;
+    _scope = 0;
+    _debugOptions = 0;
+    _releaseOptions = 0;
+    _debugChecking = 0;
+    _releaseChecking = 0;
+    _debugMessages = 0;
+    _releaseMessages = 0;
+    _eventTrackerCapacity = 0;
 }
 
-void igMemoryPoolInfo::arkRegister()
+/* A string field as printed: an unset one prints as the empty text. */
+#define TEXT_OR_NONE(text) ((text) != 0 ? (const char *)(text) : "")
+void igMemoryPoolInfo::dump()
 {
-    igArkRegister(arkRegisterInternal);
+    IG_PRINTF(("igMemoryPoolInfo:          %s\n", TEXT_OR_NONE(_name != 0 ? (const char *)_name : (const char *)emptyString)));
+    IG_PRINTF(("    _handleName:           %s\n", TEXT_OR_NONE(_handleName)));
+    IG_PRINTF(("    _aliasedTo:            %s\n", TEXT_OR_NONE(_aliasedTo)));
+    IG_PRINTF(("    _size:                 %d\n", _size));
+    IG_PRINTF(("    _maxSize:              %d\n", _maxSize));
+    IG_PRINTF(("    _address:              0x%08x\n", _address));
+    IG_PRINTF(("    _class:                %s\n", TEXT_OR_NONE(_class)));
+    IG_PRINTF(("    _arenaType:            %s\n", TEXT_OR_NONE(_arenaType)));
+    IG_PRINTF(("    _source:               %s\n", TEXT_OR_NONE(_source)));
+    IG_PRINTF(("    _scope:                %s\n", TEXT_OR_NONE(_scope)));
+    IG_PRINTF(("    _debugOptions:         %s\n", TEXT_OR_NONE(_debugOptions)));
+    IG_PRINTF(("    _releaseOptions:       %s\n", TEXT_OR_NONE(_releaseOptions)));
+    IG_PRINTF(("    _debugChecking:        %s\n", TEXT_OR_NONE(_debugChecking)));
+    IG_PRINTF(("    _releaseChecking:      %s\n", TEXT_OR_NONE(_releaseChecking)));
+    IG_PRINTF(("    _debugMessages:        %s\n", TEXT_OR_NONE(_debugMessages)));
+    IG_PRINTF(("    _releaseMessages:      %s\n", TEXT_OR_NONE(_releaseMessages)));
+    IG_PRINTF(("    _eventTrackerCapacity: %d\n", _eventTrackerCapacity));
 }
-
-__internalFunctionList *igMemoryPoolInfo::arkRegisterInternal()
-{
-    CoreLibrary_MarkRegistered();
-    return igArkRegister(
-        false,
-        &_Meta,
-        igInfo::arkRegisterInternal,
-        igInfo::getClassMeta,
-        getClassMetaSafe,
-        "igMemoryPoolInfo",
-        sizeof(igMemoryPoolInfo),
-        retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        0
-    );
-}
-
-void igMemoryPoolInfo::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
-    static const char *names[] = { "_handleName", "_aliasedTo", "_size", "_maxSize", "_address", "_class", "_arenaType", "_source", "_scope", "_debugOptions", "_releaseOptions", "_debugChecking", "_releaseChecking", "_debugMessages", "_releaseMessages", "_eventTrackerCapacity" };
-    static igMetaField **enumStorage[] = { &k_handleName, &k_aliasedTo, &k_size, &k_maxSize, &k_address, &k_class, &k_arenaType, &k_source, &k_scope, &k_debugOptions, &k_releaseOptions, &k_debugChecking, &k_releaseChecking, &k_debugMessages, &k_releaseMessages, &k_eventTrackerCapacity };
-    static int offsets[] = { 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = metaObject->getMetaFieldCount();
-
-    metaObject->instantiateAndAppendFields(instFuncs, 16);
-    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
+#undef TEXT_OR_NONE
 }
 }
-}
-

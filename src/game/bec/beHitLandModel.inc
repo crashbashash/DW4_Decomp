@@ -60,7 +60,7 @@ __internalFunctionList *beHitLandModel::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beHitLandModelOrder::arkRegister, beHitLandModelTraversal::arkRegister, igProbe::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

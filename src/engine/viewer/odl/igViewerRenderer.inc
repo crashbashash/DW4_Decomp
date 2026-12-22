@@ -62,7 +62,7 @@ __internalFunctionList *igViewerRenderer::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igViewerParameters::arkRegister, igCullFaceAttr::arkRegister, igAlphaStateAttr::arkRegister, igShadeModelAttr::arkRegister, igPolygonModeAttr::arkRegister, igLightingStateAttr::arkRegister, igLightAttr::arkRegister, igLightStateAttr::arkRegister, igAttrSet::arkRegister, igOverrideAttrSet::arkRegister, igTransform::arkRegister, igLightSet::arkRegister, igLightList::arkRegister, igLightStateAttrList::arkRegister, igCommonTraversal::arkRegister, igDisplayListAttr::arkRegister, igDisableExt::arkRegister, 0 };
 
-    ViewerLibrary_MarkRegistered();
+    _libIGViewer_Init();
     return igArkRegister(
         false,
         &_Meta,

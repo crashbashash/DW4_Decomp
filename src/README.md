@@ -33,9 +33,9 @@ code of its classes, which the original generated, is in the fragments of `odl/`
 ## Commands
 
 ```sh
-make check        # compile everything here and compare it with the retail executable
-make link         # relink and compare the section byte for byte
-make typed-check  # guard the count of member accesses that go through recovered structs
+make check           # compile everything here and compare it with the retail executable
+make link            # relink and compare the section byte for byte
+make readable-check  # no more functions fail the readability test than recorded
 make verify VA=0x39fc30 SRC=src/game/beSwitchCtrl.cpp      # one file, by the address of its first function
 ```
 

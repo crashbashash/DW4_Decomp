@@ -47,8 +47,8 @@
 0x001bf020	igEnvironmentMapShader2_Update	engine	high	the member igEnvironmentMapShader2::update its body is in this library
 0x001c0390	igDOFShader_IsSupported	engine	medium	returns 0; its answer is kept and decides whether the blur is drawn
 0x001c03a0	igDOFShader_Shade	engine	medium	drawing entry, called by igCommonTraversal_TraverseDOFShader; the fields are the kit igDOFShader's
-0x001c1c50	igEnvironmentMapShader2_UserConstruct	engine	high	the member igEnvironmentMapShader2::userConstruct its body is in this library
-0x001c1c60	igEnvironmentMapShader2_UserDestruct	engine	high	the member igEnvironmentMapShader2::userDestruct its body is in this library
+0x001c1c50	igEnvironmentMapShader2_UserConstruct	engine	high	the member igEnvironmentMapShader2::userInstantiate its body is in this library
+0x001c1c60	igEnvironmentMapShader2_UserDestruct	engine	high	the member igEnvironmentMapShader2::userRelease its body is in this library
 0x001c1e00	igEnvironmentMapShader2_GetMeta	engine	high	the member igEnvironmentMapShader2::getMeta its body is in this library
 0x001c1e10	igEnvironmentMapShader2_InitStaticAttrs	engine	high	the member igEnvironmentMapShader2::initStaticAttrs its body is in this library
 0x001c1f90	igEnvironmentMapShader2_DestroyStaticAttrs	engine	high	the member igEnvironmentMapShader2::destroyStaticAttrs its body is in this library
@@ -147,9 +147,9 @@
 0x002f4070	igMemoryPoolContext_Activate	engine	high	kit member igMemoryPoolContext::activate (alchemy-kit_202309 igCore/igMemoryPoolContext.h); was igMemoryPoolContextInfo_Activate
 0x002f4110	igMemoryPoolContext_Deactivate	engine	high	kit member igMemoryPoolContext::deactivate (alchemy-kit_202309 igCore/igMemoryPoolContext.h); was igMemoryPoolContextInfo_DeactivatePools
 0x002f41e0	igMemoryPoolContext_Reset	engine	high	kit member igMemoryPoolContext::reset (alchemy-kit_202309 igCore/igMemoryPoolContext.h); was igMemoryPoolContextInfo_ResetPools
-0x002f4250	igMemoryPoolContext_TrimCapacity	engine	high	kit member igMemoryPoolContext::trimCapacity (alchemy-kit_202309 igCore/igMemoryPoolContext.h); was igMemoryPoolContextInfo_TrimCapacity
-0x002f42e0	igMemoryPoolContext_ResetFields	engine	high	kit member igMemoryPoolContext::resetFields (alchemy-kit_202309 igCore/igMemoryPoolContext.h); was Gap__Core__igMemoryPoolContextInfo__resetFields
-0x002f4340	igMemoryPoolContext_DestructFields	engine	high	kit member igMemoryPoolContext::destructFields (alchemy-kit_202309 igCore/igMemoryPoolContext.h); was Gap__Core__igMemoryPoolContextInfo__destructFields
+0x002f4250	igMemoryPoolContext_TrimCapacity	engine	high	kit member igMemoryPoolContext::clean (alchemy-kit_202309 igCore/igMemoryPoolContext.h); was igMemoryPoolContextInfo_TrimCapacity
+0x002f42e0	igMemoryPoolContext_ResetFields	engine	high	kit member igMemoryPoolContext::userResetFields (alchemy-kit_202309 igCore/igMemoryPoolContext.h); was Gap__Core__igMemoryPoolContextInfo__resetFields
+0x002f4340	igMemoryPoolContext_DestructFields	engine	high	kit member igMemoryPoolContext::userDeallocateFields (alchemy-kit_202309 igCore/igMemoryPoolContext.h); was Gap__Core__igMemoryPoolContextInfo__destructFields
 0x002f43a0	igMemoryPoolContext_BootstrapMemoryPoolInitialization	engine	high	kit member igMemoryPoolContext::bootstrapMemoryPoolInitialization (alchemy-kit_202309 igCore/igMemoryPoolContext.h); was igMemoryPoolContextInfo_CreateDefaultPools
 0x002f48c0	igMemoryPoolContext_BootstrapPostInitialization	engine	high	kit member igMemoryPoolContext::bootstrapPostInitialization (alchemy-kit_202309 igCore/igMemoryPoolContext.h); was MemoryContext_OnStartupComplete
 0x002f48d0	igMemoryPoolContext_BootstrapMemoryPoolReset	engine	high	kit member igMemoryPoolContext::bootstrapMemoryPoolReset (alchemy-kit_202309 igCore/igMemoryPoolContext.h); was igMemoryPoolContextInfo_Shutdown

@@ -1,8 +1,8 @@
 # DW4_Decomp — matching-decompilation build
 #
 # Rebuilds the retail `game.elf` from source with the ORIGINAL compilers and compares
-# every function byte for byte. Data no source file defines yet comes from the retail
-# image, so the relinked section is always complete. `asm/` is the retail code as one
+# every function byte for byte. The link takes no byte from the retail
+# image: it fails when one is left that no source file defines. `asm/` is the retail code as one
 # assembly file per function, to read and to compare with: generated from your executable
 # by tools/split.py and never committed (`asm-ensure` below writes it when it is missing
 # or stale).
@@ -53,7 +53,7 @@ export MWCIncludes := $(SRC)
 # of every pushed commit. The stamp never changes a target's verdict.
 STAMP := python3 tools/gate_stamp.py
 
-.PHONY: iso all symbols asm asm-ensure executable objdiff objs objs-build check report verify link progress clean help rules hygiene check-fresh link-fresh vtable-slots-check struct-report inventory-check lua-roundtrip
+.PHONY: iso all symbols asm asm-ensure executable objdiff objs objs-build check report verify link progress clean help rules hygiene check-fresh link-fresh vtable-slots-check struct-report inventory-check lua-roundtrip readable-check readable-baseline
 
 # The default target builds AND compares, the way a matching build should: a plain
 # `make` answers "does this tree still reproduce retail?". `make objs` is the
@@ -70,15 +70,14 @@ help:
 	@echo "make objdiff  — objdiff.json and the objects for the objdiff diff tool"
 	@echo "make report   — split round-trip and coverage only, nothing is compiled"
 	@echo "make progress — regenerate PROGRESS.md + docs/progress.json (no game or compiler needed)"
-	@echo "make typed    — typed-coverage report: how much of src/ speaks in recovered structs"
-	@echo "make typed-check — fail if typed coverage differs from config/typed-coverage.json (CI runs this)"
-	@echo "make typed-scope — typed share of the game layer (config/typed-scope*.tsv)"
+	@echo "make readable-check — fail if more matched functions fail the readability test than config/readable-baseline.tsv records"
+	@echo "make readable-baseline — record the functions that fail (a rise needs tools/readable.py --baseline --allow-increase)"
 	@echo "make reflected-check — compile include/dw4/support/reflected.h with the host compiler and verify every field offset, field size and class size"
 	@echo "make vtable-slots-check — fail if a local dummy-vtable view names a slot vfunc_NN at a position other than NN"
 	@echo "make struct-report — report (not a gate) local struct views that disagree with each other or with reflected.h"
 	@echo "make link     — relink the whole section (the compiled source, and retail bytes for data no source defines) and compare"
 	@echo "make iso [DISC=path] — publishing step, not part of the build: the relinked executable in a copy of your disc, in build/$(GAMEID)/"
-	@echo "make hygiene — fail on host-identifying details in the tree (docs/host-details-policy.md), function names in method documents, or a stale data/levers.jsonl or config/SLUS-20836/compiler-names.tsv"
+	@echo "make hygiene — fail on host-identifying details in the tree (docs/host-details-policy.md), function names in method documents, VU assembly outside its one folder, a declaration of a symbol nothing defines or uses, or a stale data/levers.jsonl or config/SLUS-20836/compiler-names.tsv"
 	@echo "make inventory-check — fail if code the symbol map does not own grew past the recorded debt, or data/inventory-scan.tsv is stale"
 	@echo "make lua-roundtrip — recompile every lua/ chunk with stock Lua 4.0.1 luac and fail if fewer match retail than config/lua-roundtrip-baseline.json"
 	@echo "make clean"
@@ -93,7 +92,9 @@ hygiene:
 	python3 scripts/check_doc_function_names.py
 	python3 tools/levers.py --check
 	python3 tools/compiler_names.py --check
+	python3 tools/declarations.py --list unused
 	python3 tools/datamap.py --check-tails
+	python3 tools/asmsources.py --check-vu
 	@$(STAMP) pass hygiene
 
 # The function inventory (docs/engine/function-inventory.md): scripts/inventory_scan.py walks every
@@ -200,7 +201,7 @@ verify:
 link:
 	@$(STAMP) start link
 	python3 tools/layout.py >/dev/null
-	python3 tools/linkgen.py --all
+	python3 tools/linkgen.py --all --no-retail-data
 	mipsel-linux-gnu-ld -T build/link.ld -G0 --no-warn-mismatch -o build/game.elf
 	python3 tools/linkcheck.py build/game.elf
 	python3 tools/project.py image --version $(GAMEID) build/game.elf
@@ -212,7 +213,7 @@ iso: link
 link-fresh:
 	@$(STAMP) start link
 	python3 tools/layout.py >/dev/null
-	python3 tools/linkgen.py --all --no-cache
+	python3 tools/linkgen.py --all --no-retail-data --no-cache
 	mipsel-linux-gnu-ld -T build/link.ld -G0 --no-warn-mismatch -o build/game.elf
 	python3 tools/linkcheck.py build/game.elf
 	python3 tools/project.py image --version $(GAMEID) build/game.elf
@@ -237,25 +238,19 @@ report: asm-ensure
 progress:
 	python3 tools/progress.py --write
 
-# Typed coverage: the inward metric. `typed-check` compares against
-# the recorded baseline in config/typed-coverage.json -- the gate is on the *count* of recovered
-# accesses, not the percentage. After a batch that adds coverage, re-record it:
-#   make typed-baseline && git add config/typed-coverage.json
-typed:
-	python3 tools/typed_coverage.py --by-class
+# The readability gate (docs/engine/debt-ratchet.md, "The readability gate"): source that makes the right bytes and says
+# nothing is refused. It reads committed files only.
+readable-check:
+	@$(STAMP) start readable-check
+	python3 tools/readable.py
+	@$(STAMP) pass readable-check
 
-typed-check:
-	@$(STAMP) start typed-check
-	python3 tools/typed_coverage.py --check
-	@$(STAMP) pass typed-check
-
-typed-baseline:
-	python3 tools/typed_coverage.py --update-baseline
+readable-baseline:
+	python3 tools/readable.py --baseline
 
 # Every class of reflected.h has the offsets and sizes of the reflection metadata on a host compiler too.
 reflected-check:
 	python3 scripts/check_reflected_layout.py
-	python3 scripts/check_scope_headers.py
 
 # Local dummy-vtable views name a slot `vfunc_NN` only when it is the NN-th declared virtual
 # (slot 0 is the word at vtable +0x08; docs/engine/rtti-and-vtables.md, "Naming slots in local views").
@@ -268,9 +263,6 @@ vtable-slots-check:
 struct-report:
 	python3 -m unittest discover -s testing -p 'test_check_struct_conflicts.py'
 	python3 scripts/check_struct_conflicts.py
-
-typed-scope:
-	python3 tools/typed_scope.py --by-class
 
 clean:
 	rm -rf $(BUILD)

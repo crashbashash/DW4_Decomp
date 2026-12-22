@@ -4,7 +4,7 @@ How the retail game decides whether a player's hit is a **critical** and how muc
 including the critical bonus. Recovered from the retail ELF and checked live against a running game
 (see [Verification](#verification)). Related: the weapon/skill storage in
 [`techniques.md`](techniques.md), the enemy columns in [`enemy-data.md`](enemy-data.md), and the
-property system in [`../engine/property-system.md`](../engine/property-system.md).
+records of the [game RAM](../engine/game-ram.md).
 
 ## Where the rules sit
 
@@ -13,9 +13,7 @@ cases occupy `0x003fde30..0x00406ad0` (36,000 bytes) of the 41,864-byte dispatch
 are labels inside it. The name table is `FightCom`, with 22 commands for hits, damage and statuses in both directions, experience, skill growth,
 player-to-player magic and the attack's element. Around it:
 
-- the [three helpers](combat-helpers.md) it calls first: the technique-row lookup, the nearby query and a destructor;
-- the [26 BLT and BLP Lua helpers](combat-lua-api.md), which send the commands;
-- the [reference-ownership helpers](combat-reference-helpers.md) and the [other direct callees](combat-callees.md);
+- the [commands around it](combat-dispatcher.md), and the BLT and BLP functions of the scripts, which send them;
 - the [generated inventory](combat-inventory.md) of switch targets and direct calls.
 
 ## Incoming register and return checks
@@ -61,7 +59,7 @@ game logic. The handlers sit in one dispatcher switch:
 | Piece | Address |
 |---|---|
 | Key-name table (22 pointers, `E2PISHITCHECK` first) | `0x004cc350` |
-| Name → id dictionary builder | [`FightCom_GetMetaEnum`](../../src/game/ndmw/beNDMWGameRam.inc), `0x003c9be0` (second table at `0x004cc3b0` is just ids 0–21); 84 bytes |
+| Name → id dictionary builder | [`beNDMWGameRam::getFightComMetaEnum`](../../src/game/ndmw/beNDMWGameRam.inc), `0x003c9be0` (second table at `0x004cc3b0` is just ids 0–21); 84 bytes |
 | Dispatcher jump table (22 entries) | `0x00519310` |
 | Case 2, `P2EISCRITICAL` | `0x003fe130` |
 | Case 5, `P2EDAMAGE` | `0x003fe550`–`0x003ff030` |

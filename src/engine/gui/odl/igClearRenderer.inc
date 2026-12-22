@@ -31,7 +31,7 @@ void igClearRenderer::arkRegister()
 
 __internalFunctionList *igClearRenderer::arkRegisterInternal()
 {
-    GuiLibrary_MarkRegistered();
+    _libIGGui_Init();
     return igArkRegister(
         false,
         &_Meta,

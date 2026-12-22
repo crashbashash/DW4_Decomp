@@ -5,8 +5,6 @@
 #include "dw4/core/igInternalStringPool.h"
 #include "dw4/game/be.h"
 #include "dw4/game/beBaseInfoDataList.h"
-#include "dw4/game/beDataBase.h"
-#include "dw4/game/beFont.h"
 #include "dw4/game/ndmw/beNDMWLoadCtrl2.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/core/igMemoryPoolHandles.h"
@@ -14,6 +12,7 @@
 #include "dw4/core/igObject.h"
 #include <stdio.h>
 #include <string.h>
+#include "dw4/game/stateSteps.h"
 
 
 
@@ -79,7 +78,6 @@ float g_interfaceKindPositions[4][3] = {
 const char *g_starterSelectModelNames[4] = { "h_agumon", "h_vmon", "h_girumon", "h_dorumon" };
 const char *g_starterPlayerModelNames[4] = { "p_agumon", "p_vmon", "p_girumon", "p_dorumon" };
 }
-typedef struct ObjectRefTarget { int word0; int references; } ObjectRefTarget;
 
 /* The request a beNDMWLoadIntf2DegiState is carrying out (_st0). */
 enum DegiStateRequest {
@@ -89,28 +87,15 @@ enum DegiStateRequest {
     DEGI_STATE_CHANGE = 3
 };
 
-static inline void EnterDegiState(beNDMWLoadIntf2DegiState *self, int request) {
-    self->_st0 = request;
-    self->_st3 = 0;
-    self->_st2 = 0;
-    self->_st1 = 0;
-}
-
-static inline void NextDegiStep(beNDMWLoadIntf2DegiState *self) {
-    self->_st1 = self->_st1 + 1;
-    self->_st3 = 0;
-    self->_st2 = 0;
-}
-
 /* The Digimon record the state shows: kind 0 is save area _dataNo of the player's memory-card
  * slot, any other kind the player's in-game record. */
 static inline beNDMWDegiData *ShownDegiData(beNDMWLoadIntf2DegiState *self, beNDMWLoadCtrl2CommonIntf *common) {
     if (self->_kind == 0) {
-        beNDMWLoadSavePlWork *work = ((beNDMWLoadSavePlWork **)common->_flagWork.p->_data)[self->_plNo];
+        beNDMWLoadSavePlWork *work = common->_flagWork->get(self->_plNo);
         beNDMWLoadSlotPlayer *slot = work->_haveSaveData;
-        return ((beNDMWDegiData **)slot->_saveDataList->_data)[self->_dataNo];
+        return slot->_saveDataList->get(self->_dataNo);
     }
-    return ((beNDMWDegiData **)common->_gameUseData.p->_data)[self->_plNo];
+    return common->_gameUseData->get(self->_plNo);
 }
 
 /* Stores in *index the row of g_playerModelRow whose model is the record's kind; leaves *index
@@ -140,10 +125,9 @@ static inline void NoteUseData(beNDMWLoadIntf2DegiState *self, beNDMWDegiData *d
 /* Writes the record's name (the text after the leading marker unit of _dmNameUni, at most eight
  * characters) into status text slot nameSlot. */
 static inline void DrawName(beNDMWLoadIntf2DegiState *self, beNDMWDegiData *data, int nameSlot) {
-    int allocator = (int)self->getMemoryPool();
-    igSmartPointer<beUnicodeObj> text = beUnicodeObj::_instantiateRefFromPool((igMemoryPool *)(g_useOwnerAllocator != 0 ? allocator : (int)igGetMemoryPool(kIGMemoryPoolHandleUser1)));
+    igSmartPointer<beUnicodeObj> text = beUnicodeObj::_instantiateRefFromPool(userPool(self));
     text->allocateBuffer(8);
-    unsigned short *dst = (unsigned short *)text.p->_buffer;
+    unsigned short *dst = text.p->_buffer;
     const unsigned short *name = data->_dmNameUni;
     int i = 0;
     do {
@@ -160,11 +144,10 @@ static inline void DrawName(beNDMWLoadIntf2DegiState *self, beNDMWDegiData *data
 /* Writes the database name of the record's Digimon kind into status text slot kindSlot. */
 static inline void DrawKindName(beNDMWLoadIntf2DegiState *self, beNDMWDegiData *data, int kindSlot) {
     int modelIndex;
-    int database;
     self->_messenger->sendNamed("DATABASE", "shinka", 0, "GETDATABASE");
-    database = (int)self->_messenger->getObject(0);
+    beDataBase *database = (beDataBase *)self->_messenger->getObject(0);
     FindPlayerModel(data, &modelIndex);  /* the original leaves modelIndex unset when no row matches */
-    self->_textOrder->configureFont("CHRSELFONT04", self->_plNo, kindSlot, ((beDataBase *)database)->getRecordString(modelIndex, "NAME"), 0, 0);
+    self->_textOrder->configureFont("CHRSELFONT04", self->_plNo, kindSlot, database->getRecordString(modelIndex, "NAME"), 0, 0);
 }
 
 /* Writes the record's level, HP/max HP and MP/max MP as numbers into their status text slots. */
@@ -183,17 +166,17 @@ static inline void DrawStats(beNDMWLoadIntf2DegiState *self, beNDMWDegiData *dat
 }
 
 /* Opens a window of the player's face/status model at the model controller's position. */
-static inline void OpenWindow(beNDMWLoadIntf2DegiState *self, const void *window, const void *openSequence) {
+static inline void OpenWindow(beNDMWLoadIntf2DegiState *self, const char *window, const char *openSequence) {
     beNDMWLoadIntf2ComMdlCtrl *ctrl = self->_comMdlCtrl;
-    self->_comMdlCtrl->startAt(self->_plNo, (const char *)window, (const char *)openSequence, ctrl->_pos, 1);
+    self->_comMdlCtrl->startAt(self->_plNo, window, openSequence, ctrl->_pos, 1);
 }
 
-static inline void PlayWindow(beNDMWLoadIntf2DegiState *self, const void *window, const void *sequence) {
+static inline void PlayWindow(beNDMWLoadIntf2DegiState *self, const char *window, const char *sequence) {
     self->_comMdlCtrl->play(self->_plNo, window, sequence, 0);
 }
 
-static inline void CloseWindow(beNDMWLoadIntf2DegiState *self, const void *window, const void *closeSequence) {
-    self->_comMdlCtrl->close(self->_plNo, (const char *)window, (const char *)closeSequence, 1);
+static inline void CloseWindow(beNDMWLoadIntf2DegiState *self, const char *window, const char *closeSequence) {
+    self->_comMdlCtrl->close(self->_plNo, window, closeSequence, 1);
 }
 
 namespace Gap {
@@ -207,7 +190,7 @@ void beNDMWLoadIntf2DegiState::init(int plNo, beNDMWLoadCtrl2CommonIntf *commonI
     _messenger = messenger;
     _dispPos = dispPos;
     _isEnd = 0;
-    EnterDegiState(this, DEGI_STATE_IDLE);
+    setState(this, DEGI_STATE_IDLE);
 }
 }
 }
@@ -267,21 +250,7 @@ enum LoadCardStep {
 /* The step of the save-data screen that leaves it after the memory card was pulled out (_isCutConnect):
  * the player's Digimon record is replaced by a fresh one and the slot screen reopens. */
 enum { SAVE_DATA_STEP_CARD_PULLED = 100 };
-/* Step bookkeeping for the CtrlData record: _st0 is the screen state, _st1 the step inside it,
- * _st2 and _st3 finer sub-steps. Moving to a new level always clears the levels below it, in the
- * order _st3, _st2, _st1. */
-static inline void EnterState(beNDMWLoadIntf2CtrlData *c, int n) { c->_st0 = n; c->_st3 = 0; c->_st2 = 0; c->_st1 = 0; }
-static inline void NextStep(beNDMWLoadIntf2CtrlData *c) { c->_st1 = c->_st1 + 1; c->_st3 = 0; c->_st2 = 0; }
-static inline void SetStep(beNDMWLoadIntf2CtrlData *c, int n) { c->_st1 = n; c->_st3 = 0; c->_st2 = 0; }
-static inline void NextSubstep(beNDMWLoadIntf2CtrlData *c) { c->_st2 = c->_st2 + 1; c->_st3 = 0; }
-static inline void NextTick(beNDMWLoadIntf2CtrlData *c) { c->_st3 = c->_st3 + 1; }
-static inline void RestartSubstep(beNDMWLoadIntf2CtrlData *c) { c->_st2 = 0; c->_st3 = 0; }
-/* The same bookkeeping on the SelSlot record. */
-static inline void EnterSlotState(beNDMWLoadIntf2SelSlot *c, int n) { c->_st0 = n; c->_st3 = 0; c->_st2 = 0; c->_st1 = 0; }
-/* The same bookkeeping on the per-player beNDMWLoadSavePlWork (_sysStat0.._sysStat3). */
-static inline void SetPlayerStep(beNDMWLoadSavePlWork *w, int n) { w->_sysStat1 = n; w->_sysStat3 = 0; w->_sysStat2 = 0; }
-static inline void NextPlayerStep(beNDMWLoadSavePlWork *w) { w->_sysStat1 = w->_sysStat1 + 1; w->_sysStat3 = 0; w->_sysStat2 = 0; }
-static inline void EnterPlayerStage(beNDMWLoadSavePlWork *w, int n) { w->_sysStat0 = n; w->_sysStat3 = 0; w->_sysStat2 = 0; w->_sysStat1 = 0; }
+static inline void NextTick(beNDMWLoadIntf2CtrlData *c) { c->_st3++; }
 /* Message/text-order ids: the player number (_ramNo) in the high half and the message token in the
  * low bits (a control id is (high << 16) | token). */
 static inline int TextId(beBaseInfoRam *h, int token) { return (h->_ramNo << 0x10) | token; }
@@ -303,22 +272,19 @@ static inline int HardwareTextId(beNDMWLoadCtrl2CommonIntf *common, beBaseInfoRa
   return textId;
 }
 /* Shows the starter's name: its row in the "shinka" database is the row of g_playerModelRow whose
- * model is the starter's player model. */
+ * model is the starter's player model (all four starters are in it, so the search always ends in one). */
 static inline void ShowStarterName(beNDMWLoadIntf2 *self, beNDMWLoadIntf2TextOrder *textOrder,
     beBaseInfoRam *host, beNDMWLoadIntf2MakeChr *creation) {
-  int database;
   int row;
-  int index;
-  const PlayerModelRow *entry;
   self->_messenger->sendNamed("DATABASE", "shinka", 0, "GETDATABASE");
-  database = (int)self->_messenger->getObject(0);
-  for (index = 0, entry = g_playerModelRow; index < 16; index++, entry++) {
-    if (strcmp(entry->model, g_starterPlayerModelNames[creation->_chaSelDegi]) == 0) {
+  beDataBase *database = (beDataBase *)self->_messenger->getObject(0);
+  for (int index = 0; index < 16; index++) {
+    if (strcmp(g_playerModelRow[index].model, g_starterPlayerModelNames[creation->_chaSelDegi]) == 0) {
       row = index;
       break;
     }
   }
-  textOrder->configureFont("CHRSELFONT14", host->_ramNo, 0, ((beDataBase *)database)->getRecordString(row, "NAME"), 1, 0);
+  textOrder->configureFont("CHRSELFONT14", host->_ramNo, 0, database->getRecordString(row, "NAME"), 1, 0);
 }
 /* Plays the exit of the starter's select-screen model if it is shown and running. */
 static inline void ExitStarterModel(beNDMWLoadIntf2 *self, beBaseInfoRam *host,
@@ -332,10 +298,10 @@ static inline void ExitStarterModel(beNDMWLoadIntf2 *self, beBaseInfoRam *host,
 }
 /* The first entry of the Digimon status list. */
 /* Sends a GAMERAM request about this player (the player number is its only argument). */
-static inline void RequestGameRam(beNDMWLoadIntf2 *self, beBaseInfoRam *host, const void *request) {
+static inline void RequestGameRam(beNDMWLoadIntf2 *self, beBaseInfoRam *host, const char *request) {
   self->_messenger->selectGroup("GAMERAM");
   self->_messenger->appendInt(host->_ramNo);
-  self->_messenger->dispatchSelected((const char *)request);
+  self->_messenger->dispatchSelected(request);
 }
 /* The save data the player picked: entry saveIndex of the save-data list of the slot player held by
  * the player's work record. */
@@ -349,19 +315,12 @@ static inline bool FirstBoolReply(beNDMWLoadIntf2 *self) {
   else
     return 0;
 }
-/* The name-entry object past its reflected fields (+100): the per-row cursor save area, then the
- * name typed so far (UTF-16, up to 8 characters and a terminator) at +236. */
-struct NameSelTypedName {
-  char reflectedAndCursors[236];
-  unsigned short name[9];
-};
 /* Copies the typed name into the new name object's 8-character buffer, zero-padding the rest. */
 static inline void CopyTypedName(unsigned short *destination, beNDMWLoadIntf2NameSel *nameEntry) {
-  NameSelTypedName *typed = (NameSelTypedName *)nameEntry;
   int count;
   for (count = 0; count < 8; count++) {
-    destination[count] = typed->name[count];
-    if (typed->name[count] == 0)
+    destination[count] = nameEntry->_name[count];
+    if (nameEntry->_name[count] == 0)
       break;
   }
   for (; count < 8; ++count)
@@ -389,69 +348,38 @@ namespace Bec {
  * wait for a pad, join, new or load, Digimon choice, name, slot, save data, start). */
 
 void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
-  /* These locals keep the original declaration order, which decides their register and stack
-   * assignment; moving most of them to their first use or into the scope that uses them changes
-   * the allocation. */
-  beNDMWLoadIntf2TextOrder *textOrder;
-  beNDMWLoadIntf2DegiStateCtrl *status;
-  beNDMWLoadIntf2DataSelIntf *dataSelection;
-  beNDMWLoadIntf2Diffselect *difficulty;
-  int padTrigger;
-  bool moveUp;
-  bool moveDown;
-  bool moveLeft;
-  bool moveRight;
-  bool countdownExpired;
-  int padRepeat;
-  beNDMWLoadSavePlWork *resultWork;
-  int accessCount;
-  int accessPlayer;
-  int listIndex;
-  beNDMWLoadCtrl2CommonIntf *common;
-  beNDMWLoadIntf2CtrlData *control;
-  beNDMWLoadIntf2ComMdlCtrl *models;
-  igIntList *accessList;
-  beNDMWLoadIntf2MesWin *messages;
-  beNDMWLoadIntf2SelSlot *slots;
-  beNDMWLoadIntf2MakeChr *creation;
-  beNDMWLoadIntf2NameSel *nameEntry;
 
   if (host->_dataList.p == 0)
     return;
-  common = (beNDMWLoadCtrl2CommonIntf *)host->getData("COMMONINTF");
-  control = (beNDMWLoadIntf2CtrlData *)host->getData("CTRL");
-  creation = (beNDMWLoadIntf2MakeChr *)host->getData("MAKECHR");
-  models = (beNDMWLoadIntf2ComMdlCtrl *)host->getData("COMMDLCTRL");
-  messages = (beNDMWLoadIntf2MesWin *)host->getData("MESWIN");
-  slots = (beNDMWLoadIntf2SelSlot *)host->getData("SELSLOT");
-  nameEntry = (beNDMWLoadIntf2NameSel *)host->getData("NAMESEL");
-  textOrder = (beNDMWLoadIntf2TextOrder *)host->getData("TEXTORDER");
-  status = (beNDMWLoadIntf2DegiStateCtrl *)host->getData("DEGISTATECTRL");
-  dataSelection = (beNDMWLoadIntf2DataSelIntf *)host->getData("DATASELINTF");
-  difficulty = (beNDMWLoadIntf2Diffselect *)host->getData("DIFFSELECT");
+  beNDMWLoadCtrl2CommonIntf *common = (beNDMWLoadCtrl2CommonIntf *)host->getData("COMMONINTF");
+  beNDMWLoadIntf2CtrlData *control = (beNDMWLoadIntf2CtrlData *)host->getData("CTRL");
+  beNDMWLoadIntf2MakeChr *creation = (beNDMWLoadIntf2MakeChr *)host->getData("MAKECHR");
+  beNDMWLoadIntf2ComMdlCtrl *models = (beNDMWLoadIntf2ComMdlCtrl *)host->getData("COMMDLCTRL");
+  beNDMWLoadIntf2MesWin *messages = (beNDMWLoadIntf2MesWin *)host->getData("MESWIN");
+  beNDMWLoadIntf2SelSlot *slots = (beNDMWLoadIntf2SelSlot *)host->getData("SELSLOT");
+  beNDMWLoadIntf2NameSel *nameEntry = (beNDMWLoadIntf2NameSel *)host->getData("NAMESEL");
+  beNDMWLoadIntf2TextOrder *textOrder = (beNDMWLoadIntf2TextOrder *)host->getData("TEXTORDER");
+  beNDMWLoadIntf2DegiStateCtrl *status = (beNDMWLoadIntf2DegiStateCtrl *)host->getData("DEGISTATECTRL");
+  beNDMWLoadIntf2DataSelIntf *dataSelection = (beNDMWLoadIntf2DataSelIntf *)host->getData("DATASELINTF");
+  beNDMWLoadIntf2Diffselect *difficulty = (beNDMWLoadIntf2Diffselect *)host->getData("DIFFSELECT");
   models->poll();
   messages->update();
   /* This frame's input for the player: pad trigger/repeat bits plus the
    * four direction flags (D-pad or left stick); only read while the
    * player's work has _isCtrl. */
-  padTrigger = 0;
-  moveUp = 0;
-  moveDown = 0;
-  moveLeft = 0;
-  moveRight = 0;
+  int padTrigger = 0;
+  bool moveUp = false;
+  bool moveDown = false;
+  bool moveLeft = false;
+  bool moveRight = false;
   if (common->getFlagWork()->get(host->getRamNo())->getIsCtrl() == 1) {
     bePadData *pad = _padManager->getPadForPlayer(host->getRamNo());
     padTrigger = pad->_trigger;
-    padRepeat = pad->_repeat;
+    int padRepeat = pad->_repeat;
     int stickEdge = pad->_lTrg | pad->_lRpt;
-    /* matching construct: up starts held and only the final else clears it; the direct ||
-     * spelling used for the other directions emits a different branch shape here. */
-    bool upHeld = 1;
-    if (stickEdge & kStickUp) {
-    } else if ((padTrigger | padRepeat) & kPadUp) {
-    } else {
-      upHeld = 0;
-    }
+    /* matching construct: up as the other three directions is 16 bytes short (13 words as if/else). */
+    bool upHeld = true;
+    if ((stickEdge & kStickUp) == 0 && ((padTrigger | padRepeat) & kPadUp) == 0) upHeld = false;
     moveUp = upHeld;
     moveDown = ((stickEdge & kStickDown) != 0) || (((padTrigger | padRepeat) & kPadDown) != 0);
     moveLeft = ((stickEdge & kStickLeft) != 0) || (((padTrigger | padRepeat) & kPadLeft) != 0);
@@ -464,29 +392,31 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
    * step 1 (or drops the work back to stage 0 while screen 2 is showing);
    * step 1 counts _sysCount0 down and skips the screens for that frame once
    * it expires; otherwise the CtrlData screen state machine below runs. */
-  case LOAD_STAGE_SYSTEM_MESSAGE:
-    countdownExpired = 0;
+  case LOAD_STAGE_SYSTEM_MESSAGE: {
+    bool countdownExpired = false;
     switch (common->getFlagWork()->get(host->getRamNo())->getSysStat1()) {
     case 0:
       if (control->_st0 == LOAD_SCREEN_JOIN) {
-        EnterPlayerStage(common->getFlagWork()->get(host->getRamNo()), LOAD_STAGE_SCREENS);
+        setStage(common->getFlagWork()->get(host->getRamNo()), LOAD_STAGE_SCREENS);
       } else {
         messages->requestSystemMessage(TextId(host, 0x51C));
-        SetPlayerStep(common->getFlagWork()->get(host->getRamNo()), 1);
+        setStageStep(common->getFlagWork()->get(host->getRamNo()), 1);
       }
       break;
-    case 1:
+    case 1: {
       beNDMWLoadSavePlWork *countdownWork = common->getFlagWork()->get(host->getRamNo());
       int countdown = countdownWork->_sysCount0 - 1;
       countdownWork->_sysCount0 = countdown;
       if (countdown <= 0) {
         common->getFlagWork()->get(host->getRamNo())->_sysCount0 = 0;
-        countdownExpired = 1;
+        countdownExpired = true;
       }
       break;
     }
+    }
     if (countdownExpired == 1)
       break;
+  }
     /* The screens keep running under the system message. */
   case LOAD_STAGE_SCREENS:
     switch (control->_st0) {
@@ -498,45 +428,45 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
     case LOAD_SCREEN_OPEN:
       switch (control->_st1) {
       case 0: {
-        models->startAt(host->getRamNo(), (const char *)"j_chrselbase", (const char *)"SQ_OPEN", models->_pos, 1);
-        NextStep(control);
+        models->startAt(host->getRamNo(), "j_chrselbase", "SQ_OPEN", models->_pos, 1);
+        nextStep(control);
         break;
       }
       case 1:
         if (models->isOpenQueueEmpty() == 1) {
-          NextStep(control);
+          nextStep(control);
         }
         break;
       case 2: {
         RequestGameRam(this, host, "GETPLAYER");
-        int gamePlayer = (int)_messenger->getObject(0);
+        beDataObjList *gamePlayer = (beDataObjList *)_messenger->getObject(0);
         /* ISUSE: the GAMERAM record already holds a character. */
-        if (((beDataObjList *)gamePlayer)->searchBool("ISUSE")->_data == 1) {
-          (common->getGameUseData()->get(host->getRamNo()))->loadFromProperties(gamePlayer);
-          NextStep(control);
+        if (gamePlayer->searchBool("ISUSE")->_data == 1) {
+          common->getGameUseData()->get(host->getRamNo())->loadFromProperties(gamePlayer);
+          nextStep(control);
         } else {
           if (host->getRamNo() == 0) {
-            EnterState(control, LOAD_SCREEN_NEW_OR_LOAD);
+            setState(control, LOAD_SCREEN_NEW_OR_LOAD);
           } else if (HostPad((bePadManager *)_insight->getManagerByType(bePadManager::getClassMeta()), host)->getIsConnect() != 0) {
-            EnterState(control, LOAD_SCREEN_JOIN);
+            setState(control, LOAD_SCREEN_JOIN);
           } else {
-            EnterState(control, LOAD_SCREEN_WAIT_PAD);
+            setState(control, LOAD_SCREEN_WAIT_PAD);
           }
           control->_isRdyCancel = 1;
         }
         break;
       }
       case 3: {
-        models->startAt(host->getRamNo(), (const char *)"j_chrselmesswin", (const char *)"SQ_OPEN", models->_pos, 1);
+        models->startAt(host->getRamNo(), "j_chrselmesswin", "SQ_OPEN", models->_pos, 1);
         messages->requestOpen();
         common->getFlagWork()->get(host->getRamNo())->setIsEntry(true);
-        NextStep(control);
+        nextStep(control);
         break;
       }
       case 4:
         if (models->isOpenQueueEmpty() == 1) {
           control->_isRdyCancel = 0;
-          EnterState(control, LOAD_SCREEN_START);
+          setState(control, LOAD_SCREEN_START);
         }
         break;
       }
@@ -545,7 +475,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
      * (screen 2). */
     case LOAD_SCREEN_WAIT_PAD:
       if ((common->getFlagWork()->get(host->getRamNo())->getIsCtrl() == 1) && (HostPad((bePadManager *)_insight->getManagerByType(bePadManager::getClassMeta()), host)->getIsConnect() != 0)) {
-        EnterState(control, LOAD_SCREEN_JOIN);
+        setState(control, LOAD_SCREEN_JOIN);
       }
       break;
     /* Screen 2: join window (linewin01, text 0x400) for players 2-4.
@@ -554,48 +484,48 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
     case LOAD_SCREEN_JOIN:
       switch (control->_st1) {
       case 0: {
-        models->startAt(host->getRamNo(), (const char *)"j_linewin01", (const char *)"SQ_OPEN", models->_pos, 1);
-        NextStep(control);
+        models->startAt(host->getRamNo(), "j_linewin01", "SQ_OPEN", models->_pos, 1);
+        nextStep(control);
         break;
       }
       case 1:
         if (models->isOpenQueueEmpty() == 1) {
           textOrder->publishIdLines(TextId(host, 0x400), 0);
-          NextStep(control);
+          nextStep(control);
         }
         break;
       case 2: {
-        bool decided = 0;
+        bool decided = false;
         if (common->getFlagWork()->get(host->getRamNo())->getIsCtrl() == 1) {
           if (HostPad((bePadManager *)_insight->getManagerByType(bePadManager::getClassMeta()), host)->getIsConnect() != 0) {
             if (padTrigger & kPadCross) {
               common->getFlagWork()->get(host->getRamNo())->setIsEntry(true);
-              decided = 1;
+              decided = true;
               control->_isEntry = 1;
             }
           } else {
-            decided = 1;
+            decided = true;
           }
         } else {
-          decided = 1;
+          decided = true;
         }
         if (decided == 1) {
           if (control->_isEntry == 1) {
-            models->close(host->getRamNo(), (const char *)"j_linewin01", (const char *)"SQ_LINEON00", 1);
+            models->close(host->getRamNo(), "j_linewin01", "SQ_LINEON00", 1);
           } else {
-            models->close(host->getRamNo(), (const char *)"j_linewin01", (const char *)"SQ_CLOSE", 1);
+            models->close(host->getRamNo(), "j_linewin01", "SQ_CLOSE", 1);
           }
           textOrder->publishLineListOnly(TextId(host, 0x400));
-          NextStep(control);
+          nextStep(control);
         }
         break;
       }
       case 3:
         if (models->isCloseQueueEmpty() == 1) {
           if (control->_isEntry == 1) {
-            EnterState(control, LOAD_SCREEN_NEW_OR_LOAD);
+            setState(control, LOAD_SCREEN_NEW_OR_LOAD);
           } else {
-            EnterState(control, LOAD_SCREEN_WAIT_PAD);
+            setState(control, LOAD_SCREEN_WAIT_PAD);
           }
         }
         break;
@@ -608,21 +538,21 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
       switch (control->_st1) {
       case 0: {
         if (control->_isMesWin == 0) {
-          models->startAt(host->getRamNo(), (const char *)"j_chrselmesswin", (const char *)"SQ_OPEN", models->_pos, 1);
+          models->startAt(host->getRamNo(), "j_chrselmesswin", "SQ_OPEN", models->_pos, 1);
           messages->requestOpen();
           control->_isMesWin = 1;
         }
         common->getFlagWork()->get(host->getRamNo())->setIsEntry(true);
-        models->startAt(host->getRamNo(), (const char *)"j_linewin02", (const char *)"SQ_OPEN", models->_pos, 1);
+        models->startAt(host->getRamNo(), "j_linewin02", "SQ_OPEN", models->_pos, 1);
         control->_newLoadSel = 0;
-        NextStep(control);
+        nextStep(control);
         break;
       }
       case 1:
         if ((control->_st2 == 0) &&
-            models->isSequence(host->getRamNo(), (const char *)"j_linewin02", (const char *)"SQ_OPEN") == 0) {
+            models->isSequence(host->getRamNo(), "j_linewin02", "SQ_OPEN") == 0) {
           textOrder->publishIdLines(TextId(host, 0x401), 0);
-          NextSubstep(control);
+          nextSubStep(control);
           int player = host->getRamNo();
           if (player == 0) {
             messages->requestMessage((player << 0x10) | 0x523);
@@ -631,7 +561,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           }
         }
         if (models->isOpenQueueEmpty() == 1) {
-          NextStep(control);
+          nextStep(control);
         }
         break;
       case 2:
@@ -645,7 +575,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
               models->play(host->getRamNo(), "j_linewin02", "SQ_LINEUP00", 1);
             }
             control->_newLoadSel = selection;
-            NextSubstep(control);
+            nextSubStep(control);
           } else if (moveDown) {
             int selection = control->_newLoadSel + 1;
             if (1 < selection) {
@@ -654,29 +584,29 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
               models->play(host->getRamNo(), "j_linewin02", "SQ_LINEDW01", 1);
             }
             control->_newLoadSel = selection;
-            NextSubstep(control);
+            nextSubStep(control);
           } else if (padTrigger & kPadCross) {
             if (control->_newLoadSel == 0) {
               models->play(host->getRamNo(), "j_linewin02", "SQ_LINEON00", 1);
             } else {
               models->play(host->getRamNo(), "j_linewin02", "SQ_LINEON01", 1);
             }
-            NextStep(control);
+            nextStep(control);
           } else if (padTrigger & kPadCircle) {
             int player = host->getRamNo();
             if (player != 0) {
-              models->close(player, (const char *)"j_linewin02",
-                  (const char *)"SQ_CANCEL", 1);
-              models->close(host->getRamNo(), (const char *)"j_chrselmesswin", (const char *)"SQ_CLOSE", 1);
+              models->close(player, "j_linewin02",
+                  "SQ_CANCEL", 1);
+              models->close(host->getRamNo(), "j_chrselmesswin", "SQ_CLOSE", 1);
               textOrder->publishLineListOnly(TextId(host, 0x401));
               messages->requestClose();
-              SetStep(control, control->_st1 + 2);
+              setStep(control, control->_st1 + 2);
             }
           }
           break;
         case 1:
           if (models->isOpenQueueEmpty() == 1) {
-            RestartSubstep(control);
+            setSubStep(control, 0);
           }
           break;
         }
@@ -685,9 +615,9 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         if (models->isOpenQueueEmpty() == 1) {
           textOrder->publishLineListOnly(TextId(host, 0x401));
           if (control->_newLoadSel == 0) {
-            EnterState(control, LOAD_SCREEN_CHOOSE_DIGIMON);
+            setState(control, LOAD_SCREEN_CHOOSE_DIGIMON);
           } else {
-            EnterState(control, LOAD_SCREEN_SLOT);
+            setState(control, LOAD_SCREEN_SLOT);
           }
         }
         break;
@@ -695,7 +625,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         if (models->isCloseQueueEmpty() == 1) {
           common->getFlagWork()->get(host->getRamNo())->setIsEntry(false);
           control->_isEntry = 0;
-          EnterState(control, LOAD_SCREEN_JOIN);
+          setState(control, LOAD_SCREEN_JOIN);
           control->_isMesWin = 0;
         }
         break;
@@ -709,13 +639,13 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
     case LOAD_SCREEN_CHOOSE_DIGIMON:
       switch (control->_st1) {
       case 0: {
-        models->startAt(host->getRamNo(), (const char *)"j_digiselcursorleft", (const char *)"SQ_OPEN", models->_pos, 1);
-        models->startAt(host->getRamNo(), (const char *)"j_digiselcursorright", (const char *)"SQ_OPEN", models->_pos, 1);
-        models->startAt(host->getRamNo(), (const char *)"j_namewin02", (const char *)"SQ_OPEN", models->_pos, 1);
+        models->startAt(host->getRamNo(), "j_digiselcursorleft", "SQ_OPEN", models->_pos, 1);
+        models->startAt(host->getRamNo(), "j_digiselcursorright", "SQ_OPEN", models->_pos, 1);
+        models->startAt(host->getRamNo(), "j_namewin02", "SQ_OPEN", models->_pos, 1);
         creation->_chaSelDegi = 3;
         messages->requestMessage(TextId(host, 0x511));
         ShowStarterName(this, textOrder, host, creation);
-        models->startAt(host->getRamNo(), (const char *)"j_digifacewin", g_playerModelRow[creation->_chaSelDegi].openSequence, models->_pos, 1);
+        models->startAt(host->getRamNo(), "j_digifacewin", g_playerModelRow[creation->_chaSelDegi].openSequence, models->_pos, 1);
         _messenger->sendNamed("MODELCTRL", g_starterSelectModelNames[creation->_chaSelDegi],
             host->getRamNo(), "GENERATE");
         _messenger->sendNamed("MODELCTRL", g_starterSelectModelNames[creation->_chaSelDegi],
@@ -735,14 +665,14 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         } else {
           control->_isNoSelMdl = 1;
         }
-        NextStep(control);
+        nextStep(control);
         control->_isCansel = 0;
         break;
       }
       case 1:
         if (models->isOpenQueueEmpty() == 1) {
           _messenger->sendNamed("MODELCTRL", "j_namewin02", host->getRamNo(), "SQ_LINESL00");
-          NextStep(control);
+          nextStep(control);
         }
         break;
       case 2:
@@ -756,10 +686,10 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
             }
             creation->_chaSelDegi = starter;
             ShowStarterName(this, textOrder, host, creation);
-            models->play(host->getRamNo(), "j_digiselcursorright", (int *)"SQ_ON00", 1);
+            models->play(host->getRamNo(), "j_digiselcursorright", "SQ_ON00", 1);
             models->play(host->getRamNo(), "j_namewin02", "SQ_LINECG00", 0);
             models->play(host->getRamNo(), "j_digifacewin", g_playerModelRow[creation->_chaSelDegi].faceSequence, 0);
-            NextSubstep(control);
+            nextSubStep(control);
           } else if (moveLeft) {
             ExitStarterModel(this, host, control, creation);
             int starter = creation->_chaSelDegi - 1;
@@ -768,25 +698,25 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
             }
             creation->_chaSelDegi = starter;
             ShowStarterName(this, textOrder, host, creation);
-            models->play(host->getRamNo(), "j_digiselcursorleft", (int *)"SQ_ON00", 1);
+            models->play(host->getRamNo(), "j_digiselcursorleft", "SQ_ON00", 1);
             models->play(host->getRamNo(), "j_namewin02", "SQ_LINECG00", 0);
             models->play(host->getRamNo(), "j_digifacewin", g_playerModelRow[creation->_chaSelDegi].faceSequence, 0);
-            NextSubstep(control);
+            nextSubStep(control);
           } else {
-            bool modelReady = 0;
+            bool modelReady = false;
             _messenger->sendNamed("MODELCTRL",
                 g_starterSelectModelNames[creation->_chaSelDegi], host->getRamNo(), "ISRUN");
             if (_messenger->getBoolCount() > 0) {
               modelReady = _messenger->getBool(0);
             } else if (control->_isNoSelMdl == 1) {
-              modelReady = 1;
+              modelReady = true;
             }
             if (modelReady == 1) {
               if (padTrigger & kPadCross) {
-                NextStep(control);
+                nextStep(control);
               } else if (padTrigger & kPadCircle) {
                 control->_isCansel = 1;
-                NextStep(control);
+                nextStep(control);
               }
             } else {
               _messenger->sendNamed("MODELCTRL",
@@ -813,40 +743,40 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           break;
         case 1:
           if (models->isOpenQueueEmpty() == 1) {
-            RestartSubstep(control);
+            setSubStep(control, 0);
           }
           break;
         }
         break;
       case 3:
         if (control->_isCansel != 0) {
-          models->close(host->getRamNo(), (const char *)"j_namewin02", (const char *)"SQ_CANCEL", 1);
+          models->close(host->getRamNo(), "j_namewin02", "SQ_CANCEL", 1);
         } else {
-          models->close(host->getRamNo(), (const char *)"j_namewin02", (const char *)"SQ_LINEON00", 1);
+          models->close(host->getRamNo(), "j_namewin02", "SQ_LINEON00", 1);
         }
         if (control->_isNoSelMdl == 0) {
-          models->close(host->getRamNo(), (g_starterSelectModelNames[creation->_chaSelDegi]), (const char *)"SQ_EXIT", 1);
+          models->close(host->getRamNo(), (g_starterSelectModelNames[creation->_chaSelDegi]), "SQ_EXIT", 1);
         }
         textOrder->clearFont("CHRSELFONT14", host->getRamNo(), 0);
-        NextStep(control);
+        nextStep(control);
         break;
       case 4:
         if (models->isCloseQueueEmpty() == 1) {
-          NextStep(control);
+          nextStep(control);
         }
         break;
       case 5:
-        models->close(host->getRamNo(), (const char *)"j_digifacewin", (const char *)"SQ_CLOSE", 1);
-        models->close(host->getRamNo(), (const char *)"j_digiselcursorleft", (const char *)"SQ_CLOSE", 1);
-        models->close(host->getRamNo(), (const char *)"j_digiselcursorright", (const char *)"SQ_CLOSE", 1);
-        NextStep(control);
+        models->close(host->getRamNo(), "j_digifacewin", "SQ_CLOSE", 1);
+        models->close(host->getRamNo(), "j_digiselcursorleft", "SQ_CLOSE", 1);
+        models->close(host->getRamNo(), "j_digiselcursorright", "SQ_CLOSE", 1);
+        nextStep(control);
         break;
       case 6:
         if (models->isCloseQueueEmpty() == 1) {
           if (control->_isCansel == 1) {
-            EnterState(control, LOAD_SCREEN_NEW_OR_LOAD);
+            setState(control, LOAD_SCREEN_NEW_OR_LOAD);
           } else {
-            EnterState(control, LOAD_SCREEN_NAME);
+            setState(control, LOAD_SCREEN_NAME);
             nameEntry->init(1);
           }
         }
@@ -861,33 +791,33 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
       case 0:
       default:
         nameEntry->_selDataNo = creation->_chaSelDegi;
-        NextStep(control);
+        nextStep(control);
         messages->requestMessage(TextId(host, 0x517));
         break;
       case 1:
         if (nameEntry->update(common->getFlagWork()->get(host->getRamNo())->getIsCtrl())) {
           if (nameEntry->_isMakeName == 1) {
             control->_isNewMake = 1;
-            EnterState(control, LOAD_SCREEN_START);
+            setState(control, LOAD_SCREEN_START);
           } else {
-            EnterState(control, LOAD_SCREEN_CHOOSE_DIGIMON);
+            setState(control, LOAD_SCREEN_CHOOSE_DIGIMON);
           }
         } else if (nameEntry->_isQuestion == 1) {
-          NextStep(control);
+          nextStep(control);
         }
         break;
       case 2:
         messages->requestPrompt(TextId(host, 0x519));
-        NextStep(control);
+        nextStep(control);
         break;
       case 3:
         if (messages->getIsCtrl() == 0) {
-          NextStep(control);
+          nextStep(control);
         }
         break;
       case 4:
         messages->requestQuestion(TextId(host, 0x51B), 0);
-        NextStep(control);
+        nextStep(control);
         break;
       case 5:
         if (messages->getIsCtrl() == 0) {
@@ -900,7 +830,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
             nameEntry->setAnswer(0);
             break;
           }
-          SetStep(control, 1);
+          setStep(control, 1);
         }
         break;
       }
@@ -915,14 +845,14 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         case 0:
           common->removeAccessPlayer(host->getRamNo());
           slots->init();
-          EnterSlotState(slots, 0);
+          setState(slots, 0);
           messages->requestMessage(HardwareTextId(common, host, 0x1009, 0x2009, 0x3009));
-          NextSubstep(control);
+          nextSubStep(control);
           break;
         case 1:
           if (slots->open(-1) == 1) {
-            EnterSlotState(slots, 1);
-            NextStep(control);
+            setState(slots, 1);
+            nextStep(control);
           }
           break;
         }
@@ -932,11 +862,11 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         case 0:
           if (slots->updateSelection(common->getFlagWork()->get(host->getRamNo())->getIsCtrl(), 1) == 1) {
             if (slots->_isReOpenReq == 1) {
-              NextStep(control);
+              nextStep(control);
             } else if (slots->_isCansel == 1) {
-              NextStep(control);
+              nextStep(control);
             } else {
-              NextSubstep(control);
+              nextSubStep(control);
             }
           }
           break;
@@ -950,18 +880,18 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           case 1:
             switch (common->getFlagWork()->get(host->getRamNo())->getUtilReturn()) {
             case 0:
-              NextStep(control);
+              nextStep(control);
               break;
             case 1:
             case 2:
               messages->requestMessage(HardwareTextId(common, host, 0x1009, 0x2009, 0x3009));
               slots->publishCursor();
-              SetStep(control, 1);
+              setStep(control, 1);
               break;
             case 4:
               messages->requestMessage(HardwareTextId(common, host, 0x1009, 0x2009, 0x3009));
               slots->publishCursor();
-              SetStep(control, 1);
+              setStep(control, 1);
               break;
             }
             break;
@@ -972,17 +902,17 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
       case 2:
         switch (control->_st2) {
         case 0:
-          EnterSlotState(slots, 2);
-          NextSubstep(control);
+          setState(slots, 2);
+          nextSubStep(control);
           break;
         case 1:
           if (slots->close() == 1) {
             if (slots->_isReOpenReq == 1) {
-              EnterState(control, LOAD_SCREEN_SLOT);
+              setState(control, LOAD_SCREEN_SLOT);
             } else if (slots->_isCansel == 1) {
-              EnterState(control, LOAD_SCREEN_NEW_OR_LOAD);
+              setState(control, LOAD_SCREEN_NEW_OR_LOAD);
             } else {
-              EnterState(control, LOAD_SCREEN_SAVE_DATA);
+              setState(control, LOAD_SCREEN_SAVE_DATA);
             }
             messages->requestMesErase();
           }
@@ -997,31 +927,31 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
       switch (control->_st1) {
       case 0:
         dataSelection->init(host->getRamNo(), 0);
-        NextStep(control);
+        nextStep(control);
         break;
       case 1:
         switch (control->_st2) {
         case 0:
           dataSelection->clearStatesFrom(0);
-          NextSubstep(control);
+          nextSubStep(control);
           break;
         case 1:
           if (dataSelection->openSaveArea(0) == 1) {
-            NextSubstep(control);
+            nextSubStep(control);
           }
           break;
         case 2:
           dataSelection->clearStatesFrom(0);
-          NextSubstep(control);
+          nextSubStep(control);
           break;
         case 3:
           if (common->getFlagWork()->get(host->getRamNo())->getIsCutConnect() == 1) {
             dataSelection->clearStatesFrom(0);
-            NextSubstep(control);
+            nextSubStep(control);
             control->_st3 = 1;
           } else if (dataSelection->updateSelection(0) == 1) {
             dataSelection->clearStatesFrom(0);
-            NextSubstep(control);
+            nextSubStep(control);
             control->_st3 = 0;
           }
           break;
@@ -1029,10 +959,10 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           if (dataSelection->closeAll(0) == 1) {
             switch (control->_st3) {
             case 0:
-              NextStep(control);
+              nextStep(control);
               break;
             case 1:
-              SetStep(control, SAVE_DATA_STEP_CARD_PULLED);
+              setStep(control, SAVE_DATA_STEP_CARD_PULLED);
               break;
             }
           }
@@ -1041,17 +971,17 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         break;
       case 2:
         if (dataSelection->_isCancel == 1) {
-          EnterState(control, LOAD_SCREEN_SLOT);
+          setState(control, LOAD_SCREEN_SLOT);
         } else {
           control->_isNewMake = 0;
-          EnterState(control, LOAD_SCREEN_START);
+          setState(control, LOAD_SCREEN_START);
         }
         break;
       case SAVE_DATA_STEP_CARD_PULLED:
         switch (control->_st2) {
         case 0:
           dataSelection->clearStatesFrom(0);
-          NextSubstep(control);
+          nextSubStep(control);
           break;
         case 1:
           if (dataSelection->closeAll(0) == 1) {
@@ -1060,7 +990,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
               igSmartPointer<beNDMWDegiData> freshData = beNDMWDegiData::_instantiateRefFromPool(pool);
               common->getGameUseData()->set(host->getRamNo(), freshData);
             }
-            EnterState(control, LOAD_SCREEN_SLOT);
+            setState(control, LOAD_SCREEN_SLOT);
           }
           break;
         }
@@ -1085,7 +1015,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
                 {
                   igSmartPointer<beUnicodeObj> nameRef(beUnicodeObj::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser0, getMemoryPool())));
                   nameRef->allocateBuffer(8);
-                  CopyTypedName((unsigned short *)nameRef->_buffer, nameEntry);
+                  CopyTypedName(nameRef->_buffer, nameEntry);
                   _messenger->selectGroup("GAMERAM");
                   _messenger->appendInt(host->getRamNo());
                   _messenger->appendString(g_playerModelRow[creation->_chaSelDegi].model);
@@ -1093,24 +1023,24 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
                   _messenger->dispatchSelected("GAMESTART");
                 }
                 RequestGameRam(this, host, "GETPLAYER");
-                int newPlayer = (int)_messenger->getObject(0);
+                beDataObjList *newPlayer = (beDataObjList *)_messenger->getObject(0);
                 /* Stamp the new character with the low word of the world
                  * clock as its UNIQUE property. */
                 long long worldTime = _insight->_worldTime;
-                beDataObjInt *unique = ((beDataObjList *)newPlayer)->searchInt("UNIQUE");
+                beDataObjInt *unique = newPlayer->searchInt("UNIQUE");
                 unique->_data = (int)worldTime;
-                (common->getGameUseData()->get(host->getRamNo()))->loadFromProperties(newPlayer);
+                common->getGameUseData()->get(host->getRamNo())->loadFromProperties(newPlayer);
               } else {
                 RequestGameRam(this, host, "GAMEDATAINIT");
                 {
-                  igSmartPointer<beNDMWDegiData> savedData(common->getFlagWork()->get(host->getRamNo())->_haveSaveData->_saveDataList->get(dataSelection->getSvDataSelPoint()), kRetainReference);
+                  igSmartPointer<beNDMWDegiData> savedData(common->getFlagWork()->get(host->getRamNo())->_haveSaveData->_saveDataList->get(dataSelection->getSvDataSelPoint()));
                   common->getGameUseData()->set(host->getRamNo(), savedData);
                   common->removeAccessPlayer(host->getRamNo());
                 }
                 RequestGameRam(this, host, "GETPLAYER");
-                int loadedPlayer = (int)_messenger->getObject(0);
-                igObject *font = _insight->getManagerByType(beFont::getClassMeta());
-                (common->getGameUseData()->get(host->getRamNo()))->storeToProperties((void *)loadedPlayer, (int)font);
+                beDataObjList *loadedPlayer = (beDataObjList *)_messenger->getObject(0);
+                beFont *font = (beFont *)_insight->getManagerByType(beFont::getClassMeta());
+                common->getGameUseData()->get(host->getRamNo())->storeToProperties(loadedPlayer, font);
                 const char *kindName = common->getGameUseData()->get(host->getRamNo())->_dmkind;
                 _messenger->selectGroup("GAMERAM");
                 _messenger->appendInt(host->getRamNo());
@@ -1119,7 +1049,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
                 RequestGameRam(this, host, "RECALCPLAYER");
               }
             }
-            bool needsDifficulty = 0;
+            bool needsDifficulty = false;
             int difficultyMenu = 0;
             if ((host->getRamNo() == 0) && (control->_isRdyCancel == 1)) {
               common->_difficultMode = 0;
@@ -1130,18 +1060,18 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
               case 0:
                 break;
               case 1:
-                needsDifficulty = 1;
+                needsDifficulty = true;
                 difficultyMenu = 1;
                 break;
               case 2:
                 difficultyMenu = 2;
-                needsDifficulty = 1;
+                needsDifficulty = true;
                 break;
               }
             }
             if (needsDifficulty == 0) {
               (status->_statDataList->get(0))->requestOpen(1, host->getRamNo());
-              NextSubstep(control);
+              nextSubStep(control);
             } else {
               switch (difficultyMenu) {
               case 1:
@@ -1164,11 +1094,11 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
                   common->getGameUseData()->set(host->getRamNo(), freshData);
                 }
                 common->getFlagWork()->get(host->getRamNo())->setIsRdy(false);
-                EnterState(control, LOAD_SCREEN_SLOT);
+                setState(control, LOAD_SCREEN_SLOT);
               } else {
                 common->_difficultMode = difficulty->_selectPoint;
                 (status->_statDataList->get(0))->requestOpen(1, host->getRamNo());
-                NextSubstep(control);
+                nextSubStep(control);
               }
             }
             break;
@@ -1179,12 +1109,12 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
             common->getFlagWork()->get(host->getRamNo())->setIsRdy(true);
             if (host->getRamNo() == 0) {
               if (AllEntriesReady(common->getFlagWork()) == 1) {
-                SetStep(control, 3);
+                setStep(control, 3);
               } else {
-                SetStep(control, 1);
+                setStep(control, 1);
               }
             } else {
-              SetStep(control, 1);
+              setStep(control, 1);
             }
           }
           break;
@@ -1198,17 +1128,17 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           } else {
             messages->requestMessage(TextId(host, 0x52F));
           }
-          NextSubstep(control);
+          nextSubStep(control);
           break;
         case 1:
           switch (control->_st3) {
           case 0:
             if (host->getRamNo() == 0) {
               if (AllEntriesReady(common->getFlagWork()) == 1) {
-                SetStep(control, 3);
+                setStep(control, 3);
               } else if ((padTrigger & kPadCircle) && (control->_isRdyCancel == 1)) {
                 common->getFlagWork()->get(host->getRamNo())->setIsRdy(false);
-                NextStep(control);
+                nextStep(control);
               }
             } else {
               if (AllEntriesReady(common->getFlagWork()) == 1) {
@@ -1220,7 +1150,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
                 NextTick(control);
               } else if ((padTrigger & kPadCircle) && (control->_isRdyCancel == 1)) {
                 common->getFlagWork()->get(host->getRamNo())->setIsRdy(false);
-                NextStep(control);
+                nextStep(control);
               }
             }
             break;
@@ -1234,7 +1164,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
               control->_st3 = 0;
             } else if ((padTrigger & kPadCircle) && (control->_isRdyCancel == 1)) {
               common->getFlagWork()->get(host->getRamNo())->setIsRdy(false);
-              NextStep(control);
+              nextStep(control);
             }
             break;
           }
@@ -1245,21 +1175,21 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         switch (control->_st2) {
         case 0:
           models->play(host->getRamNo(), "j_mainstatuswin", "SQ_CANCEL", 1);
-          NextSubstep(control);
+          nextSubStep(control);
           break;
         case 1:
           if (models->isOpenQueueEmpty() == 1) {
-            NextSubstep(control);
+            nextSubStep(control);
           }
           break;
         case 2:
           (status->_statDataList->get(0))->requestClose(0);
-          NextSubstep(control);
+          nextSubStep(control);
           break;
         case 3:
           if ((status->_statDataList->get(0))->update() == 1) {
             if (control->_isNewMake == 1) {
-              EnterState(control, LOAD_SCREEN_NAME);
+              setState(control, LOAD_SCREEN_NAME);
               nameEntry->init(0);
             } else {
               {
@@ -1267,7 +1197,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
                 igSmartPointer<beNDMWDegiData> freshData = beNDMWDegiData::_instantiateRefFromPool(pool);
                 common->getGameUseData()->set(host->getRamNo(), freshData);
               }
-              EnterState(control, LOAD_SCREEN_SLOT);
+              setState(control, LOAD_SCREEN_SLOT);
             }
           }
           break;
@@ -1281,22 +1211,22 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           } else {
             messages->requestMessage(TextId(host, 0x521));
           }
-          NextSubstep(control);
+          nextSubStep(control);
           break;
         case 1:
           if ((padTrigger & kPadCircle) && (control->_isRdyCancel == 1)) {
             common->getFlagWork()->get(host->getRamNo())->setIsRdy(false);
-            SetStep(control, 2);
+            setStep(control, 2);
           } else {
             if (AllEntriesReady(common->getFlagWork()) == 1) {
               if (padTrigger & kPadStart) {
                 common->_intfStat = 3;
                 BlockPads(common->_flagWork);
                 common->_system->_isSResetEnable = 0;
-                NextSubstep(control);
+                nextSubStep(control);
               }
             } else {
-              SetStep(control, 1);
+              setStep(control, 1);
             }
           }
           break;
@@ -1317,31 +1247,31 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
     case 0:
       switch (control->_st0) {
       default:
-        SetPlayerStep(common->getFlagWork()->get(host->getRamNo()), 1);
+        setStageStep(common->getFlagWork()->get(host->getRamNo()), 1);
         break;
       case LOAD_SCREEN_JOIN:
-        SetPlayerStep(common->getFlagWork()->get(host->getRamNo()), 1);
+        setStageStep(common->getFlagWork()->get(host->getRamNo()), 1);
         break;
       case LOAD_SCREEN_START:
-        models->close(host->getRamNo(), (const char *)"j_chrselmesswin", (const char *)"SQ_CLOSE", 1);
+        models->close(host->getRamNo(), "j_chrselmesswin", "SQ_CLOSE", 1);
         messages->requestClose();
         (status->_statDataList->get(0))->requestConfirmClose();
-        SetPlayerStep(common->getFlagWork()->get(host->getRamNo()), 2);
+        setStageStep(common->getFlagWork()->get(host->getRamNo()), 2);
         break;
       }
-      models->close(host->getRamNo(), (const char *)"j_chrselbase", (const char *)"SQ_CLOSE", 1);
+      models->close(host->getRamNo(), "j_chrselbase", "SQ_CLOSE", 1);
       break;
     case 1:
       if (models->isCloseQueueEmpty() == 1) {
         common->getFlagWork()->get(host->getRamNo())->setIsClose(true);
-        SetPlayerStep(common->getFlagWork()->get(host->getRamNo()), 3);
+        setStageStep(common->getFlagWork()->get(host->getRamNo()), 3);
       }
       break;
     case 2:
       if (((status->_statDataList->get(0))->update() == 1) &&
           (models->isCloseQueueEmpty() == 1)) {
         common->getFlagWork()->get(host->getRamNo())->setIsClose(true);
-        SetPlayerStep(common->getFlagWork()->get(host->getRamNo()), 3);
+        setStageStep(common->getFlagWork()->get(host->getRamNo()), 3);
       }
       break;
 
@@ -1362,27 +1292,27 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         case 0:
           break;
         case 1:
-          SetPlayerStep(cardWork, CARD_STEP_ATTACH);
+          setStageStep(cardWork, CARD_STEP_ATTACH);
           break;
         case 2:
           switch (common->getMcUtilCtrl()->getResult()) {
           case 2:
-            SetPlayerStep(cardWork, CARD_STEP_ATTACH);
+            setStageStep(cardWork, CARD_STEP_ATTACH);
             break;
           case 7:
             if (common->_kindHard == 1) {
-              SetPlayerStep(cardWork, CARD_STEP_ASK_FORMAT);
+              setStageStep(cardWork, CARD_STEP_ASK_FORMAT);
             } else {
-              EnterPlayerStage(cardWork, LOAD_STAGE_UTIL_ERROR);
+              setStage(cardWork, LOAD_STAGE_UTIL_ERROR);
             }
             break;
           case 12:
-            EnterPlayerStage(cardWork, LOAD_STAGE_UTIL_ERROR);
+            setStage(cardWork, LOAD_STAGE_UTIL_ERROR);
             break;
           default:
           case 4:
           case 3:
-            EnterPlayerStage(cardWork, LOAD_STAGE_UTIL_ERROR);
+            setStage(cardWork, LOAD_STAGE_UTIL_ERROR);
             break;
           }
           break;
@@ -1392,7 +1322,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
       case CARD_STEP_ASK_CREATE:
         if ((common->getMcUtilCtrl()->_slot)->get(slots->_mcSelPoint)->_isConnect != 1) {
           messages->cancel();
-          EnterPlayerStage(cardWork, LOAD_STAGE_UTIL_DONE);
+          setStage(cardWork, LOAD_STAGE_UTIL_DONE);
           cardWork->_utilReturn = 2;
         } else {
           int noticeText = -1;
@@ -1416,10 +1346,10 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           case 0:
             break;
           case 1:
-            SetPlayerStep(cardWork, CARD_STEP_CREATE);
+            setStageStep(cardWork, CARD_STEP_CREATE);
             break;
           case 2:
-            EnterPlayerStage(cardWork, LOAD_STAGE_UTIL_DONE);
+            setStage(cardWork, LOAD_STAGE_UTIL_DONE);
             cardWork->_utilReturn = 1;
             break;
           }
@@ -1429,25 +1359,24 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         switch (cardWork->_sysStat2) {
         case 0:
           SetResetEnable(this, common, 0);
-          cardWork->_sysStat2 = cardWork->getSysStat2() + 1;
-          cardWork->_sysStat3 = 0;
+          setStageSubStep(cardWork, cardWork->getSysStat2() + 1);
           break;
-        case 1:
+        case 1: {
           int stepResult = common->stepCreateSaveFile(host->getRamNo(), messages, slots->_mcSelPoint, 3);
           switch (stepResult) {
           case 0:
             break;
           case 1:
-            SetPlayerStep(cardWork, CARD_STEP_ATTACH);
+            setStageStep(cardWork, CARD_STEP_ATTACH);
             break;
           case 2:
             switch (common->getMcUtilCtrl()->getResult()) {
             case 7:
-              SetPlayerStep(cardWork, CARD_STEP_ASK_FORMAT);
+              setStageStep(cardWork, CARD_STEP_ASK_FORMAT);
               break;
             case 9:
             case 10:
-              EnterPlayerStage(cardWork, LOAD_STAGE_UTIL_ERROR);
+              setStage(cardWork, LOAD_STAGE_UTIL_ERROR);
               cardWork->_utilReturn = 1;
               break;
             default:
@@ -1458,7 +1387,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
             case 8:
             case 11:
             case 12:
-              EnterPlayerStage(cardWork, LOAD_STAGE_UTIL_ERROR);
+              setStage(cardWork, LOAD_STAGE_UTIL_ERROR);
               cardWork->_utilReturn = 1;
               break;
             }
@@ -1469,11 +1398,12 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           }
           break;
         }
+        }
         break;
       case CARD_STEP_ASK_FORMAT:
         if ((common->getMcUtilCtrl()->_slot)->get(slots->_mcSelPoint)->_isConnect != 1) {
           messages->cancel();
-          EnterPlayerStage(cardWork, LOAD_STAGE_UTIL_DONE);
+          setStage(cardWork, LOAD_STAGE_UTIL_DONE);
           cardWork->_utilReturn = 2;
         } else {
           int noticeText = -1;
@@ -1497,10 +1427,10 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           case 0:
             break;
           case 1:
-            SetPlayerStep(cardWork, CARD_STEP_FORMAT);
+            setStageStep(cardWork, CARD_STEP_FORMAT);
             break;
           case 2:
-            EnterPlayerStage(cardWork, LOAD_STAGE_UTIL_DONE);
+            setStage(cardWork, LOAD_STAGE_UTIL_DONE);
             cardWork->_utilReturn = 1;
             break;
           }
@@ -1511,22 +1441,21 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         case 0:
           messages->requestMessage(HardwareTextId(common, host, 0x1008, 0x2008, 0x3008));
           SetResetEnable(this, common, 0);
-          cardWork->_sysStat2 = cardWork->getSysStat2() + 1;
-          cardWork->_sysStat3 = 0;
+          setStageSubStep(cardWork, cardWork->getSysStat2() + 1);
           break;
-        case 1:
+        case 1: {
           int stepResult = common->stepFormatMemoryCard(host->getRamNo(), messages, slots->_mcSelPoint, 3);
           switch (stepResult) {
           case 0:
             break;
           case 1:
             cardWork->_utilReturn = 4;
-            EnterPlayerStage(cardWork, LOAD_STAGE_UTIL_DONE);
+            setStage(cardWork, LOAD_STAGE_UTIL_DONE);
             break;
           case 2:
             switch (common->getMcUtilCtrl()->getResult()) {
             case 4:
-              EnterPlayerStage(cardWork, LOAD_STAGE_UTIL_ERROR);
+              setStage(cardWork, LOAD_STAGE_UTIL_ERROR);
               cardWork->_utilReturn = 2;
               break;
             default:
@@ -1540,7 +1469,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
             case 11:
             case 12:
               cardWork->_utilReturn = 2;
-              EnterPlayerStage(cardWork, LOAD_STAGE_UTIL_ERROR);
+              setStage(cardWork, LOAD_STAGE_UTIL_ERROR);
               break;
             }
             break;
@@ -1550,10 +1479,11 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           }
           break;
         }
+        }
         break;
       case CARD_STEP_ATTACH: {
         beNDMWLoadSlotPlayer *slotPlayer = 0;
-        for (listIndex = 0; listIndex < common->getSlotSaveData()->getCount(); listIndex++) {
+        for (int listIndex = 0; listIndex < common->getSlotSaveData()->getCount(); listIndex++) {
           int connection = common->getSlotSaveData()->get(listIndex)->_connectNO;
           if (connection == slots->_mcSelPoint) {
             slotPlayer = common->getSlotSaveData()->get(listIndex);
@@ -1562,12 +1492,12 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         }
         if (slotPlayer == 0) {
           if (common->getMcUtilCtrl()->getIsUseUtil() != 0) {
-            NextPlayerStep(cardWork);
+            nextStageStep(cardWork);
           }
         } else {
           slotPlayer->_accessPlList->append(host->getRamNo());
           cardWork->_haveSaveData = slotPlayer;
-          EnterPlayerStage(cardWork, LOAD_STAGE_UTIL_DONE);
+          setStage(cardWork, LOAD_STAGE_UTIL_DONE);
           cardWork->_utilReturn = 0;
         }
         break;
@@ -1575,26 +1505,25 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
       case CARD_STEP_READ:
         switch (cardWork->_sysStat2) {
         case 0:
-          cardWork->_sysStat2 = cardWork->getSysStat2() + 1;
-          cardWork->_sysStat3 = 0;
+          setStageSubStep(cardWork, cardWork->getSysStat2() + 1);
           break;
-        case 1:
+        case 1: {
           int stepResult = common->stepReadMedia(host->getRamNo(), messages, slots->_mcSelPoint, 3);
           switch (stepResult) {
           case 0:
             break;
           case 1:
-            EnterPlayerStage(cardWork, LOAD_STAGE_UTIL_DONE);
+            setStage(cardWork, LOAD_STAGE_UTIL_DONE);
             cardWork->_utilReturn = 0;
             break;
           case 2:
             switch (common->getMcUtilCtrl()->getResult()) {
             case 7:
-              SetPlayerStep(cardWork, CARD_STEP_ASK_FORMAT);
+              setStageStep(cardWork, CARD_STEP_ASK_FORMAT);
               break;
             case 9:
             case 10:
-              EnterPlayerStage(cardWork, LOAD_STAGE_UTIL_ERROR);
+              setStage(cardWork, LOAD_STAGE_UTIL_ERROR);
               cardWork->_utilReturn = 1;
               break;
             default:
@@ -1605,7 +1534,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
             case 8:
             case 11:
             case 12:
-              EnterPlayerStage(cardWork, LOAD_STAGE_UTIL_ERROR);
+              setStage(cardWork, LOAD_STAGE_UTIL_ERROR);
               cardWork->_utilReturn = 1;
               break;
             }
@@ -1613,16 +1542,15 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           }
           break;
         }
+        }
         break;
       }
     }
     break;
   /* Stage 6: after a card utility ends, choose the message-window text from
    * the utility result (mcUtil->_result) and the hardware kind. */
-  case LOAD_STAGE_UTIL_ERROR:
-    /* matching construct: the redundant cast (a fresh temporary) keeps resultWork in its original
-     * register. */
-    resultWork = (beNDMWLoadSavePlWork *)common->getFlagWork()->get(host->getRamNo());
+  case LOAD_STAGE_UTIL_ERROR: {
+    beNDMWLoadSavePlWork *resultWork = common->getFlagWork()->get(host->getRamNo());
     if (common->_kindHard == 2) {
       slots->updateSelection(0, 0);
     }
@@ -1685,32 +1613,32 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           }
           messages->requestPrompt(HardwareTextId(common, host, 0x1016, 0x2016, 0x3016));
         }
-        resultWork->_sysStat2 = resultWork->getSysStat2() + 1;
-        resultWork->_sysStat3 = 0;
+        setStageSubStep(resultWork, resultWork->getSysStat2() + 1);
         break;
       }
       case 1:
         if (messages->getIsCtrl() == 0) {
           resultWork->_utilReturn = 1;
-          EnterPlayerStage(resultWork, LOAD_STAGE_UTIL_DONE);
+          setStage(resultWork, LOAD_STAGE_UTIL_DONE);
         }
         break;
       }
       break;
     }
     break;
+  }
   /* Stage 7: put the work records of all four players into stage 8. */
-  case LOAD_STAGE_UTIL_DONE:
-    int player;
-    for (player = 0; player < 4; player++) {
-      EnterPlayerStage(common->getFlagWork()->get(player), LOAD_STAGE_RESUME);
+  case LOAD_STAGE_UTIL_DONE: {
+    for (int player = 0; player < 4; player++) {
+      setStage(common->getFlagWork()->get(player), LOAD_STAGE_RESUME);
     }
     break;
+  }
   /* Stage 8: clear the message window, reset this player's stages and hand
    * the pad back to the screens (_isCtrl = 1). */
   case LOAD_STAGE_RESUME:
     messages->endSystemMessage();
-    EnterPlayerStage(common->getFlagWork()->get(host->getRamNo()), LOAD_STAGE_SCREENS);
+    setStage(common->getFlagWork()->get(host->getRamNo()), LOAD_STAGE_SCREENS);
     common->getFlagWork()->get(host->getRamNo())->setIsCtrl(true);
     break;
   }
@@ -1721,26 +1649,26 @@ void beNDMWLoadIntf2DegiState::requestOpen(int kind, int dataNo) {
     _kind = kind;
     _dataNo = dataNo;
     _isEnd = 0;
-    EnterDegiState(this, DEGI_STATE_OPEN);
+    setState(this, DEGI_STATE_OPEN);
 }
 
 void beNDMWLoadIntf2DegiState::requestChange(int kind, int dataNo) {
     _kind = kind;
     _dataNo = dataNo;
     _isEnd = 0;
-    EnterDegiState(this, DEGI_STATE_CHANGE);
+    setState(this, DEGI_STATE_CHANGE);
 }
 
 void beNDMWLoadIntf2DegiState::requestClose(int closeKind) {
     _isEnd = 0;
     _closeKind = closeKind;
-    EnterDegiState(this, DEGI_STATE_CLOSE);
+    setState(this, DEGI_STATE_CLOSE);
 }
 
 void beNDMWLoadIntf2DegiState::requestConfirmClose() {
     _isEnd = 0;
     _closeKind = 1;
-    EnterDegiState(this, DEGI_STATE_CLOSE);
+    setState(this, DEGI_STATE_CLOSE);
 }
 
 /* Fills the status window with the shown record, or shows its empty-window lines when the record
@@ -1822,14 +1750,14 @@ bool beNDMWLoadIntf2DegiState::update() {
             } else {
                 OpenWindow(this, "j_savecheckwin", "SQ_nofaceOPEN");
             }
-            NextDegiStep(this);
+            nextStep(this);
             break;
         }
         case 1:
             if (_comMdlCtrl->isOpenQueueEmpty() == 1) {
                 drawStatusText();
                 _isEnd = 1;
-                EnterDegiState(this, DEGI_STATE_IDLE);
+                setState(this, DEGI_STATE_IDLE);
             }
             break;
         }
@@ -1855,7 +1783,7 @@ bool beNDMWLoadIntf2DegiState::update() {
         clearStatusText();
         drawStatusText();
         _isEnd = 1;
-        EnterDegiState(this, DEGI_STATE_IDLE);
+        setState(this, DEGI_STATE_IDLE);
         break;
     }
     case DEGI_STATE_CLOSE:
@@ -1883,12 +1811,12 @@ bool beNDMWLoadIntf2DegiState::update() {
                 CloseWindow(this, "j_savecheckwin", "SQ_CLOSE");
             }
             clearStatusText();
-            NextDegiStep(this);
+            nextStep(this);
             break;
         case 1:
             if (_comMdlCtrl->isCloseQueueEmpty() == 1) {
                 _isEnd = 1;
-                EnterDegiState(this, DEGI_STATE_IDLE);
+                setState(this, DEGI_STATE_IDLE);
             }
             break;
         }
@@ -1939,8 +1867,8 @@ static inline int UnusedAreaTextId(int player, int area) { return (player << 16)
 
 /* _st0.._st3 hold the step of each nesting level of the selector's routines; a routine runs at one
  * level, and storing its step resets every deeper level. */
-/* matching construct: stack-slot order — the step comes back through a reference: returned by
- * value it takes the last stack slot instead of the first in ShowAccessPlayers. */
+/* matching construct: the step comes back through a reference; returned by value it changes its
+ * stack slot in showAccessPlayers (16 words). */
 static inline void LoadStep(beNDMWLoadIntf2DataSelIntf *self, int level, int &step) {
     switch (level) {
     default: step = self->_st0; break;
@@ -1951,34 +1879,33 @@ static inline void LoadStep(beNDMWLoadIntf2DataSelIntf *self, int level, int &st
 }
 static inline void StoreStep(beNDMWLoadIntf2DataSelIntf *self, int level, int step) {
     switch (level) {
-    default: self->_st0 = step; self->_st3 = 0; self->_st2 = 0; self->_st1 = 0; break;
-    case 1: self->_st1 = step; self->_st3 = 0; self->_st2 = 0; break;
-    case 2: self->_st2 = step; self->_st3 = 0; break;
+    default: setState(self, step); break;
+    case 1: setStep(self, step); break;
+    case 2: setSubStep(self, step); break;
     case 3: self->_st3 = step; break;
     }
 }
 
 static inline beNDMWLoadSavePlWork *PlayerWork(beNDMWLoadCtrl2CommonIntf *common, int player) {
-    return ((beNDMWLoadSavePlWork **)common->_flagWork.p->_data)[player];
+    return common->_flagWork->get(player);
 }
 static inline beNDMWLoadSlotPlayer *PlayerSlot(beNDMWLoadCtrl2CommonIntf *common, int player) {
     return PlayerWork(common, player)->_haveSaveData;
 }
 static inline beNDMWDegiData *SaveAreaData(beNDMWLoadCtrl2CommonIntf *common, int player, int area) {
-    return ((beNDMWDegiData **)(PlayerSlot(common, player)->_saveDataList)->_data)[area];
+    return PlayerSlot(common, player)->_saveDataList->get(area);
 }
 static inline beNDMWDegiData *GameUseData(beNDMWLoadCtrl2CommonIntf *common, int player) {
-    return ((beNDMWDegiData **)common->_gameUseData.p->_data)[player];
+    return common->_gameUseData->get(player);
 }
 static inline beNDMWLoadIntf2DegiState *StatusWindowOf(beNDMWLoadIntf2DegiStateCtrl *statusCtrl, int which) {
-    return ((beNDMWLoadIntf2DegiState **)statusCtrl->_statDataList->_data)[which];
+    return statusCtrl->_statDataList->get(which);
 }
 
 /* Index of the player-model row whose model is the record's _dmkind (row 0 when none is). */
 static inline int FindPlayerModelRow(beNDMWDegiData *data) {
     int row = 0;
-    int index;
-    for (index = 0; index < kPlayerModelRowCount; index++) {
+    for (int index = 0; index < kPlayerModelRowCount; index++) {
         if (strcmp(g_playerModelRow[index].model, data->_dmkind) == 0) { row = index; break; }
     }
     return row;
@@ -1998,25 +1925,21 @@ static inline void SetName(beNDMWDegiData *data, const char *name) { data->_dmNa
 
 /* Clears `isFree` when another player already has the area's Digimon (same id and name) in play. */
 static inline void CheckDigimonFree(beNDMWLoadIntf2DataSelIntf *self, beNDMWLoadCtrl2CommonIntf *common, beNDMWDegiData *area, bool &isFree) {
-    int other;
-    for (other = 0; other < kPlayerCount; other++) {
-        beNDMWDegiData *inGame;
-        const char *inGameName;
-        const char *areaName;
+    for (int other = 0; other < kPlayerCount; other++) {
         if (other == self->_plNo) continue;
-        inGame = GameUseData(common, other);
+        beNDMWDegiData *inGame = GameUseData(common, other);
         if (inGame->_isUse != 1) continue;
         if (inGame->_id != area->_id) continue;
-        inGameName = inGame->_dmName;
-        areaName = area->_dmName;
+        const char *inGameName = inGame->_dmName;
+        const char *areaName = area->_dmName;
         if (inGameName == 0 || areaName == 0) continue;
-        if (strcmp(inGameName, areaName) == 0) { isFree = 0; break; }
+        if (strcmp(inGameName, areaName) == 0) { isFree = false; break; }
     }
 }
 
 /* Whether no other player already has the area's Digimon in play. */
 static inline bool IsDigimonFree(beNDMWLoadIntf2DataSelIntf *self, beNDMWLoadCtrl2CommonIntf *common, beNDMWDegiData *area) {
-    bool isFree = 1;
+    bool isFree = true;
     CheckDigimonFree(self, common, area, isFree);
     return isFree;
 }
@@ -2030,7 +1953,7 @@ static inline void RequestPrompt(beNDMWLoadIntf2DataSelIntf *self, beNDMWLoadInt
  * most kAreaNameLength of them, zero-padded. */
 static inline void SetAreaName(igSmartPointer<beUnicodeObj> &text, beNDMWDegiData *data) {
     text->allocateBuffer(kAreaNameLength);
-    unsigned short *name = (unsigned short *)text.p->_buffer;
+    unsigned short *name = text.p->_buffer;
     unsigned short *source = data->_dmNameUni;
     int length;
     for (length = 0; length < kAreaNameLength; length++) {
@@ -2046,17 +1969,17 @@ static inline void OpenSaveAreaWindow(beNDMWLoadIntf2DataSelIntf *self, beNDMWLo
         int row = FindPlayerModelRow(data);
         OpenWindowAtModels(self, models, g_saveAreaWindowNames[area], g_playerModelRow[row].openSequence);
     } else {
-        OpenWindowAtModels(self, models, g_saveAreaWindowNames[area], (const char *)"SQ_NOOPEN");
+        OpenWindowAtModels(self, models, g_saveAreaWindowNames[area], "SQ_NOOPEN");
     }
 }
 
 /* Closes the four save-area windows and clears their name lines, if they are open. */
 static inline void CloseSaveAreaWindows(beNDMWLoadIntf2DataSelIntf *self, beNDMWLoadIntf2ComMdlCtrl *models, beNDMWLoadIntf2TextOrder *textOrder) {
     if (self->_isSaveArea == 1) {
-        models->close(self->_plNo, (const char *)"j_saveareawin01", (const char *)"SQ_CLOSE", 1);
-        models->close(self->_plNo, (const char *)"j_saveareawin02", (const char *)"SQ_CLOSE", 1);
-        models->close(self->_plNo, (const char *)"j_saveareawin03", (const char *)"SQ_CLOSE", 1);
-        models->close(self->_plNo, (const char *)"j_saveareawin04", (const char *)"SQ_CLOSE", 1);
+        models->close(self->_plNo, "j_saveareawin01", "SQ_CLOSE", 1);
+        models->close(self->_plNo, "j_saveareawin02", "SQ_CLOSE", 1);
+        models->close(self->_plNo, "j_saveareawin03", "SQ_CLOSE", 1);
+        models->close(self->_plNo, "j_saveareawin04", "SQ_CLOSE", 1);
         textOrder->clearFont("CHRSELFONT08", self->_plNo, 0);
         textOrder->clearFont("CHRSELFONT08", self->_plNo, 1);
         textOrder->clearFont("CHRSELFONT08", self->_plNo, 2);
@@ -2064,12 +1987,6 @@ static inline void CloseSaveAreaWindows(beNDMWLoadIntf2DataSelIntf *self, beNDMW
         self->_isSaveArea = 0;
     }
 }
-
-/* The pooled copy of `text` (as the word a string field stores), holding one reference. */
-static inline int InternString(const char *text) {
-    return (int)Gap::Core::igInternalStringPool::getDefault()->setString(text);
-}
-
 
 namespace Gap {
 namespace Bec {
@@ -2091,52 +2008,46 @@ void beNDMWLoadIntf2DataSelIntf::clearStatesFrom(int level) {
 }
 
 bool beNDMWLoadIntf2DataSelIntf::openSaveArea(int level) {
-    /* matching construct: stack-slot order — the stack locals are declared in the order mesWin,
-     * statusCtrl, done, and assigned in field order. */
+    /* matching construct: initialised where they are declared, the stack locals change places (8 words). */
     beNDMWLoadCtrl2CommonIntf *common = _commonIntf;
     beNDMWLoadIntf2MesWin *mesWin;
     beNDMWLoadIntf2DegiStateCtrl *statusCtrl;
     bool done;
     beNDMWLoadIntf2ComMdlCtrl *models = _comMdlCtrl;
-    beNDMWLoadIntf2TextOrder *textOrder;
-    int step;
-    done = 0;
-    textOrder = _textOrder;
+    done = false;
+    beNDMWLoadIntf2TextOrder *textOrder = _textOrder;
     mesWin = _mesWin;
     statusCtrl = _statDisp;
+    int step;
     LoadStep(this, level, step);
     switch (step) {
     case 0: {
-        /* matching construct: register order — the model-row search is written out here so its
-         * counters are declared before the area record. */
+        /* matching construct: the search written out; FindPlayerModelRow gives other registers (13 words). */
         int row;
-        int index;
-        beNDMWDegiData *data;
-        int area;
-        for (area = 0; area < kSaveAreaCount; area++) {
-            data = SaveAreaData(common, _plNo, area);
+        for (int area = 0; area < kSaveAreaCount; area++) {
+            beNDMWDegiData *data = SaveAreaData(common, _plNo, area);
             if (data->_isUse == 1) {
                 if (*data->_dmkind != 0) {
                     row = 0;
-                    for (index = 0; index < kPlayerModelRowCount; index++) {
+                    for (int index = 0; index < kPlayerModelRowCount; index++) {
                         if (strcmp(g_playerModelRow[index].model, data->_dmkind) == 0) { row = index; break; }
                     }
                     OpenWindowAtModels(this, models, g_saveAreaWindowNames[area], g_playerModelRow[row].openSequence);
                 } else {
                     data->_isUse = 0;
-                    OpenWindowAtModels(this, models, g_saveAreaWindowNames[area], (const char *)"SQ_NOOPEN");
+                    OpenWindowAtModels(this, models, g_saveAreaWindowNames[area], "SQ_NOOPEN");
                 }
             } else {
                 data->_isUse = 0;
-                OpenWindowAtModels(this, models, g_saveAreaWindowNames[area], (const char *)"SQ_NOOPEN");
+                OpenWindowAtModels(this, models, g_saveAreaWindowNames[area], "SQ_NOOPEN");
             }
         }
         _isSaveArea = 1;
-        OpenWindowAtModels(this, models, (const char *)"j_saveareacursorr", (const char *)"SQ_OPEN");
+        OpenWindowAtModels(this, models, "j_saveareacursorr", "SQ_OPEN");
         _isSelCur = 1;
         if (_kind == kDataSelLoad) {
             beNDMWDegiData *selected = SaveAreaData(common, _plNo, _svDataSelPoint);
-            bool isFree = 1;
+            bool isFree = true;
             if (selected->_isUse == 1) CheckDigimonFree(this, common, selected, isFree);
             if (isFree == 1) {
                 RequestPrompt(this, mesWin, kMesKindPrompt, kMesLoadSelectArea);
@@ -2154,8 +2065,7 @@ bool beNDMWLoadIntf2DataSelIntf::openSaveArea(int level) {
     }
     case 1:
         if (((StatusWindowOf(statusCtrl, kUpperStatus)))->update() == 1 && models->isOpenQueueEmpty() == 1) {
-            int area;
-            for (area = 0; area < kSaveAreaCount; area++) {
+            for (int area = 0; area < kSaveAreaCount; area++) {
                 beNDMWDegiData *data = SaveAreaData(common, _plNo, area);
                 if (data->_isUse == 1) {
                     igSmartPointer<beUnicodeObj> name(beUnicodeObj::_instantiateRefFromPool(userPool(this)));
@@ -2166,12 +2076,12 @@ bool beNDMWLoadIntf2DataSelIntf::openSaveArea(int level) {
                     textOrder->publishIdLines(UnusedAreaTextId(_plNo, area), 0);
                 }
             }
-            done = 1;
+            done = true;
             step++;
         }
         break;
     case 2:
-        done = 1;
+        done = true;
         break;
     }
     StoreStep(this, level, step);
@@ -2180,34 +2090,25 @@ bool beNDMWLoadIntf2DataSelIntf::openSaveArea(int level) {
 
 bool beNDMWLoadIntf2DataSelIntf::updateSelection(int level) {
     beNDMWLoadCtrl2CommonIntf *common = _commonIntf;
-    int trigger;
-    int moveUp;
     beNDMWLoadIntf2ComMdlCtrl *models = _comMdlCtrl;
-    bool moveDown;
     int step;
-    bool moveLeft;
     beNDMWLoadIntf2MesWin *mesWin = _mesWin;
-    bool moveRight;
-    bool done = 0;
+    bool done = false;
     beNDMWLoadIntf2DegiStateCtrl *statusCtrl = _statDisp;
     LoadStep(this, level, step);
-    trigger = 0;
-    moveUp = 0;
-    moveDown = 0;
-    moveLeft = 0;
-    moveRight = 0;
+    int trigger = 0;
+    int moveUp = false;
+    bool moveDown = false;
+    bool moveLeft = false;
+    bool moveRight = false;
     if (PlayerWork(common, _plNo)->_isCtrl == 1) {
         bePadData *pad = _padManager->getPadForPlayer(_plNo);
-        bool pressedUp;
-        int repeat;
-        int stick;
         trigger = pad->_trigger;
-        repeat = pad->_repeat;
-        stick = pad->_lTrg | pad->_lRpt;
-        /* matching construct: branch shape — up is set and then cleared, where the other directions
-         * are a single test. */
-        pressedUp = 1;
-        if ((stick & kStickUp) == 0 && ((trigger | repeat) & kPadUp) == 0) pressedUp = 0;
+        int repeat = pad->_repeat;
+        int stick = pad->_lTrg | pad->_lRpt;
+        /* matching construct: up as the other three directions is 8 bytes short (24 words as if/else). */
+        bool pressedUp = true;
+        if ((stick & kStickUp) == 0 && ((trigger | repeat) & kPadUp) == 0) pressedUp = false;
         moveUp = pressedUp;
         moveDown = (stick & kStickDown) || ((trigger | repeat) & kPadDown);
         moveLeft = (stick & kStickLeft) || ((trigger | repeat) & kPadLeft);
@@ -2216,8 +2117,7 @@ bool beNDMWLoadIntf2DataSelIntf::updateSelection(int level) {
     switch (step) {
     case kSelectChoose: {
         int next;
-        int current;
-        current = _svDataSelPoint;
+        int current = _svDataSelPoint;
         next = current;
         if (moveUp) {
             if (current == 2) next = 0; else if (current == 3) next = 1;
@@ -2231,7 +2131,7 @@ bool beNDMWLoadIntf2DataSelIntf::updateSelection(int level) {
         if (next != current) {
             _svDataSelPoint = next;
             if (_kind == kDataSelLoad) ((StatusWindowOf(statusCtrl, kUpperStatus)))->requestChange(kStatusSaveArea, _svDataSelPoint);
-            PlaySequence(models, _plNo, (const char *)"j_saveareacursorr", (const char *)"SQ_MOVE");
+            PlaySequence(models, _plNo, "j_saveareacursorr", "SQ_MOVE");
             step = kSelectWaitMove;
         } else if (trigger & kPadCross) {
             if (_kind == kDataSelLoad) {
@@ -2253,9 +2153,8 @@ bool beNDMWLoadIntf2DataSelIntf::updateSelection(int level) {
             _isCancel = 1;
         }
         if (_kind == kDataSelLoad) {
-            beNDMWDegiData *selected;
             ((StatusWindowOf(statusCtrl, kUpperStatus)))->requestChange(kStatusSaveArea, _svDataSelPoint);
-            selected = SaveAreaData(common, _plNo, _svDataSelPoint);
+            beNDMWDegiData *selected = SaveAreaData(common, _plNo, _svDataSelPoint);
             if (selected->_isUse == 1) {
                 if (IsDigimonFree(this, common, selected) == 1) {
                     if (_mesKind != kMesKindPrompt) RequestPrompt(this, mesWin, kMesKindPrompt, kMesLoadSelectArea);
@@ -2273,12 +2172,12 @@ bool beNDMWLoadIntf2DataSelIntf::updateSelection(int level) {
             if (((StatusWindowOf(statusCtrl, kUpperStatus)))->update() != 1) break;
         }
         if (models->isOpenQueueEmpty() == 1) {
-            PlaySequence(models, _plNo, (const char *)"j_saveareacursorr", g_saveAreaLineSelectSeqs[_svDataSelPoint]);
+            PlaySequence(models, _plNo, "j_saveareacursorr", g_saveAreaLineSelectSeqs[_svDataSelPoint]);
             step = kSelectChoose;
         }
         break;
     case kSelectConfirm:
-        models->close(_plNo, (const char *)"j_saveareacursorr", g_saveAreaLineOnSeqs[_svDataSelPoint], 1);
+        models->close(_plNo, "j_saveareacursorr", g_saveAreaLineOnSeqs[_svDataSelPoint], 1);
         _isSelCur = 0;
         step = kSelectWaitConfirm;
         break;
@@ -2286,7 +2185,7 @@ bool beNDMWLoadIntf2DataSelIntf::updateSelection(int level) {
         if (models->isCloseQueueEmpty() == 1) step = kSelectDone;
         break;
     case kSelectCancel:
-        models->close(_plNo, (const char *)"j_saveareacursorr", (const char *)"SQ_CANCEL", 1);
+        models->close(_plNo, "j_saveareacursorr", "SQ_CANCEL", 1);
         _isSelCur = 0;
         step = kSelectWaitCancel;
         break;
@@ -2294,7 +2193,7 @@ bool beNDMWLoadIntf2DataSelIntf::updateSelection(int level) {
         if (models->isCloseQueueEmpty() == 1) step = kSelectDone;
         break;
     case kSelectDone:
-        done = 1;
+        done = true;
         break;
     }
     StoreStep(this, level, step);
@@ -2305,7 +2204,7 @@ bool beNDMWLoadIntf2DataSelIntf::closeAll(int level) {
     beNDMWLoadIntf2ComMdlCtrl *models = _comMdlCtrl;
     beNDMWLoadIntf2TextOrder *textOrder = _textOrder;
     beNDMWLoadIntf2DegiStateCtrl *statusCtrl = _statDisp;
-    bool done = 0;
+    bool done = false;
     int step;
     LoadStep(this, level, step);
     switch (step) {
@@ -2318,7 +2217,7 @@ bool beNDMWLoadIntf2DataSelIntf::closeAll(int level) {
             ((StatusWindowOf(statusCtrl, kLowerStatus)))->requestClose(0);
         }
         if (_isSelCur == 1) {
-            models->close(_plNo, (const char *)"j_saveareacursorr", (const char *)"SQ_CLOSE", 1);
+            models->close(_plNo, "j_saveareacursorr", "SQ_CLOSE", 1);
         }
         step++;
         break;
@@ -2332,12 +2231,12 @@ bool beNDMWLoadIntf2DataSelIntf::closeAll(int level) {
             _isDownStatWin = 0;
         }
         if (models->isCloseQueueEmpty() == 1) {
-            done = 1;
+            done = true;
             step++;
         }
         break;
     case 2:
-        done = 1;
+        done = true;
         break;
     }
     StoreStep(this, level, step);
@@ -2348,7 +2247,7 @@ bool beNDMWLoadIntf2DataSelIntf::showSelectedStatus(int level) {
     beNDMWLoadIntf2ComMdlCtrl *models = _comMdlCtrl;
     beNDMWLoadIntf2TextOrder *textOrder = _textOrder;
     beNDMWLoadIntf2DegiStateCtrl *statusCtrl = _statDisp;
-    bool done = 0;
+    bool done = false;
     int step;
     LoadStep(this, level, step);
     switch (step) {
@@ -2365,7 +2264,7 @@ bool beNDMWLoadIntf2DataSelIntf::showSelectedStatus(int level) {
         break;
     case 2:
         if (((StatusWindowOf(statusCtrl, kLowerStatus)))->update() == 1) {
-            done = 1;
+            done = true;
             step++;
         }
         break;
@@ -2380,7 +2279,7 @@ bool beNDMWLoadIntf2DataSelIntf::restoreSaveArea(int level) {
     beNDMWLoadIntf2ComMdlCtrl *models = _comMdlCtrl;
     beNDMWLoadIntf2TextOrder *textOrder = _textOrder;
     beNDMWLoadIntf2DegiStateCtrl *statusCtrl = _statDisp;
-    bool done = 0;
+    bool done = false;
     int step;
     LoadStep(this, level, step);
     switch (step) {
@@ -2393,8 +2292,7 @@ bool beNDMWLoadIntf2DataSelIntf::restoreSaveArea(int level) {
         if (((StatusWindowOf(statusCtrl, kLowerStatus)))->update() == 1) step++;
         break;
     case 2: {
-        int area;
-        for (area = 0; area < kSaveAreaCount; area++) {
+        for (int area = 0; area < kSaveAreaCount; area++) {
             OpenSaveAreaWindow(this, models, area, SaveAreaData(common, _plNo, area));
         }
         _isSaveArea = 1;
@@ -2403,8 +2301,7 @@ bool beNDMWLoadIntf2DataSelIntf::restoreSaveArea(int level) {
     }
     case 3:
         if (models->isOpenQueueEmpty() == 1) {
-            int area;
-            for (area = 0; area < kSaveAreaCount; area++) {
+            for (int area = 0; area < kSaveAreaCount; area++) {
                 beNDMWDegiData *data = SaveAreaData(common, _plNo, area);
                 if (data->_isUse == 1) {
                     igSmartPointer<beUnicodeObj> name(beUnicodeObj::_instantiateRefFromPool(userPool(this)));
@@ -2418,7 +2315,7 @@ bool beNDMWLoadIntf2DataSelIntf::restoreSaveArea(int level) {
         }
         break;
     case 4:
-        done = 1;
+        done = true;
         break;
     }
     StoreStep(this, level, step);
@@ -2427,7 +2324,7 @@ bool beNDMWLoadIntf2DataSelIntf::restoreSaveArea(int level) {
 
 bool beNDMWLoadIntf2DataSelIntf::closeStatusWindows(int level) {
     beNDMWLoadIntf2DegiStateCtrl *statusCtrl = _statDisp;
-    bool done = 0;
+    bool done = false;
     int step;
     LoadStep(this, level, step);
     switch (step) {
@@ -2444,7 +2341,7 @@ bool beNDMWLoadIntf2DataSelIntf::closeStatusWindows(int level) {
         }
         break;
     case 2:
-        done = 1;
+        done = true;
         break;
     }
     StoreStep(this, level, step);
@@ -2452,22 +2349,19 @@ bool beNDMWLoadIntf2DataSelIntf::closeStatusWindows(int level) {
 }
 
 bool beNDMWLoadIntf2DataSelIntf::openSlotSaveArea(int level) {
-    /* matching construct: stack-slot order — statusCtrl is declared before done, and both are
-     * assigned in field order. */
+    /* matching construct: initialised where they are declared, the stack locals change places (6 words). */
     beNDMWLoadCtrl2CommonIntf *common = _commonIntf;
     beNDMWLoadIntf2DegiStateCtrl *statusCtrl;
     bool done;
     beNDMWLoadIntf2ComMdlCtrl *models = _comMdlCtrl;
-    beNDMWLoadIntf2TextOrder *textOrder;
-    int step;
-    done = 0;
-    textOrder = _textOrder;
+    done = false;
+    beNDMWLoadIntf2TextOrder *textOrder = _textOrder;
     statusCtrl = _statDisp;
+    int step;
     LoadStep(this, level, step);
     switch (step) {
     case 0: {
-        int area;
-        for (area = 0; area < kSaveAreaCount; area++) {
+        for (int area = 0; area < kSaveAreaCount; area++) {
             OpenSaveAreaWindow(this, models, area, SaveAreaData(common, _plNo, area));
         }
         _isSaveArea = 1;
@@ -2478,9 +2372,8 @@ bool beNDMWLoadIntf2DataSelIntf::openSlotSaveArea(int level) {
     }
     case 1:
         if (models->isOpenQueueEmpty() == 1 && ((StatusWindowOf(statusCtrl, kUpperStatus)))->update() == 1) {
-            int area;
             step++;
-            for (area = 0; area < kSaveAreaCount; area++) {
+            for (int area = 0; area < kSaveAreaCount; area++) {
                 beNDMWDegiData *data = SaveAreaData(common, _plNo, area);
                 if (data->_isUse == 1) {
                     igSmartPointer<beUnicodeObj> name(beUnicodeObj::_instantiateRefFromPool(userPool(this)));
@@ -2493,7 +2386,7 @@ bool beNDMWLoadIntf2DataSelIntf::openSlotSaveArea(int level) {
         }
         break;
     case 2:
-        done = 1;
+        done = true;
         break;
     }
     StoreStep(this, level, step);
@@ -2503,17 +2396,17 @@ bool beNDMWLoadIntf2DataSelIntf::openSlotSaveArea(int level) {
 bool beNDMWLoadIntf2DataSelIntf::openAreaCursor(int level) {
     beNDMWLoadIntf2ComMdlCtrl *models = _comMdlCtrl;
     beNDMWLoadIntf2MesWin *mesWin = _mesWin;
-    bool done = 0;
+    bool done = false;
     int step;
     LoadStep(this, level, step);
     switch (step) {
     case 0:
         if (_isSelCur == 0) {
             switch (_svDataSelPoint) {
-            case 0: OpenWindowAtModels(this, models, (const char *)"j_saveareacursorr", (const char *)"SQ_AAREAOPEN"); break;
-            case 1: OpenWindowAtModels(this, models, (const char *)"j_saveareacursorr", (const char *)"SQ_BAREAOPEN"); break;
-            case 2: OpenWindowAtModels(this, models, (const char *)"j_saveareacursorr", (const char *)"SQ_CAREAOPEN"); break;
-            case 3: OpenWindowAtModels(this, models, (const char *)"j_saveareacursorr", (const char *)"SQ_DAREAOPEN"); break;
+            case 0: OpenWindowAtModels(this, models, "j_saveareacursorr", "SQ_AAREAOPEN"); break;
+            case 1: OpenWindowAtModels(this, models, "j_saveareacursorr", "SQ_BAREAOPEN"); break;
+            case 2: OpenWindowAtModels(this, models, "j_saveareacursorr", "SQ_CAREAOPEN"); break;
+            case 3: OpenWindowAtModels(this, models, "j_saveareacursorr", "SQ_DAREAOPEN"); break;
             }
             _isSelCur = 1;
         }
@@ -2527,7 +2420,7 @@ bool beNDMWLoadIntf2DataSelIntf::openAreaCursor(int level) {
         }
         break;
     case 2:
-        done = 1;
+        done = true;
         break;
     }
     StoreStep(this, level, step);
@@ -2537,25 +2430,25 @@ bool beNDMWLoadIntf2DataSelIntf::openAreaCursor(int level) {
 bool beNDMWLoadIntf2DataSelIntf::closeSaveArea(int level) {
     beNDMWLoadIntf2ComMdlCtrl *models = _comMdlCtrl;
     beNDMWLoadIntf2TextOrder *textOrder = _textOrder;
-    bool done = 0;
+    bool done = false;
     int step;
     LoadStep(this, level, step);
     switch (step) {
     case 0:
         CloseSaveAreaWindows(this, models, textOrder);
         if (_isSelCur == 1) {
-            models->close(_plNo, (const char *)"j_saveareacursorr", (const char *)"SQ_CLOSE", 1);
+            models->close(_plNo, "j_saveareacursorr", "SQ_CLOSE", 1);
         }
         step++;
         break;
     case 1:
         if (models->isCloseQueueEmpty() == 1) {
-            done = 1;
+            done = true;
             step++;
         }
         break;
     case 2:
-        done = 1;
+        done = true;
         break;
     }
     StoreStep(this, level, step);
@@ -2571,9 +2464,8 @@ bool beNDMWLoadIntf2DataSelIntf::showAccessPlayers(int level) {
     int index;
     igIntList *accessPlayers = PlayerSlot(common, _plNo)->_accessPlList.p;
     for (index = 0; index < accessPlayers->_count; index++) {
-        int player = ((int *)accessPlayers->_data)[index];
-        int area;
-        for (area = 0; area < kSaveAreaCount; area++) {
+        int player = accessPlayers->get(index);
+        for (int area = 0; area < kSaveAreaCount; area++) {
             beNDMWDegiData *data = SaveAreaData(common, player, area);
             if (data->_isUse == 1) {
                 int row = FindPlayerModelRow(data);
@@ -2582,7 +2474,7 @@ bool beNDMWLoadIntf2DataSelIntf::showAccessPlayers(int level) {
                 SetAreaName(name, data);
                 textOrder->configureUnicode("CHRSELFONT08", player, area, name.p, 1, 0);
             } else {
-                PlaySequence(models, player, g_saveAreaWindowNames[area], (const char *)"SQ_NOOPEN");
+                PlaySequence(models, player, g_saveAreaWindowNames[area], "SQ_NOOPEN");
                 textOrder->publishIdLines(UnusedAreaTextId(player, area), 0);
             }
         }
@@ -2662,16 +2554,11 @@ enum NameSelQuestionStep {
 enum { kVisibleColumns = 5 };
 
 static inline void DiffselectNextStep(beNDMWLoadIntf2Diffselect *self) {
-    self->_st1 = self->_st1 + 1;
-    self->_st3 = 0;
-    self->_st2 = 0;
+    nextStep(self);
 }
 
 static inline void DiffselectNextPhase(beNDMWLoadIntf2Diffselect *self) {
-    self->_st0 = self->_st0 + 1;
-    self->_st3 = 0;
-    self->_st2 = 0;
-    self->_st1 = 0;
+    nextState(self);
 }
 
 namespace Gap {
@@ -2685,10 +2572,7 @@ void beNDMWLoadIntf2Diffselect::init(int kind, int plNo) {
     _kind = kind;
     _isEnd = 0;
     _isCancel = 0;
-    _st0 = 0;
-    _st3 = 0;
-    _st2 = 0;
-    _st1 = 0;
+    setState(this, 0);
     switch (_kind) {
     case kDiffselectTwoLines: _maxSel = 2; break;
     case kDiffselectThreeLines: _maxSel = 3; break;
@@ -2699,30 +2583,23 @@ void beNDMWLoadIntf2Diffselect::init(int kind, int plNo) {
  * takes the line into _result, Circle sets _isCancel; then close with the chosen line's sequence.
  * Returns _isEnd. */
 bool beNDMWLoadIntf2Diffselect::update(bool usePad) {
-    float twoLinePos[3], threeLinePos[3];
-    int up, down; /* matching construct: declaration-order search — up/down declared first keep the pad repeat word in a2 */
-    int trigger, stickEdge, repeat;
-    bool upHeld, downHeld;
-    beNDMWLoadIntf2ComMdlCtrl *comMdl;
-    void *textOrder;
-    void *mesWin;
+    int up, down; /* matching construct: declared behind the pad words they take other registers (6 words) */
     if (_isEnd == 1) return 1;
-    comMdl = _comMdlCtrl;
-    textOrder = _textOrder;
-    mesWin = _mesWin;
-    trigger = 0;
-    up = 0;
-    down = 0;
-    if ((usePad & 0xff) == 1) {
+    beNDMWLoadIntf2ComMdlCtrl *comMdl = _comMdlCtrl;
+    beNDMWLoadIntf2TextOrder *textOrder = _textOrder;
+    beNDMWLoadIntf2MesWin *mesWin = _mesWin;
+    int trigger = 0;
+    up = false;
+    down = false;
+    if (usePad == 1) {
         bePadData *pad = _padManager->getPadForPlayer(_plNo);
         trigger = pad->_trigger;
-        repeat = pad->_repeat;
-        stickEdge = pad->_lTrg | pad->_lRpt;
-        upHeld = 1;
-        if ((stickEdge & kStickUp) == 0 && ((trigger | repeat) & kPadUp) == 0) upHeld = 0;
+        int repeat = pad->_repeat;
+        int stickEdge = pad->_lTrg | pad->_lRpt;
+        bool upHeld = true;
+        if ((stickEdge & kStickUp) == 0 && ((trigger | repeat) & kPadUp) == 0) upHeld = false;
         up = upHeld & 0xff;
-        downHeld = (stickEdge & kStickDown) || ((trigger | repeat) & kPadDown);
-        down = downHeld;
+        down = (stickEdge & kStickDown) || ((trigger | repeat) & kPadDown);
     }
     switch (_st0) {
     case kDiffselectOpen:
@@ -2730,10 +2607,10 @@ bool beNDMWLoadIntf2Diffselect::update(bool usePad) {
         case 0:
             switch (_kind) {
             case kDiffselectTwoLines:
-                comMdl->startAt(_plNo, (const char *)"j_linewin02", (const char *)"SQ_OPEN", comMdl->_pos, 1);
+                comMdl->startAt(_plNo, "j_linewin02", "SQ_OPEN", comMdl->_pos, 1);
                 break;
             case kDiffselectThreeLines:
-                comMdl->startAt(_plNo, (const char *)"j_linewin03", (const char *)"SQ_OPEN", comMdl->_pos, 1);
+                comMdl->startAt(_plNo, "j_linewin03", "SQ_OPEN", comMdl->_pos, 1);
                 break;
             }
             DiffselectNextStep(this);
@@ -2741,10 +2618,10 @@ bool beNDMWLoadIntf2Diffselect::update(bool usePad) {
         case 1:
             if (comMdl->isOpenQueueEmpty() == 1) {
                 switch (_kind) {
-                case kDiffselectTwoLines: ((beNDMWLoadIntf2TextOrder *)textOrder)->publishIdLines((_plNo << 16) | kDiffselectTwoLineText, 0); break;
-                case kDiffselectThreeLines: ((beNDMWLoadIntf2TextOrder *)textOrder)->publishIdLines((_plNo << 16) | kDiffselectThreeLineText, 0); break;
+                case kDiffselectTwoLines: textOrder->publishIdLines((_plNo << 16) | kDiffselectTwoLineText, 0); break;
+                case kDiffselectThreeLines: textOrder->publishIdLines((_plNo << 16) | kDiffselectThreeLineText, 0); break;
                 }
-                ((beNDMWLoadIntf2MesWin *)mesWin)->requestMessage((_plNo << 16) | kDiffselectPromptMessage);
+                mesWin->requestMessage((_plNo << 16) | kDiffselectPromptMessage);
                 DiffselectNextPhase(this);
             }
             break;
@@ -2769,7 +2646,7 @@ bool beNDMWLoadIntf2Diffselect::update(bool usePad) {
                     DiffselectNextStep(this);
                 }
             } else if (down != 0) {
-                _selectPoint = _selectPoint + 1;
+                _selectPoint++;
                 if (_maxSel - 1 < _selectPoint) { _selectPoint = _maxSel - 1; }
                 else {
                     switch (_kind) {
@@ -2792,7 +2669,7 @@ bool beNDMWLoadIntf2Diffselect::update(bool usePad) {
             }
             break;
         case 1:
-            if (comMdl->isOpenQueueEmpty() == 1) { _st1 = 0; _st3 = 0; _st2 = 0; }
+            if (comMdl->isOpenQueueEmpty() == 1) { setStep(this, 0); }
             break;
         }
         break;
@@ -2801,21 +2678,21 @@ bool beNDMWLoadIntf2Diffselect::update(bool usePad) {
         case 0:
             switch (_kind) {
             case kDiffselectTwoLines:
-                ((beNDMWLoadIntf2TextOrder *)textOrder)->publishLineListOnly((_plNo << 16) | kDiffselectTwoLineText);
+                textOrder->publishLineListOnly((_plNo << 16) | kDiffselectTwoLineText);
                 if (_isCancel == 0) {
-                    if (_selectPoint == 0) comMdl->close(_plNo, (const char *)"j_linewin02", (const char *)"SQ_LINEON00", 1);
-                    else comMdl->close(_plNo, (const char *)"j_linewin02", (const char *)"SQ_LINEON01", 1);
-                } else comMdl->close(_plNo, (const char *)"j_linewin02", (const char *)"SQ_CANCEL", 1);
+                    if (_selectPoint == 0) comMdl->close(_plNo, "j_linewin02", "SQ_LINEON00", 1);
+                    else comMdl->close(_plNo, "j_linewin02", "SQ_LINEON01", 1);
+                } else comMdl->close(_plNo, "j_linewin02", "SQ_CANCEL", 1);
                 break;
             case kDiffselectThreeLines:
-                ((beNDMWLoadIntf2TextOrder *)textOrder)->publishLineListOnly((_plNo << 16) | kDiffselectThreeLineText);
+                textOrder->publishLineListOnly((_plNo << 16) | kDiffselectThreeLineText);
                 if (_isCancel == 0) {
                     switch (_selectPoint) {
-                    case 0: comMdl->close(_plNo, (const char *)"j_linewin03", (const char *)"SQ_LINEON00", 1); break;
-                    case 1: comMdl->close(_plNo, (const char *)"j_linewin03", (const char *)"SQ_LINEON01", 1); break;
-                    case 2: comMdl->close(_plNo, (const char *)"j_linewin03", (const char *)"SQ_LINEON02", 1); break;
+                    case 0: comMdl->close(_plNo, "j_linewin03", "SQ_LINEON00", 1); break;
+                    case 1: comMdl->close(_plNo, "j_linewin03", "SQ_LINEON01", 1); break;
+                    case 2: comMdl->close(_plNo, "j_linewin03", "SQ_LINEON02", 1); break;
                     }
-                } else comMdl->close(_plNo, (const char *)"j_linewin03", (const char *)"SQ_CANCEL", 1);
+                } else comMdl->close(_plNo, "j_linewin03", "SQ_CANCEL", 1);
                 break;
             }
             DiffselectNextStep(this);
@@ -2846,7 +2723,6 @@ namespace Bec {
 
 void beNDMWLoadIntf2NameSel::init(bool resetName) {
     int i;
-    int j;
     _langID = kNameLangEnglish;
     switch (_langID) {
     case kNameLangJapanese:
@@ -2863,7 +2739,7 @@ void beNDMWLoadIntf2NameSel::init(bool resetName) {
         for (i = 0; i < 6; i++) _unusedFlags[i] = 0;
         _nameCurPos = -1;
         for (i = 0; i < 9; i++) _letterState[i] = kLetterEmpty;
-        for (j = 0; j < 9; j++) _name[j] = 0;
+        for (int j = 0; j < 9; j++) _name[j] = 0;
     }
     switch (_langID) {
     case kNameLangJapanese:
@@ -2882,7 +2758,7 @@ void beNDMWLoadIntf2NameSel::init(bool resetName) {
     _yokoCurPos = _enteredAt[_nameCurPos].yokoCurPos;
     _letterState[_nameCurPos] = kLetterChoosing;
     _isEnd = 0; _isMakeName = 0; _isQuestion = 0; _isAnswer = 0; _isNameOK = 0; _isSideCur = 0;
-    _st0 = 0; _st3 = 0; _st2 = 0; _st1 = 0;
+    setState(this, 0);
 }
 }
 }
@@ -2890,18 +2766,16 @@ void beNDMWLoadIntf2NameSel::init(bool resetName) {
 /* A new text object for one letter of the name-entry fonts, from the owner's allocator when
  * g_useOwnerAllocator is set. */
 static inline igTypeWrapperWithMemoryPool<beUnicodeObj> NameSelNewLetterText(beNDMWLoadIntf2NameSel *nameSel) {
-    int allocator = (int)nameSel->getMemoryPool();
-    allocator = g_useOwnerAllocator ? allocator : (int)igGetMemoryPool(kIGMemoryPoolHandleUser1);
-    return beUnicodeObj::_instantiateRefFromPool((igMemoryPool *)allocator);
+    return beUnicodeObj::_instantiateRefFromPool(userPool(nameSel));
 }
 
 /* Shows one letter in text slot `slot` of the font line `font` of the player's text order; color 1
  * marks the character being chosen. */
-static inline void NameSelShowLetter(beNDMWLoadIntf2NameSel *nameSel, const void *font, int slot, const unsigned short *letters, int index, int color) {
+static inline void NameSelShowLetter(beNDMWLoadIntf2NameSel *nameSel, const char *font, int slot, const unsigned short *letters, int index, int color) {
     igSmartPointer<beUnicodeObj> text(NameSelNewLetterText(nameSel));
     text->allocateBuffer(1);
-    *(unsigned short *)text.p->_buffer = letters[index];
-    nameSel->_textOrder->configureUnicode((const char *)font, nameSel->_ramNo, slot, text.p, 1, color);
+    *text.p->_buffer = letters[index];
+    nameSel->_textOrder->configureUnicode(font, nameSel->_ramNo, slot, text.p, 1, color);
 }
 
 namespace Gap {
@@ -2910,7 +2784,6 @@ namespace Bec {
 /* The row column: the first letter of the previous, current and next row (wrapping inside the
  * language's rows). */
 void beNDMWLoadIntf2NameSel::drawRowLetters(int clear) {
-    int row;
     switch (clear) {
     case 1:
         _textOrder->clearFont("CHRSELFONT10", _ramNo, 0);
@@ -2918,14 +2791,13 @@ void beNDMWLoadIntf2NameSel::drawRowLetters(int clear) {
         _textOrder->clearFont("CHRSELFONT10", _ramNo, 2);
         return;
     case 0: {
-        row = _tatePoint - 1;
+        int row = _tatePoint - 1;
         if (row < _tateMin) row = _tateMax - 1;
         NameSelShowLetter(this, "CHRSELFONT10", 0, g_nameEntryLetterRows[row].letters, 0, 0);
         row = _tatePoint;
         NameSelShowLetter(this, "CHRSELFONT10", 1, g_nameEntryLetterRows[row].letters, 0, 0);
         int nextRow = _tatePoint + 1;
-        /* matching construct: if/else on the unwrapped row — the if-without-else spelling pads the join label with a nop */
-        if (nextRow >= _tateMax) row = _tateMin; else row = nextRow;
+        row = nextRow >= _tateMax ? _tateMin : nextRow;
         NameSelShowLetter(this, "CHRSELFONT10", 2, g_nameEntryLetterRows[row].letters, 0, 0);
     }
     }
@@ -2934,9 +2806,6 @@ void beNDMWLoadIntf2NameSel::drawRowLetters(int clear) {
 /* The letter window: five letters of the current row starting at column _yokoPoint (wrapping
  * around the row). */
 void beNDMWLoadIntf2NameSel::drawColumnLetters(int clear) {
-    int firstColumn;
-    int column;
-    int slot;
     switch (clear) {
     case 1:
         _textOrder->clearFont("CHRSELFONT11", _ramNo, 0);
@@ -2945,23 +2814,22 @@ void beNDMWLoadIntf2NameSel::drawColumnLetters(int clear) {
         _textOrder->clearFont("CHRSELFONT11", _ramNo, 3);
         _textOrder->clearFont("CHRSELFONT11", _ramNo, 4);
         return;
-    case 0:
-        firstColumn = _yokoPoint;
-        for (slot = 0; slot < kVisibleColumns; slot++) {
-            column = (firstColumn + slot) % g_nameEntryLetterRows[_tatePoint].letterCount;
+    case 0: {
+        int firstColumn = _yokoPoint;
+        for (int slot = 0; slot < kVisibleColumns; slot++) {
+            int column = (firstColumn + slot) % g_nameEntryLetterRows[_tatePoint].letterCount;
             igSmartPointer<beUnicodeObj> text(NameSelNewLetterText(this));
             text->allocateBuffer(1);
-            *(unsigned short *)text.p->_buffer = g_nameEntryLetterRows[_tatePoint].letters[column];
+            *text.p->_buffer = g_nameEntryLetterRows[_tatePoint].letters[column];
             _textOrder->configureUnicode("CHRSELFONT11", _ramNo, slot, text.p, 1, 0);
         }
+    }
     }
 }
 
 /* Shows the characters typed so far (the one being chosen highlighted) and clears the slots past
  * the end of the name; Japanese names have six slots, the others eight. */
 void beNDMWLoadIntf2NameSel::drawEnteredName(int clear) {
-    int japaneseSlot;
-    int slot;
     switch (_langID) {
     case kNameLangJapanese:
         switch (clear) {
@@ -2973,8 +2841,8 @@ void beNDMWLoadIntf2NameSel::drawEnteredName(int clear) {
             _textOrder->clearFont("CHRSELFONT12", _ramNo, 4);
             _textOrder->clearFont("CHRSELFONT12", _ramNo, 5);
             return;
-        case 0:
-            japaneseSlot = 0;
+        case 0: {
+            int japaneseSlot = 0;
             do {
                 if (_name[japaneseSlot] == 0) break;
                 switch (_letterState[japaneseSlot]) {
@@ -2987,6 +2855,7 @@ void beNDMWLoadIntf2NameSel::drawEnteredName(int clear) {
             } while (japaneseSlot < 6);
             for (; japaneseSlot < 6; japaneseSlot++) _textOrder->clearFont("CHRSELFONT12", _ramNo, japaneseSlot);
             return;
+        }
         }
         break;
     case kNameLangEnglish:
@@ -3002,8 +2871,8 @@ void beNDMWLoadIntf2NameSel::drawEnteredName(int clear) {
             _textOrder->clearFont("CHRSELFONT13", _ramNo, 6);
             _textOrder->clearFont("CHRSELFONT13", _ramNo, 7);
             return;
-        case 0:
-            slot = 0;
+        case 0: {
+            int slot = 0;
             do {
                 if (_name[slot] == 0) break;
                 switch (_letterState[slot]) {
@@ -3016,6 +2885,7 @@ void beNDMWLoadIntf2NameSel::drawEnteredName(int clear) {
             } while (slot < 8);
             for (; slot < 8; slot++) _textOrder->clearFont("CHRSELFONT13", _ramNo, slot);
             break;
+        }
         }
         break;
     }
@@ -3035,21 +2905,21 @@ static inline beNDMWLoadIntf2ComMdlCtrl *NameSelComMdl(beNDMWLoadIntf2NameSel *s
 }
 
 /* Opens one of the name-entry windows at the model controller's position. */
-static inline void NameSelOpen(beNDMWLoadIntf2NameSel *sel, const char *window, const char *sequence, int track) {
-    (NameSelComMdl(sel))->startAt(sel->_ramNo, window, sequence, NameSelComMdl(sel)->_pos, track);
+static inline void NameSelOpen(beNDMWLoadIntf2NameSel *sel, const char *window, const char *sequence, bool track) {
+    NameSelComMdl(sel)->startAt(sel->_ramNo, window, sequence, NameSelComMdl(sel)->_pos, track);
 }
 
 /* Opens the Digimon face window with the selected model's open sequence. */
 static inline void NameSelOpenFace(beNDMWLoadIntf2NameSel *sel) {
-    (NameSelComMdl(sel))->startAt(sel->_ramNo, (const char *)"j_digifacewin", g_playerModelRow[sel->_selDataNo].openSequence, NameSelComMdl(sel)->_pos, 1);
+    NameSelComMdl(sel)->startAt(sel->_ramNo, "j_digifacewin", g_playerModelRow[sel->_selDataNo].openSequence, NameSelComMdl(sel)->_pos, 1);
 }
 
-static inline void NameSelPlay(beNDMWLoadIntf2NameSel *sel, char *window, char *sequence, int track) {
-    ((NameSelComMdl(sel)))->play(sel->_ramNo, window, sequence, track);
+static inline void NameSelPlay(beNDMWLoadIntf2NameSel *sel, const char *window, const char *sequence, bool track) {
+    NameSelComMdl(sel)->play(sel->_ramNo, window, sequence, track);
 }
 
 static inline void NameSelClose(beNDMWLoadIntf2NameSel *sel, const char *window, const char *sequence) {
-    ((NameSelComMdl(sel)))->close(sel->_ramNo, window, sequence, 1);
+    NameSelComMdl(sel)->close(sel->_ramNo, window, sequence, 1);
 }
 
 /* Opens the language's name cursor window on the character being chosen. */
@@ -3063,7 +2933,7 @@ static inline void NameSelOpenCursor(beNDMWLoadIntf2NameSel *sel) {
 }
 
 /* Plays a sequence on the language's name cursor window. */
-static inline void NameSelPlayCursor(beNDMWLoadIntf2NameSel *sel, char *sequence, int track) {
+static inline void NameSelPlayCursor(beNDMWLoadIntf2NameSel *sel, const char *sequence, bool track) {
     switch (sel->_langID) {
     case kNameLangJapanese: NameSelPlay(sel, "j_namecursorjp", sequence, track); break;
     default: case kNameLangEnglish: NameSelPlay(sel, "j_namecursorus", sequence, track); break;
@@ -3071,7 +2941,7 @@ static inline void NameSelPlayCursor(beNDMWLoadIntf2NameSel *sel, char *sequence
 }
 
 /* Plays the numbered cursor sequence (format + name position) on the language's cursor window. */
-static inline void NameSelPlayCursorAt(beNDMWLoadIntf2NameSel *sel, char *format, int track) {
+static inline void NameSelPlayCursorAt(beNDMWLoadIntf2NameSel *sel, const char *format, bool track) {
     char sequence[80];
     sprintf(sequence, format, sel->_nameCurPos);
     NameSelPlayCursor(sel, sequence, track);
@@ -3127,22 +2997,15 @@ static inline void NameSelShowSideArrows(beNDMWLoadIntf2NameSel *sel) {
 }
 
 static inline void NameSelNextStep(beNDMWLoadIntf2NameSel *sel) {
-    sel->_st1++;
-    sel->_st3 = 0;
-    sel->_st2 = 0;
+    nextStep(sel);
 }
 
 static inline void NameSelGoToStep(beNDMWLoadIntf2NameSel *sel, int step) {
-    sel->_st1 = step;
-    sel->_st3 = 0;
-    sel->_st2 = 0;
+    setStep(sel, step);
 }
 
 static inline void NameSelGoToPhase(beNDMWLoadIntf2NameSel *sel, int phase) {
-    sel->_st0 = phase;
-    sel->_st3 = 0;
-    sel->_st2 = 0;
-    sel->_st1 = 0;
+    setState(sel, phase);
 }
 
 namespace Gap {
@@ -3153,284 +3016,277 @@ namespace Bec {
  * erases, START finishes); ask whether the name is right (_isQuestion until SetAnswer); close
  * everything and set _isEnd (also when Circle erases past the first character). Returns _isEnd. */
 bool beNDMWLoadIntf2NameSel::update(bool usePad) {
-    /* matching construct: declaration-order search — the order of the pad locals sets their registers */
-    int trigger;
-    bePadData *pad;
-    bool up;
-    bool down;
-    bool left;
-    bool upHeld;
-    int repeat;
-    bool right;
-    int stickEdge;
-    beNDMWLoadIntf2NameSel *sel = this;
-    if (sel->_isEnd == 1) return 1;
-    trigger = 0; up = 0; down = 0; left = 0; right = 0;
-    if ((usePad & 0xFF) == 1) {
-        pad = sel->_padManager->getPadForPlayer(sel->_ramNo);
+    /* matching construct: the order of the pad locals sets their registers (30 words in a plain order) */
+    if (_isEnd == 1) return 1;
+    int trigger = 0;    bool up;
+ up = false;    bool down;
+ down = false;    bool left;
+ left = false;    bool right;
+ right = false;
+    if (usePad == 1) {
+        bePadData *pad = _padManager->getPadForPlayer(_ramNo);
         trigger = pad->_trigger;
-        repeat = pad->_repeat;
-        stickEdge = pad->_lTrg | pad->_lRpt;
-        upHeld = 1;
-        if ((stickEdge & kStickUp) == 0 && ((trigger | repeat) & kPadUp) == 0) upHeld = 0;
+        int repeat = pad->_repeat;
+        int stickEdge = pad->_lTrg | pad->_lRpt;
+        bool upHeld = true;
+        if ((stickEdge & kStickUp) == 0 && ((trigger | repeat) & kPadUp) == 0) upHeld = false;
         up = upHeld;
         down = (stickEdge & kStickDown) || ((trigger | repeat) & kPadDown);
         left = (stickEdge & kStickLeft) || ((trigger | repeat) & kPadLeft);
         right = (stickEdge & kStickRight) || ((trigger | repeat) & kPadRight);
     }
-    switch (sel->_st0) {
+    switch (_st0) {
     case kNameSelOpen:
-        switch (sel->_st1) {
+        switch (_st1) {
         case 0:
-            NameSelOpenFace(sel);
-            NameSelOpen(sel, "j_namecursor01", (const char *)"SQ_OPEN", 1);
-            NameSelOpen(sel, "j_namecursor02", (const char *)"SQ_OPEN", 1);
-            NameSelOpen(sel, "j_namewin01", (const char *)"SQ_OPEN", 1);
-            NameSelOpen(sel, "j_namecursordown", (const char *)"SQ_OPEN", 1);
-            NameSelOpen(sel, "j_namecursorup", (const char *)"SQ_OPEN", 1);
-            NameSelOpen(sel, "j_namecursorleft", (const char *)"SQ_OPEN", 1);
-            NameSelOpen(sel, "j_namecursorright", (const char *)"SQ_OPEN", 1);
-            sel->_isSideCur = 1;
+            NameSelOpenFace(this);
+            NameSelOpen(this, "j_namecursor01", "SQ_OPEN", 1);
+            NameSelOpen(this, "j_namecursor02", "SQ_OPEN", 1);
+            NameSelOpen(this, "j_namewin01", "SQ_OPEN", 1);
+            NameSelOpen(this, "j_namecursordown", "SQ_OPEN", 1);
+            NameSelOpen(this, "j_namecursorup", "SQ_OPEN", 1);
+            NameSelOpen(this, "j_namecursorleft", "SQ_OPEN", 1);
+            NameSelOpen(this, "j_namecursorright", "SQ_OPEN", 1);
+            _isSideCur = 1;
             NameSelTakeLetter(this);
-            NameSelOpenCursor(sel);
-            sel->drawRowLetters(0);
-            sel->drawColumnLetters(0);
+            NameSelOpenCursor(this);
+            drawRowLetters(0);
+            drawColumnLetters(0);
             drawEnteredName(0);
-            NameSelNextStep(sel);
+            NameSelNextStep(this);
             break;
         case 1:
-            if (((NameSelComMdl(sel)))->isOpenQueueEmpty() == 1) NameSelNextStep(sel);
+            if (NameSelComMdl(this)->isOpenQueueEmpty() == 1) NameSelNextStep(this);
             break;
         case 2:
-            if (sel->_nameCurPos >= sel->_nameMojiMax) sel->_nameCurPos = sel->_nameMojiMax - 1;
-            NameSelMoveLetterCursor(sel);
-            NameSelNextStep(sel);
+            if (_nameCurPos >= _nameMojiMax) _nameCurPos = _nameMojiMax - 1;
+            NameSelMoveLetterCursor(this);
+            NameSelNextStep(this);
             break;
         case 3:
-            if (((NameSelComMdl(sel)))->isOpenQueueEmpty() == 1) NameSelGoToPhase(sel, kNameSelTyping);
+            if (NameSelComMdl(this)->isOpenQueueEmpty() == 1) NameSelGoToPhase(this, kNameSelTyping);
             break;
         }
         break;
     case kNameSelTyping:
-        switch (sel->_st1) {
+        switch (_st1) {
         case kTypingInput:
             if (right) {
-                sel->_yokoCurPos++;
-                if (sel->_yokoCurPos >= kVisibleColumns) {
-                    sel->_yokoCurPos = kVisibleColumns - 1;
-                    if (g_nameEntryLetterRows[sel->_tatePoint].letterCount > kVisibleColumns) {
-                        sel->_yokoPoint++;
-                        if (sel->_yokoPoint >= g_nameEntryLetterRows[sel->_tatePoint].letterCount) sel->_yokoPoint = 0;
-                        if (sel->_isSideCur == 1) {
-                            NameSelPlay(sel, "j_namecursorright", "SQ_ON00", 1);
-                            NameSelPlayCursorAt(sel, "SQ_NAMECG0%d", 1);
+                _yokoCurPos++;
+                if (_yokoCurPos >= kVisibleColumns) {
+                    _yokoCurPos = kVisibleColumns - 1;
+                    if (g_nameEntryLetterRows[_tatePoint].letterCount > kVisibleColumns) {
+                        _yokoPoint++;
+                        if (_yokoPoint >= g_nameEntryLetterRows[_tatePoint].letterCount) _yokoPoint = 0;
+                        if (_isSideCur == 1) {
+                            NameSelPlay(this, "j_namecursorright", "SQ_ON00", 1);
+                            NameSelPlayCursorAt(this, "SQ_NAMECG0%d", 1);
                         }
-                        sel->drawColumnLetters(0);
+                        drawColumnLetters(0);
                     }
                 } else {
-                    NameSelMoveLetterCursor(sel);
-                    NameSelPlayCursorAt(sel, "SQ_NAMECG0%d", 1);
+                    NameSelMoveLetterCursor(this);
+                    NameSelPlayCursorAt(this, "SQ_NAMECG0%d", 1);
                 }
                 NameSelTakeLetter(this);
                 drawEnteredName(0);
-                NameSelNextStep(sel);
+                NameSelNextStep(this);
             } else if (left) {
-                sel->_yokoCurPos--;
-                if (sel->_yokoCurPos < 0) {
-                    sel->_yokoCurPos = 0;
-                    if (g_nameEntryLetterRows[sel->_tatePoint].letterCount > kVisibleColumns) {
-                        sel->_yokoPoint--;
-                        if (0 > sel->_yokoPoint) sel->_yokoPoint = g_nameEntryLetterRows[sel->_tatePoint].letterCount - 1;
-                        sel->drawColumnLetters(0);
-                        if (sel->_isSideCur == 1) {
-                            NameSelPlay(sel, "j_namecursorleft", "SQ_ON00", 1);
-                            NameSelPlayCursorAt(sel, "SQ_NAMECG0%d", 1);
+                _yokoCurPos--;
+                if (_yokoCurPos < 0) {
+                    _yokoCurPos = 0;
+                    if (g_nameEntryLetterRows[_tatePoint].letterCount > kVisibleColumns) {
+                        _yokoPoint--;
+                        if (0 > _yokoPoint) _yokoPoint = g_nameEntryLetterRows[_tatePoint].letterCount - 1;
+                        drawColumnLetters(0);
+                        if (_isSideCur == 1) {
+                            NameSelPlay(this, "j_namecursorleft", "SQ_ON00", 1);
+                            NameSelPlayCursorAt(this, "SQ_NAMECG0%d", 1);
                         }
                     }
                 } else {
-                    NameSelMoveLetterCursor(sel);
-                    NameSelPlayCursorAt(sel, "SQ_NAMECG0%d", 1);
+                    NameSelMoveLetterCursor(this);
+                    NameSelPlayCursorAt(this, "SQ_NAMECG0%d", 1);
                 }
                 NameSelTakeLetter(this);
                 drawEnteredName(0);
-                NameSelNextStep(sel);
+                NameSelNextStep(this);
             } else if (up) {
-                NameSelPlay(sel, "j_namecursorup", "SQ_ON00", 1);
-                NameSelPlayCursorAt(sel, "SQ_NAMECG0%d", 1);
-                sel->_tatePoint--;
-                if (sel->_tatePoint < sel->_tateMin) sel->_tatePoint = sel->_tateMax - 1;
-                NameSelShowSideArrows(sel);
-                sel->_yokoPoint = 0;
+                NameSelPlay(this, "j_namecursorup", "SQ_ON00", 1);
+                NameSelPlayCursorAt(this, "SQ_NAMECG0%d", 1);
+                _tatePoint--;
+                if (_tatePoint < _tateMin) _tatePoint = _tateMax - 1;
+                NameSelShowSideArrows(this);
+                _yokoPoint = 0;
                 NameSelTakeLetter(this);
-                NameSelNextStep(sel);
+                NameSelNextStep(this);
                 drawEnteredName(0);
-                sel->drawRowLetters(0);
-                sel->drawColumnLetters(0);
+                drawRowLetters(0);
+                drawColumnLetters(0);
             } else if (down) {
-                NameSelPlay(sel, "j_namecursordown", "SQ_ON00", 1);
-                NameSelPlayCursorAt(sel, "SQ_NAMECG0%d", 1);
-                sel->_tatePoint++;
-                if (sel->_tatePoint >= sel->_tateMax) sel->_tatePoint = sel->_tateMin;
-                NameSelShowSideArrows(sel);
-                sel->_yokoPoint = 0;
+                NameSelPlay(this, "j_namecursordown", "SQ_ON00", 1);
+                NameSelPlayCursorAt(this, "SQ_NAMECG0%d", 1);
+                _tatePoint++;
+                if (_tatePoint >= _tateMax) _tatePoint = _tateMin;
+                NameSelShowSideArrows(this);
+                _yokoPoint = 0;
                 NameSelTakeLetter(this);
-                NameSelNextStep(sel);
+                NameSelNextStep(this);
                 drawEnteredName(0);
-                sel->drawColumnLetters(0);
-                sel->drawRowLetters(0);
+                drawColumnLetters(0);
+                drawRowLetters(0);
             } else if (trigger & kPadCross) {
-                if (sel->_nameCurPos < sel->_nameMojiMax) {
-                    _enteredAt[sel->_nameCurPos].tatePoint = sel->_tatePoint;
-                    _enteredAt[sel->_nameCurPos].yokoPoint = sel->_yokoPoint;
-                    _enteredAt[sel->_nameCurPos].yokoCurPos = sel->_yokoCurPos;
-                    _letterState[sel->_nameCurPos] = kLetterEntered;
+                if (_nameCurPos < _nameMojiMax) {
+                    _enteredAt[_nameCurPos].tatePoint = _tatePoint;
+                    _enteredAt[_nameCurPos].yokoPoint = _yokoPoint;
+                    _enteredAt[_nameCurPos].yokoCurPos = _yokoCurPos;
+                    _letterState[_nameCurPos] = kLetterEntered;
                     NameSelTakeLetter(this);
-                    NameSelPlayCursorAt(sel, "SQ_NAMEON0%d", 1);
-                    sel->_nameCurPos++;
-                    _name[sel->_nameCurPos + 1] = 0;
-                    _letterState[sel->_nameCurPos] = kLetterChoosing;
-                    NameSelGoToStep(sel, kTypingAfterEnter);
+                    NameSelPlayCursorAt(this, "SQ_NAMEON0%d", 1);
+                    _nameCurPos++;
+                    _name[_nameCurPos + 1] = 0;
+                    _letterState[_nameCurPos] = kLetterChoosing;
+                    NameSelGoToStep(this, kTypingAfterEnter);
                 }
                 drawEnteredName(0);
             } else if (trigger & kPadCircle) {
-                _name[sel->_nameCurPos] = 0;
-                sel->_nameCurPos--;
-                NameSelPlayCursor(sel, "SQ_NAMECANCEL", 1);
-                if (sel->_nameCurPos < 0) {
-                    sel->_nameCurPos = -1;
-                    NameSelGoToPhase(sel, kNameSelGiveUp);
+                _name[_nameCurPos] = 0;
+                _nameCurPos--;
+                NameSelPlayCursor(this, "SQ_NAMECANCEL", 1);
+                if (_nameCurPos < 0) {
+                    _nameCurPos = -1;
+                    NameSelGoToPhase(this, kNameSelGiveUp);
                 } else {
                     NameSelRestoreCursor(this);
                     NameSelTakeLetter(this);
-                    NameSelMoveLetterCursor(sel);
-                    sel->drawColumnLetters(0);
-                    sel->drawRowLetters(0);
-                    NameSelGoToStep(sel, kTypingAfterErase);
+                    NameSelMoveLetterCursor(this);
+                    drawColumnLetters(0);
+                    drawRowLetters(0);
+                    NameSelGoToStep(this, kTypingAfterErase);
                 }
                 drawEnteredName(0);
             } else if (trigger & kPadStart) {
-                if (sel->_nameCurPos > 0) {
-                    NameSelPlayCursorAt(sel, "SQ_NAMEON0%d", 1);
-                    _name[sel->_nameCurPos] = 0;
-                    sel->_nameCurPos--;
+                if (_nameCurPos > 0) {
+                    NameSelPlayCursorAt(this, "SQ_NAMEON0%d", 1);
+                    _name[_nameCurPos] = 0;
+                    _nameCurPos--;
                     drawEnteredName(0);
-                    NameSelGoToStep(sel, kTypingAfterStart);
+                    NameSelGoToStep(this, kTypingAfterStart);
                 }
             }
             break;
         case kTypingAfterMove:
-            if (((NameSelComMdl(sel)))->isOpenQueueEmpty() != 0) NameSelGoToStep(sel, kTypingInput);
+            if (NameSelComMdl(this)->isOpenQueueEmpty() != 0) NameSelGoToStep(this, kTypingInput);
             break;
         case kTypingAfterErase:
-            if (((NameSelComMdl(sel)))->isOpenQueueEmpty() != 0) {
-                NameSelPlayCursorAt(sel, "SQ_NAMESL0%d", 0);
-                _letterState[sel->_nameCurPos] = kLetterChoosing;
+            if (NameSelComMdl(this)->isOpenQueueEmpty() != 0) {
+                NameSelPlayCursorAt(this, "SQ_NAMESL0%d", 0);
+                _letterState[_nameCurPos] = kLetterChoosing;
                 drawEnteredName(0);
-                NameSelGoToStep(sel, kTypingInput);
+                NameSelGoToStep(this, kTypingInput);
             }
             break;
         case kTypingAfterEnter:
-            if (((NameSelComMdl(sel)))->isOpenQueueEmpty() != 0) {
-                if (sel->_nameCurPos >= sel->_nameMojiMax) {
-                    sel->_nameCurPos = sel->_nameMojiMax - 1;
-                    NameSelGoToPhase(sel, kNameSelFinishTyping);
+            if (NameSelComMdl(this)->isOpenQueueEmpty() != 0) {
+                if (_nameCurPos >= _nameMojiMax) {
+                    _nameCurPos = _nameMojiMax - 1;
+                    NameSelGoToPhase(this, kNameSelFinishTyping);
                 } else {
-                    NameSelPlayCursorAt(sel, "SQ_NAMESL0%d", 0);
+                    NameSelPlayCursorAt(this, "SQ_NAMESL0%d", 0);
                     NameSelTakeLetter(this);
                     drawEnteredName(0);
                 }
                 {
-                    int i;
-                    for (i = sel->_nameCurPos + 1; i < sel->_nameMojiMax; i++) _name[i] = 0;
+                    for (int i = _nameCurPos + 1; i < _nameMojiMax; i++) _name[i] = 0;
                 }
-                NameSelGoToStep(sel, kTypingInput);
+                NameSelGoToStep(this, kTypingInput);
             }
             break;
         case kTypingAfterStart:
-            if (((NameSelComMdl(sel)))->isOpenQueueEmpty() != 0) NameSelGoToPhase(sel, kNameSelFinishTyping);
+            if (NameSelComMdl(this)->isOpenQueueEmpty() != 0) NameSelGoToPhase(this, kNameSelFinishTyping);
             break;
         }
         break;
     case kNameSelFinishTyping:
-        switch (sel->_st1) {
+        switch (_st1) {
         case 0:
-            NameSelPlayCursor(sel, "SQ_LINESL00", 1);
-            NameSelNextStep(sel);
+            NameSelPlayCursor(this, "SQ_LINESL00", 1);
+            NameSelNextStep(this);
             break;
         case 1:
-            if (((NameSelComMdl(sel)))->isCloseQueueEmpty() == 1) NameSelGoToPhase(sel, kNameSelQuestion);
+            if (NameSelComMdl(this)->isCloseQueueEmpty() == 1) NameSelGoToPhase(this, kNameSelQuestion);
             break;
         }
         break;
     case kNameSelQuestion:
-        switch (sel->_st1) {
+        switch (_st1) {
         case kQuestionAsk:
-            sel->_isQuestion = 1;
-            sel->_isAnswer = 0;
-            NameSelNextStep(sel);
+            _isQuestion = 1;
+            _isAnswer = 0;
+            NameSelNextStep(this);
             break;
         case kQuestionWaitAnswer:
-            if (sel->_isAnswer == 1) {
-                sel->_isQuestion = 0;
-                if (sel->_isNameOK == 1) { NameSelNextStep(sel); sel->_isMakeName = 1; }
-                else { sel->_isMakeName = 0; NameSelGoToStep(sel, kQuestionReject); }
+            if (_isAnswer == 1) {
+                _isQuestion = 0;
+                if (_isNameOK == 1) { NameSelNextStep(this); _isMakeName = 1; }
+                else { _isMakeName = 0; NameSelGoToStep(this, kQuestionReject); }
             }
             break;
         case kQuestionAccept:
-            NameSelCloseCursor(sel, (const char *)"SQ_LINEON00");
-            NameSelNextStep(sel);
+            NameSelCloseCursor(this, "SQ_LINEON00");
+            NameSelNextStep(this);
             break;
         case kQuestionAcceptWait:
-            if (((NameSelComMdl(sel)))->isCloseQueueEmpty() == 1) NameSelGoToPhase(sel, kNameSelShut);
+            if (NameSelComMdl(this)->isCloseQueueEmpty() == 1) NameSelGoToPhase(this, kNameSelShut);
             break;
         case kQuestionReject:
             NameSelRestoreCursor(this);
-            _letterState[sel->_nameCurPos] = kLetterChoosing;
-            NameSelShowCursorsAgain(sel);
-            sel->drawColumnLetters(0);
-            sel->drawRowLetters(0);
+            _letterState[_nameCurPos] = kLetterChoosing;
+            NameSelShowCursorsAgain(this);
+            drawColumnLetters(0);
+            drawRowLetters(0);
             drawEnteredName(0);
-            NameSelNextStep(sel);
+            NameSelNextStep(this);
             break;
         case kQuestionRejectWait:
-            if (((NameSelComMdl(sel)))->isCloseQueueEmpty() == 1) NameSelGoToPhase(sel, kNameSelTyping);
+            if (NameSelComMdl(this)->isCloseQueueEmpty() == 1) NameSelGoToPhase(this, kNameSelTyping);
             break;
         }
         break;
     case kNameSelGiveUp:
-        switch (sel->_st1) {
+        switch (_st1) {
         case 0:
-            NameSelCloseCursor(sel, (const char *)"SQ_CLOSE");
-            NameSelNextStep(sel);
+            NameSelCloseCursor(this, "SQ_CLOSE");
+            NameSelNextStep(this);
             break;
         case 1:
-            if (((NameSelComMdl(sel)))->isCloseQueueEmpty() == 1) NameSelGoToPhase(sel, kNameSelShut);
+            if (NameSelComMdl(this)->isCloseQueueEmpty() == 1) NameSelGoToPhase(this, kNameSelShut);
             break;
         }
         break;
     case kNameSelShut:
-        switch (sel->_st1) {
+        switch (_st1) {
         case 0:
-            sel->drawRowLetters(1);
-            sel->drawColumnLetters(1);
+            drawRowLetters(1);
+            drawColumnLetters(1);
             drawEnteredName(1);
-            NameSelClose(sel, (const char *)"j_digifacewin", (const char *)"SQ_CLOSE");
-            NameSelClose(sel, "j_namewin01", (const char *)"SQ_CLOSE");
-            NameSelClose(sel, "j_namecursor01", (const char *)"SQ_CLOSE");
-            NameSelClose(sel, "j_namecursor02", (const char *)"SQ_CLOSE");
-            NameSelClose(sel, "j_namecursordown", (const char *)"SQ_CLOSE");
-            NameSelClose(sel, "j_namecursorup", (const char *)"SQ_CLOSE");
-            NameSelClose(sel, "j_namecursorleft", (const char *)"SQ_CLOSE");
-            NameSelClose(sel, "j_namecursorright", (const char *)"SQ_CLOSE");
-            NameSelNextStep(sel);
+            NameSelClose(this, "j_digifacewin", "SQ_CLOSE");
+            NameSelClose(this, "j_namewin01", "SQ_CLOSE");
+            NameSelClose(this, "j_namecursor01", "SQ_CLOSE");
+            NameSelClose(this, "j_namecursor02", "SQ_CLOSE");
+            NameSelClose(this, "j_namecursordown", "SQ_CLOSE");
+            NameSelClose(this, "j_namecursorup", "SQ_CLOSE");
+            NameSelClose(this, "j_namecursorleft", "SQ_CLOSE");
+            NameSelClose(this, "j_namecursorright", "SQ_CLOSE");
+            NameSelNextStep(this);
             break;
         case 1:
-            if (((NameSelComMdl(sel)))->isCloseQueueEmpty() == 1) sel->_isEnd = 1;
+            if (NameSelComMdl(this)->isCloseQueueEmpty() == 1) _isEnd = 1;
             break;
         }
         break;
     }
-    return sel->_isEnd;
+    return _isEnd;
 }
 }
 }
@@ -3466,41 +3322,37 @@ enum SelSlotText {
     SELSLOT_TEXT_SLOT1D = 0x1105
 };
 
-static inline void EnterState(beNDMWLoadIntf2SelSlot *self, int n) { self->_st0 = n; self->_st3 = 0; self->_st2 = 0; self->_st1 = 0; }
-static inline void NextState(beNDMWLoadIntf2SelSlot *self) { self->_st0 = self->_st0 + 1; self->_st3 = 0; self->_st2 = 0; self->_st1 = 0; }
-static inline void NextStep(beNDMWLoadIntf2SelSlot *self) { self->_st1 = self->_st1 + 1; self->_st3 = 0; self->_st2 = 0; }
-static inline void SetStep(beNDMWLoadIntf2SelSlot *self, int n) { self->_st1 = n; self->_st3 = 0; self->_st2 = 0; }
 static inline int SlotTextId(beNDMWLoadIntf2SelSlot *self, int token) { return (self->_ramNo << 16) | token; }
 static inline beNDMWLoadIntf2ComMdlCtrl *ModelCtrl(beNDMWLoadIntf2SelSlot *self) { return self->_comMdlCtrl; }
 static inline beNDMWMcSlotList *McSlots(beNDMWLoadCtrl2CommonIntf *common) { return McUtil(common)->_slot.p; }
-static inline beNDMWMcSlot *McSlotAt(beNDMWMcSlotList *slots, int index) { return ((beNDMWMcSlot **)slots->_data)[index]; }
+static inline beNDMWMcSlot *McSlotAt(beNDMWMcSlotList *slots, int index) { return slots->get(index); }
 
 /* Model-controller slot of a window: each player owns perPlayer consecutive slots. */
 static inline int ModelSlot(beNDMWLoadIntf2SelSlot *self, int perPlayer, int index) { return self->_ramNo * perPlayer + index; }
 
 /* Opens a window at the model controller's position. */
-static inline void OpenWindow(beNDMWLoadIntf2SelSlot *self, int perPlayer, int index, const void *model, const void *sequence, int recordOpen) {
-    (ModelCtrl(self))->startAt(ModelSlot(self, perPlayer, index), (const char *)model, (const char *)sequence, ModelCtrl(self)->_pos, recordOpen);
+static inline void OpenWindow(beNDMWLoadIntf2SelSlot *self, int perPlayer, int index, const char *model, const char *sequence, bool recordOpen) {
+    ModelCtrl(self)->startAt(ModelSlot(self, perPlayer, index), model, sequence, ModelCtrl(self)->_pos, recordOpen);
 }
 
 /* Shows a card-present mark: opens its window, or replays the open sequence if it is already up. */
-static inline void ShowMark(beNDMWLoadIntf2SelSlot *self, int perPlayer, int index, const void *model, const void *sequence) {
-    if ((ModelCtrl(self))->isRunning(ModelSlot(self, perPlayer, index), (const char *)model) == 0) {
-        (ModelCtrl(self))->startAt(ModelSlot(self, perPlayer, index), (const char *)model, (const char *)sequence, ModelCtrl(self)->_pos, 0);
+static inline void ShowMark(beNDMWLoadIntf2SelSlot *self, int perPlayer, int index, const char *model, const char *sequence) {
+    if (ModelCtrl(self)->isRunning(ModelSlot(self, perPlayer, index), model) == 0) {
+        ModelCtrl(self)->startAt(ModelSlot(self, perPlayer, index), model, sequence, ModelCtrl(self)->_pos, 0);
     } else {
-        ((ModelCtrl(self)))->play(ModelSlot(self, perPlayer, index), model, sequence, 0);
+        ModelCtrl(self)->play(ModelSlot(self, perPlayer, index), model, sequence, 0);
     }
 }
 
-static inline void HideMark(beNDMWLoadIntf2SelSlot *self, int perPlayer, int index, const void *model) {
-    if ((ModelCtrl(self))->isRunning(ModelSlot(self, perPlayer, index), (const char *)model) == 1) {
-        (ModelCtrl(self))->close(ModelSlot(self, perPlayer, index), (const char *)model, (const char *)"SQ_CLOSE", 0);
+static inline void HideMark(beNDMWLoadIntf2SelSlot *self, int perPlayer, int index, const char *model) {
+    if (ModelCtrl(self)->isRunning(ModelSlot(self, perPlayer, index), model) == 1) {
+        ModelCtrl(self)->close(ModelSlot(self, perPlayer, index), model, "SQ_CLOSE", 0);
     }
 }
 
 /* Opens the slot cursor on the selected entry. */
 static inline void OpenCursor(beNDMWLoadIntf2SelSlot *self, SlotCursorEntry *entries) {
-    (ModelCtrl(self))->startAt(self->_ramNo, (const char *)"j_slotcursor", entries[self->_selPoint].sequence, ModelCtrl(self)->_pos, 1);
+    ModelCtrl(self)->startAt(self->_ramNo, "j_slotcursor", entries[self->_selPoint].sequence, ModelCtrl(self)->_pos, 1);
 }
 
 /* Sets the "no memory card" line for the card under the cursor. */
@@ -3566,8 +3418,8 @@ static inline void ShowMultitapName(beNDMWLoadIntf2SelSlot *self, beNDMWLoadIntf
     }
 }
 
-static inline void PlayCursor(beNDMWLoadIntf2SelSlot *self, const void *sequence, int wait) {
-    ((ModelCtrl(self)))->play(self->_ramNo, "j_slotcursor", sequence, wait);
+static inline void PlayCursor(beNDMWLoadIntf2SelSlot *self, const char *sequence, bool wait) {
+    ModelCtrl(self)->play(self->_ramNo, "j_slotcursor", sequence, wait);
 }
 
 namespace Gap {
@@ -3579,10 +3431,7 @@ void beNDMWLoadIntf2SelSlot::reset() {
     _isEnd = 0;
     _isSelect = 0;
     _isEnd = 0;
-    _st0 = 0;
-    _st3 = 0;
-    _st2 = 0;
-    _st1 = 0;
+    setState(this, 0);
 }
 
 void beNDMWLoadIntf2SelSlot::init() {
@@ -3606,13 +3455,11 @@ void beNDMWLoadIntf2SelSlot::init() {
 }
 
 bool beNDMWLoadIntf2SelSlot::open(int selPoint) {
-    beNDMWLoadCtrl2CommonIntf *common;
     if (_st0 != SELSLOT_OPEN) {
         return 0;
     }
-    common = _commonIntf;
-    /* matching construct: variant search — the 'case SELSLOT_PS2:' label (its compare folds away) gives the default block a
-       second edge, so the phase switch materialises its own compare constants */
+    beNDMWLoadCtrl2CommonIntf *common = _commonIntf;
+    /* matching construct: the PS2 label beside default; without it the function is 8 bytes short */
     switch (_kindHard) {
     case SELSLOT_PS2:
     default:
@@ -3630,16 +3477,14 @@ bool beNDMWLoadIntf2SelSlot::open(int selPoint) {
             }
             OpenWindow(this, 1, 0, "j_memoryiconwin", "SQ_OPEN", 1);
             _isReOpenReq = 0;
-            NextStep(this);
+            nextStep(this);
             break;
         case 1:
             if (((ModelCtrl(this)))->isOpenQueueEmpty() == 1) {
                 if (_mode == SLOT_LAYOUT_TWO_SLOTS) {
                     SlotCursorEntry *entries = g_slotModeSelectSeqs;
-                    int entry;
-                    beNDMWLoadIntf2TextOrder *textOrder;
                     OpenCursor(this, entries);
-                    for (entry = 0; entry < 2; entry++) {
+                    for (int entry = 0; entry < 2; entry++) {
                         if (McSlotAt(McSlots(common), entries[entry].mcSlot)->_isConnect == 1) {
                             switch (entry) {
                             case 0:
@@ -3651,17 +3496,15 @@ bool beNDMWLoadIntf2SelSlot::open(int selPoint) {
                             }
                         }
                     }
-                    textOrder = _textOrder;
+                    beNDMWLoadIntf2TextOrder *textOrder = _textOrder;
                     textOrder->publishIdLines(SlotTextId(this, SELSLOT_TEXT_TITLE), 0);
                     ShowTwoSlotName(this, textOrder);
                     ShowNoCardText(this, common, entries, textOrder);
-                    NextStep(this);
+                    nextStep(this);
                 } else {
                     SlotCursorEntry *entries = g_slotMarkSelectSeqs;
-                    int entry;
-                    beNDMWLoadIntf2TextOrder *textOrder;
                     OpenCursor(this, entries);
-                    for (entry = 0; entry < 5; entry++) {
+                    for (int entry = 0; entry < 5; entry++) {
                         if (McSlotAt(McSlots(common), entries[entry].mcSlot)->_isConnect == 1) {
                             switch (entry) {
                             case 0:
@@ -3682,18 +3525,18 @@ bool beNDMWLoadIntf2SelSlot::open(int selPoint) {
                             }
                         }
                     }
-                    textOrder = _textOrder;
+                    beNDMWLoadIntf2TextOrder *textOrder = _textOrder;
                     textOrder->publishIdLines(SlotTextId(this, SELSLOT_TEXT_TITLE), 0);
                     ShowMultitapName(this, textOrder);
                     ShowNoCardText(this, common, entries, textOrder);
-                    NextStep(this);
+                    nextStep(this);
                 }
             }
             break;
         case 2:
             if (((ModelCtrl(this)))->isOpenQueueEmpty() == 1) {
                 _isOpen = 1;
-                NextState(this);
+                nextState(this);
             }
             break;
         }
@@ -3714,21 +3557,21 @@ static inline void ConfirmSlot(beNDMWLoadIntf2SelSlot *self, beNDMWLoadCtrl2Comm
         common->giveCtrlTo(self->_ramNo);
         self->_mcSelPoint = entries[self->_selPoint].mcSlot;
         PlayCursor(self, "SQ_ON", 1);
-        SetStep(self, 2);
+        setStep(self, 2);
     }
 }
 
 static inline void CancelSelection(beNDMWLoadIntf2SelSlot *self) {
     self->_isCansel = 1;
     PlayCursor(self, "SQ_CANCEL", 1);
-    SetStep(self, 2);
+    setStep(self, 2);
 }
 
 static inline void MoveCursorTo(beNDMWLoadIntf2SelSlot *self, int selPoint) {
     if (self->_selPoint != selPoint) {
         self->_selPoint = selPoint;
         PlayCursor(self, "SQ_MOVE", 1);
-        NextStep(self);
+        nextStep(self);
     }
 }
 
@@ -3737,18 +3580,9 @@ namespace Bec {
 
 bool beNDMWLoadIntf2SelSlot::updateSelection(bool usePad, bool checkDone) {
     beNDMWLoadCtrl2CommonIntf *common;
-    bePadData *pad;
     int trigger;
-    int repeat;
-    int stick;
-    bool upPressed;
     bool up;
-    bool down;
-    bool left;
-    bool right;
-    SlotCursorEntry *entries;
     int entry;
-    SlotCursorEntry *cursor;
     if (checkDone == 1) {
         if (_st0 != SELSLOT_SELECT) {
             return 0;
@@ -3759,25 +3593,27 @@ bool beNDMWLoadIntf2SelSlot::updateSelection(bool usePad, bool checkDone) {
     }
     common = _commonIntf;
     trigger = 0;
-    up = 0;
-    down = 0;
-    left = 0;
-    right = 0;
+    up = false;
+    bool down;
+    down = false;
+    bool left = false;
+    bool right = false;
     if (usePad == 1) {
-        pad = _padManager->getPadForPlayer(_ramNo);
+        bePadData *pad = _padManager->getPadForPlayer(_ramNo);
         trigger = pad->_trigger;
-        repeat = pad->_repeat;
-        stick = pad->_lTrg | pad->_lRpt;
-        /* matching construct: manual variant — up is preset and cleared; the || spelling used for the other
-           directions drops an instruction here */
-        upPressed = 1;
+        int repeat = pad->_repeat;
+        int stick = pad->_lTrg | pad->_lRpt;
+        /* matching construct: up as the other three directions is 8 bytes short (7 words as if/else) */
+        bool upPressed = true;
         if ((stick & kStickUp) == 0 && ((trigger | repeat) & kPadUp) == 0)
-            upPressed = 0;
+            upPressed = false;
         up = upPressed;
         down = ((stick & kStickDown) != 0) || (((trigger | repeat) & kPadDown) != 0);
         left = ((stick & kStickLeft) != 0) || (((trigger | repeat) & kPadLeft) != 0);
         right = ((stick & kStickRight) != 0) || (((trigger | repeat) & kPadRight) != 0);
     }
+    SlotCursorEntry *entries;
+    SlotCursorEntry *cursor;
     switch (_kindHard) {
     default: {
         if (_mode == SLOT_LAYOUT_TWO_SLOTS) {
@@ -3808,7 +3644,7 @@ bool beNDMWLoadIntf2SelSlot::updateSelection(bool usePad, bool checkDone) {
             if (McUtil(common)->_isMtap == 1) {
                 _isReOpenReq = 1;
                 _isSelect = 1;
-                NextState(this);
+                nextState(this);
                 break;
             }
         } else {
@@ -3856,7 +3692,7 @@ bool beNDMWLoadIntf2SelSlot::updateSelection(bool usePad, bool checkDone) {
             if (McUtil(common)->_isMtap == 0) {
                 _isReOpenReq = 1;
                 _isSelect = 1;
-                NextState(this);
+                nextState(this);
                 break;
             }
             RefreshNoCardText(this, common, entries);
@@ -3885,12 +3721,12 @@ bool beNDMWLoadIntf2SelSlot::updateSelection(bool usePad, bool checkDone) {
             } else if (_selPoint != _selMax - 1) {
                 /* left/right move along the multitap ports, never onto slot 2 */
                 if (right) {
-                    _selPoint = _selPoint + 1;
+                    _selPoint++;
                     if (_selPoint >= _selMax - 1) {
                         _selPoint = _selMax - 2;
                     } else {
                         PlayCursor(this, "SQ_MOVE", 1);
-                        NextStep(this);
+                        nextStep(this);
                     }
                 } else if (left) {
                     _selPoint = _selPoint - 1;
@@ -3898,30 +3734,29 @@ bool beNDMWLoadIntf2SelSlot::updateSelection(bool usePad, bool checkDone) {
                         _selPoint = 0;
                     } else {
                         PlayCursor(this, "SQ_MOVE", 1);
-                        NextStep(this);
+                        nextStep(this);
                     }
                 }
             }
             break;
         case 1:
             if (((ModelCtrl(this)))->isOpenQueueEmpty() == 1) {
-                beNDMWLoadIntf2TextOrder *textOrder;
                 PlayCursor(this, entries[_selPoint].sequence, 0);
-                textOrder = _textOrder;
+                beNDMWLoadIntf2TextOrder *textOrder = _textOrder;
                 if (_mode == SLOT_LAYOUT_TWO_SLOTS) {
                     ShowTwoSlotName(this, textOrder);
                 } else {
                     ShowMultitapName(this, textOrder);
                 }
                 RefreshNoCardText(this, common, entries);
-                SetStep(this, 0);
+                setStep(this, 0);
             }
             break;
         case 2:
             if (((ModelCtrl(this)))->isOpenQueueEmpty() == 1) {
                 PlayCursor(this, entries[_selPoint].sequence, 0);
                 _isSelect = 1;
-                NextState(this);
+                nextState(this);
             }
             break;
         }
@@ -3936,13 +3771,14 @@ bool beNDMWLoadIntf2SelSlot::updateSelection(bool usePad, bool checkDone) {
 
 void beNDMWLoadIntf2SelSlot::publishCursor() {
     SlotCursorEntry *entries;
-    EnterState(this, SELSLOT_SELECT);
+    setState(this, SELSLOT_SELECT);
     _isSelect = 0;
     switch (_kindHard) {
-    default:
+    default: {
         if (_mode == SLOT_LAYOUT_TWO_SLOTS) entries = g_slotModeSelectSeqs;
         else entries = g_slotMarkSelectSeqs;
         break;
+    }
     case SELSLOT_GAMECUBE:
     case SELSLOT_XBOX:
         break;  /* the original leaves entries unset for the other consoles' slots */
@@ -3953,11 +3789,10 @@ void beNDMWLoadIntf2SelSlot::publishCursor() {
 }
 
 static inline void CloseSlotWindows(beNDMWLoadIntf2SelSlot *self) {
-    beNDMWLoadIntf2TextOrder *textOrder;
-    ((ModelCtrl(self)))->close(self->_ramNo, (const char *)"j_slotbase", (const char *)"SQ_CLOSE", 1);
-    ((ModelCtrl(self)))->close(self->_ramNo, (const char *)"j_slotcursor", (const char *)"SQ_CLOSE", 1);
-    ((ModelCtrl(self)))->close(self->_ramNo, (const char *)"j_memoryiconwin", (const char *)"SQ_CLOSE", 1);
-    textOrder = self->_textOrder;
+    ModelCtrl(self)->close(self->_ramNo, "j_slotbase", "SQ_CLOSE", 1);
+    ModelCtrl(self)->close(self->_ramNo, "j_slotcursor", "SQ_CLOSE", 1);
+    ModelCtrl(self)->close(self->_ramNo, "j_memoryiconwin", "SQ_CLOSE", 1);
+    beNDMWLoadIntf2TextOrder *textOrder = self->_textOrder;
     textOrder->publishLineListOnly(SlotTextId(self, SELSLOT_TEXT_TITLE));
     textOrder->publishLineListOnly(SlotTextId(self, SELSLOT_TEXT_SLOT1));
     textOrder->publishLineListOnly(SlotTextId(self, SELSLOT_TEXT_NO_CARD));
@@ -3975,9 +3810,8 @@ bool beNDMWLoadIntf2SelSlot::close() {
         switch (_st1) {
         case 0:
             if (_mode == SLOT_LAYOUT_TWO_SLOTS) {
-                int entry;
                 CloseSlotWindows(this);
-                for (entry = 0; entry < 2; entry++) {
+                for (int entry = 0; entry < 2; entry++) {
                     switch (entry) {
                     case 0:
                         HideMark(this, 2, 0, "j_slotmark02");
@@ -3988,9 +3822,8 @@ bool beNDMWLoadIntf2SelSlot::close() {
                     }
                 }
             } else {
-                int entry;
                 CloseSlotWindows(this);
-                for (entry = 0; entry < 5; entry++) {
+                for (int entry = 0; entry < 5; entry++) {
                     switch (entry) {
                     case 0:
                         HideMark(this, 5, 0, "j_slotmark01");
@@ -4010,12 +3843,12 @@ bool beNDMWLoadIntf2SelSlot::close() {
                     }
                 }
             }
-            NextStep(this);
+            nextStep(this);
             break;
         case 1:
             if (((ModelCtrl(this)))->isCloseQueueEmpty() == 1) {
                 _isEnd = 1;
-                NextStep(this);
+                nextStep(this);
             }
             break;
         }
@@ -4033,11 +3866,9 @@ void beNDMWLoadIntf2SelSlot::refreshSlotMarks(int lostEntry) {
     switch (_kindHard) {
     default: {
         if (_mode == SLOT_LAYOUT_TWO_SLOTS) {
-            int entry;
-            SlotCursorEntry *cursor;
             entries = g_slotModeSelectSeqs;
-            for (entry = 0, cursor = entries; entry < 2; entry++, cursor++) {
-                bool connected = McSlotAt(McSlots(common), cursor->mcSlot)->_isConnect;
+            for (int entry = 0; entry < 2; entry++) {
+                bool connected = McSlotAt(McSlots(common), entries[entry].mcSlot)->_isConnect;
                 if (lostEntry == entry) connected = 0;
                 if (connected == 1) {
                     switch (entry) {
@@ -4061,11 +3892,9 @@ void beNDMWLoadIntf2SelSlot::refreshSlotMarks(int lostEntry) {
             }
             RefreshNoCardText(this, common, entries);
         } else {
-            int entry;
-            SlotCursorEntry *cursor;
             entries = g_slotMarkSelectSeqs;
-            for (entry = 0, cursor = entries; entry < 5; entry++, cursor++) {
-                bool connected = McSlotAt(McSlots(common), cursor->mcSlot)->_isConnect;
+            for (int entry = 0; entry < 5; entry++) {
+                bool connected = McSlotAt(McSlots(common), entries[entry].mcSlot)->_isConnect;
                 if (lostEntry == entry) connected = 0;
                 if (connected == 1) {
                     switch (entry) {
@@ -4124,119 +3953,52 @@ extern "C" {
 
 }
 
-/* The allocator for objects an owner creates: its own, or the default selector's. */
-static inline int OwnerAllocator(void *owner) {
-    int ownAllocator = (int)((igObject *)owner)->getMemoryPool();
-    if (g_useOwnerAllocator != 0) {
-        return ownAllocator;
-    }
-    return (int)igGetMemoryPool(kIGMemoryPoolHandleUser1);
-}
-
-/* The model request at `index` of one of the controller's queues. */
-static inline beLoadIntf2ComMdlData *QueuedRequest(const beLoadIntf2ComMdlDataList *queue, int index) {
-    return ((beLoadIntf2ComMdlData **)queue->_data)[index];
-}
-
-/* Releases the request at `index` and removes it from the queue, clearing the vacated last slot. */
-static inline void DropQueuedRequest(beLoadIntf2ComMdlDataList *queue, int index) {
-    igObject::release(((igObject **)queue->_data)[index]);
-    List_RemoveWordAt((igDataList *)queue, index);
-    ((beLoadIntf2ComMdlData **)queue->_data)[queue->_count] = 0;
-}
-
-/* Drops one reference on an object, destroying it when the count (low 23 bits) reaches zero. */
-static inline void ReleaseReference(ObjectRefTarget *object)
-{
-    if (object) {
-        --object->references;
-        if ((object->references & 0x7fffff) == 0)
-            igObject_Destroy((igObject *)object);
-    }
-}
-
-
 namespace Gap {
 namespace Bec {
 
 /* Asks the MODELCTRL receivers named (infoName, ramNo) to "GENERATE", then sends them `openSQ`. When
  * `recordOpen` is 1 the request (ram number and the pooled names) is also queued on the open list,
  * which Poll empties once the model is in that sequence. */
-void beNDMWLoadIntf2ComMdlCtrl::start(int ramNo, const char *infoName, const char *openSQ, int recordOpen) {
-    /* matching construct: declaration-order sweep — the pooled names as function-scope pointers,
-     * declared before the request, set the s-register colouring of the reused parameter registers */
-    const char *infoToken;
-    const char *sequenceToken;
-    beLoadIntf2ComMdlData *request;
+void beNDMWLoadIntf2ComMdlCtrl::start(int ramNo, const char *infoName, const char *openSQ, bool recordOpen) {
 
     _messenger->sendNamed("MODELCTRL", infoName, ramNo, "GENERATE");
     _messenger->sendNamed("MODELCTRL", infoName, ramNo, openSQ);
-    if ((recordOpen & 0xFF) == 1) {
-        igSmartPointer<beLoadIntf2ComMdlData> created(beLoadIntf2ComMdlData::_instantiateRefFromPool((igMemoryPool *)OwnerAllocator(this)));
-        created.p->_ramNo = ramNo;
-        request = created.p;
-        infoToken = (const char *)InternString(infoName);
-        releaseString((const char *)request->_infoName.p);
-        request->_infoName.p = (char *)infoToken;
-        request = created.p;
-        sequenceToken = (const char *)InternString(openSQ);
-        releaseString((const char *)request->_openSQ.p);
-        request->_openSQ.p = (char *)sequenceToken;
-        ((igObjectList *)_openDataList)->append((igObject *)created.p);
+    if (recordOpen == 1) {
+        igSmartPointer<beLoadIntf2ComMdlData> created = beLoadIntf2ComMdlData::_instantiateRefFromPool(userPool(this));
+        created->_ramNo = ramNo;
+        created->setInfoName(infoName);
+        created->setOpenSQ(openSQ);
+        _openDataList->append(created);
     }
 }
 
 /* Start, with the model generated at `position`. */
-void beNDMWLoadIntf2ComMdlCtrl::startAt(int ramNo, const char *infoName, const char *openSQ, igVec3f position, int recordOpen) {
-    /* matching construct: declaration-order sweep — as in Start */
-    const char *infoToken;
-    const char *sequenceToken;
-    beLoadIntf2ComMdlData *request;
-    igVec3f at;
+void beNDMWLoadIntf2ComMdlCtrl::startAt(int ramNo, const char *infoName, const char *openSQ, igVec3f position, bool recordOpen) {
 
     _messenger->selectReceivers("MODELCTRL", infoName, ramNo);
-    at[0] = position[0];
-    at[1] = position[1];
-    at[2] = position[2];
-    _messenger->appendVec3(at);
+    _messenger->appendVec3(igVec3f(position));
     _messenger->dispatchSelected("GENERATE");
     _messenger->sendNamed("MODELCTRL", infoName, ramNo, openSQ);
-    if ((recordOpen & 0xFF) == 1) {
-        igSmartPointer<beLoadIntf2ComMdlData> created(beLoadIntf2ComMdlData::_instantiateRefFromPool((igMemoryPool *)OwnerAllocator(this)));
-        created.p->_ramNo = ramNo;
-        request = created.p;
-        infoToken = (const char *)InternString(infoName);
-        releaseString((const char *)request->_infoName.p);
-        request->_infoName.p = (char *)infoToken;
-        request = created.p;
-        sequenceToken = (const char *)InternString(openSQ);
-        releaseString((const char *)request->_openSQ.p);
-        request->_openSQ.p = (char *)sequenceToken;
-        ((igObjectList *)_openDataList)->append(created.p);
+    if (recordOpen == 1) {
+        igSmartPointer<beLoadIntf2ComMdlData> created = beLoadIntf2ComMdlData::_instantiateRefFromPool(userPool(this));
+        created->_ramNo = ramNo;
+        created->setInfoName(infoName);
+        created->setOpenSQ(openSQ);
+        _openDataList->append(created);
     }
 }
 
-/* Sends `sequenceName` to the model `modelName` of `slot`; with `wait` 1 the request is queued on
+/* Sends `openSQ` to the model (infoName, ramNo); with `recordOpen` the request is queued on
  * the open list like an opening sequence. */
-void beNDMWLoadIntf2ComMdlCtrl::play(int slot, const void *modelName, const void *sequenceName, int wait) {
-    /* matching construct: declaration-order sweep — as in Start */
-    const char *infoToken;
-    const char *sequenceToken;
-    beLoadIntf2ComMdlData *request;
+void beNDMWLoadIntf2ComMdlCtrl::play(int ramNo, const char *infoName, const char *openSQ, bool recordOpen) {
 
-    _messenger->sendNamed("MODELCTRL", (const char *)modelName, slot, (const char *)sequenceName);
-    if ((wait & 0xFF) == 1) {
-        igSmartPointer<beLoadIntf2ComMdlData> created(beLoadIntf2ComMdlData::_instantiateRefFromPool((igMemoryPool *)OwnerAllocator(this)));
-        created.p->_ramNo = slot;
-        request = created.p;
-        infoToken = (const char *)InternString((const char *)modelName);
-        releaseString((const char *)request->_infoName.p);
-        request->_infoName.p = (char *)infoToken;
-        request = created.p;
-        sequenceToken = (const char *)InternString((const char *)sequenceName);
-        releaseString((const char *)request->_openSQ.p);
-        request->_openSQ.p = (char *)sequenceToken;
-        ((igObjectList *)_openDataList)->append(created.p);
+    _messenger->sendNamed("MODELCTRL", infoName, ramNo, openSQ);
+    if (recordOpen == 1) {
+        igSmartPointer<beLoadIntf2ComMdlData> created = beLoadIntf2ComMdlData::_instantiateRefFromPool(userPool(this));
+        created->_ramNo = ramNo;
+        created->setInfoName(infoName);
+        created->setOpenSQ(openSQ);
+        _openDataList->append(created);
     }
 }
 
@@ -4256,24 +4018,14 @@ bool beNDMWLoadIntf2ComMdlCtrl::isOpenQueueEmpty() {
 /* Sends `openSequence` (the closing sequence) to the model (infoName, ramNo); with `trackClose` 1
  * the request is queued on the close list, which Poll empties once the model stops running. */
 void beNDMWLoadIntf2ComMdlCtrl::close(int ramNo, const char *infoName, const char *openSequence, bool trackClose) {
-    /* matching construct: declaration-order sweep — as in Start */
-    const char *infoToken;
-    const char *sequenceToken;
-    beLoadIntf2ComMdlData *request;
 
     _messenger->sendNamed("MODELCTRL", infoName, ramNo, openSequence);
     if (trackClose == 1) {
-        igSmartPointer<beLoadIntf2ComMdlData> created(beLoadIntf2ComMdlData::_instantiateRefFromPool((igMemoryPool *)OwnerAllocator(this)));
-        created.p->_ramNo = ramNo;
-        request = created.p;
-        infoToken = (const char *)InternString(infoName);
-        releaseString((const char *)request->_infoName.p);
-        request->_infoName.p = (char *)infoToken;
-        request = created.p;
-        sequenceToken = (const char *)InternString(openSequence);
-        releaseString((const char *)request->_openSQ.p);
-        request->_openSQ.p = (char *)sequenceToken;
-        ((igObjectList *)_closeDataList)->append(created.p);
+        igSmartPointer<beLoadIntf2ComMdlData> created = beLoadIntf2ComMdlData::_instantiateRefFromPool(userPool(this));
+        created->_ramNo = ramNo;
+        created->setInfoName(infoName);
+        created->setOpenSQ(openSequence);
+        _closeDataList->append(created);
     }
 }
 
@@ -4292,27 +4044,21 @@ bool beNDMWLoadIntf2ComMdlCtrl::isCloseQueueEmpty() {
  * sequence, then close requests whose model has stopped; each pass stops at the first request
  * still pending. */
 void beNDMWLoadIntf2ComMdlCtrl::poll() {
-    int openIndex;
-    int openCount;
-    beLoadIntf2ComMdlData *opening;
-    int closeIndex;
-    int closeCount;
-    beLoadIntf2ComMdlData *closing;
 
-    openCount = _openDataList.p->_count;
+    int openCount = _openDataList.p->_count;
     if (openCount > 0) {
-        for (openIndex = openCount - 1; openIndex >= 0; openIndex--) {
-            opening = QueuedRequest(_openDataList.p, openIndex);
+        for (int openIndex = openCount - 1; openIndex >= 0; openIndex--) {
+            beLoadIntf2ComMdlData *opening = _openDataList->get(openIndex);
             if (isSequence(opening->_ramNo, opening->_infoName, opening->_openSQ) == 1) break;
-            DropQueuedRequest(_openDataList.p, openIndex);
+            _openDataList->remove(openIndex);
         }
     }
-    closeCount = _closeDataList.p->_count;
+    int closeCount = _closeDataList.p->_count;
     if (closeCount > 0) {
-        for (closeIndex = closeCount - 1; closeIndex >= 0; closeIndex--) {
-            closing = QueuedRequest(_closeDataList.p, closeIndex);
+        for (int closeIndex = closeCount - 1; closeIndex >= 0; closeIndex--) {
+            beLoadIntf2ComMdlData *closing = _closeDataList->get(closeIndex);
             if (isRunning(closing->_ramNo, closing->_infoName) == 1) break;
-            DropQueuedRequest(_closeDataList.p, closeIndex);
+            _closeDataList->remove(closeIndex);
         }
     }
 }
@@ -4346,23 +4092,18 @@ void beNDMWLoadIntf2::onAddRam(beBaseInfoRam *ram) {
  * slot, name, message, status, data and difficulty selectors); the rest read or set the control
  * data, and SETSELECT_DATA removes a player whose save data is not ready from the game. */
 bool beNDMWLoadIntf2::onMessage(beBaseInfoRam *ram, beMessengerWork *message) {
-    unsigned int command;
-    beNDMWLoadIntf2CtrlData *control;
-    beNDMWLoadCtrl2CommonIntf *common;
 
-    command = _messenger->resolveEnumValue(getMessageMetaEnum(), (const char *)message->_message);
+    unsigned int command = _messenger->resolveEnumValue(getMessageMetaEnum(), message->_message);
     if (command == GENERATE) {
         if (ram->_dataList == 0) {
             igSmartPointer<beBaseInfoDataList> list = beBaseInfoDataList::_instantiateRefFromPool(userPool(this));
             ram->_dataList = list;
-            beSystem *system = (beSystem *)_insight->getManagerByType(beSystem::getClassMeta());
-            _system_ = system;
+            _system_ = (beSystem *)_insight->getManagerByType(beSystem::getClassMeta());
             {
                 igSmartPointer<beNDMWLoadIntf2CtrlData> ctrl = beNDMWLoadIntf2CtrlData::_instantiateRefFromPool(userPool(this));
                 ram->_dataList->append(ctrl);
                 ctrl->_isRun = 1;
-                /* matching construct: hand search — each branch stores all three flags (player 1
-                 * starts entered) */
+                /* Player 1 starts entered. matching construct: `_isEntry = ram->_ramNo == 0` alone is 32 bytes short. */
                 if (ram->_ramNo == 0) {
                     ctrl->_isRdy = 0;
                     ctrl->_isEntry = 1;
@@ -4383,24 +4124,13 @@ bool beNDMWLoadIntf2::onMessage(beBaseInfoRam *ram, beMessengerWork *message) {
                 igSmartPointer<beNDMWLoadIntf2ComMdlCtrl> models = beNDMWLoadIntf2ComMdlCtrl::_instantiateRefFromPool(userPool(this));
                 ram->_dataList->append(models);
                 models->_messenger = _messenger;
-                {
-                    /* matching construct: hand search — the controller read once into a local, and the
-                     * table's declared bound keeps the three loads ahead of the stores */
-                    beNDMWLoadIntf2ComMdlCtrl *modelCtrl = models;
-                    float x, y, z;
-                    z = g_interfaceKindPositions[ram->_ramNo][2];
-                    y = g_interfaceKindPositions[ram->_ramNo][1];
-                    x = g_interfaceKindPositions[ram->_ramNo][0];
-                    modelCtrl->_pos[0] = x;
-                    modelCtrl->_pos[1] = y;
-                    modelCtrl->_pos[2] = z;
-                }
+                beNDMWLoadIntf2ComMdlCtrl *modelCtrl = models;
+                modelCtrl->_pos.set(g_interfaceKindPositions[ram->_ramNo][0], g_interfaceKindPositions[ram->_ramNo][1], g_interfaceKindPositions[ram->_ramNo][2]);
             }
             {
                 igSmartPointer<beNDMWLoadIntf2TextOrder> text = beNDMWLoadIntf2TextOrder::_instantiateRefFromPool(userPool(this));
                 text->_messenger = _messenger;
-                beNDMWLoadIntf2TextOrder *order = text;
-                order->_lua = (beLua *)_insight->getManagerByType(beLua::getClassMeta());
+                text->_lua = (beLua *)_insight->getManagerByType(beLua::getClassMeta());
                 ram->_dataList->append(text);
             }
             {
@@ -4419,16 +4149,14 @@ bool beNDMWLoadIntf2::onMessage(beBaseInfoRam *ram, beMessengerWork *message) {
             }
             {
                 igSmartPointer<beNDMWLoadIntf2NameSel> names = beNDMWLoadIntf2NameSel::_instantiateRefFromPool(userPool(this));
-                void *comMdlCtrl;
-                void *textOrder;
                 names->_ramNo = ram->_ramNo;
                 names->_messenger = _messenger;
                 bePadManager *padManager = (bePadManager *)_insight->getManagerByType(bePadManager::getClassMeta());
                 names->_padManager = padManager;
-                comMdlCtrl = ram->getData("COMMDLCTRL");
-                textOrder = ram->getData("TEXTORDER");
-                names->_comMdlCtrl = (beNDMWLoadIntf2ComMdlCtrl *)comMdlCtrl;
-                names->_textOrder = (beNDMWLoadIntf2TextOrder *)textOrder;
+                beNDMWLoadIntf2ComMdlCtrl *comMdlCtrl = (beNDMWLoadIntf2ComMdlCtrl *)ram->getData("COMMDLCTRL");
+                beNDMWLoadIntf2TextOrder *textOrder = (beNDMWLoadIntf2TextOrder *)ram->getData("TEXTORDER");
+                names->_comMdlCtrl = comMdlCtrl;
+                names->_textOrder = textOrder;
                 ram->_dataList->append(names);
             }
             {
@@ -4447,14 +4175,14 @@ bool beNDMWLoadIntf2::onMessage(beBaseInfoRam *ram, beMessengerWork *message) {
                     igSmartPointer<beNDMWLoadIntf2DegiState> upper = beNDMWLoadIntf2DegiState::_instantiateRefFromPool(userPool(this));
                     beNDMWLoadCtrl2CommonIntf *commonIntf = (beNDMWLoadCtrl2CommonIntf *)ram->getData("COMMONINTF");
                     beNDMWLoadIntf2TextOrder *textOrder = (beNDMWLoadIntf2TextOrder *)ram->getData("TEXTORDER");
-                    upper.p->init(ram->_ramNo, commonIntf, textOrder, (beNDMWLoadIntf2ComMdlCtrl *)ram->getData("COMMDLCTRL"), (beMessenger *)*(int *)&_messenger, 0);
+                    upper.p->init(ram->_ramNo, commonIntf, textOrder, (beNDMWLoadIntf2ComMdlCtrl *)ram->getData("COMMDLCTRL"), _messenger, 0);
                     status->_statDataList->append(upper);
                 }
                 {
                     igSmartPointer<beNDMWLoadIntf2DegiState> lower = beNDMWLoadIntf2DegiState::_instantiateRefFromPool(userPool(this));
                     beNDMWLoadCtrl2CommonIntf *commonIntf = (beNDMWLoadCtrl2CommonIntf *)ram->getData("COMMONINTF");
                     beNDMWLoadIntf2TextOrder *textOrder = (beNDMWLoadIntf2TextOrder *)ram->getData("TEXTORDER");
-                    lower.p->init(ram->_ramNo, commonIntf, textOrder, (beNDMWLoadIntf2ComMdlCtrl *)ram->getData("COMMDLCTRL"), (beMessenger *)*(int *)&_messenger, 1);
+                    lower.p->init(ram->_ramNo, commonIntf, textOrder, (beNDMWLoadIntf2ComMdlCtrl *)ram->getData("COMMDLCTRL"), _messenger, 1);
                     status->_statDataList->append(lower);
                 }
                 ram->_dataList->append(status);
@@ -4493,7 +4221,7 @@ bool beNDMWLoadIntf2::onMessage(beBaseInfoRam *ram, beMessengerWork *message) {
         return 1;
     }
     if (ram->_dataList == 0) return 1;
-    control = (beNDMWLoadIntf2CtrlData *)ram->getData("CTRL");
+    beNDMWLoadIntf2CtrlData *control = (beNDMWLoadIntf2CtrlData *)ram->getData("CTRL");
     ram->getData("MAKECHR"); /* looked up, not used */
     switch (command) {
     case ISENTRY:
@@ -4518,14 +4246,15 @@ bool beNDMWLoadIntf2::onMessage(beBaseInfoRam *ram, beMessengerWork *message) {
     case OFFCTRL:
         control->_isCtrl = 0;
         return 1;
-    case SETSELECT_DATA:
-        common = (beNDMWLoadCtrl2CommonIntf *)ram->getData("COMMONINTF");
+    case SETSELECT_DATA: {
+        beNDMWLoadCtrl2CommonIntf *common = (beNDMWLoadCtrl2CommonIntf *)ram->getData("COMMONINTF");
         if (common->_flagWork->get(ram->_ramNo)->_isRdy != 1) {
             _messenger->selectGroup("GAMERAM");
             _messenger->appendInt(ram->_ramNo);
             _messenger->dispatchSelected("GAMEREMOVE");
         }
         return 1;
+    }
     case SETDIFFICULTMAX:
         if (_messenger->getIntCount() == 0) {
             _messenger->appendInt(0);

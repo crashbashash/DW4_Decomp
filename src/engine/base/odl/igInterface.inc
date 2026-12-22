@@ -23,7 +23,7 @@ void igInterface::arkRegister()
 
 __internalFunctionList *igInterface::arkRegisterInternal()
 {
-    BaseLibrary_MarkRegistered();
+    _libIGOpt_Init();
     return igArkRegister(
         false,
         &_Meta,

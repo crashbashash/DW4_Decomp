@@ -32,7 +32,6 @@ void igVertexBlendMatrixListAttr::setSkeletonTransform(const igMatrix44f &transf
 }
 
 void igVertexBlendMatrixListAttr::apply(igVisualContext *vc) {
-    int i;
     int count = _matrixList->getCount();
     if (!_isSkeletonTransformSet) {
         setSkeletonTransform(_skeletonTransform, _skeletonInverseTransform);
@@ -41,6 +40,7 @@ void igVertexBlendMatrixListAttr::apply(igVisualContext *vc) {
         _matrixCache = (igMatrix44f *)mallocAligned(count << 6, 0x10);
         _currentMatrixCount = count;
     }
+    int i;
     if (!_isSkeletonTransformIdentity) {
         for (i = 0; i < count; i++) {
             _matrixCache[i].multiply(_skeletonTransform, *_matrixList->get(i)->getMatrix());

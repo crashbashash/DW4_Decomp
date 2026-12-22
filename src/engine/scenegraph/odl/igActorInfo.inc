@@ -30,7 +30,7 @@ __internalFunctionList *igActorInfo::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igActor::arkRegister, igActorList::arkRegister, igAnimationDatabase::arkRegister, igAnimationCombinerList::arkRegister, igAppearanceList::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

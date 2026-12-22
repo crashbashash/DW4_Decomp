@@ -15,17 +15,15 @@ unsigned int igGeometryAttr1_5::configureVertexArray(const igVertexFormat &verte
     return _vertexArray->configure(vertexFormat, vertexCount, usage, context);
 }
 
-void igGeometryAttr1_5::userMakeConcrete(igMetaObject *meta)
+void igGeometryAttr1_5::makeConcrete(igMetaObject *meta)
 {
-    int i;
-
     if (igGeometryAttr::getClassMeta() == meta && _primLengths != 0) {
         /* matching construct: retail releases the old array here without clearing the field (a store of 0 adds a
          * `sw zero,48(s1)`); the assignment below releases the same pointer once more */
         _stripLengths.release();
         _stripLengths = igSmartPointer<igPrimLengthArray>(igPrimLengthArray::_instantiateRefFromPool(getMemoryPool()));
         _stripLengths->configure(_primLengths->getCount(), 32, 0);
-        for (i = 0; i < _primLengths->getCount(); i++) {
+        for (int i = 0; i < _primLengths->getCount(); i++) {
             igGeometryAttr1_5::setPrimitiveLength(i, igGeometryAttr::getPrimitiveLength(i));
         }
     }
@@ -39,19 +37,17 @@ void igGeometryAttr1_5::apply(igVisualContext *vc)
     unsigned int numPrims;
     unsigned int offset;
     int drawMultiple;
-    igIndexArray *indexArray;
-    int overlap;
-    igPrimLengthArray *lengths;
 
     APPLY_TO_VC(vc, setVertexArray(_vertexArray));
     offset = _offset;
     numPrims = _numPrims;
     primType = _primType;
-    lengths = _stripLengths;
-    indexArray = _indexArray;
+    igPrimLengthArray *lengths = _stripLengths;
+    igIndexArray *indexArray = _indexArray;
     if (indexArray != 0) {
         APPLY_TO_VC(vc, setIndexArray(indexArray));
     }
+    int overlap;
     if (lengths != 0) {
         if (primType == IG_GFX_DRAW_LINE_STRIP) {
             drawMultiple = IG_GFX_DRAW_MULTIPLE_LINE_STRIPS;
@@ -114,22 +110,19 @@ namespace Gap {
 namespace Attrs {
 
 /* Ray test over the triangles of a triangle list (type 3) or triangle strips (type 4), plain or indexed. Each
- * triangle goes through igIntersect::intersectRay; the first hit after (*primIndex, *vertexIndex) wins, and that position is
- * written back, so a caller passing `resume` walks every hit in turn. */
+ * triangle goes through igIntersect::intersectRay; the first hit after (primIndex, polyIndex) wins, and that position is
+ * written back, so a caller passing `findNextIntersection` walks every hit in turn. */
 bool igGeometryAttr1_5::intersectRay(const igRay *ray, igVec3f &intersectPoint, igVec3f &norm, int &primIndex, int &polyIndex, igRay::ISET_SIDES whichFaces, bool findNextIntersection)
 {
     int prim = 0;
     int vertex = 0;
-    unsigned short *indices;
-    /* matching construct: the strip corners a, b, c are shared by both strip loops: local to each, the flags
+    /* matching construct: the strip's corners are shared by both strip loops: local to each, the flags
      * behind them sit 32 bytes further up the stack */
-    int a;
-    int b;
-    int c;
-    bool found;
+    int lastCorner;
+    int newCorner;
     igComponentEditInfo lock;
-    indices = 0;
-    found = false;
+    unsigned short *indices = 0;
+    bool found = false;
     if (!findNextIntersection || primIndex == -1 || polyIndex == -1) {
         primIndex = -1;
         polyIndex = -1;
@@ -138,6 +131,7 @@ bool igGeometryAttr1_5::intersectRay(const igRay *ray, igVec3f &intersectPoint, 
     lock._startIndex = _offset;
     lock._numComponents = 0;
     _vertexArray->getEditableComponent(&lock, 0);
+    int oldCorner;
     if (_primType == IG_GFX_DRAW_TRIANGLES) {
         if (_indexArray != 0) {
             indices = _indexArray->getEditableIndices16(0, 0, -1);
@@ -166,24 +160,24 @@ bool igGeometryAttr1_5::intersectRay(const igRay *ray, igVec3f &intersectPoint, 
             int first = 0;
             for (prim = 0; prim < lock._numComponents; prim++) {
                 unsigned int length = _stripLengths->getPrimLength(prim);
-                a = first;
-                b = first + 1;
+                oldCorner = first;
+                lastCorner = first + 1;
                 for (vertex = 2; vertex < length; vertex++) {
-                    c = first + vertex;
-                    float t;
+                    newCorner = first + vertex;
+                    float distance;
                     if (vertex & 1) {
-                        t = Gap::Math::igIntersect::intersectRay(ray, lockedVertex(lock, indices[a]), lockedVertex(lock, indices[c]),
-                                         lockedVertex(lock, indices[b]), intersectPoint, norm, whichFaces);
+                        distance = Gap::Math::igIntersect::intersectRay(ray, lockedVertex(lock, indices[oldCorner]), lockedVertex(lock, indices[newCorner]),
+                                         lockedVertex(lock, indices[lastCorner]), intersectPoint, norm, whichFaces);
                     } else {
-                        t = Gap::Math::igIntersect::intersectRay(ray, lockedVertex(lock, indices[a]), lockedVertex(lock, indices[b]),
-                                         lockedVertex(lock, indices[c]), intersectPoint, norm, whichFaces);
+                        distance = Gap::Math::igIntersect::intersectRay(ray, lockedVertex(lock, indices[oldCorner]), lockedVertex(lock, indices[lastCorner]),
+                                         lockedVertex(lock, indices[newCorner]), intersectPoint, norm, whichFaces);
                     }
-                    if (t >= 0.0f && (prim > primIndex || (prim == primIndex && vertex > polyIndex))) {
+                    if (distance >= 0.0f && (prim > primIndex || (prim == primIndex && vertex > polyIndex))) {
                         found = true;
                         goto done;
                     }
-                    a = b;
-                    b = c;
+                    oldCorner = lastCorner;
+                    lastCorner = newCorner;
                 }
                 first += length;
             }
@@ -191,24 +185,24 @@ bool igGeometryAttr1_5::intersectRay(const igRay *ray, igVec3f &intersectPoint, 
             int first = 0;
             for (prim = 0; prim < lock._numComponents; prim++) {
                 unsigned int length = _stripLengths->getPrimLength(prim);
-                a = first;
-                b = first + 1;
+                oldCorner = first;
+                lastCorner = first + 1;
                 for (vertex = 2; vertex < length; vertex++) {
-                    c = first + vertex;
-                    float t;
+                    newCorner = first + vertex;
+                    float distance;
                     if (vertex & 1) {
-                        t = Gap::Math::igIntersect::intersectRay(ray, lockedVertex(lock, a), lockedVertex(lock, c), lockedVertex(lock, b),
+                        distance = Gap::Math::igIntersect::intersectRay(ray, lockedVertex(lock, oldCorner), lockedVertex(lock, newCorner), lockedVertex(lock, lastCorner),
                                          intersectPoint, norm, whichFaces);
                     } else {
-                        t = Gap::Math::igIntersect::intersectRay(ray, lockedVertex(lock, a), lockedVertex(lock, b), lockedVertex(lock, c),
+                        distance = Gap::Math::igIntersect::intersectRay(ray, lockedVertex(lock, oldCorner), lockedVertex(lock, lastCorner), lockedVertex(lock, newCorner),
                                          intersectPoint, norm, whichFaces);
                     }
-                    if (t >= 0.0f && (prim > primIndex || (prim == primIndex && vertex > polyIndex))) {
+                    if (distance >= 0.0f && (prim > primIndex || (prim == primIndex && vertex > polyIndex))) {
                         found = true;
                         goto done;
                     }
-                    a = b;
-                    b = c;
+                    oldCorner = lastCorner;
+                    lastCorner = newCorner;
                 }
                 first += length;
             }
@@ -217,7 +211,7 @@ bool igGeometryAttr1_5::intersectRay(const igRay *ray, igVec3f &intersectPoint, 
     done:
     primIndex = prim;
     polyIndex = vertex;
-    _vertexArray->commitComponentEdits(lock, 1);
+    _vertexArray->commitComponentEdits(lock, IG_GFX_COMMIT_UNCHANGED);
     if (indices != 0) {
         _indexArray->commitIndexEdits(indices, 1, 0, -1);
     }
@@ -281,12 +275,10 @@ void igGeometryAttr1_5::transform(const igMatrix44f &m)
 
 void igGeometryAttr1_5::setPrimitiveLength(unsigned int uiPrim, unsigned int uiLength)
 {
-    unsigned int count;
-
     if (_stripLengths == 0) {
         _stripLengths = igSmartPointer<igPrimLengthArray>(igPrimLengthArray::_instantiateRefFromPool(getMemoryPool()));
     }
-    count = uiPrim + 1;
+    unsigned int count = uiPrim + 1;
     if (_stripLengths->getCount() < count) {
         _stripLengths->configure(count, 32, 0);
     }
@@ -296,20 +288,17 @@ void igGeometryAttr1_5::setPrimitiveLength(unsigned int uiPrim, unsigned int uiL
 unsigned int igGeometryAttr1_5::getNumVerts() const
 {
     unsigned int i;
-    unsigned int total;
     igPrimLengthArray *lengths;
     int type;
-    unsigned int count;
-    unsigned int vertexCount;
-    unsigned int offset;
 
     /* matching construct: the order of the declarations; the locals declared where they are loaded swap registers from the
      * second load on, and the fields used directly give 20 bytes less */
-    vertexCount = _vertexArray->getCount();
-    offset = _offset;
-    count = _numPrims;
+    unsigned int vertexCount = _vertexArray->getCount();
+    unsigned int offset = _offset;
+    unsigned int count = _numPrims;
     type = _primType;
     lengths = _stripLengths;
+    unsigned int total;
     if (_indexArray != 0) {
         total = vertexCount - offset;
     } else {
@@ -338,44 +327,40 @@ unsigned int igGeometryAttr1_5::getNumVerts() const
 
 void igGeometryAttr1_5::computeBound(igVec3f *min, igVec3f *max)
 {
-    float mz = 1e20f;
-    float my = mz;
-    float mx = mz;
-    float nz = -1e20f;
-    float ny = nz;
-    float nx = nz;
-    unsigned int i;
+    float minZ = 1e20f;
+    float minY = minZ;
+    float minX = minZ;
+    float maxZ = -1e20f;
+    float maxY = maxZ;
+    float maxX = maxZ;
 
     igComponentEditInfo lock;
     lock._componentType.setType(IG_GFX_POSITION);
     lock._startIndex = _offset;
     lock._numComponents = 0;
     _vertexArray->getEditableComponent(&lock, 0);
-    for (i = 0; i < lock._numComponents; i++) {
-        igVec3f *p = (igVec3f *)((char *)lock._componentData + i * lock._stride);
-        const igVec3f &position = *p;
-        if (!(mx <= (*p)[0])) { mx = (*p)[0]; }
-        if (!(my <= (*p)[1])) { my = (*p)[1]; }
-        if (!(mz <= (*p)[2])) { mz = (*p)[2]; }
-        if (nx < position[0]) { nx = position[0]; }
-        if (ny < position[1]) { ny = position[1]; }
-        if (nz < position[2]) { nz = position[2]; }
+    for (unsigned int i = 0; i < lock._numComponents; i++) {
+        igVec3f *vertex = (igVec3f *)((char *)lock._componentData + i * lock._stride);
+        const igVec3f &position = *vertex;
+        if (!(minX <= (*vertex)[0])) { minX = (*vertex)[0]; }
+        if (!(minY <= (*vertex)[1])) { minY = (*vertex)[1]; }
+        if (!(minZ <= (*vertex)[2])) { minZ = (*vertex)[2]; }
+        if (maxX < position[0]) { maxX = position[0]; }
+        if (maxY < position[1]) { maxY = position[1]; }
+        if (maxZ < position[2]) { maxZ = position[2]; }
     }
-    (*min)[0] = mx;
-    (*min)[1] = my;
-    (*min)[2] = mz;
-    (*max)[0] = nx;
-    (*max)[1] = ny;
-    (*max)[2] = nz;
+    (*min)[0] = minX;
+    (*min)[1] = minY;
+    (*min)[2] = minZ;
+    (*max)[0] = maxX;
+    (*max)[1] = maxY;
+    (*max)[2] = maxZ;
     _vertexArray->commitComponentEdits(lock, 0);
 }
 
-void igGeometryAttr1_5::userPostLoad()
+void igGeometryAttr1_5::postFileRead()
 {
-    unsigned int count;
-    unsigned int i;
-
-    igAttr::userPostLoad();
+    igAttr::postFileRead();
     if (_dPds != 0 || _dPdt != 0) {
         igVertexFormat vertexFormat = _vertexArray->getVertexFormat();
         if (_dPdt != 0) {
@@ -388,9 +373,9 @@ void igGeometryAttr1_5::userPostLoad()
         } else {
             vertexFormat.setHasTangents(false);
         }
-        count = _vertexArray->getCount();
+        unsigned int count = _vertexArray->getCount();
         _vertexArray->reconfigure(vertexFormat, count, _vertexArray->getUsageFlags(), 0);
-        i = 0;
+        unsigned int i = 0;
         if (_dPdt != 0) {
             for (; i < count; i++) {
                 _vertexArray->setBinormal(i, _dPdt->get(i));
@@ -409,10 +394,7 @@ void igGeometryAttr1_5::userPostLoad()
 
 igResult igGeometryAttr1_5::setTangents(igVec3fList *tangents)
 {
-    unsigned int count;
-    unsigned int i;
-
-    count = tangents->getCount();
+    unsigned int count = tangents->getCount();
     if (_vertexArray->getCount() < count) {
         return g_resultFailure;
     }
@@ -421,7 +403,7 @@ igResult igGeometryAttr1_5::setTangents(igVec3fList *tangents)
         vertexFormat.setHasTangents(true);
         _vertexArray->reconfigure(vertexFormat, _vertexArray->getCount(), _vertexArray->getUsageFlags(), 0);
     }
-    for (i = 0; i < count; i++) {
+    for (unsigned int i = 0; i < count; i++) {
         _vertexArray->setTangent(i, tangents->get(i));
     }
     return g_resultSuccess;
@@ -429,10 +411,7 @@ igResult igGeometryAttr1_5::setTangents(igVec3fList *tangents)
 
 igResult igGeometryAttr1_5::setBinormals(igVec3fList *bn)
 {
-    unsigned int count;
-    unsigned int i;
-
-    count = bn->getCount();
+    unsigned int count = bn->getCount();
     if (_vertexArray->getCount() < count) {
         return g_resultFailure;
     }
@@ -441,7 +420,7 @@ igResult igGeometryAttr1_5::setBinormals(igVec3fList *bn)
         vertexFormat.setHasBinormals(true);
         _vertexArray->reconfigure(vertexFormat, _vertexArray->getCount(), _vertexArray->getUsageFlags(), 0);
     }
-    for (i = 0; i < count; i++) {
+    for (unsigned int i = 0; i < count; i++) {
         _vertexArray->setBinormal(i, bn->get(i));
     }
     return g_resultSuccess;

@@ -21,7 +21,7 @@
 int Deci2Call(int call, int *args);
 
 /* the kernel's DECI2 work area, read through the uncached alias */
-static char userarea[64];
+static char userarea[36];
 
 int sceDeci2Open(unsigned short protocol, void *opt, void (*handler)(int event, int param, void *opt))
 {

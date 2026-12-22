@@ -3,7 +3,7 @@
 The build lock (AGENTS.md "Build lock") is one file with two tiers. A heavy run (`make check`, `make link`, the
 `-fresh` variants) holds it exclusively for its whole run: `flock <file> make check`. A light run (one unit) holds
 it shared: `flock -s <file> <cmd>`. A sweep over many units (`tools/check.py --changed-since`, tools/whole_file_rows.py
-over several files, `tools/memberize.py --rekey`) is a light run per unit: given the file (`--lock FILE`, by default
+over several files) is a light run per unit: given the file (`--lock FILE`, by default
 `$DW4_BUILD_LOCK`), it takes the file shared around each unit's compile and compare and releases it between units,
 so a heavy run waits only for the units in flight and light runs interleave with the sweep. A sweep under a lock
 also defaults to at most SWEEP_JOBS workers, so that sharing the machine does not exhaust its memory.

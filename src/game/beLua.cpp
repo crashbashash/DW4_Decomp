@@ -30,14 +30,14 @@ Gap::Sg::IG_TRAVERSAL_RETURN beLOA::traversalFunction(igTraversal *traversal, ig
  * colour attributes are pushed around the children with the colour set to _color. */
 Gap::Sg::IG_TRAVERSAL_RETURN beLOA::traverse(igCommonTraversal *traversal)
 {
-    igAttrStackManager *manager = traversal->_attrStack.p;
+    igAttrStackManager *manager = traversal->_attrStack;
     long long now = traversal->_timeStack->get(0);
-    igVec3f position;
     float *alpha;
     float frames;
     switch (_status) {
     case 0:
     case 2: {
+        igVec3f position;
         igModelViewMatrixAttr *modelView = (igModelViewMatrixAttr *)currentAttr(traversal, igModelViewMatrixAttr::getClassMeta());
         modelView->_m.getTranslation(position);
         if (position[0] * position[0] + position[1] * position[1] + position[2] * position[2] < _range) {
@@ -107,13 +107,13 @@ void beLOA::userRegister() {
 int beLua::runNamedChunk(const char *name, const char *directory)
 {
     igStringRef path;
-    char buf1[256];
-    char buf2[256];
+    char stageDirectory[256];
+    char fileName[256];
     int result = -1;
 
     if (directory == 0) {
-        sprintf(buf1, "%s/lua", _system->_stageName.p);
-        path = buf1;
+        sprintf(stageDirectory, "%s/lua", _system->_stageName.p);
+        path = stageDirectory;
     } else {
         path = directory;
     }
@@ -131,8 +131,8 @@ int beLua::runNamedChunk(const char *name, const char *directory)
         }
     }
     if (result == -1) {
-        sprintf(buf2, "%s/%s", path.p, name);
-        result = _luaState->runFile(buf2);
+        sprintf(fileName, "%s/%s", path.p, name);
+        result = _luaState->runFile(fileName);
     }
     return result;
 }

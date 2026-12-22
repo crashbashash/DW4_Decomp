@@ -17,7 +17,7 @@ void igAnimationSequence::arkRegister()
 
 __internalFunctionList *igAnimationSequence::arkRegisterInternal()
 {
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         true,
         &_Meta,

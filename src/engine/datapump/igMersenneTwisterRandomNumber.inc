@@ -11,8 +11,8 @@ void igMersenneTwisterRandomNumber::seed(unsigned int seed) {
     _mti = 624;
 }
 
-void igMersenneTwisterRandomNumber::resetFields(int flags) {
-    igObject::resetFields(flags);
+void igMersenneTwisterRandomNumber::userResetFields(bool resetPersistent) {
+    igObject::userResetFields(resetPersistent);
     seed(5150);
 }
 

@@ -32,7 +32,7 @@ __internalFunctionList *igRayList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igRay::arkRegister, 0 };
 
-    MathsLibrary_MarkRegistered();
+    _libIGMath_Init();
     return igArkRegister(
         false,
         &_Meta,

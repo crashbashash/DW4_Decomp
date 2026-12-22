@@ -1,0 +1,7 @@
+; CULL_FRONTBACKFACE: drops every triangle: it returns to the clipper at once.
+#include "vumem.inc"
+
+#define return          VI15
+
+    NOP                                     JR return
+    NOP                                     NOP

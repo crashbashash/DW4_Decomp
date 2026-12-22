@@ -57,6 +57,17 @@ class Affected(Tree):
         os.remove(os.path.join(self.root, "include/dw4/Base.h"))
         self.assertEqual(self.affected(self.sources, "include/dw4/Base.h"), {"src/game/a.c"})
 
+    def test_the_vu1_programs_reach_their_list(self):
+        self.write("src/vu/programs.tsv", "# source\toptions\tnames\none.vsm\t-\tONE\n")
+        self.write("src/vu/one.vsm", '#include "mem.inc"\n NOP NOP\n')
+        self.write("src/vu/mem.inc")
+        self.write("src/vu/two.vsm")
+        sources = self.sources | {"src/vu/programs.tsv"}
+        for path in ("src/vu/one.vsm", "src/vu/mem.inc", "src/vu/programs.tsv"):
+            self.assertEqual(self.affected(sources, path), {"src/vu/programs.tsv"}, path)
+        self.assertEqual(self.affected(sources, "src/vu/two.vsm"), set())
+        self.assertIn("tools/vuasm.py", changedunits.checking_tools())
+
     def test_an_include_cycle_ends(self):
         self.write("include/dw4/Base.h", '#include "dw4/Mid.h"\n')
         self.assertEqual(self.affected(self.sources, "include/dw4/Mid.h"), {"src/game/a.c"})

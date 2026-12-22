@@ -1,18 +1,18 @@
 # The movie and ADX audio classes' functions under the names their members have.
 # <va>	<name>	<module>	<confidence>	<evidence>
-0x00331f30	igAdxAudio_UserConstruct	audio	high	igObject::userConstruct, the kit's name of the slot
-0x00331f90	igAdxAudio_UserDestruct	audio	high	igObject::userDestruct, the kit's name of the slot
-0x00332650	igAdx_ConstructFields	audio	high	igObject::constructFields, the kit's name of the slot
-0x00332670	igAdx_ResetFields	audio	high	igObject::resetFields, the kit's name of the slot
-0x00332710	igAdx_UserConstruct	audio	high	igObject::userConstruct, the kit's name of the slot
+0x00331f30	igAdxAudio_UserConstruct	audio	high	igObject::userInstantiate, the kit's name of the slot
+0x00331f90	igAdxAudio_UserDestruct	audio	high	igObject::userRelease, the kit's name of the slot
+0x00332650	igAdx_ConstructFields	audio	high	igObject::userAllocateFields, the kit's name of the slot
+0x00332670	igAdx_ResetFields	audio	high	igObject::userResetFields, the kit's name of the slot
+0x00332710	igAdx_UserConstruct	audio	high	igObject::userInstantiate, the kit's name of the slot
 0x00332750	igAdx_GetMeta	audio	high	igObject::getMeta, the kit's name of the slot
-0x00332760	igAdx_DestructFields	audio	high	igObject::destructFields, the kit's name of the slot
-0x00332770	igAdx_UserDestruct	audio	high	igObject::userDestruct, the kit's name of the slot
-0x00333800	igAdxFile_ConstructFields	audio	high	igObject::constructFields, the kit's name of the slot
-0x00333820	igAdxFile_ResetFields	audio	high	igObject::resetFields, the kit's name of the slot
-0x00333860	igAdxFile_UserConstruct	audio	high	igObject::userConstruct, the kit's name of the slot
-0x003338d0	igAdxFile_DestructFields	audio	high	igObject::destructFields, the kit's name of the slot
-0x00333930	igAdxFile_UserDestruct	audio	high	igObject::userDestruct, the kit's name of the slot
+0x00332760	igAdx_DestructFields	audio	high	igObject::userDeallocateFields, the kit's name of the slot
+0x00332770	igAdx_UserDestruct	audio	high	igObject::userRelease, the kit's name of the slot
+0x00333800	igAdxFile_ConstructFields	audio	high	igObject::userAllocateFields, the kit's name of the slot
+0x00333820	igAdxFile_ResetFields	audio	high	igObject::userResetFields, the kit's name of the slot
+0x00333860	igAdxFile_UserConstruct	audio	high	igObject::userInstantiate, the kit's name of the slot
+0x003338d0	igAdxFile_DestructFields	audio	high	igObject::userDeallocateFields, the kit's name of the slot
+0x00333930	igAdxFile_UserDestruct	audio	high	igObject::userRelease, the kit's name of the slot
 0x00333a60	igAdxFile_Open	audio	high	the kit's name of the slot: igFile::open
 0x00333c90	igAdxFile_Fopen	audio	high	the kit's name of the slot: igFile::fopen
 0x00333d70	igAdxFile_Fclose	audio	high	the kit's name of the slot: igFile::fclose
@@ -33,9 +33,9 @@
 0x003350b0	igAdxFile_UserArkRegister	audio	high	userArkRegister, what igen's registration calls
 0x003350d0	igAdxFile_UserArkUnregister	audio	high	userArkUnregister, what igen's registration calls
 0x00336bd0	igMovieManager_Create	movie	high	igen's _instantiateFromPool, named as in every other class
-0x00337b80	igCriMovieData_ResetFields	movie	high	the kit's igCriMovieData::resetFields
-0x00337bb0	igCriMovieCodec_ConstructFields	movie	high	the kit's igCriMovieCodec::constructFields
-0x00337bf0	igCriMovieCodec_DestructFields	movie	high	the kit's igCriMovieCodec::destructFields
+0x00337b80	igCriMovieData_ResetFields	movie	high	the kit's igCriMovieData::userResetFields
+0x00337bb0	igCriMovieCodec_ConstructFields	movie	high	the kit's igCriMovieCodec::userAllocateFields
+0x00337bf0	igCriMovieCodec_DestructFields	movie	high	the kit's igCriMovieCodec::userDeallocateFields
 0x00337c10	igCriMovieCodec_IsReentrant	movie	high	the kit's igCriMovieCodec::isReentrant
 0x00337c20	igCriMovieCodec_SetContext	movie	high	the kit's igCriMovieCodec::setContext
 0x00337df0	igCriMovieCodec_LoadMovie	movie	high	the kit's igCriMovieCodec::loadMovie

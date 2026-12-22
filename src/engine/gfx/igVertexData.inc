@@ -1,3 +1,5 @@
+igMetaObject *g_customListMetaObjects[2];
+
 namespace Gap {
 namespace Gfx {
 

@@ -217,7 +217,7 @@ __internalFunctionList *igPsx2VisualContext::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igIntList::arkRegister, igPsx2VertexArray1_1::arkRegister, igIndexArray::arkRegister, igPrimLengthArray::arkRegister, igMatrixStack::arkRegister, igPsx2ScissorExt::arkRegister, 0 };
 
-    GfxLibrary_MarkRegistered();
+    _libIGGfx_Init();
     return igArkRegister(
         false,
         &_Meta,

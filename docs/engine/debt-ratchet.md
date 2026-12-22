@@ -41,13 +41,12 @@ as zero.
 | `unmatched.functions` / `.bytes` | `config/SLUS-20836/symbols.txt` minus the definitions in `src/` | functions with no definition in `src/`: none |
 | `struct.a`, `struct.b`, `struct.c` | `scripts/check_struct_conflicts.py` (imported, not re-implemented) | report groups: (a) the same view name with clashing layouts across units, (b) a receiver view disagreeing with the reflected class (a member function's receiver is its class; a view named for a reflected class that declares members in `reflected.h` is that class, compared with it in (b) wherever it is and never in (a)), (c) an offset-named member (`fNN`) whose number is not its offset; a member whose name a source gives (`config/sourced-member-names.tsv`, e.g. the CRI SDK's `d0`/`d1`) is not offset-named |
 | `m2c_idiom.units` | the matched units' source, comments and strings blanked, asm bodies and stock `src/third_party/` excluded | files still carrying decompiler spellings: `temp_*`, `var_*`, or an `argN` identifier |
-| `raw_casts.reflected` | `tools/typed_coverage.py` (`typeable`) | raw `*(T *)((char *)this + N)` casts on the function's own receiver at an offset where reflection names the field (the mechanically convertible casts); the receiver's class is the `<Class>_<Method>` prefix, or the class of a member function written out of its class (`T Class::name(...) {`), whose bare reads of a reflected field of its class count as recovered accesses |
 | `fun_dat_refs` | the matched units' source, comments and strings blanked, asm bodies excluded | occurrences of `FUN_<va>` / `DAT_<va>` identifiers (prototypes and calls), minus every occurrence of the name of each `FUN_` function the file defines (its definition and, in a C++ unit, its `extern "C"` prototype) |
 | `foreign_profile.functions`, `foreign_profile.bytes` | `data/check-categories.tsv` | functions whose code bytes match only under a provisional per-function override (compiler, flags or exception mode) that differs from their translation unit's profile in `config/SLUS-20836/units.tsv`; never counted as `match` (see [build profiles](build-profiles.md)) |
 | `orphan.bytes` | `data/check-categories.tsv` | exception-metadata orphan bytes: the `extra` + `differ` code-only bytes |
-| `link.retail_data.bytes` | `data/check-data.tsv`, `config/SLUS-20836/layout.txt` | data bytes `make link` still copies from retail: what no unit defines or emits and no placement rule explains, the VU1 microcode included. `tools/linkgen.py` prints the same number as `data from retail` |
+| `link.retail_data.bytes` | `data/check-data.tsv`, `config/SLUS-20836/layout.txt` | data bytes no unit defines or emits and no placement rule explains; `make link` refuses to copy them from retail. `tools/linkgen.py` prints the same number as `data from retail` |
 | `link.undefined_zeroed.bytes` | `data/check-data.tsv` | bytes of the `.bss` behind the linked section that neither a unit's zeroed data nor the alignment between two such data covers |
-| `profile_split.units` / `.bytes` | `config/SLUS-20836/units.tsv` by `config/SLUS-20836/regions.tsv` | units whose compiler, optimisation level, `-sdatathreshold` or `-inline` setting differs from the most common profile of their library. A library was one build, so each such unit is one whose members still match only elsewhere. The static initialisers are exempt: they are collected from every library; so is a unit of owner-approved assembly sources, which is assembled, not compiled |
+| `profile_split.units` / `.bytes` | `config/SLUS-20836/units.tsv` by `config/SLUS-20836/regions.tsv` | units whose compiler, optimisation level, `-sdatathreshold` or `-inline` setting differs from the most common profile of their library. A library was one build, so each such unit is one whose members still match only elsewhere. The static initialisers are exempt: they are collected from every library; so is a unit of owner-approved assembly sources, which is assembled, not compiled, and one that holds data only |
 | `opt_pragma.statements` | `src/` | `#pragma` lines that change the code or data b52 emits: the optimiser (`optimization_level`, `optimize_for_size`, `peephole`, `global_optimizer`, every `opt_*` switch b52 accepts), inlining (`auto_inline`, `dont_inline`, `always_inline`, `inline_depth`, `inline_bottom_up`, `defer_codegen`, `inline_intrinsics`), the MIPS back end (`schedule`, `conditional_move`, `tailcall`, `far_call`, `interrupt`, …) and data placement and types (`pool_strings`, `dont_reuse_strings`, `explicit_zero_data`, `reverse_bitfields`, `unsigned_char`, `enumsalwaysint`, …); the list is `OPT_PRAGMAS` in `tools/progress.py`, the effects are in [MWCC pragmas](mwcc-pragmas.md). Not counted: `push`, `pop`, `cplusplus`, the runtime's `exception_*`, names b52 ignores (`scheduling`, `opt_peephole`), and `readonly_strings` between `push` and `pop`, which the rule allows ([understanding shapes](understanding-shapes.md#types-and-values)); outside a closed `push`/`pop` it counts. They change the compiler for one function, which is a flag change written in the source; owner rule 2026-11-08: a rise needs the owner, as for `inline_asm` |
 | `decl.local_externs` | `src/`, `include/` (`tools/declarations.py`) | declarations, in a unit's own text, of a symbol another unit defines ([declarations](#declarations)) |
 | `decl.varargs` | `src/`, `include/` | prototypes that leave out the parameters a symbol has: `(...)` or a C `()` |
@@ -64,13 +63,45 @@ as zero.
 | `matching_constructs` | `src/` | `matching construct` comments: shapes chosen from the compiler's output, not from evidence of the original |
 | `views.local`, `members.offset_named`, `strings.externs` | `src/`, `include/dw4/` | local `…View` structs, `fNN` members, and strings declared as `text_…` externs instead of literals |
 
-`m2c_idiom.units`, `raw_casts.reflected` and `fun_dat_refs` measure readability, which is a separate
+`m2c_idiom.units` and `fun_dat_refs` measure readability, which is a separate
 job from matching ([matched and readable](../../CLAUDE.md#matched-and-readable)). They stay in the report
 and may rise without a recorded reason, so a byte-matching change is never refused for them. So may the
 free-method and source-accuracy counters, which measure how far the matched code is from the original's form
 (member functions, class declarations, the kit's macros, typed references, per-class files): the current
 conventions add to them until the owner rules on new ones. Stock `src/third_party/` and `reflected.h` itself
 (except for `reflected.untyped_refs`) are not counted.
+
+## The readability gate
+
+`make readable-check` (`tools/readable.py`) refuses a tree in which more matched functions fail the readability test than
+`config/readable-baseline.tsv` records. It stops source that still makes the right bytes but has gone back to reaching fields by number, or to
+names and types that say nothing. The tests are `READABLE_CHECKS` in `tools/progress.py`; [the progress report](../../PROGRESS.md#readable) lists them with
+the functions failing each.
+
+```sh
+make readable-check                                        # the gate; its line is the last one
+python3 tools/readable.py --list                           # every function that fails, its file and its tests
+make readable-baseline                                     # record the list; refuses a rise
+python3 tools/readable.py --baseline --allow-increase "<reason>"   # record a rise, with the reason kept in the file
+```
+
+```
+readable: new: <function> (<file>): <tests>
+readable: N of M matched functions fail the readability test, baseline B  OK
+```
+
+The last line ends in `OK`, in `OK, record it with make readable-baseline` when the list has changed without growing, or in `REFUSED`. Every failing function
+the baseline does not hold is named, also when the number has not risen: one function mended does not hide another one spoiled.
+
+Two parts of the `fields` test go by declarations:
+
+- **A number behind a cast**, `((int *)x)[6]`, fails unless `x` is itself declared as numbers (`unsigned int *p`, `float v[4]`, `&width` of an `int`, or a
+  typedef of these). Then the cast reads the same words as another kind of number, as the code that writes packets does. `void *` states nothing and
+  does not count.
+- **A struct made of padding**: a struct defined in `src/` with padding for at least half its members, in every function that names it.
+
+What the test cannot see: a member of the wrong class at the right offset, padding under an ordinary name, and a padded struct reached only through another
+type. A function counts only when `data/check-categories.tsv` calls it matched.
 
 ## Declarations
 
@@ -81,6 +112,7 @@ library header that copies other libraries' symbols (`src/engine/core/CoreLibrar
 `include/` (comments, strings, preprocessor lines and `#if 0` arms blanked; class and function bodies
 skipped, `extern` inside a function body read) against the definitions in `src/`;
 `python3 tools/declarations.py --list local|varargs|conflicts|headers|members [PATH]` lists what it counts.
+`--list unused` lists declarations of symbols nothing defines or uses, what a rename or a function that became a member leaves behind; no counter holds them.
 Stock source under `src/third_party/` is its authors' text: its declarations are not counted, its
 definitions are the reference for the code that calls into it.
 

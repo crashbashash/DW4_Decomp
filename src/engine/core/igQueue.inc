@@ -1,72 +1,65 @@
 namespace Gap {
 namespace Core {
 
-igMetaObject *igQueue::_Meta;
-igMetaField *igQueue::k_serviceThreads;
+/* What a service thread is started with. */
+struct QueueServiceArgs {
+    igQueue::igQueueFunction *service;
+    igQueue *queue;
+};
 
-igQueue *igQueue::_instantiateFromPool(igMemoryPool *pool)
+/* The function of every service thread: hands each item it removes from the queue to the service until that fails. */
+static void *serviceQueue(void *argument)
 {
-    arkRegister();
-    return (igQueue *)_Meta->createInstance(pool);
-}
-
-igMetaObject *igQueue::getClassTypeLazy()
-{
-    if (_Meta == 0)
-        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
-    return _Meta;
-}
-
-igMetaObject *igQueue::getClassTypeSafe()
-{
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
-}
-
-void igQueue::arkRegister()
-{
-    igArkRegister(arkRegisterInternal);
-}
-
-__internalFunctionList *igQueue::arkRegisterInternal()
-{
-    static igDeferredFunctionPtr regFunctions[] = { igThreadList::arkRegister, 0 };
-
-    CoreLibrary_MarkRegistered();
-    return igArkRegister(
-        true,
-        &_Meta,
-        igObject::arkRegisterInternal,
-        igObject::getClassMeta,
-        getClassMetaSafe,
-        "igQueue",
-        sizeof(igQueue),
-        0,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-
-void igQueue::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
-    static const char *names[] = { "_serviceThreads" };
-    static igMetaField **enumStorage[] = { &k_serviceThreads };
-    static int offsets[] = { 8 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = metaObject->getMetaFieldCount();
-
-    metaObject->instantiateAndAppendFields(instFuncs, 1);
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
-        metaField->_metaObject = igThreadList::getClassTypeLazy();
-        metaField->_construct = 1;
+    QueueServiceArgs *args = (QueueServiceArgs *)argument;
+    void *item;
+    igQueue *queue = args->queue;
+    igQueue::igQueueFunction *service = args->service;
+    igMemory::igFree((Gap::igMemoryRef)args);
+    for (queue->remove(&item, true); service(item) == g_resultSuccess; queue->remove(&item, true)) {
     }
-    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
-    _Meta->_abstractProxy = igStandardQueue::getClassMetaSafe;
-}
-}
+    return 0;
 }
 
+/* Starts a thread that serves the queue with `service`. */
+igThread *igQueue::addServiceFunction(igQueueFunction *service, unsigned int stackSize)
+{
+    igMemoryPool *pool = getMemoryPool();
+    QueueServiceArgs *args = (QueueServiceArgs *)pool->malloc(sizeof(QueueServiceArgs));
+    args->service = service;
+    args->queue = this;
+    igThread *thread = igThread::_instantiateFromPool(pool);
+    thread->setFunction(serviceQueue);
+    thread->setFunctionArgument(args);
+    thread->createStack(stackSize);
+    if (thread->activate() == g_resultSuccess) {
+        _serviceThreads->append(thread);
+    }
+    return thread;
+}
+
+igThreadManager *igThreadManager::_ThreadManager;
+
+void igQueue::removeAllServiceFunctions()
+{
+    int count = _serviceThreads->getCount();
+    for (int i = 0; i < count; i++) {
+        igThread *thread = _serviceThreads->get(i);
+        if (thread->isActive()) {
+            igResult terminated = thread->terminate();
+        }
+        if (thread->isActive()) {
+            igResult joined = igThreadManager::getThreadManager()->getCallingThread()->join(thread);
+        }
+        thread->release();
+    }
+    if (count > 0) {
+        _serviceThreads->removeAll();
+    }
+}
+
+void igQueue::releaseDefaults()
+{
+    removeAllServiceFunctions();
+}
+}
+}

@@ -166,9 +166,4 @@ public:
     IG_MATH_SPATIAL_REGION getOctant() const;
 };
 
-extern "C" {
-/* Parses three floats from `text`, by `format` when given; nonzero on success. */
-bool igConvertString_Vec3f(const char *text, float *vector, const char *format);
-}
-
 #endif

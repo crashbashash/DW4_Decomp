@@ -21,12 +21,12 @@ void igEventDispatcher::removeReceiver(igEventReceiver *receiver)
     _receivers->remove(receiver);
 }
 
-void igEventDispatcher::appendReceiverDependency(igEventReceiver *before, igEventReceiver *after)
+void igEventDispatcher::appendReceiverDependency(const void *before, const void *after)
 {
     _receivers->appendDependency(before, after);
 }
 
-void igEventDispatcher::removeReceiverDependency(igEventReceiver *before, igEventReceiver *after)
+void igEventDispatcher::removeReceiverDependency(const void *before, const void *after)
 {
     _receivers->removeDependency(before, after);
 }

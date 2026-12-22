@@ -1,0 +1,65 @@
+; TRANS_MV: brings positions to eye space.
+;
+; In:   positions, the model-view matrix.
+; Out:  positions in place.
+;
+; The upper instructions that add a register to VF00 do nothing; the registers they name spell NTRINSIC: the I that
+; starts the word in the other programs is missing.
+#include "vumem.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define matrix          VI05
+#define unused          VI06        /* a leftover: read from, never set */
+#define unusedValue     VF22
+#define readPosition    VI13
+#define writePosition   VI15
+#define zero            VF29
+#define row0            VF01
+#define row1            VF02
+#define row2            VF03
+#define row3            VF04
+#define position0       VF05
+#define position1       VF19
+#define moved           VF24
+
+    MULx.xyzw zero, VF00, VF00x             ILW.x readPosition, BATCH_ARRAYS(batch)
+    ADD.xyzw VF00, VF00, VF14               IADDIU matrix, VI00, MODEL_VIEW
+    ADD.xyzw VF00, VF00, VF20               ILW.x left, BATCH_COUNTS(batch)
+    ADD.xyzw VF00, VF00, VF18               ISW.x chain, SAVED_CHAIN(VI00)
+    ADD.xyzw VF00, VF00, VF09               IADD writePosition, readPosition, VI00
+    ADD.xyzw VF00, VF00, VF14               LQI.xyzw position0, (readPosition++)
+    ADD.xyzw VF00, VF00, VF19               LQ.xyzw row3, 3(matrix)
+    ADD.xyzw VF00, VF00, VF09               LQ.xyzw row0, 0(matrix)
+    ADD.xyzw VF00, VF00, VF03               LQ.xyzw row1, 1(matrix)
+    NOP                                     LQ.xyzw row2, 2(matrix)
+    ADDA.xyzw ACC, zero, row3               NOP
+    MADDAx.xyzw ACC, row0, position0        LQI.xyzw position1, (readPosition++)
+    MADDAy.xyzw ACC, row1, position0        ILW.x next, 0(chain)
+    MADDz.xyzw moved, row2, position0       NOP
+    NOP                                     ISUBIU left, left, 2
+    ADDA.xyzw ACC, zero, row3               LQI.xyzw unusedValue, (unused++)
+    MADDAx.xyzw ACC, row0, position1        LQI.xyzw position0, (readPosition++)
+    MADDAy.xyzw ACC, row1, position1        SQI.xyzw moved, (writePosition++)
+    MADDz.xyzw moved, row2, position1       IBLEZ left, done
+    NOP                                     NOP
+
+twoVertices:
+    ADDA.xyzw ACC, zero, row3               NOP
+    MADDAx.xyzw ACC, row0, position0        LQI.xyzw position1, (readPosition++)
+    MADDAy.xyzw ACC, row1, position0        SQI.xyzw moved, (writePosition++)
+    MADDz.xyzw moved, row2, position0       NOP
+    NOP                                     ISUBIU left, left, 2
+    ADDA.xyzw ACC, zero, row3               LQI.xyzw unusedValue, (unused++)
+    MADDAx.xyzw ACC, row0, position1        LQI.xyzw position0, (readPosition++)
+    MADDAy.xyzw ACC, row1, position1        SQI.xyzw moved, (writePosition++)
+    MADDz.xyzw moved, row2, position1       IBGTZ left, twoVertices
+    NOP                                     NOP
+
+done:
+    NOP                                     NOP
+    NOP                                     SQI.xyzw moved, (writePosition++)
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

@@ -12,10 +12,9 @@ void igFogAttr::apply(igVisualContext *rc)
 
 void igFogAttr::synchronizeDefault(igVisualContext *vc)
 {
-    igVec4f color;
-
     setMode(vc->getFogMode());
     setDensity(vc->getFogDensity());
+    igVec4f color;
     vc->getFogColor(color);
     setColor(color);
     setNearFar(vc->getFogNear(), vc->getFogFar());

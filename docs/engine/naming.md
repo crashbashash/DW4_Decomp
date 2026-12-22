@@ -41,9 +41,8 @@ adding an overlay never reduces coverage: it is merged, not substituted.
 ## The module loop
 
 1. **Choose a module** with a recovered boundary and a name source (below).
-2. **Write the names** into `config/SLUS-20836/names/<Module>.tsv`. Where a generator already
-   holds the names (e.g. `scripts/seed_names_lua.py`), run it rather than typing
-   them, so the overlay keeps its provenance.
+2. **Write the names** into `config/SLUS-20836/names/<Module>.tsv`. A table is kept by hand, except
+   `GetVTableSlots.tsv`, which `scripts/seed_names_getvtable_slots.py` writes.
 3. **Apply the batch:**
    ```sh
    python3 tools/apply_names.py             # dry run: what would change
@@ -75,8 +74,7 @@ tool never rewrites:
   inside its scope;
 - a comment word, when the old name is a plain lower-case word or is also an ordinary identifier. Any
   other comment word of the old name is renamed: the batch takes the old name out of the symbol table,
-  so a comment keeping it would name nothing. (A member conversion, `tools/memberize.py`, leaves
-  comments as they are: its C names stay the functions' retail names.)
+  so a comment keeping it would name nothing.
 
 Each file is rewritten in one pass, so a swap never renames its own result. A
 `unit-objects.json` key (`emitted`, `duplicates`, `externals`, and a row's `symbol`) is renamed by
@@ -92,19 +90,12 @@ The tool refuses the batch when:
 | a file mixes old-only and new-only names around a reused one | it was half renamed by hand | finish it by hand, or `--assume-old`/`--assume-new` |
 | a rewritten reference would fall in the scope of a local, parameter or C++ member of the new name, or a C++ file has a member of the old name used unqualified | the name would bind to the other entity | rename the local, or qualify the use |
 
-### Files that are one function long
-
-In another version of the game a draft may start as a file of its own. `tools/merge_units.py` folds such files into one, in retail address order, and
-`tools/place_named.py` moves those a class name places into their folder. The result has to match as a whole file, under one compiler and one flag
-set ([build profiles](build-profiles.md)); a declaration two functions wrote differently becomes a block-scope `extern` in each until its real type is
-known.
-
 ### Offset members: `fNN` is decimal and temporary
 
 A matched function that reads a field the reflection does not describe may spell it
 as an offset member (`p->f12`). Two rules: the number is the **decimal** byte offset
-(`f12`, never `f0xc` or `f0c`), so one field has one spelling across the tree and
-`tools/typed_coverage.py` can pair it with the reflected layout; and an `fNN` member
+(`f12`, never `f0xc` or `f0c`), so one field has one spelling across the tree;
+and an `fNN` member
 is a temporary form: it is replaced by the recovered field name (through
 `include/dw4/support/reflected.h` or a hand header) when the struct is typed, and a module
 with `fNN` members left is not complete.
@@ -132,16 +123,16 @@ counts are in [`../../PROGRESS.md`](../../PROGRESS.md) and the overlay files the
 | RTTI / vtables | `Class::vfunc_NN` for RTTI-headed vtables | `docs/engine/rtti-and-vtables.md` |
 | `GetVTable`-derived vtables | `<Namespace>::<Class>::vfunc_NN` for the vtables that have no `__RTTI__` record: the class comes from its own `<Class>_GetVTable`, the namespace from the nearest RTTI ancestor, the role from the slot | `scripts/seed_names_getvtable_slots.py` → `config/SLUS-20836/names/GetVTableSlots.tsv` |
 | Lua native API table | the real implementations + dispatcher | `data/script_api.json`, `docs/engine/script-engine-lua.md` |
-| Class registration (reflection) | `<Class>_Register` + `<Class>_InitFields` | `data/reflection.json` (per-class `register_site` / `post_init`), `scripts/seed_names_reflection.py` |
-| MetaObject accessors | `<Class>_GetMetaObject` (t0 -> `_getMetaObjectFunction`; many are reached through the registrar's `j <accessor>; nop` thunk), `<Class>_GetVTable` (t3 -> `_vTablePointer`) + the `igMetaObject` methods | `scripts/seed_names_metaobject.py` (the registrar's `t0`, role read from the decompiler) |
+| Class registration (reflection) | `<Class>_Register` + `<Class>_InitFields` | `data/reflection.json` (per-class `register_site` / `post_init`), `config/SLUS-20836/names/Reflection.tsv` |
+| MetaObject accessors | `<Class>_GetMetaObject` (t0 -> `_getMetaObjectFunction`; many are reached through the registrar's `j <accessor>; nop` thunk), `<Class>_GetVTable` (t3 -> `_vTablePointer`) + the `igMetaObject` methods | `config/SLUS-20836/names/MetaObject.tsv` (the registrar's `t0`) |
 | SDK `libkernel` syscalls | the syscall stubs | `config/SLUS-20836/syscalls.txt`, `docs/engine/binary.md` |
-| SDK library functions | named from the function's *own* name in a string it references (`sceMtapPortOpen/PortClose/GetConnection/ChangeThreadPriority/GetModVersion`, `sceMcUdCheckNewCard`), plus functions attributed to a library (`libpad`, `libmc`, `libmtap`, `libdma`, the IOP-module loaders) which are attributions rather than names | `config/SLUS-20836/names/Sdk.tsv` (generated by `scripts/seed_names_sdk_strings.py`), [`platform-boundary.md`](platform-boundary.md) |
+| SDK library functions | named from the function's *own* name in a string it references (`sceMtapPortOpen/PortClose/GetConnection/ChangeThreadPriority/GetModVersion`, `sceMcUdCheckNewCard`), plus functions attributed to a library (`libpad`, `libmc`, `libmtap`, `libdma`, the IOP-module loaders) which are attributions rather than names | `config/SLUS-20836/names/Sdk.tsv`, [`platform-boundary.md`](platform-boundary.md) |
 | Decoded semantics | hand-written, with the evidence in the topic document | `docs/engine/`, `docs/systems/` |
-| Object-model core | `igMetaField` / `igMetaObject` / `igRefMetaField` / `igMemoryRefMetaField` / `igMetaEnum` methods, read off the decompiler against `data/reflection.json`, the class `GetVTable` functions and the vtable slot map | `config/SLUS-20836/names/ObjectModel.tsv`, `config/SLUS-20836/names/MetaFieldSlots.tsv` (generated by `scripts/seed_names_metafield_slots.py`) |
+| Object-model core | `igMetaField` / `igMetaObject` / `igRefMetaField` / `igMemoryRefMetaField` / `igMetaEnum` methods, read off the decompiler against `data/reflection.json`, the class `GetVTable` functions and the vtable slot map | `config/SLUS-20836/names/ObjectModel.tsv`, `config/SLUS-20836/names/MetaFieldSlots.tsv` |
 | Assert / log strings | `Class::method` names | `config/SLUS-20836/names/Methods.tsv` |
-| CRI ADX and Sofdec libraries | CRI's own function names: the CRI PS2 SDK archives `libadxe.a` and `libmwsfde.a` (Sep 2002; [SkeletonPicture/recvx-decomp-cri](https://github.com/SkeletonPicture/recvx-decomp-cri)) matched to the retail bodies by address-masked comparison and by unit order, and the Street Fighter III 3rd Strike libadxe (2003; [crowded-street/3s-decomp](https://github.com/crowded-street/3s-decomp)) matched the same way. The Persona 4 decompilation's CRI notes ([Raikaru/Persona4-Decompilation](https://github.com/Raikaru/Persona4-Decompilation)) corroborate. Sources are cited, never vendored. A masked-exact body, or agreement of both sources, is high; a near body, or the same position in order with equal size, is medium and names the alternative. A static name that CRI repeats across files takes the file stem as a prefix | `config/SLUS-20836/names/CriAdx.tsv`, `config/SLUS-20836/names/CriSofdec.tsv` (generated by `scripts/seed_names_cri.py` from `data/cri-names-worklist.tsv`); globals in `config/SLUS-20836/data-names.tsv` |
-| Game-class constructors | `<Class>_Construct`, from the constructor shape below | `config/SLUS-20836/names/Constructors.tsv` (generated by `scripts/seed_names_constructors.py`) |
-| Game slot families and registrar plumbing | `<Class>_<Method>` for a virtual named once per slot family (the vtable position, never the `vfunc_NN` number): the name read from the introducing class's callers where `scripts/game_slot_families.tsv` records one (carried to every member and replacing other spellings), else the introducing class's own name or the one name every named override agrees on, never a majority; the registrar plumbing by body shape (`_EnsureRegistered`, `_GetMetaObject`, `_GetMetaObjectFunction`, `_GetOrCreateMetaObject`, `_GetPublishedMetaObject`, `_Create`, the CoreNames conventions); compiler-emitted `igSmartPointer_<T>_Destruct` (the owning class added where two copies are the same instance) | `config/SLUS-20836/names/GamePropagated.tsv` (generated by `scripts/seed_names_game_propagated.py`, which moves the rows other overlays held for those addresses) |
+| CRI ADX and Sofdec libraries | CRI's own function names: the CRI PS2 SDK archives `libadxe.a` and `libmwsfde.a` (Sep 2002; [SkeletonPicture/recvx-decomp-cri](https://github.com/SkeletonPicture/recvx-decomp-cri)) matched to the retail bodies by address-masked comparison and by unit order, and the Street Fighter III 3rd Strike libadxe (2003; [crowded-street/3s-decomp](https://github.com/crowded-street/3s-decomp)) matched the same way. The Persona 4 decompilation's CRI notes ([Raikaru/Persona4-Decompilation](https://github.com/Raikaru/Persona4-Decompilation)) corroborate. Sources are cited, never vendored. A masked-exact body, or agreement of both sources, is high; a near body, or the same position in order with equal size, is medium and names the alternative. A static name that CRI repeats across files takes the file stem as a prefix | `config/SLUS-20836/names/CriAdx.tsv`, `config/SLUS-20836/names/CriSofdec.tsv`; globals in `config/SLUS-20836/data-names.tsv` |
+| Game-class constructors | `<Class>_Construct`, from the constructor shape below | `config/SLUS-20836/names/Constructors.tsv` |
+| Game slot families and registrar plumbing | `<Class>_<Method>` for a virtual named once per slot family (the vtable position, never the `vfunc_NN` number): the name read from the introducing class's callers where they show one, else the introducing class's own name or the one name every named override agrees on, never a majority; the registrar plumbing by body shape (`_EnsureRegistered`, `_GetMetaObject`, `_GetMetaObjectFunction`, `_GetOrCreateMetaObject`, `_GetPublishedMetaObject`, `_Create`, the CoreNames conventions); compiler-emitted `igSmartPointer_<T>_Destruct` (the owning class added where two copies are the same instance) | `config/SLUS-20836/names/GamePropagated.tsv` |
 | Game behaviour | `<Class>_<Method>`, and names for what a function does or holds: smart-pointer constructors and destructors, class destructors, message-enum accessors, static-init callbacks, traversal functions, shared helper instances | `config/SLUS-20836/names/GameBehaviour.tsv` (hand-written; the evidence column names the body, the callers or the unit-objects row that decides it, and the alternative a `medium` row leaves open) |
 | Alchemy functions the game calls or overrides | the engine's own names for functions the game's matched C reaches (smart-pointer destructors, vector/matrix helpers, base-class destroy steps), from their callers and bodies | `config/SLUS-20836/names/AlchemyCallees.tsv` (hand-written, same columns) |
 
@@ -154,8 +145,7 @@ between them. `0x2e95e0` and `0x3125d0` carry the names in `config/SLUS-20836/na
 A game-class constructor has a recognisable shape: it calls `igObject_InitHeader` (`0x2fef20`),
 stamps a class vtable at `+0`, then zeroes the class's reflected fields. The last vtable stamped at
 `+0` is the most-derived class, which gives the class name from `data/vtables.json`; the body gives
-the role. `scripts/seed_names_constructors.py` scans for this shape, resolving the vtable through
-`lui`/`addiu`/`ori`/`move`/`addu` and skipping `ig*` middleware. The family is small: only 4
+the role. The family is small: only 4
 constructors in the binary call `0x2fef20` and stamp an RTTI-known vtable. The game's other
 constructors stamp vtables with no RTTI record.
 
@@ -167,16 +157,7 @@ is a hypothesis for the topic document's open questions, not for `config/SLUS-20
 - **`<Class>_<Method>`.** A method is the reflected class name, `_`, the method name. A virtual takes its
   slot family's name (the vtable position, never the `vfunc_NN` number): `igInfoManager` slot 21 is
   `Activate` for every class that holds it. A family is named once, by reading the introducing class's callers
-  and bodies, in `scripts/game_slot_families.tsv` (`<introducer> <slot> <method> <confidence> <evidence>`;
-  a row whose introducer is `-` names the one address in its slot column). The same names are the
-  virtual names of the dispatch views ([RTTI and vtables §7](rtti-and-vtables.md#7-virtual-calls-the-dispatch-views)).
-- **`GamePropagated.tsv` is generated.** `scripts/seed_names_game_propagated.py` writes it from five routes: `slot`
-  (a family's name carried to every override still `FUN_`/`vfunc_NN`, or spelled otherwise), `plumbing` (registrar
-  functions recognised from their bodies), `emitted` (compiler-emitted copies, below), `engine` (the Alchemy
-  registrar plumbing the game's matched C calls) and `class-name` (below). A name already held by another address,
-  or given to two, is dropped, and the rows other overlays held for those addresses move into it (`--write`), so
-  each address is named once. The generator reads the generated `asm/`, is idempotent, and is never edited by
-  hand: change `game_slot_families.tsv` or the generator and re-run it.
+  and bodies, and every override takes that name.
 - **Emitted copies of shared inlines.** A function the compiler emitted once per file from a shared inline is named
   by its instance and method, with the owning class (the class whose file emitted the copy) in front:
   `<OwnerClass>_<instance>_<Method>` (`beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Deref`,
@@ -190,7 +171,7 @@ is a hypothesis for the topic document's open questions, not for `config/SLUS-20
   copy registered by a game library takes that library's suffix (`Bec`, `Ndmw`) and the scene graph's takes `Sg`
   (`igModelViewMatrixBoneSelectListBec_*` beside `igModelViewMatrixBoneSelectListSg_*`); the Alchemy engine's
   registration keeps the bare name. A copy with no such library keeps its handle address in the prefix, which
-  marks it as unresolved (`class_prefixes` in `scripts/seed_names_reflection.py`).
+  marks it as unresolved (`class_prefixes` in `scripts/seed_data_names.py`).
 
 ## Data symbols
 

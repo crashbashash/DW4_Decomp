@@ -1,0 +1,66 @@
+; SCALE_COLORS: multiplies the colours with COLOUR_SCALE.
+#include "vumem.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define colours         VI08
+#define inFours         VI09        /* first a test for fewer than four */
+#define rest            VI10
+#define scale           VF15
+#define colour0         VF07
+#define colour1         VF08
+#define colour2         VF09
+#define colour3         VF10
+
+    NOP                                     ILW.x next, 0(chain)
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ILW.z colours, BATCH_ARRAYS(batch)
+    NOP                                     LQ.xyzw scale, COLOUR_SCALE(VI00)
+    NOP                                     ISUBIU inFours, left, 3
+    NOP                                     IADDIU rest, VI00, 3
+    NOP                                     IBLEZ inFours, oneColour
+    NOP                                     IAND rest, left, rest
+
+    NOP                                     ISUB inFours, left, rest
+    NOP                                     ISUB left, left, inFours
+    NOP                                     LQ.xyzw colour0, 0(colours)
+    NOP                                     LQ.xyzw colour1, 1(colours)
+    NOP                                     LQ.xyzw colour2, 2(colours)
+    NOP                                     LQ.xyzw colour3, 3(colours)
+
+#define out0            VF11
+#define out1            VF12
+#define out2            VF13
+#define out3            VF14
+
+fourColours:
+    MUL.xyzw out0, colour0, scale           ISUBIU inFours, inFours, 4
+    MUL.xyzw out1, colour1, scale           LQ.xyzw colour0, 4(colours)
+    MUL.xyzw out2, colour2, scale           LQ.xyzw colour1, 5(colours)
+    MUL.xyzw out3, colour3, scale           LQ.xyzw colour2, 6(colours)
+    NOP                                     LQ.xyzw colour3, 7(colours)
+    NOP                                     SQI.xyzw out0, (colours++)
+    NOP                                     SQI.xyzw out1, (colours++)
+    NOP                                     SQI.xyzw out2, (colours++)
+    NOP                                     IBNE inFours, VI00, fourColours
+    NOP                                     SQI.xyzw out3, (colours++)
+
+    NOP                                     IBEQ left, VI00, done
+
+oneColour:
+    NOP                                     LQ.xyzw colour0, 0(colours)
+
+    NOP                                     ISUBIU left, left, 1
+    NOP                                     NOP
+    NOP                                     NOP
+    MUL.xyzw out0, colour0, scale           NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     IBNE left, VI00, oneColour
+    NOP                                     SQI.xyzw out0, (colours++)
+
+done:
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

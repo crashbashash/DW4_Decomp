@@ -25,7 +25,7 @@ void igPsx2Clut::arkRegister()
 
 __internalFunctionList *igPsx2Clut::arkRegisterInternal()
 {
-    GfxLibrary_MarkRegistered();
+    _libIGGfx_Init();
     return igArkRegister(
         false,
         &_Meta,

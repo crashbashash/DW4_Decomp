@@ -36,7 +36,7 @@ void beHitLandDeliv::arkRegister()
 
 __internalFunctionList *beHitLandDeliv::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

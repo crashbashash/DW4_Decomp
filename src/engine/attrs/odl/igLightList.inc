@@ -32,7 +32,7 @@ __internalFunctionList *igLightList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igLightAttr::arkRegister, 0 };
 
-    AttrsLibrary_MarkRegistered();
+    _libIGAttrs_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -1,0 +1,264 @@
+; TRANS_MVPS: from object space to a finished GS packet in one program, without texture.
+;
+; In:   positions, colours (integers), the matrix from object space to the screen (CALC_MVPS).
+; Out:  the packet: the tag with the vertex count, then colour and position (twelve bits of whole pixels, four of
+;       fraction) a vertex. It is sent. The chain ends here, except with SET_COLOUR.
+; Options: COMPRESS takes the offset FIXED_POINT_OFFSETS.x off each position first (COMPRESS_MVPS). CONVERT is for colours
+;       that are floats (TRANS_MVPS_CONVERT). SET_COLOUR gives every vertex the current colour (TRANS_SETCOLOR_MVPS).
+;
+; Four vertices a turn; their divisions are spread over Q and P.
+#include "vumem.inc"
+
+/* the first term of a position: the matrix's fourth row */
+#if !SET_COLOUR && !COMPRESS
+#define START_SUM       ADDA.xyzw ACC, zero, row3
+#else
+#define START_SUM       ADDAx.xyzw ACC, row3, VF00x
+#endif
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define tagWord         VI04        /* 0x8000 | the vertex count */
+#define matrix          VI05
+#define readPosition    VI07
+#define write           VI09
+#define readColour      VI10
+#define packet          VI15
+#define zero            VF29
+#define offsets         VF29
+#define tag             VF01
+#define row0            VF02
+#define row1            VF03
+#define row2            VF04
+#define row3            VF05
+#define position0       VF10
+#define position1       VF11
+#define position2       VF12
+#define position3       VF13
+#define moved0          VF14
+#define moved0Next      VF22
+#define moved1          VF15
+#define moved2          VF16
+#define moved3          VF17
+#define inverse0        VF23
+#define screen0         VF18
+#define screen1         VF19
+#define screen2         VF20
+#define screen3         VF21
+#define colour0         VF28
+#define colour1         VF30
+#define colour2         VF31
+#define colour3         VF09
+
+    ; Load the matrix, make the tag and run the first vertices into the pipeline.
+    MULx.w screen0, VF00, VF00x             ILW.x readPosition, BATCH_ARRAYS(batch)
+    MULx.w screen1, VF00, VF00x             IADDIU matrix, VI00, MVP
+#if !SET_COLOUR
+    MULx.w screen2, VF00, VF00x             ILW.z readColour, BATCH_ARRAYS(batch)
+#elif !COMPRESS
+    MULx.w screen2, VF00, VF00x             NOP
+#else
+    MULx.w screen2, VF00, VF00x             LQ.xyzw offsets, FIXED_POINT_OFFSETS(VI00)
+#endif
+    MULx.w screen3, VF00, VF00x             LQ.xyzw row3, 3(matrix)
+#if !SET_COLOUR && !COMPRESS
+    MULx.xyzw zero, VF00, VF00x             LQI.xyzw position0, (readPosition++)
+#elif SET_COLOUR
+    NOP                                     LQI.xyzw position0, (readPosition++)
+#elif !CONVERT
+    NOP                                     LQ.xyzw offsets, FIXED_POINT_OFFSETS(VI00)
+    NOP                                     LQI.xyzw position0, (readPosition++)
+#else
+    NOP                                     LQI.xyzw position0, (readPosition++)
+    NOP                                     LQ.xyzw offsets, FIXED_POINT_OFFSETS(VI00)
+#endif
+    NOP                                     LQ.xyzw row0, 0(matrix)
+    NOP                                     LQ.xyzw row1, 1(matrix)
+    NOP                                     LQ.xyzw row2, 2(matrix)
+#if COMPRESS
+    SUBx.xyzw position0, position0, offsets NOP
+#endif
+    START_SUM                               LQI.xyzw position1, (readPosition++)
+    MADDAx.xyzw ACC, row0, position0        LQI.xyzw position2, (readPosition++)
+    MADDAy.xyzw ACC, row1, position0        LQ.xyzw tag, GIF_TAG_DRAW(VI00)
+    MADDz.xyzw moved0, row2, position0      LQI.xyzw position3, (readPosition++)
+#if COMPRESS
+    SUBx.xyzw position1, position1, offsets NOP
+    SUBx.xyzw position2, position2, offsets NOP
+#endif
+    START_SUM                               ILW.x left, BATCH_COUNTS(batch)
+    MADDAx.xyzw ACC, row0, position1        ILW.x packet, LAYOUT_OUTPUT(VI00)
+    MADDAy.xyzw ACC, row1, position1        NOP
+    MADDz.xyzw moved1, row2, position1      ERCPR P, moved0[w]
+#if COMPRESS
+    SUBx.xyzw position3, position3, offsets NOP
+#endif
+    START_SUM                               NOP
+    MADDAx.xyzw ACC, row0, position2        NOP
+    MADDAy.xyzw ACC, row1, position2        LQI.xyzw position0, (readPosition++)
+    MADDz.xyzw moved2, row2, position2      DIV Q, VF00w, moved1[w]
+    START_SUM                               IADDIU tagWord, VI00, 0x7fff
+#if SET_COLOUR && COMPRESS
+    SUBx.xyzw position0, position0, offsets NOP
+#endif
+    MADDAx.xyzw ACC, row0, position3        IADDIU tagWord, tagWord, 1
+#if COMPRESS && !SET_COLOUR
+    SUBx.xyzw position0, position0, offsets NOP
+#endif
+    MADDAy.xyzw ACC, row1, position3        IOR tagWord, tagWord, left
+    MADDz.xyzw moved3, row2, position3      MFIR.x tag, tagWord
+    START_SUM                               IADD packet, packet, batch
+    MADDAx.xyzw ACC, row0, position0        LQI.xyzw position1, (readPosition++)
+    MADDAy.xyzw ACC, row1, position0        IADDIU write, packet, 0
+    MULq.xyz moved1, moved1, Q              DIV Q, VF00w, moved2[w]
+    MADDz.xyzw moved0Next, row2, position0  MFP.x inverse0, P
+    NOP                                     NOP
+    NOP                                     SQI.xyzw tag, (write++)
+    FTOI4.xyz screen1, moved1               NOP
+#if !SET_COLOUR
+    MULx.xyz moved0, moved0, inverse0       NOP
+#else
+    MULx.xyz moved0, moved0, inverse0       LQ.xyzw colour0, COLOUR(VI00)
+#endif
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    FTOI4.xyz screen0, moved0               NOP
+
+fourVertices:
+#if COMPRESS && !CONVERT
+    SUBx.xyzw position1, position1, offsets LQI.xyzw position2, (readPosition++)
+#elif COMPRESS
+    SUBx.xyzw position1, position1, offsets NOP
+#endif
+#if COMPRESS && !SET_COLOUR
+    NOP                                     NOP
+#endif
+    MULq.xyz moved2, moved2, Q              DIV Q, VF00w, moved3[w]
+    START_SUM                               ERCPR P, moved0Next[w]
+#if CONVERT || !COMPRESS
+    MADDAx.xyzw ACC, row0, position1        LQI.xyzw position2, (readPosition++)
+#elif !SET_COLOUR
+    SUBx.xyzw position2, position2, offsets NOP
+    MADDAx.xyzw ACC, row0, position1        LQI.xyzw position3, (readPosition++)
+#else
+    NOP                                     NOP
+    SUBx.xyzw position2, position2, offsets LQI.xyzw position3, (readPosition++)
+    MADDAx.xyzw ACC, row0, position1        NOP
+#endif
+#if !SET_COLOUR
+    MADDAy.xyzw ACC, row1, position1        LQI.xyzw colour0, (readColour++)
+    MADDz.xyzw moved1, row2, position1      LQI.xyzw colour1, (readColour++)
+#else
+    MADDAy.xyzw ACC, row1, position1        NOP
+    MADDz.xyzw moved1, row2, position1      NOP
+#endif
+    FTOI4.xyz screen2, moved2               ISUBIU left, left, 4
+#if !CONVERT && !SET_COLOUR && !COMPRESS
+    ADDA.xyzw ACC, zero, row3               LQI.xyzw colour2, (readColour++)
+    MADDAx.xyzw ACC, row0, position2        LQI.xyzw position3, (readPosition++)
+    MULq.xyz moved3, moved3, Q              DIV Q, VF00w, moved1[w]
+    MADDAy.xyzw ACC, row1, position2        LQI.xyzw colour3, (readColour++)
+    MADDz.xyzw moved2, row2, position2      NOP
+#elif CONVERT && !COMPRESS
+    ADDA.xyzw ACC, zero, row3               LQI.xyzw colour2, (readColour++)
+    FTOI0.xyzw colour0, colour0             NOP
+    FTOI0.xyzw colour1, colour1             NOP
+    MADDAx.xyzw ACC, row0, position2        LQI.xyzw position3, (readPosition++)
+    FTOI0.xyzw colour2, colour2             NOP
+    MULq.xyz moved3, moved3, Q              DIV Q, VF00w, moved1[w]
+    MADDAy.xyzw ACC, row1, position2        LQI.xyzw colour3, (readColour++)
+    MADDz.xyzw moved2, row2, position2      NOP
+#elif !COMPRESS
+    ADDAx.xyzw ACC, row3, VF00x             NOP
+    MADDAx.xyzw ACC, row0, position2        LQI.xyzw position3, (readPosition++)
+    MULq.xyz moved3, moved3, Q              DIV Q, VF00w, moved1[w]
+    MADDAy.xyzw ACC, row1, position2        NOP
+    MADDz.xyzw moved2, row2, position2      NOP
+#elif !CONVERT && !SET_COLOUR
+    SUBx.xyzw position3, position3, offsets NOP
+    ADDAx.xyzw ACC, row3, VF00x             LQI.xyzw colour2, (readColour++)
+    MADDAx.xyzw ACC, row0, position2        NOP
+    MULq.xyz moved3, moved3, Q              DIV Q, VF00w, moved1[w]
+    MADDAy.xyzw ACC, row1, position2        LQI.xyzw colour3, (readColour++)
+    MADDz.xyzw moved2, row2, position2      LQI.xyzw position0, (readPosition++)
+#elif CONVERT
+    SUBx.xyzw position2, position2, offsets NOP
+    ADDAx.xyzw ACC, row3, VF00x             LQI.xyzw colour2, (readColour++)
+    FTOI0.xyzw colour0, colour0             NOP
+    FTOI0.xyzw colour1, colour1             NOP
+    MADDAx.xyzw ACC, row0, position2        LQI.xyzw position3, (readPosition++)
+    FTOI0.xyzw colour2, colour2             NOP
+    MULq.xyz moved3, moved3, Q              DIV Q, VF00w, moved1[w]
+    MADDAy.xyzw ACC, row1, position2        LQI.xyzw colour3, (readColour++)
+    SUBx.xyzw position3, position3, offsets NOP
+    MADDz.xyzw moved2, row2, position2      NOP
+#else
+    SUBx.xyzw position3, position3, offsets NOP
+    ADDAx.xyzw ACC, row3, VF00x             NOP
+    MADDAx.xyzw ACC, row0, position2        NOP
+    MULq.xyz moved3, moved3, Q              DIV Q, VF00w, moved1[w]
+    MADDAy.xyzw ACC, row1, position2        NOP
+    MADDz.xyzw moved2, row2, position2      LQI.xyzw position0, (readPosition++)
+#endif
+    START_SUM                               SQI.xyzw colour0, (write++)
+    FTOI4.xyz screen3, moved3               SQI.xyzw screen0, (write++)
+#if CONVERT && !COMPRESS
+    FTOI0.xyzw colour3, colour3             NOP
+#elif CONVERT
+    FTOI0.xyzw colour3, colour3             LQI.xyzw position0, (readPosition++)
+#endif
+    MADDAx.xyzw ACC, row0, position3        MFP.x inverse0, P
+#if !COMPRESS
+    MADDAy.xyzw ACC, row1, position3        LQI.xyzw position0, (readPosition++)
+#elif !CONVERT
+    SUBx.xyzw position0, position0, offsets NOP
+    MADDAy.xyzw ACC, row1, position3        NOP
+#else
+    MADDAy.xyzw ACC, row1, position3        NOP
+#endif
+#if !SET_COLOUR && (!CONVERT || !COMPRESS)
+    MADDz.xyzw moved3, row2, position3      SQI.xyzw colour1, (write++)
+#elif SET_COLOUR
+    MADDz.xyzw moved3, row2, position3      SQI.xyzw colour0, (write++)
+#else
+    MADDz.xyzw moved3, row2, position3      SQI.xyzw colour1, (write++)
+    SUBx.xyzw position0, position0, offsets NOP
+#endif
+    MULq.xyz moved1, moved1, Q              DIV Q, VF00w, moved2[w]
+    MULx.xyz moved0, moved0Next, inverse0   SQI.xyzw screen1, (write++)
+#if !SET_COLOUR && !COMPRESS
+    ADDA.xyzw ACC, zero, row3               SQI.xyzw colour2, (write++)
+    MADDAx.xyzw ACC, row0, position0        SQI.xyzw screen2, (write++)
+    MADDAy.xyzw ACC, row1, position0        SQI.xyzw colour3, (write++)
+#elif SET_COLOUR
+    ADDAx.xyzw ACC, row3, VF00x             SQI.xyzw colour0, (write++)
+    MADDAx.xyzw ACC, row0, position0        SQI.xyzw screen2, (write++)
+    MADDAy.xyzw ACC, row1, position0        SQI.xyzw colour0, (write++)
+#else
+    ADDAx.xyzw ACC, row3, VF00x             SQI.xyzw colour2, (write++)
+    MADDAx.xyzw ACC, row0, position0        SQI.xyzw screen2, (write++)
+    MADDAy.xyzw ACC, row1, position0        SQI.xyzw colour3, (write++)
+#endif
+    MADDz.xyzw moved0Next, row2, position0  LQI.xyzw position1, (readPosition++)
+    FTOI4.xyz screen0, moved0               IBGTZ left, fourVertices
+    FTOI4.xyz screen1, moved1               SQI.xyzw screen3, (write++)
+
+#if SET_COLOUR
+    NOP                                     ILW.x tagWord, 0(chain)
+#endif
+
+#define next            VI04
+
+    ; Send it.
+    NOP                                     XGKICK packet
+    NOP                                     NOP
+#if !SET_COLOUR
+    NOP[E]                                  NOP
+    NOP                                     NOP
+#else
+    NOP                                     NOP
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1
+#endif

@@ -35,12 +35,11 @@ void p2InitVu0(void) {
     struct SemaParam loadParam = { 0, P2_VU0_REQUESTS, 0, 2, 0, 0 };
     struct SemaParam lockParam = { 0, P2_VU0_REQUESTS, 1, 16, 0, 0 };
     p2Vu0Request *request;
-    p2Vu0Request **link;
 
     if (p2FirstOpen != 0) {
         p2Vu0LoadSema = CreateSema(&loadParam);
         p2Vu0LockState.sema = CreateSema(&lockParam);
-        link = &p2FreeVu0Requests;
+        p2Vu0Request **link = &p2FreeVu0Requests;
         for (request = p2Vu0Requests; request < p2Vu0Requests + P2_VU0_REQUESTS; request++) {
             *link = request;
             request->next = 0;

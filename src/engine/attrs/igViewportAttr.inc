@@ -10,16 +10,16 @@ void igViewportAttr::synchronizeDefault(igVisualContext *vc)
 {
     int x;
     int y;
-    int w;
-    int h;
+    int width;
+    int height;
     float nearZ;
     float farZ;
 
-    vc->getViewport(x, y, w, h, nearZ, farZ);
+    vc->getViewport(x, y, width, height, nearZ, farZ);
     _x = x;
     _y = y;
-    _w = w;
-    _h = h;
+    _w = width;
+    _h = height;
     _nearZ = nearZ;
     _farZ = farZ;
 }

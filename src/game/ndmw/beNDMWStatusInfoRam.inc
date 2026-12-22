@@ -31,7 +31,7 @@ __internalFunctionList *beNDMWStatusInfoRam::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beNDMWStatusInfoWork::arkRegister, 0 };
 
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

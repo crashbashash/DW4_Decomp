@@ -9,7 +9,9 @@
 #include "dw4/core/igStringMetaField.h"
 #include "dw4/support/gap_classes.h"
 extern "C" bool g_WindowInputLibrary_registered;
-extern "C" void WindowInputLibrary_MarkRegistered(void);
+namespace Gap {
+void _libIGDisplay_Init();
+}
 #include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/core/igObject.h"
 #include "dw4/core/igArkCore.h"

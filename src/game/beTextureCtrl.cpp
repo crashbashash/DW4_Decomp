@@ -48,9 +48,7 @@ void beTextureCtrl::updateRam(beBaseInfoRam *ram) {
                 beTextureCtrlAttr *entry = (beTextureCtrlAttr *)_work->_attributeList->get(attributeIndex);
                 beTextureCtrlData *texture = (beTextureCtrlData *)_work->_textureList->search((igStringMetaField *)igNamedObject::k_name, entry->getName());
                 if (texture != 0) {
-                    void *pool = getMemoryPool();
-                    pool = g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleUser1);
-                    igSmartPointer<igTextureBindAttr> attr = igTextureBindAttr::_instantiateRefFromPool((igMemoryPool *)pool);
+                    igSmartPointer<igTextureBindAttr> attr = igTextureBindAttr::_instantiateRefFromPool(userPool(this));
                     attr->setTexture(texture->_tex);
                     igAttrSet *attrSet = entry->_attrSet;
                     int boundCount = attrSet->_attributes->getCount();

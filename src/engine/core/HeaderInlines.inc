@@ -1,0 +1,70 @@
+namespace Gap {
+namespace Core {
+
+void igPsx2File::initDefaults()
+{
+    _prefix = defaultPrefix;
+}
+
+bool igStackMemoryPool::usesAlchemyRawMemory()
+{
+    return _isAlchemyMemory;
+}
+
+bool igStackMemoryPool::usesRawMemory() const
+{
+    return 1;
+}
+
+igResult igStackMemoryPool::setMaxSize(long long bytes)
+{
+    return g_resultFailure;
+}
+
+bool igStackMemoryPool::implementsGetMemorySize() const
+{
+    return 1;
+}
+
+void igMallocMemoryPool::releaseDefaults()
+{
+    _instanceCount--;
+    igMemoryPool::releaseDefaults();
+}
+
+void igMallocMemoryPool::reset()
+{
+
+}
+
+void igMallocMemoryPool::deactivate()
+{
+    _isActive = 0;
+}
+
+igResult igMallocMemoryPool::setRawMemoryForPool(void *rawMemory, long long bytes, bool isAlchemyMemory)
+{
+    return g_resultFailure;
+}
+
+bool igMallocMemoryPool::usesAlchemyRawMemory()
+{
+    return 0;
+}
+
+void *igMallocMemoryPool::getRawMemoryForPool() const
+{
+    return 0;
+}
+
+bool igMallocMemoryPool::usesRawMemory() const
+{
+    return 0;
+}
+
+bool igAliasMemoryPool::implementsGetMemorySize() const
+{
+    return 1;
+}
+}
+}

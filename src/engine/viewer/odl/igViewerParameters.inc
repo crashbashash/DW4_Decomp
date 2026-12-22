@@ -71,7 +71,7 @@ __internalFunctionList *igViewerParameters::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igGroup::arkRegister, igBitMask::arkRegister, igGraphPathList::arkRegister, igGraphPath::arkRegister, 0 };
 
-    ViewerLibrary_MarkRegistered();
+    _libIGViewer_Init();
     return igArkRegister(
         false,
         &_Meta,

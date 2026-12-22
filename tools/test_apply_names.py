@@ -54,7 +54,7 @@ class UnitRows(unittest.TestCase):
 class Documents(unittest.TestCase):
     def test_subject_documents_follow_the_rename_and_method_documents_are_left(self):
         # FUN_00163770 became igVertexArray2Helper_FloatToFixedPoint: docs/engine/igvertexarray2helper.md (a subject
-        # document) follows it; member-conversion.md, a method document, names no function and was given the name
+        # document) follows it; classes.md, a method document, names no function and was given the name
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
         import check_doc_function_names
         with tempfile.TemporaryDirectory() as tree:
@@ -71,7 +71,7 @@ class Documents(unittest.TestCase):
             with open(os.path.join(tree, "config", "doc-subjects.txt"), "w") as f:
                 f.write("# subjects\ndocs/engine/igvertexarray2helper.md\n")
             subject = os.path.join(tree, "docs", "engine", "igvertexarray2helper.md")
-            method = os.path.join(tree, "docs", "engine", "member-conversion.md")
+            method = os.path.join(tree, "docs", "engine", "classes.md")
             with open(subject, "w") as f:
                 f.write("`FUN_00163770` is a private helper called only from slot 61.\n")
             with open(method, "w") as f:
@@ -88,7 +88,7 @@ class Documents(unittest.TestCase):
             findings = check_doc_function_names.check_tree(
                 tree, check_doc_function_names.load_subjects(os.path.join(tree, "config", "doc-subjects.txt")),
                 {"igVertexArray2Helper_FloatToFixedPoint"})
-            self.assertEqual([f.split(":")[0] for f in findings], ["docs/engine/member-conversion.md"])
+            self.assertEqual([f.split(":")[0] for f in findings], ["docs/engine/classes.md"])
 
 
 class Tests(unittest.TestCase):

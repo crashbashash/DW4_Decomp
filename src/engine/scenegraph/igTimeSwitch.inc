@@ -4,26 +4,21 @@ namespace Sg {
 /* The child shown at a time, in seconds. The first call starts the clock. */
 igNode *igTimeSwitch::getNode(const double time)
 {
-    int count;
-    double elapsed;
-    double duration;
-    double cycles;
-    int cycle;
     double position;
     if (_startTime < 0.0) {
         _startTime = time;
     }
-    count = _childList->_count;
+    int count = _childList->getCount();
     if (count == 0) {
         return 0;
     }
-    elapsed = time - _startTime;
+    double elapsed = time - _startTime;
     if (elapsed < 0.0) {
         elapsed = 0.0;
     }
-    duration = _timeList->get(count - 1);
-    cycles = elapsed / duration;
-    cycle = (int)floor(cycles);
+    double duration = _timeList->get(count - 1);
+    double cycles = elapsed / duration;
+    int cycle = (int)floor(cycles);
     switch (_playMode) {
     case IG_UTILS_PLAY_MODE_REPEAT:
         position = duration * (cycles - cycle);
@@ -54,9 +49,8 @@ int igSpecialDoubleList::findInterval(double time) const
     int low;
     int high;
     int middle;
-    int count;
     low = 0;
-    count = _count;
+    int count = _count;
     high = count - 1;
     while (low < high) {
         middle = (high + low + 1) >> 1;

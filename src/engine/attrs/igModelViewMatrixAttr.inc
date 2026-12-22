@@ -34,10 +34,10 @@ void igModelViewMatrixAttr::userUnregister()
 
 void igModelViewMatrixAttr::synchronizeDefault(igVisualContext *vc)
 {
-    igMatrix44f m;
+    igMatrix44f matrix;
 
-    vc->getMatrix(IG_GFX_MATRIX_STACK_MODELVIEW, m);
-    setMatrix(m);
+    vc->getMatrix(IG_GFX_MATRIX_STACK_MODELVIEW, matrix);
+    setMatrix(matrix);
 }
 
 void igModelViewMatrixAttr::setMatrix(const igMatrix44f &matrix)

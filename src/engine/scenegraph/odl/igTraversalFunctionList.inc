@@ -36,7 +36,7 @@ void igTraversalFunctionList::arkRegister()
 
 __internalFunctionList *igTraversalFunctionList::arkRegisterInternal()
 {
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

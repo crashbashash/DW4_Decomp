@@ -27,7 +27,7 @@ __internalFunctionList *beNDMWAfsStageLoad::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igInsightCore::arkRegister, igNamedObject::arkRegister, 0 };
 
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -1,8 +1,8 @@
-igMetaEnum *g_FightCom_metaEnum;
-igMetaEnum *g_GameRamMessage_metaEnum;
 namespace Gap {
 namespace Bec {
 
+igMetaEnum *beNDMWGameRam::FightCom_Meta;
+igMetaEnum *beNDMWGameRam::Message_Meta;
 igMetaObject *beNDMWGameRam::_Meta;
 igMetaField *beNDMWGameRam::k_dBShinka;
 igMetaField *beNDMWGameRam::k_dBPcTech;
@@ -15,123 +15,26 @@ igMetaField *beNDMWGameRam::k_dBEneatk;
 igMetaField *beNDMWGameRam::k_commonDataList;
 igMetaField *beNDMWGameRam::k_playerDataListList;
 igMetaField *beNDMWGameRam::k_isDispFightData;
-}
-}
 
-static const char *g_FightCom_commandNames[] = {
-    "E2PISHITCHECK",
-    "P2EISHITCHECK",
-    "P2EISCRITICAL",
-    "E2PDAMAGE",
-    "E2PDAMAGERANK",
-    "P2EDAMAGE",
-    "P2EEXPUP",
-    "E2PSTUNTIME",
-    "E2PPOISONTIME",
-    "E2PSLEEPTIME",
-    "E2PBINDTIME",
-    "E2PATKDWNTIME",
-    "E2PPOWDWNTIME",
-    "P2ESKILLUP",
-    "P2ESTUNTIME",
-    "P2EPOISONTIME",
-    "P2ESLEEPTIME",
-    "P2EBINDTIME",
-    "P2EATKDWNTIME",
-    "P2EPOWDWNTIME",
-    "P2PKOUKAMAGIC",
-    "GETPATKZOKUSEI",
-};
-static int g_FightCom_commandIds[] = {
-    0,
-    1,
-    2,
-    3,
-    4,
-    5,
-    6,
-    7,
-    8,
-    9,
-    0xa,
-    0xb,
-    0xc,
-    0xd,
-    0xe,
-    0xf,
-    0x10,
-    0x11,
-    0x12,
-    0x13,
-    0x14,
-    0x15,
-};
+igMetaEnum *beNDMWGameRam::getFightComMetaEnum()
+{
+    static const char *names[] = { "E2PISHITCHECK", "P2EISHITCHECK", "P2EISCRITICAL", "E2PDAMAGE", "E2PDAMAGERANK", "P2EDAMAGE", "P2EEXPUP", "E2PSTUNTIME", "E2PPOISONTIME", "E2PSLEEPTIME", "E2PBINDTIME", "E2PATKDWNTIME", "E2PPOWDWNTIME", "P2ESKILLUP", "P2ESTUNTIME", "P2EPOISONTIME", "P2ESLEEPTIME", "P2EBINDTIME", "P2EATKDWNTIME", "P2EPOWDWNTIME", "P2PKOUKAMAGIC", "GETPATKZOKUSEI" };
+    static int values[] = { E2PISHITCHECK, P2EISHITCHECK, P2EISCRITICAL, E2PDAMAGE, E2PDAMAGERANK, P2EDAMAGE, P2EEXPUP, E2PSTUNTIME, E2PPOISONTIME, E2PSLEEPTIME, E2PBINDTIME, E2PATKDWNTIME, E2PPOWDWNTIME, P2ESKILLUP, P2ESTUNTIME, P2EPOISONTIME, P2ESLEEPTIME, P2EBINDTIME, P2EATKDWNTIME, P2EPOWDWNTIME, P2PKOUKAMAGIC, GETPATKZOKUSEI };
 
-igMetaEnum *FightCom_GetMetaEnum(void) {
-    if (g_FightCom_metaEnum == 0) {
-        g_FightCom_metaEnum = igMetaEnum::createMetaEnum("FightCom", g_FightCom_commandNames, g_FightCom_commandIds, 22);
-    }
-    return g_FightCom_metaEnum;
+    if (FightCom_Meta == 0)
+        FightCom_Meta = igMetaEnum::createMetaEnum("FightCom", names, values, 22);
+    return FightCom_Meta;
 }
 
-static const char *g_GameRamMessage_commandNames[] = {
-    "GETCOMMON",
-    "GETPLAYER",
-    "GETPLAYER1",
-    "GETPLAYER2",
-    "GETPLAYER3",
-    "GETPLAYER4",
-    "GAMEDATAINIT",
-    "GAMESTART",
-    "GAMEREMOVE",
-    "ADDHP",
-    "ADDMP",
-    "RECALCPLAYER",
-    "BASE2CURRENT",
-    "CURRENT2BASE",
-    "WEAPONEQUIPCHECK",
-    "WEAPONEQUIPSTRONG",
-    "DEADRESTART",
-    "CTRLITEM",
-    "FIGHTCALC",
-    "DISPFIGHTDATA",
-    "BKCHIPBITEXP",
-    "CTRLPLAYER",
-};
-static int g_GameRamMessage_commandIds[] = {
-    0,
-    1,
-    2,
-    3,
-    4,
-    5,
-    6,
-    7,
-    8,
-    9,
-    0xa,
-    0xb,
-    0xc,
-    0xd,
-    0xe,
-    0xf,
-    0x10,
-    0x11,
-    0x12,
-    0x13,
-    0x14,
-    0x15,
-};
+igMetaEnum *beNDMWGameRam::getMessageMetaEnum()
+{
+    static const char *names[] = { "GETCOMMON", "GETPLAYER", "GETPLAYER1", "GETPLAYER2", "GETPLAYER3", "GETPLAYER4", "GAMEDATAINIT", "GAMESTART", "GAMEREMOVE", "ADDHP", "ADDMP", "RECALCPLAYER", "BASE2CURRENT", "CURRENT2BASE", "WEAPONEQUIPCHECK", "WEAPONEQUIPSTRONG", "DEADRESTART", "CTRLITEM", "FIGHTCALC", "DISPFIGHTDATA", "BKCHIPBITEXP", "CTRLPLAYER" };
+    static int values[] = { GETCOMMON, GETPLAYER, GETPLAYER1, GETPLAYER2, GETPLAYER3, GETPLAYER4, GAMEDATAINIT, GAMESTART, GAMEREMOVE, ADDHP, ADDMP, RECALCPLAYER, BASE2CURRENT, CURRENT2BASE, WEAPONEQUIPCHECK, WEAPONEQUIPSTRONG, DEADRESTART, CTRLITEM, FIGHTCALC, DISPFIGHTDATA, BKCHIPBITEXP, CTRLPLAYER };
 
-igMetaEnum *GameRamMessage_GetMetaEnum(void) {
-    if (g_GameRamMessage_metaEnum == 0) {
-        g_GameRamMessage_metaEnum = igMetaEnum::createMetaEnum("Message", g_GameRamMessage_commandNames, g_GameRamMessage_commandIds, 22);
-    }
-    return g_GameRamMessage_metaEnum;
+    if (Message_Meta == 0)
+        Message_Meta = igMetaEnum::createMetaEnum("Message", names, values, 22);
+    return Message_Meta;
 }
-
-namespace Gap {
-namespace Bec {
 
 beNDMWGameRam *beNDMWGameRam::_instantiateFromPool(igMemoryPool *pool)
 {
@@ -168,7 +71,7 @@ __internalFunctionList *beNDMWGameRam::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beDataBase::arkRegister, beDataObjList::arkRegister, beDataObjListList::arkRegister, 0 };
 
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

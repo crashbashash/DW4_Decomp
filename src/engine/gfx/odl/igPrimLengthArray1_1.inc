@@ -23,7 +23,7 @@ void igPrimLengthArray1_1::arkRegister()
 
 __internalFunctionList *igPrimLengthArray1_1::arkRegisterInternal()
 {
-    GfxLibrary_MarkRegistered();
+    _libIGGfx_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -48,7 +48,7 @@ void igPrimLengthArray1_1::arkRegisterInitialize()
     {
         igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getMetaField("_lengthData");
         int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igMemoryRefMetaField *)metaField->cloneViaMetadata(1);
+        metaField = (igMemoryRefMetaField *)metaField->createCopy(kDeepCopy);
         metaField->_memType = igUnsignedIntMetaField::getMetaField();
         metaField->_memSize = 0;
         metaField->setDefault(0);

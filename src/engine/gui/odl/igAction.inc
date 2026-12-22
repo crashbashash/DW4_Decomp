@@ -24,7 +24,7 @@ void igAction::arkRegister()
 
 __internalFunctionList *igAction::arkRegisterInternal()
 {
-    GuiLibrary_MarkRegistered();
+    _libIGGui_Init();
     return igArkRegister(
         true,
         &_Meta,

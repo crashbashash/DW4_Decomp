@@ -25,18 +25,12 @@ unsigned int igIndexArray::configure(unsigned int num, unsigned int usageFlags, 
 
 unsigned int igIndexArray::reconfigure(unsigned int num, unsigned int usageFlags, IG_GFX_INDEX_DATA_SIZE dataSize, igVisualContext *context)
 {
-    unsigned int count;
-    unsigned int *oldIndices32;
-    unsigned short *oldIndices16;
-    unsigned int result;
     unsigned int i;
-    unsigned int *indices32;
-    unsigned short *indices16;
 
-    count = _numIndices;
+    unsigned int count = _numIndices;
     count = (count < num) ? count : num;
-    oldIndices32 = 0;
-    oldIndices16 = 0;
+    unsigned int *oldIndices32 = 0;
+    unsigned short *oldIndices16 = 0;
     reset();
     if (dataSize == IG_GFX_INDEX_SIZE_16_BIT) {
         oldIndices16 = (unsigned short *)_indexData;
@@ -45,12 +39,12 @@ unsigned int igIndexArray::reconfigure(unsigned int num, unsigned int usageFlags
     }
     _indexData = 0;
     _numIndices = 0;
-    result = configure(num, usageFlags, dataSize, context);
+    unsigned int result = configure(num, usageFlags, dataSize, context);
     if (oldIndices16 != 0) {
         if (dataSize == IG_GFX_INDEX_SIZE_16_BIT) {
             memcpy(_indexData, oldIndices16, count * 2);
         } else {
-            indices32 = (unsigned int *)_indexData;
+            unsigned int *indices32 = (unsigned int *)_indexData;
             for (i = 0; i < count; i++) {
                 indices32[i] = oldIndices16[i];
             }
@@ -60,7 +54,7 @@ unsigned int igIndexArray::reconfigure(unsigned int num, unsigned int usageFlags
         if (dataSize == IG_GFX_INDEX_SIZE_32_BIT) {
             memcpy(_indexData, oldIndices32, count * 4);
         } else {
-            indices16 = (unsigned short *)_indexData;
+            unsigned short *indices16 = (unsigned short *)_indexData;
             for (i = 0; i < count; i++) {
                 indices16[i] = oldIndices32[i];
             }

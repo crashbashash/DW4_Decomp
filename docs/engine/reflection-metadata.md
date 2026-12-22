@@ -1,77 +1,18 @@
 # Reflection metadata: MetaObjects, MetaFields and the `be*` structures
 
-The engine (`Gap::Core`, derived from the Insomniac `ig` object model) has a runtime
-**reflection** system: every class registers a `MetaObject`, and every field of that class becomes a
-`MetaField` carrying its **name, byte offset and type**. This metadata is what the igBinary
-(`.igb`) serializer reads and writes. It is also the only place a stripped binary still spells out
-its data structures.
+Every class of the engine and the game describes itself: a `MetaObject` for the class and a `MetaField` for each field, with **name, offset and type**. The `.igb` files are written and read by these descriptions, and they are the only
+place where a program without symbols still spells out its data structures. [Objects and metadata](objects-and-metadata.md) tells what the engine does with them; this page is about reading them out of the binary.
 
-**Status: the records are decoded.** `scripts/dump_reflection.py` extracts all of it to
-`data/reflection.json`: 1,075 `MetaObject`s, 659 of them with fields, **3,680 fields with name +
-offset + type**.
+`scripts/dump_reflection.py` writes them to `data/reflection.json`: 1,075 classes, 659 of them with fields of their own, 3,680 fields. `scripts/gen_type_headers.py` makes `include/dw4/support/reflected.h` from it.
 
----
+## 1. Where they are
 
-[Registration and descriptor construction](reflection-registration.md) covers the
-registrar, the descriptor builders and the original Work schema path.
-
-## 1. The registrar: `igArkRegister`
-
-Every class registers itself in a static-init function that calls `0x002fe9c0`.
-Verified from the decompilation:
-
-```c
-long igArkRegister(
-    int   abstract_state, // a0  stored as a byte at metaobj+0x1a; getter called for 0
-    int  *handle_slot,    // a1  BSS slot; *handle_slot is the MetaObject* (created if 0)
-    code *fn1,            // a2  the BASE class's registrar; returns pending initializer callback state
-                           //     (RegisterClass returns that callback state; __internalFunctionList::append appends items)
-    code *fn2,            // a3  the BASE class's MetaObject accessor; its result is inherited by
-                           //     igMetaObject::initParentInfo (fields, +0x20, +0x48, +0x5c)
-    int   v54,            // t0  the class's own get-or-register MetaObject accessor, stored at
-                           //     metaobj+0x54  (`if (!*handle || flags&4==0) register(); return *handle;`)
-    char *class_name,     // t1  <-- the class-name string
-    int   v48,            // t2  stored at metaobj+0x48: declared instance size
-    code *root_init,      // t3  the class's vtable getter, called only when abstract_state == 0; its
-                           //     result is stored at +0x5c, which the igMetaObject reflection struct
-                           //     names `_vTablePointer`, and is then inherited
-    code *post_init,      // sp+0  <-- no-argument field adder; Work reads its global handle
-    int   arg10,          // sp+8  passed to __internalFunctionList::append when non-zero
-    int  *list_ptrs);     // sp+16 0-terminated word list, one __internalFunctionList::append call per entry
-```
-
-The only fields needed for the extraction are `handle_slot` (a1) and `class_name` (t1).
-
-> Every argument is an `igMetaObject` field, and the class's own reflection record names them:
-> `a0` → `+0x1a _abstractState`, `t0` → `+0x54 _getMetaObjectFunction`, `t1` → `+0x1c _name`,
-> `t2` → `+0x48 _sizeofSize`, `t3` → `+0x5c _vTablePointer`, and `sp+0` is the field adder.
-> That is what lets each one's role be read off the binary rather than guessed.
-
-Real example, `0x001301d0` registering `igVisualContextAttrDefaultManager`:
-
-```
-130214: addiu a1,a1,-5184     ; a1 = 0x56ebc0   (BSS handle slot)
-130228: addiu t1,t1,0x49c0    ; t1 = 0x4d49c0   "igVisualContextAttrDefaultManager"
-130230: jal   0x002fe9c0
-```
-
-> The same holds in the `0x347d00` example: `a1` is the **BSS handle slot** (`0x588148`), `t1` is
-> the **class name** (`0x5026d0` = `"beSvPs2McImage128k"`). There is no `Gap::Bec::`-prefixed
-> argument here; the namespaced spelling only appears in the `__RTTI__` string.
-
-The class name is *not* stored in the reflection data; it is an argument at the call site. That
-is why the record region has no adjacent class-name pointers.
+Each class calls `igArkRegister` (`0x002fe9c0`) once ([its arguments](reflection-registration.md#what-a-class-passes)). Two arguments are enough to find everything: `a1`, the address of the class's handle in the empty data, and `t1`, the class's name. The
+name stands nowhere else; the data beside a class's tables does not name it.
 
 ## 2. The per-class field tables
 
-The `post_init` function adds the class's fields in two steps:
-
-```c
-/* a0 = metaobj, a1 = ctor table, a2 = field count */
-igMetaObject::instantiateAndAppendFields(metaobj, ctor_table, n);            /* 0x002fdf40: create n MetaFields */
-/* a0 = metaobj, a1 = names, a2 = descs, a3 = offsets, t0 = start index */
-igMetaObject::setMetaFieldBasicPropertiesAndValidateAll(metaobj, names, descs, offsets, start); /* 0x002fe000: name/offset them */
-```
+The function that adds the fields, `arkRegisterInitialize`, creates them with `instantiateAndAppendFields` and names them with `setMetaFieldBasicPropertiesAndValidateAll`.
 
 `ctor_table`, `names`, `descs` and `offsets` are **four parallel rodata arrays of `n` words**,
 packed back to back and each padded with zeros to an 8-byte boundary:
@@ -99,12 +40,6 @@ Example (`igViewportAttr`: ctors at `0x00485940`, names/descs/offsets from `0x00
 
 There is **no per-array zero terminator**: the length is `n` and the zeros are alignment
 padding, so an odd `n` leaves exactly one zero word after each array.
-
-### Why the name/offset pairs looked like "records"
-
-Every field's byte offset is exact. `igViewportAttr` gives `_x` at `+0x0c`, `_y` at `+0x10`, …,
-`_farZ` at `+0x24`; `igLightAttr` gives 16 fields from `_lightType` at `+0x0c` to `_cacheable` at
-`+0x91`. These are directly usable as Ghidra structs.
 
 ## 3. Field types
 
@@ -181,7 +116,7 @@ engine's generic name ↔ value table. Its three declared fields are `+0x08 _nam
 enum's own name, an `igStringMetaField`), `+0x0c _names` (an `igStringRefList`) and
 `+0x10 _values` (an `igIntList`); the two lists are indexed in lockstep, so a value
 maps to its name and back. Every enum is a lazily-built singleton (the per-enum
-accessor is `if (!*global) *global = igMetaEnum_CreateMetaEnum(name, names[], values[], count);`,
+accessor is `if (!*global) *global = igMetaEnum::createMetaEnum(name, names[], values[], count);`,
 e.g. `ApplyType` = `{NOT_SET=0, CUBE_MAP=1, SPHERE_MAP=2}` at `0x131f80`), and the class
 has no virtual overrides. The methods are in `config/SLUS-20836/names/ObjectModel.tsv`.
 
@@ -211,16 +146,7 @@ ghidra-post ... -postScript apply_reflection_names.py \
     --reflection .../reflection.json --label-tables --apply
 ```
 
-`apply_reflection_names.py` builds **659 `StructureDataType`s** under `/DW4/reflection`, one per
-field-bearing class, with each field at its exact recovered offset and a real Ghidra type
-(`int`, `float`, `bool`, `pointer`, `float[3]`/`float[4]`/`float[16]` for the vector and matrix
-MetaFields, raw bytes otherwise). The recovered `ig*MetaField` name is kept as the field's comment.
-Array widths and any type whose nominal width would overrun the next field are taken from the offset
-gap, so the layouts are exact; gaps (inherited base fields, alignment padding) become undefined bytes.
-It also labels each class's field-table and ctor-table addresses `reflect_<Class>_{fields,ctors}`.
-
-`--apply` is idempotent (replace-by-name). Back the project up first:
-`cp -r ghidra-projects/dw4/dw4 ghidra-projects/dw4/dw4.prebak-<ts>`.
+`apply_reflection_names.py` makes a structure of each class with fields, under `/DW4/reflection`, and labels its tables. Running it twice changes nothing more. Make a copy of the project first.
 
 ### `reflection.json` shape
 
@@ -240,34 +166,11 @@ It also labels each class's field-table and ctor-table addresses `reflect_<Class
 }
 ```
 
-## 6. What this does and does not answer
+## 6. What the descriptions do not say
 
-**Answers.**
-
-- Per-class field **names, offsets and types**: the struct layouts of all 659 field-bearing classes,
-  including every `be*` game type (`beBaseInfo`, `beNDMWStatusInfo`, `beModelCtrl*`, …),
-  materialised as Ghidra structures under `/DW4/reflection`.
-- The class-name association for 1,075 `MetaObject`s, including the `ig*MetaField` classes.
-- The igBinary reader's own layout: `igIGBFile` is one of the recovered classes, and its header
-  fields (`_majorVersion`, `_metaObjectCount`, `_metaFieldCount`, `_objectCount`, `_indexBuffer`,
-  `_chunk`, …) are exactly the header [`igbinary-format.md`](igbinary-format.md) describes.
-
-**Does not answer (yet).**
-
-- Some classes legitimately register **no** fields. `beNDMWStatusInfo` is one: its
-  siblings `beNDMWStatusInfoRam` (1 field) and `beNDMWStatusInfoWork` (7) carry only manager data,
-  so the stat record is not driven by this class's MetaField table.
-
-- **The 47 shared vfunc bodies.** The ctor tables are per-*field*
-  factories, not method tables; they carry no virtual-method names. Names for the ambiguous vfunc
-  bodies need a different route.
-- **`__ct` / `__dt` / `__as` / `__eq`.** These are *not* per-class method names: they occur exactly
-  once each, at `0x004fde68`+, in a MWCC **name-mangling/operator lookup table** (beside
-  `operator==`, `operator<<`, `>=`, …). Reading them as class method
-  metadata is wrong.
-- **`{X,Y}` igBinary field descriptors.** The field metadata above is the
-  *source* those descriptors index, so this is testable: decode a pack's type directory and
-  correlate `{X,Y}` against a known class's field list. Still open.
+- They name no function. The tables beside the fields are factories of field objects, not methods.
+- The strings `__ct`, `__dt`, `__as` and `__eq` at `0x004fde68` are the compiler's table for writing names, not methods of a class.
+- Some classes have no fields of their own. `beNDMWStatusInfo` is one: the enemies' values are not in it but in a [table of the archive](../systems/enemy-data.md).
 
 ## 7. Engine object types (`ig*`) and game data types (`be*`, `Gap::Bec::`)
 
@@ -297,17 +200,12 @@ stun  sleep  poison  guard  powerdown  attackdown
 
 (`waza` = technique/skill, `kazu` = count, `no` = number.)
 
-**These do not have offsets**. Reading the `beNDMWStatusInfo` / `beBaseInfo*` entries
-in `data/reflection.json` for the layout does not work: `beNDMWStatusInfo` has `field_count 0`, `beBaseInfoData` has one field
-(`_version`, `igIntMetaField` @12) and `beBaseInfo` two (`_dataList` @20, `_ramList` @24). The names
-exist as strings (`data/strings.json`) and in the igBinary directories only as near-empty records.
-Recovering the hp/mhp/… layout needs the stat-name xrefs or a fit against the object instances; see
-[`../systems/enemy-data.md`](../systems/enemy-data.md) §"Next steps".
+No field of a class has these names. They are column names of the databases and names of records in the [game RAM](game-ram.md).
 
 ## 9. Live objects: an object's class is its `+0` vtable pointer
 
 Sections 1–4 say what a class *looks like*. This says how to find an **instance** of one in a running
-game, which is the object identity [`typed-coverage.md`](typed-coverage.md) needs.
+game, which is the object identity a [type in the source](classes.md#finding-an-objects-class) needs.
 
 Every engine object begins with its class's **vtable pointer**, and the 478 vtables are already
 decoded in `data/vtables.json` (from the RTTI records). So scanning RAM for words equal to one of them
@@ -328,29 +226,16 @@ That read is field-perfect against the reflection offsets, which is the check th
 right. Measured on `pre-leomon` (`stag0102`): **18,810 live instances over 171 classes**,
 plus 3,271 records over 463 classes below `0x1000000`.
 
-**Two populations, and the word at `+4` separates them.** Heap instances carry **bit 28**
-(`0x10000000 | n`, `n` a small per-instance counter) and follow reflection exactly. The records below
-`0x1000000` (one per class, for 463 of the 478) carry the class's own vtable but **not** the
-instance layout (a `beGeneraterData` record at `0x63d5b4` reads a rodata pointer at `+12` where the
-instance reads a position float), and several classes share the same word at `+12`, i.e. a common
-header. What those records *are* is **not established** (candidates: per-class
-constructor/descriptor records, statically allocated pools, a registry); they are reported separately
-rather than silently dropped, and only the bit-28 hits are treated as instances.
+**The word at `+4` tells an object from a mere pointer to a vtable.** It holds the reference count in its low 23 bits and the number of the object's pool in its top byte
+([the header](objects-and-metadata.md#the-two-header-words)). The objects of a stage are in one pool and have `0x10` there. The 3,271 hits below `0x1000000`, one for 463 of the 478 classes, do not have an object's layout. They fit the
+member `_vTablePointer` of the classes' own metaobjects, which was not checked in the running game.
 
 **This needs the emulator**, so it is a recorded measurement rather than a
 regenerable artifact under `data/`, the same rule the other live measurements follow. The scanner
 itself is kept with the emulator tooling, outside this repository.
 
-**The vtable test undercounts by 3.2×, and the `+4` marker is the fix.** A search for
-words equal to a known vtable cannot see the **vtable-less** classes at all, and those are every
-`*List` kind (`igVec3fList`, `igFloatList`, `igDataList`, the `be*List` families). Every instance,
-vtable-less ones included, instead carries the `0x10000000 | n` word at `+4`, so scanning for that
-shape enumerates the whole population: **60,041 objects** in the same `pre-leomon` state where the
-vtable scan saw **18,810**. Treat the 18,810 / 171-class figure as a **floor, not a count**, and note
-that any per-class census or address-order argument built on the vtable scan inherits the error.
-(The `+4` scan is highly selective, with ~8 false positives expected across 8M positions, and
-reproduces exactly across reloads of the same savestate.) For the list classes `n` equals the list's
-own count, which is a useful check.
+**A search for vtables finds too few.** It cannot see classes whose vtable has no type record, and those are all the lists. Searching for the word at `+4` finds them too: 60,041 objects in the same state where the vtables gave 18,810. About eight
+false hits are to be expected, and the result is the same after loading the state again.
 
 **End a RAM scan at about `0x1f00000`.** Live engine objects extend above `0x1800000`: a scan of
 `0x1000000..0x1800000` for the `beGeneraterInfoWork` vtable `0x536050` finds 4 objects while 14 generators
@@ -359,7 +244,7 @@ that vtable, by resolving each `beGeneraterInfoRam._work` (`+0x2c`).
 
 ## 10. The generated code
 
-The accessors, registrars and field set-up functions of each class are generated code, which `tools/gen_odl_source.py` writes in the
+The accessors, registrars and field set-up functions of each class are generated code, which stands in the source in the
 original generator's form ([generated boilerplate](reflection-registration.md#generated-boilerplate)). What decides whether such a
 function matches:
 

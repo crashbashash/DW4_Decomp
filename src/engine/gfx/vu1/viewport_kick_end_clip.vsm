@@ -1,0 +1,121 @@
+; VIEWPORT_KICK_END_CLIP: brings one clipped polygon to the screen, builds its packet and sends it.
+;
+; In:   from the clipper: the vertex count, the addresses of clip-space positions, colours (floats) and texture
+;       coordinates (z 1/w, w fog), the viewport in VF04 and VF05; TABLE_1.z where to build, w the polygons left before
+;       the building starts over.
+; Out:  the packet: the tag, then (s*q, t*q, q), colour and position with fog a vertex. It returns to the clipper.
+;
+; Option: LINES puts the first vertex at the end once more, for a closed outline (VIEWPORT_KICK_END_CLIP_LINES).
+#include "vumem.inc"
+
+#define batch           VI03
+#define polygonsLeft    VI01
+#define packet          VI04        /* first the tag word */
+#define count           VI07
+#define write           VI08
+#define readColour      VI09
+#define readTexture     VI10
+#define readTexture1    VI12        /* the same, for z and w */
+#define readPosition    VI14
+#define return          VI15
+#define tag             VF01
+#define scale           VF04
+#define offset          VF05
+#define fog             VF18
+#define q0              VF22
+#define st0             VF06
+#define position0       VF09
+#define colour0         VF02
+#define q1              VF23
+#define st1             VF19
+#define position1       VF20
+#define colour1         VF21
+#define firstSt         VF24        /* the first vertex, kept for the end */
+#define firstColour     VF25
+#define firstPosition   VF26
+
+    NOP                                     LQI.xyzw q0, (readTexture1++)
+    NOP                                     LQI.xyzw st0, (readTexture++)
+    NOP                                     LQI.xyzw position0, (readPosition++)
+    NOP                                     LQI.xyzw colour0, (readColour++)
+    NOP                                     LQ.xyzw fog, FOG(VI00)
+    MULz.xy st0, st0, q0                    ILW.w polygonsLeft, TABLE_1(VI00)
+    MULz.xyz position0, position0, q0       LQ.yzw tag, GIF_TAG_CLIPPED(VI00)
+    ADD.z st0, VF00, q0                     LQI.xyzw q1, (readTexture1++)
+#if LINES
+    FTOI0.xyzw firstColour, colour0         NOP
+#endif
+    FTOI0.xyzw colour0, colour0             LQI.xyzw st1, (readTexture++)
+    MULz.w position0, q0, fog               LQI.xyzw position1, (readPosition++)
+    ADDA.xyzw ACC, offset, VF00             LQI.xyzw colour1, (readColour++)
+    MADD.xyz position0, scale, position0    IBEQ count, VI00, done
+    MULz.xy st1, st1, q1                    ILW.z write, TABLE_1(VI00)
+
+    MULz.xyz position1, position1, q1       IOR packet, packet, count
+#if !LINES
+    FTOI0.xyzw colour1, colour1             MFIR.x tag, packet
+#else
+    FTOI0.xyzw colour1, colour1             IADDIU packet, packet, 1
+    FTOI4.xyzw firstPosition, position0     MFIR.x tag, packet
+#endif
+    FTOI4.xyzw position0, position0         ISUBIU polygonsLeft, polygonsLeft, 1
+    MULz.w position1, q1, fog               IADD packet, write, VI00
+    MADD.xyz position1, scale, position1    ISUBIU count, count, 1
+    ADD.z st1, VF00, q1                     SQI.xyzw tag, (write++)
+#if !LINES
+    NOP                                     SQI.xyzw st0, (write++)
+#else
+    ADDx.xyzw firstSt, st0, VF00x           SQI.xyzw st0, (write++)
+#endif
+    NOP                                     SQI.xyzw colour0, (write++)
+    NOP                                     SQI.xyzw position0, (write++)
+
+twoVertices:
+    NOP                                     LQI.xyzw q0, (readTexture1++)
+    NOP                                     LQI.xyzw st0, (readTexture++)
+    FTOI4.xyzw position1, position1         LQI.xyzw position0, (readPosition++)
+    NOP                                     LQI.xyzw colour0, (readColour++)
+    NOP                                     LQI.xyzw q1, (readTexture1++)
+    ADD.z st0, VF00, q0                     SQI.xyzw st1, (write++)
+    MULz.xy st0, st0, q0                    LQI.xyzw st1, (readTexture++)
+    MULz.xyz position0, position0, q0       SQI.xyzw colour1, (write++)
+    FTOI0.xyzw colour0, colour0             SQI.xyzw position1, (write++)
+    MULz.w position0, q0, fog               LQI.xyzw position1, (readPosition++)
+    MULz.xy st1, st1, q1                    LQI.xyzw colour1, (readColour++)
+    MADD.xyz position0, scale, position0    ISUBIU count, count, 2
+    ADD.z st1, VF00, q1                     NOP
+    MULz.xyz position1, position1, q1       NOP
+    FTOI0.xyzw colour1, colour1             NOP
+    FTOI4.xyzw position0, position0         NOP
+    MULz.w position1, st1, fog              SQI.xyzw st0, (write++)
+    MADD.xyz position1, scale, position1    SQI.xyzw colour0, (write++)
+    NOP                                     IBGTZ count, twoVertices
+    NOP                                     SQI.xyzw position0, (write++)
+
+    ; An odd number of vertices left makes the loop build one too many: go back over it.
+#if LINES
+    NOP                                     IBLTZ count, closeOutline
+    NOP                                     ISUBIU write, write, 3
+    NOP                                     IADDIU write, write, 3
+
+closeOutline:
+    NOP                                     SQI.xyzw firstSt, (write++)
+    NOP                                     SQI.xyzw firstColour, (write++)
+    NOP                                     SQI.xyzw firstPosition, (write++)
+#endif
+
+    ; Send it. The next polygon goes 36 quadwords behind it, or to the start again after two.
+    NOP                                     IADDIU write, write, 0x24
+    NOP                                     IBGTZ polygonsLeft, done
+    NOP                                     XGKICK packet
+
+    NOP                                     ILW.x write, LAYOUT_OUTPUT(VI00)
+    NOP                                     IADDIU polygonsLeft, VI00, 2
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     IADD write, write, batch
+
+done:
+    NOP                                     ISW.w polygonsLeft, TABLE_1(VI00)
+    NOP                                     JR return
+    NOP                                     ISW.z write, TABLE_1(VI00)

@@ -32,7 +32,7 @@ __internalFunctionList *igOnOffValueObserverList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igOnOffValueObserver::arkRegister, 0 };
 
-    GuiLibrary_MarkRegistered();
+    _libIGGui_Init();
     return igArkRegister(
         false,
         &_Meta,

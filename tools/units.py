@@ -272,6 +272,9 @@ def scan(src_dir="src", symbols="config/SLUS-20836/symbols.txt", unit_objects=No
     """
     out, shared, members, statics, plain, qualified = {}, set(), set(), set(), set(), {}
     data_sources = {os.path.normpath(group.source) for group in unitobjects.data_only_units(unit_objects)}
+    for source in data_sources:
+        if source.endswith(".tsv") and os.path.exists(os.path.join(src_dir, source)):
+            asmsources.check_vu_programs(os.path.join(src_dir, source), os.path.dirname(os.path.abspath(src_dir)))
     for root, dirs, files in os.walk(src_dir):
         if kpatch.is_patch_source(root):
             dirs[:] = []

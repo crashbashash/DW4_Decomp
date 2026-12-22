@@ -45,7 +45,7 @@ __internalFunctionList *beTextureCtrl::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beTextureCtrlWork::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -1,0 +1,103 @@
+; LIGHT_INFINITE_4: lights the vertices of a batch with four directional lights, without specular light.
+;
+; In:   normals, the lighting block (p2UpdateLights; the directions from p2WriteDirectionalLights, which CALC_INFINITE_4
+;       has turned into the model's space): 0 to 2 the x, y and z of the direction toward each of the four lights, 6 to 9
+;       their diffuse colours times 255, material included, 14 the ambient light and emission.
+; Out:  colours, as floats up to 255: min(255, ambient + sum over i of max(0, normal . light i) * diffuse i), and the
+;       alpha of the first light's colour (the material's alpha times 128).
+;
+; Each turn of the loop works on four vertices at once: it loads normal i+3, multiplies normal i+2 with the lights,
+; sums the colour of i+1 and stores the colour of i. The loop runs count - 3 times and once at the least, so a batch of
+; fewer than four vertices still gets four colours written.
+#include "vumem.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define block           VI07
+#define readNormal      VI08
+#define writeColour     VI10
+#define lightColours    VI11
+#define normal          VF02
+#define directionsX     VF03
+#define directionsY     VF04
+#define directionsZ     VF05
+#define cosines         VF06        /* normal . direction, one component a light */
+#define lit             VF07        /* the same, not below zero */
+#define colour0         VF08
+#define colour1         VF09
+#define colour2         VF10
+#define colour3         VF11
+#define ambientLight    VF12
+#define capped          VF13
+#define sum             VF14        /* w: the alpha, set once */
+
+    ; Load the lights, bring vertices 0 to 2 into the pipeline.
+    NOP                                     ILW.y readNormal, BATCH_ARRAYS(batch)
+    NOP                                     ILW.z block, LAYOUT_BLEND(VI00)
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ILW.z writeColour, BATCH_ARRAYS(batch)
+    NOP                                     LQI.xyzw normal, (readNormal++)
+    NOP                                     LQ.xyzw directionsX, 0(block)
+    NOP                                     LQ.xyzw directionsY, 1(block)
+    NOP                                     LQ.xyzw directionsZ, 2(block)
+    NOP                                     IADDIU lightColours, block, 6
+    MULAx.xyzw ACC, directionsX, normal     LQ.xyzw colour0, 0(lightColours)
+    MADDAy.xyzw ACC, directionsY, normal    LQ.xyzw colour1, 1(lightColours)
+    MADDz.xyzw cosines, directionsZ, normal LQ.xyzw colour2, 2(lightColours)
+    NOP                                     LQ.xyzw colour3, 3(lightColours)
+    NOP                                     LQ.xyzw ambientLight, 8(lightColours)
+    NOP                                     LQI.xyzw normal, (readNormal++)
+    NOP                                     LOI 255.0
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+    MAXx.xyzw lit, cosines, VF00x           ISUBIU left, left, 3
+    MULAx.xyzw ACC, directionsX, normal     NOP
+    MADDAy.xyzw ACC, directionsY, normal    MOVE.w sum, colour0
+    MADDz.xyzw cosines, directionsZ, normal NOP
+    MULAx.xyzw ACC, colour0, lit            NOP
+    MADDAy.xyzw ACC, colour1, lit           NOP
+    MADDAz.xyzw ACC, colour2, lit           LQI.xyzw normal, (readNormal++)
+    MADDAw.xyzw ACC, colour3, lit           NOP
+    MADDw.xyz sum, ambientLight, VF00w      NOP
+
+vertex:
+    MAXx.xyzw lit, cosines, VF00x           ISUBIU left, left, 1
+    MULAx.xyzw ACC, directionsX, normal     NOP
+    MADDAy.xyzw ACC, directionsY, normal    NOP
+    MADDz.xyzw cosines, directionsZ, normal NOP
+    MINIi.xyzw capped, sum, I               LQI.xyzw normal, (readNormal++)
+    MULAx.xyzw ACC, colour0, lit            NOP
+    MADDAy.xyzw ACC, colour1, lit           NOP
+    MADDAz.xyzw ACC, colour2, lit           NOP
+    MADDAw.xyzw ACC, colour3, lit           IBGTZ left, vertex
+    MADDw.xyz sum, ambientLight, VF00w      SQI.xyzw capped, (writeColour++)
+
+    ; The last three vertices leave the pipeline.
+    MAXx.xyzw lit, cosines, VF00x           NOP
+    MULAx.xyzw ACC, directionsX, normal     NOP
+    MADDAy.xyzw ACC, directionsY, normal    NOP
+    MADDz.xyzw cosines, directionsZ, normal NOP
+    MINIi.xyzw capped, sum, I               NOP
+    MULAx.xyzw ACC, colour0, lit            NOP
+    MADDAy.xyzw ACC, colour1, lit           NOP
+    MADDAz.xyzw ACC, colour2, lit           NOP
+    MADDAw.xyzw ACC, colour3, lit           NOP
+    MADDw.xyz sum, ambientLight, VF00w      SQI.xyzw capped, (writeColour++)
+    MAXx.xyzw lit, cosines, VF00x           ILW.x chain, SAVED_CHAIN(VI00)
+    NOP                                     NOP
+    NOP                                     NOP
+    MINIi.xyzw capped, sum, I               NOP
+    MULAx.xyzw ACC, colour0, lit            NOP
+    MADDAy.xyzw ACC, colour1, lit           NOP
+    MADDAz.xyzw ACC, colour2, lit           NOP
+    MADDAw.xyzw ACC, colour3, lit           SQI.xyzw capped, (writeColour++)
+    MADDw.xyz sum, ambientLight, VF00w      NOP
+    NOP                                     ILW.x next, 0(chain)
+    NOP                                     NOP
+    NOP                                     NOP
+    MINIi.xyzw capped, sum, I               NOP
+    NOP                                     NOP
+    NOP                                     IADDIU chain, chain, 1
+    NOP                                     JR next
+    NOP                                     SQI.xyzw capped, (writeColour++)

@@ -40,7 +40,7 @@ __internalFunctionList *igGeometry::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igRenderListAttr::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -69,7 +69,7 @@ void igGeometry::arkRegisterInitialize()
     {
         igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getMetaField("_trigger");
         int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igBoolMetaField *)metaField->cloneViaMetadata(1);
+        metaField = (igBoolMetaField *)metaField->createCopy(kDeepCopy);
         metaField->setDefault(1);
         metaField->_externalEnumStorage = &k_trigger;
         metaObject->validateAndSetMetaField(metaIndex, metaField);

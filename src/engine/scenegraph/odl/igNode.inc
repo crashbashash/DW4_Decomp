@@ -37,7 +37,7 @@ __internalFunctionList *igNode::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igVolume::arkRegister, igNonRefCountedNodeList::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

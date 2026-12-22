@@ -52,9 +52,9 @@ void ParticleTimer::userRegister() {
     igTraversal::_setFunction(igCommonTraversal::_getTraversalFunctions(), meta, traversalFunction);
 }
 
-void ParticleTimer::resetFields(int flag)
+void ParticleTimer::userResetFields(bool resetPersistent)
 {
-    igNode::resetFields(flag);
+    igNode::userResetFields(resetPersistent);
 }
 
 Gap::Sg::IG_TRAVERSAL_RETURN ParticleTimer::traverse(igCommonTraversal *traversal)
@@ -80,8 +80,8 @@ Gap::Sg::IG_TRAVERSAL_RETURN ParticleTimer::traverse(igCommonTraversal *traversa
     return result;
 }
 
-void ParticleArray::resetFields(int flag) {
-    igParticleArray::resetFields(flag);
+void ParticleArray::userResetFields(bool resetPersistent) {
+    igParticleArray::userResetFields(resetPersistent);
     if (_particleDataSize == 0) {
         _particleDataSize = sizeof(Particle);
     }

@@ -33,7 +33,7 @@ __internalFunctionList *beWeaponAttachData::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { Gap::Bec::igModelViewMatrixBoneSelectList::arkRegister, igAppearanceListList::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

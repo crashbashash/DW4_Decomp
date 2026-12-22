@@ -1,0 +1,48 @@
+; TEXGEN_LINEAR: texture coordinates from the positions.
+;
+; In:   positions, the matrix of slot 5 (TEXGEN_MATRIX).
+; Out:  texture coordinates: position * matrix, all four components, the fourth row counted once.
+#include "vumem.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define matrix          VI05
+#define writeTexture    VI09
+#define readPosition    VI13
+#define row0            VF01
+#define row1            VF02
+#define row2            VF03
+#define row3            VF04
+#define position0       VF05
+#define position1       VF07
+#define out0            VF06
+#define out1            VF08
+
+    NOP                                     ILW.x readPosition, BATCH_ARRAYS(batch)
+    NOP                                     ILW.w writeTexture, BATCH_ARRAYS(batch)
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     IADDIU matrix, VI00, TEXGEN_MATRIX
+    NOP                                     LQ.xyzw row0, 0(matrix)
+    NOP                                     LQI.xyzw position0, (readPosition++)
+    NOP                                     LQ.xyzw row1, 1(matrix)
+    NOP                                     LQ.xyzw row2, 2(matrix)
+    NOP                                     LQ.xyzw row3, 3(matrix)
+    MULAx.xyzw ACC, row0, position0         LQI.xyzw position1, (readPosition++)
+    MADDAy.xyzw ACC, row1, position0        ISUBIU left, left, 1
+    MADDAz.xyzw ACC, row2, position0        NOP
+    MADDw.xyzw out0, row3, VF00w            ILW.x next, 0(chain)
+
+twoVertices:
+    MULAx.xyzw ACC, row0, position1         LQI.xyzw position0, (readPosition++)
+    MADDAy.xyzw ACC, row1, position1        ISUBIU left, left, 2
+    MADDAz.xyzw ACC, row2, position1        NOP
+    MADDw.xyzw out1, row3, VF00w            SQI.xyzw out0, (writeTexture++)
+    MULAx.xyzw ACC, row0, position0         LQI.xyzw position1, (readPosition++)
+    MADDAy.xyzw ACC, row1, position0        NOP
+    MADDAz.xyzw ACC, row2, position0        IBGEZ left, twoVertices
+    MADDw.xyzw out0, row3, VF00w            SQI.xyzw out1, (writeTexture++)
+
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

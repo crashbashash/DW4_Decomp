@@ -34,7 +34,7 @@ void igAnimationTransitionParams::arkRegister()
 
 __internalFunctionList *igAnimationTransitionParams::arkRegisterInternal()
 {
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

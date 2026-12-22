@@ -40,6 +40,9 @@ typedef void igClassCleanupFunction(igMetaObject *meta);
 typedef igMetaObject *igGetMetaObjectFunction();
 typedef igMetaEnum *igGetMetaEnumFunction();
 typedef void igFieldInvarianceFunction(igObject *obj);
+/* What constructs and destroys the C++ value of an igStructMetaField. */
+typedef void CppConstructorFunction(void *value);
+typedef void CppDestructorFunction(void *value);
 /* A metafield type's _instantiateFromPool, given the metadata pool. */
 typedef igMetaField *(*FieldFactory)(igMemoryPool *pool);
 
@@ -152,8 +155,8 @@ private:
     igMemoryPool *_scratchMemoryPool;
     int _moveVTablesToScratchPad;
     igStringTable *_classNamesToVTableCache;
-    int _unknown108;
-    igObject *_unknown112; /* released with the bootstrap classes */
+    int _unknown108; /* never read; the kit has _globalRuntimeProfiler and _statisticContext here, whose classes DW4 lacks */
+    igMetaObject *_dummyMetaObject; /* nothing sets it here; exitBootstrap releases it */
     bool _useGlobalEventTracker;
     bool _saveEventTrackerOnExit;
     bool _showLeaksOnExit;
@@ -195,6 +198,8 @@ using Core::igClassCleanupFunction;
 using Core::igGetMetaObjectFunction;
 using Core::igGetMetaEnumFunction;
 using Core::igFieldInvarianceFunction;
+using Core::CppConstructorFunction;
+using Core::CppDestructorFunction;
 using Core::FieldFactory;
 using Core::igArkCore;
 using Core::ArkCore;
@@ -210,6 +215,8 @@ using Gap::Core::igClassCleanupFunction;
 using Gap::Core::igGetMetaObjectFunction;
 using Gap::Core::igGetMetaEnumFunction;
 using Gap::Core::igFieldInvarianceFunction;
+using Gap::Core::CppConstructorFunction;
+using Gap::Core::CppDestructorFunction;
 using Gap::Core::FieldFactory;
 using Gap::Core::igArkCore;
 using Gap::Core::ArkCore;

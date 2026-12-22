@@ -17,9 +17,9 @@ inline int GetCompoundListInitialCapacity() { return 1024; }
 template <class T> class igTCompoundList : public igCompoundList {
 public:
     inline T *getArrayInternal() const { return (T *)_data; }
-    inline virtual void destructFields() {
+    inline virtual void userDeallocateFields() {
         setCount(0);
-        igObject::destructFields();
+        igObject::userDeallocateFields();
     }
 private:
     inline void setArrayInternal(unsigned char *data) { _data = data; }
@@ -74,7 +74,7 @@ public:
             }
         }
     }
-    inline virtual void trimCapacity() { setCapacityToCount(); }
+    inline virtual void clean() { setCapacityToCount(); }
 };
 }
 }

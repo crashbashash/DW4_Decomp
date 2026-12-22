@@ -7,4 +7,4 @@
 #include "src/engine/audio/igPsx2AudioContext.inc"
 
 /* Constructed by __sinit_AudioLibrary.cpp. */
-igSmartPointer<igPsx2AudioSourceList> g_audioSources(0, kRetainReference);
+igSmartPointer<igPsx2AudioSourceList> g_audioSources(0);

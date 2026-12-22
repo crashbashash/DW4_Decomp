@@ -14,18 +14,18 @@ void igVertexBlendMatrixAttr::setUnitID(short id)
     igAttr::setUnitID(id);
 }
 
-void igVertexBlendMatrixAttr::userPostLoad()
+void igVertexBlendMatrixAttr::postFileRead()
 {
-    igVisualAttribute::userPostLoad();
+    igVisualAttribute::postFileRead();
     igAttr::setUnitID((short)_blendMatID);
 }
 
 void igVertexBlendMatrixAttr::synchronizeDefault(igVisualContext *vc)
 {
-    igMatrix44f m;
+    igMatrix44f matrix;
 
-    vc->getMatrix((IG_GFX_MATRIX_STACK)(_blendMatID + IG_GFX_MATRIX_STACK_VERTEX_BLEND_0), m);
-    setMatrix(m);
+    vc->getMatrix((IG_GFX_MATRIX_STACK)(_blendMatID + IG_GFX_MATRIX_STACK_VERTEX_BLEND_0), matrix);
+    setMatrix(matrix);
 }
 
 void igVertexBlendMatrixAttr::setMatrix(const igMatrix44f &matrix)

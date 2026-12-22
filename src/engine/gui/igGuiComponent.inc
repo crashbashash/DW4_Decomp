@@ -1,9 +1,9 @@
 namespace Gap {
 namespace Gui {
 
-void igGuiComponent::resetFields(int persistent)
+void igGuiComponent::userResetFields(bool resetPersistent)
 {
-    igObject::resetFields(persistent);
+    igObject::userResetFields(resetPersistent);
     _node->_component = this;
 }
 
@@ -20,9 +20,9 @@ void igGuiComponent::unlink()
     }
 }
 
-void igGuiComponent::userDestruct()
+void igGuiComponent::userRelease()
 {
-    igObject::userDestruct();
+    igObject::userRelease();
     if (_linked)
         unlink();
 }

@@ -37,7 +37,7 @@ __internalFunctionList *igMousePosObserver::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igGuiSystem::arkRegister, igIntersectTraversal::arkRegister, igRay::arkRegister, igGraphPath::arkRegister, 0 };
 
-    GuiLibrary_MarkRegistered();
+    _libIGGui_Init();
     return igArkRegister(
         false,
         &_Meta,

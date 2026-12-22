@@ -17,7 +17,7 @@ void igInsightPlugin::arkRegister()
 
 __internalFunctionList *igInsightPlugin::arkRegisterInternal()
 {
-    InsightLibrary_MarkRegistered();
+    _libIGInsight_Init();
     return igArkRegister(
         true,
         &_Meta,

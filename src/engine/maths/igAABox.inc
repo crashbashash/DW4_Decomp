@@ -75,17 +75,16 @@ void igAABox::transform(const igMatrix44f &matrix)
 {
     igVec3f corner[8];
     igVec3f x, y, z;
-    int i;
     const float *elements = matrix.mat[0];
     if (!(_min[0] <= _max.vec[0])) {
         return;
     }
-    float ex = _max.vec[0] - _min[0];
-    float ey = _max[1] - _min.vec[1];
-    float ez = _max[2] - _min.vec[2];
-    x.set(ex, ex, ex);
-    y.set(ey, ey, ey);
-    z.set(ez, ez, ez);
+    float sizeX = _max.vec[0] - _min[0];
+    float sizeY = _max[1] - _min.vec[1];
+    float sizeZ = _max[2] - _min.vec[2];
+    x.set(sizeX, sizeX, sizeX);
+    y.set(sizeY, sizeY, sizeY);
+    z.set(sizeZ, sizeZ, sizeZ);
     x[0] *= elements[0];
     x[1] *= elements[1];
     x[2] *= elements[2];
@@ -106,7 +105,7 @@ void igAABox::transform(const igMatrix44f &matrix)
     corner[7].add(corner[5], z);
     _min[0] = _min[1] = _min[2] = IGMAXFLOAT;
     _max.vec[0] = _max.vec[1] = _max.vec[2] = -IGMAXFLOAT;
-    for (i = 0; i < 8; i++) {
+    for (int i = 0; i < 8; i++) {
         _min.makeMin(corner[i]);
         _max.makeMax(corner[i]);
     }
@@ -116,21 +115,19 @@ bool igAABox::igAABoxIntersectSphere(const igVolume *aaBoxVol, const igVolume *s
 {
     const igAABox *box = (const igAABox *)aaBoxVol;
     const igSphere *sphere = (const igSphere *)sphereVol;
-    float dist;
-    int i;
     if (box->isEmpty() || sphere->isEmpty()) {
         return false;
     }
-    dist = 0.0f;
-    for (i = 0; i < 3; i++) {
+    float dist = 0.0f;
+    for (int i = 0; i < 3; i++) {
         float lo = box->_min[i];
-        float c = sphere->_center[i];
-        if (c < lo) {
-            float s = c - lo;
-            dist += s * s;
-        } else if (box->_max[i] < c) {
-            float s = c - box->_max[i];
-            dist += s * s;
+        float center = sphere->_center[i];
+        if (center < lo) {
+            float gap = center - lo;
+            dist += gap * gap;
+        } else if (box->_max[i] < center) {
+            float gap = center - box->_max[i];
+            dist += gap * gap;
         }
     }
     return dist <= sphere->_radius * sphere->_radius;
@@ -149,11 +146,11 @@ bool igAABox::igAABoxIntersectPlane(const igVolume *aaBoxVol, const igVolume *pl
 {
     const igAABox *box = (const igAABox *)aaBoxVol;
     const igPlane *plane = (const igPlane *)planeVol;
-    igVec3f corner;
 
     if (box->isEmpty()) {
         return false;
     }
+    igVec3f corner;
     box->getCorner(plane->getNegativeOctant(), corner);
     return igPlane::igPlaneContainsVec(plane, corner) == IG_MATH_CONTAINMENT_RESULTS_ALL;
 }
@@ -162,13 +159,12 @@ bool igAABox::igAABoxIntersectRay(const igVolume *aaBoxVol, const igRay *ray)
 {
     const igAABox *box = (const igAABox *)aaBoxVol;
     float tNear, tFar;
-    int i;
     if (igAABoxContainsVec(box, ray->_pos) == IG_MATH_CONTAINMENT_RESULTS_ALL) {
         return true;
     }
     tNear = -IGMAXFLOAT;
     tFar = IGMAXFLOAT;
-    for (i = 0; i < 3; i++) {
+    for (int i = 0; i < 3; i++) {
         if (igAbsf(ray->_dir[i]) < IGMINVALUE) {
             if (box->_max[i] < ray->_pos[i] || ray->_pos[i] < box->_min[i]) {
                 return false;
@@ -275,8 +271,8 @@ IG_MATH_CONTAINMENT_RESULTS igAABox::igAABoxContainsVec(const igVolume *aaBoxVol
 void igAABox::igAABoxExtendByRay(igVolume *aaBoxVol, const igRay *ray)
 {
     igAABox *box = (igAABox *)aaBoxVol;
-    igVec3f end;
     igAABoxExtendByVec(box, ray->_pos);
+    igVec3f end;
     ray->getEndPoint(end);
     igAABoxExtendByVec(box, end);
 }

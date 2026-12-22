@@ -25,8 +25,10 @@
 #include <math.h>
 #include <stdio.h>
 
+namespace Gap {
+void _libIGMath_Init();
+}
 extern "C" {
-void MathsLibrary_MarkRegistered(void);
 void registerMultiplyAlignedFunction(void);
 igMetaEnum *IG_MATH_SPATIAL_REGION_GetMetaEnum(void);
 void igVectorBlending_BlendWeighted(const igVec4f *inVectors, const unsigned int vectorCount, const float *weights,

@@ -46,7 +46,7 @@ __internalFunctionList *beSound::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beCri::arkRegister, bePlaySEList::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

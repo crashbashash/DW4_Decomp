@@ -36,7 +36,7 @@ __internalFunctionList *igGeometryAttr1_5::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igPrimLengthArray::arkRegister, 0 };
 
-    AttrsLibrary_MarkRegistered();
+    _libIGAttrs_Init();
     return igArkRegister(
         false,
         &_Meta,

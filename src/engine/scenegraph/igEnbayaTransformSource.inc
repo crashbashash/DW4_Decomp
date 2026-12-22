@@ -40,7 +40,7 @@ long long igEnbayaTransformSource::getFirstFrameTime()
 
 long long igEnbayaTransformSource::getLastFrameTime()
 {
-    return _enbayaAnimationSource->getDurationNs();
+    return _enbayaAnimationSource->getLastFrameTime();
 }
 }
 }

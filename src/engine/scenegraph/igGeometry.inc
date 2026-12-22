@@ -7,15 +7,15 @@ igMetaField *igGeometry::k_geoSet;
 
 static inline igGeometrySetAttr *geometrySetOf(igGeometry *geometry)
 {
-    return *(igGeometrySetAttr **)((char *)geometry + igGeometry::k_geoSet->_offset);
+    return (igGeometrySetAttr *)((igObjectRefMetaField *)igGeometry::k_geoSet)->get(geometry);
 }
 
 /* The set draws through the render list the flags ask for: 2 with USE_RENDER_LIST_DELETE_ORIGINAL, 1 with USE_RENDER_LIST. */
 static inline void setRenderListState(igGeometrySetAttr *geoSet, int flags)
 {
-    if (flags & 8) {
+    if (flags & igNode::USE_RENDER_LIST_DELETE_ORIGINAL) {
         geoSet->_renderListState = 2;
-    } else if (flags & 4) {
+    } else if (flags & igNode::USE_RENDER_LIST) {
         geoSet->_renderListState = 1;
     } else {
         geoSet->_renderListState = 0;
@@ -26,20 +26,17 @@ void igGeometry::userRegister() {
     if (k_geoSet == 0) {
         igSmartPointer<igObjectRefMetaField> field = igObjectRefMetaField::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         k_geoSet = field;
-        {
-            igStringRef name("_geoSet");
-            field->setFieldName((void **)&name.p);
-        }
+        field->setFieldName("_geoSet");
         field->_construct = 1;
         field->_persistent = 0;
         field.p->_metaObject = igGeometrySetAttr::getClassTypeSafe();
-        _Meta->appendRunTimeFieldAndValidate(field.p);
+        _Meta->appendRunTimeFieldAndValidate(field);
     }
 }
 
-void igGeometry::userPostLoad()
+void igGeometry::postFileRead()
 {
-    igAttrSet::userPostLoad();
+    igAttrSet::postFileRead();
     igGeometrySetAttr *geoSet = geometrySetOf(this);
     int current = _flags;
     setRenderListState(geoSet, current);
@@ -79,17 +76,17 @@ void igGeometry::transform(const igMatrix44f &matrix)
     }
 }
 
-/* Triangle count of the geometry attributes: triangle lists (_primType 3) add one per primitive, triangle
- * strips (4) add the vertex count less two per strip. */
+/* Triangle count of the geometry attributes: triangle lists add one per primitive, triangle
+ * strips add the vertex count less two per strip. */
 unsigned int igGeometry::getTotalTriangles() const
 {
     unsigned int triangles = 0;
     unsigned int count = _attributes->getCount();
     for (unsigned int i = 0; i < count; i++) {
         igGeometryAttr *geometry = (igGeometryAttr *)_attributes->get(i);
-        if (geometry->_primType == 3) {
+        if (geometry->_primType == IG_GFX_DRAW_TRIANGLES) {
             triangles += geometry->_numPrims;
-        } else if (geometry->_primType == 4) {
+        } else if (geometry->_primType == IG_GFX_DRAW_TRIANGLE_STRIP) {
             triangles += geometry->_vertexArray->_numVerts - geometry->_numPrims * 2;
         }
     }
@@ -112,9 +109,8 @@ void igGeometry::reset()
 void igGeometry::updateUsageFlags(unsigned int flag, bool setUsageFlag)
 {
     unsigned int count;
-    unsigned int i;
-    i = 0;
-    count = _attributes->_count;
+    unsigned int i = 0;
+    count = _attributes->getCount();
     for (; i < count; i++) {
         igGeometryAttr *attr = (igGeometryAttr *)_attributes->get(i);
         if (attr != 0) {

@@ -27,7 +27,7 @@ __internalFunctionList *igLuaState::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igMemoryPool::arkRegister, 0 };
 
-    LuaLibrary_MarkRegistered();
+    _libIGLua_Init();
     return igArkRegister(
         false,
         &_Meta,

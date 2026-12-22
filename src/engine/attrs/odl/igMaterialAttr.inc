@@ -29,7 +29,7 @@ void igMaterialAttr::arkRegister()
 
 __internalFunctionList *igMaterialAttr::arkRegisterInternal()
 {
-    AttrsLibrary_MarkRegistered();
+    _libIGAttrs_Init();
     return igArkRegister(
         false,
         &_Meta,

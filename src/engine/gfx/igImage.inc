@@ -63,7 +63,7 @@ void igImage::copy(const igImage *src, bool copyImage)
 
 void igImage::copySubImage(const igImage *src, int offX, int offY, int width, int height)
 {
-    igSmartPointer<igImage> converted(0);
+    igSmartPointer<igImage> converted;
     igSmartPointer<igImageConvert> spare(igImageConvert::_instantiateRefFromPool(getMemoryPool()));
     int imageSize;
     int bytesPerRow;
@@ -71,7 +71,6 @@ void igImage::copySubImage(const igImage *src, int offX, int offY, int width, in
     const igImage *source;
     char *dstRow;
     const char *srcRow;
-    int row;
 
     if (src->getTotalBitsPerPixel() & 7) {
         converted = igImage::_instantiateRefFromPool(getMemoryPool());
@@ -95,7 +94,7 @@ void igImage::copySubImage(const igImage *src, int offX, int offY, int width, in
     _bytesPerRow = bytesPerRow;
     _pImage = (unsigned char *)poolOf(this, kIGMemoryPoolHandleImage)->mallocAligned(_imageSize, 0x80);
     _localImage = true;
-    row = 0;
+    int row = 0;
     dstRow = (char *)_pImage;
     srcRow = (const char *)source->_pImage + offY * source->_bytesPerRow + offX * (source->getTotalBitsPerPixel() >> 3);
     while (row < height) {
@@ -115,9 +114,7 @@ void igImage::copySubImage(const igImage *src, int offX, int offY, int width, in
 
 /* The row or column of a source `sourceSize` large that row or column `index` of a scaled image is taken from. */
 static int scaleCoordinate(int index, int sourceSize, float scale) {
-    int sourceIndex;
-
-    sourceIndex = (int)(0.5f + (float)index * scale);
+    int sourceIndex = (int)(0.5f + (float)index * scale);
     if (sourceIndex >= sourceSize) {
         sourceIndex = sourceSize - 1;
     }
@@ -137,13 +134,10 @@ void igImage::scale(int width, int height, igImage *source)
     } else {
         copy(source, false);
     }
-    int format;
     unsigned char *sourceRow;
     int sourceBytesPerRow;
     int sourceWidth;
-    int sourceHeight;
     int pixelSize;
-    int order;
     unsigned char *sourcePixels;
     igImageConvert::conversionFn *toPlain;
     igImageConvert::conversionFn *fromPlain;
@@ -157,20 +151,17 @@ void igImage::scale(int width, int height, igImage *source)
     unsigned int newComponents;
     unsigned char *destRow;
     float xScale;
-    float yScale;
     unsigned char *pixels;
     int y;
-    unsigned char *row;
-    int x;
-    format = source->_pfmt;
+    int format = source->_pfmt;
     sourceRow = 0;
     toPlain = 0;
     sourceBytesPerRow = source->_bytesPerRow;
     fromPlain = 0;
     sourceWidth = source->_px;
-    sourceHeight = source->_py;
+    int sourceHeight = source->_py;
     pixelSize = source->_pz;
-    order = source->_order;
+    int order = source->_order;
     sourcePixels = source->_pImage;
     plainSize = source->_imageSize;
     plainComponents = pixelSize;
@@ -186,7 +177,7 @@ void igImage::scale(int width, int height, igImage *source)
         destRow = (unsigned char *)poolOf(this, kIGMemoryPoolHandleTemporary)->mallocAligned(scaledRow, 0x80);
     }
     xScale = (float)(unsigned int)sourceWidth / (float)width;
-    yScale = (float)(unsigned int)sourceHeight / (float)height;
+    float yScale = (float)(unsigned int)sourceHeight / (float)height;
     _px = width;
     _py = height;
     estimateImageSize((IG_GFX_TEXTURE_FORMAT)format, _px, _py, newSize, newComponents, newRow);
@@ -194,7 +185,7 @@ void igImage::scale(int width, int height, igImage *source)
     _pz = newComponents;
     _bytesPerRow = newRow;
     pixels = (unsigned char *)poolOf(this, kIGMemoryPoolHandleImage)->mallocAligned(_imageSize, 0x80);
-    row = pixels;
+    unsigned char *row = pixels;
     for (y = 0; y < height; y++) {
         int sourceY = scaleCoordinate(y, sourceHeight, yScale);
         /* Without a conversion the rows are read and written in place, through the same two pointers. */
@@ -204,7 +195,7 @@ void igImage::scale(int width, int height, igImage *source)
             destRow = row;
             sourceRow = sourcePixels + sourceY * sourceBytesPerRow;
         }
-        for (x = 0; x < width; x++) {
+        for (int x = 0; x < width; x++) {
             int sourceX = scaleCoordinate(x, sourceWidth, xScale);
             memcpy(destRow + x * pixelSize, sourceRow + sourceX * pixelSize, pixelSize);
         }
@@ -251,16 +242,11 @@ bool igImage::canConvert(IG_GFX_TEXTURE_FORMAT tfmt, igSmartPointer<igImageConve
 bool igImage::convert(IG_GFX_TEXTURE_FORMAT format, const igImage *source)
 {
     igSmartPointer<igImageConvert> convert = igImageConvert::_instantiateRefFromPool(getMemoryPool());
-    int sourceFormat;
-    igImageConvert::conversionFn *rowConvert;
-    int sourceBytesPerRow;
-    unsigned char *pixels;
     igClut *clut;
-    void *sourceClut;
     if (source == 0) {
         source = this;
     }
-    sourceFormat = source->_pfmt;
+    int sourceFormat = source->_pfmt;
     if (sourceFormat == format) {
         copy(source, true);
         return true;
@@ -275,7 +261,7 @@ bool igImage::convert(IG_GFX_TEXTURE_FORMAT format, const igImage *source)
     if (done) {
         return done;
     }
-    rowConvert = convert->getConversionFn((IG_GFX_IMAGE_ORDER)source->_order, (IG_GFX_TEXTURE_FORMAT)source->_pfmt, format, _px, _py);
+    igImageConvert::conversionFn *rowConvert = convert->getConversionFn((IG_GFX_IMAGE_ORDER)source->_order, (IG_GFX_TEXTURE_FORMAT)source->_pfmt, format, _px, _py);
     if (source != this) {
         if (_pImage != 0 && _localImage) {
             Gap::Core::igMemory::igFree((Gap::igMemoryRef)_pImage);
@@ -287,7 +273,7 @@ bool igImage::convert(IG_GFX_TEXTURE_FORMAT format, const igImage *source)
             _pClut.p = 0;
         }
     }
-    sourceBytesPerRow = source->_bytesPerRow;
+    int sourceBytesPerRow = source->_bytesPerRow;
     _px = source->_px;
     _py = source->_py;
     _order = source->_order;
@@ -315,7 +301,7 @@ bool igImage::convert(IG_GFX_TEXTURE_FORMAT format, const igImage *source)
     _bitsBlu = bitsBlu;
     _bitsAlpha = bitsAlpha;
     _bitsDepth = bitsDepth;
-    pixels = (unsigned char *)poolOf(this, kIGMemoryPoolHandleImage)->mallocAligned(_imageSize, 0x80);
+    unsigned char *pixels = (unsigned char *)poolOf(this, kIGMemoryPoolHandleImage)->mallocAligned(_imageSize, 0x80);
     if (source == this) {
         if (isIndexed((IG_GFX_TEXTURE_FORMAT)source->_pfmt) && isIndexed(format)) {
             clut = _pClut.p;
@@ -324,7 +310,7 @@ bool igImage::convert(IG_GFX_TEXTURE_FORMAT format, const igImage *source)
         clut = igClut::_instantiateFromPool(poolOf(this, kIGMemoryPoolHandleClut));
         clut->copy(source->_pClut, true);
     }
-    sourceClut = source->_pClut.p;
+    void *sourceClut = source->_pClut.p;
     if ((unsigned int)(format - IG_GFX_TEXTURE_FORMAT_RGB_DXT1) <= 3 || format == IG_GFX_TEXTURE_FORMAT_TILED_DXT1_GAMECUBE ||
         sourceFormat == IG_GFX_TEXTURE_FORMAT_TILED_DXT1_GAMECUBE ||
         (unsigned int)(sourceFormat - IG_GFX_TEXTURE_FORMAT_RGB_DXT1) <= 2 || sourceFormat == IG_GFX_TEXTURE_FORMAT_RGBA_DXT5) {
@@ -384,10 +370,10 @@ void igImage::setPixelFormat(IG_GFX_TEXTURE_FORMAT pixelFormat)
     unsigned int bitsBlu;
     unsigned int bitsAlpha;
     unsigned int bitsDepth;
-    unsigned int components;
 
     _pfmt = pixelFormat;
     if (!isUninterpreted((IG_GFX_TEXTURE_FORMAT)_pfmt)) {
+        unsigned int components;
         estimateBitDepths((IG_GFX_TEXTURE_FORMAT)_pfmt, bitsInt, bitsIdx, bitsRed, bitsGrn, bitsBlu, bitsAlpha, bitsDepth);
         _bitsInt = bitsInt;
         _bitsIdx = bitsIdx;
@@ -420,12 +406,9 @@ void igImage::reduceAux(igImage *img, int reduceType)
 {
     igSmartPointer<igImageConvert> convert = igImageConvert::_instantiateRefFromPool(getMemoryPool());
     unsigned int y;
-    unsigned char *sourceRow;
     unsigned char *nextRow;
     unsigned char *out;
     igImageConvert::conversionFn *toPlain;
-    igImageConvert::conversionFn *fromPlain;
-    unsigned char *destRow;
     unsigned char *pixels;
     unsigned int x;
     unsigned int i;
@@ -434,10 +417,10 @@ void igImage::reduceAux(igImage *img, int reduceType)
     unsigned char *second;
 
     toPlain = 0;
-    fromPlain = 0;
-    sourceRow = 0;
+    igImageConvert::conversionFn *fromPlain = 0;
+    unsigned char *sourceRow = 0;
     nextRow = 0;
-    destRow = 0;
+    unsigned char *destRow = 0;
     if (img == 0) {
         img = this;
     }
@@ -458,8 +441,8 @@ void igImage::reduceAux(igImage *img, int reduceType)
     unsigned int plainComponents = pixelSize;
     int plainRow = sourceBytesPerRow;
     int reducedRow;
-    int reducedSize;
     if (isPacked((IG_GFX_TEXTURE_FORMAT)img->_pfmt)) {
+        int reducedSize;
         IG_GFX_TEXTURE_FORMAT plainFormat = estimateUnpackedFmt2((IG_GFX_TEXTURE_FORMAT)format);
         estimateImageSize(plainFormat, width, height, plainSize, plainComponents, plainRow);
         sourceRow = (unsigned char *)poolOf(this, kIGMemoryPoolHandleTemporary)->mallocAligned(plainRow, 0x80);
@@ -627,13 +610,11 @@ void igImage::autoSetUnfilledParameters()
     unsigned int bitsGrn;
     unsigned int bitsBlu;
     unsigned int bitsAlpha;
-    unsigned int bitsDepth;
-    IG_GFX_TEXTURE_FORMAT format;
-    unsigned int numComponents;
 
     if (!isUninterpreted((IG_GFX_TEXTURE_FORMAT)_pfmt)) {
+        unsigned int bitsDepth;
         if (_pfmt < 0) {
-            numComponents = _pz;
+            unsigned int numComponents = _pz;
             if ((numComponents != 0) && (numComponents < 5U)) {
                 _pfmt = guessPixelFormatFromNumComponents(numComponents);
             }
@@ -647,7 +628,7 @@ void igImage::autoSetUnfilledParameters()
             _compressed = true;
             break;
         }
-        format = (IG_GFX_TEXTURE_FORMAT)_pfmt;
+        IG_GFX_TEXTURE_FORMAT format = (IG_GFX_TEXTURE_FORMAT)_pfmt;
         estimateImageSize(format, _px, _py, imageSize, components, bytesPerRow);
         _imageSize = imageSize;
         _bytesPerRow = bytesPerRow;
@@ -764,7 +745,6 @@ bool igImage::oldLoad(igFile *file)
     unsigned int bitsBlu;
     unsigned int bitsAlpha;
     unsigned int bitsDepth;
-    IG_GFX_TEXTURE_FORMAT format;
 
     file->fread(&_imageSize, 4, 1);
     file->fread(&_pz, 4, 1);
@@ -793,7 +773,7 @@ bool igImage::oldLoad(igFile *file)
         _pz = 3;
         break;
     }
-    format = (IG_GFX_TEXTURE_FORMAT)_pfmt;
+    IG_GFX_TEXTURE_FORMAT format = (IG_GFX_TEXTURE_FORMAT)_pfmt;
     estimateImageSize(format, _px, _py, imageSize, components, bytesPerRow);
     _bytesPerRow = bytesPerRow;
     estimateBitDepths(format, bitsInt, bitsIdx, bitsRed, bitsGrn, bitsBlu, bitsAlpha, bitsDepth);
@@ -822,7 +802,6 @@ bool igImage::newLoad(igFile *file)
     unsigned int bitsBlu;
     unsigned int bitsAlpha;
     unsigned int bitsDepth;
-    IG_GFX_TEXTURE_FORMAT format;
 
     if (platformLoad(file) == false) {
         file->fread(&_imageSize, 4, 1);
@@ -846,7 +825,7 @@ bool igImage::newLoad(igFile *file)
         file->fclose();
         _pfmt = guessPixelFormatFromNumComponents(_pz);
     }
-    format = (IG_GFX_TEXTURE_FORMAT)_pfmt;
+    IG_GFX_TEXTURE_FORMAT format = (IG_GFX_TEXTURE_FORMAT)_pfmt;
     estimateImageSize(format, _px, _py, imageSize, components, bytesPerRow);
     _bytesPerRow = bytesPerRow;
     estimateBitDepths(format, bitsInt, bitsIdx, bitsRed, bitsGrn, bitsBlu, bitsAlpha, bitsDepth);
@@ -875,7 +854,6 @@ bool igImage::load(const char *fileName)
     unsigned int bitsGrn;
     unsigned int bitsBlu;
     unsigned int bitsAlpha;
-    unsigned int bitsDepth;
 
     if (_pImage != 0 && _localImage) {
         Gap::Core::igMemory::igFree((Gap::igMemoryRef)_pImage);
@@ -891,6 +869,7 @@ bool igImage::load(const char *fileName)
     setName(fileName);
     if (platformLoad(fileName) == true) {
         if (_pfmt < 0) {
+            unsigned int bitsDepth;
             _pfmt = guessPixelFormatFromNumComponents(_pz);
             estimateBitDepths((IG_GFX_TEXTURE_FORMAT)_pfmt, bitsInt, bitsIdx, bitsRed, bitsGrn, bitsBlu, bitsAlpha, bitsDepth);
             _bitsInt = bitsInt;
@@ -1347,22 +1326,22 @@ bool igImage::isIndexed(IG_GFX_TEXTURE_FORMAT fmt)
 
 bool igImage::isPacked(IG_GFX_TEXTURE_FORMAT fmt)
 {
-    bool r = true;
+    bool result = true;
     if (!isPackedSubByte(fmt)) {
-        bool b = true;
-        bool a = false;
-        unsigned int t = fmt - 2;
-        if (t < 0x18U && ((1 << t) & 0x987FD5)) {
-            a = true;
+        bool packed = true;
+        bool isListed = false;
+        unsigned int bit = fmt - 2;
+        if (bit < 0x18U && ((1 << bit) & 0x987FD5)) {
+            isListed = true;
         }
-        if (!a && 1U < (unsigned int)(fmt - 0x22)) {
-            b = false;
+        if (!isListed && 1U < (unsigned int)(fmt - 0x22)) {
+            packed = false;
         }
-        if (!b) {
-            r = false;
+        if (!packed) {
+            result = false;
         }
     }
-    return r;
+    return result;
 }
 
 bool igImage::isPackedSubByte(IG_GFX_TEXTURE_FORMAT fmt)
@@ -1370,9 +1349,9 @@ bool igImage::isPackedSubByte(IG_GFX_TEXTURE_FORMAT fmt)
     return fmt == IG_GFX_TEXTURE_FORMAT_X_4;
 }
 
-void igImage::userPostLoad()
+void igImage::postFileRead()
 {
-    igObject::userPostLoad();
+    igObject::postFileRead();
     if (_pName != 0) {
         _pNameString = _pName;
         free(_pName);
@@ -1381,40 +1360,38 @@ void igImage::userPostLoad()
     fixBytesPerRowAndReallocate();
 }
 
-void igImage::userPostRead()
+void igImage::postRead()
 {
-    igObject::userPostRead();
+    igObject::postRead();
 }
 
 void igImage::fixBytesPerRowAndReallocate()
 {
-    int n;
+    int sourceBytesPerRow;
     int j;
     unsigned i;
     unsigned char *src;
-    unsigned char *dst;
-    unsigned char *buf;
-    int v = _bytesPerRow;
-    if (v > 0) {
-        n = v;
+    int bytesPerRow = _bytesPerRow;
+    if (bytesPerRow > 0) {
+        sourceBytesPerRow = bytesPerRow;
     } else {
-        n = (unsigned)_imageSize / _py;
+        sourceBytesPerRow = (unsigned)_imageSize / _py;
     }
     autoSetUnfilledParameters();
-    if (_pImage != 0 && n != _bytesPerRow) {
-        buf = (unsigned char *)poolOf(this, kIGMemoryPoolHandleImage)->mallocAligned(_imageSize, 0x80);
+    if (_pImage != 0 && sourceBytesPerRow != _bytesPerRow) {
+        unsigned char *buffer = (unsigned char *)poolOf(this, kIGMemoryPoolHandleImage)->mallocAligned(_imageSize, 0x80);
         src = _pImage;
-        dst = buf;
+        unsigned char *dst = buffer;
         for (i = 0; i < _py; i++) {
-            for (j = 0; j < n; j++) {
+            for (j = 0; j < sourceBytesPerRow; j++) {
                 *dst = *src;
                 src++;
                 dst++;
             }
-            dst += _bytesPerRow - n;
+            dst += _bytesPerRow - sourceBytesPerRow;
         }
         Gap::Core::igMemory::igFree((Gap::igMemoryRef)_pImage);
-        _pImage = buf;
+        _pImage = buffer;
     }
 }
 
@@ -1440,8 +1417,8 @@ void igImage::scaleAlpha(unsigned char *dp, int nSample, IG_GFX_TEXTURE_FORMAT f
     switch (fmt) {
     case IG_GFX_TEXTURE_FORMAT_RGBA_8888_32:
         for (i = 0; i < nSample; i++) {
-            unsigned char t = dp[3];
-            dp[3] = (t >> 1) + (t & 1);
+            unsigned char alpha = dp[3];
+            dp[3] = (alpha >> 1) + (alpha & 1);
             dp += 4;
         }
         break;
@@ -1457,18 +1434,17 @@ void igImage::scaleAlpha(unsigned char *dp, int nSample, IG_GFX_TEXTURE_FORMAT f
 void igImage::unScaleAlpha(unsigned char *dp, int nSample, IG_GFX_TEXTURE_FORMAT fmt)
 {
     int i;
-    int v;
-    int c;
+    int scaled;
     switch (fmt) {
     case IG_GFX_TEXTURE_FORMAT_RGBA_8888_32:
         for (i = 0; i < nSample; i++) {
-            c = dp[3];
-            if (c & 0x80) {
-                v = ~(c & 0xff) << 1;
+            int alpha = dp[3];
+            if (alpha & 0x80) {
+                scaled = ~(alpha & 0xff) << 1;
             } else {
-                v = c << 1;
+                scaled = alpha << 1;
             }
-            dp[3] = v;
+            dp[3] = scaled;
             dp += 4;
         }
         break;
@@ -1527,7 +1503,6 @@ void igImage::load(void *data, IG_GFX_TEXTURE_FORMAT pixelFormat, int width, int
 
 bool igImage::scaleAlpha()
 {
-    int t;
     if (!hasAlpha((IG_GFX_TEXTURE_FORMAT)_pfmt) && !isIndexed((IG_GFX_TEXTURE_FORMAT)_pfmt)) {
         return 1;
     }
@@ -1549,16 +1524,15 @@ void igImage::makeTiledCompressedFormat(const igImage *image, void *newdata) {
     ImageBlock16 *row;
     ImageBlock16 *nextRow;
     int blockX;
-    int blockY;
     long long first;
-    long long second;
     ImageBlock16 *out = (ImageBlock16 *)newdata;
     blocksAcross = image->getWidth() >> 2;
     blocksDown = image->getHeight() >> 2;
     row = (ImageBlock16 *)image->getData();
     nextRow = row + blocksAcross;
-    for (blockY = 0; blockY < blocksDown; blockY += 2) {
+    for (int blockY = 0; blockY < blocksDown; blockY += 2) {
         for (blockX = 0; blockX < blocksAcross; blockX += 2) {
+            long long second;
             /* matching construct: the halves go through two shared temporaries (ld/ld/sd/sd), the lower row's high half first;
              * blocks copied whole, or half by half, load and store one half at a time */
             first = row[0].low; second = row[0].high; out[0].low = first; out[0].high = second;
@@ -1625,36 +1599,36 @@ void igImage::makeTiledFormat(const igImage *image, void *newdata)
     for (blockY = 0; blockY < blocksDown; blockY++) {
         for (blockX = 0; blockX < blocksAcross; blockX++) {
             unsigned char *block = (unsigned char *)newdata + (((blockX + blockY * blocksAcross) * blockWidth * blockHeight * nibblesPerPixel) >> 1);
-            unsigned int x0 = blockX * blockWidth;
-            unsigned int y0 = blockY * blockHeight;
+            unsigned int left = blockX * blockWidth;
+            unsigned int top = blockY * blockHeight;
             unsigned int y;
             unsigned int x;
             switch (bitsPerPixel) {
             case 4:
                 for (y = 0; y < blockHeight; y++) {
                     for (x = 0; x < blockWidth; x += 2) {
-                        block[(x + y * blockWidth) >> 1] = pixels[(x0 + x + rowPixels * (y0 + y)) >> 1];
+                        block[(x + y * blockWidth) >> 1] = pixels[(left + x + rowPixels * (top + y)) >> 1];
                     }
                 }
                 break;
             case 8:
                 for (y = 0; y < blockHeight; y++) {
                     for (x = 0; x < blockWidth; x++) {
-                        block[y * blockWidth + x] = pixels[x0 + rowPixels * (y0 + y) + x];
+                        block[y * blockWidth + x] = pixels[left + rowPixels * (top + y) + x];
                     }
                 }
                 break;
             case 16:
                 for (y = 0; y < blockHeight; y++) {
                     for (x = 0; x < blockWidth; x++) {
-                        *((unsigned short *)block + y * blockWidth + x) = ((unsigned short *)pixels)[x0 + x + rowPixels * (y0 + y)];
+                        *((unsigned short *)block + y * blockWidth + x) = ((unsigned short *)pixels)[left + x + rowPixels * (top + y)];
                     }
                 }
                 break;
             case 32:
                 for (y = 0; y < blockHeight; y++) {
                     for (x = 0; x < blockWidth; x++) {
-                        unsigned int pixel = ((unsigned int *)pixels)[x0 + x + rowPixels * (y0 + y)];
+                        unsigned int pixel = ((unsigned int *)pixels)[left + x + rowPixels * (top + y)];
                         *((unsigned short *)block + y * blockWidth + x) = pixel >> 16;
                         /* matching construct: the low half is addressed through an integer; `block + 32`, or 16 pixels further, folds it into
                          * the first address (12 to 32 bytes less) */

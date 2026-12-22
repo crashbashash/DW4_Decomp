@@ -2,13 +2,13 @@
 
 `beFont` (`src/game/beFont.cpp`) draws message text into the layer scene graph. A stage's layer controller
 owns the scene graph; each beFont is registered with the messenger under the `TEXTCTL` group
-(`beFont_OnAddRam`) and is driven entirely by messages.
+(`beFont::onAddRam`) and is driven entirely by messages.
 
 ## State and messages
 
 The font's work object is a `beBaseInfoRam`: `_parentInfo` is the `beFontInfo`, `_st0` the load state
 (0 waiting for INITIALIZE, 1 ready, 10000 failed; `_st1`..`_st3` are cleared on every change). Messages
-are resolved against the `Message` enum (`beFont_GetMessageEnum`), in this order:
+are resolved against the `Message` enum (`beFont::getMessageMetaEnum`), in this order:
 
 | Value | Message | Arguments | Effect |
 |---|---|---|---|
@@ -24,33 +24,33 @@ are resolved against the `Message` enum (`beFont_GetMessageEnum`), in this order
 
 `beFontInfo::_dataList` holds one `beFontInfoData` per text slot: `_name`, the attribute set it draws
 into (`_attrSet`), its switch bits, `_width`, `_align` and `_kind` (the name of the font image to use).
-`beFont_FindFirstLayoutEntry` interns the data and set names into `_condition00`/`_condition01` and
-restarts `_history`; `beFont_FindNextLayoutEntry` returns the next entry whose name and attribute-set
+`beFont::findFirstLayoutEntry` interns the data and set names into `_condition00`/`_condition01` and
+restarts `_history`; `beFont::findNextLayoutEntry` returns the next entry whose name and attribute-set
 name match, or every entry with that set name when the data name is `ALL`.
 
 ## Building text
 
-`beFont_SetText` accepts an igStringObj, converted from Shift-JIS by `beFont_ConvertToUnicode`, or a
+`beFont::setText` accepts an igStringObj, converted from Shift-JIS by `beFont::convertToUnicode`, or a
 beUnicodeObj. The conversion keeps only characters found in the 425-row Shift-JIS to UTF-16 table
 (`g_sjisToUnicodeTable`, ended by a 0xffff row), drops carriage returns and keeps a line feed once text
-has started. The font image is chosen by name (`beFont_FindFontIndex`, the first image when none
-matches). `beFont_PrepareGeometry` sizes the entry's igGeometryAttr as a triangle list from
-`beFontImage_CountTrianglesWide` (two triangles per drawable character) and replaces a missing or short
-vertex array (`beFont_ReplaceVertexArray`). The font image writes the glyph quads, and
-`beFont_LockVertexArray` locks positions and texture coordinates. `beFont_LayoutLines` then moves each
+has started. The font image is chosen by name (`beFont::findFontIndex`, the first image when none
+matches). `beFont::prepareGeometry` sizes the entry's igGeometryAttr as a triangle list from
+`igFont::getTriangleCount` (two triangles per drawable character) and replaces a missing or short
+vertex array (`beFont::replaceVertexArray`). The font image writes the glyph quads, and
+`beFont::lockVertexArray` locks positions and texture coordinates. `beFont::layoutLines` then moves each
 quad onto its line, recording the vertex where each line ends in `_lineFeedList` and the line's width
-in `_alignList`; for right (1) or centre (2) alignment `beFont_AlignLines` shifts each line against the
+in `_alignList`; for right (1) or centre (2) alignment `beFont::alignLines` shifts each line against the
 entry's `_width`. The new geometry replaces the one in the entry's attribute set, and the pair keeps
 the previous one as its spare.
 
-`beFont_AddFontImages` is how the file-list manager hands a loaded igNamedObjectInfo to the font: every
+`beFont::addFontImages` is how the file-list manager hands a loaded igNamedObjectInfo to the font: every
 beFontImage among its objects is appended to `_fonts`.
 
 ## Open questions
 
-- `igVertexArrayLock` (the seven-word record `igComponentEditInfo_Construct` clears and the vertex array's lock
+- `igVertexArrayLock` (the seven-word record `igComponentEditInfo::igComponentEditInfo` clears and the vertex array's lock
   slot fills) has guessed member names; only the component, count, data and stride words are confirmed by
   use.
-- `beFontImage_CountTriangles` and `beFontImage_CountTrianglesWide` sum `beFontImage`'s slot 23 over a
+- `igFont::getTriangleCount` and `igFont::getTriangleCount` sum `beFontImage`'s slot 23 over a
   string, but sit in the GUI block of the image, away from the other beFontImage methods.
 - `g_emptyTextPlaceholder` is named for its use; its text is the Shift-JIS `からっぽ`.

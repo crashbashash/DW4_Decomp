@@ -33,8 +33,7 @@ void igCapabilityManager::detectDriverDatabaseProperties(igDriverDatabase *drive
         "IG_GFX_CAPABILITY_HARDWARE_PIXEL_SHADER_SUPPORT_MAX_MINOR_VERSION",
     };
     char value[128];
-    int i;
-    for (i = 0; i < 27; i++) {
+    for (int i = 0; i < 27; i++) {
         sprintf(value, "%d", getCapability((IG_GFX_CAPABILITY)capabilityIds[i]));
         driverDB->setSubProperty(igDriverDatabase::GFX_CAPABILITY, capabilityNames[i], value);
     }

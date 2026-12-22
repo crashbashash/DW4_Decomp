@@ -8,7 +8,7 @@ igMessageFilter *igFilterMessageDispatcher::getFilter(igMetaObject *msgType) con
     for (int i = 0; i < filterCount; i++) {
         igMessageFilter *filter = _defaultFilters->get(i);
 
-        if (msgType == filter->_msgType.get()) {
+        if (msgType == filter->_msgType) {
             return filter;
         }
     }
@@ -17,12 +17,12 @@ igMessageFilter *igFilterMessageDispatcher::getFilter(igMetaObject *msgType) con
 
 igSmartPointer<igMessageFilter> igFilterMessageDispatcher::getFilterOrCreate(igMetaObject *msgType)
 {
-    igSmartPointer<igMessageFilter> filter(getFilter(msgType), kRetainReference);
+    igSmartPointer<igMessageFilter> filter(getFilter(msgType));
 
-    if (filter == 0) {
+    if (!filter) {
         filter = igMessageFilter::_instantiateRefFromPool(getMemoryPool());
         filter->_msgType = msgType;
-        _defaultFilters->append(filter.get());
+        _defaultFilters->append(filter);
     }
     return filter;
 }
@@ -48,7 +48,7 @@ void igFilterMessageDispatcher::addFiltering(igMessageReceiver *receiver, igMeta
 {
     igSmartPointer<igMessageFilter> filter = getFilterOrCreate(msgType);
 
-    addFiltering(receiver, filter.get());
+    addFiltering(receiver, filter);
 }
 
 void igFilterMessageDispatcher::addFiltering(igMessageReceiver *receiver, igMessageFilter *msgFilter)

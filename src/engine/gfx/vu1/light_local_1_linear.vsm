@@ -1,0 +1,136 @@
+; LIGHT_LOCAL_1_LINEAR_ATT_NOSPEC and LIGHT_LOCAL_OBJ_1_LINEAR_ATT_NOSPEC: one point light that fades in proportion to the
+; distance. No highlights. The two names stand for positions in eye space and in the model's.
+;
+; In:   positions, normals; the lighting block: emission, material ambient, material diffuse, scene ambient, the
+;       light's position, and its diffuse colour with the linear attenuation in w.
+; Out:  colours, 0 to 255: emission + ambient * scene + diffuse * its diffuse * max(0, normal . v) / (w * v . v), v the
+;       vector to the light, not brought to unit length. Alpha: the material's.
+;
+; Options: MC_EMISSION, MC_AMBIENT, MC_DIFFUSE, or the last two: the vertex colour takes the place of the material's.
+;       With MC_DIFFUSE a vertex takes the colour of the one before it, from the second on.
+#include "vumem.inc"
+
+#if MC_DIFFUSE
+#define NEXT_DIFFUSE    LQI.xyzw diffuse, (readDiffuse++)
+#else
+#define NEXT_DIFFUSE    NOP
+#endif
+#if MC_EMISSION
+#define NEXT_EMISSION   LQI.xyzw emission, (readEmission++)
+#else
+#define NEXT_EMISSION   NOP
+#endif
+#if MC_AMBIENT
+#define NEXT_AMBIENT    LQI.xyzw ambient, (readAmbient++)
+#else
+#define NEXT_AMBIENT    NOP
+#endif
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define readPosition    VI06
+#define light           VI07
+#define readNormal      VI08
+#define writeColour     VI10
+#define one             VF17
+#define range           VF16        /* 255 255 255 128 */
+#define emission        VF13
+#define ambient         VF09
+#define diffuse         VF06
+#define scene           VF12
+#define lightPosition   VF02
+#define lightDiffuse    VF07        /* w the linear attenuation */
+#define position        VF19
+#define normal          VF18
+#define toLight         VF01
+#define products        VF05
+#define squares         VF21
+#define cosine          VF03        /* times the distance */
+#define bottom          VF20
+#define lit             VF08
+#define cosine0         VF04
+#define share           VF14
+#define sum             VF11
+#define capped          VF15
+#define readAmbient     VI11        /* the colours, for the options */
+#define readDiffuse     VI12
+#define readEmission    VI13
+
+    ; Load the block, bring the material's colours to 0..255, and run the first two vertices into the pipeline.
+    NOP                                     ILW.z light, LAYOUT_BLEND(VI00)
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ILW.x readPosition, BATCH_ARRAYS(batch)
+    NOP                                     ILW.y readNormal, BATCH_ARRAYS(batch)
+    NOP                                     ILW.z writeColour, BATCH_ARRAYS(batch)
+    ADDw.xyz one, VF00, VF00w               LOI 128.0
+    MULw.w one, VF00, VF00w                 LQ.xyz emission, 0(light)
+    MULi.w range, VF00, I                   LQ.xyzw ambient, 1(light)
+    NOP                                     LOI 255.0
+    ADDi.xyz range, VF00, I                 LQ.xyzw diffuse, 2(light)
+    NOP                                     LQ.xyzw scene, 3(light)
+    NOP                                     LQ.xyzw lightPosition, 4(light)
+    MUL.xyz emission, range, emission       LQ.xyzw lightDiffuse, 5(light)
+    MUL.xyz ambient, range, ambient         ILW.x next, 0(chain)
+    MUL.xyzw diffuse, range, diffuse        IADDIU readEmission, writeColour, 0
+    MULi.w range, VF00, I                   IADDIU readAmbient, writeColour, 0
+    MUL.w sum, diffuse, VF00                IADDIU readDiffuse, writeColour, 0
+    NOP                                     LQI.xyzw position, (readPosition++)
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     LQI.xyzw normal, (readNormal++)
+    SUB.xyz toLight, lightPosition, position LQI.xyzw position, (readPosition++)
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MUL.xyz products, toLight, normal       LQI.xyzw normal, (readNormal++)
+    MUL.xyz squares, toLight, toLight       NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MULAx.x ACC, one, products              NOP
+    MADDAy.x ACC, one, products             NEXT_DIFFUSE
+    MADDz.x cosine, one, products           NOP
+    MULAx.x ACC, one, squares               NOP
+    MADDAy.x ACC, one, squares              NOP
+    MADDz.x bottom, one, squares            NOP
+    MUL.xyz lit, diffuse, lightDiffuse      NEXT_DIFFUSE
+    MAXx.x cosine0, cosine, VF00x           NOP
+    SUB.xyz toLight, lightPosition, position LQI.xyzw position, (readPosition++)
+    MULw.x bottom, bottom, lightDiffuse     NOP
+    NOP                                     NOP
+    MULx.xyz share, lit, cosine0            NOP
+    MUL.xyz products, toLight, normal       LQI.xyzw normal, (readNormal++)
+    MUL.xyz squares, toLight, toLight       DIV Q, VF00w, bottom[x]
+    NOP                                     NOP
+    NOP                                     NOP
+    MULAx.x ACC, one, products              NEXT_EMISSION
+    MADDAy.x ACC, one, products             NEXT_AMBIENT
+    MADDz.x cosine, one, products           NOP
+    MULAx.x ACC, one, squares               NOP
+    MADDAy.x ACC, one, squares              NOP
+    MADDz.x bottom, one, squares            NOP
+    SUB.xyz toLight, lightPosition, position LQI.xyzw position, (readPosition++)
+
+    ; One vertex a turn, three in work.
+vertex:
+    MULAw.xyz ACC, emission, VF00w          NEXT_EMISSION
+    MADDA.xyz ACC, scene, ambient           NEXT_AMBIENT
+    MADDq.xyz sum, share, Q                 ISUBIU left, left, 1
+    MUL.xyz squares, toLight, toLight       NOP
+    MULw.x bottom, bottom, lightDiffuse     NOP
+    MAXx.x cosine0, cosine, VF00x           NOP
+    MUL.xyz products, toLight, normal       LQI.xyzw normal, (readNormal++)
+    MULAx.x ACC, one, squares               NOP
+    MADDAy.x ACC, one, squares              DIV Q, VF00w, bottom[x]
+    MADDz.x bottom, one, squares            NOP
+    SUB.xyz toLight, lightPosition, position LQI.xyzw position, (readPosition++)
+    MINI.xyzw capped, sum, range            NOP
+    MULx.xyz share, lit, cosine0            NOP
+    MUL.xyz lit, diffuse, lightDiffuse      NEXT_DIFFUSE
+    MULAx.x ACC, one, products              NOP
+    MADDAy.x ACC, one, products             IBGTZ left, vertex
+    MADDz.x cosine, one, products           SQI.xyzw capped, (writeColour++)
+
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

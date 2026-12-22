@@ -1,3 +1,5 @@
+igObject *g_pngMemoryOwner;
+
 void *pngAllocate(png_structp png, png_size_t size) {
     return g_pngMemoryOwner->malloc(size);
 }

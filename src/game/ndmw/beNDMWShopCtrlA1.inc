@@ -33,7 +33,7 @@ __internalFunctionList *beNDMWShopCtrlA1::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igStringRefList::arkRegister, igIntList::arkRegister, 0 };
 
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

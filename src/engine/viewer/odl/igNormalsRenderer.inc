@@ -41,7 +41,7 @@ __internalFunctionList *igNormalsRenderer::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igViewerParameters::arkRegister, igAttrList::arkRegister, igModelViewMatrixAttr::arkRegister, igColorAttr::arkRegister, igGeometryAttrList::arkRegister, igGraphPath::arkRegister, 0 };
 
-    ViewerLibrary_MarkRegistered();
+    _libIGViewer_Init();
     return igArkRegister(
         false,
         &_Meta,

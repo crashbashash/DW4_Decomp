@@ -33,7 +33,7 @@ __internalFunctionList *beShadow01Info::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igNode::arkRegister, igProjectiveShadowShader::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -50,6 +50,24 @@ Three details are easy to get wrong:
   back-to-back, so reading past the end silently reads the *next* geometry attribute.
 * `_vertexFormat` is a flags word, not a stride: the size of a stream always comes from `_numVerts`.
 
+
+## Vertex streams in memory
+
+An `igVertexArray2` holds one `igVertexData` for each kind of value a vertex has. A stream is found by its kind and an index (`findVertexData`), and only texture coordinates use the index.
+
+| `_componentType` | Value | List |
+| ---: | --- | --- |
+| 1 | position | `igVec3fList` |
+| 2 | colour | `igVec4ucList` or `igUnsignedIntList` |
+| 3 | normal | `igVec3fList` |
+| 4 | texture coordinate | `igVec2fList` |
+| 5 | bone weights | `igFloatList`, `_componentSize` numbers a vertex; also 8- and 16-bit lists |
+| 6 | bone numbers | `igUnsignedCharList`, `_componentSize` numbers a vertex, or `igVec4ucList` |
+| 7, 8 | binormal, tangent | `igVec3fList` |
+| 9 | size of a point sprite | `igFloatList` or `igVec2fList` |
+
+`igVertexArray2Helper` gives access to one array this way. An accessor that finds another list than it expects reads from address 16.
+
 ## The streams and the format word
 
 Which streams a vertex array has is said twice, by the slots of `_vdata` that are set and by the bits of
@@ -96,7 +114,7 @@ Arrays with colours and a sprite size (`0x220005`) are point sprites the game bu
 **What the renderer does with them.** Drawing takes the colour and texture-coordinate pointers from slots 2 and 11
 (`igPsx2VisualContext`, [drawing.inc](../../src/engine/gfx/psx2/drawing.inc)) and hands them to the VU1 programs with the positions
 and normals. An array without colours gets its colour from the lighting ([vertex shading](vertex-shading.md)). The engine's own
-setter halves the alpha to the GS's range, where 128 is opaque, and so does loading an array from a file (`userMakeConcrete`): a stored 255 is
+setter halves the alpha to the GS's range, where 128 is opaque, and so does loading an array from a file (`makeConcrete`): a stored 255 is
 128 in the running game.
 
 ## Connecting the vertices: no indices
@@ -303,12 +321,12 @@ word (`0x26f0` = 2*4980 + 8) just before the UVs, and the inline image's index b
 `0x0130ac20`.  A second, reordered copy of similar values at `0x00e379dc` is not the crate's stream.
 
 **Node and bone matrices.**  `igTransform._m` (+0x20) is a node's local matrix.  Slot 37 of the
-`beModelCtrlNode2` vtable (`0x537f40`), `igTransform_Update`, sets it: when `_transformInput` (+0x68) is
+`beModelCtrlNode2` vtable (`0x537f40`), `igTransform::update`, sets it: when `_transformInput` (+0x68) is
 non-NULL it passes `node+0x20` and the source matrix to that object's `vfunc_0x5c`.  `SETMATRIX` and
 `MOVETRANS` call this slot.  A skinned actor's bone matrices are `igActor._boneMatrixCacheArray` and
-`_blendMatrixCacheArray`, reset on action start by `beAction2_OnMessageText`.  The runtime bone array is
+`_blendMatrixCacheArray`, reset on action start by `beAction2::onMessageText`.  The runtime bone array is
 `igAnimationState+0x54`, stride 0x40 (getters `0x1e34c0`/`0x1e34d0`).  `GETBONEMATRIX` resolves a joint
-name through the model at action+0x34 and pushes a 0x40-byte matrix.  `beModelCtrlNode2_Traverse` is the
+name through the model at action+0x34 and pushes a 0x40-byte matrix.  `beModelCtrlNode2::traverse` is the
 per-frame walk: it writes `node._time` and composes parent * local.
 
 ## Skinning, the actor graph, and the node-held material

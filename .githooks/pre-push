@@ -11,7 +11,7 @@
 #      a machine or an account (scripts/check_host_details.py). Published text cannot be
 #      recalled, so this is the one check that has to happen before the push leaves;
 #   2. the gate stamp: every pushed commit's tree passed `make check`, `make link`,
-#      `make typed-check` and `make hygiene` in this clone (the targets stamp the tree they pass
+#      `make readable-check` and `make hygiene` in this clone (the targets stamp the tree they pass
 #      on: tools/gate_stamp.py). A commit that changes only files under docs/ or `*.md` files may
 #      go without a stamp when the push sets DW4_PUSH_DOCS_ONLY=1;
 #   3. the oracle-change rule, only when the pushed commits touch the oracle's own files
@@ -176,7 +176,7 @@ stamp_rule() {
         ok=1
     done
     if [ "$ok" -ne 0 ]; then
-        echo "  run make check, make link, make typed-check and make hygiene on exactly the tree you commit; each"
+        echo "  run make check, make link, make readable-check and make hygiene on exactly the tree you commit; each"
         echo "  stamps the tree it passes on (\`python3 tools/gate_stamp.py status REV\` lists a commit's stamps)"
         [ "$hint_docs" -eq 0 ] ||
             echo "  a commit that changes only docs/ and *.md files may be pushed with DW4_PUSH_DOCS_ONLY=1"

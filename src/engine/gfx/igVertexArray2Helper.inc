@@ -146,73 +146,73 @@ unsigned int igVertexArray2Helper::getUsageFlags() const
 
 void igVertexArray2Helper::setPosition(unsigned int idx, const igVec3f &pos)
 {
-    Gap::Core::igTDataList<igVec3f> *list = (Gap::Core::igTDataList<igVec3f> *)dw4_cast_or_null((char *)_vertexArray->findVertexData(IG_VERTEX_COMPONENT_POSITION)->_data.p, &g_igVec3fList_metaObject);
+    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_POSITION)->_data);
     list->set(idx, pos);
 }
 
 void igVertexArray2Helper::getPosition(unsigned int idx, igVec3f &pos) const
 {
-    Gap::Core::igTDataList<igVec3f> *list = (Gap::Core::igTDataList<igVec3f> *)dw4_cast_or_null((char *)_vertexArray->findVertexData(IG_VERTEX_COMPONENT_POSITION)->_data.p, &g_igVec3fList_metaObject);
+    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_POSITION)->_data);
     pos = list->get(idx);
 }
 
 const igVec3f * igVertexArray2Helper::getPosition(unsigned int idx) const
 {
-    Gap::Core::igTDataList<igVec3f> *list = (Gap::Core::igTDataList<igVec3f> *)dw4_cast_or_null((char *)_vertexArray->findVertexData(IG_VERTEX_COMPONENT_POSITION)->_data.p, &g_igVec3fList_metaObject);
+    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_POSITION)->_data);
     return &list->get(idx);
 }
 
 void igVertexArray2Helper::setNormal(unsigned int idx, const igVec3f &normal)
 {
-    Gap::Core::igTDataList<igVec3f> *list = (Gap::Core::igTDataList<igVec3f> *)dw4_cast_or_null((char *)_vertexArray->findVertexData(IG_VERTEX_COMPONENT_NORMAL)->_data.p, &g_igVec3fList_metaObject);
+    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_NORMAL)->_data);
     list->set(idx, normal);
 }
 
 void igVertexArray2Helper::getNormal(unsigned int idx, igVec3f &normal) const
 {
-    Gap::Core::igTDataList<igVec3f> *list = (Gap::Core::igTDataList<igVec3f> *)dw4_cast_or_null((char *)_vertexArray->findVertexData(IG_VERTEX_COMPONENT_NORMAL)->_data.p, &g_igVec3fList_metaObject);
+    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_NORMAL)->_data);
     normal = list->get(idx);
 }
 
 const igVec3f * igVertexArray2Helper::getNormal(unsigned int idx) const
 {
-    Gap::Core::igTDataList<igVec3f> *list = (Gap::Core::igTDataList<igVec3f> *)dw4_cast_or_null((char *)_vertexArray->findVertexData(IG_VERTEX_COMPONENT_NORMAL)->_data.p, &g_igVec3fList_metaObject);
+    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_NORMAL)->_data);
     return &list->get(idx);
 }
 
 void igVertexArray2Helper::setBinormal(unsigned int idx, const igVec3f &binormal)
 {
-    Gap::Core::igTDataList<igVec3f> *list = (Gap::Core::igTDataList<igVec3f> *)dw4_cast_or_null((char *)_vertexArray->findVertexData(IG_VERTEX_COMPONENT_BINORMAL)->_data.p, &g_igVec3fList_metaObject);
+    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_BINORMAL)->_data);
     list->set(idx, binormal);
 }
 
 void igVertexArray2Helper::getBinormal(unsigned int idx, igVec3f &binormal) const
 {
-    Gap::Core::igTDataList<igVec3f> *list = (Gap::Core::igTDataList<igVec3f> *)dw4_cast_or_null((char *)_vertexArray->findVertexData(IG_VERTEX_COMPONENT_BINORMAL)->_data.p, &g_igVec3fList_metaObject);
+    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_BINORMAL)->_data);
     binormal = list->get(idx);
 }
 
 const igVec3f * igVertexArray2Helper::getBinormal(unsigned int idx) const
 {
-    Gap::Core::igTDataList<igVec3f> *list = (Gap::Core::igTDataList<igVec3f> *)dw4_cast_or_null((char *)_vertexArray->findVertexData(IG_VERTEX_COMPONENT_BINORMAL)->_data.p, &g_igVec3fList_metaObject);
+    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_BINORMAL)->_data);
     return &list->get(idx);
 }
 
 void igVertexArray2Helper::setTangent(unsigned int idx, const igVec3f &tangent)
 {
-    Gap::Core::igTDataList<igVec3f> *list = (Gap::Core::igTDataList<igVec3f> *)dw4_cast_or_null((char *)_vertexArray->findVertexData(IG_VERTEX_COMPONENT_TANGENT)->_data.p, &g_igVec3fList_metaObject);
+    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_TANGENT)->_data);
     list->set(idx, tangent);
 }
 
 void igVertexArray2Helper::getTangent(unsigned int idx, igVec3f &tangent) const
 {
-    Gap::Core::igTDataList<igVec3f> *list = (Gap::Core::igTDataList<igVec3f> *)dw4_cast_or_null((char *)_vertexArray->findVertexData(IG_VERTEX_COMPONENT_TANGENT)->_data.p, &g_igVec3fList_metaObject);
+    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_TANGENT)->_data);
     tangent = list->get(idx);
 }
 
 const igVec3f * igVertexArray2Helper::getTangent(unsigned int idx) const
 {
-    Gap::Core::igTDataList<igVec3f> *list = (Gap::Core::igTDataList<igVec3f> *)dw4_cast_or_null((char *)_vertexArray->findVertexData(IG_VERTEX_COMPONENT_TANGENT)->_data.p, &g_igVec3fList_metaObject);
+    igVec3fList *list = igVec3fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_TANGENT)->_data);
     return &list->get(idx);
 }
 
@@ -222,7 +222,7 @@ void igVertexArray2Helper::setColor(unsigned int idx, unsigned int abgr)
     if (igUnsignedIntList::getClassMeta() == vertexData->_data->getMeta()) {
         ((igUnsignedIntList *)vertexData->_data.p)->set(idx, abgr);
     } else if (igVec4ucList::getClassMeta() == vertexData->_data->getMeta()) {
-        ((Gap::Core::igTDataList<igVec4uc> *)vertexData->_data.p)->set(idx, *(igVec4uc *)&abgr);
+        ((igVec4ucList *)vertexData->_data.p)->set(idx, *(igVec4uc *)&abgr);
     }
 }
 
@@ -233,7 +233,7 @@ void igVertexArray2Helper::setColor(unsigned int idx, const igVec4f &rgba)
         igUnsignedIntList *list = (igUnsignedIntList *)vertexData->_data.p;
         list->set(idx, rgba.packColor());
     } else if (igVec4ucList::getClassMeta() == vertexData->_data->getMeta()) {
-        Gap::Core::igTDataList<igVec4uc> *list = (Gap::Core::igTDataList<igVec4uc> *)vertexData->_data.p;
+        igVec4ucList *list = (igVec4ucList *)vertexData->_data.p;
         unsigned int abgr = rgba.packColor();
         list->set(idx, *(igVec4uc *)&abgr);
     }
@@ -246,7 +246,7 @@ unsigned int igVertexArray2Helper::getColor(unsigned int idx) const
         return ((igUnsignedIntList *)vertexData->_data.p)->get(idx);
     }
     if (igVec4ucList::getClassMeta() == vertexData->_data->getMeta()) {
-        return *(unsigned int *)&((Gap::Core::igTDataList<igVec4uc> *)vertexData->_data.p)->get(idx);
+        return *(unsigned int *)&((igVec4ucList *)vertexData->_data.p)->get(idx);
     }
     return 0;
 }
@@ -259,7 +259,7 @@ void igVertexArray2Helper::getColor(unsigned int idx, igVec4f &rgba) const
         return;
     }
     if (igVec4ucList::getClassMeta() == vertexData->_data->getMeta()) {
-        rgba.unpackColor(IG_MATH_COLORSPACE_FORMAT_RGBA, *(unsigned int *)&((Gap::Core::igTDataList<igVec4uc> *)vertexData->_data.p)->get(idx));
+        rgba.unpackColor(IG_MATH_COLORSPACE_FORMAT_RGBA, *(unsigned int *)&((igVec4ucList *)vertexData->_data.p)->get(idx));
     }
 }
 
@@ -271,13 +271,13 @@ void igVertexArray2Helper::setWeight(unsigned int which, unsigned int idx, float
         list->set(which + idx * vertexData->_componentSize, weight);
     }
     else if (igVec2fList::getClassMeta() == vertexData->_data->getMeta()) {
-        Gap::Core::igTDataList<igVec2f> *list = (Gap::Core::igTDataList<igVec2f> *)vertexData->_data.p;
+        igVec2fList *list = (igVec2fList *)vertexData->_data.p;
         igVec2f vec = list->get(idx);
         vec[which] = weight;
         list->set(idx, vec);
     }
     else if (igVec3fList::getClassMeta() == vertexData->_data->getMeta()) {
-        Gap::Core::igTDataList<igVec3f> *list = (Gap::Core::igTDataList<igVec3f> *)vertexData->_data.p;
+        igVec3fList *list = (igVec3fList *)vertexData->_data.p;
         igVec3f vec = list->get(idx);
         vec[which] = weight;
         list->set(idx, vec);
@@ -297,11 +297,11 @@ float igVertexArray2Helper::getWeight(unsigned int which, unsigned int idx) cons
         return ((igFloatList *)vertexData->_data.p)->get(which + idx * vertexData->_componentSize);
     }
     if (igVec2fList::getClassMeta() == vertexData->_data->getMeta()) {
-        igVec2f vec = ((Gap::Core::igTDataList<igVec2f> *)vertexData->_data.p)->get(idx);
+        igVec2f vec = ((igVec2fList *)vertexData->_data.p)->get(idx);
         return vec[which];
     }
     if (igVec3fList::getClassMeta() == vertexData->_data->getMeta()) {
-        igVec3f vec = ((Gap::Core::igTDataList<igVec3f> *)vertexData->_data.p)->get(idx);
+        igVec3f vec = ((igVec3fList *)vertexData->_data.p)->get(idx);
         return vec[which];
     }
     if (g_igVec4fList_metaObject == vertexData->_data->getMeta()) {
@@ -323,7 +323,7 @@ void igVertexArray2Helper::setBlendMatrixIndex(unsigned int which, unsigned int 
         vec[which] = matrixIndex;
         list->set(vertexIndex, vec);
     } else if (igVec4ucList::getClassMeta() == vertexData->_data->getMeta()) {
-        Gap::Core::igTDataList<igVec4uc> *list = (Gap::Core::igTDataList<igVec4uc> *)vertexData->_data.p;
+        igVec4ucList *list = (igVec4ucList *)vertexData->_data.p;
         igVec4uc vec = list->get(vertexIndex);
         vec[which] = matrixIndex;
         list->set(vertexIndex, vec);
@@ -341,7 +341,7 @@ unsigned char igVertexArray2Helper::getBlendMatrixIndex(unsigned int which, unsi
         return vec[which];
     }
     if (igVec4ucList::getClassMeta() == vertexData->_data->getMeta()) {
-        igVec4uc vec = ((Gap::Core::igTDataList<igVec4uc> *)vertexData->_data.p)->get(idx);
+        igVec4uc vec = ((igVec4ucList *)vertexData->_data.p)->get(idx);
         return vec[which];
     }
     return 0;
@@ -349,55 +349,43 @@ unsigned char igVertexArray2Helper::getBlendMatrixIndex(unsigned int which, unsi
 
 void igVertexArray2Helper::setTextureCoord(unsigned int which, unsigned int idx, const igVec2f &coord)
 {
-    Gap::Core::igTDataList<igVec2f> *list = dw4_cast_or_null<igVec2fList>(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_TEXCOORD, which)->_data);
+    igVec2fList *list = igVec2fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_TEXCOORD, which)->_data);
     list->set(idx, coord);
 }
 
 void igVertexArray2Helper::getTextureCoord(unsigned int which, unsigned int idx, igVec2f &coord) const
 {
-    Gap::Core::igTDataList<igVec2f> *list = dw4_cast_or_null<igVec2fList>(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_TEXCOORD, which)->_data);
+    igVec2fList *list = igVec2fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_TEXCOORD, which)->_data);
     coord = list->get(idx);
 }
 
 const igVec2f * igVertexArray2Helper::getTextureCoord(unsigned int which, unsigned int idx) const
 {
-    Gap::Core::igTDataList<igVec2f> *list = dw4_cast_or_null<igVec2fList>(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_TEXCOORD, which)->_data);
+    igVec2fList *list = igVec2fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_TEXCOORD, which)->_data);
     return &list->get(idx);
 }
 
 void igVertexArray2Helper::setPointSpriteSize(unsigned int idx, float size)
 {
-    igObject *data = _vertexArray->findVertexData(IG_VERTEX_COMPONENT_SIZE)->_data;
-    igFloatList *list;
-    if (data != 0 && data->isOfType(igFloatList::getClassMeta()) != 0) {
-        list = (igFloatList *)data;
-    } else {
-        list = 0;
-    }
+    igFloatList *list = igFloatList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_SIZE)->_data);
     list->set(idx, size);
 }
 
 float igVertexArray2Helper::getPointSpriteSize(unsigned int idx) const
 {
-    igObject *data = _vertexArray->findVertexData(IG_VERTEX_COMPONENT_SIZE)->_data;
-    igFloatList *list;
-    if (data != 0 && data->isOfType(igFloatList::getClassMeta()) != 0) {
-        list = (igFloatList *)data;
-    } else {
-        list = 0;
-    }
+    igFloatList *list = igFloatList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_SIZE)->_data);
     return list->get(idx);
 }
 
 void igVertexArray2Helper::setPointSpriteSize(unsigned int idx, igVec2f &size)
 {
-    Gap::Core::igTDataList<igVec2f> *list = dw4_cast_or_null<igVec2fList>(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_SIZE)->_data);
+    igVec2fList *list = igVec2fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_SIZE)->_data);
     list->set(idx, size);
 }
 
 void igVertexArray2Helper::getPointSpriteSize(unsigned int idx, igVec2f &size) const
 {
-    Gap::Core::igTDataList<igVec2f> *list = dw4_cast_or_null<igVec2fList>(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_SIZE)->_data);
+    igVec2fList *list = igVec2fList::dynamicCast(_vertexArray->findVertexData(IG_VERTEX_COMPONENT_SIZE)->_data);
     size = list->get(idx);
 }
 
@@ -552,10 +540,9 @@ void igVertexArray2Helper::getMinValue(IG_VERTEX_COMPONENT_TYPE type, float &min
 {
     igVertexData *vertexData = _vertexArray->findVertexData(type, index);
     igFloatList *scalars;
-    Gap::Core::igTDataList<igVec2f> *pairs;
-    Gap::Core::igTDataList<igVec3f> *triples;
+    igVec2fList *pairs;
+    igVec3fList *triples;
     Gap::Core::igTDataList<igVec4f> *quads;
-    igObject *list;
     int i;
     int count;
     /* matching construct: x, y and z are the function's here and local to the pair (case 4) and quad blocks, which sets
@@ -563,25 +550,10 @@ void igVertexArray2Helper::getMinValue(IG_VERTEX_COMPONENT_TYPE type, float &min
     float x, y, z;
 
     minNum = 1e23f;
-    list = vertexData->_data;
-    if (list != 0 && list->isOfType(igFloatList::getClassMeta()) != 0) {
-        scalars = (igFloatList *)list;
-    } else {
-        scalars = 0;
-    }
-    list = vertexData->_data;
-    if (list != 0 && list->isOfType(igVec2fList::getClassMeta()) != 0) {
-        pairs = (Gap::Core::igTDataList<igVec2f> *)list;
-    } else {
-        pairs = 0;
-    }
-    list = vertexData->_data;
-    if (list != 0 && list->isOfType(igVec3fList::getClassMeta()) != 0) {
-        triples = (Gap::Core::igTDataList<igVec3f> *)list;
-    } else {
-        triples = 0;
-    }
-    list = vertexData->_data;
+    scalars = igFloatList::dynamicCast(vertexData->_data);
+    pairs = igVec2fList::dynamicCast(vertexData->_data);
+    triples = igVec3fList::dynamicCast(vertexData->_data);
+    igObject *list = vertexData->_data;
     if (list != 0 && list->isOfType(g_igVec4fList_metaObject) != 0) {
         quads = (Gap::Core::igTDataList<igVec4f> *)list;
     } else {
@@ -620,12 +592,12 @@ void igVertexArray2Helper::getMinValue(IG_VERTEX_COMPONENT_TYPE type, float &min
     case IG_VERTEX_COMPONENT_WEIGHT:
     case IG_VERTEX_COMPONENT_SIZE:
         if (scalars != 0) {
-            float m = 1e23f;
+            float lowest = 1e23f;
             count = vertexData->_data->_count;
             for (i = 0; i < count; i++) {
-                m = (m < scalars->get(i)) ? m : scalars->get(i);
+                lowest = (lowest < scalars->get(i)) ? lowest : scalars->get(i);
             }
-            minNum = m;
+            minNum = lowest;
         } else if (pairs != 0) {
             x = 1e23f; y = 1e23f;
             count = vertexData->_data->_count;
@@ -668,10 +640,9 @@ void igVertexArray2Helper::getMaxValue(IG_VERTEX_COMPONENT_TYPE type, float &max
 {
     igVertexData *vertexData = _vertexArray->findVertexData(type, index);
     igFloatList *scalars;
-    Gap::Core::igTDataList<igVec2f> *pairs;
-    Gap::Core::igTDataList<igVec3f> *triples;
+    igVec2fList *pairs;
+    igVec3fList *triples;
     Gap::Core::igTDataList<igVec4f> *quads;
-    igObject *list;
     int i;
     int count;
     /* matching construct: x, y and z are the function's here and local to the pair (case 4) and quad blocks, which sets
@@ -679,25 +650,10 @@ void igVertexArray2Helper::getMaxValue(IG_VERTEX_COMPONENT_TYPE type, float &max
     float x, y, z;
 
     maxNum = -1e23f;
-    list = vertexData->_data;
-    if (list != 0 && list->isOfType(igFloatList::getClassMeta()) != 0) {
-        scalars = (igFloatList *)list;
-    } else {
-        scalars = 0;
-    }
-    list = vertexData->_data;
-    if (list != 0 && list->isOfType(igVec2fList::getClassMeta()) != 0) {
-        pairs = (Gap::Core::igTDataList<igVec2f> *)list;
-    } else {
-        pairs = 0;
-    }
-    list = vertexData->_data;
-    if (list != 0 && list->isOfType(igVec3fList::getClassMeta()) != 0) {
-        triples = (Gap::Core::igTDataList<igVec3f> *)list;
-    } else {
-        triples = 0;
-    }
-    list = vertexData->_data;
+    scalars = igFloatList::dynamicCast(vertexData->_data);
+    pairs = igVec2fList::dynamicCast(vertexData->_data);
+    triples = igVec3fList::dynamicCast(vertexData->_data);
+    igObject *list = vertexData->_data;
     if (list != 0 && list->isOfType(g_igVec4fList_metaObject) != 0) {
         quads = (Gap::Core::igTDataList<igVec4f> *)list;
     } else {
@@ -736,12 +692,12 @@ void igVertexArray2Helper::getMaxValue(IG_VERTEX_COMPONENT_TYPE type, float &max
     case IG_VERTEX_COMPONENT_WEIGHT:
     case IG_VERTEX_COMPONENT_SIZE:
         if (scalars != 0) {
-            float m = -1e23f;
+            float highest = -1e23f;
             count = vertexData->_data->_count;
             for (i = 0; i < count; i++) {
-                m = (m > scalars->get(i)) ? m : scalars->get(i);
+                highest = (highest > scalars->get(i)) ? highest : scalars->get(i);
             }
-            maxNum = m;
+            maxNum = highest;
         } else if (pairs != 0) {
             x = -1e23f; y = -1e23f;
             count = vertexData->_data->_count;
@@ -787,7 +743,6 @@ static int floatToFixedPoint(float value, unsigned int fractionBits) {
     union { float f; unsigned u; struct { unsigned mantissa:23; } bits; } word;
     int exponent, power;
     unsigned int pointShift, fraction, fixedFraction, mantissa;
-    int integerPart;
     word.f = value;
     exponent = (word.u >> 23) & 0xFF;
     mantissa = word.bits.mantissa;
@@ -802,7 +757,7 @@ static int floatToFixedPoint(float value, unsigned int fractionBits) {
         pointShift += power;
     }
     fraction = mantissa & ((1 << pointShift) - 1);
-    integerPart = (int)word.f;
+    int integerPart = (int)word.f;
     if (fractionBits < pointShift) {
         fixedFraction = fraction >> (pointShift - fractionBits);
     } else {
@@ -855,32 +810,18 @@ float igVertexArray2Helper::compressVertexData(IG_VERTEX_COMPONENT_TYPE type, in
     int i;
     int j;
     igVertexData *vertexData = _vertexArray->findVertexData(type, index);
-    igObject *list;
     igFloatList *scalars;
-    Gap::Core::igTDataList<igVec2f> *pairs;
-    Gap::Core::igTDataList<igVec3f> *triples;
+    igVec2fList *pairs;
     Gap::Core::igTDataList<igVec4f> *quads;
     if (vertexData == 0) {
         return -1.0f;
     }
+    igObject *list = vertexData->_data;
+    scalars = igFloatList::dynamicCast(list);
     list = vertexData->_data;
-    if (list != 0 && list->isOfType(igFloatList::getClassMeta()) != 0) {
-        scalars = (igFloatList *)list;
-    } else {
-        scalars = 0;
-    }
+    pairs = igVec2fList::dynamicCast(list);
     list = vertexData->_data;
-    if (list != 0 && list->isOfType(igVec2fList::getClassMeta()) != 0) {
-        pairs = (Gap::Core::igTDataList<igVec2f> *)list;
-    } else {
-        pairs = 0;
-    }
-    list = vertexData->_data;
-    if (list != 0 && list->isOfType(igVec3fList::getClassMeta()) != 0) {
-        triples = (Gap::Core::igTDataList<igVec3f> *)list;
-    } else {
-        triples = 0;
-    }
+    igVec3fList *triples = igVec3fList::dynamicCast(list);
     list = vertexData->_data;
     if (list != 0 && list->isOfType(g_igVec4fList_metaObject) != 0) {
         quads = (Gap::Core::igTDataList<igVec4f> *)list;
@@ -892,10 +833,10 @@ float igVertexArray2Helper::compressVertexData(IG_VERTEX_COMPONENT_TYPE type, in
      * exponent adds is taken off again. */
     union { int i; float f; } bits;
     float maxError = 0.0f;
-    igSmartPointer<igCharList> chars(0, kRetainReference);
-    igSmartPointer<igUnsignedCharList> uchars(0, kRetainReference);
-    igSmartPointer<igShortList> shorts(0, kRetainReference);
-    igSmartPointer<igUnsignedShortList> ushorts(0, kRetainReference);
+    igSmartPointer<igCharList> chars(0);
+    igSmartPointer<igUnsignedCharList> uchars(0);
+    igSmartPointer<igShortList> shorts(0);
+    igSmartPointer<igUnsignedShortList> ushorts(0);
     if (byteCount == 1 && isSigned) {
         chars = igCharList::_instantiateRef();
     } else if (byteCount == 1 && !isSigned) {
@@ -915,28 +856,28 @@ float igVertexArray2Helper::compressVertexData(IG_VERTEX_COMPONENT_TYPE type, in
     if (scalars) {
         for (i = 0; i < scalars->getCount(); i++) {
             float value = scalars->get(i);
-            int q;
+            int quantized;
             float error;
             if (useFixedPoint) {
-                q = floatToFixedPoint(value, fraction);
+                quantized = floatToFixedPoint(value, fraction);
             } else {
-                q = (int)((float)(1 << fraction) * (value + (float)(1 << range)));
+                quantized = (int)((float)(1 << fraction) * (value + (float)(1 << range)));
             }
             if (chars) {
-                chars->append(q);
+                chars->append(quantized);
             } else if (uchars) {
-                uchars->append(q);
-                q &= 0xFF;
+                uchars->append(quantized);
+                quantized &= 0xFF;
             } else if (shorts) {
-                shorts->append(q);
+                shorts->append(quantized);
             } else if (ushorts) {
-                ushorts->append(q);
-                q &= 0xFFFF;
+                ushorts->append(quantized);
+                quantized &= 0xFFFF;
             }
             if (useFixedPoint) {
-                error = value - fixedPointToFloat(q, fraction);
+                error = value - fixedPointToFloat(quantized, fraction);
             } else {
-                bits.i = q + exponent;
+                bits.i = quantized + exponent;
                 error = value - (bits.f - (float)bias);
             }
             if (quantizeMagnitude(error) > quantizeMagnitude(maxError)) maxError = error;

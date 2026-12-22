@@ -1,75 +1,76 @@
 namespace Gap {
 namespace Core {
 
-igMetaObject *igMetaEnum::_Meta;
-igMetaField *igMetaEnum::k_name;
-igMetaField *igMetaEnum::k_names;
-igMetaField *igMetaEnum::k_values;
-
-igMetaEnum *igMetaEnum::_instantiateFromPool(igMemoryPool *pool)
+igResult igMetaEnum::getEnumValue(const char *enumName, igEnum &value) const
 {
-    arkRegister();
-    return (igMetaEnum *)_Meta->createInstance(pool);
-}
-
-igMetaObject *igMetaEnum::getClassTypeSafe()
-{
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
-}
-
-void *igMetaEnum::retrieveVTablePointer()
-{
-    igMetaEnum temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
-}
-
-void igMetaEnum::arkRegister()
-{
-    igArkRegister(arkRegisterInternal);
-}
-
-__internalFunctionList *igMetaEnum::arkRegisterInternal()
-{
-    static igDeferredFunctionPtr regFunctions[] = { igStringRefList::arkRegister, igIntList::arkRegister, 0 };
-
-    CoreLibrary_MarkRegistered();
-    return igArkRegister(
-        false,
-        &_Meta,
-        igObject::arkRegisterInternal,
-        igObject::getClassMeta,
-        getClassMetaSafe,
-        "igMetaEnum",
-        sizeof(igMetaEnum),
-        retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-
-void igMetaEnum::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
-    static const char *names[] = { "_name", "_names", "_values" };
-    static igMetaField **enumStorage[] = { &k_name, &k_names, &k_values };
-    static int offsets[] = { 8, 12, 16 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = metaObject->getMetaFieldCount();
-
-    metaObject->instantiateAndAppendFields(instFuncs, 3);
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
-        metaField->_metaObject = igStringRefList::getClassTypeLazy();
+    if (_names) {
+        int count = _names->getCount();
+        for (int i = 0; i < count; i++) {
+            if (strcmp(_names->get(i), enumName) == 0) {
+                value = _values->get(i);
+                return g_resultSuccess;
+            }
+        }
     }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
-        metaField->_metaObject = igIntList::getClassTypeLazy();
-    }
-    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
-}
-}
+    return g_resultFailure;
 }
 
+igStringRef igMetaEnum::getEnumName(igEnum enumValue) const
+{
+    int i;
+    if (_names != 0) {
+        const int count = _values->getCount();
+        for (i = 0; i < count; i++) {
+            if (_values->get(i) == enumValue) {
+                return _names->get(i);
+            }
+        }
+    }
+    return igStringRef();
+}
+
+int igMetaEnum::getEnumCount() const
+{
+    return _names->getCount();
+}
+
+igStringRef igMetaEnum::getIndexedEnumName(int index) const
+{
+    igStringRefList *names = _names;
+
+    if ((names != 0) && (index >= 0) && (index < names->getCount())) {
+        return names->get(index);
+    }
+    return igStringRef();
+}
+
+igEnum igMetaEnum::getIndexedEnumValue(int index) const
+{
+    igIntList *values = _values;
+
+    if (values != 0) {
+        if ((index >= 0) && (index < values->getCount())) {
+            return values->get(index);
+        }
+    }
+    return 0;
+}
+
+igMetaEnum *igMetaEnum::createMetaEnum(const char *name, const char **names, igEnum *values, int count)
+{
+    igMetaEnum *metaEnum = _instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
+    metaEnum->_name = name;
+    metaEnum->_names = igStringRefList::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
+    metaEnum->_names->setCount(count);
+    metaEnum->_values = igIntList::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
+    metaEnum->_values->setCount(count);
+    for (int i = 0; i < count; i++) {
+        metaEnum->_names->set(i, names[i]);
+        metaEnum->_values->set(i, values[i]);
+    }
+    ArkCore->registerMetaEnum(metaEnum);
+    metaEnum->release();
+    return metaEnum;
+}
+}
+}

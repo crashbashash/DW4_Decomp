@@ -39,7 +39,7 @@ __internalFunctionList *igViewportAttr::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igScissorExt::arkRegister, 0 };
 
-    AttrsLibrary_MarkRegistered();
+    _libIGAttrs_Init();
     return igArkRegister(
         false,
         &_Meta,

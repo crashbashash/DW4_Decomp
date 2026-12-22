@@ -11,31 +11,31 @@ Run everything from the repository root. The Makefile calls the build tools; the
 | [`verify.py`](verify.py) | verify a candidate C function against the retail binary, WITH relocations |
 | [`linkgen.py`](linkgen.py) | build the relink inputs from config/SLUS-20836/layout.txt |
 | [`linkcheck.py`](linkcheck.py) | compare a relinked section against the retail binary |
-| [`gate_stamp.py`](gate_stamp.py) | record the tree id each of `make check`, `make link`, `make typed-check` and `make hygiene` passed on; `.githooks/pre-push` refuses a commit whose tree lacks one (`status [REV]` lists a tree's stamps) |
+| [`gate_stamp.py`](gate_stamp.py) | record the tree id each of `make check`, `make link`, `make readable-check` and `make hygiene` passed on; `.githooks/pre-push` refuses a commit whose tree lacks one (`status [REV]` lists a tree's stamps) |
 | [`make_iso.py`](make_iso.py) | `make iso`: write the built executable into a copy of your disc image, in `build/` |
 | [`layout.py`](layout.py) | turn the symbol map into a DISJOINT, ordered tiling of the section |
 | [`whole_file_rows.py`](whole_file_rows.py) | measure a stock library's whole-file rows from retail: members (a file's static initialiser included, found in the static-initializer table), duplicates (reached by call, vtable or exception table; profile twins included), stripped functions, named data, the addresses of anonymous data (`anon`), externals and the owner's `symbol`; a data-only row for a file the linker kept the data of and no function; `--unit-va <va> --cxx` writes the row of a units.tsv unit with C++ members, leaving the references the compiler-name map binds to it |
 | [`compiler_names.py`](compiler_names.py) | the compiler-name map `config/SLUS-20836/compiler-names.tsv` (C++ compiler name, retail address, retail name) from the `unit-objects.json` rows: `--write`, and `--check` in `make hygiene` |
 | [`demangle.py`](demangle.py) | MWCC 3.0b52 compiler names: `demangle()` reads one (namespaces, class, member, parameter types, const, constructor/destructor/vtable/operator), `mangle()` writes one from a qualified C++ name and its parameter types |
 | [`split.py`](split.py) | lay out the retail code and emit one assembly unit per function |
-| [`gen_odl_source.py`](gen_odl_source.py) | write a library's reflection boilerplate as igen wrote it (member functions), and compare it with retail |
 | [`buildcache.py`](buildcache.py) | a content-addressed result cache for tools/check.py and tools/linkgen.py |
 | [`forkpool.py`](forkpool.py) | run a sweep of tools/check.py or tools/linkgen.py in forked worker processes, so its Python work uses every core |
-| [`buildlock.py`](buildlock.py) | the build lock a sweep shares with the machine's other runs (`--lock FILE`, default `$DW4_BUILD_LOCK` outside make): `check.py`, `whole_file_rows.py` and `memberize.py --rekey` hold it shared around each unit's compile and release it between units, letting a waiting heavy run in first, so `make check` under `flock FILE` waits only for the units in flight |
+| [`buildlock.py`](buildlock.py) | the build lock a sweep shares with the machine's other runs (`--lock FILE`, default `$DW4_BUILD_LOCK` outside make): `check.py` and `whole_file_rows.py` hold it shared around each unit's compile and release it between units, letting a waiting heavy run in first, so `make check` under `flock FILE` waits only for the units in flight |
 | [`changedunits.py`](changedunits.py) | the files changed since a git revision (committed, staged or not, new) and the translation units whose source or transitive `#include`s they touch, for `check.py --changed-since` |
 | [`units.py`](units.py) | resolve a symbol to its definition in a multi-function source file |
 | [`srctext.py`](srctext.py) | read a source as the compiler sees it, with a unity-built unit's `#include "src/..."` fragments expanded |
-| [`asmsources.py`](asmsources.py) | the owner-approved hand-written `.S` sources in `src/` (`config/assembly-sources.tsv`); refuses any other; and an EE GCC unit's assembly functions, file-scope `__asm__` blocks of one function each (approved by `asm-function` rows) |
+| [`asmsources.py`](asmsources.py) | the owner-approved hand-written `.S` sources in `src/` (`config/assembly-sources.tsv`); refuses any other; `--check-vu` keeps VU assembly to the VU1 programs' folder; and an EE GCC unit's assembly functions, file-scope `__asm__` blocks of one function each (approved by `asm-function` rows) |
 | [`srctree.py`](srctree.py) | resolve a filename to its path when `src/` is not flat |
 | [`jumptables.py`](jumptables.py) | find the switches' jump tables and record them in a config file |
 | [`syscalls.py`](syscalls.py) | recover the EE kernel syscall stubs → `config/SLUS-20836/syscalls.txt` |
 | [`unitflags.py`](unitflags.py) | per-unit compiler-flag overrides (config/SLUS-20836/unit-flags.tsv) |
 | [`unitcompilers.py`](unitcompilers.py) | Content-pinned compiler selection for proven matching units |
-| [`cc.py`](cc.py) | the one place a compile command is built: MWCC under wibo, or the Sony EE GCC for a unit pinned to it; verify, check and linkgen all go through it |
+| [`cc.py`](cc.py) | the one place a compile command is built: MWCC under wibo, the Sony EE GCC for a unit pinned to it, or `vuasm.py` for the VU1 programs; verify, check and linkgen all go through it |
 | [`project.py`](project.py) | per-version build helpers behind the Makefile: the executable check and disc extraction, the image hash check, and `objdiff.json` with the rules for the objdiff objects |
 | [`inline_asm.py`](inline_asm.py) | counts the `asm` statements inside C for the debt ratchet, leaving out those the owner approved, and `--test` shows which ones a function verifies without |
 | [`target_asm.py`](target_asm.py) | objdiff target assembly: the retail words of a function with their relocations restored (`.reloc` + masked `.word`) |
 | [`eegcc_compile.py`](eegcc_compile.py) | compile one C file with the Sony EE GCC 2.96 (`-S` then the sibling `ee-as`, with the symbol table repaired for GNU ld); used for the Sony-built library units |
+| [`vuasm.py`](vuasm.py) | the assembler of the VU1 programs: builds `src/engine/gfx/vu1/programs.tsv` into the object that defines `p2VuMicrocode`, compares it with the executable and names the program and line of a difference |
 | [`kpatch.py`](kpatch.py) | build libkernl's kernel patches from `src/sony/libkernl/kpatch/` (`config/SLUS-20836/kernel-patches.tsv`): owner profile, linked at the run address, written to `build/<GAMEID>/kpatch/<name>.inc` for the owner file's array; `cc.py` runs it for a source that includes one |
 | [`exceptions.py`](exceptions.py) | find the retail C++ exception index records → `config/SLUS-20836/exceptions.txt` |
 | [`sourceapprovals.py`](sourceapprovals.py) | the owner's approvals of inline `asm` and `volatile` (`config/source-approvals.tsv`); `--list` shows the uses without one |
@@ -48,8 +48,7 @@ Run everything from the repository root. The Makefile calls the build tools; the
 | [`gen_unit_profiles.py`](gen_unit_profiles.py) | draft units.tsv from the pins, the sweeps and the retail exception evidence; rewrites the per-function tables so only dissenting members keep a row |
 | [`progress.py`](progress.py) | the repo's progress numbers, computed from committed files only |
 | [`datamap.py`](datamap.py) | how much of the binary's *data* the repo has identified; `--check-tails` finds data the source cuts short |
-| [`typed_coverage.py`](typed_coverage.py) | Measure typed coverage: how much of the decompiled C speaks in structs |
-| [`typed_scope.py`](typed_scope.py) | Typed coverage of the game layer |
+| [`readable.py`](readable.py) | The readability gate, `make readable-check`: no more matched functions may fail the readability test than recorded |
 
 ## Naming and tree maintenance
 
@@ -57,12 +56,6 @@ Run everything from the repository root. The Makefile calls the build tools; the
 | --- | --- |
 | [`apply_names.py`](apply_names.py) | apply `config/SLUS-20836/names/` to the tree as one verified batch |
 | [`apply_data_names.py`](apply_data_names.py) | apply `config/SLUS-20836/data-names.tsv` to the matched C sources |
-| [`place_named.py`](place_named.py) | move named units out of `src/` root into their module folder |
-| [`merge_units.py`](merge_units.py) | fold per-function unit files into one translation unit |
-| [`memberize.py`](memberize.py) | rewrite free `<Class>_<Method>` functions and class data as members of their class ([member conversion](../docs/build-system.md#member-conversion)) |
-| [`classconv.py`](classconv.py) | convert one batch of flat classes to `Gap::<Library>::` classes from a spec file |
-| [`cxxscope.py`](cxxscope.py) | the one spelling of a converted class's out-of-line definitions, for the two tools above |
-| [`releaseconv.py`](releaseconv.py) | write open-coded reference counting as the kit's `igObject::ref()`/`release()` |
 | [`declarations.py`](declarations.py) | where the C symbols are declared, and whether each declaration states the real type ([rules](../docs/engine/debt-ratchet.md#declarations)) |
 
 ## Keeping a function matched while its source changes
@@ -75,7 +68,7 @@ tools are in [`dispatcher/`](dispatcher/README.md).
 | --- | --- |
 | [`notes_for.py`](notes_for.py) | print everything already written about one function or datum, by symbol or address: its check category, profile row, unit-objects role and other config rows, the comments and pragmas at its definition, and every document line naming it (an understanding-shapes line labelled with its lever); run before attacking a function |
 | [`levers.py`](levers.py) | the "Causes found" of `docs/engine/understanding-shapes.md` as `data/levers.jsonl` (generated: `--write` after editing the document, `--check` in `make hygiene`); `--symptom "<diff in machine terms>"` ranks the entries sharing it, `--section`, `--id`, and `--format prompt` for a block to hand to an agent |
-| [`pack.py`](pack.py) | a function's context pack: the unit as the compiler sees it with every other body elided (`{ /* body elided: N B, STATUS */ }`), plus the header declarations the kept code uses, written to `build/packs/<function>/`; optional `--notes-dir` and `--near-misses`; pack.md also carries the function's retail assembly (from `asm/`), the callees no visible declaration names, and with a repeatable `--ref-dir DIR` the paths and line numbers of files mentioning the function |
+| [`pack.py`](pack.py) | a function's context pack: the unit as the compiler sees it with every other body elided (`{ /* body elided: N B, STATUS */ }`), plus the header declarations the kept code uses, written to `build/packs/<function>/`; optional `--notes-dir`; pack.md also carries the function's retail assembly (from `asm/`), the callees no visible declaration names, and with a repeatable `--ref-dir DIR` the paths and line numbers of files mentioning the function |
 | [`region_board.py`](region_board.py) | per-0x100-byte scoreboard of one function of a candidate unit against retail; `--record <label>` keeps the best draft per region in `build/regions/<function>/board.json` (`--board-dir`), `--show <function>` prints it |
 | [`frameslots.py`](frameslots.py) | compare one function's stack frame with retail's: frame size, saved registers, every slot's offset, width, address-taken flag and first use, paired through the aligned instructions; candidate slots named from b52's `-g` records |
 | [`residual_census.py`](residual_census.py) | mask a candidate's residual hunks (or a retail window, or the call sequence) into a signature and list the matched functions whose retail code has it, with their `file:line` and, under `--lines`, the source lines behind the window |

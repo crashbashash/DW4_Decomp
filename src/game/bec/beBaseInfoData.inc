@@ -18,7 +18,7 @@ void beBaseInfoData::arkRegister()
 
 __internalFunctionList *beBaseInfoData::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         true,
         &_Meta,

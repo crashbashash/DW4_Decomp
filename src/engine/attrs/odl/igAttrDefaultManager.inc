@@ -24,7 +24,7 @@ void igAttrDefaultManager::arkRegister()
 
 __internalFunctionList *igAttrDefaultManager::arkRegisterInternal()
 {
-    AttrsLibrary_MarkRegistered();
+    _libIGAttrs_Init();
     return igArkRegister(
         true,
         &_Meta,

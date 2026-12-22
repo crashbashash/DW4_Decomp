@@ -2,7 +2,6 @@
 #include "dw4/maths/igVec3f.h"
 #include "dw4/maths/igMath.h"
 #include "dw4/attrs/igLightAttr.h"
-#include "dw4/game/beLightCtrl.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/core/igNamedObject.h"
 

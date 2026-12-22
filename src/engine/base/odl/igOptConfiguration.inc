@@ -30,7 +30,7 @@ void igOptConfiguration::arkRegister()
 
 __internalFunctionList *igOptConfiguration::arkRegisterInternal()
 {
-    BaseLibrary_MarkRegistered();
+    _libIGOpt_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -39,7 +39,7 @@ __internalFunctionList *igCompiledTransform::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igTransformSource::arkRegister, igStringObj::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

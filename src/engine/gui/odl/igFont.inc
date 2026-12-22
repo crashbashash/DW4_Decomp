@@ -30,7 +30,7 @@ __internalFunctionList *igFont::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igAttrList::arkRegister, 0 };
 
-    GuiLibrary_MarkRegistered();
+    _libIGGui_Init();
     return igArkRegister(
         true,
         &_Meta,

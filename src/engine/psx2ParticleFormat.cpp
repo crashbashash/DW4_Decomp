@@ -29,11 +29,12 @@ p2VifCode p2ParticleDrawUnpackV4 = { 0, 0, P2_VIF_UNPACK_V4 };
 p2VifCode p2ParticleDrawUnpackV3 = { 0, 0, P2_VIF_UNPACK_V3 };
 p2VifCode p2ParticleDrawUnpackV2 = { 0, 0, P2_VIF_UNPACK_V2 };
 p2VifCode p2ParticleDrawUnpackS = { 0, 0, P2_VIF_UNPACK_S };
-p2VifCode p2ParticleDrawBatchCodes[2] = {
+/* A batch's two unpacks and the MSCAL behind them; the rest of the array is unused. */
+p2VifCode p2ParticleDrawBatchCodes[5] = {
     { P2_VIF_UNPACK_RELATIVE | P2_VIF_UNPACK_UNSIGNED, 1, P2_VIF_UNPACK_V4 | P2_VIF_UNPACK_BYTES | P2_VIF_UNPACK_MASKED },
-    { 2 | P2_VIF_UNPACK_RELATIVE, 1, P2_VIF_UNPACK_V4 | P2_VIF_UNPACK_BYTES }
+    { 2 | P2_VIF_UNPACK_RELATIVE, 1, P2_VIF_UNPACK_V4 | P2_VIF_UNPACK_BYTES },
+    { 0, 0, P2_VIF_MSCAL }
 };
-p2VifCode p2ParticleDrawMscal = { 0, 0, P2_VIF_MSCAL };
 p2VifCode p2ParticleDrawNop;
 
 /* How many terms the size array has of each particle: the most any attribute in it has. */
@@ -50,18 +51,13 @@ static inline float *p2SizeTerm(char *p, int words, int n) {
 }
 
 void p2SetParticlePosition(Psx2ParticleFormat *format, int index, const float *position, const float *velocity, const float *acceleration) {
-    char *p;
-    int row;
-    int column;
-    float *terms;
-
-    p = format->data + 12;
-    row = index / format->keysPerRow;
-    p += row * format->rowStride;
-    p += format->positionOffset;
-    column = index % format->keysPerRow;
-    p += column * format->positionCount * 12;
-    terms = (float *)p;
+    char *data = format->data + 12;
+    int row = index / format->keysPerRow;
+    data += row * format->rowStride;
+    data += format->positionOffset;
+    int column = index % format->keysPerRow;
+    data += column * format->positionCount * 12;
+    float *terms = (float *)data;
     switch (format->positionCount) {
     case 3:
         terms[6] = acceleration[0];
@@ -79,18 +75,13 @@ void p2SetParticlePosition(Psx2ParticleFormat *format, int index, const float *p
 }
 
 void p2SetParticleColour(Psx2ParticleFormat *format, int index, const float *colour, const float *velocity, const float *acceleration) {
-    char *p;
-    int row;
-    int column;
-    float *terms;
-
-    p = format->data + 12;
-    row = index / format->keysPerRow;
-    p += row * format->rowStride;
-    p += format->colourOffset;
-    column = index % format->keysPerRow;
-    p += column * format->colourCount * 16;
-    terms = (float *)p;
+    char *data = format->data + 12;
+    int row = index / format->keysPerRow;
+    data += row * format->rowStride;
+    data += format->colourOffset;
+    int column = index % format->keysPerRow;
+    data += column * format->colourCount * 16;
+    float *terms = (float *)data;
     switch (format->colourCount) {
     case 3:
         terms[8] = 255.0f * acceleration[0];
@@ -111,22 +102,15 @@ void p2SetParticleColour(Psx2ParticleFormat *format, int index, const float *col
 }
 
 void p2SetParticleSize(Psx2ParticleFormat *format, int index, const float *size, const float *velocity, const float *acceleration) {
-    char *p;
-    int row;
-    int column;
-    int words;
-    int count;
-    float *terms;
-
-    p = format->data + 12;
-    words = format->sizeWords;
-    row = index / format->keysPerRow;
-    column = index % format->keysPerRow;
-    count = p2ParticleSizeTerms(format);
-    p += row * format->rowStride;
-    p += format->sizeOffset;
-    p += words * (column * count) * 4;
-    terms = (float *)p;
+    char *data = format->data + 12;
+    int words = format->sizeWords;
+    int row = index / format->keysPerRow;
+    int column = index % format->keysPerRow;
+    int count = p2ParticleSizeTerms(format);
+    data += row * format->rowStride;
+    data += format->sizeOffset;
+    data += words * (column * count) * 4;
+    float *terms = (float *)data;
     if (words == 1) {
         switch (count) {
         case 3:
@@ -151,11 +135,11 @@ void p2SetParticleSize(Psx2ParticleFormat *format, int index, const float *size,
     } else if (words >= 3) {
         switch (count) {
         case 3:
-            p2SizeTerm(p, words, 2)[0] = 0.5f * acceleration[0];
-            p2SizeTerm(p, words, 2)[1] = 0.5f * acceleration[1];
+            p2SizeTerm(data, words, 2)[0] = 0.5f * acceleration[0];
+            p2SizeTerm(data, words, 2)[1] = 0.5f * acceleration[1];
         case 2:
-            p2SizeTerm(p, words, 1)[0] = 0.5f * velocity[0];
-            p2SizeTerm(p, words, 1)[1] = 0.5f * velocity[1];
+            p2SizeTerm(data, words, 1)[0] = 0.5f * velocity[0];
+            p2SizeTerm(data, words, 1)[1] = 0.5f * velocity[1];
         case 1:
             terms[0] = 0.5f * size[0];
             terms[1] = 0.5f * size[1];
@@ -164,72 +148,53 @@ void p2SetParticleSize(Psx2ParticleFormat *format, int index, const float *size,
 }
 
 void p2SetParticleRotation(Psx2ParticleFormat *format, int index, const float *angle, const float *velocity, const float *acceleration) {
-    char *p;
-    int row;
-    int column;
-    int words;
-    int count;
-    float *terms;
-
-    p = format->data + 12;
-    words = format->sizeWords;
-    row = index / format->keysPerRow;
-    column = index % format->keysPerRow;
-    count = p2ParticleSizeTerms(format);
-    p += row * format->rowStride;
-    p += format->sizeOffset;
-    p += format->sizeWords * (column * count) * 4;
-    terms = (float *)p;
+    char *data = format->data + 12;
+    int words = format->sizeWords;
+    int row = index / format->keysPerRow;
+    int column = index % format->keysPerRow;
+    int count = p2ParticleSizeTerms(format);
+    data += row * format->rowStride;
+    data += format->sizeOffset;
+    data += format->sizeWords * (column * count) * 4;
+    float *terms = (float *)data;
     switch (count) {
     case 3:
-        p2SizeTerm(p, words, 2)[2] = *acceleration * P2_TURNS_PER_RADIAN;
+        p2SizeTerm(data, words, 2)[2] = *acceleration * P2_TURNS_PER_RADIAN;
     case 2:
-        p2SizeTerm(p, words, 1)[2] = *velocity * P2_TURNS_PER_RADIAN;
+        p2SizeTerm(data, words, 1)[2] = *velocity * P2_TURNS_PER_RADIAN;
     case 1:
         terms[2] = *angle * P2_TURNS_PER_RADIAN;
     }
 }
 
 void p2SetParticleLifetime(Psx2ParticleFormat *format, int index, const float *offset, const float *scale) {
-    char *p;
-    int row;
-    int column;
-    int words;
-    int count;
-    float *terms;
-
-    p = format->data + 12;
-    words = format->sizeWords;
-    row = index / format->keysPerRow;
-    column = index % format->keysPerRow;
-    count = p2ParticleSizeTerms(format);
-    p += row * format->rowStride;
-    p += format->sizeOffset;
-    p += words * (column * count) * 4;
-    terms = (float *)p;
+    char *data = format->data + 12;
+    int words = format->sizeWords;
+    int row = index / format->keysPerRow;
+    int column = index % format->keysPerRow;
+    int count = p2ParticleSizeTerms(format);
+    data += row * format->rowStride;
+    data += format->sizeOffset;
+    data += words * (column * count) * 4;
+    float *terms = (float *)data;
     switch (count) {
     case 3:
-        p2SizeTerm(p, words, 2)[3] = 0.0f;
+        p2SizeTerm(data, words, 2)[3] = 0.0f;
     case 2:
-        p2SizeTerm(p, words, 1)[3] = *scale;
+        p2SizeTerm(data, words, 1)[3] = *scale;
     case 1:
         terms[3] = *offset;
     }
 }
 
 void p2SetParticleTexCoord(Psx2ParticleFormat *format, int index, const float *texCoord) {
-    char *p;
-    int row;
-    int column;
-    float *terms;
-
-    p = format->data + 12;
-    row = index / format->keysPerRow;
-    p += row * format->rowStride;
-    p += format->texCoordOffset;
-    column = index % format->keysPerRow;
-    p += column * format->texCoordCount * 8;
-    terms = (float *)p;
+    char *data = format->data + 12;
+    int row = index / format->keysPerRow;
+    data += row * format->rowStride;
+    data += format->texCoordOffset;
+    int column = index % format->keysPerRow;
+    data += column * format->texCoordCount * 8;
+    float *terms = (float *)data;
     switch (format->texCoordCount) {
     case 1:
         terms[0] = texCoord[0];
@@ -238,18 +203,13 @@ void p2SetParticleTexCoord(Psx2ParticleFormat *format, int index, const float *t
 }
 
 void p2GetParticlePosition(Psx2ParticleFormat *format, int index, float *position, float *velocity, float *acceleration) {
-    char *p;
-    int row;
-    int column;
-    float *terms;
-
-    p = format->data + 12;
-    row = index / format->keysPerRow;
-    p += row * format->rowStride;
-    p += format->positionOffset;
-    column = index % format->keysPerRow;
-    p += column * format->positionCount * 12;
-    terms = (float *)p;
+    char *data = format->data + 12;
+    int row = index / format->keysPerRow;
+    data += row * format->rowStride;
+    data += format->positionOffset;
+    int column = index % format->keysPerRow;
+    data += column * format->positionCount * 12;
+    float *terms = (float *)data;
     switch (format->positionCount) {
     case 3:
         acceleration[0] = terms[6];
@@ -267,18 +227,13 @@ void p2GetParticlePosition(Psx2ParticleFormat *format, int index, float *positio
 }
 
 void p2GetParticleColour(Psx2ParticleFormat *format, int index, float *colour, float *velocity, float *acceleration) {
-    char *p;
-    int row;
-    int column;
-    float *terms;
-
-    p = format->data + 12;
-    row = index / format->keysPerRow;
-    p += row * format->rowStride;
-    p += format->colourOffset;
-    column = index % format->keysPerRow;
-    p += column * format->colourCount * 16;
-    terms = (float *)p;
+    char *data = format->data + 12;
+    int row = index / format->keysPerRow;
+    data += row * format->rowStride;
+    data += format->colourOffset;
+    int column = index % format->keysPerRow;
+    data += column * format->colourCount * 16;
+    float *terms = (float *)data;
     switch (format->colourCount) {
     case 3:
         acceleration[0] = 0.00392156886f * terms[8];
@@ -299,22 +254,15 @@ void p2GetParticleColour(Psx2ParticleFormat *format, int index, float *colour, f
 }
 
 void p2GetParticleSize(Psx2ParticleFormat *format, int index, float *size, float *velocity, float *acceleration) {
-    char *p;
-    int row;
-    int column;
-    int words;
-    int count;
-    float *terms;
-
-    p = format->data + 12;
-    words = format->sizeWords;
-    row = index / format->keysPerRow;
-    column = index % format->keysPerRow;
-    count = p2ParticleSizeTerms(format);
-    p += row * format->rowStride;
-    p += format->sizeOffset;
-    p += words * (column * count) * 4;
-    terms = (float *)p;
+    char *data = format->data + 12;
+    int words = format->sizeWords;
+    int row = index / format->keysPerRow;
+    int column = index % format->keysPerRow;
+    int count = p2ParticleSizeTerms(format);
+    data += row * format->rowStride;
+    data += format->sizeOffset;
+    data += words * (column * count) * 4;
+    float *terms = (float *)data;
     if (words == 1) {
         switch (count) {
         case 3:
@@ -339,11 +287,11 @@ void p2GetParticleSize(Psx2ParticleFormat *format, int index, float *size, float
     } else if (words >= 3) {
         switch (count) {
         case 3:
-            acceleration[0] = 2.0f * p2SizeTerm(p, words, 2)[0];
-            acceleration[1] = 2.0f * p2SizeTerm(p, words, 2)[1];
+            acceleration[0] = 2.0f * p2SizeTerm(data, words, 2)[0];
+            acceleration[1] = 2.0f * p2SizeTerm(data, words, 2)[1];
         case 2:
-            velocity[0] = 2.0f * p2SizeTerm(p, words, 1)[0];
-            velocity[1] = 2.0f * p2SizeTerm(p, words, 1)[1];
+            velocity[0] = 2.0f * p2SizeTerm(data, words, 1)[0];
+            velocity[1] = 2.0f * p2SizeTerm(data, words, 1)[1];
         case 1:
             size[0] = 2.0f * terms[0];
             size[1] = 2.0f * terms[1];
@@ -352,71 +300,55 @@ void p2GetParticleSize(Psx2ParticleFormat *format, int index, float *size, float
 }
 
 void p2GetParticleRotation(Psx2ParticleFormat *format, int index, float *angle, float *velocity, float *acceleration) {
-    char *p;
-    int row;
-    int column;
-    int words;
-    int count;
-    float *terms;
-
-    p = format->data + 12;
-    words = format->sizeWords;
-    row = index / format->keysPerRow;
-    column = index % format->keysPerRow;
-    count = p2ParticleSizeTerms(format);
-    p += row * format->rowStride;
-    p += format->sizeOffset;
-    p += words * (column * count) * 4;
-    terms = (float *)p;
+    char *data = format->data + 12;
+    int words = format->sizeWords;
+    int row = index / format->keysPerRow;
+    int column = index % format->keysPerRow;
+    int count = p2ParticleSizeTerms(format);
+    data += row * format->rowStride;
+    data += format->sizeOffset;
+    data += words * (column * count) * 4;
+    float *terms = (float *)data;
     switch (count) {
     case 3:
-        *acceleration = p2SizeTerm(p, words, 2)[2] * P2_RADIANS_PER_TURN;
+        *acceleration = p2SizeTerm(data, words, 2)[2] * P2_RADIANS_PER_TURN;
     case 2:
-        *velocity = p2SizeTerm(p, words, 1)[2] * P2_RADIANS_PER_TURN;
+        *velocity = p2SizeTerm(data, words, 1)[2] * P2_RADIANS_PER_TURN;
     case 1:
         *angle = terms[2] * P2_RADIANS_PER_TURN;
     }
 }
 
 void p2GetParticleLifetime(Psx2ParticleFormat *format, int index, float *offset, float *scale) {
-    char *p;
+    char *data;
     int row;
-    int column;
-    int words;
-    int count;
-    float *terms;
 
-    p = format->data + 12;
-    words = format->sizeWords;
+    data = format->data + 12;
+    int words = format->sizeWords;
     row = index / format->keysPerRow;
-    column = index % format->keysPerRow;
-    count = p2ParticleSizeTerms(format);
-    p += row * format->rowStride;
-    p += format->sizeOffset;
-    p += words * (column * count) * 4;
-    terms = (float *)p;
+    int column = index % format->keysPerRow;
+    int count = p2ParticleSizeTerms(format);
+    data += row * format->rowStride;
+    data += format->sizeOffset;
+    data += words * (column * count) * 4;
+    float *terms = (float *)data;
     switch (count) {
     case 3:
     case 2:
-        *scale = p2SizeTerm(p, words, 1)[3];
+        *scale = p2SizeTerm(data, words, 1)[3];
     case 1:
         *offset = terms[3];
     }
 }
 
 void p2GetParticleTexCoord(Psx2ParticleFormat *format, int index, float *texCoord) {
-    char *p;
-    int row;
-    int column;
-    float *terms;
-
-    p = format->data + 12;
-    row = index / format->keysPerRow;
-    p += row * format->rowStride;
-    p += format->texCoordOffset;
-    column = index % format->keysPerRow;
-    p += column * format->texCoordCount * 8;
-    terms = (float *)p;
+    char *data = format->data + 12;
+    int row = index / format->keysPerRow;
+    data += row * format->rowStride;
+    data += format->texCoordOffset;
+    int column = index % format->keysPerRow;
+    data += column * format->texCoordCount * 8;
+    float *terms = (float *)data;
     switch (format->texCoordCount) {
     case 1:
         texCoord[0] = terms[0];
@@ -454,13 +386,10 @@ void p2DrawParticles(Psx2ParticleFormat *format, unsigned int count, unsigned in
     /* matching construct: the order of the declarations; declared at first use, spriteBytes takes another stack slot or n
      * another register */
     const unsigned char *spriteBytes;
-    p2DmaTag *batch;
     unsigned int i;
-    unsigned int *p;
+    unsigned int *packet;
     int index;
-    unsigned int n;
-    int sizeTerms;
-    int sizeWords;
+    unsigned int batchSize;
     float lifetime[2];
     float texCoord[2];
     float positions[3][3];
@@ -514,225 +443,225 @@ void p2DrawParticles(Psx2ParticleFormat *format, unsigned int count, unsigned in
             p2ProgramFlags[p2CurrentProgram] |= 1 << P2_CAP_VERTEX_BLEND;
         }
     }
-    p = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
+    packet = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
     if (p2LightCalcPending == 1) {
         p2ParticleDrawHeaderTag.qwc = 1;
-        *(p2DmaTag *)p = p2ParticleDrawHeaderTag;
+        *(p2DmaTag *)packet = p2ParticleDrawHeaderTag;
         p2ParticleDrawHeaderTag.qwc = 2;
-        *(p2VifCode *)&p[4] = p2ParticleDrawNop;
-        *(p2VifCode *)&p[5] = p2ParticleDrawFlushe;
-        *(p2VifCode *)&p[6] = p2ParticleDrawLightProgramUnpack;
-        p[7] = p2TakeLightProgramAddress();
-        p += 8;
+        *(p2VifCode *)&packet[4] = p2ParticleDrawNop;
+        *(p2VifCode *)&packet[5] = p2ParticleDrawFlushe;
+        *(p2VifCode *)&packet[6] = p2ParticleDrawLightProgramUnpack;
+        packet[7] = p2TakeLightProgramAddress();
+        packet += 8;
     }
-    *(p2DmaTag *)p = p2ParticleDrawHeaderTag;
-    *(p2VifCode *)&p[4] = p2ParticleDrawLifeUnpack;
-    ((float *)p)[5] = format->lifeStart;
-    ((float *)p)[6] = format->lifeEnd;
-    *(p2VifCode *)&p[7] = p2ParticleDrawStmask;
-    p[8] = P2_PARTICLE_TIME_MASK;
-    *(p2VifCode *)&p[9] = p2ParticleDrawTimeUnpack;
-    ((float *)p)[10] = time;
-    ((float *)p)[11] = time;
-    p += 12;
+    *(p2DmaTag *)packet = p2ParticleDrawHeaderTag;
+    *(p2VifCode *)&packet[4] = p2ParticleDrawLifeUnpack;
+    ((float *)packet)[5] = format->lifeStart;
+    ((float *)packet)[6] = format->lifeEnd;
+    *(p2VifCode *)&packet[7] = p2ParticleDrawStmask;
+    packet[8] = P2_PARTICLE_TIME_MASK;
+    *(p2VifCode *)&packet[9] = p2ParticleDrawTimeUnpack;
+    ((float *)packet)[10] = time;
+    ((float *)packet)[11] = time;
+    packet += 12;
     if (count == format->count) {
         p2ParticleDrawBlockTag.addr = (unsigned int)format->data;
         p2ParticleDrawBlockTag.qwc = format->size >> 4;
         /* matching construct: an lvalue cast, which only MWCC takes: the stores go through the pointer before the step.
          * p2NextTag, or the step as a statement of its own, gives 4 bytes less */
-        *((p2DmaTag *)p)++ = p2ParticleDrawBlockTag;
-        p2EndVif1Write(p);
+        *((p2DmaTag *)packet)++ = p2ParticleDrawBlockTag;
+        p2EndVif1Write(packet);
     } else {
         index = first;
-        sizeTerms = p2ParticleSizeTerms(format);
-        n = format->keysPerRow + 1 < count ? format->keysPerRow : (int)count;
-        n = p2WholePrimitives(format, n);
-        batch = (p2DmaTag *)p;
-        *p2NextTag(p) = p2ParticleDrawBatchTag;
+        int sizeTerms = p2ParticleSizeTerms(format);
+        batchSize = format->keysPerRow + 1 < count ? format->keysPerRow : (int)count;
+        batchSize = p2WholePrimitives(format, batchSize);
+        p2DmaTag *batch = (p2DmaTag *)packet;
+        *p2NextTag(packet) = p2ParticleDrawBatchTag;
         for (i = 0; i < 3; i++) {
-            p[i] = ((unsigned int *)format->data)[i];
+            packet[i] = ((unsigned int *)format->data)[i];
         }
-        p += i;
+        packet += i;
         while (index - first < count) {
             if (format->positionCount) {
-                for (i = 0; i < n; i++) {
+                for (i = 0; i < batchSize; i++) {
                     if (i == 0) {
-                        p2ParticleDrawUnpackV3.num = n * format->positionCount;
+                        p2ParticleDrawUnpackV3.num = batchSize * format->positionCount;
                         p2ParticleDrawUnpackV3.immediate = format->positionAddress | P2_VIF_UNPACK_RELATIVE;
-                        *(p2VifCode *)p++ = p2ParticleDrawUnpackV3;
+                        *(p2VifCode *)packet++ = p2ParticleDrawUnpackV3;
                     }
                     p2GetParticlePosition(format, index + i, positions[0], positions[1], positions[2]);
                     switch (format->positionCount) {
                     case 3:
-                        ((float *)p)[6] = positions[2][0];
-                        ((float *)p)[7] = positions[2][1];
-                        ((float *)p)[8] = positions[2][2];
+                        ((float *)packet)[6] = positions[2][0];
+                        ((float *)packet)[7] = positions[2][1];
+                        ((float *)packet)[8] = positions[2][2];
                     case 2:
-                        ((float *)p)[3] = positions[1][0];
-                        ((float *)p)[4] = positions[1][1];
-                        ((float *)p)[5] = positions[1][2];
+                        ((float *)packet)[3] = positions[1][0];
+                        ((float *)packet)[4] = positions[1][1];
+                        ((float *)packet)[5] = positions[1][2];
                     case 1:
-                        ((float *)p)[0] = positions[0][0];
-                        ((float *)p)[1] = positions[0][1];
-                        ((float *)p)[2] = positions[0][2];
+                        ((float *)packet)[0] = positions[0][0];
+                        ((float *)packet)[1] = positions[0][1];
+                        ((float *)packet)[2] = positions[0][2];
                     }
-                    p += format->positionCount * 3;
+                    packet += format->positionCount * 3;
                 }
             }
             if (format->colourCount) {
-                for (i = 0; i < n; i++) {
+                for (i = 0; i < batchSize; i++) {
                     if (i == 0) {
-                        p2ParticleDrawUnpackV4.num = n * format->colourCount;
+                        p2ParticleDrawUnpackV4.num = batchSize * format->colourCount;
                         p2ParticleDrawUnpackV4.immediate = format->colourAddress | P2_VIF_UNPACK_RELATIVE;
-                        *(p2VifCode *)p++ = p2ParticleDrawUnpackV4;
+                        *(p2VifCode *)packet++ = p2ParticleDrawUnpackV4;
                     }
                     p2GetParticleColour(format, index + i, colours[0], colours[1], colours[2]);
                     switch (format->colourCount) {
                     case 3:
-                        ((float *)p)[8] = 255.0f * colours[2][0];
-                        ((float *)p)[9] = 255.0f * colours[2][1];
-                        ((float *)p)[10] = 255.0f * colours[2][2];
-                        ((float *)p)[11] = 255.0f * colours[2][3];
+                        ((float *)packet)[8] = 255.0f * colours[2][0];
+                        ((float *)packet)[9] = 255.0f * colours[2][1];
+                        ((float *)packet)[10] = 255.0f * colours[2][2];
+                        ((float *)packet)[11] = 255.0f * colours[2][3];
                     case 2:
-                        ((float *)p)[4] = 255.0f * colours[1][0];
-                        ((float *)p)[5] = 255.0f * colours[1][1];
-                        ((float *)p)[6] = 255.0f * colours[1][2];
-                        ((float *)p)[7] = 255.0f * colours[1][3];
+                        ((float *)packet)[4] = 255.0f * colours[1][0];
+                        ((float *)packet)[5] = 255.0f * colours[1][1];
+                        ((float *)packet)[6] = 255.0f * colours[1][2];
+                        ((float *)packet)[7] = 255.0f * colours[1][3];
                     case 1:
-                        ((float *)p)[0] = 255.0f * colours[0][0];
-                        ((float *)p)[1] = 255.0f * colours[0][1];
-                        ((float *)p)[2] = 255.0f * colours[0][2];
-                        ((float *)p)[3] = 255.0f * colours[0][3];
+                        ((float *)packet)[0] = 255.0f * colours[0][0];
+                        ((float *)packet)[1] = 255.0f * colours[0][1];
+                        ((float *)packet)[2] = 255.0f * colours[0][2];
+                        ((float *)packet)[3] = 255.0f * colours[0][3];
                     }
-                    p += format->colourCount * 4;
+                    packet += format->colourCount * 4;
                 }
             }
             if (format->sizeWords) {
-                sizeWords = format->sizeWords;
-                for (i = 0; i < n; i++) {
+                int sizeWords = format->sizeWords;
+                for (i = 0; i < batchSize; i++) {
                     /* the rotation is not decoded: what is packed for it is the word behind the term's size */
                     p2GetParticleSize(format, index + i, sizes[0], sizes[1], sizes[2]);
                     if (sizeWords == 1) {
                         if (i == 0) {
-                            p2ParticleDrawUnpackS.num = n * sizeTerms;
+                            p2ParticleDrawUnpackS.num = batchSize * sizeTerms;
                             p2ParticleDrawUnpackS.immediate = format->sizeAddress | P2_VIF_UNPACK_RELATIVE;
-                            *(p2VifCode *)p++ = p2ParticleDrawUnpackS;
+                            *(p2VifCode *)packet++ = p2ParticleDrawUnpackS;
                         }
                         switch (sizeTerms) {
                         case 3:
-                            ((float *)p)[2] = 0.5f * sizes[2][0];
+                            ((float *)packet)[2] = 0.5f * sizes[2][0];
                         case 2:
-                            ((float *)p)[1] = 0.5f * sizes[1][0];
+                            ((float *)packet)[1] = 0.5f * sizes[1][0];
                         case 1:
-                            ((float *)p)[0] = 0.5f * sizes[0][0];
+                            ((float *)packet)[0] = 0.5f * sizes[0][0];
                         }
-                        p += sizeTerms;
+                        packet += sizeTerms;
                     } else if (sizeWords == 2) {
                         if (i == 0) {
-                            p2ParticleDrawUnpackV2.num = n * sizeTerms;
+                            p2ParticleDrawUnpackV2.num = batchSize * sizeTerms;
                             p2ParticleDrawUnpackV2.immediate = format->sizeAddress | P2_VIF_UNPACK_RELATIVE;
-                            *(p2VifCode *)p++ = p2ParticleDrawUnpackV2;
+                            *(p2VifCode *)packet++ = p2ParticleDrawUnpackV2;
                         }
                         switch (sizeTerms) {
                         case 3:
-                            ((float *)p)[4] = 0.5f * sizes[2][0];
-                            ((float *)p)[5] = 0.5f * sizes[2][1];
+                            ((float *)packet)[4] = 0.5f * sizes[2][0];
+                            ((float *)packet)[5] = 0.5f * sizes[2][1];
                         case 2:
-                            ((float *)p)[2] = 0.5f * sizes[1][0];
-                            ((float *)p)[3] = 0.5f * sizes[1][1];
+                            ((float *)packet)[2] = 0.5f * sizes[1][0];
+                            ((float *)packet)[3] = 0.5f * sizes[1][1];
                         case 1:
-                            ((float *)p)[0] = 0.5f * sizes[0][0];
-                            ((float *)p)[1] = 0.5f * sizes[0][1];
+                            ((float *)packet)[0] = 0.5f * sizes[0][0];
+                            ((float *)packet)[1] = 0.5f * sizes[0][1];
                         }
-                        p += sizeTerms * 2;
+                        packet += sizeTerms * 2;
                     } else if (sizeWords == 3) {
                         if (i == 0) {
-                            p2ParticleDrawUnpackV3.num = n * sizeTerms;
+                            p2ParticleDrawUnpackV3.num = batchSize * sizeTerms;
                             p2ParticleDrawUnpackV3.immediate = format->sizeAddress | P2_VIF_UNPACK_RELATIVE;
-                            *(p2VifCode *)p++ = p2ParticleDrawUnpackV3;
+                            *(p2VifCode *)packet++ = p2ParticleDrawUnpackV3;
                         }
                         switch (sizeTerms) {
                         case 3:
-                            ((float *)p)[6] = 0.5f * sizes[2][0];
-                            ((float *)p)[7] = 0.5f * sizes[2][1];
-                            ((float *)p)[8] = P2_TURNS_PER_RADIAN * sizes[2][2];
+                            ((float *)packet)[6] = 0.5f * sizes[2][0];
+                            ((float *)packet)[7] = 0.5f * sizes[2][1];
+                            ((float *)packet)[8] = P2_TURNS_PER_RADIAN * sizes[2][2];
                         case 2:
-                            ((float *)p)[3] = 0.5f * sizes[1][0];
-                            ((float *)p)[4] = 0.5f * sizes[1][1];
-                            ((float *)p)[5] = P2_TURNS_PER_RADIAN * sizes[1][2];
+                            ((float *)packet)[3] = 0.5f * sizes[1][0];
+                            ((float *)packet)[4] = 0.5f * sizes[1][1];
+                            ((float *)packet)[5] = P2_TURNS_PER_RADIAN * sizes[1][2];
                         case 1:
-                            ((float *)p)[0] = 0.5f * sizes[0][0];
-                            ((float *)p)[1] = 0.5f * sizes[0][1];
-                            ((float *)p)[2] = P2_TURNS_PER_RADIAN * sizes[0][2];
+                            ((float *)packet)[0] = 0.5f * sizes[0][0];
+                            ((float *)packet)[1] = 0.5f * sizes[0][1];
+                            ((float *)packet)[2] = P2_TURNS_PER_RADIAN * sizes[0][2];
                         }
-                        p += sizeTerms * 3;
+                        packet += sizeTerms * 3;
                     } else {
                         p2GetParticleLifetime(format, index + i, &lifetime[0], &lifetime[1]);
                         if (i == 0) {
-                            p2ParticleDrawUnpackV4.num = n * sizeTerms;
+                            p2ParticleDrawUnpackV4.num = batchSize * sizeTerms;
                             p2ParticleDrawUnpackV4.immediate = format->sizeAddress | P2_VIF_UNPACK_RELATIVE;
-                            *(p2VifCode *)p++ = p2ParticleDrawUnpackV4;
+                            *(p2VifCode *)packet++ = p2ParticleDrawUnpackV4;
                         }
                         switch (sizeTerms) {
                         case 3:
-                            ((float *)p)[8] = 0.5f * sizes[2][0];
-                            ((float *)p)[9] = 0.5f * sizes[2][1];
-                            ((float *)p)[10] = P2_TURNS_PER_RADIAN * sizes[2][2];
-                            ((float *)p)[11] = 0.0f;
+                            ((float *)packet)[8] = 0.5f * sizes[2][0];
+                            ((float *)packet)[9] = 0.5f * sizes[2][1];
+                            ((float *)packet)[10] = P2_TURNS_PER_RADIAN * sizes[2][2];
+                            ((float *)packet)[11] = 0.0f;
                         case 2:
-                            ((float *)p)[4] = 0.5f * sizes[1][0];
-                            ((float *)p)[5] = 0.5f * sizes[1][1];
-                            ((float *)p)[6] = P2_TURNS_PER_RADIAN * sizes[1][2];
-                            ((float *)p)[7] = lifetime[1];
+                            ((float *)packet)[4] = 0.5f * sizes[1][0];
+                            ((float *)packet)[5] = 0.5f * sizes[1][1];
+                            ((float *)packet)[6] = P2_TURNS_PER_RADIAN * sizes[1][2];
+                            ((float *)packet)[7] = lifetime[1];
                         case 1:
-                            ((float *)p)[0] = 0.5f * sizes[0][0];
-                            ((float *)p)[1] = 0.5f * sizes[0][1];
-                            ((float *)p)[2] = P2_TURNS_PER_RADIAN * sizes[0][2];
-                            ((float *)p)[3] = lifetime[0];
+                            ((float *)packet)[0] = 0.5f * sizes[0][0];
+                            ((float *)packet)[1] = 0.5f * sizes[0][1];
+                            ((float *)packet)[2] = P2_TURNS_PER_RADIAN * sizes[0][2];
+                            ((float *)packet)[3] = lifetime[0];
                         }
-                        p += sizeTerms * 4;
+                        packet += sizeTerms * 4;
                     }
                 }
             }
             if (format->texCoordCount) {
-                for (i = 0; i < n; i++) {
+                for (i = 0; i < batchSize; i++) {
                     if (i == 0) {
-                        p2ParticleDrawUnpackV2.num = n * format->texCoordCount;
+                        p2ParticleDrawUnpackV2.num = batchSize * format->texCoordCount;
                         p2ParticleDrawUnpackV2.immediate = format->texCoordAddress | P2_VIF_UNPACK_RELATIVE;
-                        *(p2VifCode *)p++ = p2ParticleDrawUnpackV2;
+                        *(p2VifCode *)packet++ = p2ParticleDrawUnpackV2;
                     }
                     p2GetParticleTexCoord(format, index + i, texCoord);
                     switch (format->texCoordCount) {
                     case 1:
-                        ((float *)p)[0] = texCoord[0];
-                        ((float *)p)[1] = texCoord[1];
+                        ((float *)packet)[0] = texCoord[0];
+                        ((float *)packet)[1] = texCoord[1];
                     }
-                    p += format->texCoordCount * 2;
+                    packet += format->texCoordCount * 2;
                 }
             }
             /* the particles in the buffer and whether they are the first, then the terms of each attribute */
-            *(p2VifCode *)p++ = p2ParticleDrawBatchCodes[0];
-            *p++ = n | (index == first) << 16;
-            *(p2VifCode *)p++ = p2ParticleDrawBatchCodes[1];
-            *p = (unsigned char)(format->positionCount - 2);
-            *p |= (unsigned char)(format->colourCount - 2) << 8;
-            *p |= (unsigned char)(sizeTerms - 2) << 16;
-            p++;
-            *(p2VifCode *)p++ = p2ParticleDrawMscal;
-            while ((unsigned int)p & 0xF) {
-                *(p2VifCode *)p++ = p2ParticleDrawNop;
+            *(p2VifCode *)packet++ = p2ParticleDrawBatchCodes[0];
+            *packet++ = batchSize | (index == first) << 16;
+            *(p2VifCode *)packet++ = p2ParticleDrawBatchCodes[1];
+            *packet = (unsigned char)(format->positionCount - 2);
+            *packet |= (unsigned char)(format->colourCount - 2) << 8;
+            *packet |= (unsigned char)(sizeTerms - 2) << 16;
+            packet++;
+            *(p2VifCode *)packet++ = p2ParticleDrawBatchCodes[2];
+            while ((unsigned int)packet & 0xF) {
+                *(p2VifCode *)packet++ = p2ParticleDrawNop;
             }
-            batch->qwc = ((int)p - (int)batch) / 16 - 1;
-            p2EndVif1Write(p);
-            index += n;
-            n = count - (index - first);
-            if (format->keysPerRow + 1 < n) {
-                n = format->keysPerRow;
+            batch->qwc = ((int)packet - (int)batch) / 16 - 1;
+            p2EndVif1Write(packet);
+            index += batchSize;
+            batchSize = count - (index - first);
+            if (format->keysPerRow + 1 < batchSize) {
+                batchSize = format->keysPerRow;
             }
-            n = p2WholePrimitives(format, n);
-            p = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
-            batch = (p2DmaTag *)p;
-            *p2NextTag(p) = p2ParticleDrawBatchTag;
+            batchSize = p2WholePrimitives(format, batchSize);
+            packet = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
+            batch = (p2DmaTag *)packet;
+            *p2NextTag(packet) = p2ParticleDrawBatchTag;
         }
     }
     p2SpriteBytes = spriteBytes;

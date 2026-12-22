@@ -1,0 +1,113 @@
+; DECOMPRESSION_INFINITE_4: DECOMPRESSION for positions, normals and texture coordinates, and LIGHT_INFINITE_4, in one.
+;
+; In:   positions, normals, texture coordinates as fixed-point numbers with an offset (FIXED_POINT_OFFSETS); the
+;       lighting block of LIGHT_INFINITE_4.
+; Out:  positions and texture coordinates in place, without the offsets; the lit colours. The normals stay as they are.
+#include "vumem.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define positions       VI06
+#define readNormal      VI07
+#define texCoords       VI08
+#define block           VI11
+#define writeColour     VI12
+#define lightColours    VI13
+#define offsets         VF07
+#define position        VF08
+#define texCoord        VF09
+#define normal          VF16
+#define directionsX     VF17
+#define directionsY     VF18
+#define directionsZ     VF19
+#define cosines         VF20
+#define lit             VF21
+#define colour0         VF22
+#define colour1         VF23
+#define colour2         VF24
+#define colour3         VF25
+#define ambientLight    VF26
+#define sum             VF28
+#define capped          VF27
+
+    ; Load the block, take the offsets off the first vertices and light them.
+    NOP                                     LQ.xyzw offsets, FIXED_POINT_OFFSETS(VI00)
+    NOP                                     ILW.x positions, BATCH_ARRAYS(batch)
+    NOP                                     ILW.x next, 0(chain)
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ILW.y readNormal, BATCH_ARRAYS(batch)
+    NOP                                     ILW.w texCoords, BATCH_ARRAYS(batch)
+    NOP                                     LQ.xyz position, 0(positions)
+    NOP                                     LQ.xy texCoord, 0(texCoords)
+    NOP                                     LQI.xyzw normal, (readNormal++)
+    NOP                                     ILW.z block, LAYOUT_BLEND(VI00)
+    NOP                                     ILW.z writeColour, BATCH_ARRAYS(batch)
+    SUBx.xyz position, position, offsets    LQ.xyzw directionsX, 0(block)
+    SUBy.xyz normal, normal, offsets        LQ.xyzw directionsY, 1(block)
+    SUBz.xy texCoord, texCoord, offsets     LQ.xyzw directionsZ, 2(block)
+    NOP                                     IADDIU lightColours, block, 6
+    MULAx.xyzw ACC, directionsX, normal     LQ.xyzw colour0, 0(lightColours)
+    MADDAy.xyzw ACC, directionsY, normal    LQ.xyzw colour1, 1(lightColours)
+    MADDz.xyzw cosines, directionsZ, normal LQ.xyzw colour2, 2(lightColours)
+    NOP                                     SQI.xyz position, (positions++)
+    NOP                                     SQI.xy texCoord, (texCoords++)
+    NOP                                     LQI.xyzw normal, (readNormal++)
+    NOP                                     LQ.xyz position, 0(positions)
+    NOP                                     LQ.xyzw colour3, 3(lightColours)
+    NOP                                     LQ.xy texCoord, 0(texCoords)
+    NOP                                     LQ.xyzw ambientLight, 8(lightColours)
+    SUBy.xyz normal, normal, offsets        NOP
+    SUBx.xyz position, position, offsets    LOI 255.0
+    SUBz.xy texCoord, texCoord, offsets     NOP
+    MAXx.xyzw lit, cosines, VF00x           ISUBIU left, left, 3
+    MULAx.xyzw ACC, directionsX, normal     NOP
+    MADDAy.xyzw ACC, directionsY, normal    MOVE.w sum, colour0
+    MADDz.xyzw cosines, directionsZ, normal SQI.xyz position, (positions++)
+    MULAx.xyzw ACC, colour0, lit            LQ.xyz position, 0(positions)
+    MADDAy.xyzw ACC, colour1, lit           LQI.xyzw normal, (readNormal++)
+    MADDAz.xyzw ACC, colour2, lit           SQI.xy texCoord, (texCoords++)
+    MADDAw.xyzw ACC, colour3, lit           LQ.xy texCoord, 0(texCoords)
+    MADDw.xyz sum, ambientLight, VF00w      NOP
+    SUBy.xyz normal, normal, offsets        NOP
+
+vertex:
+    SUBx.xyz position, position, offsets    NOP
+    SUBz.xy texCoord, texCoord, offsets     NOP
+    MAXx.xyzw lit, cosines, VF00x           ISUBIU left, left, 1
+    MULAx.xyzw ACC, directionsX, normal     NOP
+    MADDAy.xyzw ACC, directionsY, normal    SQI.xyz position, (positions++)
+    MADDz.xyzw cosines, directionsZ, normal NOP
+    MINIi.xyzw capped, sum, I               LQI.xyzw normal, (readNormal++)
+    MULAx.xyzw ACC, colour0, lit            SQI.xy texCoord, (texCoords++)
+    MADDAy.xyzw ACC, colour1, lit           NOP
+    MADDAz.xyzw ACC, colour2, lit           LQ.xyz position, 0(positions)
+    SUBy.xyz normal, normal, offsets        LQ.xy texCoord, 0(texCoords)
+    MADDAw.xyzw ACC, colour3, lit           IBGTZ left, vertex
+    MADDw.xyz sum, ambientLight, VF00w      SQI.xyzw capped, (writeColour++)
+
+    ; The last three vertices, whose normals are already loaded.
+    MAXx.xyzw lit, cosines, VF00x           NOP
+    MULAx.xyzw ACC, directionsX, normal     NOP
+    MADDAy.xyzw ACC, directionsY, normal    NOP
+    MADDz.xyzw cosines, directionsZ, normal NOP
+    MINIi.xyzw capped, sum, I               NOP
+    MULAx.xyzw ACC, colour0, lit            NOP
+    MADDAy.xyzw ACC, colour1, lit           NOP
+    MADDAz.xyzw ACC, colour2, lit           NOP
+    MADDAw.xyzw ACC, colour3, lit           NOP
+    MADDw.xyz sum, ambientLight, VF00w      SQI.xyzw capped, (writeColour++)
+    MAXx.xyzw lit, cosines, VF00x           NOP
+    SUBx.xyz position, position, offsets    NOP
+    SUBz.xy texCoord, texCoord, offsets     NOP
+    MINIi.xyzw capped, sum, I               NOP
+    MULAx.xyzw ACC, colour0, lit            NOP
+    MADDAy.xyzw ACC, colour1, lit           SQI.xyz position, (positions++)
+    MADDAz.xyzw ACC, colour2, lit           NOP
+    MADDAw.xyzw ACC, colour3, lit           SQI.xyzw capped, (writeColour++)
+    MADDw.xyz sum, ambientLight, VF00w      SQI.xy texCoord, (texCoords++)
+    MINIi.xyzw capped, sum, I               NOP
+    NOP                                     SQI.xyzw capped, (writeColour++)
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

@@ -39,7 +39,7 @@ __internalFunctionList *beSaveApi::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beSaveMemoryObj::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         true,
         &_Meta,

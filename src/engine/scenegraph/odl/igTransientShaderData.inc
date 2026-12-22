@@ -29,7 +29,7 @@ __internalFunctionList *igTransientShaderData::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igAttrListList::arkRegister, igDataPumpInfo::arkRegister, igNodeListList::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -52,7 +52,7 @@ void igTransientShaderData::arkRegisterInitialize()
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getMetaField("_attrPushLists");
         int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igObjectRefMetaField *)metaField->cloneViaMetadata(1);
+        metaField = (igObjectRefMetaField *)metaField->createCopy(kDeepCopy);
         metaField->_metaObject = igAttrListList::getClassTypeLazy();
         metaField->_construct = 1;
         metaField->_persistent = 0;
@@ -63,7 +63,7 @@ void igTransientShaderData::arkRegisterInitialize()
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getMetaField("_attrPopLists");
         int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igObjectRefMetaField *)metaField->cloneViaMetadata(1);
+        metaField = (igObjectRefMetaField *)metaField->createCopy(kDeepCopy);
         metaField->_metaObject = igAttrListList::getClassTypeLazy();
         metaField->_construct = 1;
         metaField->_persistent = 0;
@@ -74,7 +74,7 @@ void igTransientShaderData::arkRegisterInitialize()
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getMetaField("_dataPumps");
         int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igObjectRefMetaField *)metaField->cloneViaMetadata(1);
+        metaField = (igObjectRefMetaField *)metaField->createCopy(kDeepCopy);
         metaField->_metaObject = igDataPumpInfo::getClassTypeLazy();
         metaField->setDefault(0);
         metaField->_persistent = 0;
@@ -85,7 +85,7 @@ void igTransientShaderData::arkRegisterInitialize()
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getMetaField("_childLists");
         int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igObjectRefMetaField *)metaField->cloneViaMetadata(1);
+        metaField = (igObjectRefMetaField *)metaField->createCopy(kDeepCopy);
         metaField->_metaObject = igNodeListList::getClassTypeLazy();
         metaField->_construct = 1;
         metaField->_persistent = 0;

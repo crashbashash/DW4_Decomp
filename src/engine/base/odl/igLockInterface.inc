@@ -40,7 +40,7 @@ __internalFunctionList *igLockInterface::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igStringRefList::arkRegister, igBoolList::arkRegister, igObjectListList::arkRegister, 0 };
 
-    BaseLibrary_MarkRegistered();
+    _libIGOpt_Init();
     return igArkRegister(
         false,
         &_Meta,

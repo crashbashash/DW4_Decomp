@@ -1,0 +1,70 @@
+; TRANS_MT_PROJECTIVE: moves the texture coordinates with a matrix and divides by the w it gives.
+;
+; In:   texture coordinates (x, y, z; w is taken as 1), TEXTURE_MATRIX.
+; Out:  s / w and t / w in place; z and w stay.
+#include "vumem.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define matrix          VI05
+#define write           VI08
+#define read            VI09
+#define row0            VF09
+#define row1            VF10
+#define row2            VF11
+#define row3            VF12
+#define in0             VF13
+#define in1             VF21
+#define moved0          VF25
+#define moved1          VF26
+
+    NOP                                     ILW.w read, BATCH_ARRAYS(batch)
+    NOP                                     IADDIU matrix, VI00, TEXTURE_MATRIX
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+    NOP                                     IADD write, VI00, read
+    NOP                                     LQI.xyzw in0, (read++)
+    NOP                                     LQ.xyzw row0, 0(matrix)
+    NOP                                     LQ.xyzw row1, 1(matrix)
+    NOP                                     LQ.xyzw row2, 2(matrix)
+    NOP                                     LQ.xyzw row3, 3(matrix)
+    MULAx.xyzw ACC, row0, in0               ILW.x next, 0(chain)
+    MADDAy.xyzw ACC, row1, in0              NOP
+    MADDAz.xyzw ACC, row2, in0              NOP
+    MADDw.xyzw moved0, row3, VF00w          NOP
+    NOP                                     LQI.xyzw in1, (read++)
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     DIV Q, VF00w, moved0[w]
+    MULAx.xyzw ACC, row0, in1               NOP
+    MADDAy.xyzw ACC, row1, in1              NOP
+    MADDAz.xyzw ACC, row2, in1              NOP
+    MADDw.xyzw moved1, row3, VF00w          NOP
+    NOP                                     LQI.xyzw in0, (read++)
+    NOP                                     NOP
+    NOP                                     NOP
+
+#define out             VF08
+
+twoVertices:
+    MULq.xy out, moved0, Q                  DIV Q, VF00w, moved1[w]
+    MULAx.xyzw ACC, row0, in0               NOP
+    MADDAy.xyzw ACC, row1, in0              NOP
+    MADDAz.xyzw ACC, row2, in0              LQI.xyzw in1, (read++)
+    MADDw.xyzw moved0, row3, VF00w          ISUBIU left, left, 2
+    NOP                                     SQI.xy out, (write++)
+    NOP                                     NOP
+    NOP                                     NOP
+    MULq.xy out, moved1, Q                  DIV Q, VF00w, moved0[w]
+    MULAx.xyzw ACC, row0, in1               NOP
+    MADDAy.xyzw ACC, row1, in1              LQI.xyzw in0, (read++)
+    MADDAz.xyzw ACC, row2, in1              NOP
+    MADDw.xyzw moved1, row3, VF00w          SQI.xy out, (write++)
+    NOP                                     NOP
+    NOP                                     IBGTZ left, twoVertices
+    NOP                                     NOP
+
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

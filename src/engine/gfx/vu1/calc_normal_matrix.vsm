@@ -1,0 +1,59 @@
+; CALC_NORMAL_MATRIX: the matrix that brings normals to eye space.
+;
+; In:   the model-view matrix.
+; Out:  NORMAL_MATRIX: the cofactors of its three rows over its determinant (the inverse, transposed), times the length
+;       of the second row, so that normals keep their length when all axes are scaled alike.
+#include "vumem.inc"
+
+#define chain           VI01
+#define next            VI04
+#define modelView       VI06
+#define result          VI07
+#define row0            VF02
+#define row1            VF03
+#define row2            VF04
+#define cofactors0      VF05
+#define cofactors1      VF06
+#define cofactors2      VF07
+#define determinant     VF08
+#define one             VF09
+#define length          VF10
+
+    ADDw.x one, VF00, VF00w                 IADDIU modelView, VI00, MODEL_VIEW
+    NOP                                     IADDIU result, VI00, NORMAL_MATRIX
+    NOP                                     LQ.xyzw row1, 1(modelView)
+    NOP                                     LQ.xyzw row2, 2(modelView)
+    NOP                                     LQ.xyzw row0, 0(modelView)
+    NOP                                     NOP
+    NOP                                     ELENG P, row1
+    OPMULA.xyz ACC, row1, row2              NOP
+    OPMSUB.xyz cofactors0, row2, row1       NOP
+    OPMULA.xyz ACC, row2, row0              NOP
+    OPMSUB.xyz cofactors1, row0, row2       NOP
+    OPMULA.xyz ACC, row0, row1              NOP
+    OPMSUB.xyz cofactors2, row1, row0       NOP
+    MUL.xyz determinant, cofactors0, row0   NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    ADDAy.x ACC, determinant, determinant   NOP
+    MADDz.x determinant, one, determinant   NOP
+    SUBw.w cofactors1, cofactors1, cofactors1 NOP
+    SUBw.w cofactors2, cofactors2, cofactors2 NOP
+    SUBw.w cofactors0, cofactors0, cofactors0 NOP
+    NOP                                     DIV Q, VF00w, determinant[x]
+    NOP                                     NOP
+    NOP                                     WAITP
+    NOP                                     WAITQ
+    MULq.xyz cofactors0, cofactors0, Q      MFP.xyzw length, P
+    MULq.xyz cofactors1, cofactors1, Q      NOP
+    MULq.xyz cofactors2, cofactors2, Q      ILW.x next, 0(chain)
+    NOP                                     IADDIU chain, chain, 1
+    MUL.xyzw cofactors0, cofactors0, length NOP
+    MUL.xyzw cofactors1, cofactors1, length NOP
+    MUL.xyzw cofactors2, cofactors2, length NOP
+    NOP                                     NOP
+    NOP                                     SQ.xyzw cofactors0, 0(result)
+    NOP                                     SQ.xyzw cofactors1, 1(result)
+    NOP                                     JR next
+    NOP                                     SQ.xyzw cofactors2, 2(result)

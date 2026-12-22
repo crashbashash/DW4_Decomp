@@ -1,9 +1,9 @@
 namespace Gap {
 namespace Gui {
 
-void igGuiComponentNode::resetFields(int persistent)
+void igGuiComponentNode::userResetFields(bool resetPersistent)
 {
-    igNode::resetFields(persistent);
+    igNode::userResetFields(resetPersistent);
     igSmartPointer<igAABox> box = igAABox::_instantiateRefFromPool(getMemoryPool());
     box->extendBy(igVec3f(0.0f, 0.0f, 0.0f));
     _bound = box;

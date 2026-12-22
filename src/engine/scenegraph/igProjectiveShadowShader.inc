@@ -58,9 +58,9 @@ void igProjectiveShadowShader::createStatics()
     _frameBufferRD = igRenderDestinationAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
 }
 
-void igProjectiveShadowShader::userConstruct(int flag)
+void igProjectiveShadowShader::userInstantiate(bool fromPersistentObject)
 {
-    igNode::userConstruct(flag);
+    igNode::userInstantiate(fromPersistentObject);
     if (getMeta()->getInstanceCount(true) == 0)
         createStatics();
 }
@@ -102,20 +102,20 @@ void igProjectiveShadowShader::initStaticAttrs()
     _pBlendOff->setState(false);
     igVec4f black;
     black.set(0.0f, 0.0f, 0.0f, 0.0f);
-    _pOneClear->setMode(1);
-    _frameBufferClear->setMode(1);
+    _pOneClear->setMode(IG_GFX_RENDER_BUFFER_BITS_COLOR);
+    _frameBufferClear->setMode(IG_GFX_RENDER_BUFFER_BITS_COLOR);
     igVec4f white;
     white.set(1.0f, 1.0f, 1.0f, 1.0f);
     _pOneClear->setColor(white);
     _pZeroClear->setColor(black);
-    _pZeroClear->setMode(1);
+    _pZeroClear->setMode(IG_GFX_RENDER_BUFFER_BITS_COLOR);
     _texgenCameraXYZ0->setMode(IG_GFX_TEXTURE_COORD_SOURCE_CAMERA_SPACE_POSITION);
     _texgenCameraXYZ0->setUnitID(0);
     _texgenCameraXYZ1->setMode(IG_GFX_TEXTURE_COORD_SOURCE_CAMERA_SPACE_POSITION);
     _texgenCameraXYZ1->setUnitID(1);
-    _textureFunctionModulate0->_mode = 1;
+    _textureFunctionModulate0->setMode(igPsx2MultiTextureExt::IG_MULTITEXTURE_FUNCTION_MODULATE_ALPHA);
     _textureFunctionModulate0->setUnitID(0);
-    _textureFunctionModulate1->_mode = 1;
+    _textureFunctionModulate1->setMode(igPsx2MultiTextureExt::IG_MULTITEXTURE_FUNCTION_MODULATE_ALPHA);
     _textureFunctionModulate1->setUnitID(1);
     _textureMatrixEnable0->setState(true);
     _textureMatrixEnable0->setUnitID(0);
@@ -151,8 +151,6 @@ namespace Sg {
  * shifted by a jitter offset. Grows `border` to the largest offset in texels. */
 static int buildBlurQuads(igGeometryAttr **out, int width, int height, int *border) {
     BlurRing rings[4];
-    int total;
-    unsigned int r;
     rings[0].alpha = 0.4f;
     rings[0].samples = 8;
     rings[0].radius = 1.0f;
@@ -167,15 +165,13 @@ static int buildBlurQuads(igGeometryAttr **out, int width, int height, int *bord
     rings[3].radius = 0.0f;
     BlurTexCoord texCoords[6] = { { 0, 0, 1, 1 }, { 1, 0, -1, 1 }, { 0, 1, 1, -1 }, { 1, 1, -1, -1 }, { 0, 1, 1, -1 }, { 1, 0, -1, 1 } };
     igVec3f positions[6];
-    igVec4f color;
-    igVec2f uv;
     positions[0].set(-1.0f, -1.0f, 0.0f);
     positions[1].set(1.0f, -1.0f, 0.0f);
     positions[2].set(-1.0f, 1.0f, 0.0f);
     positions[3].set(1.0f, 1.0f, 0.0f);
     positions[4].set(-1.0f, 1.0f, 0.0f);
     positions[5].set(1.0f, -1.0f, 0.0f);
-    total = 0;
+    int total = 0;
     for (unsigned int i = 0; i < 4; i++) {
         total += rings[i].samples;
     }
@@ -186,17 +182,16 @@ static int buildBlurQuads(igGeometryAttr **out, int width, int height, int *bord
     format.setTextureCoordCount(1);
     quads->configureVertexArray(format, total * 6, 0, 0);
     quads->configurePrimitive(IG_GFX_DRAW_TRIANGLES, total * 2, 0);
-    for (r = 0; r < 4; r++) {
+    for (unsigned int r = 0; r < 4; r++) {
         int samples = rings[r].samples;
-        int s;
+        igVec4f color;
         color.set(0.0f, 0.0f, 0.0f, rings[r].alpha);
-        for (s = 0; s < samples; s++) {
+        for (int s = 0; s < samples; s++) {
             float invWidth = 1.0f / (float)width;
             float invHeight = 1.0f / (float)height;
             int base = (s + samples * r) * 6;
             float x = 8.0f * g_blurTapOffsets[s][0] * rings[r].radius;
             float y = 8.0f * g_blurTapOffsets[s][1] * rings[r].radius;
-            int v;
             if (x > (float)*border) {
                 *border = (int)ceil(x) + 1;
             }
@@ -205,10 +200,11 @@ static int buildBlurQuads(igGeometryAttr **out, int width, int height, int *bord
             }
             x *= invWidth;
             y *= invHeight;
-            for (v = 0; v < 6; v++) {
+            for (int v = 0; v < 6; v++) {
                 int index = base + v;
                 quads->_vertexArray->setPosition(index, positions[v]);
                 quads->_vertexArray->setColor(index, color);
+                igVec2f uv;
                 uv.vec[0] = (float)texCoords[v].u + x * (float)texCoords[v].du;
                 uv.vec[1] = 1.0f - ((float)texCoords[v].v + y * (float)texCoords[v].dv);
                 quads->_vertexArray->setTextureCoord(0, index, uv);
@@ -345,11 +341,11 @@ void igProjectiveShadowShader::destructStatics()
     releaseStatic(_frameBufferClear);
 }
 
-void igProjectiveShadowShader::userDestruct()
+void igProjectiveShadowShader::userRelease()
 {
     if (getMeta()->getInstanceCount(true) == 0)
         destructStatics();
-    igGroup::userDestruct();
+    igGroup::userRelease();
 }
 
 /* Draws the shadow casters, seen from the light, into the shadow map's alpha; returns the map's texture. */
@@ -481,7 +477,7 @@ void igProjectiveShadowShader::updateMatrices(const igMatrix44f &inverseViewMatr
     if (_useOrthographic) {
         lightProj.makeOrthographicProjection(_left, _right, _bottom, _top, _zNear, _zFar);
     } else {
-        const float fieldOfView = 0.0174532924f * (2.0f * _cutoff);
+        const float fieldOfView = degToRad(2.0f * _cutoff);
         lightProj.makePerspectiveProjectionRadians(fieldOfView, fieldOfView, 1.0f, _zNear, _zFar);
     }
     _lightMVMAttr->setMatrix(lightView);
@@ -502,9 +498,9 @@ void igProjectiveShadowShader::shade(igCommonTraversal *pCT)
     shadeAlphaBlend(pCT);
 }
 
-void igProjectiveShadowShader::userPostLoad()
+void igProjectiveShadowShader::postFileRead()
 {
-    igGroup::userPostLoad();
+    igGroup::postFileRead();
     if (_shadowReceivers != 0) {
         int count = _shadowReceivers->getCount();
         for (int i = 0; i < count; i++)

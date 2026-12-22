@@ -37,7 +37,7 @@ __internalFunctionList *igCollisionCell::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igCollisionGroupList::arkRegister, igCollisionGrid::arkRegister, igAABox::arkRegister, 0 };
 
-    CollisionLibrary_MarkRegistered();
+    _libIGCollision_Init();
     return igArkRegister(
         false,
         &_Meta,

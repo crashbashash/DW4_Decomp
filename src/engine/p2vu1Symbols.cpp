@@ -332,14 +332,11 @@ int p2Vu1SymbolBase;
 
 /* Splits the text into NUL-terminated names and offsets once; offsets are read relative to `base`. */
 int p2OpenVu1Symbols(const char *path, int base) {
-    int length;
-    int i;
-
-    length = strlen(p2Vu1SymbolText);
+    int length = strlen(p2Vu1SymbolText);
     p2Vu1SymbolBase = base;
     if (p2Vu1SymbolsUnsplit != 0) {
         p2Vu1SymbolTextLength = length;
-        for (i = 0; i < length; i++) {
+        for (int i = 0; i < length; i++) {
             if (p2Vu1SymbolText[i] == ';') {
                 p2Vu1SymbolText[i] = 0;
             }
@@ -354,14 +351,10 @@ void p2CloseVu1Symbols(void) {
 }
 
 int p2FindVu1Symbol(const char *name) {
-    int address;
-    int offset;
-    char *entry;
-
-    address = -1;
-    offset = 0;
+    int address = -1;
+    int offset = 0;
     do {
-        entry = p2Vu1SymbolText + offset;
+        char *entry = p2Vu1SymbolText + offset;
         if (strcmp(entry, name) == 0) {
             offset += strlen(entry) + 1;
             address = p2Vu1SymbolBase + atoi(p2Vu1SymbolText + offset);

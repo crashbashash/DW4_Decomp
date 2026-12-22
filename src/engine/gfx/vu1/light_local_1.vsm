@@ -1,0 +1,202 @@
+; LIGHT_LOCAL_1_NOSPEC and LIGHT_LOCAL_OBJ_1_NOSPEC: one point light with distance fade. No highlights. The two names stand
+; for positions in eye space and in the model's.
+;
+; In:   positions, normals; the lighting block: emission, material ambient, material diffuse, scene ambient, then the
+;       light's attenuation a, position, ambient and diffuse.
+; Out:  colours, 0 to 255: emission + ambient * scene
+;       + (ambient * its ambient + diffuse * its diffuse * max(0, normal . to the light)) / (a.x + a.y * d + a.z * d * d)
+;       at distance d. Alpha: the material's.
+;
+; Options: MC_EMISSION, MC_AMBIENT, MC_DIFFUSE, or the last two: the vertex colour takes the place of the material's.
+;       With MC_DIFFUSE the alpha is that of the vertex after.
+#include "vumem.inc"
+
+/* the vertex colour is both the ambient and the diffuse one */
+#if MC_AMBIENT && MC_DIFFUSE
+#define READ_VERTEX_COLOUR LQ.xyzw vertexColour, 0(colours)
+#else
+#define READ_VERTEX_COLOUR NOP
+#endif
+#if MC_EMISSION || (MC_AMBIENT && !MC_DIFFUSE)
+#define NEXT_VERTEX_COLOUR LQI.xyzw vertexColour, (colours++)
+#elif MC_DIFFUSE
+#define NEXT_VERTEX_COLOUR LQI.xyzw diffuse, (colours++)
+#else
+#define NEXT_VERTEX_COLOUR NOP
+#endif
+#if MC_EMISSION
+#define USE_VERTEX_COLOUR MOVE.xyzw emission, vertexColour
+#elif MC_AMBIENT
+#define USE_VERTEX_COLOUR MOVE.xyzw ambient, vertexColour
+#else
+#define USE_VERTEX_COLOUR NOP
+#endif
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define readPosition    VI06
+#define light           VI07
+#define readNormal      VI08
+#define writeColour     VI10
+#define colours         VI11
+#define one             VF29
+#define range           VF26        /* 255 255 255 128 */
+#define emission        VF23
+#define ambient         VF19
+#define diffuse         VF14
+#define scene           VF22
+#define attenuation     VF07
+#define lightPosition   VF03
+#define lightAmbient    VF20
+#define lightDiffuse    VF15
+#define position        VF01
+#define toLight         VF02
+#define toLight1        VF06
+#define toLight2        VF16
+#define distance        VF04
+#define distance2       VF05
+#define bottom          VF08        /* the divisor of the fade */
+#define bottom1         VF27
+#define bottom2         VF28
+#define ray             VF09        /* unit length */
+#define normal          VF10
+#define products        VF13
+#define cosine          VF11
+#define lit             VF18
+#define cosine0         VF12
+#define share           VF17
+#define sum             VF21
+#define capped          VF25
+#define vertexColour    VF30
+
+    ; Load the block, bring the material's colours to 0..255, and run the first four vertices into the pipeline.
+    NOP                                     ILW.z light, LAYOUT_BLEND(VI00)
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ILW.x readPosition, BATCH_ARRAYS(batch)
+    NOP                                     ILW.z writeColour, BATCH_ARRAYS(batch)
+    NOP                                     ILW.y readNormal, BATCH_ARRAYS(batch)
+    NOP                                     ILW.z colours, BATCH_ARRAYS(batch)
+    ADDw.xyz one, VF00, VF00w               LOI 128.0
+    MULw.w one, VF00, VF00w                 LQ.xyz emission, 0(light)
+    MULi.w range, VF00, I                   LQ.xyzw ambient, 1(light)
+    NOP                                     LOI 255.0
+    ADDi.xyz range, VF00, I                 LQ.xyzw scene, 3(light)
+    NOP                                     LQ.xyzw diffuse, 2(light)
+    NOP                                     LQ.xyzw attenuation, 4(light)
+    NOP                                     LQ.xyzw lightPosition, 5(light)
+    MUL.xyz emission, range, emission       LQI.xyzw position, (readPosition++)
+    MUL.xyz ambient, range, ambient         LQ.xyzw lightAmbient, 6(light)
+    MUL.xyzw diffuse, range, diffuse        LQ.xyzw lightDiffuse, 7(light)
+    MULi.w range, VF00, I                   NOP
+    SUB.xyz toLight, lightPosition, position LQI.xyzw position, (readPosition++)
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     ELENG P, toLight
+    NOP                                     MOVE.xyzw toLight1, toLight
+    SUB.xyz toLight, lightPosition, position NOP
+    NOP                                     WAITP
+    NOP                                     MFP.xyz distance, P
+    NOP                                     ELENG P, toLight
+    NOP                                     LQI.xyzw position, (readPosition++)
+    MULx.x distance2, distance, distance    MOVE.xyzw toLight2, toLight1
+    NOP                                     MOVE.xyzw toLight1, toLight
+    SUB.xyz toLight, lightPosition, position NOP
+    NOP                                     DIV Q, VF00w, distance[x]
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MULAw.x ACC, attenuation, VF00w         NOP
+    MADDAy.x ACC, distance, attenuation     NOP
+    MADDz.x bottom, distance2, attenuation  NOP
+    NOP                                     WAITP
+    MULq.xyz ray, toLight2, Q               MFP.xyz distance, P
+    NOP                                     ELENG P, toLight
+    NOP                                     LQI.xyzw position, (readPosition++)
+    MULx.x distance2, distance, distance    LQI.xyzw normal, (readNormal++)
+    NOP                                     MOVE.xyzw toLight2, toLight1
+    NOP                                     MOVE.xyzw toLight1, toLight
+    SUB.xyz toLight, lightPosition, position MOVE.xyzw bottom1, bottom
+    MUL.xyz products, ray, normal           NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     DIV Q, VF00w, distance[x]
+    MULAw.x ACC, attenuation, VF00w         NOP
+    MADDAy.x ACC, distance, attenuation     NOP
+    MADDz.x bottom, distance2, attenuation  NOP
+    NOP                                     NOP
+    MULAx.x ACC, one, products              READ_VERTEX_COLOUR
+    MADDAy.x ACC, one, products             NEXT_VERTEX_COLOUR
+    MADDz.x cosine, one, products           WAITP
+    MULq.xyz ray, toLight2, Q               MFP.xyz distance, P
+    NOP                                     ELENG P, toLight
+    MUL.xyz lit, diffuse, lightDiffuse      LQI.xyzw position, (readPosition++)
+    MULx.x distance2, distance, distance    LQI.xyzw normal, (readNormal++)
+    NOP                                     MOVE.xyzw toLight2, toLight1
+    NOP                                     MOVE.xyzw toLight1, toLight
+    SUB.xyz toLight, lightPosition, position MOVE.xyzw bottom2, bottom1
+    MUL.xyz products, ray, normal           NOP
+    NOP                                     DIV Q, VF00w, distance[x]
+    MULAw.x ACC, attenuation, VF00w         MOVE.xyzw bottom1, bottom
+    MADDAy.x ACC, distance, attenuation     NOP
+    MADDz.x bottom, distance2, attenuation  NOP
+    MAXx.xyz cosine0, cosine, VF00x         USE_VERTEX_COLOUR
+    MULAx.x ACC, one, products              READ_VERTEX_COLOUR
+    MADDAy.x ACC, one, products             NEXT_VERTEX_COLOUR
+    MADDz.x cosine, one, products           WAITP
+    MULq.xyz ray, toLight2, Q               MFP.xyz distance, P
+    MULAx.xyz ACC, lit, cosine0             ELENG P, toLight
+    MADD.xyz share, ambient, lightAmbient   DIV Q, VF00w, bottom2[x]
+    MUL.xyz lit, diffuse, lightDiffuse      LQI.xyzw position, (readPosition++)
+    MULx.x distance2, distance, distance    LQI.xyzw normal, (readNormal++)
+    NOP                                     MOVE.xyzw toLight2, toLight1
+    NOP                                     MOVE.xyzw toLight1, toLight
+    SUB.xyz toLight, lightPosition, position MOVE.xyzw bottom2, bottom1
+    MUL.xyz products, ray, normal           NOP
+    NOP                                     WAITQ
+    MULAq.xyz ACC, share, Q                 DIV Q, VF00w, distance[x]
+    MADDA.xyz ACC, ambient, scene           MOVE.xyzw bottom1, bottom
+    MADDw.xyz sum, emission, VF00w          NOP
+    MULw.w sum, diffuse, VF00w              NOP
+    MULAw.x ACC, attenuation, VF00w         NOP
+    MADDAy.x ACC, distance, attenuation     NOP
+    MADDz.x bottom, distance2, attenuation  NOP
+    MAXx.xyz cosine0, cosine, VF00x         NOP
+    MINI.xyzw capped, sum, range            USE_VERTEX_COLOUR
+    MULAx.x ACC, one, products              READ_VERTEX_COLOUR
+    MADDAy.x ACC, one, products             NEXT_VERTEX_COLOUR
+    MADDz.x cosine, one, products           WAITP
+    MULq.xyz ray, toLight2, Q               MFP.xyz distance, P
+
+    ; One vertex a turn, five vertices in work. The two divisions of a turn are the unit vector and the fade.
+vertex:
+    MULAx.xyz ACC, lit, cosine0             ELENG P, toLight
+    MADD.xyz share, ambient, lightAmbient   DIV Q, VF00w, bottom2[x]
+    MUL.xyz lit, diffuse, lightDiffuse      LQI.xyzw position, (readPosition++)
+    MULx.x distance2, distance, distance    LQI.xyzw normal, (readNormal++)
+    NOP                                     MOVE.xyzw toLight2, toLight1
+    NOP                                     MOVE.xyzw toLight1, toLight
+    SUB.xyz toLight, lightPosition, position MOVE.xyzw bottom2, bottom1
+    NOP                                     NOP
+    MUL.xyz products, ray, normal           WAITQ
+    MULAq.xyz ACC, share, Q                 DIV Q, VF00w, distance[x]
+    MADDA.xyz ACC, ambient, scene           ISUBIU left, left, 1
+    MADDw.xyz sum, emission, VF00w          NOP
+    MULw.w sum, diffuse, VF00w              MOVE.xyzw bottom1, bottom
+    MULAw.x ACC, attenuation, VF00w         NOP
+    MADDAy.x ACC, distance, attenuation     NOP
+    MADDz.x bottom, distance2, attenuation  USE_VERTEX_COLOUR
+    MAXx.x cosine0, cosine, VF00x           SQI.xyzw capped, (writeColour++)
+    MINI.xyzw capped, sum, range            READ_VERTEX_COLOUR
+    MULAx.x ACC, one, products              NEXT_VERTEX_COLOUR
+    MADDAy.x ACC, one, products             WAITP
+    MADDz.x cosine, one, products           IBGTZ left, vertex
+    MULq.xyz ray, toLight2, Q               MFP.xyz distance, P
+
+    NOP                                     ILW.x next, 0(chain)
+    NOP                                     IADDIU chain, chain, 1
+    NOP                                     JR next
+    NOP                                     NOP

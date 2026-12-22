@@ -26,7 +26,7 @@ void beGeneraterItemDataOne::arkRegister()
 
 __internalFunctionList *beGeneraterItemDataOne::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

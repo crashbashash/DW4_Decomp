@@ -34,21 +34,15 @@
 #include "dw4/maths/igVec4f.h"
 #include "dw4/runtime/New.h"
 
-extern "C" void AttrsLibrary_MarkRegistered(void);
+namespace Gap {
+void _libIGAttrs_Init();
+}
 
 
 typedef igSmartPointer<igObject> igObjectPointer;
 
 #include "dw4/gfx/igComponentEditInfo.h"
 #include "dw4/gfx/igParticleArray.h"
-
-
-
-
-class Destination : public igObject { public: };
-
-struct Attr { char p[12]; Destination *f12; };
-
 
 #include "dw4/datapump/igMatrixObject.h"
 

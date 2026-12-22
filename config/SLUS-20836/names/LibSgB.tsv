@@ -97,7 +97,7 @@
 0x001c0b80	igEnbayaAnimationSource_EvaluateRotationCached	engine	medium	member evaluateRotation__Q33Gap2Sg23igEnbayaAnimationSourceFPfxPiii of the converted class; the kit has no member of this name in the class: the name is the declaration in class-members.tsv
 0x001c0ba0	igEnbayaAnimationSource_EvaluateRotationAndTranslation	engine	medium	member evaluateRotationAndTranslation__Q33Gap2Sg23igEnbayaAnimationSourceFPfPfxi of the converted class; the kit has no member of this name in the class: the name is the declaration in class-members.tsv
 0x001c0e50	igEnbayaAnimationSource_EvaluateRotationAndTranslationCached	engine	medium	member evaluateRotationAndTranslation__Q33Gap2Sg23igEnbayaAnimationSourceFPfPfxPiii of the converted class; the kit has no member of this name in the class: the name is the declaration in class-members.tsv
-0x001c0ea0	igEnbayaAnimationSource_GetDurationNs	engine	medium	member getDurationNs__Q33Gap2Sg23igEnbayaAnimationSourceFv of the converted class; the kit has no member of this name in the class: the name is the declaration in class-members.tsv
+0x001c0ea0	igEnbayaAnimationSource_GetDurationNs	engine	high	the kit's igEnbayaAnimationSource::getLastFrameTime (libIGSg.dll: the stream's duration times 1e9); called by igEnbayaTransformSource::getLastFrameTime
 0x001c0f00	igEnbayaAnimationState_SetEnbayaEnabled	engine	medium	member setEnbayaEnabled__Q33Gap2Sg22igEnbayaAnimationStateFi of the converted class; declared in kit alchemy-kit_202309 igSg/igEnbayaAnimationState.h
 0x001c10f0	igEnbayaAnimationState_UserRegister	engine	medium	member userRegister__Q33Gap2Sg22igEnbayaAnimationStateFv of the converted class; declared in kit alchemy-kit_202309 igSg/igEnbayaAnimationState.h
 0x001c1100	igEnbayaAnimationState_UserUnregister	engine	medium	member userUnregister__Q33Gap2Sg22igEnbayaAnimationStateFv of the converted class; declared in kit alchemy-kit_202309 igSg/igEnbayaAnimationState.h
@@ -191,7 +191,7 @@
 0x001aaf80	igEnvironmentMapShader2_Destroy	engine	high	compiler-emitted __dt__Q33Gap2Sg23igEnvironmentMapShader2Fv
 0x001ab4a0	igEnvironmentMapShader2_Construct	engine	high	compiler-emitted __ct__Q33Gap2Sg23igEnvironmentMapShader2Fv
 0x001dcb80	igObjectPool_Deallocate	engine	high	compiler-emitted deallocate__Q33Gap2Sg12igObjectPoolFPQ33Gap4Core8igObject; kit alchemy-kit_202309 igSg/igObjectPool.h
-0x001e3c20	igModelViewMatrixBoneSelectList_GetElementMeta	engine	high	compiler-emitted getElementMeta__Q33Gap4Core53igTObjectList<Q33Gap2Sg27igModelViewMatrixBoneSelect>CFv
+0x001e3c20	igModelViewMatrixBoneSelectList_GetElementMeta	engine	high	compiler-emitted getElementType__Q33Gap4Core53igTObjectList<Q33Gap2Sg27igModelViewMatrixBoneSelect>CFv
 0x00194490	igTraversal_Destroy	engine	high	compiler-emitted __dt__Q33Gap2Sg11igTraversalFv
 0x00194690	igTraversal_StaticInitCallback	engine	high	compiler-emitted arkRegisterUser__Q33Gap2Sg11igTraversalFv
 0x001946c0	igTraversal_ExitCallback	engine	high	compiler-emitted _classDestructor__Q33Gap2Sg11igTraversalFv
@@ -236,7 +236,7 @@
 0x001e0590	igTraversal_Begin	engine	medium	member begin__Q33Gap2Sg11igTraversalFPQ33Gap2Sg6igNode of the converted class; igTraversal declares it in kit alchemy-kit_202309 igSg/igTraversal.h
 0x001e05a0	igTraversal_End	engine	medium	member end__Q33Gap2Sg11igTraversalFPQ33Gap2Sg6igNode of the converted class; igTraversal declares it in kit alchemy-kit_202309 igSg/igTraversal.h
 0x001e05b0	igTraversal_Apply	engine	medium	member apply__Q33Gap2Sg11igTraversalFPQ33Gap2Sg6igNode of the converted class; igTraversal declares it in kit alchemy-kit_202309 igSg/igTraversal.h
-0x001e0830	igPsx2EnvironmentMapShader_UserConstruct	engine	medium	member userConstruct__Q33Gap2Sg26igPsx2EnvironmentMapShaderFi of the converted class; the kit has no member of this name in the class: the name is the declaration in class-members.tsv
+0x001e0830	igPsx2EnvironmentMapShader_UserConstruct	engine	medium	member userInstantiate__Q33Gap2Sg26igPsx2EnvironmentMapShaderFb of the converted class; the kit has no member of this name in the class: the name is the declaration in class-members.tsv
 0x001e08b0	igPsx2EnvironmentMapShader_InitStaticAttrs	engine	medium	member initStaticAttrs__Q33Gap2Sg26igPsx2EnvironmentMapShaderFPQ33Gap3Gfx19igCapabilityManager of the converted class; the kit has no member of this name in the class: the name is the declaration in class-members.tsv
 0x001e0f20	igPsx2EnvironmentMapShader_DestroyStaticAttrs	engine	medium	member destroyStaticAttrs__Q33Gap2Sg26igPsx2EnvironmentMapShaderFv of the converted class; the kit has no member of this name in the class: the name is the declaration in class-members.tsv
 0x001e1210	igPsx2EnvironmentMapShader_InitAttrs	engine	medium	member initAttrs__Q33Gap2Sg26igPsx2EnvironmentMapShaderFPQ33Gap3Gfx19igCapabilityManager of the converted class; the kit has no member of this name in the class: the name is the declaration in class-members.tsv

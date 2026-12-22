@@ -35,7 +35,7 @@ void beModelCtrlSCHitBox::arkRegister()
 
 __internalFunctionList *beModelCtrlSCHitBox::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -33,8 +33,8 @@ bool CriMovie_SubmitFrame(igMovieInfo *mi, const unsigned int *image);
 
 void mwPlySetMallocFn(void *(*allocate)(void *, unsigned int), void (*release)(void *, void *), void *context);
 
-extern void *g_criMovieUploadPacket;
-extern int g_criMovieUploadPacketSize;
+static void *g_criMovieUploadPacket;
+static int g_criMovieUploadPacketSize;
 }
 
 /* The visual context the movie draws through, released when the program exits. */
@@ -67,11 +67,10 @@ static void Dma_SetTag(unsigned long long *tag, unsigned spr, unsigned addr, uns
 }
 
 static void Gif_SetTag(void *tag, unsigned long long regs, int nreg, int flg, int prim, int pre, int eop, int nloop) {
-    unsigned long long mask;
     int *words = (int *)tag;
     words[0] = (eop << 0xF) | nloop;
     words[1] = (nreg << 0x1C) | ((flg << 0x1A) | ((pre << 0xE) | (prim << 0xF)));
-    mask = 0xFFFF;
+    unsigned long long mask = 0xFFFF;
     mask = (mask << 16) | 0xFFFF;
     words[2] = (int)(regs & mask);
     words[3] = (int)(regs >> 32);
@@ -108,21 +107,16 @@ int CriMovie_BuildTileUpload(void *packet, char *image, int tileBytes, int x, in
     char *cursor;
     /* matching construct: unsigned copies of x and y keep the tile position as left + column * 16. The parameters
      * themselves become running variables (24 bytes less); as unsigned parameters they take other registers */
-    unsigned int left;
     unsigned int top;
     int columns;
-    int rows;
-    int skippedLines;
-    int start;
-    int column;
-    int row;
-    int last;
 
     if (width > 640) {
         columns = 40;
     } else {
         columns = width >> 4;
     }
+    int skippedLines;
+    int rows;
     if (height > 448) {
         rows = 28;
         skippedLines = (height - 448) / 2;
@@ -130,9 +124,9 @@ int CriMovie_BuildTileUpload(void *packet, char *image, int tileBytes, int x, in
         rows = height >> 4;
         skippedLines = 0;
     }
-    left = x;
+    unsigned int left = x;
     top = y;
-    start = ((unsigned int)packet & 0x0FFFFFFF) | 0x20000000;
+    int start = ((unsigned int)packet & 0x0FFFFFFF) | 0x20000000;
     cursor = (char *)start;
     Dma_SetTag((unsigned long long *)cursor, 0, 0, 0, 1, 0, 3);
     Gif_SetTag(cursor + 16, 14, 1, 0, 0, 0, 0, 2);
@@ -140,10 +134,10 @@ int CriMovie_BuildTileUpload(void *packet, char *image, int tileBytes, int x, in
     Gif_SetTrxreg(cursor + 48, 16, 16);
     cursor += 64;
     image += skippedLines * 64;
-    for (column = 0; column < columns; column++) {
-        for (row = 0; row < rows; row++) {
+    for (int column = 0; column < columns; column++) {
+        for (int row = 0; row < rows; row++) {
             /* matching construct: `? 1 : 0` makes last an int; without it last is masked with 0xff before it is passed */
-            last = (row == rows - 1 && column == columns - 1) ? 1 : 0;
+            int last = (row == rows - 1 && column == columns - 1) ? 1 : 0;
             Dma_SetTag((unsigned long long *)cursor, 0, 0, 0, 1, 0, 4);
             Gif_SetTag(cursor + 16, 14, 1, 0, 0, 0, 0, 2);
             Gif_SetTrxpos(cursor + 32, 0, left + column * 16, top + row * 16);
@@ -169,13 +163,9 @@ namespace Gap {
 /* Allocates the upload packet for the movie's frame size (six quadwords per 16x16 tile plus the
  * chain's head and tail) and takes a reference to the visual context it is sent through. */
 bool igCriMovieCodec::initializeDrawing(igMovieInfo *mi, igSmartPointer<igVisualContext> visualContext) {
-    igMemoryPool *pool;
-    unsigned int columns;
-    unsigned int rows;
-
-    columns = (unsigned int)mi->getWidth() >> 4;
-    rows = (unsigned int)mi->getHeight() >> 4;
-    pool = getMemoryPool();
+    unsigned int columns = (unsigned int)mi->getWidth() >> 4;
+    unsigned int rows = (unsigned int)mi->getHeight() >> 4;
+    igMemoryPool *pool = getMemoryPool();
     pool = g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleUser0);
     g_criMovieUploadPacket = Gap::Core::igMemory::igMallocAlignedFromPool((((((columns * rows * 6) + 0xA) * 4) + 0x3F) >> 6) << 8, 0x40, pool);
     g_criMovieVisualContext = igPsx2VisualContext::dynamicCast(visualContext);
@@ -183,9 +173,7 @@ bool igCriMovieCodec::initializeDrawing(igMovieInfo *mi, igSmartPointer<igVisual
 }
 
 bool igCriMovieCodec::releaseDrawing(igMovieInfo *mi) {
-    igMemoryPool *pool;
-
-    pool = getMemoryPool();
+    igMemoryPool *pool = getMemoryPool();
     pool = g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleUser0);
     Gap::Core::igMemory::igFreeToPool(g_criMovieUploadPacket, pool);
     return true;
@@ -195,13 +183,9 @@ bool igCriMovieCodec::releaseDrawing(igMovieInfo *mi) {
 /* Builds the packet that copies the decoded frame into the frame-buffer half the GS buffer index
  * selects, then hands it to the visual context. */
 bool CriMovie_SubmitFrame(igMovieInfo *mi, const unsigned int *image) {
-    int firstBuffer;
-    int width;
-    int height;
-
-    firstBuffer = g_criMovieVisualContext->isDisplayingFirstBuffer();
-    width = mi->getWidth();
-    height = mi->getHeight();
+    int firstBuffer = g_criMovieVisualContext->isDisplayingFirstBuffer();
+    int width = mi->getWidth();
+    int height = mi->getHeight();
     if (g_criMovieUploadPacket == 0) {
         IG_REPORT_ALWAYS(ERROR, ("You probably didn't open the DMA transfert! use igMovieManagerNoInsight::openDirectDMATransfer()"));
     }
@@ -212,22 +196,22 @@ bool CriMovie_SubmitFrame(igMovieInfo *mi, const unsigned int *image) {
 
 namespace Gap {
 
-void igCriMovieData::resetFields(int flags) {
-    igObject::resetFields(flags);
+void igCriMovieData::userResetFields(bool resetPersistent) {
+    igObject::userResetFields(resetPersistent);
     _mwply = 0;
     _adxt = 0;
     _macroFunction = 0;
 }
 
 /* Routes MWSFD's allocations through the codec's memory pool. */
-void igCriMovieCodec::constructFields(int flags) {
-    igObject::constructFields(flags);
+void igCriMovieCodec::userAllocateFields(bool allocatePersistentFields) {
+    igObject::userAllocateFields(allocatePersistentFields);
     mwPlySetMallocFn(&criMalloc, &criFree, this);
 }
 
-void igCriMovieCodec::destructFields()
+void igCriMovieCodec::userDeallocateFields()
 {
-    igObject::destructFields();
+    igObject::userDeallocateFields();
 }
 
 bool igCriMovieCodec::isReentrant()
@@ -239,14 +223,11 @@ bool igCriMovieCodec::isReentrant()
  * MWSFD for the display's refresh rate: NTSC 59.94 Hz or PAL 50 Hz, 60 Hz when the context
  * reports neither. */
 void igCriMovieCodec::setContext(igVisualContext *visualContext, igAudioContext *audioContext) {
-    igVisualContext *display;
-    float refreshRate;
-
     if (_initialized == 0) {
         _visualContext = visualContext;
         _audioContext = audioContext;
-        refreshRate = 60.0f;
-        display = visualContext;
+        float refreshRate = 60.0f;
+        igVisualContext *display = visualContext;
         if (display != 0) {
             igVideoFormat mode;
 
@@ -275,16 +256,8 @@ void igCriMovieCodec::setContext(igVisualContext *visualContext, igAudioContext 
  * movie cannot be opened. */
 bool igCriMovieCodec::loadMovie(igMovieInfo *mi) {
     char *path;
-    int afsIndex;
     igMemoryPool *pool;
-    AdxfHandle *adxFile;
-    void *pBuf;
-    int stat;
-    bool isAdx;
     MwsfdCreInf cprm;
-    MwsfdHdrInf hdrInfo;
-    AdxtHdrInfo adxhinfo;
-    igAdxAfsFile *afsFile;
 
     if (igMovieInfo::getUseExactPath()) {
         path = (char *)mi->getPath();
@@ -294,10 +267,12 @@ bool igCriMovieCodec::loadMovie(igMovieInfo *mi) {
         igSmartPointer<igFile> file(igFile::_instantiateRefFromPool(pool));
         path = (char *)file->generateFilename(mi->getPath());
     }
-    afsIndex = igAdx::findAfsFile(path);
+    int afsIndex = igAdx::findAfsFile(path);
     pool = getMemoryPool();
     pool = g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleUser1);
     igSmartPointer<igCriMovieData> md(igCriMovieData::_instantiateRefFromPool(pool));
+    igAdxAfsFile *afsFile;
+    AdxfHandle *adxFile;
     if (afsIndex != -1) {
         afsFile = g_adxAfsFileList.p->get(afsIndex);
         adxFile = ADXF_OpenAfs(afsFile->_ptNumber, afsFile->_fileNumber);
@@ -312,14 +287,14 @@ bool igCriMovieCodec::loadMovie(igMovieInfo *mi) {
     const int nBufSize = sectorSize * 10;
     const int alignment = 64;
 
-    pBuf = criMallocAligned(this, nBufSize, alignment);
+    void *pBuf = criMallocAligned(this, nBufSize, alignment);
     if (pBuf == 0) {
         IG_REPORT_ALWAYS(ERROR, ("Aligned malloc failed (%d bytes).", nBufSize));
         return false;
     }
     memset(pBuf, 0, nBufSize);
     ADXF_ReadNw(adxFile, 10, pBuf);
-    stat = ADXF_GetStat(adxFile);
+    int stat = ADXF_GetStat(adxFile);
     while (stat != ADXF_STAT_READEND) {
         if (stat == ADXF_STAT_ERROR) {
             IG_REPORT_ALWAYS(ERROR, ("Read failure in \"%s\".", path));
@@ -330,8 +305,11 @@ bool igCriMovieCodec::loadMovie(igMovieInfo *mi) {
         stat = ADXF_GetStat(adxFile);
     }
     ADXF_Close(adxFile);
+    MwsfdHdrInf hdrInfo;
     mwPlyGetHdrInf((char *)pBuf, nBufSize, &hdrInfo);
+    bool isAdx;
     if (hdrInfo.valid == 0) {
+        AdxtHdrInfo adxhinfo;
         ADXT_GetHdrInfo(pBuf, 0x1000, &adxhinfo);
         criFree(this, pBuf);
         if (adxhinfo.fmt == 1) {
@@ -425,9 +403,7 @@ bool igCriMovieCodec::loadMovie(igMovieInfo *mi) {
 
 /* Stops the movie and destroys its ADXT and MWPLY handles, returning their work areas. */
 bool igCriMovieCodec::unloadMovie(igMovieInfo *mi) {
-    igCriMovieData *md;
-
-    md = igCriMovieData::dynamicCast(mi->getUserdata());
+    igCriMovieData *md = igCriMovieData::dynamicCast(mi->getUserdata());
     if (md != 0) {
         if (md->_adxt != 0) {
             ADXT_Stop(md->_adxt);
@@ -446,9 +422,7 @@ bool igCriMovieCodec::unloadMovie(igMovieInfo *mi) {
 }
 
 bool igCriMovieCodec::playMovie(igMovieInfo *mi) {
-    igCriMovieData *md;
-
-    md = igCriMovieData::dynamicCast(mi->getUserdata());
+    igCriMovieData *md = igCriMovieData::dynamicCast(mi->getUserdata());
     if (md != 0) {
         mi->setState(igMovieInfo::IG_MOVIE_PLAY);
         if (mi->getType() == igMovieInfo::IG_MOVIE_TYPE_AUDIO) {
@@ -464,9 +438,7 @@ bool igCriMovieCodec::playMovie(igMovieInfo *mi) {
 }
 
 bool igCriMovieCodec::pauseMovie(igMovieInfo *mi, igMovieInfo::IG_MOVIE_STATE state) {
-    igCriMovieData *md;
-
-    md = igCriMovieData::dynamicCast(mi->getUserdata());
+    igCriMovieData *md = igCriMovieData::dynamicCast(mi->getUserdata());
     if (md != 0) {
         mi->setState(state);
         if (mi->getType() == igMovieInfo::IG_MOVIE_TYPE_AUDIO) {
@@ -504,33 +476,30 @@ bool igCriMovieCodec::checkState(igMovieInfo *mi) {
 /* Per-frame update: keeps the pause state in step, runs the CRI servers, hands a decoded frame to
  * the display and pauses the movie once the stream ends or fails. Returns whether a frame went out. */
 bool igCriMovieCodec::nextFrame(igMovieInfo *mi) {
-    igCriMovieData *md;
-    bool ans;
-    MwsfdFrm frm;
-    int tileWidth;
-    int tileHeight;
-    int tilesAcross;
-    int tilesDown;
-    int stat;
 
-    md = igCriMovieData::dynamicCast(mi->getUserdata());
-    ans = false;
+    igCriMovieData *md = igCriMovieData::dynamicCast(mi->getUserdata());
+    bool ans = false;
     if (md != 0) {
         checkState(mi);
         if (mi->getState() != igMovieInfo::IG_MOVIE_PAUSE) {
             mwPlySwitchToIdle();
             mwPlySwitchToIdle();
             ADXM_ExecMain();
+            MwsfdFrm frm;
             mwPlyGetCurFrm(md->_mwply, &frm);
             if (frm.bufadr != 0) {
                 if (md->_macroFunction == 0) {
+                    int tileWidth;
+                    int tileHeight;
+                    int tilesAcross;
+                    int tilesDown;
                     igMovieInfo::getTiles(mi, tileWidth, tileHeight, tilesAcross, tilesDown);
                     md->_macroFunction = CriMovie_SubmitFrame;
                 }
                 ans = md->_macroFunction(mi, (const unsigned int *)frm.bufadr);
                 mwPlyRelCurFrm(md->_mwply);
             }
-            stat = mwPlyGetStat(md->_mwply);
+            int stat = mwPlyGetStat(md->_mwply);
             if (stat == kMwPlyStatPlayEnd || stat == kMwPlyStatError) {
                 pauseMovie(mi, igMovieInfo::IG_MOVIE_ENDED);
             }

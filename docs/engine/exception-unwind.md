@@ -77,7 +77,7 @@ These constrain temporary-like source scopes without proving original syntax.
 The main FIGHT string wrapper at `+0x498` spans `0x3fde6c..0x406abc`, with
 nested string/list references. The `+0x3e8` cleanup targets an owning object
 reference destructor, not a plain vector destructor. See the
-[matched cleanup bodies](../systems/combat-reference-helpers.md).
+[matched cleanup bodies](../systems/combat-dispatcher.md).
 
 This tool does not decode catches, other action kinds, four-byte numbers or the
 packed inline exception-index form. It does not establish ownership for newly
@@ -166,10 +166,10 @@ even when the final code has no frame and no call. A function that only stores
 constants, or copies plain structs, gets none; nor does the same `operator+=`
 spelled `x = x + other.x`, taking its argument by value, or an inlined free
 function doing `*d += s`.
-`beNDMWItemBase_GetRevisionColor` keeps its record because it stores the colour
+`beNDMWItemBase::getRevisionColor` keeps its record because it stores the colour
 through its `igVec3f *` with the class's own inlined `operator=`; the same stores
 through the implicit assignment compile to the same instructions without the
-record. `beFont_AlignLines` keeps
+record. `beFont::alignLines` keeps
 its record because it moves every vertex with `*vertex += shift`, an `igVec3f`
 whose `operator+=` is inlined; adding the three floats directly gives the same
 instructions without it.

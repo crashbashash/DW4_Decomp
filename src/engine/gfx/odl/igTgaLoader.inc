@@ -41,7 +41,7 @@ __internalFunctionList *igTgaLoader::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igFile::arkRegister, 0 };
 
-    GfxLibrary_MarkRegistered();
+    _libIGGfx_Init();
     return igArkRegister(
         false,
         &_Meta,

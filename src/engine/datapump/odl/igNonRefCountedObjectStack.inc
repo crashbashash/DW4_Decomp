@@ -24,7 +24,7 @@ void igNonRefCountedObjectStack::arkRegister()
 
 __internalFunctionList *igNonRefCountedObjectStack::arkRegisterInternal()
 {
-    DataPumpLibrary_MarkRegistered();
+    _libIGDataPump_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -47,7 +47,7 @@ void igNonRefCountedObjectStack::arkRegisterInitialize()
     {
         igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getMetaField("_data");
         int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igMemoryRefMetaField *)metaField->cloneViaMetadata(1);
+        metaField = (igMemoryRefMetaField *)metaField->createCopy(kDeepCopy);
         metaField->_memType = igObjectRefMetaField::getMetaField();
         metaField->_memSize = 0;
         metaField->_refCounted = 0;

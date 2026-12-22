@@ -36,7 +36,7 @@ void beNDMWMdlMapBase::arkRegister()
 
 __internalFunctionList *beNDMWMdlMapBase::arkRegisterInternal()
 {
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -49,7 +49,7 @@ __internalFunctionList *igTrackedElementMetaField::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { arkRegisterMetaValidate, 0 };
 
-    GfxLibrary_MarkRegistered();
+    _libIGGfx_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -100,36 +100,27 @@ void igTrackedElementMetaField::arkRegisterCompoundFields(igMetaFieldList *field
 {
     {
         igMetaField *field = igEnumMetaField::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
-        {
-            igStringRef name("which");
-            field->setFieldName((void **)&name.p);
-        }
+        field->setFieldName("which");
         field->_offset = 0;
         ((igEnumMetaField *)field)->_getMetaEnumFunction = CONTEXT_TRACKABLE_GetMetaEnum;
         field->validate();
-        ((igObjectList *)fieldList)->append(field);
+        fieldList->append(field);
         field->release();
     }
     {
         igMetaField *field = igIntMetaField::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
-        {
-            igStringRef name("place");
-            field->setFieldName((void **)&name.p);
-        }
+        field->setFieldName("place");
         field->_offset = 4;
         field->validate();
-        ((igObjectList *)fieldList)->append(field);
+        fieldList->append(field);
         field->release();
     }
     {
         igMetaField *field = igIntMetaField::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
-        {
-            igStringRef name("arg0");
-            field->setFieldName((void **)&name.p);
-        }
+        field->setFieldName("arg0");
         field->_offset = 8;
         field->validate();
-        ((igObjectList *)fieldList)->append(field);
+        fieldList->append(field);
         field->release();
     }
 }

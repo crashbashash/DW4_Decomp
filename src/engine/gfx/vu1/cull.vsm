@@ -1,0 +1,74 @@
+; CULL_FRONTFACE, CULL_BACKFACE: lets the clipper draw a triangle, or drops it, by the way round it lies on the screen.
+; CLIP_SHARED calls it for each triangle, through function table 1.
+;
+; In:   the triangle's clip-space positions and texture coordinates (z 1/w), `winding` y: the sign for this triangle.
+; Out:  it goes on with table 1 to draw, or returns to the clipper.
+;
+; The size on the screen is the sum of the three edges' cross products.
+; Option: FRONTFACE draws the triangles whose size is below 0 (CULL_FRONTFACE); without it the others (CULL_BACKFACE).
+#include "vumem.inc"
+#include "vuflags.inc"
+
+#define chain           VI01
+#define program         VI05
+#define texCoords       VI10
+#define positions       VI14
+#define return          VI15
+#define p0              VF09
+#define p1              VF19
+#define p2              VF20
+#define t0              VF06
+#define t1              VF25
+#define t2              VF26
+#define cross01         VF21
+#define cross12         VF22
+#define cross20         VF23
+#define area            VF24
+#define winding         VF27
+
+#if FRONTFACE
+vu1_entry_CULL_SHARED:
+#endif
+    NOP                                     LQ.xyzw p0, 0(positions)
+    NOP                                     LQ.xyzw t0, 0(texCoords)
+    NOP                                     LQ.xyzw p1, 1(positions)
+    NOP                                     LQ.xyzw t1, 1(texCoords)
+    NOP                                     LQ.xyzw p2, 2(positions)
+    MULz.xy p0, p0, t0                      LQ.xyzw t2, 2(texCoords)
+    NOP                                     NOP
+    MULz.xy p1, p1, t1                      NOP
+    NOP                                     NOP
+    MULz.xy p2, p2, t2                      NOP
+    NOP                                     NOP
+    OPMULA.xyz ACC, p0, p1                  NOP
+    OPMSUB.xyz cross01, p1, p0              NOP
+    OPMULA.xyz ACC, p1, p2                  NOP
+    OPMSUB.xyz cross12, p2, p1              NOP
+    OPMULA.xyz ACC, p2, p0                  NOP
+    OPMSUB.xyz cross20, p0, p2              NOP
+    MULAy.z ACC, cross01, winding           NOP
+    MADDAy.z ACC, cross12, winding          NOP
+    NOP                                     NOP
+    MADDy.z area, cross20, winding          NOP
+    NOP                                     ILW.x program, TABLE_1(chain)
+    NOP                                     NOP
+    NOP                                     NOP
+
+#define flag            VI01
+
+    ; `flag` takes the register of `chain`, so the place handed on is wrong. It does no harm: a culling program stands behind
+    ; the fog (p2BuildFunctionTables), and VIEWPORT_KICK_END_CLIP, all that follows, does not read it.
+    NOP                                     FSAND flag, STATUS_SIGN
+#if FRONTFACE
+    NOP                                     IBNE flag, VI00, other
+#else
+    NOP                                     IBEQ flag, VI00, other
+#endif
+    NOP                                     NOP
+
+    NOP                                     JR return
+    NOP                                     NOP
+
+other:
+    NOP                                     JR program
+    NOP                                     IADDIU chain, chain, 1

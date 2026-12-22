@@ -68,7 +68,7 @@ registered per channel (`p2Vif0DmaHandler`, `p2Vif1DmaHandler`, `p2GifDmaHandler
 
 ### Reading a GS buffer back
 
-`igPsx2VisualContext_CopyRenderDestinationToMemory` copies a VRAM buffer into an image through `p2ReadTexture` (a
+`igPsx2VisualContext::copyRenderDestinationToMemory` copies a VRAM buffer into an image through `p2ReadTexture` (a
 render target texture, in its own format) or `p2ReadBuffer` (the frame buffer on display, the one being drawn, or
 the depth buffer). Both write a GS local-to-host transfer into the current VIF1
 packet (`BITBLTBUF`, `TRXPOS`, `TRXREG`, then `TRXDIR = 1`), store the destination and its size in
@@ -87,7 +87,7 @@ interrupt context it also clears `p2StoreImagePending` and the packet's flag.
 
 The VU1 programs lie in the executable as one image, `p2VuMicrocode`, from `0x467180` to `0x481c00`; the program list
 is in [`vu1-microcode.md`](vu1-microcode.md), what the programs compute and the VU1 data memory they work on in
-[`vu1-programs.md`](vu1-programs.md). `p2InitVuPrograms` passes
+[`vu1-programs.md`](vu1-programs.md), and their source in `src/engine/gfx/vu1/`. `p2InitVuPrograms` passes
 its address to the symbol lookup, so each entry of `p2VuPrograms` holds the address of its program's code there.
 `p2LoadVuProgram` sends that code from where it stands, in pieces of up to 256 pairs, to the next free address of VU1's
 micro memory. Programs marked resident are loaded while the list is read. The 16 KiB of micro memory hold a part of the
@@ -130,7 +130,7 @@ what they are.
 
 ### Binding a VRAM buffer as a texture
 
-`igPsx2VisualContext::vfunc_49` (`0x169840`) takes a VRAM buffer index and reads the 0x30-byte
+`igPsx2VisualContext::setRenderDestination` (`0x169840`) takes a VRAM buffer index and reads the 0x30-byte
 `_pBufList` record at `*(ctx+0x364)+0x10+index*0x30`:
 
 | offset | field |
@@ -143,7 +143,7 @@ what they are.
 | `+0x28` | primary descriptor |
 | `+0x2c` | secondary descriptor |
 
-`igPsx2VisualContext_AllocateTexture` pops a free index from the `_pTexList` pool (`+0x144`) and fills a 0x88-byte record: the
+`igPsx2VisualContext::allocateTexture` pops a free index from the `_pTexList` pool (`+0x144`) and fills a 0x88-byte record: the
 primary descriptor goes to `+0x48`, the secondary to `+0x4c`, and `+0x84` = 2. `p2LoadTexture`
 (`0x20c270`) allocates from the `p2AllocTextureRecord` pool (global `0x56c0c8`) and writes image argument
 `+0x30`, px `+0x3c`, py `+0x3e`, format `+0x42`, TBW (`(px+0x3f)>>6`) in word 2 bits 14-19, a size at
@@ -228,7 +228,7 @@ counterpart: the VU1 program families are the PS2 back end's.
 
 ### What the statistics are
 
-`p2GetStatistics` fills `p2Statistics`, and `igPsx2VisualContext_GetStatisticValue` turns it into the values
+`p2GetStatistics` fills `p2Statistics`, and `igPsx2VisualContext::getStatisticValue` turns it into the values
 of the platform-independent `IG_GFX_STATISTIC` enumeration, whose names and values (0 vertex count, 1 triangle
 count, ..., 30-35 the VU1 and GIF DMA time, size and count, 36 `GIF_INT_COUNT`, 37 `VIF1_INT_COUNT`, 38
 `WAIT_TIME`, 39 `REMAIN_TIME`, 42 `TEXMEM_SIZE`, 43 `TEXMEMFREE_SIZE`, 44-56 the pool sizes) are the same
@@ -260,7 +260,7 @@ and 187-192) nor the Xbox one answers these ids, so which wait each was meant to
 capture report (`0x178970`) prints none of them.
 
 The texture record's `+116`..`+128` hold the red, green, blue and alpha bit counts that
-`igPsx2VisualContext_SetTextureComponentSize` stores and `igPsx2VisualContext_GetTextureComponentSize` reads back.
+`igPsx2VisualContext::setTextureComponentSize` stores and `igPsx2VisualContext::getTextureComponentSize` reads back.
 
 Open questions:
 
@@ -398,7 +398,7 @@ a shader or an attribute that does ([the program list](vu1-microcode.md#a-slip-i
 
 Open questions:
 
-* `p2LayoutParticleFormat` and `p2WriteParticleBlockCodes` are called by `igPsx2ParticleArray_CreateParticleBlock` together with
+* `p2LayoutParticleFormat` and `p2WriteParticleBlockCodes` are called by `igPsx2ParticleArray::createParticleBlock` together with
   psx2ParticleFormat's first six functions, in address order, so they might be the head of that
   file. The `.bss` at `0x56b068`, used only by `0x1fd160`, lies below particleFormat's `0x56b070`,
   which argues for keeping them in `p2multipass.cpp`.

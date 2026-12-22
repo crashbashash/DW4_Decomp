@@ -31,7 +31,7 @@ void igBitMask::arkRegister()
 
 __internalFunctionList *igBitMask::arkRegisterInternal()
 {
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

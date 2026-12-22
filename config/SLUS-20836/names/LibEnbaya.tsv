@@ -32,6 +32,7 @@
 0x00280890	PgAnimationStreamImp_Destruct	engine	high	deleting destructor in slot 0 of the class's vtable
 0x002808f0	PgAnimationStreamImp_Create	engine	high	static maker: constructs the header in place over the stream's bytes
 0x00280920	PgAnimationStreamImp_GetSize	engine	high	slot 1: 80 plus the fourteen block sizes
+0x002809a0	PgAnimationStreamImp_Reserved	engine	medium	slot 5, the last: an empty virtual function no source calls
 0x002809b0	PgAnimationStreamImp_GetHeaderSize	engine	high	slot 2: 80, the size of the header
 0x002809c0	PgAnimationStreamImp_GetTrackCount	engine	high	slot 3: the word the kit's encoder sets to the number of tracks
 0x002809d0	PgAnimationStreamImp_GetDuration	engine	high	slot 4: the duration in seconds; the animation source turns it into nanoseconds

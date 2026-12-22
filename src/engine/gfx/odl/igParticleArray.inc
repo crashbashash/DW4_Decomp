@@ -76,7 +76,7 @@ __internalFunctionList *igParticleArray::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igParticleFormat::arkRegister, igVertexArray::arkRegister, igVisualContext::arkRegister, igPointSpriteExt::arkRegister, igPrimLengthArray::arkRegister, 0 };
 
-    GfxLibrary_MarkRegistered();
+    _libIGGfx_Init();
     return igArkRegister(
         false,
         &_Meta,

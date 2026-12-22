@@ -1,0 +1,95 @@
+; TRANS_MVN: brings positions and normals to eye space.
+;
+; In:   positions, normals, the model-view matrix, NORMAL_MATRIX.
+; Out:  both in place.
+;
+; The upper instructions that add a register to VF00 do nothing; the registers they name spell INTRINSIC.
+#include "vumem.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define matrix          VI05
+#define readColour      VI06
+#define writeColour     VI07
+#define normalMatrix    VI11
+#define readNormal      VI12
+#define readPosition    VI13
+#define writePosition   VI15
+#define zero            VF29
+#define row0            VF01
+#define row1            VF02
+#define row2            VF03
+#define row3            VF04
+#define normalRow0      VF14
+#define normalRow1      VF15
+#define normalRow2      VF16
+#define position0       VF19
+#define colour0         VF22
+#define normal0         VF20
+#define position1       VF05
+#define normal1         VF18
+#define colour1         VF07
+
+    NOP                                     IADDIU matrix, VI00, MODEL_VIEW
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+    ADD.xyzw VF00, VF00, VF09               ILW.x readPosition, BATCH_ARRAYS(batch)
+    ADD.xyzw VF00, VF00, VF14               ILW.y readNormal, BATCH_ARRAYS(batch)
+    ADD.xyzw VF00, VF00, VF20               ILW.z readColour, BATCH_ARRAYS(batch)
+    ADD.xyzw VF00, VF00, VF18               IADDIU normalMatrix, VI00, NORMAL_MATRIX
+    ADD.xyzw VF00, VF00, VF09               ILW.z writeColour, BATCH_ARRAYS(batch)
+    ADD.xyzw VF00, VF00, VF14               IADD writePosition, readPosition, VI00
+    ADD.xyzw VF00, VF00, VF19               ILW.x next, 0(chain)
+    ADD.xyzw VF00, VF00, VF09               LQ.xyzw row0, 0(matrix)
+    ADD.xyzw VF00, VF00, VF03               LQ.xyzw row1, 1(matrix)
+    MULx.xyzw zero, VF00, VF00x             LQ.xyzw row2, 2(matrix)
+    NOP                                     LQ.xyzw row3, 3(matrix)
+    NOP                                     LQI.xyzw position0, (readPosition++)
+    NOP                                     LQI.xyzw colour0, (readColour++)
+    NOP                                     LQ.xyzw normalRow0, 0(normalMatrix)
+    NOP                                     LQ.xyzw normalRow1, 1(normalMatrix)
+    ADDA.xyzw ACC, zero, row3               LQI.xyzw normal0, (readNormal++)
+    MADDAx.xyzw ACC, row0, position0        LQI.xyzw position1, (readPosition++)
+    MADDAy.xyzw ACC, row1, position0        LQ.xyzw normalRow2, 2(normalMatrix)
+    MADDz.xyzw position0, row2, position0   ISUBIU left, left, 2
+    MULAx.xyz ACC, normalRow0, normal0      LQI.xyzw normal1, (readNormal++)
+    MADDAy.xyz ACC, normalRow1, normal0     LQI.xyzw colour1, (readColour++)
+    MADDz.xyz normal0, normalRow2, normal0  IBLEZ left, lastTwo
+
+#define writeNormal     VI11
+
+    NOP                                     ISUBIU writeNormal, readNormal, 2
+
+twoVertices:
+    ADDA.xyzw ACC, zero, row3               SQI.xyzw position0, (writePosition++)
+    MADDAx.xyzw ACC, row0, position1        LQI.xyzw position0, (readPosition++)
+    MADDAy.xyzw ACC, row1, position1        SQI.xyzw normal0, (writeNormal++)
+    MADDz.xyzw position1, row2, position1   SQI.xyzw colour0, (writeColour++)
+    MULAx.xyz ACC, normalRow0, normal1      LQI.xyzw normal0, (readNormal++)
+    MADDAy.xyz ACC, normalRow1, normal1     LQI.xyzw colour0, (readColour++)
+    MADDz.xyz normal1, normalRow2, normal1  NOP
+    NOP                                     ISUBIU left, left, 2
+    ADDA.xyzw ACC, zero, row3               SQI.xyzw position1, (writePosition++)
+    MADDAx.xyzw ACC, row0, position0        LQI.xyzw position1, (readPosition++)
+    MADDAy.xyzw ACC, row1, position0        SQI.xyzw normal1, (writeNormal++)
+    MADDz.xyzw position0, row2, position0   SQI.xyzw colour1, (writeColour++)
+    MULAx.xyz ACC, normalRow0, normal0      LQI.xyzw normal1, (readNormal++)
+    MADDAy.xyz ACC, normalRow1, normal0     LQI.xyzw colour1, (readColour++)
+    MADDz.xyz normal0, normalRow2, normal0  IBGTZ left, twoVertices
+    NOP                                     NOP
+
+lastTwo:
+    ADDA.xyzw ACC, zero, row3               SQI.xyzw position0, (writePosition++)
+    MADDAx.xyzw ACC, row0, position1        NOP
+    MADDAy.xyzw ACC, row1, position1        SQI.xyzw normal0, (writeNormal++)
+    MADDz.xyzw position1, row2, position1   SQI.xyzw colour0, (writeColour++)
+    MULAx.xyz ACC, normalRow0, normal1      NOP
+    MADDAy.xyz ACC, normalRow1, normal1     NOP
+    MADDz.xyz normal1, normalRow2, normal1  NOP
+    NOP                                     SQI.xyzw position1, (writePosition++)
+    NOP                                     SQI.xyzw colour1, (writeColour++)
+    NOP                                     IADDIU chain, chain, 1
+    NOP                                     JR next
+    NOP                                     SQI.xyzw normal1, (writeNormal++)

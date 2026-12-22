@@ -33,7 +33,7 @@ __internalFunctionList *beParticleCtrl2InfoRam::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igTransform::arkRegister, ParticleTimer::arkRegister, beParticleCtrl2InfoWork::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

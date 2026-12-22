@@ -31,7 +31,7 @@ __internalFunctionList *beFontInfo::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beUnicodeObjList::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

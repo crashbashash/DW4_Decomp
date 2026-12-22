@@ -1,96 +1,52 @@
 namespace Gap {
 namespace Core {
 
-igMetaObject *igUnsignedLongMetaField::_Meta;
-igUnsignedLongMetaField *igUnsignedLongMetaField::_MetaField;
-
-igUnsignedLongMetaField *igUnsignedLongMetaField::_instantiateFromPool(igMemoryPool *pool)
+int igUnsignedLongMetaField::setMemoryByString(void *dstMem, const char *strVal, igDirectory *dir)
 {
-    igUnsignedLongMetaField *field;
+    int consumed;
 
-    if (ArkCore->_isBootstrapped != 0) {
-        arkRegister();
-        field = (igUnsignedLongMetaField *)_Meta->createInstance(pool);
-    } else {
-        field = new (0, pool) igUnsignedLongMetaField(true);
-        field->initDefaults();
-        field->userConstruct(0);
-    }
-    return field;
+    consumed = 0;
+    sscanf(strVal, "%ld%n", (unsigned long long *)dstMem, &consumed);
+    return consumed;
 }
 
-igObject *igUnsignedLongMetaField::cloneViaMetadata(int copyMode)
+igStringRef igUnsignedLongMetaField::getStringFromMemory(const void *srcMem, igDirectory *dir)
 {
-    if (ArkCore->_isBootstrapped != 0) {
-        arkRegister();
-        return igObject::cloneViaMetadata(copyMode);
-    }
-    return new (0) igUnsignedLongMetaField(*this);
+    char buffer[1024];
+
+    sprintf(buffer, "%ld", *(const unsigned long long *)srcMem);
+    return igStringRef(buffer);
 }
 
-igMetaObject *igUnsignedLongMetaField::getClassTypeSafe()
+unsigned short igUnsignedLongMetaField::computeSize() {
+    return 8;
+}
+
+igUnsignedLongMetaField::igUnsignedLongMetaField(bool boot) : igMetaField(boot)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    new (this, 0) igUnsignedLongMetaField;
 }
 
-void *igUnsignedLongMetaField::retrieveVTablePointer()
+igUnsignedLongMetaField::igUnsignedLongMetaField()
 {
-    igUnsignedLongMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
-void igUnsignedLongMetaField::arkRegister()
+igUnsignedLongMetaField::igUnsignedLongMetaField(const igUnsignedLongMetaField &other) : igMetaField(other)
 {
-    igArkRegister(arkRegisterInternal);
 }
 
-__internalFunctionList *igUnsignedLongMetaField::arkRegisterInternal()
+void igUnsignedLongMetaField::__bootstrapDestruct()
 {
-    static igDeferredFunctionPtr regFunctions[] = { arkRegisterMetaValidate, 0 };
-
-    return igArkRegister(
-        false,
-        &_Meta,
-        igMetaField::arkRegisterInternal,
-        igMetaField::getClassMeta,
-        getClassMetaSafe,
-        "igUnsignedLongMetaField",
-        sizeof(igUnsignedLongMetaField),
-        retrieveVTablePointer,
-        0,
-        0,
-        regFunctions
-    );
+    igMetaField::__bootstrapDestruct();
 }
 
-
-void igUnsignedLongMetaField::arkRegisterMetaValidate()
+void igUnsignedLongMetaField::setDefault(unsigned long long def)
 {
-    igUnsignedLongMetaField *metaField;
-
-    if (_MetaField == 0) {
-        _MetaField = (igUnsignedLongMetaField *)_Meta->createInstance(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
-        metaField = _MetaField;
-        if (metaField != 0) {
-            getMetaFieldTypes()->append(metaField);
-            {
-                igObject *held = _MetaField;
-                held->release();
-            }
-            _MetaField->_internalIndex = (short)(getMetaFieldTypes()->_count - 1);
-            _MetaField->validate();
-        }
-    }
+    setDefaultMemory(&def);
 }
 
-igUnsignedLongMetaField *igUnsignedLongMetaField::getMetaField()
-{
-    if (_MetaField == 0)
-        arkRegister();
-    return _MetaField;
+int igUnsignedLongMetaField::computeRequiredAlignment() {
+    return 8;
 }
 }
 }
-

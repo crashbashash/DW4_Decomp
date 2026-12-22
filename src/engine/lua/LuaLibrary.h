@@ -18,7 +18,9 @@
 #include <string.h>
 
 /* The library front: the registration latch. */
-extern "C" void LuaLibrary_MarkRegistered(void);
+namespace Gap {
+void _libIGLua_Init();
+}
 
 /* Stock Lua's internals and the C runtime's, which only the library uses. */
 enum { SEEK_SET = 0, SEEK_END = 2 };
@@ -98,21 +100,21 @@ public:
             return 0;
         }
         T *array = (T *)lua_touserdata(L, 1);
-        int n = (int)lua_tonumber(L, 2);
+        int index = (int)lua_tonumber(L, 2);
         if (lua_type(L, 3) != LUA_TNUMBER) {
             igLuaState::reportError("Value to set must be number");
             return 0;
         }
-        array[n] = (T)lua_tonumber(L, 3);
+        array[index] = (T)lua_tonumber(L, 3);
         return 0;
     }
     static int constructor(lua_State *L) {
-        int n;
+        int count;
         if (lua_gettop(L) != 0)
-            n = (int)lua_tonumber(L, -2);
+            count = (int)lua_tonumber(L, -2);
         else
-            n = 1;
-        T *array = new T[n];
+            count = 1;
+        T *array = new T[count];
         lua_pushusertag(L, array, ((igLuaGlue::Class *)lua_touserdata(L, -1))->_luaIsOwnerTag);
         return 1;
     }

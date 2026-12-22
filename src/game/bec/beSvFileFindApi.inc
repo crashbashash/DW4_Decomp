@@ -29,7 +29,7 @@ void beSvFileFindApi::arkRegister()
 
 __internalFunctionList *beSvFileFindApi::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

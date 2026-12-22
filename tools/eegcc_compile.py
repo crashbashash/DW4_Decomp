@@ -8,8 +8,12 @@ its own temporary assembly, so the object is built in two steps, `-S` and then t
 
 A `.S` source is a hand-written assembly file (config/assembly-sources.tsv): it is preprocessed by
 the same driver and assembled by the same `ee-as`, with no compiler pass and no debug records. With the flag
-`--data-only` its object keeps the data alone: the file's functions are units of their own, and its data is a
-data-only unit whose units.tsv row carries that flag.
+`--data-only` its object keeps what belongs to no function: the data, and the words ahead of the first function as
+a section `.lead`. The functions are units of their own, and the rest is a data-only unit whose units.tsv row
+carries that flag.
+
+With the flag `--allocate-common` the object's common symbols (newlib's `int errno;`) get their place in its
+`.bss`, as the link gives them one: a common has no section that could be compared and placed.
 
 Usage: eegcc_compile.py <ee-gcc> <flags...> <source> <object>
 """
@@ -67,7 +71,8 @@ def assembler_env():
 def main(argv):
     compiler, flags, source, out = argv[0], argv[1:-2], argv[-2], argv[-1]
     data_only = "--data-only" in flags
-    flags = [f for f in flags if f != "--data-only"]
+    commons = "--allocate-common" in flags
+    flags = [f for f in flags if f not in ("--data-only", "--allocate-common")]
     if data_only and not source.endswith(".S"):
         sys.exit("eegcc_compile: --data-only is for an assembly source, not " + source)
     bindir = os.path.dirname(os.path.abspath(compiler))
@@ -99,10 +104,54 @@ def main(argv):
             sys.stderr.write(r.stdout + r.stderr)
             return 1
     fix_symtab_info(out)
+    if commons:
+        allocate_common(out)
     if data_only:
-        subprocess.run(["mipsel-linux-gnu-objcopy", "--remove-section=.text", out], check=True)
+        drop_functions(out)
     name_sections(out, "-ffunction-sections" in flags)
     return 0
+
+
+def allocate_common(path):
+    """Place every common symbol of an object in its `.bss`, by size alignment and in symbol-table order."""
+    with open(path, "r+b") as fh:
+        data = bytearray(fh.read())
+        shoff, = struct.unpack_from("<I", data, 0x20)
+        shentsize, shnum, shstrndx = struct.unpack_from("<HHH", data, 0x2E)
+        headers = [struct.unpack_from("<IIIIIIIIII", data, shoff + i * shentsize) for i in range(shnum)]
+        names = headers[shstrndx][4]
+        bss = next(i for i, h in enumerate(headers) if h[1] == 8 and data.startswith(b".bss\0", names + h[0]))
+        table = next(h for h in headers if h[1] == 2)
+        size, align = headers[bss][5], headers[bss][8]
+        for at in range(table[4], table[4] + table[5], table[9]):
+            value, length = struct.unpack_from("<II", data, at + 4)     # a common's value is its alignment
+            if struct.unpack_from("<H", data, at + 14)[0] == 0xFFF2:
+                size = -(-size // value) * value
+                struct.pack_into("<I", data, at + 4, size)
+                struct.pack_into("<H", data, at + 14, bss)
+                size, align = size + length, max(align, value)
+        base = shoff + bss * shentsize
+        struct.pack_into("<I", data, base + 0x14, size)
+        struct.pack_into("<I", data, base + 0x20, align)
+        fh.seek(0)
+        fh.write(data)
+
+
+def drop_functions(path):
+    """Take the functions out of an assembly object: its `.text` goes, less the words ahead of the first global
+    function (crt0.S starts with two `nop`s), which stay as the read-only section `.lead`."""
+    symbols = subprocess.run(["mipsel-linux-gnu-nm", path], capture_output=True, text=True, check=True).stdout
+    first = min((int(f[0], 16) for f in map(str.split, symbols.splitlines()) if len(f) == 3 and f[1] == "T"), default=0)
+    with tempfile.TemporaryDirectory(prefix="eegcc_") as tmp:
+        text = os.path.join(tmp, "text")
+        subprocess.run(["mipsel-linux-gnu-objcopy", "--dump-section", ".text=" + text, path], check=True)
+        keep = []
+        if first:
+            with open(text, "r+b") as fh:
+                fh.truncate(first)
+            keep = ["--add-section", ".lead=" + text, "--set-section-flags", ".lead=alloc,load,readonly,data",
+                    "--set-section-alignment", ".lead=8"]
+        subprocess.run(["mipsel-linux-gnu-objcopy", "--remove-section=.text", *keep, path], check=True)
 
 
 def name_sections(path, function_sections):
@@ -129,7 +178,7 @@ def name_sections(path, function_sections):
 
 
 # data sections whose references `ee-as` resolves through the section symbol
-DATA_SECTIONS = (".rodata", ".data", ".sdata", ".bss", ".sbss")
+DATA_SECTIONS = (".rodata", ".data", ".sdata", ".bss", ".sbss", ".lead")
 
 
 def retarget_section_relocs(path):

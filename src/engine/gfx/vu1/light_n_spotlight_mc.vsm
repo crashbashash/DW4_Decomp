@@ -1,0 +1,369 @@
+; LIGHT_N_SPOTLIGHT_MC: lights of every kind, with the vertex colour in the place of one of the material's colours. The
+; option says which: MC_AMBIENT, MC_EMISSION, MC_DIFFUSE, MC_AMBIENT with MC_DIFFUSE, or MC_SPECULAR.
+;
+; In:   positions, normals, colours; the lighting block (p2UpdateLights): 0 the number of lights, 1 the scene's ambient
+;       light, 2 the material's ambient, 3 diffuse (w the alpha), 4 specular (w the shininess), 5 emission; then six
+;       quadwords a light: position (w 0: a direction), ambient, the spot axis (w the cosine of the cutoff, 180 without a
+;       cone), attenuation (w the falloff, which is not read), diffuse, specular.
+; Out:  colours, 0 to 255: emission + ambient * scene + for each light
+;       fade * cone * (ambient * its ambient + diffuse * its diffuse * cosine + specular * its specular * shine^shininess).
+;       The powers s^n are Schlick's fraction s / (n - n*s + s). The cone's falloff is the attenuation's x, not its w.
+#include "vumem.inc"
+#include "vuflags.inc"
+
+/* each of the material's colours: from the vertex with its option, from the lighting block without */
+#if MC_AMBIENT
+#define LOAD_AMBIENT    LQ.xyzw total, 0(vertexColour)
+#define LOAD_AMBIENT_AGAIN LQ.xyz ambient, 0(vertexColour)
+#else
+#define LOAD_AMBIENT    LQ.xyzw total, 2(material)
+#define LOAD_AMBIENT_AGAIN LQ.xyz ambient, 2(material)
+#endif
+#if MC_EMISSION
+#define LOAD_EMISSION   LQ.xyzw emission, 0(vertexColour)
+#else
+#define LOAD_EMISSION   LQ.xyzw emission, 5(material)
+#endif
+#if MC_DIFFUSE
+#define LOAD_DIFFUSE    LQ.xyzw diffuse, 0(vertexColour)
+#else
+#define LOAD_DIFFUSE    LQ.xyzw diffuse, 3(material)
+#endif
+#if MC_SPECULAR
+#define LOAD_SPECULAR   LQ.xyzw specular, 0(vertexColour)
+#else
+#define LOAD_SPECULAR   LQ.xyzw specular, 4(material)
+#endif
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define readPosition    VI06
+#define readNormal      VI08
+#define vertexColour    VI09
+#define writeColour     VI10
+#define one             VF01        /* 1 1 1 0 */
+#define fade            VF11        /* the light's strength at the vertex, from the distance */
+
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+    ADDw.xyz one, VF00, VF00w               ILW.x readPosition, BATCH_ARRAYS(batch)
+    ADDw.xyz fade, VF00, VF00w              ILW.y readNormal, BATCH_ARRAYS(batch)
+    ADDx.w one, VF00, VF00x                 ILW.z writeColour, BATCH_ARRAYS(batch)
+    NOP                                     ILW.z vertexColour, BATCH_ARRAYS(batch)
+
+#define light           VI07
+#define lightsLeft      VI11
+#define material        VI14        /* the lighting block */
+#define position        VF02
+#define normal          VF04
+#define scene           VF18
+#define total           VF06        /* first the ambient colour */
+#define emission        VF16
+
+    ; The start of the sum: emission + ambient * scene.
+vertex:
+    NOP                                     ILW.z material, LAYOUT_BLEND(VI00)
+    NOP                                     LQI.xyzw position, (readPosition++)
+    NOP                                     ISUBIU left, left, 1
+    NOP                                     LQI.xyz normal, (readNormal++)
+    NOP                                     ILW.x lightsLeft, 0(material)
+    NOP                                     IADDIU light, material, 6
+    NOP                                     LQ.xyzw scene, 1(material)
+    NOP                                     LOAD_AMBIENT
+    NOP                                     LOAD_EMISSION
+    NOP                                     NOP
+    NOP                                     NOP
+    MULA.xyz ACC, scene, total              NOP
+    MADDw.xyz total, emission, VF00w        NOP
+
+#define macMask         VI12
+#define macFlags        VI13
+#define lightPosition   VF05
+#define ambient         VF30
+#define lightAmbient    VF31
+#define lit             VF18        /* the ambient share, then the light's whole share */
+#define offset          VF13
+#define attenuation     VF22
+#define toLight         VF29
+
+    ; The vector and distance to the light. A direction (w 0) needs neither.
+nextLight:
+    NOP                                     LQ.xyzw lightPosition, 0(light)
+    NOP                                     ISUBIU lightsLeft, lightsLeft, 1
+    MULw.xyzw fade, one, VF00w              LOAD_AMBIENT_AGAIN
+    NOP                                     LQ.xyz lightAmbient, 1(light)
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MUL.xyz lit, ambient, lightAmbient      NOP
+    SUB.xyz offset, lightPosition, position NOP
+    SUBAw.x ACC, VF00, lightPosition        NOP
+    NOP                                     LQ.xyzw attenuation, 3(light)
+    NOP                                     IADDIU macMask, VI00, MAC_ZERO_X
+    NOP                                     ELENG P, offset
+    NOP                                     FMAND macFlags, macMask
+    NOP                                     IBEQ macFlags, macMask, direction
+    NOP                                     MOVE.xyzw toLight, lightPosition
+
+#define distance        VF14
+#define squared         VF16
+
+    ; fade = 1 / (a.x + a.y * distance + a.z * distance^2). Coefficients that give 0 leave the ambient share alone.
+    NOP                                     WAITP
+    NOP                                     MFP.xyz distance, P
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MUL.xyzw squared, distance, distance    NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MULAz.xyz ACC, squared, attenuation     NOP
+    MADDAy.xyz ACC, distance, attenuation   NOP
+    MADDx.xyz fade, one, attenuation        NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     IADDIU macMask, VI00, MAC_ZERO_X
+    NOP                                     FMAND macFlags, macMask
+    NOP                                     IBEQ macFlags, macMask, ambientOnly
+    NOP                                     NOP
+
+#define inverse         VF07
+
+    ; Normalise the vector; a vertex at the light's place gets no direction.
+    NOP                                     DIV Q, VF00w, fade[x]
+    NOP                                     WAITQ
+    MULq.xyz fade, one, Q                   DIV Q, VF00w, distance[x]
+    NOP                                     WAITQ
+    NOP                                     FSAND macFlags, STATUS_DIVIDE
+    NOP                                     IBEQ macFlags, VI00, normalise
+    ADDq.xyz inverse, VF00, Q               NOP
+
+    NOP                                     B cone
+    NOP                                     MOVE.xyzw toLight, VF00
+
+normalise:
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MUL.xyzw toLight, offset, inverse       NOP
+
+#define spotDirection   VF23
+#define falloff         VF30        /* the attenuation is loaded here, so its x is the falloff */
+#define cosine          VF08
+#define fromLight       VF26
+#define spotAxis        VF17
+#define coneFactor      VF12
+
+    ; cosine = max(0, normal . direction). w of the spot axis is 180 when there is no cone.
+cone:
+    NOP                                     LQ.xyzw spotDirection, 2(light)
+    NOP                                     LQ.xyzw falloff, 3(light)
+    NOP                                     NOP
+    MUL.xyz cosine, toLight, normal         MOVE.xyz spotAxis, spotDirection
+    SUB.xyzw fromLight, VF00, toLight       LOI 180.0
+    SUBAi.w ACC, spotDirection, I           NOP
+    MULAx.xyz ACC, one, cosine              NOP
+    MADDAy.xyz ACC, one, cosine             LOI 0.0
+    MADDz.xyz cosine, one, cosine           IADDIU macMask, VI00, MAC_ZERO_W
+    NOP                                     FMAND macFlags, macMask
+    NOP                                     NOP
+    NOP                                     IBEQ macFlags, macMask, shade
+    MAXi.xyzw cosine, cosine, I             MOVE.xyzw coneFactor, one
+
+#define onAxis          VF24
+#define bottom          VF16
+
+    ; The cone: nothing behind the light or outside the cutoff, and falloff toward the edge.
+    MUL.xyz onAxis, spotAxis, fromLight     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MULAx.xyz ACC, one, onAxis              NOP
+    MADDAy.xyz ACC, one, onAxis             NOP
+    MADDz.xyz onAxis, one, onAxis           NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     IADDIU macMask, VI00, MAC_NOT_ABOVE_0_XYZ
+    SUBAw.x ACC, onAxis, spotDirection      FMAND macFlags, macMask
+    ADDA.xyz ACC, onAxis, falloff           IBNE macFlags, VI00, skipLight
+    MSUB.xyz bottom, onAxis, falloff        NOP
+
+    NOP                                     IADDIU macMask, VI00, MAC_NOT_ABOVE_0_X
+    NOP                                     FMAND macFlags, macMask
+    NOP                                     IBNE macFlags, VI00, skipLight
+    NOP                                     NOP
+
+    NOP                                     DIV Q, onAxis[x], bottom[x]
+    NOP                                     WAITQ
+    MULq.xyzw coneFactor, one, Q            B shade
+    NOP                                     NOP
+
+    ; A direction: no fade, no cone.
+direction:
+    NOP                                     MOVE.xyzw coneFactor, one
+    MUL.xyz cosine, toLight, normal         MOVE.xyzw fade, one
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MULAx.xyz ACC, one, cosine              NOP
+    MADDAy.xyz ACC, one, cosine             NOP
+    MADDz.xyz cosine, one, cosine           IADDIU macMask, VI00, MAC_ZERO_W
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     LOI 0.0
+    MAXi.xyzw cosine, cosine, I             NOP
+    NOP                                     NOP
+    NOP                                     NOP
+
+#define diffuse         VF16
+#define lightDiffuse    VF10
+
+    ; lit = ambient + diffuse * cosine. A vertex that faces away gets no highlight.
+shade:
+    NOP                                     LOAD_DIFFUSE
+    NOP                                     LQ.xyzw lightDiffuse, 4(light)
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MUL.xyzw lightDiffuse, lightDiffuse, diffuse NOP
+    ADD.x VF00, cosine, VF00                NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MULA.xyzw ACC, one, lit                 IADDIU macMask, VI00, MAC_ZERO_X
+    MADD.xyzw lit, cosine, lightDiffuse     FMAND macFlags, macMask
+    NOP                                     IBEQ macFlags, macMask, facingAway
+    NOP                                     NOP
+
+    NOP                                     B halfVector
+    NOP                                     NOP
+
+#define half            VF19
+#define viewer          VF27
+
+    ; Not reached: the half vector toward a viewer in `viewer`, which nothing sets. The branch above goes to the fixed viewer.
+    NOP                                     MOVE.xyzw half, toLight
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    ADD.xyz half, viewer, half              NOP
+    NOP                                     NOP
+    NOP                                     NOP
+
+#define halfLength      VF25
+#define inverseLength   VF20
+#define shine           VF21        /* normal . half */
+
+    ; The half vector toward a viewer on +z, brought to unit length.
+halfVector:
+    NOP                                     MOVE.xyzw half, toLight
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    ADD.z half, one, half                   NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     ELENG P, half
+    NOP                                     WAITP
+    NOP                                     MFP.xyz halfLength, P
+    NOP                                     NOP
+    MUL.w inverseLength, VF00, VF00         NOP
+    NOP                                     NOP
+    NOP                                     DIV Q, VF00w, halfLength[x]
+    NOP                                     WAITQ
+    ADDq.xyz inverseLength, VF00, Q         FSAND macFlags, STATUS_DIVIDE
+    NOP                                     IBEQ macFlags, VI00, shineCosine
+    NOP                                     NOP
+
+    NOP                                     B highlight
+    NOP                                     MOVE.xyzw shine, VF00
+
+shineCosine:
+    NOP                                     NOP
+    MUL.xyzw half, half, inverseLength      NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MUL.xyz shine, half, normal             NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MULAx.xyz ACC, one, shine               NOP
+    MADDAy.xyz ACC, one, shine              NOP
+    MADDz.xyz shine, one, shine             NOP
+
+#define specular        VF16
+#define lightSpecular   VF28
+#define shininess       VF31
+#define shineBottom     VF16        /* the divisor of the power */
+
+    ; The highlight, then fade and cone on the whole share.
+highlight:
+    NOP                                     LOAD_SPECULAR
+    NOP                                     LQ.xyzw lightSpecular, 5(light)
+    NOP                                     LQ.w shininess, 4(material)
+    NOP                                     LOI 0.0
+    MAXi.xyzw shine, shine, I               NOP
+    MUL.xyz lightSpecular, lightSpecular, specular NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    ADDAw.x ACC, shine, shininess           NOP
+    MSUBw.x shineBottom, shine, shininess   NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     DIV Q, shine[x], shineBottom[x]
+    MUL.xyzw fade, coneFactor, fade         NOP
+    MULA.xyz ACC, one, lit                  WAITQ
+    MADDq.xyzw lit, lightSpecular, Q        NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MUL.xyzw lit, lit, fade                 NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+
+    NOP                                     IBGTZ lightsLeft, nextLight
+    ADD.xyzw total, lit, total              IADDIU light, light, 6
+
+    NOP                                     B finish
+    NOP                                     NOP
+
+    ; Coefficients of 0: the ambient share counts in full.
+ambientOnly:
+    ADD.xyz total, lit, total               NOP
+
+skipLight:
+    NOP                                     IBGTZ lightsLeft, nextLight
+    NOP                                     IADDIU light, light, 6
+
+    ; Cut to 0..255 and store.
+finish:
+    NOP                                     LOI 255.0
+    MINIi.xyzw total, total, I              NOP
+    NOP                                     NOP
+    NOP                                     LOI 0.0
+    NOP                                     NOP
+    MAXi.xyzw total, total, I               NOP
+    NOP                                     IADDIU vertexColour, vertexColour, 1
+    NOP                                     ILW.x next, 0(chain)
+    NOP                                     IBNE left, VI00, vertex
+    NOP                                     SQI.xyzw total, (writeColour++)
+
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1
+
+    ; Only the ambient share, with fade and cone.
+facingAway:
+    MUL.xyzw lit, lit, fade                 NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    NOP                                     NOP
+    MUL.xyzw lit, lit, coneFactor           NOP
+    NOP                                     NOP
+    NOP                                     B ambientOnly
+    NOP                                     NOP

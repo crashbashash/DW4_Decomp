@@ -64,7 +64,7 @@ __internalFunctionList *beAction2InfoWork::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beAction2Data::arkRegister, igColorAttr::arkRegister, igBlendStateAttr::arkRegister, igTextureStateAttr::arkRegister, igLightingStateAttr::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

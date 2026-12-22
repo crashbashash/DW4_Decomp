@@ -15,10 +15,10 @@ namespace Attrs {
 igSmartPointer<igAttr> igVisualContextAttrDefaultManager::createDefaultAttr(igMetaObject *meta, int unitID) const
 {
     if (meta == 0 || _visualContext == 0) {
-        return igSmartPointer<igAttr>(0, kRetainReference);
+        return 0;
     }
     igObjectPointer created = meta->createInstanceRef(getMemoryPool());
-    igSmartPointer<igAttr> attr(igAttr::dynamicCast(created.get()), kRetainReference);
+    igSmartPointer<igAttr> attr(igAttr::dynamicCast(created.get()));
     if (attr != 0) {
         attr.get()->setUnitID(unitID);
         attr.get()->synchronizeDefault(_visualContext);

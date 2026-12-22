@@ -23,7 +23,7 @@ void beNDMWSaveIntfInfo::arkRegister()
 
 __internalFunctionList *beNDMWSaveIntfInfo::arkRegisterInternal()
 {
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

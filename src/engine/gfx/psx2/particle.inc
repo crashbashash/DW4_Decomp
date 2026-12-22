@@ -1,3 +1,6 @@
+long long g_particleUpdateCount;
+long long g_particleCount;
+
 namespace Gap {
 namespace Gfx {
 
@@ -8,7 +11,7 @@ int igPsx2ParticleArray::configure(igParticleFormat *format, unsigned int maxNum
     if (_particleFormat == 0) {
         _particleFormat = igSmartPointer<igParticleFormat>(igParticleFormat::_instantiateRefFromPool(getMemoryPool()));
     }
-    _particleFormat->copy(format, 1);
+    _particleFormat->copy(format, kDeepCopy);
     if (_particleFormat->getSpriteSpace() == IG_GFX_SPRITE_SIZE_SCREEN_COORDINATE && _particleFormat->getSpriteType() != IG_GFX_SPRITE_TYPE_NONE
         || _particleFormat->getPrimType() == IG_GFX_DRAW_TRIANGLE_STRIP && _particleFormat->getSpriteType() == IG_GFX_SPRITE_TYPE_NONE && _primLengthArrayNum > 1) {
         return igParticleArray::configure(format, maxNum, context, lifeStart, lifeEnd);
@@ -238,7 +241,7 @@ int igPsx2ParticleArray::createParticleBlock() {
 }
 
 /* Unpacks the particles from the PS2 block into plain records for the file writer. */
-void igPsx2ParticleArray::userApplyWriteProxy(int value) {
+void igPsx2ParticleArray::makeAbstract(igMetaObject *meta) {
     if (_hardwareSupport) {
         char *records = (char *)getMemoryPool()->malloc(_particleDataSize * _maxNum);
         for (unsigned int i = 0; i < _maxNum; i++) {

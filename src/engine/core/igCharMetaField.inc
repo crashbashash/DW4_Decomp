@@ -1,96 +1,55 @@
 namespace Gap {
 namespace Core {
 
-igMetaObject *igCharMetaField::_Meta;
-igCharMetaField *igCharMetaField::_MetaField;
-
-igCharMetaField *igCharMetaField::_instantiateFromPool(igMemoryPool *pool)
+int igCharMetaField::setMemoryByString(void *dstMem, const char *strVal, igDirectory *dir)
 {
-    igCharMetaField *field;
+    int consumed;
+    int parsed;
 
-    if (ArkCore->_isBootstrapped != 0) {
-        arkRegister();
-        field = (igCharMetaField *)_Meta->createInstance(pool);
-    } else {
-        field = new (0, pool) igCharMetaField(true);
-        field->initDefaults();
-        field->userConstruct(0);
-    }
-    return field;
+    consumed = 0;
+    parsed = 0;
+    sscanf(strVal, "%d%n", &parsed, &consumed);
+    *(char *)dstMem = parsed;
+    return consumed;
 }
 
-igObject *igCharMetaField::cloneViaMetadata(int copyMode)
+igStringRef igCharMetaField::getStringFromMemory(const void *srcMem, igDirectory *dir)
 {
-    if (ArkCore->_isBootstrapped != 0) {
-        arkRegister();
-        return igObject::cloneViaMetadata(copyMode);
-    }
-    return new (0) igCharMetaField(*this);
+    char buffer[1024];
+
+    sprintf(buffer, "%d", *(const char *)srcMem);
+    return igStringRef(buffer);
 }
 
-igMetaObject *igCharMetaField::getClassTypeSafe()
+igCharMetaField::igCharMetaField(bool boot) : igMetaField(boot)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    new (this, 0) igCharMetaField;
 }
 
-void *igCharMetaField::retrieveVTablePointer()
+igCharMetaField::igCharMetaField()
 {
-    igCharMetaField temporary;
-    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
-void igCharMetaField::arkRegister()
+igCharMetaField::igCharMetaField(const igCharMetaField &other) : igMetaField(other)
 {
-    igArkRegister(arkRegisterInternal);
 }
 
-__internalFunctionList *igCharMetaField::arkRegisterInternal()
+void igCharMetaField::__bootstrapDestruct()
 {
-    static igDeferredFunctionPtr regFunctions[] = { arkRegisterMetaValidate, 0 };
-
-    return igArkRegister(
-        false,
-        &_Meta,
-        igMetaField::arkRegisterInternal,
-        igMetaField::getClassMeta,
-        getClassMetaSafe,
-        "igCharMetaField",
-        sizeof(igCharMetaField),
-        retrieveVTablePointer,
-        0,
-        0,
-        regFunctions
-    );
+    igMetaField::__bootstrapDestruct();
 }
 
+unsigned short igCharMetaField::computeSize() {
+    return 1;
+}
 
-void igCharMetaField::arkRegisterMetaValidate()
+void igCharMetaField::setDefault(char def)
 {
-    igCharMetaField *metaField;
-
-    if (_MetaField == 0) {
-        _MetaField = (igCharMetaField *)_Meta->createInstance(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
-        metaField = _MetaField;
-        if (metaField != 0) {
-            getMetaFieldTypes()->append(metaField);
-            {
-                igObject *held = _MetaField;
-                held->release();
-            }
-            _MetaField->_internalIndex = (short)(getMetaFieldTypes()->_count - 1);
-            _MetaField->validate();
-        }
-    }
+    setDefaultMemory(&def);
 }
 
-igCharMetaField *igCharMetaField::getMetaField()
-{
-    if (_MetaField == 0)
-        arkRegister();
-    return _MetaField;
+int igCharMetaField::computeRequiredAlignment() {
+    return 1;
 }
 }
 }
-

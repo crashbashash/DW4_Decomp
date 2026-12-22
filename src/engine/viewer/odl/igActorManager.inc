@@ -46,7 +46,7 @@ __internalFunctionList *igActorManager::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igAppearanceList::arkRegister, igNodeList::arkRegister, igActorList::arkRegister, igActorManagerParams::arkRegister, igPointerList::arkRegister, igMetaObjectList::arkRegister, igViewportAttr::arkRegister, igViewerSceneInfoManager::arkRegister, igObjectList::arkRegister, 0 };
 
-    ViewerLibrary_MarkRegistered();
+    _libIGViewer_Init();
     return igArkRegister(
         false,
         &_Meta,

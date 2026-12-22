@@ -43,8 +43,8 @@ extern "C" {
 #include "dw4/sony/sifdev.h"
 
 /* The streaming thread's side of the sound module (igPsx2AudioContext::open and startStreamingThread install them). */
-void igPsx2AudioContext_OnSourceEnd(void *packet);
-void igPsx2AudioContext_OnStreamRequest(void *packet);
+void igPsx2AudioContext_OnSourceEnd(void *packet, void *);
+void igPsx2AudioContext_OnStreamRequest(void *packet, void *);
 void *igPsx2AudioContext_StreamingThread(void *callback);
 }
 

@@ -16,11 +16,14 @@
 #include "dw4/movie/igMovieRenderer.h"
 #include "dw4/support/ClassRegistration.h"
 
-extern "C" void AdxMovieLibrary_MarkRegistered(void);
+namespace Gap {
+void _libAdxMovie_Init();
+}
 
 bool g_AdxMovieLibrary_registered;
 
-void AdxMovieLibrary_RegisterClasses(void) {
+void Gap::libAdxMovie_arkRegister()
+{
     Gap::igFileName::arkRegister();
     Gap::igFileNameList::arkRegister();
     Gap::igAdxAfsFile::arkRegister();
@@ -40,7 +43,8 @@ void AdxMovieLibrary_RegisterClasses(void) {
     Gap::igMoviePlugin::arkRegister();
 }
 
-void AdxMovieLibrary_MarkRegistered(void) {
+void Gap::_libAdxMovie_Init()
+{
     if (g_AdxMovieLibrary_registered == 0) {
         g_AdxMovieLibrary_registered = 1;
     }
@@ -70,7 +74,7 @@ void igAdx::arkRegister()
 
 __internalFunctionList *igAdx::arkRegisterInternal()
 {
-    AdxMovieLibrary_MarkRegistered();
+    _libAdxMovie_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -132,7 +136,7 @@ __internalFunctionList *igAdxAfsFileList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { Gap::igAdxAfsFile::arkRegister, 0 };
 
-    AdxMovieLibrary_MarkRegistered();
+    _libAdxMovie_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -172,7 +176,7 @@ void igAdxAfsFile::arkRegister()
 
 __internalFunctionList *igAdxAfsFile::arkRegisterInternal()
 {
-    AdxMovieLibrary_MarkRegistered();
+    _libAdxMovie_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -225,7 +229,7 @@ __internalFunctionList *igFileNameList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { Gap::igFileName::arkRegister, 0 };
 
-    AdxMovieLibrary_MarkRegistered();
+    _libAdxMovie_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -266,7 +270,7 @@ __internalFunctionList *igFileName::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igNamedObjectList::arkRegister, 0 };
 
-    AdxMovieLibrary_MarkRegistered();
+    _libAdxMovie_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -341,7 +345,7 @@ void igAdxFile::arkRegister()
 
 __internalFunctionList *igAdxFile::arkRegisterInternal()
 {
-    AdxMovieLibrary_MarkRegistered();
+    _libAdxMovie_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -450,7 +454,7 @@ void igAdxAudio::arkRegister()
 
 __internalFunctionList *igAdxAudio::arkRegisterInternal()
 {
-    AdxMovieLibrary_MarkRegistered();
+    _libAdxMovie_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -536,7 +540,7 @@ __internalFunctionList *igMovieCodecList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { Gap::igMovieCodec::arkRegister, 0 };
 
-    AdxMovieLibrary_MarkRegistered();
+    _libAdxMovie_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -581,7 +585,7 @@ void igMovieCodec::arkRegister()
 
 __internalFunctionList *igMovieCodec::arkRegisterInternal()
 {
-    AdxMovieLibrary_MarkRegistered();
+    _libAdxMovie_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -627,7 +631,7 @@ __internalFunctionList *igCriMovieCodec::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igVisualContext::arkRegister, igAudioContext::arkRegister, 0 };
 
-    AdxMovieLibrary_MarkRegistered();
+    _libAdxMovie_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -703,7 +707,7 @@ void igCriMovieData::arkRegister()
 
 __internalFunctionList *igCriMovieData::arkRegisterInternal()
 {
-    AdxMovieLibrary_MarkRegistered();
+    _libAdxMovie_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -792,7 +796,7 @@ __internalFunctionList *igMovieInfoList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { Gap::igMovieInfo::arkRegister, 0 };
 
-    AdxMovieLibrary_MarkRegistered();
+    _libAdxMovie_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -845,7 +849,7 @@ __internalFunctionList *igTextureBindAttrList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igTextureBindAttr::arkRegister, 0 };
 
-    AdxMovieLibrary_MarkRegistered();
+    _libAdxMovie_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -961,7 +965,7 @@ __internalFunctionList *igMovieInfo::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { Gap::igTextureBindAttrList::arkRegister, Gap::igMovieCodec::arkRegister, igSceneInfo::arkRegister, igImage::arkRegister, igTextureList::arkRegister, igObject::arkRegister, 0 };
 
-    AdxMovieLibrary_MarkRegistered();
+    _libAdxMovie_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -1116,7 +1120,7 @@ __internalFunctionList *igMovieRenderer::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { Gap::igMovieManager::arkRegister, 0 };
 
-    AdxMovieLibrary_MarkRegistered();
+    _libAdxMovie_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -1196,7 +1200,7 @@ __internalFunctionList *igMovieManager::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { Gap::igMovieInfoList::arkRegister, igAudioContext::arkRegister, Gap::igMovieCodecList::arkRegister, Gap::igMovieRenderer::arkRegister, igRendererOrderedList::arkRegister, 0 };
 
-    AdxMovieLibrary_MarkRegistered();
+    _libAdxMovie_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -1278,7 +1282,7 @@ __internalFunctionList *igMoviePlugin::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { Gap::igMovieManager::arkRegister, 0 };
 
-    AdxMovieLibrary_MarkRegistered();
+    _libAdxMovie_Init();
     return igArkRegister(
         false,
         &_Meta,

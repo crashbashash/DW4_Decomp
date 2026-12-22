@@ -165,3 +165,4 @@ MachineType	src/sony/libkernl/klib.S	#libkernl-syscall-stubs
 UserModeDispatcher	src/sony/libkernl/kpatch/eenull.S	#libkernl-alarm-patch-the-user-mode-dispatcher
 CallUserHandler	src/sony/libkernl/kpatch/alarmuser.S	#libkernl-alarm-patch-the-user-mode-dispatcher
 ReturnFromUserHandler	src/sony/libkernl/kpatch/alarmuser.S	#libkernl-alarm-patch-the-user-mode-dispatcher
+p2VuMicrocode	src/engine/gfx/vu1/programs.tsv	#the-vu1-microcode

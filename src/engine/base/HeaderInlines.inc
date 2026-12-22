@@ -65,7 +65,7 @@ void igInterfaced::setupInterfaced(igInterfaced *interfaced)
         if (field && field->_metaObject != 0
             && field->_metaObject->isOfType(igInterface::getClassMeta())
             && interfaced->getMeta()->getMetaField(field)) {
-            copyField(field, (const char *)this, field, (char *)interfaced);
+            copyField(field, this, field, interfaced);
         }
     }
 }
@@ -93,8 +93,8 @@ void igItemInterface::userArkUnregister()
 {
 }
 
-void igItemInterface::resetFields(int flags) {
-    igObject::resetFields(flags);
+void igItemInterface::userResetFields(bool resetPersistent) {
+    igObject::userResetFields(resetPersistent);
     _itemInterface = this;
 }
 
@@ -154,7 +154,7 @@ igSmartPointer<igItemBase> igItemInterface::createItemBase(igStringRef itemName,
 {
     igMetaObject *itemType = getRegisteredItemBase(itemName, meta);
     if (itemType == 0) {
-        return igSmartPointer<igItemBase>((igItemBase *)0, kRetainReference);
+        return 0;
     }
     igSmartPointer<igItemBase> item = itemType->createInstanceRef();
     if (item != 0) {
@@ -353,8 +353,8 @@ igMatrix44f igIterateGraph::evaluateModelViewMatrix()
     return matrix;
 }
 
-void igListenerInterface::resetFields(int flags) {
-    igObject::resetFields(flags);
+void igListenerInterface::userResetFields(bool resetPersistent) {
+    igObject::userResetFields(resetPersistent);
     _listenerInterface = this;
 }
 
@@ -408,8 +408,8 @@ int igLogInterface::vprintf(const char *format, va_list args)
 namespace Gap {
 namespace Opt {
 
-void igMessageInterface::resetFields(int flags) {
-    igObject::resetFields(flags);
+void igMessageInterface::userResetFields(bool resetPersistent) {
+    igObject::userResetFields(resetPersistent);
     _messageInterface = this;
 }
 
@@ -519,8 +519,8 @@ void igOptInterface::initDefaults()
     igObject::initDefaults();
 }
 
-void igOptInterface::resetFields(int flags) {
-    igObject::resetFields(flags);
+void igOptInterface::userResetFields(bool resetPersistent) {
+    igObject::userResetFields(resetPersistent);
     _optInterface = this;
 }
 }
@@ -532,19 +532,19 @@ namespace Opt {
 /* Copies the field `sourceField` of `source` into `destField` of `dest` when both are of the metafield class the
  * last argument, a null pointer, names; retail passes it, the caller is 208 bytes shorter without. */
 template <class FieldType>
-bool copyFieldOfType(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, FieldType *) {
+bool copyFieldOfType(igMetaField *sourceField, igObject *source, igMetaField *destField, igObject *dest, FieldType *) {
     FieldType *from = FieldType::dynamicCast(sourceField);
     FieldType *to = FieldType::dynamicCast(destField);
 
     if (from != 0 && to != 0) {
-        to->set((igObject *)dest, from->get((igObject *)source));
+        to->set(dest, from->get(source));
         return true;
     }
     return false;
 }
 
 /* Copies a field of any of the types a metafield class describes. */
-igResult copyField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest) {
+igResult copyField(igMetaField *sourceField, igObject *source, igMetaField *destField, igObject *dest) {
     if (copyFieldOfType(sourceField, source, destField, dest, (igBoolMetaField *)0) != 0) {
         return g_resultSuccess;
     }

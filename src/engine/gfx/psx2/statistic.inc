@@ -1,3 +1,15 @@
+unsigned int g_redundantCounts[IG_GFX_STATISTIC_REDUNDANT_END + 1 - IG_GFX_STATISTIC_REDUNDANT_START];
+long long g_redundantLightingCount;
+long long g_redundantColorCount;
+long long g_redundantVertexBlendingCount;
+long long g_redundantShadeModeCount;
+long long g_redundantClippingCount;
+long long g_textureBytesAllocated;
+p2Statistics g_statistics;
+p2Statistics g_previousStatistics;
+long long g_statisticsTime;
+long long g_previousStatisticsTime;
+
 namespace Gap {
 namespace Gfx {
 
@@ -199,8 +211,6 @@ namespace Gfx {
 
 bool igPsx2VisualContext::setStatistic(unsigned int stat, bool enb)
 {
-    StatisticsCapture *node;
-
     bool supported = getStatisticCapability(stat);
     if (supported) {
         if (stat == IG_GFX_STATISTIC_DMA_VU1_SIZE) {
@@ -212,7 +222,7 @@ bool igPsx2VisualContext::setStatistic(unsigned int stat, bool enb)
         if (stat == IG_GFX_STATISTIC_DMA_VU1_SIZE) {
         } else if (stat == IG_GFX_STATISTIC_DMA_GIF_SIZE) {
         } else if (stat == IG_GFX_STATISTIC_CAPTURE_TRIGGER) {
-            for (node = _statisticCaptures; node != 0; node = node->next) {
+            for (StatisticsCapture *node = _statisticCaptures; node != 0; node = node->next) {
                 node->active = 1;
                 node->startCapture = 0;
             }
@@ -376,9 +386,8 @@ float igPsx2VisualContext::getStatisticValue(int stat) {
 
 /* Forgets the captures and clears the redundant-state counters, all but the last (a bug of the original). */
 void igPsx2VisualContext::resetStatisticCaptures() {
-    int i;
     _statisticCaptures = 0;
-    i = 0;
+    int i = 0;
     do {
         g_redundantCounts[i] = 0;
     } while (++i < IG_GFX_STATISTIC_REDUNDANT_END - IG_GFX_STATISTIC_REDUNDANT_START);
@@ -388,12 +397,11 @@ void igPsx2VisualContext::resetStatisticCaptures() {
 void igPsx2VisualContext::releaseStatisticCaptures(int keepStorage) {
     StatisticsCapture *capture;
     StatisticsCapture *next;
-    igStringObj *name;
 
     capture = _statisticCaptures;
     if (capture != 0) {
         do {
-            name = capture->name;
+            igStringObj *name = capture->name;
             next = capture->next;
             name->release();
             this->getStatisticsMemoryPool()->free(capture);
@@ -413,28 +421,17 @@ namespace Gap {
 namespace Gfx {
 
 void igPsx2VisualContext::printStatisticCapture(StatisticsCapture *capture) {
-    int frameCount;
-    int internalFrames;
-    int vsyncs;
     int vertices;
-    int polygons;
-    float strip;
     float vu1Time;
     float gifTime;
     float totalTime;
-    float dmaCount;
     float listedVertices;
-    float listedPolygons;
     int fastPath;
     int litPath;
     int fastLitPath;
-    int vu0Blend;
-    int vu1Blend;
-    int multipass;
     float ratio;
     int programSize;
     int heapSize;
-    int stackSize;
     int stateCount;
     int validations;
     int path;
@@ -450,24 +447,21 @@ void igPsx2VisualContext::printStatisticCapture(StatisticsCapture *capture) {
     int material;
     int materialMode;
     int light;
-    int lightState;
-    int byGlobalColor;
-    int byPrimitive;
 
     {
         const char *text = capture->name->getBuffer();
         REPORT(("\nCapture report for %d (%s)\n--------------------------------\n", capture->index, text))
     }
-    frameCount = capture->frameCount;
-    internalFrames = (int)(capture->end.framesTimed - capture->start.framesTimed);
-    vsyncs = (int)(capture->end.vsyncs - capture->start.vsyncs);
+    int frameCount = capture->frameCount;
+    int internalFrames = (int)(capture->end.framesTimed - capture->start.framesTimed);
+    int vsyncs = (int)(capture->end.vsyncs - capture->start.vsyncs);
     REPORT(("Frame Count : %d (internal frame count %d)\n", frameCount, internalFrames))
     REPORT(("Frame Rate : %2.02f ( vsync %d approx.)\n", (double)(60.0f * (float)internalFrames / (float)vsyncs), vsyncs))
     REPORT(("\n"))
     vertices = PER_FRAME(vertices);
-    polygons = PER_FRAME(primitives);
+    int polygons = PER_FRAME(primitives);
     if (polygons == 0) polygons = 1;
-    strip = (float)vertices / (float)polygons;
+    float strip = (float)vertices / (float)polygons;
     if (vertices == 0) vertices = 1;
     REPORT(("1. Geometry\n"))
     REPORT(("   Average Polygon Count %d\n", polygons))
@@ -486,7 +480,7 @@ void igPsx2VisualContext::printStatisticCapture(StatisticsCapture *capture) {
     vu1Time = DMA_MS(vif1DmaTime);
     gifTime = DMA_MS(gifDmaTime);
     totalTime = DMA_MS(dmaOverlapTime);
-    dmaCount = __floatdisf(capture->end.vif1DmaCount - capture->start.vif1DmaCount) / (float)frameCount;
+    float dmaCount = __floatdisf(capture->end.vif1DmaCount - capture->start.vif1DmaCount) / (float)frameCount;
     REPORT(("2. DMAs\n"))
     REPORT(("   Average VU1 Dma time %2.04f ms\n", (double)vu1Time))
     REPORT(("   Average VU1 Dma count %f \n", (double)dmaCount))
@@ -500,7 +494,7 @@ void igPsx2VisualContext::printStatisticCapture(StatisticsCapture *capture) {
     REPORT(("   Average VU1+GIF Dma time %2.04f ms\n", (double)totalTime))
     REPORT(("\n"))
     listedVertices = PERCENT(PER_FRAME(displayListVertices), vertices);
-    listedPolygons = PERCENT(PER_FRAME(displayListPrimitives), polygons);
+    float listedPolygons = PERCENT(PER_FRAME(displayListPrimitives), polygons);
     REPORT(("3. percentage render list-ed %0.02f %%(based on vertices)\n", (double)listedVertices))
     REPORT(("   percentage render list-ed %0.02f %%(based on polys)\n", (double)listedPolygons))
     if (listedVertices > 70.0f) {
@@ -514,9 +508,9 @@ void igPsx2VisualContext::printStatisticCapture(StatisticsCapture *capture) {
     fastPath = PER_FRAME(fastPathVertices);
     litPath = PER_FRAME(litPathVertices);
     fastLitPath = PER_FRAME(fastLitPathVertices);
-    vu0Blend = PER_FRAME(vu0BlendVertices);
-    vu1Blend = PER_FRAME(vu1BlendVertices);
-    multipass = PER_FRAME(vu1MultiPassVertices);
+    int vu0Blend = PER_FRAME(vu0BlendVertices);
+    int vu1Blend = PER_FRAME(vu1BlendVertices);
+    int multipass = PER_FRAME(vu1MultiPassVertices);
     REPORT(("4. Path usage\n"))
     REPORT(("   Fast path percentage %0.02f %%( vertex count %d )\n", (double)PERCENT(fastPath, vertices), fastPath))
     REPORT(("   Lit path percentage %0.02f %%( vertex count %d )\n", (double)PERCENT(litPath, vertices), litPath))
@@ -546,7 +540,7 @@ void igPsx2VisualContext::printStatisticCapture(StatisticsCapture *capture) {
     struct mallinfo mi = mallinfo();
     heapSize = (int)_heap_size;
     programSize = (int)_end;
-    stackSize = (int)_stack_size;
+    int stackSize = (int)_stack_size;
     if (heapSize == -1) {
         int used = mi.uordblks + (programSize + stackSize);
         int probeSize = 0x2000400 - used;
@@ -586,9 +580,9 @@ void igPsx2VisualContext::printStatisticCapture(StatisticsCapture *capture) {
     material = PER_FRAME(materialSets);
     materialMode = PER_FRAME(lightingModeSets);
     light = PER_FRAME(lightSets);
-    lightState = PER_FRAME(lightSwitches);
-    byGlobalColor = PER_FRAME(colourModeChanges);
-    byPrimitive = PER_FRAME(primitiveChanges);
+    int lightState = PER_FRAME(lightSwitches);
+    int byGlobalColor = PER_FRAME(colourModeChanges);
+    int byPrimitive = PER_FRAME(primitiveChanges);
     REPORT(("6. State management\n"))
     REPORT(("   Average vertex per state change %.04f (count %d)\n", (double)((float)vertices / (float)stateCount), stateCount))
     REPORT(("   State validation per frame %d\n", validations))
@@ -645,7 +639,6 @@ void igPsx2VisualContext::loadStatisticCaptures() {
     igRegistry *registry;
     int index;
     int section;
-    StatisticsCapture *capture;
     igSmartPointer<igStringObj> sectionName = igStringObj::_instantiateRefFromPool(getStatisticsMemoryPool());
     igSmartPointer<igStringObj> indexText = igStringObj::_instantiateRefFromPool(getStatisticsMemoryPool());
     registry = ArkCore->getRegistry();
@@ -654,7 +647,7 @@ void igPsx2VisualContext::loadStatisticCaptures() {
     indexText->formatInt(0, "%d");
     sectionName->append(*indexText);
     while ((section = registry->findSection(sectionName->getBuffer(), false)) != -1) {
-        capture = (StatisticsCapture *)this->getStatisticsMemoryPool()->malloc(sizeof(StatisticsCapture));
+        StatisticsCapture *capture = (StatisticsCapture *)this->getStatisticsMemoryPool()->malloc(sizeof(StatisticsCapture));
         if (capture == 0) break;
         capture->active = 1;
         capture->index = index;

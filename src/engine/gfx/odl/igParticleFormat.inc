@@ -63,7 +63,7 @@ void igParticleFormat::arkRegister()
 
 __internalFunctionList *igParticleFormat::arkRegisterInternal()
 {
-    GfxLibrary_MarkRegistered();
+    _libIGGfx_Init();
     return igArkRegister(
         false,
         &_Meta,

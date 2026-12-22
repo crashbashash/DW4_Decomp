@@ -79,7 +79,7 @@ def fresh_sha(path):
 # translation units themselves (each is keyed by its own text) and documentation (a README or a
 # licence file is no compiler input, so editing one must not invalidate every compiled result).
 # Everything else under src/ is treated as a header.
-NOT_HEADERS = (".c", ".cpp", ".s", ".md", "LICENSE", "COPYRIGHT", "README")
+NOT_HEADERS = (".c", ".cpp", ".s", ".vsm", ".md", "LICENSE", "COPYRIGHT", "README")
 
 
 def tree_sha(root, skip_ext=()):
@@ -121,6 +121,18 @@ def module_closure(entry):
 def tools_sha(entry):
     """Digest of the source of `entry` and everything in tools/ it imports."""
     return sha(*[os.path.basename(p) + file_sha(p) for p in module_closure(entry)])
+
+
+def source_sha(path):
+    """Digest of a unit's own source: the file, and for the list of the VU1 programs (tools/vuasm.py) the sources it names."""
+    import vuasm
+    paths = [path]
+    if vuasm.is_programs(path):
+        try:
+            paths = vuasm.sources(path)
+        except vuasm.VuError:
+            pass                    # a list that cannot be read does not compile either
+    return sha(*[os.path.basename(p) + fresh_sha(p) for p in paths])
 
 
 def unit_profile_sha(va, flags_default, mwcc_default, unit_objects=None, units=None, unit_flags=None,

@@ -37,7 +37,7 @@ void igMatrixOptStateAttr::arkRegister()
 
 __internalFunctionList *igMatrixOptStateAttr::arkRegisterInternal()
 {
-    AttrsLibrary_MarkRegistered();
+    _libIGAttrs_Init();
     return igArkRegister(
         false,
         &_Meta,

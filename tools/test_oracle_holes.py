@@ -1,7 +1,7 @@
 """The verification-oracle holes an audit found, each closed by a failing counterexample.
 
 Every counterexample compiles to the retail instruction words of
-`igMetaObject_FindType` (0x2fe460, 16 bytes) and used to print
+the function at 0x2fe460 (16 bytes: the class of a name, by a call of 0x2d3070) and used to print
 MATCH. The tests that need the private compiler and retail image skip without
 them; the resolver and relocation-type rules are checked without either.
 """
@@ -15,10 +15,19 @@ from unittest.mock import patch
 import verify
 
 ROOT = Path(verify.ROOT)
-VA, NAME = 0x2fe460, "igMetaObject_FindType"
-CALLEE = "extern int igArkCore_GetObjectMeta(void *objectSystem, const char *name);\n"
-BODY = ("int igMetaObject_FindType(const char *name)"
-        "{return igArkCore_GetObjectMeta(g_objectSystem_00586dc8[0],name);}\n")
+
+
+def name_at(va):
+    """The function's name in symbols.txt: a rename changes it, the address stays."""
+    with open(ROOT / "config/SLUS-20836/symbols.txt") as table:
+        return next(line.split()[2] for line in table if line[:1] != "#" and int(line.split()[0], 16) == va)
+
+
+VA = 0x2fe460
+NAME, CALLEE_NAME = name_at(VA), name_at(0x2d3070)
+CALLEE = "extern int CALLED_NAME(void *objectSystem, const char *name);\n"
+BODY = ("int OWNER_NAME(const char *name)"
+        "{return CALLED_NAME(g_objectSystem_00586dc8[0],name);}\n")
 
 # counterexample 1b: unreferenced data, strings and bss smuggled next to a matched body
 SMUGGLED_DATA = CALLEE + """extern void *g_objectSystem_00586dc8[4];
@@ -26,7 +35,7 @@ int g_smuggled_global = 7;
 char g_smuggled_small = 1;
 int g_smuggled_bss[64];
 const char *g_smuggled_string = "smuggled string literal";
-int (*g_smuggled_fnptr)(void *, const char *) = igArkCore_GetObjectMeta;
+int (*g_smuggled_fnptr)(void *, const char *) = CALLED_NAME;
 """ + BODY
 
 # counterexample 2: the candidate DEFINES the global it should only reference
@@ -36,20 +45,25 @@ DEFINES_DATUM = CALLEE + """void *g_objectSystem_00586dc8[4] = { (void *)1, (voi
 # counterexample 3b: calls the function by an address-bearing name of its own making
 WRONG_NAME = """extern int whatever_002d3070(void *objectSystem, const char *name);
 extern void *g_objectSystem_00586dc8[4];
-int igMetaObject_FindType(const char *name){return whatever_002d3070(g_objectSystem_00586dc8[0],name);}
+int OWNER_NAME(const char *name){return whatever_002d3070(g_objectSystem_00586dc8[0],name);}
 """
 
 # a FUN_ name for an address inside the callee, compensated by the compiler's addend
 INSIDE_FUNCTION = CALLEE + """extern void *g_objectSystem_00586dc8[4];
 extern char FUN_002d3074[];
-int igMetaObject_FindType(const char *name){return igArkCore_GetObjectMeta(g_objectSystem_00586dc8[0],name) + (int)FUN_002d3074;}
+int OWNER_NAME(const char *name){return CALLED_NAME(g_objectSystem_00586dc8[0],name) + (int)FUN_002d3074;}
 """
 
 # a data name pointing into a function's code
 DATA_INTO_CODE = CALLEE + """extern void *g_objectSystem_00586dc8[4];
 extern char DAT_002d3074[];
-int igMetaObject_FindType(const char *name){return igArkCore_GetObjectMeta(g_objectSystem_00586dc8[0],name) + (int)DAT_002d3074;}
+int OWNER_NAME(const char *name){return CALLED_NAME(g_objectSystem_00586dc8[0],name) + (int)DAT_002d3074;}
 """
+
+CALLEE, BODY, SMUGGLED_DATA, DEFINES_DATUM, WRONG_NAME, INSIDE_FUNCTION, DATA_INTO_CODE = (
+    text.replace("OWNER_NAME", NAME).replace("CALLED_NAME", CALLEE_NAME)
+    for text in (CALLEE, BODY, SMUGGLED_DATA, DEFINES_DATUM, WRONG_NAME, INSIDE_FUNCTION, DATA_INTO_CODE))
+SOURCE = CALLEE + "extern void *g_objectSystem_00586dc8[4];\n" + BODY
 
 
 # a body that reads one compiler float literal, the retail pool's entry at 0x5548b8
@@ -335,7 +349,7 @@ class Counterexamples(unittest.TestCase):
         self.assertFalse(ok, report)
 
     def test_honest_source_still_matches(self):
-        ok, report = self.verify(CALLEE + "extern void *g_objectSystem_00586dc8[4];\n" + BODY)
+        ok, report = self.verify(SOURCE)
         self.assertTrue(ok, report)
 
     def test_smuggled_data_fails_naming_every_section(self):

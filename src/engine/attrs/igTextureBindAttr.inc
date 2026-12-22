@@ -39,14 +39,13 @@ void igTextureBindAttr::applyFast(igVisualContext *vc)
 
 void igTextureBindAttr::apply(igVisualContext *vc)
 {
-    int texId;
 
     if (_texture == 0) {
         APPLY_TO_VC(vc, setTexture(-1, _unitID));
         return;
     }
     _texture->apply(vc);
-    texId = _texture->getHandle();
+    int texId = _texture->getHandle();
     if (texId >= 0) {
         APPLY_TO_VC(vc, setTexture(texId, _unitID));
     }
@@ -54,9 +53,9 @@ void igTextureBindAttr::apply(igVisualContext *vc)
 
 IG_DEFINE_SYNCHRONIZE_CACHED_UNIT_ID(igTextureBindAttr)
 
-void igTextureBindAttr::userPostLoad()
+void igTextureBindAttr::postFileRead()
 {
-    igVisualAttribute::userPostLoad();
+    igVisualAttribute::postFileRead();
     igAttr::setUnitID((short)_unitID);
 }
 
@@ -83,10 +82,8 @@ namespace Attrs {
 /* Puts applyFast in the place of apply in igTextureBindAttr's virtual table, or apply back. */
 void igTextureBindAttr::setFastApply(int enable) {
     BindApplyFunction apply = &igTextureBindAttr::apply;
-    int slot;
     int offset;
-    int vtable;
-    vtable = (int)igTextureBindAttr::getClassMeta()->getVTablePointer();
+    int vtable = (int)igTextureBindAttr::getClassMeta()->getVTablePointer();
     offset = ((MemberFunctionWords *)&apply)->slotOffset;
     if (g_igTextureBindAttr_slotsCached == 0) {
         g_igTextureBindAttr_applySlotDefault = *(int *)(vtable + offset);
@@ -94,6 +91,7 @@ void igTextureBindAttr::setFastApply(int enable) {
         g_igTextureBindAttr_applySlotFast = *(int *)(vtable + ((MemberFunctionWords *)&applyFast)->slotOffset);
         g_igTextureBindAttr_slotsCached = 1;
     }
+    int slot;
     if (enable != 0) {
         slot = g_igTextureBindAttr_applySlotFast;
     } else {
@@ -105,10 +103,8 @@ void igTextureBindAttr::setFastApply(int enable) {
 
 void igTextureBindAttr::userRegister()
 {
-    bool enable;
-
-    enable = 0;
-    ArkCore->getRegistry()->getValue(7, "enableIgTextureAttrFastApply", enable, 0, 0);
+    bool enable = 0;
+    ArkCore->getRegistry()->getValue(igRegistry::SECTION_SG, "enableIgTextureAttrFastApply", enable, 0, 0);
     setFastApply(enable);
 }
 }

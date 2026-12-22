@@ -35,7 +35,7 @@ __internalFunctionList *igLogoRenderer::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igGeometryAttr::arkRegister, igColorAttr::arkRegister, igAttrList::arkRegister, 0 };
 
-    ViewerLibrary_MarkRegistered();
+    _libIGViewer_Init();
     return igArkRegister(
         false,
         &_Meta,

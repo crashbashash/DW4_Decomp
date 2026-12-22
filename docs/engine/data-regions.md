@@ -63,13 +63,13 @@ Two consequences worth stating:
   datum by datum, like every other region: strings, pointer tables and vtables by their extents, the
   rest from the addresses code and pointers name (`data/data-layout.tsv`, `scripts/data_layout.py`).
   The microcode, the descriptors and the kernel patch arrays are `config/SLUS-20836/regions.tsv` rows
-  and count as whole regions. The VU1 microcode is data like any other in the denominator: nothing under `src/`
-  gives it, so its 109,280 bytes are published as not from source, and the link copies them. Identifying a region does not decompile it: its bytes count as matched
+  and count as whole regions. The VU1 microcode counts as matched data: it comes from the
+  VU assembly in `src/engine/gfx/vu1/`. Identifying a region does not decompile it: its bytes count as matched
   only once the unit that owns them defines them.
 
 `make check` compares the data the source defines, so a table written shorter than it is passes.
 `tools/datamap.py --check-tails`, which `make hygiene` runs, fails on nonzero bytes behind such a datum and
-before the next known start.
+before the next known start, and on a datum that runs into the next one.
 
 ## The bytes between identified data
 

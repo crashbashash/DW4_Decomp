@@ -5,7 +5,6 @@ namespace Sg {
  * named "__TS__<animation> <track>". */
 void *igAnimationDatabase::resolve(const char *key) {
     static igObjectRefMetaField *trackListField;
-    int trackIndex;
     char animationName[4096];
     if (strcmp(key, getName()) == 0) {
         return this;
@@ -27,28 +26,29 @@ void *igAnimationDatabase::resolve(const char *key) {
         if (trackListField == 0) {
             trackListField = dw4_cast_or_null<igObjectRefMetaField>(igAnimation::getClassMeta()->getMetaField("_trackList"));
         }
+        int trackIndex;
         sscanf(key + strlen("__TS__"), "%s %d", animationName, &trackIndex);
-        igSmartPointer<igAnimation> animation(_animationList->search((igStringMetaField *)igNamedObject::k_name, animationName), kRetainReference);
-        if (animation.get() != 0) {
-            igSmartPointer<igAnimationTrackList> tracks(dw4_cast_or_null<igAnimationTrackList>(*(igObject **)((char *)animation.get() + trackListField->_offset)), kRetainReference);
-            if (tracks.get() != 0) {
-                igSmartPointer<igAnimationTrack> track(tracks->get(trackIndex), kRetainReference);
-                if (track.get() != 0) {
+        igSmartPointer<igAnimation> animation(_animationList->search((igStringMetaField *)igNamedObject::k_name, animationName));
+        if (animation != 0) {
+            igSmartPointer<igAnimationTrackList> tracks(dw4_cast_or_null<igAnimationTrackList>(trackListField->get(animation)));
+            if (tracks != 0) {
+                igSmartPointer<igAnimationTrack> track(tracks->get(trackIndex));
+                if (track != 0) {
                     found = track->_source;
                 }
             }
         }
     }
-    igSmartPointer<igObject> held = igSmartPointer<igObject>(found, kRetainReference);
+    igSmartPointer<igObject> held = igSmartPointer<igObject>(found);
     return found;
 }
 
 /* Gives the object's name to the file when the list holds the object. */
 bool igAnimationDatabase::resolveInList(igObjectList *list, igDirectory *file, igObject *object) {
-    igSmartPointer<igObject> held(object, kRetainReference);
-    if (list->find(held.get(), 0) != -1) {
-        igSmartPointer<igNamedObject> named(dw4_cast_or_null<igNamedObject>(held.get()), kRetainReference);
-        if (named.get() != 0) {
+    igSmartPointer<igObject> held(object);
+    if (list->find(held, 0) != -1) {
+        igSmartPointer<igNamedObject> named(dw4_cast_or_null<igNamedObject>(held));
+        if (named != 0) {
             return igDirectory_AddExternalInfoRef(file, this, named->getName(), object);
         }
     }
@@ -78,19 +78,18 @@ bool igAnimationDatabase::attemptResolve(igDirectory *file, void *ref) {
     if (resolveInList(_combinerList, file, object) == true) {
         return true;
     }
-    igSmartPointer<igObject> held(object, kRetainReference);
-    igSmartPointer<igTransformSource> source(dw4_cast_or_null<igTransformSource>(held.get()), kRetainReference);
+    igSmartPointer<igObject> held(object);
+    igSmartPointer<igTransformSource> source(dw4_cast_or_null<igTransformSource>(held));
     if (source.get() != 0 && _directory->binaryFind((igRefMetaField *)igDirEntry::k_ref, ref) < _directory->_count) {
         if (trackListField == 0) {
             trackListField = dw4_cast_or_null<igObjectRefMetaField>(igAnimation::getClassMeta()->getMetaField("_trackList"));
         }
-        int i;
-        int animationCount = _animationList->_count;
-        for (i = 0; i < animationCount; i++) {
-            igSmartPointer<igAnimation> animation(_animationList->get(i), kRetainReference);
-            igSmartPointer<igAnimationTrackList> tracks(dw4_cast_or_null<igAnimationTrackList>(*(igObject **)((char *)animation.get() + trackListField->_offset)), kRetainReference);
-            igAnimationTrackList *trackList = tracks.get();
-            igTransformSource *target = source.get();
+        int animationCount = _animationList->getCount();
+        for (int i = 0; i < animationCount; i++) {
+            igSmartPointer<igAnimation> animation(_animationList->get(i));
+            igSmartPointer<igAnimationTrackList> tracks(dw4_cast_or_null<igAnimationTrackList>(trackListField->get(animation)));
+            igAnimationTrackList *trackList = tracks;
+            igTransformSource *target = source;
             int trackCount = trackList->_count;
             for (int j = 0; j < trackCount; j++) {
                 if (trackList->get(j)->_source == target) {

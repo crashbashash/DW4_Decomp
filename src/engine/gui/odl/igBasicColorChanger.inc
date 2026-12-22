@@ -32,7 +32,7 @@ void igBasicColorChanger::arkRegister()
 
 __internalFunctionList *igBasicColorChanger::arkRegisterInternal()
 {
-    GuiLibrary_MarkRegistered();
+    _libIGGui_Init();
     return igArkRegister(
         false,
         &_Meta,

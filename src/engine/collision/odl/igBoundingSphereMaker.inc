@@ -32,7 +32,7 @@ __internalFunctionList *igBoundingSphereMaker::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igSphere::arkRegister, 0 };
 
-    CollisionLibrary_MarkRegistered();
+    _libIGCollision_Init();
     return igArkRegister(
         false,
         &_Meta,

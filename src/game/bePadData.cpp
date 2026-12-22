@@ -23,7 +23,7 @@ Gap::Sg::IG_TRAVERSAL_RETURN beNodeAnim::traversalFunction(igTraversal *traversa
 void beNodeAnim::setTime(long long time, long long now)
 {
     float scaled = (float)(unsigned int)(int)(now >> CLOCK_TICK_SHIFT);
-    scaled = scaled * _timeScale;
+    scaled *= _timeScale;
     long long ticks = __fixsfdi(scaled);
     _timeBias = time - (ticks << CLOCK_TICK_SHIFT);
 }
@@ -31,12 +31,9 @@ void beNodeAnim::setTime(long long time, long long now)
 /* Advances the play clock to `now` and returns the node time, wrapped into the loop. */
 long long beNodeAnim::updateTime(long long now)
 {
-    float scaledTicks;
     const long long savedNow = now;
-    long long loopEnd;
-    long long time;
 
-    time = _stopTime;
+    long long time = _stopTime;
     switch (time) {
     default:
         break;
@@ -48,10 +45,10 @@ long long beNodeAnim::updateTime(long long now)
             _timeBias = _timeBias - (now - NODE_ANIM_MAX_STEP_NS);
         }
         _beforeTime = savedNow;
-        scaledTicks = (float)(unsigned int)(int)(savedNow >> CLOCK_TICK_SHIFT);
-        scaledTicks = scaledTicks * _timeScale;
+        float scaledTicks = (float)(unsigned int)(int)(savedNow >> CLOCK_TICK_SHIFT);
+        scaledTicks *= _timeScale;
         time = __fixsfdi(scaledTicks);
-        loopEnd = _loop2Time;
+        long long loopEnd = _loop2Time;
         time <<= CLOCK_TICK_SHIFT;
         time += _timeBias;
         if (time >= loopEnd) {
@@ -122,9 +119,9 @@ void beLoadingNode::userRegister()
     igTraversal::_setFunction(igCommonTraversal::_getTraversalFunctions(), meta, traversalFunction);
 }
 
-void bePadData::userConstruct(int flag)
+void bePadData::userInstantiate(bool fromPersistentObject)
 {
-    igObject::userConstruct(flag);
+    igObject::userInstantiate(fromPersistentObject);
     /* the dead zone is the length of the vector (0.4, 0) */
     _enaLen = 0.4f;
     float x = _enaLen;
@@ -139,9 +136,9 @@ void bePadData::userConstruct(int flag)
     _rptime = 0; _last = 0; _repeat = 0; _trigger = 0; _button = 0;
 }
 
-void bePadData::userDestruct()
+void bePadData::userRelease()
 {
-    igObject::userDestruct();
+    igObject::userRelease();
 }
 
 /* Button edges and auto-repeat: the first repeat after _1sttime frames, then every _2ndtime. */

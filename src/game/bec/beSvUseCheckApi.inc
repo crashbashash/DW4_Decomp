@@ -29,7 +29,7 @@ void beSvUseCheckApi::arkRegister()
 
 __internalFunctionList *beSvUseCheckApi::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

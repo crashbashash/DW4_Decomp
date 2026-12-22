@@ -41,7 +41,7 @@ __internalFunctionList *beNDMWSaveIntf::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { bePadManager::arkRegister, beSystem::arkRegister, 0 };
 
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

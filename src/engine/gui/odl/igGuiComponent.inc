@@ -39,7 +39,7 @@ __internalFunctionList *igGuiComponent::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igGuiComponentController::arkRegister, igGuiComponentModel::arkRegister, igGuiComponentAspect::arkRegister, igGuiSystem::arkRegister, igGuiComponentNode::arkRegister, 0 };
 
-    GuiLibrary_MarkRegistered();
+    _libIGGui_Init();
     return igArkRegister(
         false,
         &_Meta,

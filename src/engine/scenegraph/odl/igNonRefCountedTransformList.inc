@@ -32,7 +32,7 @@ __internalFunctionList *igNonRefCountedTransformList::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igTransform::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         false,
         &_Meta,

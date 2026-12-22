@@ -31,7 +31,7 @@ void igViewerLoadingFileMessage::arkRegister()
 
 __internalFunctionList *igViewerLoadingFileMessage::arkRegisterInternal()
 {
-    ViewerLibrary_MarkRegistered();
+    _libIGViewer_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -51,20 +51,18 @@ unsigned char igTgaLoader::getNextChar()
 void igTgaLoader::cGetPixel(unsigned char *dp)
 {
     int i;
-    int a;
-    int v;
 
-    v = _bCount - 1;
-    _bCount = v;
-    if (v <= 0) {
+    int remaining = _bCount - 1;
+    _bCount = remaining;
+    if (remaining <= 0) {
         _bCount = (signed char)getNextChar();
-        a = _bCount;
-        if (a & 0x80) {
-            _bCount = (a & 0x7F) + 1;
+        int count = _bCount;
+        if (count & 0x80) {
+            _bCount = (count & 0x7F) + 1;
             _bType = 1;
             for (i = 0; i < _psize; i++) { dp[i] = getNextChar(); }
         } else {
-            _bCount = a + 1;
+            _bCount = count + 1;
             _bType = 0;
         }
     }
@@ -159,15 +157,9 @@ bool igTgaLoader::load(igStringObj *fileName, igImage *image)
     int bufferSize;
     unsigned char header[18];
     bool bottomUp;
-    int idLength;
-    int colorMapType;
-    int paletteStart;
-    int paletteLength;
-    int paletteBytes;
     int kind;
     int kindFlags;
     int y;
-    unsigned char *pixels;
     unsigned char *row;
 
     _file = igFile::_instantiateFromPool(getMemoryPool());
@@ -185,15 +177,15 @@ bool igTgaLoader::load(igStringObj *fileName, igImage *image)
     ((unsigned char *)&height)[0] = header[14];
     ((unsigned char *)&height)[1] = header[15];
     bottomUp = (header[17] & 0x20) == 0;
-    idLength = header[0];
-    colorMapType = header[1];
+    int idLength = header[0];
+    int colorMapType = header[1];
     ((unsigned char *)&value)[0] = header[3];
     ((unsigned char *)&value)[1] = header[4];
-    paletteStart = value;
+    int paletteStart = value;
     ((unsigned char *)&value)[0] = header[5];
     ((unsigned char *)&value)[1] = header[6];
-    paletteLength = value;
-    paletteBytes = header[7] >> 3;
+    int paletteLength = value;
+    int paletteBytes = header[7] >> 3;
     if (header[16] == 15) {
         header[16]++;
     }
@@ -222,11 +214,11 @@ bool igTgaLoader::load(igStringObj *fileName, igImage *image)
             switch (paletteBytes) {
             case 2:
                 for (int i = 0; i < paletteLength; i++) {
-                    unsigned short p = *(unsigned short *)raw;
+                    unsigned short texel = *(unsigned short *)raw;
                     raw += 2;
-                    entry[0] = g_tgaExpand5To8[(p & 0x7C00) >> 10];
-                    entry[1] = g_tgaExpand5To8[(p & 0x3E0) >> 5];
-                    entry[2] = g_tgaExpand5To8[p & 0x1F];
+                    entry[0] = g_tgaExpand5To8[(texel & 0x7C00) >> 10];
+                    entry[1] = g_tgaExpand5To8[(texel & 0x3E0) >> 5];
+                    entry[2] = g_tgaExpand5To8[texel & 0x1F];
                     entry[3] = 0xFF;
                     entry += 4;
                 }
@@ -268,7 +260,7 @@ bool igTgaLoader::load(igStringObj *fileName, igImage *image)
     }
     _tempRow = (unsigned char *)mallocAligned(_sbpr, 0x80);
     estimateImageSize(image, imageFormat, width, height, imageSize, components, bytesPerRow);
-    pixels = (unsigned char *)mallocAligned(imageSize, 0x80);
+    unsigned char *pixels = (unsigned char *)mallocAligned(imageSize, 0x80);
     row = pixels;
     memset(pixel, 0, 4);
     for (y = 0; y < height; y++, row += bytesPerRow) {
@@ -294,23 +286,23 @@ bool igTgaLoader::load(igStringObj *fileName, igImage *image)
             _file->fread(row, 1, _sbpr);
             pixel16 = (unsigned short *)row;
             for (x = 0; x < width; x++) {
-                unsigned int p = *pixel16;
-                if (p & 0x8000) {
+                unsigned int texel = *pixel16;
+                if (texel & 0x8000) {
                     if (opaque) opaque = false;
-                    p &= 0x7FFF;
+                    texel &= 0x7FFF;
                 } else {
-                    p |= 0x8000;
+                    texel |= 0x8000;
                 }
-                *pixel16++ = (p & 0x8000) | ((p & 0x1F) << 10) | ((p & 0x7C00) >> 10) | (p & 0x3E0);
+                *pixel16++ = (texel & 0x8000) | ((texel & 0x1F) << 10) | ((texel & 0x7C00) >> 10) | (texel & 0x3E0);
             }
             break;
         case 4: {
             _file->fread(row, 1, _sbpr);
             unsigned char *dst = row;
             for (x = 0; x < width; x++) {
-                unsigned char t = dst[0];
+                unsigned char blue = dst[0];
                 dst[0] = dst[2];
-                dst[2] = t;
+                dst[2] = blue;
                 dst += 3;
             }
             break;
@@ -319,8 +311,8 @@ bool igTgaLoader::load(igStringObj *fileName, igImage *image)
             _file->fread(row, 1, _sbpr);
             unsigned int *dst = (unsigned int *)row;
             for (x = 0; x < width; x++) {
-                unsigned int p = *dst;
-                *dst++ = ((p & 0xFF0000) >> 16) | ((p & 0xFF00) | ((p & 0xFF000000) | ((p & 0xFF) << 16)));
+                unsigned int texel = *dst;
+                *dst++ = ((texel & 0xFF0000) >> 16) | ((texel & 0xFF00) | ((texel & 0xFF000000) | ((texel & 0xFF) << 16)));
             }
             break;
         }
@@ -338,14 +330,14 @@ bool igTgaLoader::load(igStringObj *fileName, igImage *image)
             pixel16 = (unsigned short *)row;
             for (x = 0; x < width; x++) {
                 cGetPixel(pixel);
-                unsigned short p = *(unsigned short *)pixel;
-                if (p & 0x8000) {
+                unsigned short texel = *(unsigned short *)pixel;
+                if (texel & 0x8000) {
                     if (opaque) opaque = false;
-                    p &= 0x7FFF;
+                    texel &= 0x7FFF;
                 } else {
-                    p |= 0x8000;
+                    texel |= 0x8000;
                 }
-                *pixel16++ = (p & 0x8000) | ((p & 0x1F) << 10) | ((p & 0x7C00) >> 10) | (p & 0x3E0);
+                *pixel16++ = (texel & 0x8000) | ((texel & 0x1F) << 10) | ((texel & 0x7C00) >> 10) | (texel & 0x3E0);
             }
             break;
         case 10: {

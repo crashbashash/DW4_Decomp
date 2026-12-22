@@ -40,7 +40,7 @@ __internalFunctionList *beMovie::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { Gap::igMovieManager::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

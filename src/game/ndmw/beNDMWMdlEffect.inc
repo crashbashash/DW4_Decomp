@@ -36,7 +36,7 @@ void beNDMWMdlEffect::arkRegister()
 
 __internalFunctionList *beNDMWMdlEffect::arkRegisterInternal()
 {
-    NdmwLibrary_MarkRegistered();
+    _libNdmw_Init();
     return igArkRegister(
         false,
         &_Meta,

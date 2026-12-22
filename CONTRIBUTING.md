@@ -1,23 +1,20 @@
 # Contributing
 
-Every function of the game is compiled from source here and matches the original. What's left is making
-that source as good as the original's, and writing the data that still comes from your own copy of the
-game. You're more than welcome to help, and you don't need to know the whole project: making one small
-function read well is a real contribution.
+The game is complete in source and matches the original byte for byte. What's left is making that source read as well as the original
+did. You're more than welcome to help, and you don't need to know the whole project: making one small function read well is a real
+contribution.
 
 There are a few ways to help:
 
-1. Tidy up the code. Renaming a mystery function, giving a struct real fields or turning a free
-   function into the member it was helps everyone who reads it next. [PROGRESS.md](PROGRESS.md) shows
-   what's left.
-2. Write a piece of data: a table or constant that a source file only declares `extern`
-   ([what the data is](docs/engine/data-regions.md),
-   [how a file owns its data](docs/engine/emitted-functions.md#a-units-own-data)).
-3. Open an issue if you've found something wrong or worked out how part of the game behaves.
+1. Tidy up the code: a better name, a real type instead of a cast, a comment where the reason isn't obvious. The tables in
+   [PROGRESS.md](PROGRESS.md) show what is left.
+2. Explain something: how a part of the game works, in the document for that topic. What nobody knows yet is in the
+   [open questions](docs/systems/open-questions.md).
+3. Open an issue if you've found something wrong.
 
 ## Before you start
 
-Follow the [README](README.md#installation) to get a build working, then read the
+Follow the [quick start](README.md#quick-start) to get a build working, then read the
 [documentation](docs/README.md) for your topic, including its notes on what didn't work. If you're
 planning something big, open an issue first so two people don't end up on the same module.
 
@@ -35,8 +32,11 @@ file.
 Declare a symbol once, in a header, with its real type, and include that header where the symbol is
 defined and used ([rules](docs/engine/debt-ratchet.md#declarations)).
 
-Inline `asm` and `volatile` make a function count as unmatched until the project owner approves that use
-([why](docs/engine/source-approvals.md)), so look for plain C first.
+A class's fields and functions are declared in tables, from which the header is generated
+([adding or changing a member](docs/engine/classes.md#adding-or-changing-a-member)).
+
+Inline `asm` and `volatile` need the project owner's approval ([why](docs/engine/source-approvals.md)), so look for
+plain C++ first.
 
 ## Checking your work
 
@@ -46,13 +46,12 @@ To check a file, pass the address of its first function and the file:
 python3 tools/check.py --function 0xVA --cand src/<module>/<file>.c
 ```
 
-Every function in the file should print `MATCH`. If you change which functions a file holds, re-measure its
-rows with `tools/whole_file_rows.py` (its help text gives the command).
+Every function in the file should print `MATCH`. If you add, remove or rename a function, measure the file's
+rows again with `tools/whole_file_rows.py` (its help text gives the command).
 
 While you work, `python3 tools/check.py --changed-since main` checks only the files your change reaches: each
-source that differs from `main` and each one that includes a changed header, however indirectly, so a header
-edit does not mean checking the whole game. It is not one of the four checks below, and it names any changed
-`config/` table or checking tool it cannot follow; those need `make check`.
+source that differs from `main` and each one that includes a changed header. It is not one of the four checks
+below, and it names any changed `config/` table or checking tool it cannot follow; those need `make check`.
 
 For a side-by-side view, run `make objdiff` and open the folder in
 [objdiff](https://github.com/encounter/objdiff).
@@ -60,14 +59,14 @@ For a side-by-side view, run `make objdiff` and open the folder in
 Before opening a pull request, run all four of these:
 
 ```sh
-make check        # everything still matches, and no matches were lost
-make link         # the rebuilt game is identical to the original
-make typed-check  # struct field coverage didn't slip
-make hygiene      # nothing private is about to be published
+make check           # everything still matches, and no matches were lost
+make link            # the rebuilt game is identical to the original
+make readable-check  # no more functions fail the readability test
+make hygiene         # nothing private is about to be published
 ```
 
 If you changed `tools/` or the tables in `config/`, use `make check-fresh` and `make link-fresh`. A change
-that touches only the recorded baselines (`config/typed-coverage.json`, `config/debt-baseline.json`) and/or
+that touches only the recorded baselines (`config/readable-baseline.tsv`, `config/debt-baseline.json`) and/or
 the tools test files (`tools/test_*.py`) can use `make check` and `make link`.
 
 Each of the four records the tree it passed on, and the pre-push hook refuses a commit whose tree lacks any
@@ -91,7 +90,9 @@ commit that only changes `docs/` or `*.md` files can be pushed with `DW4_PUSH_DO
 ## Please keep these out
 
 - **Anything from the game:** disc images, executables, BIOS files, saves, extracted assets,
-  screenshots, or the game's code as assembly. Names and notes we've worked out are fine.
+  screenshots, or the game's code as assembly. Names and notes we've worked out are fine. One exception, which
+  the project's owner made on 22 December 2026: the PS2 renderer's VU1 programs in `src/engine/gfx/vu1/`, which no
+  compiler we have can make from C ([why](docs/engine/assembly-sources.md#the-vu1-microcode)).
 - **Hand edits to generated files:** `PROGRESS.md`, most of `data/` and the symbol tables in `config/`.
   Change what they're built from and run `make progress`.
 

@@ -20,8 +20,6 @@ void igVectorMorphing_MorphVu0(const igVec3f *inVectors, const igVec3f **targets
                                unsigned int outStride) {
     const float *base = inVectors->vec;
     float *out = outVectors->vec;
-    unsigned int i;
-    unsigned int j;
     unsigned int quadwordCount = (vectorCount >> 2) * 3;
     unsigned int offset = 0;
 
@@ -60,12 +58,12 @@ void igVectorMorphing_MorphVu0(const igVec3f *inVectors, const igVec3f **targets
         out += 12;
     }
     /* A function holding a volatile asm statement keeps this triple in its stack slot (retail's 0..8(sp)). */
-    for (i = (vectorCount >> 2) * 4; i < vectorCount; i++) {
+    for (unsigned int i = (vectorCount >> 2) * 4; i < vectorCount; i++) {
         out[0] = base[0];
         out[1] = base[1];
         out[2] = base[2];
         base += 3;
-        for (j = 0; j < targetCount; j++) {
+        for (unsigned int j = 0; j < targetCount; j++) {
             float scaled[3];
             float weight = coeff[j];
             const float *target = targets[j][i].vec;

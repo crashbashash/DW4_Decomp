@@ -2,7 +2,7 @@
 # Columns: <va>	<name>	<module>	<confidence>	<evidence>.
 0x00130e90	igMatrix44f_Set	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h set(row1, row2, row3, row4)
 0x001869e0	IG_MATH_SPATIAL_REGION_GetMetaEnum	engine	high	creates the IG_MATH_SPATIAL_REGION enum descriptor from its name strings on first use; form of IG_GFX_STENCIL_FUNCTION_GetMetaEnum
-0x00186a40	MathsLibrary_MarkRegistered	engine	high	the library's one-shot registration latch (g_MathsLibrary_registered), called first by every maths class registrar, as <X>Library_MarkRegistered in every other library
+0x00186a40	_libIGMath_Init	engine	high	alchemy-kit_202309 declares Gap::_libIGMath_Init and libIGMath.dll exports it: the one-shot latch every class of the library calls first; was MathsLibrary_MarkRegistered
 0x00186bb0	igVolume_ArkRegisterInitialize	engine	high	igVolume's field adder slot: adds the exit callback that runs userUnregister
 0x00186bc0	igVolume_ArkRegisterUser	engine	high	registration hook of igVolume: creates, grows or releases its function tables or installs its functions
 0x00186bf0	igVolume_ArkUnregisterUser	engine	medium	exit callback igVolume_arkRegisterInitialize adds; only calls userUnregister, as arkRegisterUser calls userRegister (alternative igVolume_ExitCallback)

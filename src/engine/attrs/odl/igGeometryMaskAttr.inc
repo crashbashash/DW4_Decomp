@@ -30,7 +30,7 @@ void igGeometryMaskAttr::arkRegister()
 
 __internalFunctionList *igGeometryMaskAttr::arkRegisterInternal()
 {
-    AttrsLibrary_MarkRegistered();
+    _libIGAttrs_Init();
     return igArkRegister(
         false,
         &_Meta,

@@ -1,64 +1,111 @@
 namespace Gap {
 namespace Core {
 
-igMetaObject *igContext::_Meta;
-igMetaField *igContext::k_pExtList;
-igMetaField *igContext::k_iNumExts;
-igMetaField *igContext::k_pExtInstances;
+void igContext::makeCurrent() {
 
-igMetaObject *igContext::getClassTypeSafe()
-{
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
 }
 
-void igContext::arkRegister()
+bool igContext::isCurrent() const
 {
-    igArkRegister(arkRegisterInternal);
+    return true;
 }
 
-__internalFunctionList *igContext::arkRegisterInternal()
-{
-    static igDeferredFunctionPtr regFunctions[] = { igContextExtInfoList::arkRegister, igContextExtList::arkRegister, 0 };
-
-    CoreLibrary_MarkRegistered();
-    return igArkRegister(
-        true,
-        &_Meta,
-        igObject::arkRegisterInternal,
-        igObject::getClassMeta,
-        getClassMetaSafe,
-        "igContext",
-        sizeof(igContext),
-        0,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-
-void igContext::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
-    static const char *names[] = { "_pExtList", "_iNumExts", "_pExtInstances" };
-    static igMetaField **enumStorage[] = { &k_pExtList, &k_iNumExts, &k_pExtInstances };
-    static int offsets[] = { 8, 12, 16 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = metaObject->getMetaFieldCount();
-
-    metaObject->instantiateAndAppendFields(instFuncs, 3);
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
-        metaField->_metaObject = igContextExtInfoList::getClassTypeLazy();
+void igContext::generateExtList() {
+    if (_pExtList == 0) {
+        _pExtList = igContextExtInfoList::_instantiateFromPool(getMemoryPool());
+        _pExtList->release();
+        getMeta();
+        igMetaObject *meta = igMetaObject::findType("igContextExt");
+        _iNumExts = meta->getDerivedTypeCount() - 1;
+        _pExtList->setCapacity(_iNumExts);
+        _pExtList->setCount(_iNumExts);
+        for (int i = 0; i < _iNumExts; i++) {
+            igMetaObject *node = meta->getDerivedType(i + 1);
+            igContextExtInfo *info = igContextExtInfo::_instantiateFromPool(getMemoryPool());
+            info->_pMeta = node;
+            info->_pName = (const char *)node->_name;
+            info->_pVendorName = 0;
+            _pExtList->set(i, info);
+            info->release();
+        }
     }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
-        metaField->_metaObject = igContextExtList::getClassTypeLazy();
-        metaField->_construct = 1;
-    }
-    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
-}
-}
 }
 
+const igContextExtInfoList *igContext::getExtList()
+{
+    if (_pExtList == 0) {
+        generateExtList();
+    }
+    if (_iNumExts <= 0) {
+        return 0;
+    }
+    return _pExtList;
+}
+
+const igMetaObject *igContext::getExtMeta(char *pExtName)
+{
+    int i;
+    bool found;
+    igContextExtInfo *info;
+
+    info = 0;
+    if (_pExtList == 0) {
+        generateExtList();
+    }
+    i = 0;
+    if (_iNumExts <= 0) {
+        return 0;
+    }
+    found = true;
+    while (i < _iNumExts && found) {
+        info = _pExtList->get(i);
+        if (strcmp(info->_pName, pExtName) == 0) {
+            found = false;
+        } else {
+            i += 1;
+        }
+    }
+    if (found == true) {
+        return 0;
+    }
+    return info->_pMeta;
+}
+
+igContextExt *igContext::getExt(char *pExtName)
+{
+    const igMetaObject *meta;
+    igContextExt *extension;
+
+    meta = getExtMeta(pExtName);
+    if (meta == 0) {
+        return 0;
+    }
+    extension = findExtInstance(meta);
+    if (extension == 0) {
+        extension = (igContextExt *)meta->createInstance(getMemoryPool());
+        if (extension != 0) {
+            if (!extension->checkContextRequirements(this)) {
+                extension->release();
+                extension = 0;
+            } else {
+                _pExtInstances->append(extension);
+                extension->release();
+                extension->setContext(this);
+            }
+        }
+    }
+    return extension;
+}
+
+igContextExt *igContext::findExtInstance(const igMetaObject *extMeta)
+{
+    int i;
+    for (i = 0; i < _pExtInstances->_count; i++) {
+        if (_pExtInstances->get(i)->isOfType(extMeta) != 0) {
+            return _pExtInstances->get(i);
+        }
+    }
+    return 0;
+}
+}
+}

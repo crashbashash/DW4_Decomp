@@ -3,30 +3,15 @@
 All addresses are in the ELF's BSS (`0x00554b00`–`0x0058d280`) and are stable.
 
 ## The Game singleton (`0x0058a1b8` …)
-`be_Start` (the `be` manager's start slot) finds the other managers with
-`igInsightCore_FindManager(insight, meta-object)` and stores them in adjacent globals:
+`be::begin` finds the other managers and stores them in adjacent globals:
 
 | Global | Type | Meaning | Class typeinfo |
 | --- | --- | --- | --- |
 | `0x0058a1b8` | ptr | `g_beSystem` | `0x00587d08` |
-| `0x0058a1c0` | ptr | **main game / GAMERAM object** (property root); the instance it points at is a `Gap::Bec::beMessenger` (its `+0` vtable is `0x0053ab70`) | `0x00588f38` |
+| `0x0058a1c0` | ptr | `g_beMessenger`, the [messenger](messenger.md) | `0x00588f38` |
 | `0x0058a1c8` | ptr | `g_matCtrl` | `0x00589160` |
 | `0x0058a1d0` | ptr | `g_beDemoManager` | `0x00589790` |
 | `0x0058a1d8` | ptr | `g_be`, the be itself | - |
-
-Disassembly:
-```
-371a44: lw    a0,12(a0)          ; allocator
-371a4c: lw    a1,32008(at)       ; class 0x00587d08
-371a48: jal   0x236f80
-371a54: sw    v0,-24136(at)      ; *(0x0058a1b8)
-...
-371a6c: sw    v0,-24128(at)      ; *(0x0058a1c0) = main object
-...
-371a84: sw    v0,-24120(at)      ; *(0x0058a1c8)
-371a9c: sw    s0,-24104(at)      ; *(0x0058a1d8) = this
-371aa4: sw    v0,-24112(at)      ; *(0x0058a1d0)
-```
 
 ## The "MDL" block (`0x0058a1e0` … `0x0058a220`)
 "MDL" = the currently-focused **Digimon model/entity** (usually the player's
@@ -52,24 +37,9 @@ the `MDL*`/`BLT*`/`BLP*` script functions.
 | `0x0058a218` | u32 | world-pos target | `MDLsetWorldPosTarget` (0x003741d0/0x00374200) |
 | `0x0058a220` | u32 | TXT call number | `TXTgetCallNo` (0x003747f0) |
 
-### Direct-read examples
-```asm
-; MDLgetMHp  (0x00373d00)
-373d00: lui at,0x59
-373d08: lw  v0,-24084(at)     ; v0 = *(0x0058a1ec)  -> max HP
-
-; MDLgetHp   (0x00373d10)
-373d14: lw  v0,-24080(at)     ; v0 = *(0x0058a1f0)  -> HP
-
-; MDLaddHp   (0x00373d20)
-373d24: lw  v1,-24080(at)     ; load HP
-373d28: addu v1,v1,a0         ; + arg
-373d30: sw  v1,-24080(at)     ; store HP
-```
-
 ### **There is no direct MP or EXP global.**
 Only HP/max-HP live in the MDL block. MP/EXP/LEVEL/NINZU live in the GAMERAM
-property system (`docs/engine/property-system.md`).
+property system (`docs/engine/game-ram.md`).
 
 > **The MP field.** MP is a property *field*, not a
 > global: the player status container at `0x8803E4` holds 24-byte records
@@ -89,20 +59,8 @@ property system (`docs/engine/property-system.md`).
 > whose 960 MP the save's real 60 MP could not have paid).
 
 ## Position (world coordinates)
-`PLAYERgetPos` (0x003744a0) routes through the object-method system:
-```
-3744b0: lw    a0,-24128(at)      ; a0 = main_obj
-3744bc: jal   0x38e670           ; invoke(main_obj, "PLAYERPOINT", "GETGENERATEPOS")
-3744cc: jal   0x38f320           ; read result slot: *(*(*(obj+16)+20)+16+0*4)
-```
-But the **concrete transform** is at `*(0x0058a1e8)`. `0x190a30` extracts the
-position:
-```asm
-190a30: lwc1 f0,48(a0)   ; x
-190a34: swc1 f0,0(a1)
-190a38: lwc1 f0,52(a0)   ; y
-190a40: lwc1 f0,56(a0)   ; z
-```
+The script function `PLAYERgetPos` asks `PLAYERPOINT` for the place where the player was generated. The matrix of the model a script is about is at `*(0x0058a1e8)` (`g_mdlMatrix`):
+
 → **x = `*(f32*)(transform+48)`, y = `+52`, z = `+56`**; 3×3 rotation at
 `+0..+40`. Used by `MDLgetPosStr`, `MDLgetRotStr`, `MDLgetKyoriSquare`
 (squared distance).
@@ -210,9 +168,9 @@ The retail story-flag table is a 1,024-byte array of 0/1 bytes in the heap, inde
 ## Pointer-chain cheat sheet (for dynamic testing)
 | Want | Expression |
 | --- | --- |
-| Main game object | `*(0x0058a1c0)` |
-| Player struct *i* | `*( *( *(main+16) + 40 ) + 16 + i*4 )` |
-| Result slot *i* | `*( *( *(main+16) + 20 ) + 16 + i*4 )` |
+| Messenger | `*(0x0058a1c0)` |
+| Object *i* of the last answer | `*( *( *(messenger+16) + 40 ) + 16 + i*4 )` |
+| Whole number *i* of the last answer | `*( *( *(messenger+16) + 20 ) + 16 + i*4 )` |
 | Current HP | `*(u32*)0x0058a1f0` |
 | Max HP | `*(u32*)0x0058a1ec` |
 | Current model transform | `*(0x0058a1e8)` |
@@ -224,15 +182,6 @@ The retail story-flag table is a 1,024-byte array of 0/1 bytes in the heap, inde
 | Player info object | `*(o+0xe4)` |
 | Processed model position | `*(*(*(0x58a1c0)+0x10)+0xc0)+0x30` |
 | Story-flag table | `*(*(*(0x5875e0)+0xdc)+0x10)` |
-
-## Hot engine globals (not game state)
-Very-high-reference-count BSS words (engine/runtime, not gameplay):
-| Global | Refs | Likely |
-| --- | --- | --- |
-| `0x00586dc8` | 1151 | engine/allocator |
-| `0x00586f20` | 2146 | engine (most-referenced global) |
-| `0x00587040` | 580 | engine |
-| `0x00587110` | 537 | engine |
 
 ## Combat display-number tables
 Floating combat popups (damage / exp / heal / bit) use text-sequence name tables

@@ -45,7 +45,7 @@ void igPsx2ControllerManager::arkRegister()
 
 __internalFunctionList *igPsx2ControllerManager::arkRegisterInternal()
 {
-    WindowInputLibrary_MarkRegistered();
+    _libIGDisplay_Init();
     return igArkRegister(
         false,
         &_Meta,

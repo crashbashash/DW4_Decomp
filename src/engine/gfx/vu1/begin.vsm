@@ -1,0 +1,5 @@
+; What stands ahead of the first program: a stop that jumps to itself, and a number. It lies in no program, so the
+; renderer never loads it.
+begin:
+    NOP[E]                                  B begin
+    NOP                                     IADDIU VI15, VI00, 0x2ded

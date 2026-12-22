@@ -52,7 +52,7 @@ class LastRelink(unittest.TestCase):
         for path in data_objects:
             names = {n for n, h in verify.elf_section_headers(path) if h[2] & 2}
             self.assertTrue(names and all(n.startswith(".dw4_data_") for n in names), (path, names))
-        self.assertIn(".exceptix", counts)
+        self.assertIn(".exceptix.dw4_*", counts)
 
 
 if __name__ == "__main__":

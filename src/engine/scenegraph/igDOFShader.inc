@@ -5,6 +5,22 @@ static inline float aspectOf(const Gap::Sg::igDOFShader &dof) { return dof._fHFO
 static inline float nearRegionFar(const Gap::Sg::igDOFShader &dof) { return dof._fFocusRange + dof._fBlurriness * (0.01f * (dof._fFocusRange - dof._fNearClip)); }
 
 igProjectionMatrixAttr *g_depthOfFieldNearProjectionAttr;
+igAttr *g_depthOfFieldBlurAttr0;
+igAttr *g_depthOfFieldBlurAttr1;
+igAttr *g_depthOfFieldBlurAttr3;
+igAttr *g_depthOfFieldBlurAttr4;
+igGeometry *g_depthOfFieldBlurQuad;
+bool g_depthOfFieldCheckSupport = true;
+igClearAttr *g_depthOfFieldClearAttr;
+igAttr *g_depthOfFieldFarPassAttr0;
+igAttr *g_depthOfFieldFarPassAttr1;
+igAttr *g_depthOfFieldNearPassAttr1;
+igAttr *g_depthOfFieldNearPassAttr2;
+bool g_depthOfFieldSupported;
+igAttr *g_depthOfFieldBlurAttr2;
+igAttr *g_depthOfFieldFixedFunctionAttr;
+igAttr *g_depthOfFieldPixelShaderAttr;
+igAttr *g_depthOfFieldNearPassAttr0;
 igProjectionMatrixAttr *g_depthOfFieldFarProjectionAttr;
 
 namespace Gap {
@@ -36,12 +52,9 @@ bool igDOFShader::isSupported(igCapabilityManager *capabilityManager)
 void igDOFShader::shade(igCommonTraversal *ct)
 {
     igVec4f color;
-    float depth;
-    igVisualContext *vc;
-    igAttrStackManager *manager;
     if (getChildCount() != 0) {
         if (_bEnabled && !(_fBlurriness <= 1.0f)) {
-            vc = ct->_vc;
+            igVisualContext *vc = ct->_vc;
             if (g_depthOfFieldCheckSupport) {
                 if (isSupported(ct->_capabilityManager) == true) {
                     g_depthOfFieldSupported = true;
@@ -51,13 +64,13 @@ void igDOFShader::shade(igCommonTraversal *ct)
                 g_depthOfFieldCheckSupport = false;
             }
             if (g_depthOfFieldSupported) {
-                manager = ct->_attrStack;
+                igAttrStackManager *manager = ct->_attrStack;
                 if (_bChanged) {
                     updateProjections();
                     _bChanged = false;
                 }
                 vc->getClearColor(color);
-                depth = vc->getClearDepth();
+                float depth = vc->getClearDepth();
                 g_depthOfFieldClearAttr->setColor(color);
                 g_depthOfFieldClearAttr->setDepth(depth);
                 ct->_sorter->beginCompoundRenderPackage(false);

@@ -24,7 +24,7 @@ void igDisableExt::arkRegister()
 
 __internalFunctionList *igDisableExt::arkRegisterInternal()
 {
-    GfxLibrary_MarkRegistered();
+    _libIGGfx_Init();
     return igArkRegister(
         true,
         &_Meta,

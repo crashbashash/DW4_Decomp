@@ -30,7 +30,7 @@ __internalFunctionList *beSvPlatDataXbox::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beXboxImage24k::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,
@@ -59,7 +59,7 @@ void beSvPlatDataXbox::arkRegisterInitialize()
     {
         igIntMetaField *metaField = (igIntMetaField *)metaObject->getMetaField("_connectMax");
         int metaIndex = metaObject->_metaFields->find(metaField);
-        metaField = (igIntMetaField *)metaField->cloneViaMetadata(1);
+        metaField = (igIntMetaField *)metaField->createCopy(kDeepCopy);
         metaField->setDefault(9);
         metaField->_externalEnumStorage = &k_connectMax;
         metaObject->validateAndSetMetaField(metaIndex, metaField);

@@ -717,7 +717,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   register; retail builds it at each use (`addiu a3,sp,208` and later `addiu s3,sp,208`). Spelling one use as
   pointer arithmetic (`(char *)(&entry.stat + 1)`, the byte after the stat) and the other as the member keeps them
   apart; casts or `&entry.name[0]` on the same member are folded together. *Unit:*
-  `src/engine/core/CoreLibrary.cpp` (`igPsx2Folder_GetFiles`).
+  `src/engine/core/CoreLibrary.cpp` (`igPsx2Folder::getFiles`).
 - **A constant kept inside an address by integer arithmetic is hoisted as a value of its own.**
   - *Symptom:* in a nest of loops `addiu t6,s1,32` stands in front of the row loop, after its index is zeroed, and
     each row adds its offset to it. Written as pointer arithmetic (`base + 32 + row + column`) the constant ends up in
@@ -894,7 +894,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   - *Spelling:* the list idiom on the object-reference field, with `const` accessors for both members and the
     list's capacity setter:
     `if (((ListRef &)self->_list)->count() + n > ((ListRef &)self->_list)->capacity()) setCapacity(((ListRef &)self->_list).get(), ((ListRef &)self->_list)->capacity() * 2);`
-    with `setCapacity(list, capacity) { if (capacity >= list->_count) igDataList_SetCapacity(list, capacity, sizeof(T)); }`.
+    with `setCapacity(list, capacity) { if (capacity >= list->_count) igDataList::setCapacity(list, capacity, sizeof(T)); }`.
     A count kept for later is read through the same accessor first (`offset = ((ListRef &)…)->count();` then
     `length + offset > …capacity()`): the two functions that held the sum with an assignment inside a helper's
     argument (0x2d3be0, 0x30d230) give retail's bytes with it too.
@@ -1040,11 +1040,13 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     `beNDMWLoadIntf2`'s passes the limit by less than 50 nodes, so a later change that turns a few accessors back into
     fields brings the jump back. Class types on the locals matter too: a cast on the way to a smart-pointer member keeps
     the member's address in a register.
-  - *Two functions still short:* 0x41acf0 and 0x4207a0 of `src/game/beNDMWListCtrl.cpp`. 0x4207a0 counts about 7600 nodes
-    as written and 9050 with accessors for every window, item and record field and windows made with
-    `_instantiateRefFromPool`; the other 950 or so were not found. With the limit forced under the count it makes
-    exactly retail's calls (9296 of 9304 bytes), once `igStringRef(const char *)` creates the string pool in its own
-    body. Until then the places that differ call the out-of-line function, with a `matching construct` note.
+  - *The count at the call decides:* the budget is spent call by call. A function can pass 10000 as a whole and still
+    have its earlier calls expanded: 0x41acf0 of `src/game/beNDMWListCtrl.cpp` counts 10380, but only about 7500 when it
+    reaches the setter that retail leaves half expanded. Lower the limit until that very call changes, not only the size.
+  - *Two functions still short:* 0x41acf0 and 0x4207a0 of `src/game/beNDMWListCtrl.cpp`. 0x4207a0 reaches its first
+    `remove` at about 8000 nodes and at 8570 with an accessor for every field. A text append weighs about 130 nodes there,
+    a child window 100, a request for the player's record 40. The places that differ call the out-of-line function, with a
+    `matching construct` note.
   - *Unit:* `src/game/beNDMWLoadIntf2.cpp` (0x3e4750) and `src/game/beNDMWSaveIntf.cpp` (0x4081a0), where the 18 functions
     behind the first were such copies; `src/game/beNDMWListCtrl.cpp` (0x41acf0, and 0x4207a0 for `remove`), whose two
     remaining places still call the out-of-line function themselves.
@@ -1079,6 +1081,15 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     off every copy expands; `inline_max_total_size` plays no part here.
   - *Spelling:* `*p->tag++ = tag;` and `p->code[3] = code;` in the helpers, and no hand-written copy function.
   - *Unit:* `src/engine/p2draw.cpp` (0x1f47c0; the copies are 0x1f6460 and 0x1f6470).
+- **An inline hook expands its lists' accessors only when its body stands in the class.**
+  - *Symptom:* a virtual hook the library emits as an inline copy (`userRelease`, `clean`) reads its smart-pointer lists in place
+    in retail; ours, with the same text, leaves a call to the pointer template's member for each of them.
+  - *Cause:* the body was defined `inline` after the class. The template members a body needs are instantiated when the class is
+    parsed if the body is in it, and are then there to be expanded; for a body outside the class they stay calls.
+    Read from the two spellings' output; the compiler pass was not traced.
+  - *Spelling:* `inline virtual void clean() { _listFolder->removeAll(); _listColor->removeAll(); }` in the class. A step retail
+    keeps as calls inside such a body is an inline member of its own (`clearText()`).
+  - *Unit:* `src/game/ndmw/NdmwLibrary.cpp` (0x3cbb60, 0x3cbd80).
 
 ### Control flow
 
@@ -1208,11 +1219,11 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     known trip count of at least one leaves no guard. The loop is unrolled rather than removed, which matters for the
     next entry. The nearest natural reading is an inlined "offset `count` points" helper called with 1 (three words
     off); the one-pass loop carries a matching-construct comment.
-  - *Unit:* `src/game/beGenerater.cpp` (`beGenerater_SpawnEnemies` 0x384540).
+  - *Unit:* `src/game/beGenerater.cpp` (`beGenerater::spawnEnemies` 0x384540).
 - **A removed empty loop leaves an orphan node that breaks the dominators.** When the pulled loop is removed instead of
   unrolled, its node stays behind with no predecessors; the dominator computation then fails and the enclosing loop is
   never processed, so the addresses the spawn loop would have lifted stay in the body. Keeping the pull loop alive
-  (unrolled) is what leaves no orphan. *Unit:* `src/game/beGenerater.cpp` (`beGenerater_SpawnEnemies` 0x384540).
+  (unrolled) is what leaves no orphan. *Unit:* `src/game/beGenerater.cpp` (`beGenerater::spawnEnemies` 0x384540).
 - **A const-reference read is never merged with non-const lifted addresses; an `sp`-based pointer variable is never
   folded into a load or store offset.**
   - *Symptom:* `lwc1` and `swc1` offsets that retail folds against `sp` (`224(sp)`) come out as `addiu v1,sp,224` with
@@ -1222,14 +1233,14 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     under gdb) and is not merged with the lifted `position + 4`. The code generator folds base plus offset only for
     registers, never for an `sp` address, so any spelling through a pointer variable stays unfolded.
   - *Spelling:* indexed access to the vectors themselves (no pointer variable, no `const` reference alias).
-  - *Unit:* `src/game/beGenerater.cpp` (`beGenerater_SpawnEnemies` 0x384540).
+  - *Unit:* `src/game/beGenerater.cpp` (`beGenerater::spawnEnemies` 0x384540).
 - **The evaluation order of a commutative add decides its register colours.** The heavier operand is loaded first, which
   fixes which float register pair holds each term: `data->_pos[0] + relative[0]` gives retail's `f3`/`f2` and
   `add.s f2,f2,f3`, where reading `origin[0]` gives every other byte right and one register pair swapped. *Spelling:*
-  the term read straight from the data first. *Unit:* `src/game/beGenerater.cpp` (`beGenerater_SpawnEnemies` 0x384540).
+  the term read straight from the data first. *Unit:* `src/game/beGenerater.cpp` (`beGenerater::spawnEnemies` 0x384540).
 - **A `?:` that selects a default has no join label.** Rebuilt into a conditional expression it emits no label
   statement, so no alignment directive is written at the join; as an `if`/`else` the extra `nop` and ordering differ.
-  *Unit:* `src/game/beGenerater.cpp` (`beGenerater_SpawnEnemies` 0x384540).
+  *Unit:* `src/game/beGenerater.cpp` (`beGenerater::spawnEnemies` 0x384540).
 - **The code generator opens a new block in front of a loop whenever the block before it falls straight into the
   header.** The routine is at 0x4c5ad0 (calling 0x4ae730), found under gdb. Every loop of a function then has a
   block of its own to receive the values the code generator hoists, and retail's order of those preheaders follows
@@ -1383,17 +1394,17 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
 - **An aggregate initializer copy gives a struct's real size.** A local initialised from a `.data` template is
   copied whole (`lq`/`sq` loop), and the template's size in retail is the struct's size; that settled a 48-byte
   Sony struct a 36-byte header had cut short. *Unit:* `src/cri/adxps2.c`.
-- **An empty smart-pointer result built through the retaining constructor keeps its reference test.**
+- **An empty smart-pointer result built from a null pointer keeps its reference test.**
   - *Symptom:* an early-return path stores 0 into the returned holder and loads it straight back for a
     reference-count test (`sw zero,0(s1); lw a0,0(s1); beqz a0`) that can never pass.
   - *Cause:* a by-value class result lives in the caller's memory behind the hidden result pointer. The
-    retaining constructor's `retain()` reads the member it just stored through that pointer, and the read is
-    not folded to the constant.
-  - *Spelling:* `return igSmartPointer<igObject>(0, kRetainReference);`. The default constructor leaves the test
-    out (the function is 40 bytes short). For the holder that is returned on the other path, the adopting
-    constructor `list(create(...))` is the source; a default-constructed `list` assigned afterwards keeps a dead
+    constructor from a pointer takes a reference: it reads the member it just stored through that pointer, and the
+    read is not folded to the constant.
+  - *Spelling:* `return 0;`. The default constructor leaves the test
+    out (the function is 40 bytes short). For the holder that is returned on the other path,
+    `list = X::_instantiateRefFromPool(...)` in its declaration is the source; a default-constructed `list` assigned afterwards keeps a dead
     `sw zero` in a delay slot.
-  - *Unit:* `src/engine/core/CoreLibrary.cpp` (`igPsx2Folder::vfunc_26`).
+  - *Unit:* `src/engine/core/CoreLibrary.cpp` (`igPsx2Folder::getFilesAndSubFolders`).
 - **Soft-float `double` arithmetic is written as `double`.** A run of `litodp`, `dpmul`, `dpdiv`, `dpadd`,
   `__floatdidf`, `__fixdfdi`, `__divdi3` and `__moddi3` calls with the same integer constant loaded before several
   of them is plain arithmetic on a `double` and a `long long`: the unit has no hardware doubles, so b52 calls a
@@ -1427,15 +1438,15 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   of every temporary, and a test reads the slot directly. The RPC connection's `Bind`, `Call` and
   `CallWithData` and `igPsx2_LoadIopModule(Ex)` return `igResult`; their bodies end in `return g_resultFailure;`
   and `return *result;`, which compile as the stores through the hidden pointer did. *Unit:*
-  `src/engine/core/CoreLibrary.cpp` (igPsx2Media resetFields, Write, Seek, Tell).
+  `src/engine/core/CoreLibrary.cpp` (igPsx2Media userResetFields, Write, Seek, Tell).
 - **An argument cast to `int` for a variadic callee lets a loop hoist it.** In a loop calling
-  `igStringObj_Format(path, "%s/%s", ...)`, retail rebuilds the format's address before every call; passed as
+  `igStringObj::printf(path, "%s/%s", ...)`, retail rebuilds the format's address before every call; passed as
   `(int)DAT_004f9a78` to a callee declared `(int, int, ...)` the address moves into a saved register before the
   loop (one more `sq`, 12 bytes longer). With the callee declared `(igStringObj *, const char *, ...)` and the
   arguments passed as pointers, the address stays at the call. *Unit:* `src/engine/core/CoreLibrary.cpp`
-  (`igPsx2Folder_GetFiles`, `igPsx2Folder_GetSubFolders`).
-- **A pointer argument cast to `int` takes a new allocator id.** `igStringObj_Trim` kept `self` in `s1` and the
-  duplicated text in `s0`; with `igObject_Strdup(int self, int string)` called as `((int)self, ...)` the
+  (`igPsx2Folder::getFiles`, `igPsx2Folder::getSubFolders`).
+- **A pointer argument cast to `int` takes a new allocator id.** `igStringObj::trimSpace` kept `self` in `s1` and the
+  duplicated text in `s0`; with `igObject::strdup(int self, int string)` called as `((int)self, ...)` the
   two swapped, whatever the declaration order or loop spelling. Declared `char *(void *self, const char *string)`
   and called with `self` itself, retail's registers follow. *Unit:* `src/engine/core/CoreLibrary.cpp` (0x30bee0).
 - **A member release with a null test of the member's address is an explicit destructor call.** A class's
@@ -1453,19 +1464,19 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   - *Spelling:* the call through the typed list, `igTObjectList<T>::find(object, 0)`; a list pointer in a local
     before the call gives the same order.
   - *Unit:* `src/engine/gfx/GfxLibrary.cpp` (0x17f720).
-- **A list's inserted pointer word is a class member.** `sw v0,104(sp); lw v1,104(sp); beqz v1` before the
-  reference increment and `List_InsertWords(list, index, 1, &word)`: the word is the member of a one-word
-  class with a retaining constructor (`RetainedWord<T>`), read back after the constructor's store. A pointer
-  local or parameter whose address is passed is tested from the register and stored in the branch's delay slot
-  (712 bytes against 716). A word built inside an inline helper is allocated after the caller's earlier inline
-  parameters; where retail has it first, the word is declared in the function. *Unit:*
-  `src/engine/core/CoreLibrary.cpp` (0x2d87b0, 0x2e5110, 0x2fe600).
+- **A list's inserted pointer word has a stack slot of its own.** `sw v0,104(sp); lw v1,104(sp); beqz v1` before the
+  reference increment and the list's `insert4(index, 1, &word)`: the word is the parameter of the kit's inline
+  `insert(int index, T *object)`, which hands `&object` on. A local whose address is passed is tested from the register
+  and stored in the branch's delay slot (712 bytes against 716). Which slot each word takes follows from how deep the
+  inlines of the other list calls nest: igCommonTraversal::pushSegmentOverride matched once the sorted calls went through
+  igTObjectList's overloads with a compare function too. *Unit:* `src/engine/core/CoreLibrary.cpp` (0x2d87b0, 0x2e5110,
+  0x2fe600).
 - **A class result read through a member function is read through its address.** After the `jalr`,
   `addiu v1,sp,332` and later `lw v1,0(v1)`: `tracker->vfunc_27(offset, &record).get()` on an `igResult`
   returned by value. Reading the member (`.v`) loads the slot directly (460 bytes against 464), and an `int`
   return has no result slot (452). A
   second result struct with its own accessor is not needed. *Unit:* `src/engine/core/CoreLibrary.cpp`
-  (`igEventTracker::vfunc_33`).
+  (`igEventTracker::getObjectStatistics`).
 - **An interned-string holder interns in its constructor.** A null test of the characters, the string pool
   created on first use, the intern call and a store to a stack slot, later released, is `igStringRef name(chars);`.
   The same sequence without the null test, followed by the release of the old token, is the assignment
@@ -1625,9 +1636,9 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     `nodes->sortedAddUnique((void *const &)pairs[i]._first);`, `T` being `void *`. The array through `get(0)` (not
     `const`), a pointer parameter or a non-`const` reference each give one of the other shapes.
   - *Unit:* `src/engine/core/CoreLibrary.cpp` (0x2d7280).
-- **Open: a lone zero-extension of the parameter used as the object.** `igPsx2Thread_ThreadEntry` (0x32f7f0)
+- **Open: a lone zero-extension of the parameter used as the object.** `igPsx2Thread::threadEntry` (0x32f7f0)
   begins `dsll32 s0,a0,0; dsrl32 s0,s0,0` and then uses `s0` as the thread (`lw v0,40(s0); jalr v0; lw a0,28(s0)`,
-  `sw v0,52(s0)`, `move a1,s0` into `igPsx2ThreadManager_FinishThread`). It is the only function in the executable
+  `sw v0,52(s0)`, `move a1,s0` into `igPsx2ThreadManager::finishThread`). It is the only function in the executable
   that uses a zero-extended register as a base. What b52 does with the spellings tried:
   - A pointer or `unsigned` parameter used as the object gives `move s0,a0`.
   - Widening a 32-bit `unsigned` (or a pointer) to 64-bit `unsigned long` (`long` is 64-bit under MWCC) gives
@@ -1653,7 +1664,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     takes plain structs only).
   - *Probe:* `struct Th { int pad[7]; int _arg; int a, b; int _function; int c, d; int _result; };` and
     `extern "C" void E(unsigned int arg) { Th *t = (Th *)(unsigned long)arg; t->_result =
-    ((int (*)(int))t->_function)(t->_arg); igPsx2ThreadManager_FinishThread(g_threadManager[0], t); }`, with
+    ((int (*)(int))t->_function)(t->_arg); igPsx2ThreadManager::finishThread(g_threadManager[0], t); }`, with
     the parameter and the conversion varied as listed.
 - **An enum-typed predicate parameter keeps its conversion and so its id.**
   - *Symptom:* two registers of a width/height test exchanged (`v0`/`v1`): the particle format pointer takes `v1`
@@ -1763,6 +1774,26 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     quotient's two operands sit in each other's register.
   - *Spelling:* `batch = 1024 - address; batch -= 78; batch /= (in + out) * 2;`.
   - *Unit:* `src/engine/renderState.cpp` (0x201a90).
+- **State steps stored in the order 3, 2, 1 are a chained assignment.** `sw zero` to `_st3`, `_st2`, `_st1` after the
+  new `_st0` is `_st1 = _st2 = _st3 = 0;`, not three statements in reverse and not a helper.
+  *Units:* `src/game/beNDMWLoadCtrl2.cpp` (0x3f1a80), `src/game/beNDMWSaveCtrl.cpp` (0x407120).
+- **A string field's intern, release and store that `object->_text = text` does not give is a setter of the class.**
+  The plain assignment keeps the field's address in a register, a one-line inline `setText(const char *text)` keeps
+  the object, as retail does. *Unit:* `src/game/beNDMWLoadIntf2.cpp` (0x3d9de0).
+- **`andi reg, 0xff` in front of a test of a `bool` local is `flag != false`.** The bare `flag` tests the register as it
+  is; the comparison with the constant masks it first. *Unit:* `src/game/beAction2.cpp` (0x377700).
+- **A sequence that appears twice in a function, the second time with a separately computed `index + 1`, is an inline
+  member called twice.** With `index + 1` as the argument the compiler folds the one into the table's address
+  (28 bytes short); retail's separate sum is `callText(++index, id & mask)`. A value both calls use stays an
+  expression in each call: held in a local it takes the register retail gives to the table offset.
+  *Unit:* `src/game/beNDMWLoadCtrl2.cpp` (0x3ebe00).
+- **The cases of a window's `update()` were written out in it: taken out as inline members they lose their helpers.**
+  One more level of inlining leaves the object and string helpers inside a case as calls, also far below the budget
+  (`beNDMWShopDevice::update`, 1,168 bytes: 44 bytes short with its menu case as a member). Of some fifty cases only
+  the ones that create nothing matched. *Unit:* `src/game/beNDMWShopCtrl00.cpp` (0x43cc20).
+- **A float argument in the wrong saved register of an inlined setter is read through a `const` getter.** Passing
+  `node->_timeScale` to `setPlaySpeed` swaps `$f20` and `$f21`, whichever local or order carries it;
+  `node->getPlaySpeed()` matches. *Unit:* `src/game/beAction2.cpp` (0x377090).
 
 ### Scheduling (b52)
 
@@ -2376,7 +2407,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     update the work, the data and the player data go through inline helpers too, and so does the enemy record number
     inside the setter: the id-order search could not find it because the ids come from where a value is created,
     with `database` < the model-name temporaries < `recNo` < the reload of `created`, and `ready` < `work` < `data` <
-    `playerData`. The example is `beGenerater_UpdateRam` (0x384c40).
+    `playerData`. The example is `beGenerater::updateRam` (0x384c40).
 - **A smart pointer assigned from the holder numbers the pointer early; assigned from its `.p`, late.**
   - *Symptom:* registers only: a value held for a whole function and the pointer copied out of a smart-pointer local
     into another reference sit in each other's saved register (`s3`/`s4`).
@@ -2765,7 +2796,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
 - **A `short` updated in place is sign-extended where it is computed.** `addu v0,s6,v0; dsll32 s6,v0,16;
   dsra32 s6,s6,16` ahead of a list append is `slot += bases[owner]; list->append(slot);` on a `short` local;
   the sum passed as the argument is truncated only by the store. The append is the list's own
-  (`n = count(); if (n < _capacity) _count = _count + 1; else igDataList_ResizeAndSetCount(this, n + 1, sizeof(T));`): its
+  (`n = count(); if (n < _capacity) _count = _count + 1; else igDataList::resizeAndSetCount(this, n + 1, sizeof(T));`): its
   count comes through the `const` accessor, so the increment reads the member again. *Unit:*
   `src/engine/core/CoreLibrary.cpp` (0x2e63e0).
 
@@ -3053,13 +3084,13 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     earlier `(float)longlong` (`__floatdisf`, argument in `a0`) it uses `a0` too, so physical `a0` is live from the
     function's entry up to that call, which is the interference that reproduces retail's colours (replaying the
     allocator with `a0` made to interfere reproduces every one). In the generator the `__fixsfdi` on case 1's path reads
-    `a0` with no write between `beGenerater_SpawnEnemies` and the call.
+    `a0` with no write between `beGenerater::spawnEnemies` and the call.
   - *Evidence:* compiling a one-line prelude, `extern "C" float LeakA0(long long x) { return (float)x; }`, ahead of the
     unit in the same compiler process makes both whole units match; a `(double)int` (`litodp`) prelude does as well,
     while `long long` division (`a0` and `a1`) and `(double)float` (`f12` only) do not. Retail's meter and generater
-    units contain no runtime call with an integer argument; in link order `beLOA_Traverse` (`0x389bc0`, `__floatdisf`)
+    units contain no runtime call with an integer argument; in link order `beLOA::traverse` (`0x389bc0`, `__floatdisf`)
     and `LuaAPI_Dispatch` (`0x370780`, `litodp`) do. That the original build compiled several files in one compiler
-    session is an inference; the leak does not reach every file (`beAction2_OnMessageText` puts a temporary in `a0`
+    session is an inference; the leak does not reach every file (`beAction2::onMessageText` puts a temporary in `a0`
     before its `__fixsfdi`), so which files carry it depends on the original build order, which is not known.
   - *No spelling:* no source text inside the unit produces the `a0` use. Meter: `int` locals for the hp values, an hp
     pointer local, a percent local, the percent as an inline helper (with and without an unused `self`), a shared
@@ -3074,7 +3105,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     `config/SLUS-20836/session-preludes/runtime_call_a0.cpp`, which compiles a `(float)longlong` conversion first in
     the same compiler process ([build system](../build-system.md#session-preludes)). An unused `static` function with
     that conversion in the file before the affected function also sets the bit, but retail does not emit it.
-  - *Unit:* `beMeterCtrl_UpdateRam` (`0x38fa50`, `src/game/beMeterCtrl.cpp`) and `beGenerater_UpdateRam` (`0x384c40`,
+  - *Unit:* `beMeterCtrl::updateRam` (`0x38fa50`, `src/game/beMeterCtrl.cpp`) and `beGenerater::updateRam` (`0x384c40`,
     `src/game/beGenerater.cpp`) are matched through the session prelude. Without it neither matches.
 - **Stack slots: address-taken named locals take the top slots, by-value temporaries the slots below.**
   - *Symptom:* spill and local slots of a function that builds vectors from calls sit in another order than retail's.

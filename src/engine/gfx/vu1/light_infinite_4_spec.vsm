@@ -1,0 +1,171 @@
+; LIGHT_INFINITE_4_SPEC: four directional lights with highlights.
+;
+; In:   normals; the lighting block: 0 to 2 the x, y and z of the four directions, 3 to 5 those of the four half
+;       vectors, 6 to 9 the lights' colours with the material's diffuse, 10 to 13 with its specular, 14 ambient light,
+;       15 emission, 16 the weights of the highlight's powers.
+; Out:  colours, 0 to 255: ambient + emission + the sum over the lights of
+;       max(0, normal . direction) * colour + (w.x * h^2 + w.y * h^4 + w.z * h^8 + w.w * h^16) * specular colour,
+;       h = max(0, normal . half vector). A light whose cosine is 0 gives no highlight. Alpha: that of the first colour.
+;
+; Options: MC_EMISSION, MC_AMBIENT, MC_DIFFUSE, MC_SPECULAR, or MC_AMBIENT with MC_DIFFUSE: the vertex colour takes the
+;       place of the material's.
+#include "vumem.inc"
+
+/* into the place of the material's colour; VF00 takes nothing */
+#if MC_EMISSION
+#define READ_VERTEX_COLOUR LQ.xyzw emission, 0(colours)
+#elif MC_AMBIENT
+#define READ_VERTEX_COLOUR LQ.xyzw ambient, 0(colours)
+#elif MC_DIFFUSE
+#define READ_VERTEX_COLOUR LQ.xyzw diffuse, 0(colours)
+#elif MC_SPECULAR
+#define READ_VERTEX_COLOUR LQ.xyzw specular, 0(colours)
+#else
+#define READ_VERTEX_COLOUR LQ.xyzw VF00, 0(colours)
+#endif
+/* with both it is the diffuse colour, too */
+#if MC_AMBIENT && MC_DIFFUSE
+#define NEXT_VERTEX_COLOUR LQI.xyzw diffuse, (colours++)
+#else
+#define NEXT_VERTEX_COLOUR LQI.xyzw VF00, (colours++)
+#endif
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define block           VI07
+#define readNormal      VI08
+#define writeColour     VI10
+#define lightColours    VI11
+#define colours         VI12
+#define weights         VF22
+#define ambientLight    VF18
+#define emission        VF15
+#define ambient         VF12        /* the material's share of each part: 1 1 1, or the vertex colour */
+#define diffuse         VF13        /* w the alpha */
+#define specular        VF14
+#define normal          VF02
+#define rowX            VF03        /* of the block, then of the half vectors */
+#define rowY            VF04
+#define rowZ            VF05
+#define cosines         VF06
+#define lit             VF07
+#define halfCosines     VF23
+#define colour0         VF08        /* of a light's diffuse colours, then of its specular ones */
+#define colour1         VF09
+#define colour2         VF10
+#define colour3         VF11
+#define h               VF28
+#define h2              VF24
+#define h4              VF25
+#define h8              VF26
+#define h16             VF27
+#define large           VF31
+#define facing          VF30        /* 1 for a light the vertex faces, else 0 */
+#define lightSum        VF16
+#define lightSum1       VF01
+#define shine           VF21
+#define highlights      VF29
+#define highlightSum    VF17
+#define sum             VF20
+#define capped          VF19
+
+    ; Load the block and run the first vertex into the pipeline.
+    NOP                                     ILW.z block, LAYOUT_BLEND(VI00)
+    NOP                                     LOI 1.0
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    NOP                                     ILW.y readNormal, BATCH_ARRAYS(batch)
+    NOP                                     IADDIU lightColours, block, 6
+    NOP                                     LQ.xyzw weights, 0xa(lightColours)
+    NOP                                     LQ.xyzw ambientLight, 8(lightColours)
+    NOP                                     LQ.xyzw emission, 9(lightColours)
+    ADDi.xyz diffuse, VF00, I               NOP
+    ADDi.xyz specular, VF00, I              NOP
+    ADDi.xyz ambient, VF00, I               LQ.w diffuse, 0(lightColours)
+    NOP                                     ILW.z colours, BATCH_ARRAYS(batch)
+    NOP                                     ILW.z writeColour, BATCH_ARRAYS(batch)
+    NOP                                     ISW.x chain, SAVED_CHAIN(VI00)
+    NOP                                     ILW.x next, 0(chain)
+    NOP                                     LQI.xyzw normal, (readNormal++)
+    NOP                                     LQ.xyzw rowX, 0(block)
+    NOP                                     LQ.xyzw rowY, 1(block)
+    NOP                                     LQ.xyzw rowZ, 2(block)
+    MULAx.xyzw ACC, rowX, normal            NOP
+    MADDAy.xyzw ACC, rowY, normal           LQ.xyzw rowX, 3(block)
+    MADDz.xyzw cosines, rowZ, normal        LQ.xyzw rowY, 4(block)
+    NOP                                     LQ.xyzw rowZ, 5(block)
+    MULAx.xyzw ACC, rowX, normal            LQ.xyzw colour0, 0(lightColours)
+    MADDAy.xyzw ACC, rowY, normal           LQ.xyzw colour1, 1(lightColours)
+    MAXx.xyzw lit, cosines, VF00x           LQ.xyzw colour2, 2(lightColours)
+    MADDz.xyzw halfCosines, rowZ, normal    LQ.xyzw colour3, 3(lightColours)
+    MULAx.xyzw ACC, colour0, lit            LQI.xyzw normal, (readNormal++)
+    MADDAy.xyzw ACC, colour1, lit           LQ.xyzw colour0, 4(lightColours)
+    MADDAz.xyzw ACC, colour2, lit           LQ.xyzw colour1, 5(lightColours)
+    NOP                                     MOVE.xyzw lightSum1, lightSum
+    MAXx.xyzw h, halfCosines, VF00x         LOI 1000000.0
+    MULi.xyzw large, lit, I                 LQ.xyzw colour2, 6(lightColours)
+    MADDw.xyzw lightSum, colour3, lit       NOP
+    NOP                                     LQ.xyzw colour3, 7(lightColours)
+    MUL.xyzw h2, h, h                       NOP
+    NOP                                     NOP
+    NOP                                     MOVE.w sum, diffuse
+    NOP                                     NOP
+    MUL.xyzw h4, h2, h2                     NOP
+    NOP                                     LQ.xyzw rowX, 0(block)
+    NOP                                     LQ.xyzw rowY, 1(block)
+    NOP                                     LQ.xyzw rowZ, 2(block)
+    NOP                                     NOP
+    MULAx.xyzw ACC, rowX, normal            NOP
+    MADDAy.xyzw ACC, rowY, normal           LQ.xyzw rowX, 3(block)
+    MUL.xyzw h8, h4, h4                     LQ.xyzw rowY, 4(block)
+    MINIw.xyzw facing, large, VF00w         LOI 255.0
+    MADDz.xyzw cosines, rowZ, normal        LQ.xyzw rowZ, 5(block)
+    NOP                                     NOP
+    MUL.xyzw h16, h8, h8                    NOP
+    MULAx.xyzw ACC, rowX, normal            LQ.xyzw colour0, 0(lightColours)
+    MAXx.xyzw lit, cosines, VF00x           LQ.xyzw colour1, 1(lightColours)
+    MADDAy.xyzw ACC, rowY, normal           LQ.xyzw colour2, 2(lightColours)
+    MADDz.xyzw halfCosines, rowZ, normal    LQ.xyzw colour3, 3(lightColours)
+    MULAx.xyzw ACC, h2, weights             READ_VERTEX_COLOUR
+    MADDAy.xyzw ACC, h4, weights            NEXT_VERTEX_COLOUR
+    MADDAz.xyzw ACC, h8, weights            NOP
+    MADDw.xyzw shine, h16, weights          NOP
+
+    ; One vertex a turn, two in work.
+vertex:
+    MULAx.xyzw ACC, colour0, lit            LQI.xyzw normal, (readNormal++)
+    MADDAy.xyzw ACC, colour1, lit           LQ.xyzw colour0, 4(lightColours)
+    MADDAz.xyzw ACC, colour2, lit           LQ.xyzw colour1, 5(lightColours)
+    MUL.xyzw highlights, facing, shine      MOVE.xyzw lightSum1, lightSum
+    MAXx.xyzw h, halfCosines, VF00x         LOI 1000000.0
+    MULi.xyzw large, lit, I                 LQ.xyzw colour2, 6(lightColours)
+    MADDw.xyzw lightSum, colour3, lit       ISUBIU left, left, 1
+    MULAx.xyzw ACC, colour0, highlights     LQ.xyzw colour3, 7(lightColours)
+    MUL.xyzw h2, h, h                       NOP
+    MADDAy.xyzw ACC, colour1, highlights    NOP
+    MADDAz.xyzw ACC, colour2, highlights    MOVE.w sum, diffuse
+    MADDw.xyzw highlightSum, colour3, highlights NOP
+    MUL.xyzw h4, h2, h2                     NOP
+    MULA.xyz ACC, lightSum1, diffuse        LQ.xyzw rowX, 0(block)
+    MADDA.xyz ACC, highlightSum, specular   LQ.xyzw rowY, 1(block)
+    MADDAw.xyz ACC, emission, VF00w         LQ.xyzw rowZ, 2(block)
+    MADD.xyz sum, ambientLight, ambient     NOP
+    MULAx.xyzw ACC, rowX, normal            NOP
+    MADDAy.xyzw ACC, rowY, normal           LQ.xyzw rowX, 3(block)
+    MUL.xyzw h8, h4, h4                     LQ.xyzw rowY, 4(block)
+    MINIw.xyzw facing, large, VF00w         LOI 255.0
+    MADDz.xyzw cosines, rowZ, normal        LQ.xyzw rowZ, 5(block)
+    MINIi.xyzw capped, sum, I               NOP
+    MUL.xyzw h16, h8, h8                    NOP
+    MULAx.xyzw ACC, rowX, normal            LQ.xyzw colour0, 0(lightColours)
+    MAXx.xyzw lit, cosines, VF00x           LQ.xyzw colour1, 1(lightColours)
+    MADDAy.xyzw ACC, rowY, normal           LQ.xyzw colour2, 2(lightColours)
+    MADDz.xyzw halfCosines, rowZ, normal    LQ.xyzw colour3, 3(lightColours)
+    MULAx.xyzw ACC, h2, weights             READ_VERTEX_COLOUR
+    MADDAy.xyzw ACC, h4, weights            NEXT_VERTEX_COLOUR
+    MADDAz.xyzw ACC, h8, weights            IBGTZ left, vertex
+    MADDw.xyzw shine, h16, weights          SQI.xyzw capped, (writeColour++)
+
+    NOP                                     JR next
+    NOP                                     IADDIU chain, chain, 1

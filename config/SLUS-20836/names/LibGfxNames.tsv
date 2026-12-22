@@ -114,7 +114,7 @@
 0x0015b1d0	igIndexArray_CommitIndexEdits32	engine	high	defined as igIndexArray::commitIndexEdits in the converted class; alchemy-kit_202309 include/igGfx/igIndexArray.h declares it
 0x0015e010	igVertexArray1_1_UserRegister	engine	high	defined as igVertexArray1_1::userRegister in the converted class, an override of igObject's virtual of that name
 0x0015e050	igVertexArray1_1_CheckVDataSize	engine	high	defined as igVertexArray1_1::checkVDataSize in the converted class; alchemy-kit_202309 include/igGfx/igVertexArray1_1.h declares it
-0x0015e2b0	igVertexArray1_1_UserMakeConcrete	engine	high	defined as igVertexArray1_1::userMakeConcrete in the converted class, an override of igObject's virtual of that name
+0x0015e2b0	igVertexArray1_1_UserMakeConcrete	engine	high	defined as igVertexArray1_1::makeConcrete in the converted class, an override of igObject's virtual of that name
 0x0015e4e0	igVertexArray1_1_AllocateAbstractVertexArrayMemory	engine	high	defined as igVertexArray1_1::allocateAbstractVertexArrayMemory in the converted class; alchemy-kit_202309 include/igGfx/igVertexArray1_1.h declares it
 0x0015e7b0	igVertexArray1_1_FreeAbstractVertexArrayMemory	engine	high	defined as igVertexArray1_1::freeAbstractVertexArrayMemory in the converted class; alchemy-kit_202309 include/igGfx/igVertexArray1_1.h declares it
 0x0015ecc0	igVertexArray1_1_SetPointSpriteRadian	engine	high	defined as igVertexArray1_1::setPointSpriteRadian in the converted class; alchemy-kit_202309 include/igGfx/igVertexArray1_1.h declares it
@@ -169,8 +169,8 @@
 0x00164870	igSmartPointer_igUnsignedShortList_Destruct	engine	high	the smart pointer destructor the scene graph object emits as __dt__48igSmartPointer<Q33Gap4Core19igUnsignedShortList>Fv; igCompressedTransformSequence1_5Data destroys its four igUnsignedShortList fields with it
 0x00164d60	igVertexArray2_IsVertexDataSupported	engine	high	defined as igVertexArray2::isVertexDataSupported in the converted class; alchemy-kit_202309 include/igGfx/igVertexArray2.h declares it
 0x00164e90	igVertexFormat_And	engine	medium	defined as igVertexFormat::operator& in the converted class; the format holding what both hold, with the smaller counts
-0x00165a80	igVisualContext_UserConstruct	engine	high	defined as igVisualContext::userConstruct in the converted class, an override of igObject's virtual of that name
-0x00165bb0	igVisualContext_UserDestruct	engine	high	defined as igVisualContext::userDestruct in the converted class, an override of igObject's virtual of that name
+0x00165a80	igVisualContext_UserConstruct	engine	high	defined as igVisualContext::userInstantiate in the converted class, an override of igObject's virtual of that name
+0x00165bb0	igVisualContext_UserDestruct	engine	high	defined as igVisualContext::userRelease in the converted class, an override of igObject's virtual of that name
 0x00165e50	igVisualContext_SoftwareBlendVertex	engine	high	defined as igVisualContext::softwareBlendVertex in the converted class; alchemy-kit_202309 include/igGfx/igVisualContext.h declares it
 0x00166a60	igVisualContext_SetDitherState	engine	high	defined as igVisualContext::setDitherState in the converted class; alchemy-kit_202309 include/igGfx/igVisualContext.h declares it
 0x00166fb0	igVisualContext_SetPixelPipelineMode	engine	high	defined as igVisualContext::setPixelPipelineMode in the converted class; alchemy-kit_202309 include/igGfx/igVisualContext.h declares it
@@ -193,10 +193,10 @@
 0x00168420	igTgaLoader_GetNextChar	engine	high	defined as igTgaLoader::getNextChar in the converted class; alchemy-kit_202309 include/igGfx/igTgaLoader.h declares it
 0x00168480	igTgaLoader_CGetPixel	engine	high	defined as igTgaLoader::cGetPixel in the converted class; alchemy-kit_202309 include/igGfx/igTgaLoader.h declares it
 0x00168570	igTgaLoader_EstimateImageFormat	engine	high	defined as igTgaLoader::estimateImageFormat in the converted class; alchemy-kit_202309 include/igGfx/igTgaLoader.h declares it
-0x00169260	igPsx2VisualContext_UninitializeRenderDestinations	engine	medium	defined as igPsx2VisualContext::uninitializeRenderDestinations in the converted class; frees every element of _pBufList and, unless the pool is kept, the pool; userDestruct calls it before uninitializeTextures, uninitializeCluts and uninitializeLighting
+0x00169260	igPsx2VisualContext_UninitializeRenderDestinations	engine	medium	defined as igPsx2VisualContext::uninitializeRenderDestinations in the converted class; frees every element of _pBufList and, unless the pool is kept, the pool; userRelease calls it before uninitializeTextures, uninitializeCluts and uninitializeLighting
 0x00169be0	igPsx2VisualContext_SetClearType	engine	medium	defined as igPsx2VisualContext::setClearType in the converted class; 1 clears in 64-pixel strips (p2SetClearWidth), 0 in one: IG_GFX_CLEARRENDERDESTINATION_MULTIPLE_PSX2 and _ONE_PSX2; resetToDefault passes 1, the default of the reflected _clearType; alt SetClearWidthMode
 0x0016a520	igPsx2VisualContext_UpdateScissor	engine	medium	defined as igPsx2VisualContext::updateScissor in the converted class; hands p2SetScissor the viewport or the scissor rectangle by _scissorType, clipped to the render destination; setViewport, setScissor and setScissorType call it
-0x0016c650	igPsx2VisualContext_UninitializeRenderLists	engine	medium	defined as igPsx2VisualContext::uninitializeRenderLists in the converted class; deletes every render list and, unless the pool is kept, _pDLists; the fifth of userDestruct's uninitialize calls
+0x0016c650	igPsx2VisualContext_UninitializeRenderLists	engine	medium	defined as igPsx2VisualContext::uninitializeRenderLists in the converted class; deletes every render list and, unless the pool is kept, _pDLists; the fifth of userRelease's uninitialize calls
 0x0016cc50	igPsx2VisualContext_SetRenderListMode	engine	high	defined as igPsx2VisualContext::setRenderListMode in the converted class; stores the reflected _renderlistMode
 0x0016cc60	igPsx2VisualContext_BeginDisplayList	engine	medium	defined as igPsx2VisualContext::beginDisplayList in the converted class; inside a render list, appends a new p2BeginDisplayList list to it; draw and drawMultiple bracket their p2 draws with it
 0x0016cd10	igPsx2VisualContext_EndDisplayList	engine	medium	defined as igPsx2VisualContext::endDisplayList in the converted class; calls p2EndDisplayList inside a render list, the other half of beginDisplayList

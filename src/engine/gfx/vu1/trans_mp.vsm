@@ -1,0 +1,104 @@
+; TRANS_MP: brings eye-space positions to clip space with the projection alone.
+;
+; In:   positions, the projection.
+; Out:  as TRANS_MVP: clip-space positions in place, 1/w and 0 in z and w of the texture coordinates, the clip result.
+;
+; The upper instructions that add a register to VF00 do nothing; the registers they name spell INTRINSIC.
+#include "vumem.inc"
+#include "vuflags.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define matrix          VI05
+#define texCoords       VI08
+#define readPosition    VI13
+#define writePosition   VI15
+#define zero            VF29
+#define depth           VF08        /* z 1/w, w 0 */
+#define row0            VF01
+#define row1            VF02
+#define row2            VF03
+#define row3            VF04
+#define position0       VF05
+#define allOutside      VI09        /* planes every vertex is outside of */
+#define position1       VF19
+
+    MULx.xyzw zero, VF00, VF00x             IADDIU matrix, VI00, PROJECTION
+    ADD.xyzw VF00, VF00, VF09               ILW.x readPosition, BATCH_ARRAYS(batch)
+    ADD.xyzw VF00, VF00, VF14               ILW.w texCoords, BATCH_ARRAYS(batch)
+    ADD.xyzw VF00, VF00, VF20               ILW.x left, BATCH_COUNTS(batch)
+    ADD.xyzw VF00, VF00, VF18               ISW.x chain, SAVED_CHAIN(VI00)
+    ADD.xyzw VF00, VF00, VF09               IADD writePosition, readPosition, VI00
+    ADD.xyzw VF00, VF00, VF14               LQI.xyzw position0, (readPosition++)
+    ADD.xyzw VF00, VF00, VF19               LQ.xyzw row3, 3(matrix)
+    ADD.xyzw VF00, VF00, VF09               LQ.xyzw row0, 0(matrix)
+    ADD.xyzw VF00, VF00, VF03               LQ.xyzw row1, 1(matrix)
+    MULx.w depth, VF00, VF00x               LQ.xyzw row2, 2(matrix)
+    ADDA.xyzw ACC, zero, row3               ILW.x next, 0(chain)
+    MADDAx.xyzw ACC, row0, position0        NOP
+    MADDAy.xyzw ACC, row1, position0        IADDIU allOutside, VI00, ALL_PLANES
+    MADDz.xyzw position0, row2, position0   NOP
+    NOP                                     LQI.xyzw position1, (readPosition++)
+    NOP                                     NOP
+    NOP                                     NOP
+    CLIPw.xyzw position0, position0         DIV Q, VF00w, position0[w]
+    ADDA.xyzw ACC, zero, row3               SQI.xyzw position0, (writePosition++)
+    MADDAx.xyzw ACC, row0, position1        ISUBIU left, left, 2
+    MADDAy.xyzw ACC, row1, position1        NOP
+
+#define flags           VI01
+#define someOutside     VI14        /* planes some vertex is outside of */
+
+    MADDz.xyzw position1, row2, position1   FCGET flags
+    NOP                                     IAND someOutside, allOutside, flags
+    NOP                                     LQI.xyzw position0, (readPosition++)
+    NOP                                     IBLEZ left, last
+    ADDq.z depth, VF00, Q                   IAND allOutside, allOutside, flags
+
+twoVertices:
+    CLIPw.xyzw position1, position1         DIV Q, VF00w, position1[w]
+    ADDA.xyzw ACC, zero, row3               SQI.xyzw position1, (writePosition++)
+    MADDAx.xyzw ACC, row0, position0        NOP
+    MADDAy.xyzw ACC, row1, position0        SQI.zw depth, (texCoords++)
+    MADDz.xyzw position0, row2, position0   ISUBIU left, left, 2
+    NOP                                     FCGET flags
+    NOP                                     LQI.xyzw position1, (readPosition++)
+    NOP                                     IOR someOutside, someOutside, flags
+    ADDq.z depth, VF00, Q                   DIV Q, VF00w, position0[w]
+    CLIPw.xyzw position0, position0         SQI.xyzw position0, (writePosition++)
+    ADDA.xyzw ACC, zero, row3               IAND allOutside, allOutside, flags
+    MADDAx.xyzw ACC, row0, position1        NOP
+    MADDAy.xyzw ACC, row1, position1        SQI.zw depth, (texCoords++)
+    MADDz.xyzw position1, row2, position1   FCGET flags
+    NOP                                     LQI.xyzw position0, (readPosition++)
+    NOP                                     IAND allOutside, allOutside, flags
+    NOP                                     IBGTZ left, twoVertices
+    ADDq.z depth, VF00, Q                   IOR someOutside, someOutside, flags
+
+last:
+    CLIPw.xyzw position1, position1         DIV Q, VF00w, position1[w]
+    NOP                                     SQI.xyzw position1, (writePosition++)
+    NOP                                     NOP
+    NOP                                     SQI.zw depth, (texCoords++)
+    NOP                                     FCGET flags
+    NOP                                     IOR someOutside, someOutside, flags
+    NOP                                     IAND allOutside, allOutside, flags
+
+    NOP                                     ILW.x chain, SAVED_CHAIN(VI00)
+    ADDq.z depth, VF00, Q                   ISW.y allOutside, CLIP_RESULT(VI00)
+
+#define mask            VI05
+
+    ; One vertex too many was tested for an odd count: keep its flags out of `someOutside`.
+    NOP                                     IBEQ left, VI00, done
+    NOP                                     IADDIU mask, VI00, FIRST_OF_2
+
+    NOP                                     IAND someOutside, someOutside, mask
+
+done:
+    NOP                                     IADDIU chain, chain, 1
+    NOP                                     SQI.zw depth, (texCoords++)
+    NOP                                     JR next
+    NOP                                     ISW.x someOutside, CLIP_RESULT(VI00)

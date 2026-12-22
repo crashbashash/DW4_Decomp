@@ -21,7 +21,7 @@ __internalFunctionList *igOptBase::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igRegistry::arkRegister, igOptConfiguration::arkRegister, 0 };
 
-    BaseLibrary_MarkRegistered();
+    _libIGOpt_Init();
     return igArkRegister(
         true,
         &_Meta,

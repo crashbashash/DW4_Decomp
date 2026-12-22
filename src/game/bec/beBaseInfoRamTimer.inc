@@ -35,7 +35,7 @@ void beBaseInfoRamTimer::arkRegister()
 
 __internalFunctionList *beBaseInfoRamTimer::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

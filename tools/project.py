@@ -219,8 +219,7 @@ def write_objdiff(version):
             units.append({"name": f"{os.path.splitext(source)[0]}/{name}" if len(fns) > 1
                           else os.path.splitext(source)[0],
                           "target_path": target, "base_path": base,
-                          "metadata": {"source_path": source, "complete": verified.get(name) == "match",
-                                       "auto_generated": source.startswith("src/unmatched/")}})
+                          "metadata": {"source_path": source, "complete": verified.get(name) == "match"}})
     # functions with no source yet, and asm bodies, which compile to the target by construction and
     # would read as matched: target-only units, shown as unmatched
     import verify

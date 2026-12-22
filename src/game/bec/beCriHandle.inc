@@ -43,7 +43,7 @@ __internalFunctionList *beCriHandle::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { beCriAudio::arkRegister, beCriVolume::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

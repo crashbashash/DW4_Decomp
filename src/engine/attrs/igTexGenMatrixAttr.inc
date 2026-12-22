@@ -9,9 +9,9 @@ void igTexGenMatrixAttr::setUnitID(short id)
     igAttr::setUnitID(id);
 }
 
-void igTexGenMatrixAttr::userPostLoad()
+void igTexGenMatrixAttr::postFileRead()
 {
-    igVisualAttribute::userPostLoad();
+    igVisualAttribute::postFileRead();
     igAttr::setUnitID((short)_unitID);
 }
 

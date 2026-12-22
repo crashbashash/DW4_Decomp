@@ -50,7 +50,7 @@ __internalFunctionList *beSvDeliver::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igIntList::arkRegister, beSaveDataDeliver::arkRegister, beSvPlatBaseData::arkRegister, 0 };
 
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,

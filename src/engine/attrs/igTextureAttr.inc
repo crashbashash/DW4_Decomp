@@ -3,16 +3,13 @@ namespace Attrs {
 
 /* The file name at the end of a path, after its last separator. */
 static char *getFileName(char *path) {
-    char *name;
-    char c;
-
     if (path == 0) {
         return 0;
     }
-    name = path + strlen(path);
+    char *name = path + strlen(path);
     for (; path < name; name--) {
-        c = name[-1];
-        if (c == '\\' || c == '/') {
+        char character = name[-1];
+        if (character == '\\' || character == '/') {
             break;
         }
     }
@@ -26,7 +23,7 @@ char *igTextureAttr::generateKey(bool stripPath, igMemoryPool *mp)
     if (mp == 0) {
         mp = igGetMemoryPool(kIGMemoryPoolHandleDefault);
     }
-    igSmartPointer<igImage> image(getImage(0), kRetainReference);
+    igSmartPointer<igImage> image(getImage(0));
     const char *name = "NO_IMAGE";
     if (image != 0) {
         if (image->getName() != 0) {
@@ -41,6 +38,8 @@ char *igTextureAttr::generateKey(bool stripPath, igMemoryPool *mp)
 
 bool igTextureAttr::isKeyForAttr(char *key)
 {
+    char name[8192];
+
     int bColor;
     int magFilter;
     int minFilter;
@@ -49,15 +48,11 @@ bool igTextureAttr::isKeyForAttr(char *key)
     int mipmapMode;
     int source;
     int paging;
-    char name[8192];
-    const char *imageName;
-    const char *fileName;
-
     if (sscanf(key, "%s %d %d %d %d %d %d %d %d", name, &bColor, &magFilter, &minFilter, &wrapS, &wrapT, &mipmapMode, &source, &paging) != 9) {
         return false;
     }
-    fileName = "NO_IMAGE";
-    imageName = "NO_IMAGE";
+    const char *fileName = "NO_IMAGE";
+    const char *imageName = "NO_IMAGE";
     if (getImage(0) != 0) {
         if (getImage(0)->getName() != 0) {
             fileName = getFileName((char *)getImage(0)->getName());
@@ -79,12 +74,12 @@ void igTextureAttr::synchronizeDefault(igVisualContext *vc)
 
 }
 
-void igTextureAttr::userPostLoad()
+void igTextureAttr::postFileRead()
 {
     if (_imageCount == 0) {
         _imageCount = 1;
     }
-    igVisualAttribute::userPostLoad();
+    igVisualAttribute::postFileRead();
 }
 
 void igTextureAttr::apply(igVisualContext *vc)
@@ -95,18 +90,17 @@ void igTextureAttr::apply(igVisualContext *vc)
         case IG_GFX_TEXTURE_SOURCE_IMAGE:
         case IG_GFX_TEXTURE_SOURCE_IMAGE_REF:
         default: {
-            int level;
             image = _image;
             if (image == 0) {
                 return;
             }
             _texId = APPLY_TO_VC(vc, createTexture(image->_px, image->_py, (IG_GFX_TEXTURE_FORMAT)image->_pfmt, (IG_GFX_TEXTURE_SOURCE)0, _mipmapMode, _imageCount));
-            for (level = 0; level < _imageCount; level++) {
+            for (int level = 0; level < _imageCount; level++) {
                 igImage *levelImage;
                 if (level == 0) {
                     levelImage = _image;
                 } else {
-                    levelImage = ((igImage **)(_imageMipMaps)->_data)[level - 1];
+                    levelImage = _imageMipMaps->getArray()[level - 1];
                 }
                 APPLY_TO_VC(vc, setTextureSource(_texId, levelImage, level));
             }
@@ -167,7 +161,7 @@ igImage *igTextureAttr::getImage(int level) const
     }
     /* matching construct: _imageMipMaps->get(level - 1), read through the list's data word; get() is one instruction
      * longer, getArray()[level - 1] has the list and index registers exchanged */
-    return ((igImage **)(_imageMipMaps)->_data)[level - 1];
+    return ((igImage **)_imageMipMaps->_data)[level - 1];
 }
 
 void igTextureAttr::releaseDefaults()

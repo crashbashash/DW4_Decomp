@@ -30,7 +30,7 @@ void igGuiComponentController::arkRegister()
 
 __internalFunctionList *igGuiComponentController::arkRegisterInternal()
 {
-    GuiLibrary_MarkRegistered();
+    _libIGGui_Init();
     return igArkRegister(
         false,
         &_Meta,

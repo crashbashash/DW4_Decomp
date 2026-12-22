@@ -1,0 +1,46 @@
+; CLIP_TRIANGLESTRIP_CULLFACE and the programs like it: CLIP_TRIANGLESTRIP for draws that only cull. The clip results are
+; set to "some outside, not all", so that every triangle is looked at.
+; Options: STRIPS (CLIP_TRIANGLESTRIP_ARRAY_CULLFACE), STRIP (CLIP_TRIANGLESTRIP_CULLFACE), TRIANGLES
+;       (CLIP_TRIANGLE_CULLFACE); without one a fan (CLIP_TRIANGLEFAN_CULLFACE).
+#include "vumem.inc"
+
+#define chain           VI01
+#define left            VI02
+#define batch           VI03
+#define next            VI04
+#define positions       VI06
+#define allOutside      VI10
+#define lengths         VI11
+#define step            VI12        /* first the vertices a primitive */
+#define strips          VI13
+#define someOutside     VI15
+#define winding         VF27        /* for the culling: x -1 turns the sign from triangle to triangle, y the first sign */
+
+    NOP                                     ILW.x next, 0(chain)
+#if STRIPS
+    NOP                                     ILW.x positions, BATCH_ARRAYS(batch)
+    NOP                                     IADDIU step, VI00, 3
+    ADDw.y winding, VF00, VF00w             ISW.z step, CLIP_RESULT(VI00)
+#else
+    NOP                                     ILW.x left, BATCH_COUNTS(batch)
+    ADDw.y winding, VF00, VF00w             IADDIU strips, VI00, 1
+    NOP                                     IADDIU step, VI00, 3
+    NOP                                     ISW.z step, CLIP_RESULT(VI00)
+#endif
+#if STRIPS
+    NOP                                     IADDIU step, VI00, 1
+    NOP                                     ILW.y strips, BATCH_COUNTS(batch)
+    NOP                                     IADDI lengths, positions, -0x10
+    NOP                                     ILW.x left, 0(lengths)
+#elif !TRIANGLES
+    NOP                                     IADDIU step, VI00, 1
+#endif
+    NOP                                     IADDIU someOutside, VI00, 1
+    NOP                                     IADDIU allOutside, VI00, 0
+    NOP                                     IADDIU chain, chain, 1
+#if STRIPS || STRIP
+    SUBw.x winding, VF00, VF00w             JR next
+#else
+    ADDw.x winding, VF00, VF00w             JR next
+#endif
+    NOP                                     IADDI left, left, -2

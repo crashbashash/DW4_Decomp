@@ -15,6 +15,7 @@ public:
     static igMetaObject *_Meta;
     static igMetaField *k_inverseOriginalTransform;
     static inline igMetaObject *getClassMeta() { return _Meta; }
+    inline const igMatrix44f *getInverseOriginalTransform() const { return (const igMatrix44f *)((const char *)this + k_inverseOriginalTransform->_offset); }
     void traverseJoint(igCommonTraversal *traversal, const igMatrix44f &combinedTransform, long long time);
 };
 }

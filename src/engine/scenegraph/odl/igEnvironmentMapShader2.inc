@@ -40,7 +40,7 @@ __internalFunctionList *igEnvironmentMapShader2::arkRegisterInternal()
 {
     static igDeferredFunctionPtr regFunctions[] = { igTextureCubeAttr::arkRegister, igTextureBindAttr::arkRegister, igTextureAttr::arkRegister, igAttrListList::arkRegister, igTextureBindAttr::arkRegister, igTextureCoordSourceAttr::arkRegister, igTextureFunctionAttr::arkRegister, igBlendStateAttr::arkRegister, 0 };
 
-    SceneGraphLibrary_MarkRegistered();
+    _libIGSg_Init();
     return igArkRegister(
         true,
         &_Meta,

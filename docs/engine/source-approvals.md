@@ -990,7 +990,7 @@ Timer Library ends its timer interrupt handler with it (`libtimer.c`, `r03285:60
 
 The signal and wait functions of the PS2 semaphore class (0x32ef20 and 0x32f060) in the core whole file reach one
 `__asm__ volatile` statement through the inline `interruptEnableStatus` in
-`src/engine/core/igPsx2Semaphore_tail2.inc`: the COP0 Status read of #dma-channel-cop0, here with both registers
+`src/engine/core/igPsx2Semaphore.inc`: the COP0 Status read of #dma-channel-cop0, here with both registers
 named and the keyword kept. Each function has an `asm` row and a `volatile` row.
 
 * The owner approved, for these two functions, the status check written in assembly, and chose the `volatile`

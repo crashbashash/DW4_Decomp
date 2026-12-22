@@ -38,7 +38,7 @@ void igColorAttr::arkRegister()
 
 __internalFunctionList *igColorAttr::arkRegisterInternal()
 {
-    AttrsLibrary_MarkRegistered();
+    _libIGAttrs_Init();
     return igArkRegister(
         false,
         &_Meta,

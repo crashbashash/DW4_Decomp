@@ -1,14 +1,6 @@
 # Script Engine (Lua 4.0.1 + native API)
 
-The [generated dependency inventory](lua-dependencies.md) maps all 116 binding
-implementations and their direct retail call closure, retaining unresolved virtual
-and their direct retail call closure, retaining unresolved virtual
-and register transfers. [Material-contact helpers](material-contact.md) cover
-the complete first engine module, with matching Lua wrappers.
-
-A timed-message callback can re-enter enqueue during the update. A negative delay
-inserts ahead of the executing record, which exposes retail head recycling. What that
-means for gameplay or general stage-unload behaviour is not established.
+The [generated dependency inventory](lua-dependencies.md) lists the engine functions the 116 bindings reach. How the scripts of a stage are loaded is in [Lua loading](lua-loading-ownership.md).
 
 ## Version
 The embedded VM is **stock Lua 4.0.1** (not Lua 5.x):
@@ -22,24 +14,9 @@ The embedded VM is **stock Lua 4.0.1** (not Lua 5.x):
 - Lua 4.0 API strings: `gettagmethod`, `settagmethod`, `settag`, `gettable`,
   `settable`, `getglobal`, `setglobal`.
 
-## Integration classes (C++ side)
-| Address | Symbol |
-| --- | --- |
-| `0x004ea180` | `igLuaState` |
-| `0x004ea190` | `_luaState` |
-| `0x004ea1b0` | `igLuaGlue` |
-| `0x00501428` | `_luaManager` |
-| `0x00501610` | `_luaInterface` |
-| `0x00501b00` | `_callLuaFile` |
-| `0x00503270` | `_callLuaName` |
-| `0x00504f38` | `_callLua` |
-| `0x005047f8` | `beLuaState` |
-| `0x00504810` | `beLuaInfo` |
-| `0x00504830` | `beLuaData` |
-| `0x00504870` | `beLuaDataObject` |
-| `0x00503f80` | `beModelCtrlLUACALL` |
-| `0x00504730/40` | `SHOW_LUACALL` / `HIDE_LUACALL` |
-| `0x005047e0` | `_isLuaCallDisp` |
+## In the engine
+
+`igLuaState` is one Lua state, `igLuaGlue` binds classes to it ([below](#source-files-of-the-binding-library)). The game's `beLua` holds the state of the stage and its scripts.
 
 Error handlers: `igLuaState::runString()/runFile()/runBuffer() failed - reason %s`,
 with reason codes `LUA_ERRRUN`, `LUA_ERRFILE`, `LUA_ERRSYNTAX`, `LUA_ERRMEM`,
@@ -101,7 +78,7 @@ The binding is built without RTTI, so its vtables have a zero first word, and ev
 compiles from the source: the array classes', the bound class's own (`0x52d650`), igLuaGlue's
 (`0x52d540`) and igLuaState's (`0x52d660`). igObject's and igNamedObject's virtual functions are
 declared as classes in `Gap::Core` for them, apart from the reflected structs of the same names.
-`igLuaState_GetVTable` stays written out by hand on an image of the object: as classes its
+`igLuaState::retrieveVTablePointer` stays written out by hand on an image of the object: as classes its
 constructor and the `_memPool` holder compile as retail, but b52 will not inline the release of the
 `_name` string in igNamedObject's destructor at any depth or spelling tried, where retail does. It
 therefore still stores igLuaState's and igNamedObject's vtables (`0x524950`, another file's) by their
@@ -174,24 +151,8 @@ word2..: subcount extra words
 `0x003707f0`–`0x00371798`. Each stub `jal`s the real implementation, then
 returns to the common epilogue `0x003717c8`.
 
-### 4. Dispatcher: `0x00370780`
-```
-370780: addiu sp,sp,-48
-370784: li    a1,-1
-370790: move  s1,a0
-370794: jal   0x247290          ; s0 = get "self" object (arg -1)
-3707a0: lhu   v0,42(v0)         ; v0 = *(u16*)(obj+42)
-3707a4: andi  v0,v0,0xfff        ; v0 &= 0xfff
-3707a8: beqz  v0,0x3707c0
-...
-3707c8: sltiu at,v1,116         ; v1 = *(s16*)(obj+40) = function id
-3707cc: beqz  at,0x3717a8       ; out of range -> error
-3707d8: addiu a0,a0,-10720       ; a0 = 0x0050d620 (jump table)
-3707e0: lw    v1,0(v1)           ; v1 = jump_table[id]
-3707e4: jr    v1
-```
-So each script-API call routes: object → id (`obj+40`) → jump table → stub →
-real C++ function.
+### 4. Dispatcher: `LuaAPI_Dispatch` (`0x00370780`)
+A `switch` over the function's number in [be.cpp](../../src/game/be.cpp), with a case that reads the arguments, calls the function and pushes the result.
 
 ### Registration
 `beLuaWrapper::registerMethods` calls the generic registrar:
@@ -398,7 +359,9 @@ OP_LFORLOOP, OP_CLOSURE`.
 
 ## Script semantics (observed)
 - Native calls look like `be:FUNCNAME(args)`; `be` is the global API object.
-- `sd` (Lua-facing name `sd`, ids 29–32) is a **generic set/query dispatcher**:
+- `sd` (Lua-facing name `sd`, ids 29–32) sends a message ([messenger](messenger.md)). Lua picks
+  the function by the arguments: 29 and 30 send at once, 31 and 32 after a delay in frames; 29 and 31 also take a text with arguments, which
+  is parsed and appended.
   ```
   be:sd('PLAYER','OFCTRL')
   be:sd('SUBWND','REMOVE')

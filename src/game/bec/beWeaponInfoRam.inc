@@ -28,7 +28,7 @@ void beWeaponInfoRam::arkRegister()
 
 __internalFunctionList *beWeaponInfoRam::arkRegisterInternal()
 {
-    BecLibrary_MarkRegistered();
+    _libBec_Init();
     return igArkRegister(
         false,
         &_Meta,
