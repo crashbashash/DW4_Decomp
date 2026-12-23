@@ -1,6 +1,7 @@
 -- bML02096.lua
--- An explanation by the weapon unit staff member (n_digilfm) in the lobby: shows six pages of text one after the
--- other, then goes on to the question whether to continue.
+-- First topic of the weapon unit staff member (n_digilfm) in the lobby, weapon units in general: six pages on
+-- one-handed and two-handed weapons, the three places of the Weapon Slot, and equipping at the Digi-Lab. Presumably
+-- chosen in the menu bML02107; then bML02097 offers to go back into the talk or end it.
 mswk203881 = "TALKFONT02/font00/I<219>"
 funcOneMessage(mswk203881)
 mswk203882 = "TALKFONT02/font00/I<220>"

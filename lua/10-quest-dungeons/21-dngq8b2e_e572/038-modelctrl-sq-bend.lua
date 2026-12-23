@@ -1,6 +1,7 @@
 -- bck_e_infermo.lua, bck_e_mecha4.lua
--- Called from a sequence of the enemies Infermo and Mecha 4: lets the enemy go on to its sequence SQ_BEND, unless it
--- has the status BIND.
+-- Called by the enemies Infermo (from its sequence SQ_BINDCK) and Mecha 4 (while it stands or walks). Unless the
+-- enemy is bound, it plays SQ_BEND: nothing one sees, it only takes up its usual way of moving again. A bound enemy
+-- must not move, so it is left as it is.
 local infoName = be:MDLgetInfoName()
 local ramNo = be:MDLgetRamNo()
 if be:MDLisStatus(infoName, ramNo, "BIND") == 0 then

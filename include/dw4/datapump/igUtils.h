@@ -24,8 +24,8 @@ bool igConvertString(const char *s, igVec4f &v, const char *format = " < %f , %f
 igStringRef igConvertToString(const igVec3f &v, const char *format = "<%f,%f,%f>");
 igStringRef igConvertToString(const igVec4f &v, const char *format = "<%f,%f,%f,%f>");
 
-/* A registry value of any type: whether it was found. Where it was not, the default is stored and, with createValue,
- * written into the registry. */
+/* A registry value of any type: whether it was found. Where it was not, the default is stored (the two
+ * vector forms leave the vector as it was) and, with createValue, written into the registry. */
 bool igGetRegistryValue(igRegistry *reg, int sectionHandle, const char *valueName, int &intVal, int defaultVal = 0,
                         bool createValue = false);
 bool igGetRegistryValue(igRegistry *reg, int sectionHandle, const char *valueName, float &floatVal,

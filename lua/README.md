@@ -1,7 +1,7 @@
 # The game's scripts
 
 Scenes, talks, doors, shops, enemies and the damage of a hit are written in Lua 4. A folder is a stage, a file is one script. The words the players read are not here ([texts](#texts)).
-This page explains what comes up again and again. Which folder is which place, and how our file names are made: [the script tree](../docs/engine/lua-tree-layout.md). All functions of `be:` and what is different from Lua 5: [the scripts' engine](../docs/engine/script-engine-lua.md).
+This page explains what comes up again and again. Which folder is which place, and how our file names are made: [the script tree](../docs/engine/lua-tree-layout.md). All functions of `be:`, the kinds of hits and what the names mean: [functions and names](../docs/engine/script-functions.md). What is different from Lua 5: [the scripts' engine](../docs/engine/script-engine-lua.md).
 
 ## An example
 
@@ -23,7 +23,7 @@ It belongs to an area on the ground (`mat…`). When all players stand in it and
 ## When a script runs
 
 **The first line of a script has the names its developers gave it**, such as `-- matz00.lua`. The game and the other scripts call it by them; the file names are ours. A script with several names is called for several things (`-- hit_e_nume.lua, hit_e_goburi.lua`).
-**Below it one or two sentences say what the script is for.** They are ours, written from the script's text and its place in the stage. `lua/` is generated: they are corrected in [`data/script-notes.tsv`](../data/script-notes.tsv), then [built again](../docs/engine/lua-decompilation.md).
+**Below it one or two sentences say what the script is for.** They are ours, written from the script's text and its place in the stage. `lua/` is generated: they are corrected in [`data/script-notes.tsv`](../data/script-notes.tsv), the notes further down in a script in `data/script-inner-notes.tsv`, then [built again](../docs/engine/lua-decompilation.md).
 To find the next script, search for its name **in the same stage's folder**: `grep -l "^--.*quest03.lua" lua/01-lobby-hub/02-*/*`. The beginning of the name says when it runs:
 
 | Name | Runs |
@@ -67,6 +67,27 @@ be:DMrun()
 | `for playerIndex = 0, 3` with `SYSisJoinPlayer` | for each player in the game |
 | `be:MDL…`, `be:BLT…`, `be:BLP…` | the model the script was called for; a player's hit on it; an enemy's hit on a player |
 
+## The functions seen most
+
+Those above, and these. All 109, with their arguments: [functions and names](../docs/engine/script-functions.md).
+
+| Function | Does |
+| --- | --- |
+| `CFLsetName(file)` | adds a file to those the stage loads |
+| `TXTgetCallNo()` | which text a window has just asked for (scripts `txt_…`) |
+| `MDLsetSeq(sequence)`, `MDLsetSD(message, value)` | the model plays a sequence; gets a message |
+| `MDLgetRamNo()` | which copy of the model it is, from 0; for a player his number |
+| `MDLgetHp()`, `MDLaddHp(-n)` | its hit points; takes `n` of them |
+| `MDLisLive(name, number)` | is that model there |
+| `MDLsetDMGTurn(0)` | it does not turn towards the one who hit it |
+| `BLTgetAttributeStr()` | the element of the hit: `common`, `fire`, `ice`, `thunder`, `dark` |
+| `BLTgetAttackDownTime(what)` | what the technique Freeze does to it, and for how long |
+| `BLTcalcSkillUp(…)` | the player's skill with the weapon or technique grows |
+| `SYSgetPlayerName(p)` | the player's model, such as `p_agumon` |
+| `SYSctlPlayer("HP", "GETMHP", p, 0)` | HP, MP, experience of a player |
+| `COUNTERget(n)` | one of 16 saved numbers |
+| `MsgBox(text)` | the developers' own warning; shows nothing |
+
 ## Who gets the messages
 
 | Group | Is, and is told |
@@ -97,7 +118,7 @@ Each stage has them in its `…-function-library.lua`.
 | `funcStageIn`, `funcPlayerSet` | the players' entrance; puts everybody who plays into the stage |
 | `funcStartLayerSet`, `funcFirstLayerSet` | input off; loading picture away and all layers visible |
 | `funcSecurityGate`, `funcHealGate` | the pad for the Gate Disk; a healing place |
-| `funcTechWazaHitCheck` | was the hit a technique |
+| `funcTechWazaHitCheck` | was the hit a technique with an effect on the state, such as Freeze, sleep or bind (kinds 40040 to 40099) |
 | `PintmessOpen` (Digimon City only) | the name of a point on the floor, for each player who steps on it |
 
 ## Texts
@@ -107,6 +128,6 @@ Each stage has them in its `…-function-library.lua`.
 
 ## Names
 
-* `n_` person (`n_…ic` its picture), `p_` playable Digimon, `e_` enemy, `f_` boss or a part of one, `g_` device or object of a stage, `x_` effect or bullet, `i_` window, bar or sign on the screen, `j_` pictures of menus and maps, `r_` trolley, boat, rails and the like, `doorwall…` and `hit…` invisible walls. `h_` (one for each of the four first Digimon) is named by no script, and its use is not known.
+* `n_` person (`n_…ic` its picture), `p_` playable Digimon, `e_` enemy, `f_` boss or a part of one, `g_` device or object of a stage, `x_` effect or bullet, `i_` window, bar or sign on the screen, `j_` pictures of menus and maps, `r_` trolley, boat, rails and the like, `doorwall…` and `hit…` invisible walls. `h_` the four Digimon one chooses from at the start; no script names them.
 * **`g_` on a variable** (`g_talk`, `g_GateOn`) is something else: the scripts' own globals, good until the stage is left.
 * `mswk…` a text, `func…` a helper. `local_4`, `arg_0`, `count2` are ours: the game does not keep names of locals.

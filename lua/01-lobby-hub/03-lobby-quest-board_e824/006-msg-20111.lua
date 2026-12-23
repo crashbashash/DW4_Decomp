@@ -1,6 +1,7 @@
 -- bML01038.lua
--- Part of the talk with n_digilfm: a choice of two answers. The first continues the talk in bML01039.lua, the second
--- gets one page in reply and ends it.
+-- The Digi-Elf (n_digilfm) hears how the quest Dungeon of Doom is going. If the player says it goes badly,
+-- bML01039.lua asks whether to cancel it; if there is no problem, he mentions the open gate to the outside world and
+-- the talk ends.
 mswk20111 = "TALKFONT02/font01/I<48>"
 mswk20112 = "TALKFONT02/font02/I<49>"
 mswk20113 = "TALKFONT02/font00/I<50>"

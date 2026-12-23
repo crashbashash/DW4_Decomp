@@ -1,3 +1,4 @@
 -- gbox12.lua
--- When box group 12 is finished, sets flag 150, which records this for the stage.
+-- Runs when box group 12, a single box, is finished, and sets flag 150. The stage's start places this box only while
+-- the flag is off, so the opened box does not stand there again when the party comes back.
 be:FLGset(150, 1)

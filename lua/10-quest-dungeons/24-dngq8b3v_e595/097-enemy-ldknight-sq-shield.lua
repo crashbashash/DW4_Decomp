@@ -1,3 +1,4 @@
 -- wht_e_ldknight.lua
--- Makes the enemy e_ldknight that called it play its shield sequence. Runs when a sequence of that enemy calls it.
+-- Called by the walking sequence SQ_WALK of the boss e_ldknight (LordKnightmon) when it runs into a wall: it stops
+-- walking and plays its shield sequence SQ_SHIELD. What the shield does is not shown here.
 be:sd("MODELCTRL", "e_ldknight", be:MDLgetRamNo(), "SQ_SHIELD")

@@ -14,7 +14,7 @@ One function was exchanged: `lua_dofile` reads through the engine's `igFile` ins
 
 ## `be`
 
-Scripts talk to the game through one object, `be`: `be:SYSgetPlayerLevel(0)`. It has 116 functions with 109 names, since some exist in forms with different arguments; Lua picks the form by the arguments. They are in [be.cpp](../../src/game/be.cpp), and [`data/script_api.json`](../../data/script_api.json) lists them.
+Scripts talk to the game through one object, `be`: `be:SYSgetPlayerLevel(0)`. It has 116 functions with 109 names, since some exist in forms with different arguments; Lua picks the form by the arguments ([which one](calls-that-mislead.md#one-name-several-functions)). They are in [be.cpp](../../src/game/be.cpp), and [`data/script_api.json`](../../data/script_api.json) lists them. What each one does: [functions and names](script-functions.md).
 
 | Begins with | Is about |
 | --- | --- |

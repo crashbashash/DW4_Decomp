@@ -1,6 +1,7 @@
 -- gbox55.lua
--- When box group 55 is finished, sets flag 242 and puts counter 3 back to 0, so that the quest's number on the screen
--- shows 0 and the count so far is lost.
+-- When box group 55 is finished, puts counter 3, the quest's points, back to 0 and shows that on the screen: all
+-- points so far are lost. The count decides which box groups appear when the boss Tonogeko dies. Also sets flag 242
+-- (group 55 finished), which start.lua asks for.
 be:FLGset(242, 1)
 local local_0 = 0
 be:COUNTERset(3, 0)

@@ -1,7 +1,8 @@
 -- ahp_e_minotaru.lua
--- Handles the self-healing of the Minotaurmon enemies, with a separate state for each of up to four copies: depending
--- on the call it resets the state, marks the healing as begun, or gives back half of the maximum HP and marks it as
--- done.
+-- Keeps the state of the Minotaurmon's self-healing, separately for each of up to four copies: 0 not yet, 1 begun, 2
+-- done. Its sequences call it on entering, while standing and in the healing magic, which gives back half of the
+-- maximum HP. hit_e_minotaru.lua reads the state: only at 0 does a hit that leaves it below half HP send it into
+-- SQ_SWON.
 if not g_lifeaid0 then
     g_lifeaid0 = 0
 end
@@ -14,6 +15,7 @@ end
 if not g_lifeaid3 then
     g_lifeaid3 = 0
 end
+-- 'setaid', from the entrances SQ_ENTR and SQ_NENTR: a Minotaurmon that has just appeared has not healed itself yet.
 if be:MDLisCallName("setaid") == 1 then
     if be:MDLgetRamNo() == 0 then
         g_lifeaid0 = 0
@@ -24,6 +26,7 @@ if be:MDLisCallName("setaid") == 1 then
     elseif be:MDLgetRamNo() == 3 then
         g_lifeaid3 = 0
     end
+-- 'switch', from SQ_WAIT: the healing has begun, so further hits no longer set it off.
 elseif be:MDLisCallName("switch") == 1 then
     if be:MDLgetRamNo() == 0 then
         g_lifeaid0 = 1
@@ -34,6 +37,7 @@ elseif be:MDLisCallName("switch") == 1 then
     elseif be:MDLgetRamNo() == 3 then
         g_lifeaid3 = 1
     end
+-- 'aid', from SQ_MAGIC: the healing itself. The state is not asked before the HP are given; it only goes from 1 to 2.
 elseif be:MDLisCallName("aid") == 1 then
     be:MDLaddHp(be:MDLgetMHp() / 2)
     if be:MDLgetRamNo() == 0 and g_lifeaid0 == 1 then

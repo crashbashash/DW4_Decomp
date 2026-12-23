@@ -1,6 +1,7 @@
 -- gbox39.lua
--- When box group 39 is finished, sets flag 226, adds 1 to the quest's counter 3 and shows the new count on the
--- screen.
+-- When box group 39 is finished, adds 1 to counter 3, the quest's points, and shows the new count on the screen. The
+-- points decide which box groups appear after the boss Tonogeko dies. Sets flag 226 (this group is done), which
+-- start.lua asks for.
 be:FLGset(226, 1)
 local local_0 = 1
 be:COUNTERset(3, be:COUNTERget(3) + local_0)

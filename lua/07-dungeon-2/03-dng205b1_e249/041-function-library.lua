@@ -1,10 +1,14 @@
 -- func.lua
--- Library of helper functions for the stage's other scripts: players' status panels, placing players, entering and
--- leaving a stage, talk and message windows, the Digimon info window, Gate Disk pads, healing places, and checks for
--- the kind of a hit.
+-- Library of helper functions, loaded first in the stage and called by its other scripts: the players' status panels,
+-- placing players, entering and leaving a stage, talk and message windows, the Digimon info window, Gate Disk pads,
+-- healing places, and checks for the kind of a hit.
+
+-- Called by Lua when a script has an error. MsgBox shows nothing in the finished game.
 _ERRORMESSAGE = function(text)
     be:MsgBox(text, 0)
 end
+-- Creates the status panels: i_stpnl00 once for all, i_stpnl01 to 05 for each player, side by side from left to
+-- right.
 funcPlayerStatusGenerate = function()
     be:sd("MODELCTRL", "i_stpnl00", 0, "GENERATE")
     local local_0
@@ -38,6 +42,8 @@ funcPlayerStatusGenerate = function()
         end
     end
 end
+-- Opens these panels in a scene, then lets the pads work. g_delayTime, set by funcStageIn, holds it back until the
+-- entrance is nearly over.
 funcPlayerStatusSet = function()
     if not g_delayTime then
         g_delayTime = 60
@@ -49,6 +55,7 @@ funcPlayerStatusSet = function()
     for playerIndex = 0, 3 do
         if be:SYSisJoinPlayer(playerIndex) == 1 then
             be:DMsetSD("MODELCTRL", "i_stpnl01", playerIndex, "SQ_OPEN")
+            -- This panel plays a sequence that has the name of the player's Digimon, such as p_agumon.
             be:DMsetSD("MODELCTRL", "i_stpnl02", playerIndex, be:SYSgetPlayerName(playerIndex))
             be:DMsetSD("MODELCTRL", "i_stpnl03", playerIndex, "SQ_OPENWN")
             be:DMsetSD("MODELCTRL", "i_stpnl04", playerIndex, "SQ_OPENWN")
@@ -60,28 +67,37 @@ funcPlayerStatusSet = function()
 end
 funcPlayerSet = function()
     if be:SYSgetPlayerNinzu() == 0 then
+        -- With nobody in the game, an Agumon is placed as player 1.
         be:sd("PLAYER", "p_agumon", 0, "GENERATE")
     else
         local local_0
         for playerIndex = 0, 3 do
             if be:SYSisJoinPlayer(playerIndex) == 1 then
                 be:sd("PLAYER", be:SYSgetPlayerName(playerIndex), playerIndex, "GENERATE")
+                -- PLAYER2 is the group of the backup chips: GENESTAGE is sent to it for each player who has joined,
+                -- along with placing his Digimon.
                 be:sd("PLAYER2", NULL, playerIndex, "GENESTAGE")
             end
         end
     end
 end
+-- Arguments: the stage to go to, the entrance there, the text of the question (may be left out), and a fourth value
+-- that is never used.
 funcStageChange = function(arg_0, arg_1, text, arg_3)
+    -- The first player who has just entered the area is the one who is asked. With 0 HP he is not asked and nothing
+    -- happens.
     local playerNo = be:MATgetPlayerNo()
     local hp = be:SYSctlPlayer("HP", "GETHP", playerNo, 0)
     be:sd("PLAYER", nil, -1, "OFCTRL")
     be:sd("ENEMY", nil, -1, "OFCTRL")
     if hp ~= 0 then
+        -- The picture goes half dark and the question window opens.
         be:DMsetSD("MODELCTRL", "i_fadewn01", 0, "GENERATE", "SQ_BHLFOUT30")
         if text then
             be:DMsetSD("MODELCTRL", "i_zzstchgwb", playerNo, "GENERATE", "SQ_STOPEN", 10)
             be:DMsetSD("SELECTCTRL", "i_zzstchgwn", playerNo, "GENERATE", "V<0,-16,0>/V<0,0,0>", 10)
             be:DMsetSD("TEXTCTL", nil, -1, "ALIGN", "STCHGFONT00/font00/CENTER")
+            -- The question has the colour of the player who is asked: red, blue, yellow or green.
             if playerNo == 0 then
                 be:DMsetSD("TEXTCTL", nil, -1, "COLOR", "STCHGFONT00/font00/V<0.9,0.47,0.47>")
             elseif playerNo == 1 then
@@ -97,6 +113,7 @@ funcStageChange = function(arg_0, arg_1, text, arg_3)
             be:DMsetSD("MODELCTRL", "i_zzstchgwb", playerNo, "GENERATE", "SQ_OPEN", 10)
             be:DMsetSD("SELECTCTRL", "i_zzstchgwn", playerNo, "GENERATE", 10)
         end
+        -- Wait until the window is there and the player has chosen.
         be:DMchkSD("MODELCTRL", "i_zzstchgwb", playerNo, "ISRUN", "==0")
         be:DMchkSD("SELECTCTRL", "i_zzstchgwn", playerNo, "ISEND", "!=0")
         be:DMchkSD("SELECTCTRL", "i_zzstchgwn", playerNo, "ISSELECTNOW", "==1")
@@ -108,6 +125,7 @@ funcStageChange = function(arg_0, arg_1, text, arg_3)
         end
         be:DMchkSD("SELECTCTRL", "i_zzstchgwn", playerNo, "ISEND", "==0")
         be:DMswtSD("SELECTCTRL", "i_zzstchgwn", playerNo, "GETSELECT")
+        -- First line chosen: the party goes.
         be:DMcase(0)
         be:DMsetSD("STAGECTL", nil, -1, "PADINPUT", "DISABLE")
         be:DMsetSD("MODELCTRL", "i_fadewn01", 0, "SQ_BHLFIN30", 10)
@@ -121,10 +139,13 @@ funcStageChange = function(arg_0, arg_1, text, arg_3)
             if be:SYSisJoinPlayer(playerIndex) == 1 then
                 local hp2 = be:SYSctlPlayer("HP", "GETHP", playerIndex, 0)
                 if hp2 == 0 then
+                    -- For a player with 0 HP, wait until his fallen Digimon has vanished.
                     be:DMchkSD("MODELCTRL", be:SYSgetPlayerName(playerIndex), playerIndex, "ISRUN", "!=0")
                 end
             end
         end
+        -- With "trans" the players vanish one after another, 20 frames apart, before the picture closes; otherwise it
+        -- closes at once.
         if g_StChangeKind == "trans" then
             local local_8
             local offset = 0
@@ -140,13 +161,16 @@ funcStageChange = function(arg_0, arg_1, text, arg_3)
             be:DMsetSD("MODELCTRL", "i_fadewn01", 0, "GENERATE", "SQ_STCHANGE01")
         end
         be:DMchkSD("MODELCTRL", "i_fadewn01", 0, "ISRUN", "==0")
+        -- Change the stage only when the picture is fully covered.
         be:DMchkSD("MODELCTRL", "i_fadewn01", 0, "ISSEQNAME", "SQ_STCHANGELP", "==0")
         be:DMsetSD("PLAYERPOINT", nil, -1, "SETGENERATEPOS", "I<" .. arg_1 .. ">", 10)
         be:DMsetSD("STAGECTL", nil, -1, "NEXTSTAGE", arg_0, 10)
+        -- Second line chosen: the party stays, the picture gets light and everybody may move again.
         be:DMcase(1)
         be:DMsetSD("MODELCTRL", "i_fadewn01", 0, "SQ_BHLFIN30", 10)
         be:DMsetSD("MODELCTRL", nil, -1, "ONCTRL", 30)
         be:DMsetSD("STAGECTL", nil, -1, "PADINPUT", "ENABLE", 30)
+        -- Cancelled: the same as staying.
         be:DMcase(-1)
         be:DMsetSD("MODELCTRL", "i_fadewn01", 0, "SQ_BHLFIN30", 10)
         be:DMsetSD("MODELCTRL", nil, -1, "ONCTRL", 30)
@@ -158,6 +182,8 @@ funcStageChange = function(arg_0, arg_1, text, arg_3)
         be:sd("ENEMY", nil, -1, "ONCTRL")
     end
 end
+-- The players' entrance. With "trans" they appear one after another, 20 frames apart; otherwise everybody just waits
+-- 70 frames.
 funcStageIn = function(arg_0)
     g_delayTime = 0
     be:sd("PLAYER", nil, -1, "OFCTRL")
@@ -178,9 +204,12 @@ funcStageIn = function(arg_0)
     be:DMsetSD("PLAYER", nil, -1, "ONCTRL", g_delayTime)
     be:DMsetSD("ENEMY", nil, -1, "ONCTRL", g_delayTime)
     be:DMsetSD("PLAYER", nil, -1, "SQ_WAIT", g_delayTime)
+    -- From here on the areas on the ground run their scripts.
     be:DMsetSD("MATCTRL", nil, -1, "RESTART", g_delayTime)
     be:DMrun()
 end
+-- Arguments: the kind of window ("talk" is with a person), the person's model name, and the speaker's name in
+-- Japanese.
 funcOpenMessage = function(arg_0, arg_1, arg_2)
     g_talk = arg_0
     if arg_0 == "talk" then
@@ -190,8 +219,11 @@ funcOpenMessage = function(arg_0, arg_1, arg_2)
             be:DMsetSD("MODELCTRL", "i_bgclear", 0, "SQ_OPEN")
         end
         be:DMsetSD("MODELCTRL", "i_" .. g_talk .. "wn", 0, "GENERATE", "SQ_OPENL")
+        -- The speaker's picture: the person's model name with "ic" added.
         be:DMsetSD("MODELCTRL", arg_1 .. "ic", 0, "GENERATE", "SQ_OPENL")
         be:DMsetSD("TEXTCTL", nil, -1, "COLOR", "TALKFONT03/font00/V<0.9,0.9,0.47>")
+        -- The Japanese name only picks the text for the name line. The list has city staff and Digimon such as
+        -- Ophanimon, Seraphimon and Leomon.
         if arg_2 == "デジルフ" then
             be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswkNPC001)
         elseif arg_2 == "ステータス・スタッフ" then
@@ -263,6 +295,7 @@ funcOpenMessage = function(arg_0, arg_1, arg_2)
         be:DMchkSD("MODELCTRL", "i_" .. g_talk .. "wn", 0, "ISSEQNAME", "SQ_OPENL", "==0")
         be:DMchkSD("MODELCTRL", "i_" .. g_talk .. "wn", 0, "ISSEQNAME", "SQ_OPENL", "!=0")
         be:DMsetSD("TEXTCTL", nil, -1, "SWITCH", "TALKFONT03/font00/SET")
+    -- Any other kind is a message without a speaker: only the window, no picture and no name.
     else
         be:DMsetSD("MODELCTRL", "i_" .. g_talk .. "wn", 0, "GENERATE", "SQ_OPEN")
         be:DMchkSD("MODELCTRL", "i_" .. g_talk .. "wn", 0, "ISRUN", "==0")
@@ -270,9 +303,11 @@ funcOpenMessage = function(arg_0, arg_1, arg_2)
         be:DMchkSD("MODELCTRL", "i_" .. g_talk .. "wn", 0, "ISSEQNAME", "SQ_OPEN", "!=0")
     end
 end
+-- Shows one page and waits until the player g_messPlayerNo has pressed the button.
 funcOneMessage = function(text)
     local local_1 = 0
     if g_talk == "talk" then
+        -- The number of the text window: TALKFONT02 for a talk with a person, TALKFONT01 for a message without one.
         local_1 = 2
     else
         local_1 = 1
@@ -284,6 +319,7 @@ funcOneMessage = function(text)
     be:DMchkSD("SELECTCTRL", "i_" .. g_talk .. "ky", g_messPlayerNo, "ISEND", "==0")
     be:DMsetSD("TEXTCTL", nil, -1, "SWITCH", "TALKFONT0" .. local_1 .. "/font00/CLR")
 end
+-- Shows each text given as a line to choose from. The caller reads the answer afterwards from i_messcr.
 funcChoiceMessage = function(...)
     local local_1
     local local_2 = 0
@@ -299,6 +335,7 @@ funcChoiceMessage = function(...)
         be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", arg[i])
         be:DMsetSD("TEXTCTL", nil, -1, "SWITCH", "TALKFONT0" .. local_2 .. "/font0" .. i .. "/SET", 12)
     end
+    -- The cursor of the player g_messPlayerNo. NOCANCEL: he has to choose one of the lines.
     be:DMsetSD("SELECTCTRL", "i_messcr", g_messPlayerNo, "GENERATE", "NOCANCEL/I<" .. arg.n .. ">/V<" .. local_3 .. ">", 12)
     be:DMchkSD("SELECTCTRL", "i_messcr", g_messPlayerNo, "ISEND", "!=0")
     be:DMchkSD("SELECTCTRL", "i_messcr", g_messPlayerNo, "ISEND", "==0")
@@ -306,6 +343,8 @@ funcChoiceMessage = function(...)
         be:DMsetSD("TEXTCTL", nil, -1, "SWITCH", "TALKFONT0" .. local_2 .. "/font0" .. i .. "/CLR")
     end
 end
+-- Arguments: the kind of window, the person's model name (infoName), an option, the copy number of the person, and
+-- another option.
 funcCloseMessage = function(arg_0, infoName, arg_2, ramNo, arg_4)
     if g_talk == "talk" then
         be:DMsetSD("MODELCTRL", "i_bgclear", 0, "SQ_ERAS", 10)
@@ -315,6 +354,7 @@ funcCloseMessage = function(arg_0, infoName, arg_2, ramNo, arg_4)
     else
         be:DMsetSD("MODELCTRL", "i_" .. g_talk .. "wn", 0, "SQ_CLOSE")
     end
+    -- "demo" or "noturn": only the window closes. The players' displays stay hidden and nobody may move yet.
     if infoName == "demo" or arg_2 == "demo" or ramNo == "demo" or arg_4 == "demo" or arg_4 == "noturn" then
         be:DMchkSD("MODELCTRL", "i_" .. arg_0 .. "wn", 0, "ISRUN", "!=0")
     else
@@ -324,6 +364,7 @@ funcCloseMessage = function(arg_0, infoName, arg_2, ramNo, arg_4)
         be:DMsetSD("PLAYER", nil, -1, "ONCTRL")
         be:DMsetSD("ENEMY", nil, -1, "ONCTRL")
     end
+    -- The person goes back to standing, unless "noturn" was given. Without a copy number g_npcRamNo is used.
     if infoName and arg_4 ~= "noturn" then
         if ramNo then
             be:DMsetSD("MODELCTRL", infoName, ramNo, "SQ_WAIT")
@@ -332,6 +373,8 @@ funcCloseMessage = function(arg_0, infoName, arg_2, ramNo, arg_4)
         end
     end
 end
+-- Presents a Digimon in a window with four texts that appear one by one. sendTime is the delay in frames before it
+-- opens.
 funcOpenDigimonInfoWin = function(text, text2, text3, text4, sendTime)
     be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/CLR", 10)
     be:DMsetSD("TEXTCTL", nil, -1, "ALIGN", "DMINFOFONT01/font00/CENTER", 0)
@@ -347,6 +390,7 @@ funcOpenDigimonInfoWin = function(text, text2, text3, text4, sendTime)
     be:DMsetSD("TEXTCTL", nil, -1, "SWITCH", "DMINFOFONT02/font00/SET", sendTime + 20)
     be:DMsetSD("TEXTCTL", nil, -1, "SWITCH", "DMINFOFONT02/font01/SET", sendTime + 30)
     be:DMsetSD("TEXTCTL", nil, -1, "SWITCH", "DMINFOFONT02/font02/SET", sendTime + 40)
+    -- The window closes again 210 frames (3.5 seconds) after it opened.
     be:DMsetSD("MODELCTRL", "i_dminfown", 0, "SQ_CLOSE", sendTime + 210)
     be:DMsetSD("TEXTCTL", nil, -1, "SWITCH", "DMINFOFONT01/font00/CLR", sendTime + 210)
     be:DMsetSD("TEXTCTL", nil, -1, "SWITCH", "DMINFOFONT02/font00/CLR", sendTime + 210)
@@ -354,6 +398,8 @@ funcOpenDigimonInfoWin = function(text, text2, text3, text4, sendTime)
     be:DMsetSD("TEXTCTL", nil, -1, "SWITCH", "DMINFOFONT02/font02/CLR", sendTime + 210)
     be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", sendTime + 240)
 end
+-- Pad for the Gate Disk. Arguments: the stage and entrance it stands for, kept in globals, and the copy number of the
+-- pad.
 funcSecurityGate = function(gateStage, gatePos, ramNo)
     local count = 0
     local count2 = 0
@@ -366,6 +412,8 @@ funcSecurityGate = function(gateStage, gatePos, ramNo)
     for playerIndex = 0, 3 do
         if be:SYSisJoinPlayer(playerIndex) == 1 then
             if be:MDLisLive(be:SYSgetPlayerName(playerIndex), playerIndex) == 1 then
+                -- count5 is how many players' Digimon are there at all; one that has fallen and vanished is not
+                -- waited for.
                 count5 = count5 + 1
             end
             if be:MATgetPlayerMatStat(playerIndex) == 0 then
@@ -373,12 +421,15 @@ funcSecurityGate = function(gateStage, gatePos, ramNo)
             elseif be:MATgetPlayerMatStat(playerIndex) == 1 then
                 count3 = count3 + 1
             elseif be:MATgetPlayerMatStat(playerIndex) == 2 then
+                -- count is who just steps on, count2 who stays on the pad. count3 (leaving) and count4 (outside) are
+                -- not used.
                 count = count + 1
             elseif be:MATgetPlayerMatStat(playerIndex) == 3 then
                 count2 = count2 + 1
             end
         end
     end
+    -- The pad is on, and g_GateOn is 1, only while everybody who is there stands on it.
     if count + count2 == count5 then
         be:sd("MODELCTRL", "g_security", ramNo, "SQ_SWON")
         g_GateOn = 1
@@ -387,6 +438,8 @@ funcSecurityGate = function(gateStage, gatePos, ramNo)
         g_GateOn = 0
     end
 end
+-- Healing place. Arguments: what it fills ("ALL", "HP" or "MP"), the model of its effect (infoName), and that model's
+-- copy number.
 funcHealGate = function(arg_0, infoName, ramNo)
     local count = 0
     local count2 = 0
@@ -400,6 +453,8 @@ funcHealGate = function(arg_0, infoName, ramNo)
             elseif be:MATgetPlayerMatStat(playerIndex) == 1 then
                 count3 = count3 + 1
             elseif be:MATgetPlayerMatStat(playerIndex) == 2 then
+                -- Only a player who has just stepped on is healed. count2 is who stays on; count3 and count4 are not
+                -- used.
                 count = count + 1
                 local hp = be:SYSctlPlayer("HP", "GETHP", playerIndex, 0)
                 local maxHp = be:SYSctlPlayer("HP", "GETMHP", playerIndex, 0)
@@ -408,7 +463,10 @@ funcHealGate = function(arg_0, infoName, ramNo)
                 if arg_0 == "ALL" then
                     if hp ~= maxHp and mp ~= maxMp then
                         be:sd("PLAYER", nil, playerIndex, "OFCTRL")
+                        -- Wait until his jump is over, fill what is missing, and let him move again 30 frames later.
                         be:DMchkSD("MODELCTRL", be:SYSgetPlayerName(playerIndex), playerIndex, "ISSEQNAME", "SQ_JUMP", "==1")
+                        -- The I<1> at the end shows the healing effect. When HP and MP are both filled, only the HP
+                        -- message asks for it.
                         be:DMsetSD("GAMERAM", nil, 0, "ADDHP", "I<" .. playerIndex .. ">/I<" .. maxHp .. ">/I<1>")
                         be:DMsetSD("GAMERAM", nil, 0, "ADDMP", "I<" .. playerIndex .. ">/I<" .. maxMp .. ">")
                         be:DMsetSD("PLAYER", nil, playerIndex, "ONCTRL", 30)
@@ -449,6 +507,7 @@ funcHealGate = function(arg_0, infoName, ramNo)
             end
         end
     end
+    -- The effect goes on when somebody steps on the empty place, and off when nobody is on it any more.
     if count >= 1 and count2 == 0 then
         be:sd("MODELCTRL", infoName, ramNo, "SQ_SWON")
     end
@@ -456,6 +515,7 @@ funcHealGate = function(arg_0, infoName, ramNo)
         be:sd("MODELCTRL", infoName, ramNo, "SQ_SWOF")
     end
 end
+-- Was the hit a charged blow with the weapon (kind 20000)?
 funcTameWazaHitCheck = function()
     if be:MDLgetBulletKind() == 20000 then
         return 1
@@ -463,6 +523,8 @@ funcTameWazaHitCheck = function()
         return 0
     end
 end
+-- Was the hit a technique? Its kind is 40000 plus its row in the table pcTech; only rows 40 to 99 count here, such as
+-- Freeze (70) and bind (95).
 funcTechWazaHitCheck = function()
     local bulletKind = be:MDLgetBulletKind()
     if 40040 <= bulletKind and bulletKind <= 40099 then
@@ -471,9 +533,11 @@ funcTechWazaHitCheck = function()
         return 0
     end
 end
+-- For the start of the stage: the pads do nothing yet.
 funcStartLayerSet = function()
     be:sd("STAGECTL", nil, -1, "PADINPUT", "DISABLE")
 end
+-- Takes the loading picture away and shows all layers.
 funcFirstLayerSet = function()
     be:sd("LAYERCTL", nil, -1, "REMOVE", "LOADING")
     be:sd("LAYERCTL", nil, -1, "SWITCH", "ALL/DISPON")

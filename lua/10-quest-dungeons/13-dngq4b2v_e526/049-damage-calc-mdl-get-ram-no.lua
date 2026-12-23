@@ -1,6 +1,9 @@
 -- ahp_e_minotaru.lua
--- Keeps the self-healing state of up to four Minotarumon, one variable each: called as 'setaid' it resets the state,
--- as 'switch' it sets it to 1, and as 'aid' it gives back half of the maximum HP and moves state 1 to 2.
+-- Keeps for each of up to four Minotarumon how far its self-healing is: 0 not yet, 1 begun, 2 done. Its sequences
+-- call it: 'setaid' when it appears sets 0, 'switch' when it stands (SQ_WAIT) sets 1, and 'aid' in SQ_MAGIC gives
+-- back half of its maximum HP and turns 1 into 2.
+
+-- One variable for each copy of the enemy, 0 to 3; created at the first call.
 if not g_lifeaid0 then
     g_lifeaid0 = 0
 end
@@ -13,6 +16,7 @@ end
 if not g_lifeaid3 then
     g_lifeaid3 = 0
 end
+-- Called from SQ_ENTR and SQ_NENTR: a newly come enemy starts without having healed.
 if be:MDLisCallName("setaid") == 1 then
     if be:MDLgetRamNo() == 0 then
         g_lifeaid0 = 0
@@ -23,6 +27,7 @@ if be:MDLisCallName("setaid") == 1 then
     elseif be:MDLgetRamNo() == 3 then
         g_lifeaid3 = 0
     end
+-- Called from SQ_WAIT. It sets 1 whatever the state was, so also after a healing.
 elseif be:MDLisCallName("switch") == 1 then
     if be:MDLgetRamNo() == 0 then
         g_lifeaid0 = 1
@@ -33,6 +38,7 @@ elseif be:MDLisCallName("switch") == 1 then
     elseif be:MDLgetRamNo() == 3 then
         g_lifeaid3 = 1
     end
+-- Called from SQ_MAGIC. The HP are given in every state; only the change to 2 needs state 1.
 elseif be:MDLisCallName("aid") == 1 then
     be:MDLaddHp(be:MDLgetMHp() / 2)
     if be:MDLgetRamNo() == 0 and g_lifeaid0 == 1 then

@@ -1,7 +1,9 @@
 -- boot.lua
--- Runs first in the stage and lists the files to load: the players' Digimon and weapons, the enemy generators for the
--- chosen difficulty, and the fonts and lighting. With three or four players it takes the q_ versions of the Digimon
--- models.
+-- Runs first in the stage and lists the files to load: the enemy generators for the chosen difficulty, the players'
+-- Digimon and weapons, then the fonts and the lighting. With three or four players it takes the q_ versions of the
+-- Digimon models: simpler models of the same Digimon, with fewer points and one picture.
+
+-- The Digimon models: only those of the players who take part.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -21,12 +23,15 @@ local setFileNames = function()
             for playerIndex = 0, 3 do
                 if be:SYSisJoinPlayer(playerIndex) == 1 then
                     local playerName = be:SYSgetPlayerName(playerIndex)
+                    -- Three or four players: the same model name, but with q_ in place of p_, which gives a simpler
+                    -- model of the same Digimon.
                     local local_6 = gsub(playerName, "p_", "q_")
                     be:CFLsetName("_common/" .. local_6 .. ".igb")
                 end
             end
         end
     else
+        -- Without a player 1 there is no party to go by, so all 16 playable Digimon are loaded.
         be:CFLsetName("_common/p_agumon.igb")
         be:CFLsetName("_common/p_alpha.igb")
         be:CFLsetName("_common/p_angelr.igb")
@@ -45,6 +50,7 @@ local setFileNames = function()
         be:CFLsetName("_common/p_bwargrey.igb")
     end
 end
+-- The weapons: up to three for each player, or all of them when there is no player 1.
 local setFileNames2 = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -136,6 +142,7 @@ local setFileNames2 = function()
         be:CFLsetName("_common/w_sp0203.igb")
     end
 end
+-- The enemy groups, one file for each difficulty: N normal, H hard, V very hard.
 local setFileNames3 = function()
     if be:SYSgetDifficulty() == 0 then
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorN.igb")
@@ -145,6 +152,7 @@ local setFileNames3 = function()
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorV.igb")
     end
 end
+-- The camera files, chosen by the camera setting in the options. Never called in this stage.
 local setFileNames4 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetCameraMode() == 0 then
@@ -154,6 +162,8 @@ local setFileNames4 = function(...)
     end
     if arg.n ~= 0 then
         be:CFLsetName(local_1 .. "ACMR_pack.igb")
+        -- Pack only is always 1 in this version: the pack file is loaded and the single files named in the call are
+        -- skipped. The same holds below.
         if be:SYSgetIsPackOnly() == 0 then
             local local_2
             for i = 1, arg.n do
@@ -162,6 +172,7 @@ local setFileNames4 = function(...)
         end
     end
 end
+-- Files that depend on the version's region (Japan, America, Europe). Never called in this stage.
 local setFileNames5 = function(...)
     local list = {"AJP_", "AUS_", "AEU_"}
     local local_2 = be:SYSgetArea() + 1
@@ -174,6 +185,7 @@ local setFileNames5 = function(...)
         end
     end
 end
+-- Fonts and pictures with text, by the version's language; in this version always USA_.
 local setFileNames6 = function(...)
     local list = {"JPN_", "USA_", "ENG_", "FRA_", "ITA_", "GER_", "SPN_"}
     local local_2 = be:SYSgetCountry() + 1
@@ -186,6 +198,7 @@ local setFileNames6 = function(...)
         end
     end
 end
+-- The lighting files: LS_ or LH_ by the light setting in the options. What the two letters stand for is not known.
 local setFileNames7 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetLightMode() == 0 then
@@ -201,6 +214,7 @@ local setFileNames7 = function(...)
         end
     end
 end
+-- The list itself begins here: emptied first, then generators, Digimon, weapons, fonts and lighting.
 be:CFLclear()
 setFileNames3()
 setFileNames()

@@ -3,6 +3,7 @@
 # A row may add a tab and the names it keeps though the symbol table has dropped them.
 docs/engine/README.md
 docs/engine/arena-allocator.md
+docs/engine/calls-that-mislead.md
 docs/engine/camera.md
 docs/engine/cri.md
 docs/engine/cri-movie.md
@@ -34,6 +35,7 @@ docs/engine/movie-controller.md
 docs/engine/objects-and-metadata.md
 docs/engine/p2-lighting.md
 docs/engine/p2-renderer.md
+docs/engine/parts.md
 docs/engine/platform-boundary.md
 docs/engine/reflection-metadata.md
 docs/engine/rtti-and-vtables.md
@@ -60,6 +62,7 @@ docs/systems/save-format.md
 docs/systems/techniques.md
 docs/engine/runtime-metrowerks.md
 docs/engine/vu1-programs.md
+docs/engine/values-from-files.md
 docs/engine/windows.md
 docs/engine/service-menus.md
 docs/engine/load-screens.md

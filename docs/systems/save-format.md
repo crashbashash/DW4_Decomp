@@ -1,12 +1,13 @@
-# The save file
+# The save file, byte by byte
 
 A save on the PS2 memory card is a folder `BASLUS-20836savedata` with three files: `icon.sys` (964 bytes), `icon1.ico` (34,156 bytes) and the save itself, `BASLUS-20836savedata`, 81,920 bytes. How the game talks to the card is in [the card's API](../engine/save-card-api.md).
 
-The save has two copies of the same 40,960 bytes. Each holds one character:
+The save has two copies of the same 40,960 bytes. Each begins with the sum and the version. Then come four areas of 8,192 bytes, one for each save box on the screen, with a character each (`beNDMWLoadSlotPlayer::writeToBuffer`), and zeros to the end. The table
+shows the first area. The others are the same, `0x2000`, `0x4000` and `0x6000` further on:
 
 | Offset | Size | |
 | --- | --- | --- |
-| `0x000` | u32 | sum of all following 32-bit words of the copy (`beSaveApi::checksum`) |
+| `0x000` | u32 | sum of all following 32-bit words of the copy, so of all four areas (`beSaveApi::checksum`) |
 | `0x004` | u32 | version, 4 |
 | `0x008` | u8 | `ISUSE`: 1 for a save in use |
 | `0x00c` | u32 | `UNIQUE`: the save's number |
@@ -33,7 +34,7 @@ The save has two copies of the same 40,960 bytes. Each holds one character:
 | `0x7bc` | 16 u32 | `BASE_EXP` |
 | `0x7fc` | 16 x 9 u32 | `BASE_SKILL`: the [skills](techniques.md#skills) |
 | `0xa3c` | 16 x 11 u32 | `BASE_UPCNT`: the [power-ups](techniques.md#the-values) |
-| `0xcfc` | | zeros to the end |
+| `0xcfc` | | zeros to the end of the area, at `0x2008` |
 
 `beNDMWDegiData` turns it into the [game's values](../engine/game-ram.md) and back.
 

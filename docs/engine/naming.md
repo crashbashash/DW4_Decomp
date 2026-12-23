@@ -1,4 +1,4 @@
-# Names
+# Names: where they come from, and how to change one
 
 How a name is chosen, where it is kept, and how one is changed everywhere at once.
 

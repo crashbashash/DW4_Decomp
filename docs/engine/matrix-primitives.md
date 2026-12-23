@@ -1,4 +1,4 @@
-# The matrix class
+# Matrices: layout, order, inverses
 
 `igMatrix44f` ([header](../../include/dw4/maths/igMatrix44f.h), [source](../../src/engine/maths/igMatrix44f.inc)) is
 Alchemy's 4x4 float matrix: `float mat[4][4]`, row then column, 64 bytes. Points are row vectors, multiplied from the

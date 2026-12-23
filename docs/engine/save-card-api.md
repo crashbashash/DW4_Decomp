@@ -1,4 +1,4 @@
-# Save card API (`src/game/beSaveApi.cpp`)
+# The memory card's requests (`beSaveApi.cpp`)
 
 The Bec save layer talks to the PS2 memory card through a family of request objects. Each is an
 igObject subclass of `beSaveApi` (`beSvStartApi`, `beSvEndApi`, `beSvGetFreeSizeApi`,

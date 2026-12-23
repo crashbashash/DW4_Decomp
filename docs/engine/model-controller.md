@@ -1,4 +1,4 @@
-# The model controller
+# Models: sequences, commands, hit boxes (`beModelCtrl`)
 
 How a model in the game moves, animates and hits things: `beModelCtrl` ([beModelCtrl.cpp](../../src/game/beModelCtrl.cpp)) and the classes that derive from it, such as the
 [player](mdl-player.md) and the enemies. Each running model is a `beBaseInfoRam`; its state is a `beModelCtrlInfoWork` in the record `ONE`.

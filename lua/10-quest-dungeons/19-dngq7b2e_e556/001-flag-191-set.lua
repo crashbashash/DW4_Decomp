@@ -1,6 +1,7 @@
 -- gbox04.lua
--- When box group 4 is finished, sets flag 191, adds 1 to counter 3 and shows the new count in the quest's number on
--- the screen.
+-- Runs when box group 4 is finished. Adds 1 to counter 3, the quest's points, which decide how many box groups come
+-- after the boss Tonogeko dies, and shows the new count on the screen. Sets flag 191, so that start.lua does not put
+-- this box there again when the stage is loaded anew.
 be:FLGset(191, 1)
 local local_0 = 1
 be:COUNTERset(3, be:COUNTERget(3) + local_0)

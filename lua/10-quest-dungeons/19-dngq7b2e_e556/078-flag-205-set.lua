@@ -1,6 +1,7 @@
 -- gbox18.lua
--- When box group 18 is finished, adds 10 on the highest difficulty or 5 on the others to counter 3 and updates the
--- number on the screen. Sets flag 205, so that the boxes do not come again.
+-- When box group 18 is finished, adds 5 to the quest's points (counter 3), or 10 on very hard, and shows the new sum
+-- on the screen. When the boss Tonogeko dies, these points decide which box groups come. Sets flag 205, so that
+-- start.lua does not place this box again.
 be:FLGset(205, 1)
 local local_0
 if be:SYSgetDifficulty() == 2 then

@@ -1,6 +1,10 @@
 -- n_digilfm_01.lua
--- Talk of the n_digilfm copy 1 in the lobby. During the lessons at the beginning (flag 1) it only talks, and flag 25
--- marks the first talk as done; in later chapters the talk goes on to bML01003.lua.
+-- Talk with the Digi-Elf who studies X Data (n_digilfm, copy 1), started when a player hits him. During the lessons
+-- at the beginning (flag 1) he only explains that X Data powers up Digimon and some Ability Chips; afterwards
+-- bML01003.lua asks whether to open the X-Data shop.
+
+-- Lessons at the beginning: the talk ends without offering the shop. Flag 25 remembers that he has introduced
+-- himself.
 if be:FLGisOn(1) == 1 then
     if be:FLGisOn(25) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -26,6 +30,7 @@ if be:FLGisOn(1) == 1 then
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- After the lessons the global g_lFLG01 remembers the introduction, so it returns on each new visit to the lobby.
 elseif be:FLGisOn(1) == 0 then
     if g_lFLG01 ~= 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -37,6 +42,7 @@ elseif be:FLGisOn(1) == 0 then
         funcOneMessage(mswk10450)
         mswk10451 = "TALKFONT02/font00/I<272>"
         funcOneMessage(mswk10451)
+        -- Offers two answers: open the X-Data shop window (xdatashop.lua) or end the talk.
         be:DMsetLua("bML01003.lua")
         be:DMrun()
         g_lFLG01 = 1

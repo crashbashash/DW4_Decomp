@@ -1,7 +1,9 @@
 -- n_digilfm_09.lua
--- Talk with n_digilfm number 9 about the Item Road quest, tracked per difficulty: once flag 70 (final boss defeated)
--- is on, the first talk sets flag 469, 471 or 473. After the Item Road boss is beaten, player 1 gets the treasure07
--- scene, once per difficulty.
+-- Talk with Digi-Elf number 9, whom the party has saved (flag 95). Once the final boss is beaten (flag 70) he asks
+-- for the defeat of the Item Road boss as a proof of strength; when that is done, player 1 gets a gift from
+-- treasure07.lua, once per difficulty. The same talk is written out three times, for normal, hard and very hard.
+
+-- Flags 931 to 933 are set anew at each talk: exactly one is on, for normal, hard or very hard.
 be:FLGset(931, 0)
 be:FLGset(932, 0)
 be:FLGset(933, 0)
@@ -12,10 +14,12 @@ elseif be:SYSgetDifficulty() == 1 then
 else
     be:FLGset(931, 1)
 end
+-- Flag 934: the one who talks is player 1. Only he can get the gift.
 be:FLGset(934, 0)
 if g_messPlayerNo == 0 then
     be:FLGset(934, 1)
 end
+-- Normal. Flag 95: he has been saved, and start.lua puts him in the lobby only then. Flag 70: final boss beaten.
 if be:FLGisOn(931) == 1 and be:FLGisOn(95) == 1 and be:FLGisOn(70) == 0 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -26,9 +30,11 @@ if be:FLGisOn(931) == 1 and be:FLGisOn(95) == 1 and be:FLGisOn(70) == 0 then
         funcCloseMessage("talk", "n_digilfm", "デジルフ")
         be:DMrun()
     else
+        -- The developers' warning that a case of the talk is missing; it shows nothing in the finished game.
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
 elseif be:FLGisOn(931) == 1 and be:FLGisOn(95) == 1 and be:FLGisOn(70) == 1 then
+    -- Flag 469: he has told of the Item Road task on normal. This is the first time.
     if be:FLGisOn(469) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
         mswk10609 = "TALKFONT02/font00/I<375>"
@@ -38,6 +44,7 @@ elseif be:FLGisOn(931) == 1 and be:FLGisOn(95) == 1 and be:FLGisOn(70) == 1 then
         funcCloseMessage("talk", "n_digilfm", "デジルフ")
         be:DMrun()
         be:FLGset(469, 1)
+    -- Flag 447: the Item Road boss is beaten on normal. Not yet, so he only mocks the player.
     elseif be:FLGisOn(469) == 1 and be:FLGisOn(447) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
         mswk10611 = "TALKFONT02/font00/I<377>"
@@ -46,6 +53,7 @@ elseif be:FLGisOn(931) == 1 and be:FLGisOn(95) == 1 and be:FLGisOn(70) == 1 then
         funcOneMessage(mswk10612)
         funcCloseMessage("talk", "n_digilfm", "デジルフ")
         be:DMrun()
+    -- Boss beaten, but another player is talking: he asks for the team leader, player 1.
     elseif be:FLGisOn(469) == 1 and be:FLGisOn(447) == 1 and be:FLGisOn(934) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
         mswk10613 = "TALKFONT02/font00/I<379>"
@@ -54,6 +62,7 @@ elseif be:FLGisOn(931) == 1 and be:FLGisOn(95) == 1 and be:FLGisOn(70) == 1 then
         funcOneMessage(mswk10614)
         funcCloseMessage("talk", "n_digilfm", "デジルフ")
         be:DMrun()
+    -- Player 1, and flag 475 (gift received on normal) is still off: praise, then the gift.
     elseif be:FLGisOn(469) == 1 and be:FLGisOn(447) == 1 and be:FLGisOn(934) == 1 and be:FLGisOn(475) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
         mswk10615 = "TALKFONT02/font00/I<381>"
@@ -62,8 +71,10 @@ elseif be:FLGisOn(931) == 1 and be:FLGisOn(95) == 1 and be:FLGisOn(70) == 1 then
         funcOneMessage(mswk10616)
         mswk10617 = "TALKFONT02/font00/I<383>"
         funcOneMessage(mswk10617)
+        -- The window is not closed here. treasure07.lua goes on with the scene, gives the gift and sets flag 475.
         be:DMsetLua("treasure07.lua")
         be:DMrun()
+    -- Gift already received: only praise from now on.
     elseif be:FLGisOn(469) == 1 and be:FLGisOn(447) == 1 and be:FLGisOn(934) == 1 and be:FLGisOn(475) == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
         mswk10618 = "TALKFONT02/font00/I<384>"
@@ -75,6 +86,7 @@ elseif be:FLGisOn(931) == 1 and be:FLGisOn(95) == 1 and be:FLGisOn(70) == 1 then
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- The same talk with the same texts on hard: flag 471 told of the task, 449 boss beaten, 477 gift received.
 elseif be:FLGisOn(932) == 1 and be:FLGisOn(95) == 1 and be:FLGisOn(70) == 0 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -134,6 +146,7 @@ elseif be:FLGisOn(932) == 1 and be:FLGisOn(95) == 1 and be:FLGisOn(70) == 1 then
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- The same on very hard: flag 473 told of the task, 451 boss beaten, 479 gift received.
 elseif be:FLGisOn(933) == 1 and be:FLGisOn(95) == 1 and be:FLGisOn(70) == 0 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")

@@ -1,4 +1,4 @@
-# The game's archives
+# The two archives, and what is in them
 
 Almost all of the game's data is in two archives of the CRI format AFS. `NDMW.IGB` names most of what is in them; [disc-files.tsv](../../data/disc-files.tsv) has the developers' name of every file.
 

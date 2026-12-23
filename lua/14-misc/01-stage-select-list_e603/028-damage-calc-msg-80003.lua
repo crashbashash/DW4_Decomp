@@ -1,6 +1,7 @@
 -- hit_g_rock01z01.lua
--- Runs when the first test rock is hit: unless the hit is a technique or a scene is playing, every player in the game
--- gets 9,999,999 bit (money) and a message says so. The rock itself takes no damage.
+-- Runs when the first test rock is hit: unless the hit is a technique of kinds 40040 to 40099 (Freeze, Power Down,
+-- sleep, bind and the like) or a scene is playing, every player in the game gets 9,999,999 bit (money) and a message
+-- says so. Fire, ice, thunder, dark and poison techniques count like any other blow. The rock itself takes no damage.
 if funcTechWazaHitCheck() == 1 then
 elseif be:DMgetCount() == 0 then
     be:MDLsetDMGTurn(0)

@@ -13,11 +13,10 @@ fail: the original executable is read to say what is different, function by func
 original's bytes, which --check demands.
 
 The three versions share the order, the exceptions and the linker script of config/SLUS-20836/. A version with files of
-its own names them in config/<GAMEID>/link-order.tsv; one whose link differs has its own config/<GAMEID>/link-exceptions.tsv.
+its own names them in config/<GAMEID>/link-order.tsv; one whose link differs says in what in config/<GAMEID>/link-exceptions.tsv.
 """
 import argparse
 import os
-import shutil
 import struct
 import subprocess
 import sys
@@ -213,23 +212,27 @@ def main(argv=None):
 
     settings = project.read_config(a.version)
     original = originalplaces.Original(a.elf or os.path.join(ROOT, settings["object"]))
-    exceptions_path = own("link-exceptions.tsv") or os.path.join(shared, "link-exceptions.tsv")
-    if a.exceptions and not exceptions_path.startswith(os.path.join(ROOT, "config", a.version) + os.sep):
-        # measured for this version, so they go into a file of its own and not into the shared one
-        exceptions_path = shutil.copy(exceptions_path, os.path.join(ROOT, "config", a.version))
+    shared_path, own_path = os.path.join(shared, "link-exceptions.tsv"), own("link-exceptions.tsv")
     try:
         rows = link_order(os.path.join(shared, "link-order.tsv"), own("link-order.tsv"))
         profile = unitprofiles.load(table("units.tsv"))
         units = load_units(rows, compile_all(rows, profile, os.path.join(a.out, "obj"), a.jobs))
-        exceptions = gamelink.read_exceptions(exceptions_path)
+        shared_rows = exceptions = gamelink.read_exceptions(shared_path)
+        if own_path:
+            exceptions = gamelink.read_exceptions(own_path, shared_rows)
         written = [row for row in exceptions if row[0] == "name"]
         script = os.path.join(shared, "game.ld")
         places = originalplaces.Places(original, rows, profile, table("unit-objects.json"), table("symbols.txt"))
         if a.exceptions:
             exceptions = gamelink.measure(units, written, gamelink.script_names(script), places.other_copies(units),
                                           places.of, original.constant_at)
-            gamelink.write_exceptions(exceptions_path, exceptions)
-            print("modbuild: %s has %d rows" % (os.path.relpath(exceptions_path, ROOT), len(exceptions)))
+            if a.version == project.DEFAULT_VERSION:
+                gamelink.write_exceptions(shared_path, exceptions)
+            else:       # measured for this version: a file of its own holds what differs, and the link below reads it back
+                own_path = os.path.join(ROOT, "config", a.version, "link-exceptions.tsv")
+                gamelink.write_exceptions(own_path, exceptions, shared_rows)
+                exceptions = gamelink.read_exceptions(own_path, shared_rows)
+            print("modbuild: %s: %d exceptions" % (os.path.relpath(own_path or shared_path, ROOT), len(exceptions)))
         elf = os.path.join(a.out, "game.elf")
         program = gamelink.link(units, written if a.plain else exceptions, script, os.path.join(a.out, "link"), elf)
     except gamelink.LinkError as error:

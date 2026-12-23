@@ -1,6 +1,9 @@
 -- boot.lua
 -- Runs first in the stage and lists the files to load: the enemy groups for the chosen difficulty, the models of the
--- joined players and their weapons (all of them if nobody has joined), the display graphics and the lighting.
+-- joined players and their weapons (all of them if player 1 has not joined), the display graphics for the language
+-- and the backgrounds for the light setting. The helpers for camera and region files are not used here.
+
+-- The players' models.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -16,6 +19,8 @@ local setFileNames = function()
                     be:CFLsetName("_common/" .. be:SYSgetPlayerName(playerIndex) .. ".igb")
                 end
             end
+        -- With three or four players the files q_... are loaded instead of p_...: simpler models of the same Digimon,
+        -- with fewer points and one picture.
         else
             for playerIndex = 0, 3 do
                 if be:SYSisJoinPlayer(playerIndex) == 1 then
@@ -25,6 +30,7 @@ local setFileNames = function()
                 end
             end
         end
+    -- Player 1 has not joined: load all 16 playable forms.
     else
         be:CFLsetName("_common/p_agumon.igb")
         be:CFLsetName("_common/p_alpha.igb")
@@ -44,6 +50,7 @@ local setFileNames = function()
         be:CFLsetName("_common/p_bwargrey.igb")
     end
 end
+-- The models of the weapons in each player's three weapon places; all weapons if player 1 has not joined.
 local setFileNames2 = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -135,6 +142,7 @@ local setFileNames2 = function()
         be:CFLsetName("_common/w_sp0203.igb")
     end
 end
+-- The groups of enemies and boxes: N for normal, H for hard, V for very hard.
 local setFileNames3 = function()
     if be:SYSgetDifficulty() == 0 then
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorN.igb")
@@ -144,6 +152,7 @@ local setFileNames3 = function()
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorV.igb")
     end
 end
+-- Camera files by the camera setting of the options. Never called in this stage.
 local setFileNames4 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetCameraMode() == 0 then
@@ -161,6 +170,7 @@ local setFileNames4 = function(...)
         end
     end
 end
+-- Files by the version's region: Japan, America, Europe. Never called in this stage.
 local setFileNames5 = function(...)
     local list = {"AJP_", "AUS_", "AEU_"}
     local local_2 = be:SYSgetArea() + 1
@@ -173,11 +183,14 @@ local setFileNames5 = function(...)
         end
     end
 end
+-- Display graphics by the version's language; in this version always USA_.
 local setFileNames6 = function(...)
     local list = {"JPN_", "USA_", "ENG_", "FRA_", "ITA_", "GER_", "SPN_"}
     local local_2 = be:SYSgetCountry() + 1
     local local_3 = be:CFLgetFolderName() .. "/separate/" .. list[local_2]
     be:CFLsetName(local_3 .. "pack.igb")
+    -- SYSgetIsPackOnly is always 1 in this version: only the pack file is loaded, never the single files named in the
+    -- call.
     if be:SYSgetIsPackOnly() == 0 then
         local local_4
         for i = 1, arg.n do
@@ -185,6 +198,7 @@ local setFileNames6 = function(...)
         end
     end
 end
+-- Files by the light setting of the options: LS_ for 0, LH_ for any other value. What S and H stand for is not known.
 local setFileNames7 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetLightMode() == 0 then
@@ -200,9 +214,12 @@ local setFileNames7 = function(...)
         end
     end
 end
+-- Begin the list anew, then add enemy groups, players, weapons, display graphics and backgrounds.
 be:CFLclear()
 setFileNames3()
 setFileNames()
 setFileNames2()
+-- The names of the single files: fonts, number pictures, icons and status panels. Unused in this version, as the pack
+-- is loaded instead.
 setFileNames6("FontTree", "DBBase", "bcnumic", "bitnum", "expnum", "getitempnl01", "getitempnl02", "getitempnl03", "pcnumic", "rareicon01", "stdownic00", "stdownic01", "stdownic02", "stdownic03", "stdownic04", "stdownic05", "stdownic06", "stdownic07", "stdownic08", "stdownic09", "stdownic10", "stpnl05", "zzstchgwb", "zzstchgwn", "stpnl01", "stpnl03", "stpnl04", "healnum", "stbase")
 setFileNames7("BGG00n", "BGG00s", "BGJ00n")

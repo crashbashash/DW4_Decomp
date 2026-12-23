@@ -1,6 +1,6 @@
 -- matf01.lua
--- Shows the name of a point on the lobby floor to whichever player steps on it, with one text for each of players 1
--- to 4 and a fifth for somebody playing alone.
+-- Shows the name of the Bank Keeper's place in the lobby to whichever player steps on it, with one text for each of
+-- players 1 to 4 and a fifth for somebody playing alone.
 mswk66008 = "POINTFONT00/font00/I<134>"
 mswk66024 = "POINTFONT00/font01/I<134>"
 mswk66040 = "POINTFONT00/font02/I<134>"

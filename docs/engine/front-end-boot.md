@@ -1,4 +1,4 @@
-# From switching on to the lobby
+# What one sees from switching on to the lobby
 
 What the player sees before the game begins, and what drives it. How the program itself starts is in [engine boot](engine-boot.md).
 

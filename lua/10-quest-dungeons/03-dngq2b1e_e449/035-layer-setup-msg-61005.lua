@@ -1,7 +1,10 @@
 -- start.lua
--- Sets up the timed quest stage by difficulty: doors, coffins, breakable walls, boxes, people and the enemy total.
--- Clears flags 100 to 299 if counter 2 is not yet 902; otherwise walls already broken stay away and doors already
--- opened stay open.
+-- Sets up the timed quest stage when its files are loaded, for the chosen difficulty: doors, coffins, breakable
+-- walls, boxes, people and the enemy total. Clears flags 100 to 299 if counter 2 is not yet 902, the number of this
+-- quest; otherwise walls already broken stay away and doors already opened stay open.
+
+-- Texts of the quest: its start, all enemies defeated, time up, quest failed, and the talks with the people in the
+-- stage. They are globals for the stage's other scripts; none is shown here.
 mswk61005 = "TALKFONT01/font00/I<12>"
 mswk61006 = "TALKFONT01/font00/I<13>"
 mswk61007 = "TALKFONT01/font00/I<14>"
@@ -15,25 +18,32 @@ mswk61015 = "TALKFONT02/font00/I<21>"
 mswk61097 = "TALKFONT01/font00/I<22>"
 local local_0
 funcStartLayerSet()
+-- Only if the light setting of the options is not 0: colours for two lights of the stage.
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<1.1,1.1,0.9>/V<1.1,1.1,0.9>")
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape2/V<0.25,0.23,0.2>/V<0.0,0.0,0.0>/V<0.0,0.0,0.0>")
 end
 funcPlayerSet()
 be:sd("PLAYER", nil, -1, "SQ_DEMOWAIT")
+-- 902 is this quest's number in counter 2. Another number there means that the party has just begun the quest, so the
+-- flags left by the last dungeon or quest are cleared.
 local local_1 = 902
 if be:COUNTERget(2) ~= local_1 then
     be:COUNTERset(2, local_1)
     for flagNo = 100, 299 do
         be:FLGset(flagNo, 0)
     end
+    -- Set only when the quest is new, not when the party comes back to it. first.lua reads g_intro.
     g_intro = 1
 end
+-- Normal difficulty: six plain coffins, no pharaoh's coffin, 279 enemies, and only Agumon to talk to.
 if be:SYSgetDifficulty() == 0 then
     be:sd("MODELCTRL", "g_d2base", 0, "GENERATE", "V<-336,40,-396>/V<0,0,0>")
     be:sd("MODELCTRL", "g_d2base", 1, "GENERATE", "V<-264,40,-396>/V<0,-90,0>")
     be:sd("MODELCTRL", "g_dbasewall", 0, "GENERATE", "V<-336,40,-396>/V<0,0,0>")
     be:sd("MODELCTRL", "g_dbasewall", 1, "GENERATE", "V<-264,40,-396>/V<0,-90,0>")
+    -- The five doors stand closed at first, with the sign that the enemies must be beaten. Those that are to be open
+    -- are opened further down.
     be:sd("MODELCTRL", "g_d2door", 0, "GENERATE", "V<240,40,440>/V<0,90,0>/SQ_CLEAR")
     be:sd("MODELCTRL", "g_d2door", 1, "GENERATE", "V<300,40,380>/V<0,0,0>/SQ_CLEAR")
     be:sd("MODELCTRL", "g_d2door", 2, "GENERATE", "V<300,40,300>/V<0,0,0>/SQ_CLEAR")
@@ -45,11 +55,14 @@ if be:SYSgetDifficulty() == 0 then
     be:sd("MODELCTRL", "g_dcoffin", 3, "GENERATE", "V<100,40,-45>/V<0,0,0>")
     be:sd("MODELCTRL", "g_dcoffin", 4, "GENERATE", "V<120,40,-45>/V<0,0,0>")
     be:sd("MODELCTRL", "g_dcoffin", 5, "GENERATE", "V<140,40,-45>/V<0,0,0>")
+    -- Three damage floors; matt01.lua switches them on while a player is in their area.
     be:sd("MODELCTRL", "g_ddamagefloor", 0, "GENERATE", "V<-300,40,240>/V<0,0,0>")
     be:sd("MODELCTRL", "g_ddamagefloor", 1, "GENERATE", "V<-270,40,240>/V<0,0,0>")
     be:sd("MODELCTRL", "g_ddamagefloor", 2, "GENERATE", "V<-240,40,240>/V<0,0,0>")
     be:sd("MODELCTRL", "g_dpot", 0, "GENERATE", "V<-345,40,-405>/V<0,0,0>")
     be:sd("MODELCTRL", "g_dpot", 1, "GENERATE", "V<-255,40,-405>/V<0,0,0>")
+    -- Flag 117: breakable wall 0 is destroyed. The g_dcap objects are flat lids that hide the room behind it; they
+    -- are put there only while the wall stands.
     if be:FLGisOn(117) ~= 1 then
         be:sd("MODELCTRL", "g_dcap", 0, "GENERATE", "V<260,30,0>/V<0,0,0>")
         be:sd("MODELCTRL", "g_dcap", 1, "GENERATE", "V<300,30,0>/V<0,0,0>")
@@ -63,6 +76,8 @@ if be:SYSgetDifficulty() == 0 then
         be:sd("MODELCTRL", "g_dcap", 9, "GENERATE", "V<380,30,40>/V<0,0,0>")
         be:sd("MODELCTRL", "g_dcap", 10, "GENERATE", "V<420,30,40>/V<0,0,0>")
     end
+    -- Flags 118 and 119: walls 1 and 2 are destroyed. Both lead to the same hidden part, so they share these lids.
+    -- ded_g_d2bkwall.lua takes the lids away when a wall breaks.
     if be:FLGisOn(118) ~= 1 or be:FLGisOn(119) ~= 1 then
         be:sd("MODELCTRL", "g_dcap", 11, "GENERATE", "V<-340,30,200>/V<0,0,0>")
         be:sd("MODELCTRL", "g_dcap", 12, "GENERATE", "V<-340,30,240>/V<0,0,0>")
@@ -88,13 +103,18 @@ if be:SYSgetDifficulty() == 0 then
         be:sd("MODELCTRL", "g_dcap", 32, "GENERATE", "V<-20,30,320>/V<0,0,0>")
         be:sd("MODELCTRL", "g_dcap", 33, "GENERATE", "V<-20,30,280>/V<0,0,0>")
     end
+    -- The number of enemies in the quest at this difficulty. Which scripts read it is not shown in the material at
+    -- hand.
     g_enemyAmount = 279
     be:sd("MODELCTRL", "n_agumon", 0, "GENERATE", "V<105,40,-25>/V<0,45,0>")
+    -- Flags 112 to 116: box groups 1 to 5 are finished. Only groups not yet finished are put there. E is the set for
+    -- normal difficulty, H the one for the two harder ones.
     for flagNo = 1, 5 do
         if be:FLGisOn(flagNo + 111) ~= 1 then
             be:sd("GENERATER", nil, -1, "START", format("GBOX-E%02d", flagNo))
         end
     end
+    -- The three breakable walls, each only while its flag 117, 118 or 119 does not show it as destroyed.
     if be:FLGisOn(117) ~= 1 then
         be:sd("MODELCTRL", "g_d2bkwall", 0, "GENERATE", "V<235,40,0>/V<0,-90,0>")
     end
@@ -104,10 +124,13 @@ if be:SYSgetDifficulty() == 0 then
     if be:FLGisOn(119) ~= 1 then
         be:sd("MODELCTRL", "g_d2bkwall", 2, "GENERATE", "V<-315,40,200>/V<0,90,0>")
     end
+    -- Doors 0 and 1 are always open at the start, with their invisible walls off. matg01.lua shuts them for the fight
+    -- with enemy group 1, and gene01.lua opens them again.
     be:sd("MODELCTRL", "g_d2door", 0, "SQ_SILENTON", 1)
     be:sd("HITLANDMODEL", "doorwall01", 0, "OFFHIT")
     be:sd("MODELCTRL", "g_d2door", 1, "SQ_SILENTON", 1)
     be:sd("HITLANDMODEL", "doorwall02", 0, "OFFHIT")
+    -- Doors 2, 3 and 4 are open already if enemy group 4, 7 or 8 is finished (flags 103, 106, 107).
     if be:FLGisOn(103) == 1 then
         be:sd("MODELCTRL", "g_d2door", 2, "SQ_SILENTON", 1)
         be:sd("HITLANDMODEL", "doorwall03", 0, "OFFHIT")
@@ -120,6 +143,8 @@ if be:SYSgetDifficulty() == 0 then
         be:sd("MODELCTRL", "g_d2door", 4, "SQ_SILENTON", 1)
         be:sd("HITLANDMODEL", "doorwall05", 0, "OFFHIT")
     end
+-- Hard: the same layout, but the pharaoh's coffin takes the place of one plain coffin, there are 302 enemies, Dorumon
+-- is there too, and the boxes are the H groups.
 elseif be:SYSgetDifficulty() == 1 then
     be:sd("MODELCTRL", "g_d2base", 0, "GENERATE", "V<-336,40,-396>/V<0,0,0>")
     be:sd("MODELCTRL", "g_d2base", 1, "GENERATE", "V<-264,40,-396>/V<0,-90,0>")
@@ -212,9 +237,12 @@ elseif be:SYSgetDifficulty() == 1 then
         be:sd("MODELCTRL", "g_d2door", 4, "SQ_SILENTON", 1)
         be:sd("HITLANDMODEL", "doorwall05", 0, "OFFHIT")
     end
+    -- Flag 111: enemy group 12 is finished. The pharaoh's coffin, which belongs to that fight, is then open from the
+    -- start.
     if be:FLGisOn(111) == 1 then
         be:sd("MODELCTRL", "g_dpharocoffin", 0, "SQ_OPEN")
     end
+-- Very hard: as on hard, and Veemon is there to talk to as well.
 elseif be:SYSgetDifficulty() == 2 then
     be:sd("MODELCTRL", "g_d2base", 0, "GENERATE", "V<-336,40,-396>/V<0,0,0>")
     be:sd("MODELCTRL", "g_d2base", 1, "GENERATE", "V<-264,40,-396>/V<0,-90,0>")
@@ -312,7 +340,9 @@ elseif be:SYSgetDifficulty() == 2 then
         be:sd("MODELCTRL", "g_dpharocoffin", 0, "SQ_OPEN")
     end
 else
+    -- The developers' warning that the difficulty is not one of the three expected; the finished game shows nothing.
     be:MsgBox("エラー：難易度が想定外です。")
 end
+-- The cover over the picture begins dark; first.lua then opens the stage with the entrance scene.
 be:sd("MODELCTRL", "i_fadewn01", 0, "GENERATE", "SQ_BLOUT00")
 funcPlayerStatusGenerate()

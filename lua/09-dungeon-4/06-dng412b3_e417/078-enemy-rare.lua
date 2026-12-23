@@ -1,7 +1,10 @@
 -- hck_e_rare.lua
--- Helper of the enemy e_rare, called from its sequences: it fires only while fewer than three of its x_028eblst01a
--- shots exist, otherwise it waits. For up to eight copies it also stores the current HP and turns a shield marker on,
--- or clears both.
+-- Looks after the shield and the shots of the enemy e_rare, called by its sequences with one of three words. 'chack'
+-- lets it fire only while fewer than three of its shots exist, 'live' marks its shield as on and stores its HP at
+-- that moment, 'set' clears both. hit_e_rare.lua asks for the shield at each hit. The values are kept for up to eight
+-- copies of the enemy.
+
+-- First call in this stay: give every copy, 0 to 7, a stored HP of 0 and a shield that is off.
 if not g_HP0 then
     g_HP0 = 0
 end
@@ -51,15 +54,20 @@ if not g_shield7 then
     g_shield7 = 0
 end
 local ramNo = be:MDLgetRamNo()
+-- Called from SQ_FIRE: may it shoot? With three shots x_028eblst01a in the stage it stands and waits instead.
 if be:MDLisCallName("chack") == 1 then
     if be:MDLisLive("x_028eblst01a", 0) == 1 and be:MDLisLive("x_028eblst01a", 1) == 1 and be:MDLisLive("x_028eblst01a", 2) == 1 then
         be:sd("MODELCTRL", "e_rare", ramNo, "SQ_WAIT", 0)
     else
         be:sd("MODELCTRL", "e_rare", ramNo, "SQ_FIRE1", 0)
     end
+-- Called from SQ_SWON, shield on: g_HP.. keeps the HP it has now, g_shield.. = 1 means the shield is up. What the
+-- stored HP is used for is not shown here.
 elseif be:MDLisCallName("live") == 1 then
     if ramNo == 0 then
         g_HP0 = be:MDLgetHp()
+        -- While this is 1, hit_e_rare.lua plays other wound sequences, SQ_SDMGP0 to SQ_SDMGP3, whose own hit box
+        -- poisons the player who struck.
         g_shield0 = 1
     elseif ramNo == 1 then
         g_HP1 = be:MDLgetHp()
@@ -83,6 +91,8 @@ elseif be:MDLisCallName("live") == 1 then
         g_HP7 = be:MDLgetHp()
         g_shield7 = 1
     end
+-- Called when it appears (SQ_ENTR), from SQ_SWOF and from SQ_SCALL, SQ_MCALL and SQ_LCALL: shield off, stored HP
+-- forgotten. What it does in the three CALL sequences is not known.
 elseif be:MDLisCallName("set") == 1 then
     if ramNo == 0 then
         g_HP0 = 0

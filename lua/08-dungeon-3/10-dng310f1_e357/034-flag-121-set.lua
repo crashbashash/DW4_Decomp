@@ -1,3 +1,4 @@
 -- gbox15.lua
--- Runs when box group 15 is finished and records it by setting flag 121, a flag of this stage.
+-- When box group 15 is finished, sets flag 121 so that this box does not appear again: start.lua puts the group into
+-- the stage only while the flag is off. What is in the box is in the stage's generator files.
 be:FLGset(121, 1)

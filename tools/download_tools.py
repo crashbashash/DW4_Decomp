@@ -135,6 +135,14 @@ def install_luac(force):
     return True
 
 
+def has_disc():
+    """Whether the disc image, or the program out of it, is where the build looks for it."""
+    program = os.path.join(ROOT, project.read_config(project.DEFAULT_VERSION)["object"])
+    folder = os.path.dirname(program)
+    return os.path.exists(program) or (os.path.isdir(folder) and
+                                       any(name.lower().endswith(".iso") for name in os.listdir(folder)))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--force", action="store_true", help="download again even when present")
@@ -162,8 +170,9 @@ def main(argv=None):
             continue
         ok = install(ident, path, digest, args.force) and ok
     ok = install_luac(args.force) and ok
-    print("Next: put your disc image (.iso) in orig/SLUS-20836/ and run make check." if ok else
-          "Not everything is installed; the lines above say what is missing.")
+    print("Not everything is installed; the lines above say what is missing." if not ok else
+          "Next: run make check." if has_disc() else
+          "Next: put your disc image (.iso) in orig/SLUS-20836/ and run make check.")
     return 0 if ok else 1
 
 

@@ -1,6 +1,7 @@
 -- gbox07.lua
--- When box group 7 is finished, adds 2 on the lowest difficulty or 1 on the others to counter 3 and updates the
--- number on the screen. Sets flag 194, so that the boxes do not come again.
+-- When box group 7 is finished, adds 2 on normal difficulty or 1 on the harder ones to counter 3, the quest's count,
+-- and updates the number on the screen. ded_e_tonogeko.lua chooses box groups by that count after the boss. Sets flag
+-- 194: start.lua starts box group 7 only while it is off, so this box does not come again.
 be:FLGset(194, 1)
 local local_0
 if be:SYSgetDifficulty() == 0 then

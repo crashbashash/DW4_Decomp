@@ -1,4 +1,4 @@
-# The developers' stage
+# The developers' stage: reaching any stage
 
 `stag0000` is a test stage left on the disc: a grid as a floor, nothing around it, and people who change the game when talked to. No door leads there; its name stands in one script. It loads like any other stage.
 

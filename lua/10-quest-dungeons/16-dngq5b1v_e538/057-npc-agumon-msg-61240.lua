@@ -1,9 +1,13 @@
 -- n_agumon_01n.lua
--- Agumon offers a trade: he looks for important item 11, then ten armours and weapons, and offers a fixed weapon or
--- armour for the first one found. If the player accepts, the scene runs the exchange script; with nothing to trade he
--- only talks.
+-- Trade talk of the second Agumon (copy 1) on normal difficulty, started when a player hits him. He looks for key
+-- item 11 (the offering), then five armors and five weapons, and offers a fixed weapon or armor for the first one the
+-- first player has. If the player accepts, itemchange97.lua makes the exchange; with nothing to trade he only talks.
+
+-- Stays 0 if nothing to trade is found. g_SItem... is what Agumon wants, g_TItem... what he gives; the exchange
+-- script reads them.
 g_SItemDB = 0
 funcOpenMessage("talk", "n_agumon", "アグモン")
+-- Key item 11, the offering, for the weapon Beam Magnum beta.
 if be:SYSctlFlagFolder("IS", 11) == 1 then
     mswk61240 = "TALKFONT02/font00/I<109>"
     funcOneMessage(mswk61240)
@@ -13,6 +17,7 @@ if be:SYSctlFlagFolder("IS", 11) == 1 then
     g_SItemID = 11
     g_TItemDB = "weapon"
     g_TItemID = 201
+-- Beast Board alpha for Slasher alpha. armor1 and armor2 are the tables of the two kinds of armor boards.
 elseif be:SYSctlDeviceFolder("IS", 0, "armor2", 24, 0, 0) == 1 then
     mswk61242 = "TALKFONT02/font00/I<132>"
     funcOneMessage(mswk61242)
@@ -22,6 +27,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "armor2", 24, 0, 0) == 1 then
     g_SItemID = 24
     g_TItemDB = "weapon"
     g_TItemID = 130
+-- Another board of the second kind for Hook Katar alpha.
 elseif be:SYSctlDeviceFolder("IS", 0, "armor2", 21, 0, 0) == 1 then
     mswk61244 = "TALKFONT02/font00/I<117>"
     funcOneMessage(mswk61244)
@@ -31,6 +37,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "armor2", 21, 0, 0) == 1 then
     g_SItemID = 21
     g_TItemDB = "weapon"
     g_TItemID = 180
+-- Brave Core beta for Blaster Gun gamma.
 elseif be:SYSctlDeviceFolder("IS", 0, "armor1", 1, 0, 0) == 1 then
     mswk61246 = "TALKFONT02/font00/I<135>"
     funcOneMessage(mswk61246)
@@ -40,6 +47,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "armor1", 1, 0, 0) == 1 then
     g_SItemID = 1
     g_TItemDB = "weapon"
     g_TItemID = 212
+-- Atlas Board alpha for weapon 102, Dbl Axe gamma.
 elseif be:SYSctlDeviceFolder("IS", 0, "armor2", 3, 0, 0) == 1 then
     mswk61248 = "TALKFONT02/font00/I<137>"
     funcOneMessage(mswk61248)
@@ -49,6 +57,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "armor2", 3, 0, 0) == 1 then
     g_SItemID = 3
     g_TItemDB = "weapon"
     g_TItemID = 102
+-- Resist Board alpha for Denji Prince gamma.
 elseif be:SYSctlDeviceFolder("IS", 0, "armor2", 39, 0, 0) == 1 then
     mswk61250 = "TALKFONT02/font00/I<138>"
     funcOneMessage(mswk61250)
@@ -58,6 +67,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "armor2", 39, 0, 0) == 1 then
     g_SItemID = 39
     g_TItemDB = "weapon"
     g_TItemID = 87
+-- Weapon 1 for Dyno Tooth alpha.
 elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 1, 0, 0) == 1 then
     mswk61252 = "TALKFONT02/font00/I<123>"
     funcOneMessage(mswk61252)
@@ -67,6 +77,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 1, 0, 0) == 1 then
     g_SItemID = 1
     g_TItemDB = "weapon"
     g_TItemID = 50
+-- Dyno Tooth beta for Kamikiri Maru alpha.
 elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 51, 0, 0) == 1 then
     mswk61254 = "TALKFONT02/font00/I<141>"
     funcOneMessage(mswk61254)
@@ -76,6 +87,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 51, 0, 0) == 1 then
     g_SItemID = 51
     g_TItemDB = "weapon"
     g_TItemID = 75
+-- Kamikiri Maru beta for Grand Blade alpha.
 elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 76, 0, 0) == 1 then
     mswk61256 = "TALKFONT02/font00/I<143>"
     funcOneMessage(mswk61256)
@@ -85,6 +97,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 76, 0, 0) == 1 then
     g_SItemID = 76
     g_TItemDB = "weapon"
     g_TItemID = 225
+-- Battle Hawk gamma for an armor, Achilles Board beta.
 elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 2, 0, 0) == 1 then
     mswk61258 = "TALKFONT02/font00/I<145>"
     funcOneMessage(mswk61258)
@@ -94,6 +107,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 2, 0, 0) == 1 then
     g_SItemID = 2
     g_TItemDB = "armor2"
     g_TItemID = 1
+-- Dyno Tooth gamma for an armor, BIT Board alpha.
 elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 52, 0, 0) == 1 then
     mswk61260 = "TALKFONT02/font00/I<147>"
     funcOneMessage(mswk61260)
@@ -103,6 +117,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 52, 0, 0) == 1 then
     g_SItemID = 52
     g_TItemDB = "armor2"
     g_TItemID = 33
+-- The player has nothing he wants: two pages, then the window closes.
 else
     mswk61262 = "TALKFONT02/font00/I<127>"
     funcOneMessage(mswk61262)
@@ -110,6 +125,7 @@ else
     funcOneMessage(mswk61263)
     funcCloseMessage("talk", "n_agumon", "アグモン")
 end
+-- Something was found: let the player choose whether to trade.
 if g_SItemDB ~= 0 then
     mswk61264 = "TALKFONT02/font01/I<71>"
     mswk61265 = "TALKFONT02/font02/I<72>"
@@ -117,9 +133,12 @@ if g_SItemDB ~= 0 then
     mswk61267 = "TALKFONT02/font00/I<130>"
     funcChoiceMessage(mswk61264, mswk61265)
     be:DMswtSD("SELECTCTRL", "i_messcr", g_messPlayerNo, "GETSELECT")
+    -- Accepted: itemchange97.lua takes the item, gives the other and sets flag 388 (the middle of the quest Trader
+    -- Hall).
     be:DMcase(0)
     funcOneMessage(mswk61266)
     be:DMsetLua("itemchange97.lua")
+    -- Refused: one more page and the talk ends.
     be:DMcase(1)
     funcOneMessage(mswk61267)
     funcCloseMessage("talk", "n_agumon", "アグモン")

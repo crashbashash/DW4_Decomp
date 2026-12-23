@@ -1,13 +1,17 @@
 -- hit_p_dukecrim.lua, hit_p_susanoo.lua, hit_p_girumon.lua, hit_p_hekabut.lua, hit_p_agumon.lua, hit_p_angelr.lua,
 -- hit_p_beelzeb.lua, hit_p_bwargrey.lua, hit_p_dorumon.lua, hit_p_alpha.lua, hit_p_impdrafm.lua, hit_p_impdrapm.lua,
 -- hit_p_metalgaru.lua, hit_p_wargrey.lua, hit_p_weregaru.lua, hit_p_vmon.lua
--- Works out an enemy's hit on a player's Digimon: guarding, damage and the flinch that fits it, and effects such as
--- stun, sleep, bind, poison and lowered attack or power. Then updates the HP display and shakes the player's panel.
+-- Runs when a player's Digimon is hit: works out guarding, damage and the flinch that fits it, and effects such as
+-- stun, sleep, bind, poison and lowered attack or power. Then it updates the HP display and shakes the player's
+-- panel. Techniques for the party arrive here too, but are carried out only when the player hit is the caster.
 local bulletKind = be:MDLgetBulletKind()
 local ramNo = be:MDLgetRamNo()
+-- Kinds 70126 to 70133 strike back at whoever hit a shielded e_rare (poison) or e_mecha5 (stun). Their hit box fills
+-- the room.
 if (bulletKind == 70126 or bulletKind == 70127) and ramNo ~= 0 then
     return
 end
+-- Each player has two of these kinds, so a hit meant for another player is ignored.
 if (bulletKind == 70128 or bulletKind == 70129) and ramNo ~= 1 then
     return
 end
@@ -17,16 +21,22 @@ end
 if (bulletKind == 70132 or bulletKind == 70133) and ramNo ~= 3 then
     return
 end
+-- Kinds 80000 to 89999: a technique for the party, such as healing. Only when the player hit is the caster is it
+-- carried out, for friends within 30, and the skill grows.
 if 80000 <= bulletKind and bulletKind < 90000 then
     be:MDLsetDMGTurn(0)
     local effectMagic = be:BLPcalcKoukaMagic()
     be:BLTcalcSkillUp(effectMagic, 0)
+-- The player is guarding, or the hit does not land: it is parried.
 elseif be:MDLisSeqName("SQ_GUARD") == 1 or be:BLPisHitCheck() == 0 then
     be:MDLsetSeq("SQ_GUARDR")
 else
     local damageValue = be:BLPgetDamageValue()
+    -- A hit without damage can only leave an effect. They are tried in turn, and the first one the hit has ends the
+    -- search, even if it did not take (time below 0).
     if damageValue == 0 then
         local time = 0
+        -- 70002 and 70046 are magic that does no damage and only stuns.
         if (bulletKind == 70002 or bulletKind == 70046) and time == 0 then
             time = be:BLPgetStunTime(0, 0)
             if time > 0 then
@@ -47,6 +57,8 @@ else
             end
         end
         if time == 0 then
+            -- The technique Freeze: for a time it lowers speed (SUBAYASA). The script also asks to lower the chance
+            -- to hit (MEICHURITSU), but the program lowers the critical rate by mistake.
             time = be:BLPgetAttackDownTime("TIME")
             if time > 0 then
                 local attackDownTime = be:BLPgetAttackDownTime("SUBAYASA")
@@ -55,6 +67,7 @@ else
             end
         end
         if time == 0 then
+            -- The technique Power Down: for a time it lowers strength (TSUYOSA) and defence (MAMORI).
             time = be:BLPgetPowerDownTime("TIME")
             if time > 0 then
                 local powerDownTime = be:BLPgetPowerDownTime("TSUYOSA")
@@ -62,17 +75,22 @@ else
                 be:MDLsetSD("SETPOWERDOWN", "I<" .. time .. ">/I<" .. powerDownTime .. ">/I<" .. powerDownTime2 .. ">")
             end
         end
+        -- The hit has none of these effects: it counts as parried. An effect that did not take (time below 0) is not
+        -- shown as parried.
         if time == 0 then
             be:MDLsetSeq("SQ_GUARDR")
         else
             be:MDLsetDMGTurn(0)
         end
     else
+        -- A hit with damage: takes the HP and shows the number.
         be:MDLaddHp(-damageValue)
         be:MDLdspDamageP(damageValue)
+        -- How the player reacts: -1 not at all, 0 small, 1 middle, 2 large wound, 3 dead.
         local damageRank = be:BLPgetDamageRank(be:MDLgetHp(), damageValue)
         if damageRank == -1 then
         elseif damageRank == 0 then
+            -- The label makes the wound look different for each element (common, fire, ice, thunder, dark).
             be:MDLsetSD("SETLABEL", "SQ_SDMG/" .. be:BLTgetAttributeStr())
             be:MDLsetSeq("SQ_SDMG")
         elseif damageRank == 1 then
@@ -85,6 +103,7 @@ else
             be:MDLsetSD("SETLABEL", "SQ_DDMG/" .. be:BLTgetAttributeStr())
             be:MDLsetSeq("SQ_DDMG")
         end
+        -- Whoever survives the hit can also be stunned, bound or poisoned by it.
         if damageRank ~= 3 then
             local stunTime = be:BLPgetStunTime(damageValue, damageRank)
             if stunTime > 0 then
@@ -101,12 +120,16 @@ else
             local poisonTime = be:BLPgetPoisonTime("TIME")
             if poisonTime > 0 then
                 local poisonTime2 = be:BLPgetPoisonTime("DAMAGE")
+                -- GEDOKU is how hard the poison is to cure.
                 local poisonTime3 = be:BLPgetPoisonTime("GEDOKU")
                 be:MDLsetSD("SETPOISON", "I<" .. poisonTime .. ">/I<" .. poisonTime2 .. ">/I<" .. poisonTime3 .. ">")
             end
         end
+        -- Brings the HP bar and the HP number of this player up to date.
         be:sd("METERCTRL", "hpmt", be:MDLgetRamNo(), "SETPERCENT", "F<" .. be:MDLgetHp() * 100 / be:MDLgetMHp() .. ">")
         be:sd("NUMBERCTRL", "hpnm", be:MDLgetRamNo(), "SETVALUE", "I<" .. be:MDLgetHp() .. ">")
+        -- The places of the four players' panels from left to right. The panel is moved a little every 4 frames, so
+        -- it shakes, and ends at rest.
         local list = {-260, -110, 40, 190}
         be:sd("MODELCTRL", "i_stpnl02", be:MDLgetRamNo(), "MOVETRANS", "V<" .. list[be:MDLgetRamNo() + 1] + -2 .. ",-158,0>/V<0,0,0>")
         be:sd("MODELCTRL", "i_stpnl02", be:MDLgetRamNo(), "MOVETRANS", "V<" .. list[be:MDLgetRamNo() + 1] + -1 .. ",-162,0>/V<0,0,0>", 4)

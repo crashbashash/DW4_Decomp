@@ -1,4 +1,4 @@
-# Windows
+# Windows: how menus are built
 
 How the menus, the shops and the status screen are put together: `beNDMWWindow` ([beNDMWWindow.cpp](../../src/game/beNDMWWindow.cpp)) and what derives from it. What each shop does is in
 [shop windows](shop-windows.md), the status screen in [status windows](status-list-windows.md), and who opens the first window in [service menus](service-menus.md).

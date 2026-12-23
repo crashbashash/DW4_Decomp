@@ -1,6 +1,7 @@
 -- mch_e_geko.lua
--- Called by a sequence of the Geko enemy: lets it go on for the first four calls, then puts the enemy back to
--- standing. The count is one global that is never reset here, so all Geko in the stage share it.
+-- Called by the casting sequence SQ_MAGIC of the enemy Geko: lets four castings go on, then makes it only stand,
+-- until a player's hit on a Geko sets the count back (hit_e_geko.lua). The count g_magicCount is one global, so all
+-- Geko of the stage share it. Why it is four is not known.
 if not g_magicCount then
     g_magicCount = 0
 end

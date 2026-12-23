@@ -1,4 +1,4 @@
-# Build system
+# The build: commands, tables, versions
 
 GNU make drives the build. decomp-toolkit only splits PowerPC DOL/REL files, so this MIPS ELF uses
 the repository's own tools, in a layout close to [dtk-template](https://github.com/encounter/dtk-template).
@@ -61,6 +61,7 @@ make link  GAMEID=SLPS-25453     # Japan
 | `config.yml`, `build.sha1` | the executable, and the image that has to come out |
 | `address-map.tsv` | by how much the addresses are shifted, a row for each stretch with the same shift |
 | `symbols.txt`, `units.tsv`, `unit-objects.json`, `data-names.tsv`, … | the rows that are different, added or have another size |
+| `link-exceptions.tsv` | for `make mod`: each row of the USA's that does not hold here, with `not` in front, and behind it the rows that take its place |
 
 `tools/versiontables.py` makes the full tables from these and the USA's, in `build/<GAMEID>/config/`. So a function is added or renamed once, in the USA's tables, unless another version has it differently. Everything a build of another version writes is in `build/<GAMEID>/`; the result of its check is
 `build/<GAMEID>/data/check-categories.tsv`, and its totals go into `config/versions.tsv`, from which [PROGRESS](../PROGRESS.md) has its table. Commit that file after a check of another version.

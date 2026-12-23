@@ -1,6 +1,7 @@
 -- mch_e_geko.lua
--- Called for the enemy Geko: counts its first four calls in g_magicCount, a counter shared by the whole stage, and
--- once that stands at 4 puts the Geko back into its standing sequence instead.
+-- Called by the casting sequence SQ_MAGIC of the enemy Geko. Counts the castings in g_magicCount, which all Gekos of
+-- the stage share; after four, a Geko that tries to cast is put back to standing, until a player's hit on a Geko sets
+-- the count back.
 if not g_magicCount then
     g_magicCount = 0
 end

@@ -1,4 +1,4 @@
-# CRI sound
+# How a sound gets from the disc to the speakers
 
 How the ADX libraries get a sound from the disc to the speakers. [What they are](cri.md); [what the game asks of them](sound-format.md).
 

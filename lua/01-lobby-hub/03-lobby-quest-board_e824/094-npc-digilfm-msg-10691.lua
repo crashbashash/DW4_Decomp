@@ -1,7 +1,10 @@
 -- n_digilfm_11.lua
--- Talk with Digi-Elf (n_digilfm) number 11, whose lines depend on player 1's level gates (flags 908 to 910: level 16,
--- 46, 76), on flag 86 (main story cleared) and on flags 368 to 370. Several of the talks set flag 63; the first one
--- after the main story sets flag 374.
+-- Talk with Digi-Elf (n_digilfm) number 11, who is in the lobby only once flag 97 (valley river event) is on. He
+-- thanks the party, then reports energy gathering in Dry Land: once from level 16 of player 1, twice from 46, three
+-- times from 76. Flags 368 to 370, set outside this stage, end the reports one by one. Each report sets flag 63; no
+-- script of this stage asks for it.
+
+-- Flags 908, 909 and 910 are worked out anew at each talk: player 1 has at least level 16, 46, 76.
 be:FLGset(908, 0)
 if be:SYSgetPlayerLevel(0) >= 16 then
     be:FLGset(908, 1)
@@ -14,6 +17,7 @@ be:FLGset(910, 0)
 if be:SYSgetPlayerLevel(0) >= 76 then
     be:FLGset(910, 1)
 end
+-- Below level 16, main story (flag 86) not cleared: thanks for being saved and a hint about the Legendary Coliseum.
 if be:FLGisOn(97) == 1 and be:FLGisOn(908) == 0 and be:FLGisOn(86) == 0 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -28,6 +32,7 @@ if be:FLGisOn(97) == 1 and be:FLGisOn(908) == 0 and be:FLGisOn(86) == 0 then
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- Level 16 to 45, before the end of the main story: only one report, which flag 368 ends.
 elseif be:FLGisOn(97) == 1 and be:FLGisOn(908) == 1 and be:FLGisOn(909) == 0 and be:FLGisOn(86) == 0 then
     if be:FLGisOn(368) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -37,7 +42,9 @@ elseif be:FLGisOn(97) == 1 and be:FLGisOn(908) == 1 and be:FLGisOn(909) == 0 and
         funcOneMessage(mswk10695)
         funcCloseMessage("talk", "n_digilfm", "デジルフ")
         be:DMrun()
+        -- Set whenever he reports energy in Dry Land. No script of this stage asks for flag 63.
         be:FLGset(63, 1)
+    -- The report is dealt with: he is relieved, Dry Land is quiet.
     elseif be:FLGisOn(368) == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
         mswk10696 = "TALKFONT02/font00/I<406>"
@@ -49,6 +56,7 @@ elseif be:FLGisOn(97) == 1 and be:FLGisOn(908) == 1 and be:FLGisOn(909) == 0 and
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- Level 46 to 75, before the end of the main story: a second report follows, which flag 369 ends.
 elseif be:FLGisOn(97) == 1 and be:FLGisOn(909) == 1 and be:FLGisOn(910) == 0 and be:FLGisOn(86) == 0 then
     if be:FLGisOn(368) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -79,6 +87,7 @@ elseif be:FLGisOn(97) == 1 and be:FLGisOn(909) == 1 and be:FLGisOn(910) == 0 and
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- Level 76 and more, before the end of the main story: a third report follows, which flag 370 ends.
 elseif be:FLGisOn(97) == 1 and be:FLGisOn(910) == 1 and be:FLGisOn(86) == 0 and 1 == 1 then
     if be:FLGisOn(368) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -120,7 +129,9 @@ elseif be:FLGisOn(97) == 1 and be:FLGisOn(910) == 1 and be:FLGisOn(86) == 0 and 
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- From here on the main story is cleared (flag 86). First level 76 and more, again with three reports.
 elseif be:FLGisOn(97) == 1 and be:FLGisOn(910) == 1 and be:FLGisOn(86) == 1 then
+    -- Flag 374: he has already praised the party for destroying Mecha Rogue X. The reports come only after that.
     if be:FLGisOn(374) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
         mswk10713 = "TALKFONT02/font00/I<415>"
@@ -170,6 +181,8 @@ elseif be:FLGisOn(97) == 1 and be:FLGisOn(910) == 1 and be:FLGisOn(86) == 1 then
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- Main story cleared, level 16 to 45: the praise, then one report. Below level 16 no talk is provided after the
+-- story.
 elseif be:FLGisOn(97) == 1 and be:FLGisOn(908) == 1 and be:FLGisOn(909) == 0 and be:FLGisOn(86) == 1 then
     if be:FLGisOn(374) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -197,10 +210,12 @@ elseif be:FLGisOn(97) == 1 and be:FLGisOn(908) == 1 and be:FLGisOn(909) == 0 and
         funcOneMessage(mswk10729)
         funcCloseMessage("talk", "n_digilfm", "デジルフ")
         be:DMrun()
+        -- Only this branch clears flag 0. No script of this stage asks for it.
         be:FLGset(0, 0)
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- Main story cleared, level 46 to 75: the praise, then two reports.
 elseif be:FLGisOn(97) == 1 and be:FLGisOn(909) == 1 and be:FLGisOn(910) == 0 and be:FLGisOn(86) == 1 then
     if be:FLGisOn(374) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")

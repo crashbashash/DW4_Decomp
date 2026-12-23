@@ -1,6 +1,7 @@
 -- bML01037.lua
--- Offers two answers in a talk and runs quest06end1.lua for the first or quest06end2.lua for the second. Both of
--- those scripts are empty in this stage, so nothing more follows from here.
+-- Choice in the talk about the quest Dungeon of Doom: hand over the item asked for, or refuse. The answers run
+-- quest06end1.lua and quest06end2.lua, which are both empty in this stage, so nothing follows and the talk window is
+-- not closed here. The working end of the quest is in treasure06.lua.
 mswk20109 = "TALKFONT02/font01/I<46>"
 mswk20110 = "TALKFONT02/font02/I<47>"
 funcChoiceMessage(mswk20109, mswk20110)

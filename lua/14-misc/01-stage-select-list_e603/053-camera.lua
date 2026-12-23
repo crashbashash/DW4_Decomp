@@ -1,7 +1,11 @@
 -- boot.lua
--- Lists the files the stage loads: the models of the joined players and their weapons (q_ models instead of p_ with
--- three or more players), the fonts and window pictures of the country, and the background. Without a first player it
--- takes Agumon and one weapon.
+-- Lists the files the developers' stage loads, before it begins: the models of the joined players and their weapons
+-- (q_ models instead of p_ with three or more players), the pack with the country's fonts and window pictures, and a
+-- pack chosen by the light setting. Without a first player it takes Agumon and one weapon. Of the seven helpers only
+-- setFileNames6 and setFileNames7 are called.
+
+-- Never called: the players' models, or all 16 forms when nobody has joined. The main part below has its own copy of
+-- this, with Agumon alone instead of all forms.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -21,6 +25,8 @@ local setFileNames = function()
             for playerIndex = 0, 3 do
                 if be:SYSisJoinPlayer(playerIndex) == 1 then
                     local playerName = be:SYSgetPlayerName(playerIndex)
+                    -- With three or four players the models named q_ are loaded instead of p_: simpler models of the
+                    -- same Digimon, with fewer points and one picture.
                     local local_6 = gsub(playerName, "p_", "q_")
                     be:CFLsetName("_common/" .. local_6 .. ".igb")
                 end
@@ -45,6 +51,8 @@ local setFileNames = function()
         be:CFLsetName("_common/p_bwargrey.igb")
     end
 end
+-- Never called: the weapons in the three places of each player, or a long list of weapons when nobody has joined. The
+-- main part has its own copy with one weapon.
 local setFileNames2 = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -136,6 +144,7 @@ local setFileNames2 = function()
         be:CFLsetName("_common/w_sp0203.igb")
     end
 end
+-- Never called: the file with the stage's groups of enemies and boxes, N for normal, H for hard, V for very hard.
 local setFileNames3 = function()
     if be:SYSgetDifficulty() == 0 then
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorN.igb")
@@ -145,6 +154,7 @@ local setFileNames3 = function()
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorV.igb")
     end
 end
+-- Never called: the camera files, one of two by the camera setting of the options, and the stage's extra cameras.
 local setFileNames4 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetCameraMode() == 0 then
@@ -162,6 +172,8 @@ local setFileNames4 = function(...)
         end
     end
 end
+-- Never called: files that depend on the version's region. SYSgetArea is always 1 in this version, so it would take
+-- AUS_.
 local setFileNames5 = function(...)
     local list = {"AJP_", "AUS_", "AEU_"}
     local local_2 = be:SYSgetArea() + 1
@@ -174,11 +186,14 @@ local setFileNames5 = function(...)
         end
     end
 end
+-- The files for the country's language. SYSgetCountry is always 1 in this version, so it takes USA_.
 local setFileNames6 = function(...)
     local list = {"JPN_", "USA_", "ENG_", "FRA_", "ITA_", "GER_", "SPN_"}
     local local_2 = be:SYSgetCountry() + 1
     local local_3 = be:CFLgetFolderName() .. "/separate/" .. list[local_2]
     be:CFLsetName(local_3 .. "pack.igb")
+    -- SYSgetIsPackOnly is always 1 in this version: only the pack is loaded, and the single files named in the call
+    -- are never added.
     if be:SYSgetIsPackOnly() == 0 then
         local local_4
         for i = 1, arg.n do
@@ -186,6 +201,8 @@ local setFileNames6 = function(...)
         end
     end
 end
+-- The files for the light setting of the options: LS_ for setting 0, LH_ for the other. What the letters stand for is
+-- not known.
 local setFileNames7 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetLightMode() == 0 then
@@ -201,6 +218,7 @@ local setFileNames7 = function(...)
         end
     end
 end
+-- The work begins here: empty the list, then add the models of those who play.
 be:CFLclear()
 if be:SYSisJoinPlayer(0) == 1 then
     local local_7
@@ -228,6 +246,7 @@ if be:SYSisJoinPlayer(0) == 1 then
 else
     be:CFLsetName("_common/p_agumon.igb")
 end
+-- The weapons each player carries in his three places.
 if be:SYSisJoinPlayer(0) == 1 then
     local local_7
     local local_8
@@ -244,5 +263,8 @@ if be:SYSisJoinPlayer(0) == 1 then
 else
     be:CFLsetName("_common/w_common05.igb")
 end
+-- Fonts, number signs, status panels and other window pictures. In this version only USA_pack is added; the names
+-- have no effect.
 setFileNames6("FontTree", "DBBase", "bcnumic", "bitnum", "expnum", "getitempnl01", "getitempnl02", "getitempnl03", "pcnumic", "rareicon01", "stdownic00", "stdownic01", "stdownic02", "stdownic03", "stdownic04", "stdownic05", "stdownic06", "stdownic07", "stdownic08", "stdownic09", "stdownic10", "stpnl05", "zzstchgwb", "zzstchgwn", "stpnl01", "stpnl03", "stpnl04", "healnum", "stbase")
+-- Adds LS_pack or LH_pack. What BGG00n and BGG00s are is not known; the names have no effect in this version.
 setFileNames7("BGG00n", "BGG00s")

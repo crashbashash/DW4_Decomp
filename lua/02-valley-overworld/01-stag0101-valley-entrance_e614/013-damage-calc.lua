@@ -1,6 +1,7 @@
 -- hit_g_cannon01.lua
--- When a cannon is hit by anything but a technique, takes 50 HP from it and plays a small hit or, below 50 HP, its
--- destruction; the marker shown over that cannon is then closed. Techniques do nothing to it.
+-- When a cannon is hit, takes 50 HP from it and plays a small hit or, below 50 HP, its destruction; the marker shown
+-- over that cannon is then closed. Only techniques of kinds 40040 to 40099 (Freeze, Power Down, sleep, bind and the
+-- like) do nothing to it; fire, ice, thunder, dark and poison techniques hit like any other blow.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

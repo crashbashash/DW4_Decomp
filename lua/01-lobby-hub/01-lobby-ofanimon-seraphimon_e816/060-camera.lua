@@ -1,6 +1,9 @@
 -- boot.lua
--- Builds the list of files the lobby loads before it starts: the language's fonts and panels, the m_ files and
--- weapons of the Digimon that are playing (all of them if player 1 has not joined), and the files for the light mode.
+-- Runs first in the lobby and lists the files to load: the language's fonts and panels, the m_ file of each Digimon
+-- that plays, their weapons, and the light files. If player 1 has not joined, the files of all Digimon and weapons
+-- are listed. What the m_ files hold is not known.
+
+-- Never called here: the p_ files of the Digimon that play, or all sixteen if player 1 has not joined.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -16,6 +19,8 @@ local setFileNames = function()
                     be:CFLsetName("_common/" .. be:SYSgetPlayerName(playerIndex) .. ".igb")
                 end
             end
+        -- With three or four players the q_ files are taken instead of the p_ files: simpler models of the same
+        -- Digimon, with fewer points and one picture.
         else
             for playerIndex = 0, 3 do
                 if be:SYSisJoinPlayer(playerIndex) == 1 then
@@ -44,6 +49,7 @@ local setFileNames = function()
         be:CFLsetName("_common/p_bwargrey.igb")
     end
 end
+-- The weapons: the models in the three weapon places of each player, or every weapon if player 1 has not joined.
 local setFileNames2 = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -135,6 +141,7 @@ local setFileNames2 = function()
         be:CFLsetName("_common/w_sp0203.igb")
     end
 end
+-- Never called here: the stage's groups of enemies and boxes for normal, hard or very hard.
 local setFileNames3 = function()
     if be:SYSgetDifficulty() == 0 then
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorN.igb")
@@ -144,6 +151,8 @@ local setFileNames3 = function()
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorV.igb")
     end
 end
+-- Never called here: the camera file for the camera setting in the options, and the scene cameras named by the
+-- caller.
 local setFileNames4 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetCameraMode() == 0 then
@@ -153,6 +162,7 @@ local setFileNames4 = function(...)
     end
     if arg.n ~= 0 then
         be:CFLsetName(local_1 .. "ACMR_pack.igb")
+        -- Always 1 in this version: only the pack file is loaded, the single files named by the caller are not.
         if be:SYSgetIsPackOnly() == 0 then
             local local_2
             for i = 1, arg.n do
@@ -161,6 +171,7 @@ local setFileNames4 = function(...)
         end
     end
 end
+-- Never called here: files for the version's region (Japan, America, Europe).
 local setFileNames5 = function(...)
     local list = {"AJP_", "AUS_", "AEU_"}
     local local_2 = be:SYSgetArea() + 1
@@ -173,6 +184,7 @@ local setFileNames5 = function(...)
         end
     end
 end
+-- Files for the version's language. This version always answers 1, so the prefix is USA_.
 local setFileNames6 = function(...)
     local list = {"JPN_", "USA_", "ENG_", "FRA_", "ITA_", "GER_", "SPN_"}
     local local_2 = be:SYSgetCountry() + 1
@@ -185,6 +197,7 @@ local setFileNames6 = function(...)
         end
     end
 end
+-- Light files for the light setting in the options: prefix LS_ for 0, LH_ for any other value.
 local setFileNames7 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetLightMode() == 0 then
@@ -200,8 +213,10 @@ local setFileNames7 = function(...)
         end
     end
 end
+-- The work begins here: empty the list, then add the language's fonts, database and panels.
 be:CFLclear()
 setFileNames6("FontTree", "DBBase", "pcnumic", "zzstchgwb", "zzstchgwn", "stpnl01", "stpnl03", "stpnl04", "healnum", "stbase")
+-- The m_ file of each Digimon that plays; its name is the model's name with m_ in place of p_.
 if be:SYSisJoinPlayer(0) == 1 then
     local local_7
     for playerIndex = 0, 3 do
@@ -230,4 +245,6 @@ else
     be:CFLsetName("_common/m_bwargrey.igb")
 end
 setFileNames2()
+-- These four names count only when single files are loaded; in this version the pack alone is. What BGG and BGJ stand
+-- for is not known.
 setFileNames7("BGG00n", "BGG00s", "BGJ00n", "BGJ00s")

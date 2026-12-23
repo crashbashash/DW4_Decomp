@@ -1,7 +1,8 @@
 -- hit_g_eneplugz02.lua, hit_g_woodencasez02.lua
--- Runs when an energy plug or a wooden case is hit. A technique does nothing; a hit that funcTameWazaHitCheck does
--- not recognise takes 50 HP and plays the small-hit or the SQ_DDMG sequence by the HP left, any other plays SQ_DDMG
--- at once.
+-- Runs when an energy plug or a wooden case is hit. Only techniques like Freeze, Power Down, sleep and bind (kinds
+-- 40040 to 40099) do nothing to it. The charged blow breaks it at once (SQ_DDMG); any other hit, also by fire, ice,
+-- thunder, dark or poison, takes 50 HP, and it breaks when fewer than 50 are left, otherwise it shows a small hit. In
+-- this stage the 36th broken plug switches the energy generator on.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 elseif funcTameWazaHitCheck() == 0 then

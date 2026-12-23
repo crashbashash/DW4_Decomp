@@ -1,3 +1,5 @@
 -- gbox01.lua
--- Runs when box group 1 is finished: sets flag 126 of this stage.
+-- Runs when box group 1 is finished, that is, when its one box is broken. Sets flag 126 (box group 1 finished): the
+-- stage's setup in start.lua starts the group only while it is off, so this box does not stand there again on the
+-- next visit.
 be:FLGset(126, 1)

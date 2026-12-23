@@ -1,4 +1,4 @@
-# CRI's libraries
+# CRI's libraries for sound and movies
 
 Sound and movies are done by the PS2 libraries of the Japanese company CRI Middleware, linked into the program: **ADX** for sound (`0x25b248` to `0x27ede0`) and **Sofdec** for movies (`0x280b98` to `0x2b5d50`). CRI built them in October 2004 with Sony's GCC 2.96. Their source here is
 in `src/cri/` and `include/dw4/cri/`, 107 files.

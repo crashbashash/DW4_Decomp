@@ -1,7 +1,10 @@
 -- n_digilfm_08.lua
--- Talk of the Digi-Elf with the quest Dungeon of Doom: only player 1 can take or stop it, and only with flag 409
--- (quest act in progress) on. With flag 389 (the middle of the quest) on, it runs the treasure script and sets flag
--- 420 (quest completion).
+-- Talk of Digi-Elf 8, the treasure maniac with the quest Dungeon of Doom. He offers it only while another quest is in
+-- progress (flag 409), and only player 1 can take it, stop it or fetch the reward. After the middle of the quest
+-- (flag 389) he runs treasure06.lua and sets flag 420 (quest completion). Once Death Valley's boss is beaten (flag 3)
+-- there is no quest any more.
+
+-- Flags 931, 932, 933 say which difficulty is played: normal, hard, very hard. Each has its own block of talks below.
 be:FLGset(931, 0)
 be:FLGset(932, 0)
 be:FLGset(933, 0)
@@ -12,11 +15,14 @@ elseif be:SYSgetDifficulty() == 1 then
 else
     be:FLGset(931, 1)
 end
+-- Flag 934: the one who is talking is player 1, whom the texts call the team leader.
 be:FLGset(934, 0)
 if g_messPlayerNo == 0 then
     be:FLGset(934, 1)
 end
+-- Normal, quest neither finished (420) nor at its middle (389). Flag 94: this Digi-Elf is in the lobby.
 if be:FLGisOn(931) == 1 and be:FLGisOn(94) == 1 and be:FLGisOn(420) == 0 and be:FLGisOn(389) == 0 and be:FLGisOn(3) == 0 then
+    -- No quest in progress: he has no news and asks the player to look in again.
     if be:FLGisOn(409) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
         mswk10563 = "TALKFONT02/font00/I<357>"
@@ -25,6 +31,7 @@ if be:FLGisOn(931) == 1 and be:FLGisOn(94) == 1 and be:FLGisOn(420) == 0 and be:
         funcOneMessage(mswk10564)
         funcCloseMessage("talk", "n_digilfm", "デジルフ")
         be:DMrun()
+    -- A quest is in progress, but another player than player 1 is talking: he asks for the team leader.
     elseif be:FLGisOn(409) == 1 and be:FLGisOn(934) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
         mswk10565 = "TALKFONT02/font00/I<359>"
@@ -33,6 +40,8 @@ if be:FLGisOn(931) == 1 and be:FLGisOn(94) == 1 and be:FLGisOn(420) == 0 and be:
         funcOneMessage(mswk10566)
         funcCloseMessage("talk", "n_digilfm", "デジルフ")
         be:DMrun()
+    -- Flag 381 (Dungeon of Doom under way) is off: bML01032.lua offers the quest in place of the present one; yes
+    -- runs quest06.lua.
     elseif be:FLGisOn(409) == 1 and be:FLGisOn(934) == 1 and be:FLGisOn(381) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
         mswk10567 = "TALKFONT02/font00/I<361>"
@@ -43,6 +52,7 @@ if be:FLGisOn(931) == 1 and be:FLGisOn(94) == 1 and be:FLGisOn(420) == 0 and be:
         funcOneMessage(mswk10569)
         be:DMsetLua("bML01032.lua")
         be:DMrun()
+    -- Dungeon of Doom is already under way: bML01034.lua asks whether to give it up; yes runs quest06stop.lua.
     elseif be:FLGisOn(409) == 1 and be:FLGisOn(934) == 1 and be:FLGisOn(381) == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
         mswk10570 = "TALKFONT02/font00/I<364>"
@@ -54,6 +64,7 @@ if be:FLGisOn(931) == 1 and be:FLGisOn(94) == 1 and be:FLGisOn(420) == 0 and be:
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- The quest is finished: only praise.
 elseif be:FLGisOn(931) == 1 and be:FLGisOn(94) == 1 and be:FLGisOn(420) == 1 and be:FLGisOn(389) == 0 and be:FLGisOn(3) == 0 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -66,6 +77,8 @@ elseif be:FLGisOn(931) == 1 and be:FLGisOn(94) == 1 and be:FLGisOn(420) == 1 and
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- Back from the quest: player 1 goes on to treasure06.lua, which gives a weapon on normal, a new digivolution on hard
+-- and very hard.
 elseif be:FLGisOn(931) == 1 and be:FLGisOn(94) == 1 and be:FLGisOn(420) == 0 and be:FLGisOn(389) == 1 and be:FLGisOn(3) == 0 then
     if be:FLGisOn(934) == 1 and 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -73,10 +86,14 @@ elseif be:FLGisOn(931) == 1 and be:FLGisOn(94) == 1 and be:FLGisOn(420) == 0 and
         funcOneMessage(mswk10574)
         be:DMsetLua("treasure06.lua")
         be:DMrun()
+        -- Set at once, while the scene still plays; treasure06.lua, which runs later in it, can clear flag 420 again.
         be:FLGset(420, 1)
+        -- No script of this stage asks for flag 0. Why it is cleared three times is not known; once would do the
+        -- same.
         be:FLGset(0, 0)
         be:FLGset(0, 0)
         be:FLGset(0, 0)
+    -- Another player than player 1: he asks for the team leader.
     elseif be:FLGisOn(934) == 0 and 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
         mswk10575 = "TALKFONT02/font00/I<369>"
@@ -88,6 +105,7 @@ elseif be:FLGisOn(931) == 1 and be:FLGisOn(94) == 1 and be:FLGisOn(420) == 0 and
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- Hard: the same talks again, with the same quest flags.
 elseif be:FLGisOn(932) == 1 and be:FLGisOn(94) == 1 and be:FLGisOn(420) == 0 and be:FLGisOn(389) == 0 and be:FLGisOn(3) == 0 then
     if be:FLGisOn(409) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -157,6 +175,7 @@ elseif be:FLGisOn(932) == 1 and be:FLGisOn(94) == 1 and be:FLGisOn(420) == 0 and
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- Very hard: the same talks again.
 elseif be:FLGisOn(933) == 1 and be:FLGisOn(94) == 1 and be:FLGisOn(420) == 0 and be:FLGisOn(389) == 0 and be:FLGisOn(3) == 0 then
     if be:FLGisOn(409) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -226,6 +245,7 @@ elseif be:FLGisOn(933) == 1 and be:FLGisOn(94) == 1 and be:FLGisOn(420) == 0 and
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- Any difficulty, Death Valley's boss beaten: he is dismayed that the enemies are back. No quest is offered.
 elseif be:FLGisOn(3) == 1 and be:FLGisOn(94) == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")

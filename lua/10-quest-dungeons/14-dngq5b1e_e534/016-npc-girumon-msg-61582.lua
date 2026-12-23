@@ -1,9 +1,10 @@
 -- n_girumon_01v.lua
--- Talk with the second Guilmon, version for the highest difficulty: he looks for important item 11 or one of nine
--- weapons and offers a fixed weapon or armour in exchange. If the player accepts, the item exchange script runs; with
--- nothing to trade he only talks.
+-- Trade talk of the second Guilmon (copy 1) on very hard difficulty, started when a player hits him. He looks for the
+-- Strange Figurine (key item 11), then nine weapons, and offers a fixed weapon or, once, a core (armor1) for the
+-- first one found. If the player accepts, itemchange78.lua swaps them; with nothing to trade he only talks.
 g_SItemDB = 0
 funcOpenMessage("talk", "n_girumon", "ギルモン")
+-- Wants the Strange Figurine (key item 11, held by the party), gives the Kamikiri Maru alpha.
 if be:SYSctlFlagFolder("IS", 11) == 1 then
     mswk61582 = "TALKFONT02/font00/I<331>"
     funcOneMessage(mswk61582)
@@ -11,10 +12,13 @@ if be:SYSctlFlagFolder("IS", 11) == 1 then
     funcOneMessage(mswk61583)
     mswk61584 = "TALKFONT02/font00/I<293>"
     funcOneMessage(mswk61584)
+    -- g_SItem... is what the player gives away, g_TItem... what he gets: DB is the table, ID the row in it.
+    -- itemchange78.lua reads them.
     g_SItemDB = "impItem"
     g_SItemID = 11
     g_TItemDB = "weapon"
     g_TItemID = 75
+-- Wants the Battle Hawk alpha, gives the Beam Magnum gamma. The 0 after IS is player 1: only his folder is searched.
 elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 0, 0, 0) == 1 then
     mswk61585 = "TALKFONT02/font00/I<332>"
     funcOneMessage(mswk61585)
@@ -26,6 +30,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 0, 0, 0) == 1 then
     g_SItemID = 0
     g_TItemDB = "weapon"
     g_TItemID = 202
+-- Wants the Long Sword alpha, gives the Dbl Axe gamma.
 elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 25, 0, 0) == 1 then
     mswk61588 = "TALKFONT02/font00/I<334>"
     funcOneMessage(mswk61588)
@@ -37,6 +42,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 25, 0, 0) == 1 then
     g_SItemID = 25
     g_TItemDB = "weapon"
     g_TItemID = 102
+-- Wants the Beam Magnum alpha, gives the Sword Break alpha.
 elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 200, 0, 0) == 1 then
     mswk61591 = "TALKFONT02/font00/I<336>"
     funcOneMessage(mswk61591)
@@ -48,6 +54,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 200, 0, 0) == 1 then
     g_SItemID = 200
     g_TItemDB = "weapon"
     g_TItemID = 235
+-- Wants the Tri-edge alpha, gives the Beam Magnum delta.
 elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 135, 0, 0) == 1 then
     mswk61594 = "TALKFONT02/font00/I<338>"
     funcOneMessage(mswk61594)
@@ -59,6 +66,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 135, 0, 0) == 1 then
     g_SItemID = 135
     g_TItemDB = "weapon"
     g_TItemID = 203
+-- Wants the Rune Blade alpha, gives the War Sword epsilon.
 elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 60, 0, 0) == 1 then
     mswk61597 = "TALKFONT02/font00/I<340>"
     funcOneMessage(mswk61597)
@@ -70,6 +78,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 60, 0, 0) == 1 then
     g_SItemID = 60
     g_TItemDB = "weapon"
     g_TItemID = 34
+-- Wants the Grand Blade gamma, gives the Element Core beta, the only armour he offers.
 elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 227, 0, 0) == 1 then
     mswk61600 = "TALKFONT02/font00/I<341>"
     funcOneMessage(mswk61600)
@@ -81,6 +90,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 227, 0, 0) == 1 then
     g_SItemID = 227
     g_TItemDB = "armor1"
     g_TItemID = 19
+-- Wants the Kamikiri Maru gamma, gives the War Sword epsilon too.
 elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 77, 0, 0) == 1 then
     mswk61603 = "TALKFONT02/font00/I<340>"
     funcOneMessage(mswk61603)
@@ -92,6 +102,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 77, 0, 0) == 1 then
     g_SItemID = 77
     g_TItemDB = "weapon"
     g_TItemID = 34
+-- Wants the Dyno Tooth delta, gives the Photon Edge epsilon.
 elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 53, 0, 0) == 1 then
     mswk61606 = "TALKFONT02/font00/I<344>"
     funcOneMessage(mswk61606)
@@ -103,6 +114,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 53, 0, 0) == 1 then
     g_SItemID = 53
     g_TItemDB = "weapon"
     g_TItemID = 174
+-- Wants the Dbl Axe delta, gives the Long Sword epsilon.
 elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 103, 0, 0) == 1 then
     mswk61609 = "TALKFONT02/font00/I<345>"
     funcOneMessage(mswk61609)
@@ -114,6 +126,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 103, 0, 0) == 1 then
     g_SItemID = 103
     g_TItemDB = "weapon"
     g_TItemID = 29
+-- Nothing he wants was found: two pages of talk, then the window closes.
 else
     mswk61612 = "TALKFONT02/font00/I<310>"
     funcOneMessage(mswk61612)
@@ -121,6 +134,7 @@ else
     funcOneMessage(mswk61613)
     funcCloseMessage("talk", "n_girumon", "ギルモン")
 end
+-- g_SItemDB is still the 0 from the top when nothing was found; otherwise the player is asked whether to trade.
 if g_SItemDB ~= 0 then
     mswk61614 = "TALKFONT02/font01/I<71>"
     mswk61615 = "TALKFONT02/font02/I<72>"
@@ -128,9 +142,12 @@ if g_SItemDB ~= 0 then
     mswk61617 = "TALKFONT02/font00/I<313>"
     funcChoiceMessage(mswk61614, mswk61615)
     be:DMswtSD("SELECTCTRL", "i_messcr", g_messPlayerNo, "GETSELECT")
+    -- First line, he accepts: itemchange78.lua takes the one item, gives the other and sets flag 388 (the middle of
+    -- the quest Trader Hall).
     be:DMcase(0)
     funcOneMessage(mswk61616)
     be:DMsetLua("itemchange78.lua")
+    -- Second line, he declines: one more page, and nothing is swapped.
     be:DMcase(1)
     funcOneMessage(mswk61617)
     funcCloseMessage("talk", "n_girumon", "ギルモン")

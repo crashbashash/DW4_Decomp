@@ -1,3 +1,4 @@
 -- gbox03.lua
--- When box group 3 is finished, records this by setting flag 133, a flag of this stage.
+-- Runs when box group 3 is finished and sets flag 133. start.lua puts this box out only while the flag is off, so it
+-- does not stand there again when the stage is next set up.
 be:FLGset(133, 1)

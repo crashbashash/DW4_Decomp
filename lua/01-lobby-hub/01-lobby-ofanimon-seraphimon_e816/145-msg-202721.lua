@@ -1,6 +1,7 @@
 -- bML02047.lua
--- Second of the two explanations offered by the lobby's staff member for X data and resistances: shows three pages,
--- then goes on to the question whether to return to the choice or end the talk.
+-- Second of the two explanations by the lobby's staff member for X data and resistances (n_digilff), chosen in
+-- bML02045: three pages on the resistances to fire, ice, thunder and darkness, which change only with the equipment,
+-- not with the level. Then bML02048 asks whether to return to the choice or end the talk.
 mswk202721 = "TALKFONT02/font00/I<110>"
 funcOneMessage(mswk202721)
 mswk202722 = "TALKFONT02/font00/I<111>"

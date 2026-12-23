@@ -1,7 +1,9 @@
 -- boot.lua
--- Lists the files the stage loads: cameras, the enemy generators for the difficulty, the models of the joined players
--- and their weapons, and display pictures by country. Also defines two helpers that switch quicksand on and off for
--- players entering an area.
+-- Runs first when the stage is entered and lists the files to load: cameras, enemy groups for the difficulty, the
+-- models of the joined players and their weapons, and the display pictures for the country. It also defines the two
+-- helpers with which the areas matt03 to matt08 turn the quicksand on and off.
+
+-- The players' models.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -11,6 +13,8 @@ local setFileNames = function()
                 count = count + 1
             end
         end
+        -- One or two players get the p_ models, three or four the q_ models: simpler models of the same Digimon, with
+        -- fewer points and one picture.
         if count <= 2 then
             for playerIndex = 0, 3 do
                 if be:SYSisJoinPlayer(playerIndex) == 1 then
@@ -26,6 +30,7 @@ local setFileNames = function()
                 end
             end
         end
+    -- Nobody has joined: all 16 playable forms are loaded.
     else
         be:CFLsetName("_common/p_agumon.igb")
         be:CFLsetName("_common/p_alpha.igb")
@@ -45,6 +50,7 @@ local setFileNames = function()
         be:CFLsetName("_common/p_bwargrey.igb")
     end
 end
+-- The weapons in the three weapon places of each joined player; with nobody joined, all weapons.
 local setFileNames2 = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -136,6 +142,7 @@ local setFileNames2 = function()
         be:CFLsetName("_common/w_sp0203.igb")
     end
 end
+-- The enemy and box groups: generatorN for normal, H for hard, V for very hard.
 local setFileNames3 = function()
     if be:SYSgetDifficulty() == 0 then
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorN.igb")
@@ -145,6 +152,7 @@ local setFileNames3 = function()
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorV.igb")
     end
 end
+-- The cameras. The camera setting in the options chooses between aaaCamera and aaaCameraL.
 local setFileNames4 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetCameraMode() == 0 then
@@ -154,6 +162,8 @@ local setFileNames4 = function(...)
     end
     if arg.n ~= 0 then
         be:CFLsetName(local_1 .. "ACMR_pack.igb")
+        -- SYSgetIsPackOnly is always 1 in this version: only the pack file is loaded, never the single files named in
+        -- the call.
         if be:SYSgetIsPackOnly() == 0 then
             local local_2
             for i = 1, arg.n do
@@ -162,6 +172,7 @@ local setFileNames4 = function(...)
         end
     end
 end
+-- Files by region of the version. Never called in this stage.
 local setFileNames5 = function(...)
     local list = {"AJP_", "AUS_", "AEU_"}
     local local_2 = be:SYSgetArea() + 1
@@ -174,6 +185,7 @@ local setFileNames5 = function(...)
         end
     end
 end
+-- Pictures by language. The country is always 1 in this version, so USA_pack is loaded.
 local setFileNames6 = function(...)
     local list = {"JPN_", "USA_", "ENG_", "FRA_", "ITA_", "GER_", "SPN_"}
     local local_2 = be:SYSgetCountry() + 1
@@ -186,6 +198,7 @@ local setFileNames6 = function(...)
         end
     end
 end
+-- Files for the light setting of the options. Never called in this stage.
 local setFileNames7 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetLightMode() == 0 then
@@ -201,20 +214,26 @@ local setFileNames7 = function(...)
         end
     end
 end
+-- From here the list is really made; everything above only defines how.
 be:CFLclear()
 setFileNames4("animCamera02", "animCamera03", "animCamera04")
 setFileNames3()
 setFileNames()
 setFileNames2()
 setFileNames6("FontTree", "DBBase", "bitnum", "expnum", "getitempnl01", "getitempnl02", "getitempnl03", "pcnumic", "rareicon01", "stdownic00", "stdownic01", "stdownic02", "stdownic03", "stdownic04", "stdownic05", "stdownic06", "stdownic07", "stdownic08", "stdownic09", "stdownic10", "stpnl05", "zzstchgwb", "zzstchgwn", "stpnl01", "stpnl03", "stpnl04", "healnum", "stbase")
+-- Quicksand begins to pull in each player who has just entered the area (state 2). The calling script gives the first
+-- value.
 stageLocalFuncQuickSandOn = function(arg_0)
     local local_1
     for playerIndex = 0, 3 do
         if be:SYSisJoinPlayer(playerIndex) == 1 and be:MATgetPlayerMatStat(playerIndex) == 2 then
+            -- What the numbers after the caller's value stand for is not known.
             be:sd("PLAYER", nil, playerIndex, "SETQUICKSAND", arg_0 .. "/F<10.0>/F<85.0>/F<0.26>/F<0.51>/I<1>")
         end
     end
 end
+-- Ends the quicksand only for players who have just entered the calling script's area (state 2), so it belongs to
+-- areas where the pull should stop.
 stageLocalFuncQuickSandOff = function()
     local local_0
     for playerIndex = 0, 3 do

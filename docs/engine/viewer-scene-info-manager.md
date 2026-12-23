@@ -1,4 +1,4 @@
-# The viewer around the scene
+# What is left of Alchemy's viewer
 
 What is left of Alchemy's viewer in the game, beside the [frame loop](engine-boot.md#the-loop).
 

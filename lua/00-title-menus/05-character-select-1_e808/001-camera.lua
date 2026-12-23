@@ -1,7 +1,10 @@
 -- boot.lua
--- Runs first in the stage and lists the files to load: the shop card pictures shcard00 to shcard50 for the game's
--- region, and the font and shop base files for its language. The helpers for player, weapon, enemy, camera and light
--- files are defined but not used.
+-- Runs first in the stage and lists the files to load: the pack with the shop card pictures shcard00 to shcard50 for
+-- the game's region, and the pack with the font and shop base files for its language. Only two of the seven helpers
+-- are called; those for players, weapons, enemy groups, cameras and light are defined here but never used.
+
+-- Player models, not called here. Up to two players load the p_ models, three or four the q_ ones of the same names.
+-- If player 1 is not in the game, all 16 forms are loaded.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -21,6 +24,8 @@ local setFileNames = function()
             for playerIndex = 0, 3 do
                 if be:SYSisJoinPlayer(playerIndex) == 1 then
                     local playerName = be:SYSgetPlayerName(playerIndex)
+                    -- The q_ models are simpler models of the same Digimon as the p_ ones: fewer points and one
+                    -- picture, loaded for three or four players.
                     local local_6 = gsub(playerName, "p_", "q_")
                     be:CFLsetName("_common/" .. local_6 .. ".igb")
                 end
@@ -45,6 +50,8 @@ local setFileNames = function()
         be:CFLsetName("_common/p_bwargrey.igb")
     end
 end
+-- Weapon models, not called here: those in each player's three weapon places, or a fixed list of weapons if player 1
+-- is not in the game.
 local setFileNames2 = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -136,6 +143,7 @@ local setFileNames2 = function()
         be:CFLsetName("_common/w_sp0203.igb")
     end
 end
+-- Enemy and box groups for the difficulty: N normal, H hard, V very hard. Not called here.
 local setFileNames3 = function()
     if be:SYSgetDifficulty() == 0 then
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorN.igb")
@@ -145,6 +153,7 @@ local setFileNames3 = function()
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorV.igb")
     end
 end
+-- Cameras, not called here: the usual camera by the option setting, then the scene cameras named by the caller.
 local setFileNames4 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetCameraMode() == 0 then
@@ -154,6 +163,8 @@ local setFileNames4 = function(...)
     end
     if arg.n ~= 0 then
         be:CFLsetName(local_1 .. "ACMR_pack.igb")
+        -- Pack-only is always 1 in this version, so only the pack is listed and the single files named by the caller
+        -- are skipped. The same holds in the helpers below.
         if be:SYSgetIsPackOnly() == 0 then
             local local_2
             for i = 1, arg.n do
@@ -162,6 +173,7 @@ local setFileNames4 = function(...)
         end
     end
 end
+-- Files that depend on the region. The region is always 1 in this version, which picks AUS_ (American).
 local setFileNames5 = function(...)
     local list = {"AJP_", "AUS_", "AEU_"}
     local local_2 = be:SYSgetArea() + 1
@@ -174,6 +186,7 @@ local setFileNames5 = function(...)
         end
     end
 end
+-- Files that depend on the language. The setting is always 1 in this version, which picks USA_.
 local setFileNames6 = function(...)
     local list = {"JPN_", "USA_", "ENG_", "FRA_", "ITA_", "GER_", "SPN_"}
     local local_2 = be:SYSgetCountry() + 1
@@ -186,6 +199,7 @@ local setFileNames6 = function(...)
         end
     end
 end
+-- Light files, LS_ or LH_ by the light setting of the options. Not called here.
 local setFileNames7 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetLightMode() == 0 then
@@ -201,6 +215,9 @@ local setFileNames7 = function(...)
         end
     end
 end
+-- The work starts here: empty the list of files, then add the two packs.
 be:CFLclear()
+-- Card pictures by region. What DBIS11 holds is not known.
 setFileNames5("shcard00", "shcard01", "shcard02", "shcard03", "shcard04", "shcard05", "shcard06", "shcard07", "shcard08", "shcard09", "shcard10", "shcard11", "shcard12", "shcard13", "shcard14", "shcard15", "shcard16", "shcard17", "shcard18", "shcard19", "shcard20", "shcard21", "shcard22", "shcard23", "shcard24", "shcard25", "shcard26", "shcard27", "shcard28", "shcard29", "shcard30", "shcard31", "shcard32", "shcard33", "shcard34", "shcard35", "shcard36", "shcard37", "shcard38", "shcard39", "shcard40", "shcard41", "shcard42", "shcard43", "shcard44", "shcard45", "shcard46", "shcard47", "shcard48", "shcard49", "shcard50", "DBIS11")
+-- Font and shop base files by language. What DBBase holds is not known.
 setFileNames6("FontTree", "DBBase", "shbase")

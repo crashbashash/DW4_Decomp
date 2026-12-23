@@ -1,4 +1,4 @@
-# Combat
+# Combat: hits, damage, states, rewards
 
 All the rules of a fight: whether a hit lands, whether it is critical, what damage it does, what states it causes, what it earns. They are the message `FIGHTCALC` of [`beNDMWGameRam::onMessage`](../../src/game/beNDMWGameRam.cpp); the
 names in brackets are its rules, and searching for one leads to the code.

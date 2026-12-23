@@ -179,8 +179,11 @@ class MultipleTables(unittest.TestCase):
         path = self.root / "layout.txt"
         path.write_text("\n".join(layout) + "\n")
         script = self.root / "generated.ld"
+        registry = self.root / "unit-objects.json"
+        registry.write_text("{}\n")
         with directory(self.root), redirect_stdout(io.StringIO()):
-            result = linkgen.main(["--layout", str(path), "--elf", str(self.image),
+            result = linkgen.main(["--layout", str(path), "--elf", str(self.image), "--symbols", str(self.symbols),
+                                   "--unit-objects", str(registry),
                                    "--out", str(self.root / "objects"), "--ld", str(script), "--jobs", "2"])
         self.assertEqual(result, 0)
         linked = self.root / "generated.elf"

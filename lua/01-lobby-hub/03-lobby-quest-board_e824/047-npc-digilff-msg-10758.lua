@@ -1,7 +1,11 @@
 -- n_digilff_02.lua
--- Talk with a lobby character (n_digilff), with a longer greeting the first time. During the opening lessons (flag 1)
--- she only talks and sets flag 29; afterwards the talk leads on to the script bML01001.
+-- Talk with the Card Keeper (n_digilff, copy 2), who collects trading cards and checks Booster Packs. During the
+-- opening lessons (flag 1) she only talks; afterwards bML01001.lua asks whether to go to the card shop. Her words are
+-- longer at the first talk in the lessons and, after them, at the first talk of each visit.
+
+-- Flag 1: the lessons at the beginning. The card shop is not offered yet.
 if be:FLGisOn(1) == 1 then
+    -- Flag 29: she has introduced herself once. Only this talk asks for it, to shorten her words during the lessons.
     if be:FLGisOn(29) == 0 then
         funcOpenMessage("talk", "n_digilff", "デジルフ")
         mswk10758 = "TALKFONT02/font00/I<189>"
@@ -27,6 +31,7 @@ if be:FLGisOn(1) == 1 then
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
 elseif be:FLGisOn(1) == 0 then
+    -- g_lFLG05: she has given the long greeting during this visit. It is forgotten when the stage is left.
     if g_lFLG05 ~= 1 then
         funcOpenMessage("talk", "n_digilff", "デジルフ")
         mswk10764 = "TALKFONT02/font00/I<189>"
@@ -35,6 +40,7 @@ elseif be:FLGisOn(1) == 0 then
         funcOneMessage(mswk10765)
         mswk10766 = "TALKFONT02/font00/I<194>"
         funcOneMessage(mswk10766)
+        -- Offers two answers: go to the card shop, or end the talk.
         be:DMsetLua("bML01001.lua")
         be:DMrun()
         g_lFLG05 = 1

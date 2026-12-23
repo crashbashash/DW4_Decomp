@@ -1,7 +1,10 @@
 -- n_digilfm_01.lua
--- Talk with n_digilfm, who gives the Barbarian Cave quest: checks player 1's level against the difficulty, and lets
--- only player 1 take or stop the quest. Once flag 384 (the middle of the quest) is on, runs treasure01 and sets flag
--- 415 (quest completion).
+-- Talk with the Digi-Elf who gives the quest Barbarian Cave (copy 1 of n_digilfm), started when a player hits him. By
+-- difficulty, player 1 needs level 16, 46 or 76, and only player 1 can take, swap or stop the quest. Once flag 384
+-- (the middle of the quest) is on, player 1 gets the reward through treasure01 and flag 415 (reward talk done) is
+-- set.
+
+-- Flags 931 to 933 are worked out anew at each talk: 931 normal, 932 hard, 933 very hard.
 be:FLGset(931, 0)
 be:FLGset(932, 0)
 be:FLGset(933, 0)
@@ -12,6 +15,7 @@ elseif be:SYSgetDifficulty() == 1 then
 else
     be:FLGset(931, 1)
 end
+-- Flags 908 to 910: player 1 (number 0) has at least level 16, 46, 76. Each difficulty below asks for one of them.
 be:FLGset(908, 0)
 if be:SYSgetPlayerLevel(0) >= 16 then
     be:FLGset(908, 1)
@@ -24,10 +28,13 @@ be:FLGset(910, 0)
 if be:SYSgetPlayerLevel(0) >= 76 then
     be:FLGset(910, 1)
 end
+-- Flag 934: the one who talks is player 1, whom the texts call the team leader.
 be:FLGset(934, 0)
 if g_messPlayerNo == 0 then
     be:FLGset(934, 1)
 end
+-- Normal difficulty, level too low: he asks the player to come back when stronger. Flag 89 (a valley event) is what
+-- puts him in the lobby; flag 3 means Death Valley's boss is beaten.
 if be:FLGisOn(931) == 1 and be:FLGisOn(89) == 1 and be:FLGisOn(908) == 0 and be:FLGisOn(3) == 0 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -38,9 +45,13 @@ if be:FLGisOn(931) == 1 and be:FLGisOn(89) == 1 and be:FLGisOn(908) == 0 and be:
         funcCloseMessage("talk", "n_digilfm", "デジルフ")
         be:DMrun()
     else
+        -- Developers' warning that a case of the talk is missing; the finished game shows nothing.
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- Level reached, quest neither at its middle (384) nor already rewarded (415): he offers it or asks about it.
 elseif be:FLGisOn(931) == 1 and be:FLGisOn(89) == 1 and be:FLGisOn(908) == 1 and be:FLGisOn(415) == 0 and be:FLGisOn(384) == 0 and be:FLGisOn(3) == 0 then
+    -- Flag 409 (a quest is in progress) is off: he describes the trouble in the cave, and bML01013 lets the player
+    -- accept (quest01) or decline.
     if be:FLGisOn(934) == 1 and be:FLGisOn(409) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
         mswk10128 = "TALKFONT02/font00/I<181>"
@@ -53,6 +64,8 @@ elseif be:FLGisOn(931) == 1 and be:FLGisOn(89) == 1 and be:FLGisOn(908) == 1 and
         funcOneMessage(mswk10131)
         be:DMsetLua("bML01013.lua")
         be:DMrun()
+    -- Another quest is in progress, not this one (376 is Barbarian Cave under way): same request, but bML01014 adds
+    -- two pages before the choice to start this one.
     elseif be:FLGisOn(934) == 1 and be:FLGisOn(409) == 1 and be:FLGisOn(376) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
         mswk10132 = "TALKFONT02/font00/I<181>"
@@ -65,6 +78,7 @@ elseif be:FLGisOn(931) == 1 and be:FLGisOn(89) == 1 and be:FLGisOn(908) == 1 and
         funcOneMessage(mswk10135)
         be:DMsetLua("bML01014.lua")
         be:DMrun()
+    -- This quest is already under way: bML01015 asks whether to stop it.
     elseif be:FLGisOn(934) == 1 and be:FLGisOn(409) == 1 and be:FLGisOn(376) == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
         mswk10136 = "TALKFONT02/font00/I<185>"
@@ -73,6 +87,7 @@ elseif be:FLGisOn(931) == 1 and be:FLGisOn(89) == 1 and be:FLGisOn(908) == 1 and
         funcOneMessage(mswk10137)
         be:DMsetLua("bML01015.lua")
         be:DMrun()
+    -- Any player but player 1 is asked to fetch the team leader.
     elseif be:FLGisOn(934) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
         mswk10138 = "TALKFONT02/font00/I<187>"
@@ -84,6 +99,8 @@ elseif be:FLGisOn(931) == 1 and be:FLGisOn(89) == 1 and be:FLGisOn(908) == 1 and
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- Flag 415 is on, so the reward was already given: he only thanks. The treasure scripts of the four quests can clear
+-- 415 again.
 elseif be:FLGisOn(931) == 1 and be:FLGisOn(89) == 1 and be:FLGisOn(908) == 1 and be:FLGisOn(415) == 1 and be:FLGisOn(384) == 0 and be:FLGisOn(3) == 0 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -94,17 +111,22 @@ elseif be:FLGisOn(931) == 1 and be:FLGisOn(89) == 1 and be:FLGisOn(908) == 1 and
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- Flag 384 is on, the quest has been carried out: time for the reward.
 elseif be:FLGisOn(931) == 1 and be:FLGisOn(89) == 1 and be:FLGisOn(908) == 1 and be:FLGisOn(415) == 0 and be:FLGisOn(384) == 1 and be:FLGisOn(3) == 0 then
     if be:FLGisOn(934) == 1 and 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
         mswk10141 = "TALKFONT02/font00/I<190>"
         funcOneMessage(mswk10141)
+        -- treasure01 ends the quest, pays the reward and marks the quest done for this difficulty.
         be:DMsetLua("treasure01.lua")
         be:DMrun()
         be:FLGset(415, 1)
+        -- Flag 0 is cleared three times, to no further effect; the hard and very hard branches do not do it. No
+        -- script of this stage asks for flag 0.
         be:FLGset(0, 0)
         be:FLGset(0, 0)
         be:FLGset(0, 0)
+    -- Another player asks about the finished quest: he wants to speak with the team leader.
     elseif be:FLGisOn(934) == 0 and 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
         mswk10142 = "TALKFONT02/font00/I<191>"
@@ -116,6 +138,7 @@ elseif be:FLGisOn(931) == 1 and be:FLGisOn(89) == 1 and be:FLGisOn(908) == 1 and
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- The same talk for hard difficulty, with level 46 (flag 909).
 elseif be:FLGisOn(932) == 1 and be:FLGisOn(89) == 1 and be:FLGisOn(909) == 0 and be:FLGisOn(3) == 0 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -201,6 +224,7 @@ elseif be:FLGisOn(932) == 1 and be:FLGisOn(89) == 1 and be:FLGisOn(909) == 1 and
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- The same talk for very hard difficulty, with level 76 (flag 910).
 elseif be:FLGisOn(933) == 1 and be:FLGisOn(89) == 1 and be:FLGisOn(910) == 0 and be:FLGisOn(3) == 0 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -286,6 +310,8 @@ elseif be:FLGisOn(933) == 1 and be:FLGisOn(89) == 1 and be:FLGisOn(910) == 1 and
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- After Death Valley's boss is beaten, at any difficulty: he gives no quest and is dismayed that the trouble has
+-- begun again.
 elseif be:FLGisOn(3) == 1 and be:FLGisOn(89) == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")

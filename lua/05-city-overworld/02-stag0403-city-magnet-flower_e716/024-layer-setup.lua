@@ -1,16 +1,20 @@
 -- start.lua
 -- Prepares the magnet-flower stage when its files are loaded: puts in the players, bushes, torches, mines, ten magnet
--- flowers with their floor buttons and the healing place, starts music, and has the recorders placed. It also sets
--- flag 0.
+-- flowers with their floor buttons and the healing place, starts music, and has the two recorders placed. It also
+-- sets flag 0, whose meaning is not known; no script of this stage asks for it.
 funcStartLayerSet()
+-- Light colours of the stage, only when the light setting of the options is not 0.
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<1.0,1.1,0.85>/V<1.0,1.1,0.85>")
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape2/V<0.2,0.15,0.3>/V<0.0,0.0,0.0>/V<0.0,0.0,0.0>")
 end
+-- The areas on the ground (pads, exit, healing place) do nothing for now. They are not restarted in this script.
 be:sd("MATCTRL", nil, -1, "PAUSE")
 funcPlayerSet()
+-- The players stand waiting until the stage begins. The same message is sent again one frame later; why is not known.
 be:sd("PLAYER", nil, -1, "SQ_DEMOWAIT")
 be:sd("PLAYER", nil, -1, "SQ_DEMOWAIT", 1)
+-- 26 boss symbols, objects that players can break, on the highest level around the core.
 be:sd("MODELCTRL", "g_bossymbolz04", 0, "GENERATE", "V<355,90,-15>/V<0,135,0>")
 be:sd("MODELCTRL", "g_bossymbolz04", 1, "GENERATE", "V<355,90,15>/V<0,45,0>")
 be:sd("MODELCTRL", "g_bossymbolz04", 2, "GENERATE", "V<225,90,35>/V<0,45,0>")
@@ -37,6 +41,7 @@ be:sd("MODELCTRL", "g_bossymbolz04", 22, "GENERATE", "V<65,90,-205>/V<0,135,0>")
 be:sd("MODELCTRL", "g_bossymbolz04", 23, "GENERATE", "V<85,90,-185>/V<0,135,0>")
 be:sd("MODELCTRL", "g_bossymbolz04", 24, "GENERATE", "V<115,90,-125>/V<0,135,0>")
 be:sd("MODELCTRL", "g_bossymbolz04", 25, "GENERATE", "V<225,90,-35>/V<0,135,0>")
+-- 53 bushes that can be broken, on the levels from the ground upwards.
 be:sd("MODELCTRL", "g_bush01z04", 0, "GENERATE", "V<335,10,265>/V<0,0,0>")
 be:sd("MODELCTRL", "g_bush01z04", 1, "GENERATE", "V<305,10,355>/V<0,0,0>")
 be:sd("MODELCTRL", "g_bush01z04", 2, "GENERATE", "V<185,10,355>/V<0,0,0>")
@@ -90,8 +95,11 @@ be:sd("MODELCTRL", "g_bush01z04", 49, "GENERATE", "V<-15,70,285>/V<0,0,0>")
 be:sd("MODELCTRL", "g_bush01z04", 50, "GENERATE", "V<-265,70,-115>/V<0,0,0>")
 be:sd("MODELCTRL", "g_bush01z04", 51, "GENERATE", "V<-55,70,-235>/V<0,0,0>")
 be:sd("MODELCTRL", "g_bush01z04", 52, "GENERATE", "V<225,70,-125>/V<0,0,0>")
+-- The healing place; its area script mate04.lua works it.
 be:sd("MODELCTRL", "g_cyheal", 0, "GENERATE", "V<-605,10,-395>/V<0,90,0>")
+-- The hidden lift near the healing place. It is off until somebody hits the button g_sbutton.
 be:sd("MODELCTRL", "g_hideliftz04", 0, "GENERATE", "V<-530,10,-320>/V<0,0,0>")
+-- The ten magnet flowers: 0, 1, 4, 6 and 8 are blue, 2, 3, 5, 7 and 9 red.
 be:sd("MODELCTRL", "g_magnetflore1z04", 0, "GENERATE", "V<10,0,370>/V<0,0,0>")
 be:sd("MODELCTRL", "g_magnetflore1z04", 1, "GENERATE", "V<-340,0,150>/V<0,-45,0>")
 be:sd("MODELCTRL", "g_magnetflore1z04", 2, "GENERATE", "V<10,0,-370>/V<0,180,0>")
@@ -102,6 +110,8 @@ be:sd("MODELCTRL", "g_magnetflore1z04", 6, "GENERATE", "V<170,0,190>/V<0,45,0>")
 be:sd("MODELCTRL", "g_magnetflore1z04", 7, "GENERATE", "V<-150,0,-190>/V<0,-135,0>")
 be:sd("MODELCTRL", "g_magnetflore1z04", 8, "GENERATE", "V<-120,0,160>/V<0,-45,0>")
 be:sd("MODELCTRL", "g_magnetflore1z04", 9, "GENERATE", "V<140,0,-160>/V<0,135,0>")
+-- Each flower has two invisible walls, and switching it swaps them. At the start the second one, z040 to z049 for
+-- flowers 0 to 9, can be passed.
 be:DMsetSD("HITLANDMODEL", "hitmagnetflore2z040", 0, "OFFHIT", 0)
 be:DMsetSD("HITLANDMODEL", "hitmagnetflore2z041", 0, "OFFHIT", 0)
 be:DMsetSD("HITLANDMODEL", "hitmagnetflore2z042", 0, "OFFHIT", 0)
@@ -112,11 +122,14 @@ be:DMsetSD("HITLANDMODEL", "hitmagnetflore2z046", 0, "OFFHIT", 0)
 be:DMsetSD("HITLANDMODEL", "hitmagnetflore2z047", 0, "OFFHIT", 0)
 be:DMsetSD("HITLANDMODEL", "hitmagnetflore2z048", 0, "OFFHIT", 0)
 be:DMsetSD("HITLANDMODEL", "hitmagnetflore2z049", 0, "OFFHIT", 0)
+-- The main core in the middle. It turns and opens when the flowers have the right sum (first.lua).
 be:sd("MODELCTRL", "g_maincorez04", 0, "GENERATE", "V<10,80,0>/V<0,0,0>")
+-- Four mines, which can be hit and destroyed.
 be:sd("MODELCTRL", "g_minez04", 0, "GENERATE", "V<-435,20,235>/V<0,0,0>")
 be:sd("MODELCTRL", "g_minez04", 1, "GENERATE", "V<-485,20,-275>/V<0,0,0>")
 be:sd("MODELCTRL", "g_minez04", 2, "GENERATE", "V<445,20,-215>/V<0,0,0>")
 be:sd("MODELCTRL", "g_minez04", 3, "GENERATE", "V<485,20,265>/V<0,0,0>")
+-- The floor buttons, one for each flower with the same number. They work when all living players stand on them.
 be:sd("MODELCTRL", "g_sbuttonz04", 0, "GENERATE", "V<10,10,460>/V<0,0,0>")
 be:sd("MODELCTRL", "g_sbuttonz04", 1, "GENERATE", "V<-450,10,190>/V<0,0,0>")
 be:sd("MODELCTRL", "g_sbuttonz04", 2, "GENERATE", "V<10,10,-470>/V<0,0,0>")
@@ -127,7 +140,10 @@ be:sd("MODELCTRL", "g_sbuttonz04", 6, "GENERATE", "V<260,50,250>/V<0,0,0>")
 be:sd("MODELCTRL", "g_sbuttonz04", 7, "GENERATE", "V<-240,50,-250>/V<0,0,0>")
 be:sd("MODELCTRL", "g_sbuttonz04", 8, "GENERATE", "V<-230,70,170>/V<0,0,0>")
 be:sd("MODELCTRL", "g_sbuttonz04", 9, "GENERATE", "V<250,70,-170>/V<0,0,0>")
+-- Another kind of button, which one hits: it switches on the hidden lift.
 be:sd("MODELCTRL", "g_sbutton", 0, "GENERATE", "V<10,90,250>/V<0,0,0>")
+-- 18 torches that can be broken: four groups of four, with mines 1 and 3 in the middle of theirs and mines 0 and 2
+-- off-centre or outside, and two single ones higher up.
 be:sd("MODELCTRL", "g_torchz04", 0, "GENERATE", "V<505,10,-305>/V<0,0,0>")
 be:sd("MODELCTRL", "g_torchz04", 1, "GENERATE", "V<475,10,-275>/V<0,0,0>")
 be:sd("MODELCTRL", "g_torchz04", 2, "GENERATE", "V<535,10,-275>/V<0,0,0>")
@@ -146,6 +162,8 @@ be:sd("MODELCTRL", "g_torchz04", 14, "GENERATE", "V<-455,10,-275>/V<0,0,0>")
 be:sd("MODELCTRL", "g_torchz04", 15, "GENERATE", "V<-485,10,-305>/V<0,0,0>")
 be:sd("MODELCTRL", "g_torchz04", 16, "GENERATE", "V<215,70,-235>/V<0,0,0>")
 be:sd("MODELCTRL", "g_torchz04", 17, "GENERATE", "V<-195,70,235>/V<0,0,0>")
+-- A ring, an entryway, two starship models and eight search eyes. No script given here shows a use for them beyond
+-- standing there.
 be:sd("MODELCTRL", "g_ringz04", 0, "GENERATE", "V<660,-40,440>/V<0,0,0>")
 be:sd("MODELCTRL", "g_entrywaybz04", 0, "GENERATE", "V<623.502,0,403.576>/V<0,-135,0>")
 be:sd("MODELCTRL", "r_starshipz041", 0, "GENERATE", "V<1381.249,0,242.01>/V<0,45,0>")
@@ -158,9 +176,12 @@ be:sd("MODELCTRL", "g_searcheyez04", 4, "GENERATE", "V<230,99.815,-20>/V<0,90,0>
 be:sd("MODELCTRL", "g_searcheyez04", 5, "GENERATE", "V<230,99.815,20>/V<0,90,0>")
 be:sd("MODELCTRL", "g_searcheyez04", 6, "GENERATE", "V<-210,99.815,-20>/V<0,-90,0>")
 be:sd("MODELCTRL", "g_searcheyez04", 7, "GENERATE", "V<-210,99.815,20>/V<0,-90,0>")
+-- Flag 0 is saved with the game. Its meaning is not known, and no script of this stage asks for it.
 be:FLGset(0, 1)
+-- Places the two recorders one can talk to. The scene also carries the wall messages above.
 be:DMsetLua("startnpc.lua")
 be:DMrun()
+-- Buttons of the blue flowers get SQ_WAIT, those of the red ones (below) SQ_WAIT01.
 be:sd("MODELCTRL", "g_sbuttonz04", 0, "SQ_WAIT")
 be:sd("MODELCTRL", "g_sbuttonz04", 1, "SQ_WAIT")
 be:sd("MODELCTRL", "g_sbuttonz04", 4, "SQ_WAIT")
@@ -171,12 +192,15 @@ be:sd("MODELCTRL", "g_sbuttonz04", 3, "SQ_WAIT01")
 be:sd("MODELCTRL", "g_sbuttonz04", 5, "SQ_WAIT01")
 be:sd("MODELCTRL", "g_sbuttonz04", 7, "SQ_WAIT01")
 be:sd("MODELCTRL", "g_sbuttonz04", 9, "SQ_WAIT01")
+-- The lift's button and the four mines begin to work.
 be:sd("MODELCTRL", "g_sbutton", 0, "SQ_POWERON")
 be:sd("MODELCTRL", "g_minez04", 0, "SQ_POWERON")
 be:sd("MODELCTRL", "g_minez04", 1, "SQ_POWERON")
 be:sd("MODELCTRL", "g_minez04", 2, "SQ_POWERON")
 be:sd("MODELCTRL", "g_minez04", 3, "SQ_POWERON")
+-- Starts the two sounds of the city stages, ST_MACHI and AM_MACHI.
 be:sd("SOUND", nil, -1, "PLAY", "ST_MACHI")
 be:sd("SOUND", nil, -1, "PLAY", "AM_MACHI")
+-- The screen is dark at once; first.lua makes it light again.
 be:sd("MODELCTRL", "i_fadewn01", 0, "GENERATE", "SQ_BLOUT00")
 funcPlayerStatusGenerate()

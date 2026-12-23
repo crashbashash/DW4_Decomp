@@ -1,4 +1,4 @@
-# Sound
+# Sounds: cues, banks, and how one is asked for
 
 What the game's sounds are, how they are stored, and how a request to play one becomes sound. The code is [beSound.cpp](../../src/game/beSound.cpp) (requests), [beCri.cpp](../../src/game/beCri.cpp) (voices) and
 [igAdx.cpp](../../src/audio/igAdx.cpp) (CRI's library).

@@ -1,3 +1,4 @@
 -- gbox04.lua
--- When box group 4 of this security gate block is finished, sets flag 129, a flag of this stage, to record it.
+-- Runs when box group 4 is finished: sets flag 129, which keeps this box from standing there again. The stage's start
+-- script puts the group up only while the flag is off; nothing else in this stage depends on it.
 be:FLGset(129, 1)

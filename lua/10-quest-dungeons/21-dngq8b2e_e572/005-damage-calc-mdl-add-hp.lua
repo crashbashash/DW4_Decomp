@@ -1,7 +1,7 @@
 -- hit_g_d4bkwall.lua
--- Works out the damage when a breakable wall is hit: techniques take nothing here, an ordinary hit takes 34 HP, and a
--- hit that funcTameWazaHitCheck recognises takes all that is left. Then plays the small-hit or the destruction
--- sequence.
+-- Works out the damage when a breakable wall is hit: techniques such as Freeze, Power Down, sleep or bind take
+-- nothing here, any other hit, also a fire, ice, thunder, dark or poison technique, takes 34 HP, and a hit that
+-- funcTameWazaHitCheck recognises takes all that is left. Then plays the small-hit or the destruction sequence.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

@@ -1,6 +1,7 @@
 -- bML01045.lua
--- Part of the talk with n_digilfm: a choice of two answers. The first continues the talk in bML01046.lua, the second
--- gets one page in reply and ends it.
+-- Choice in the talk with the Digi-Elf (n_digilfm) for somebody already playing the Item Road game (quest 7): quit or
+-- go on. Quitting leads to bML01046.lua, which asks once more; going on gets the way to the Item Road through the
+-- gate and ends the talk.
 mswk20130 = "TALKFONT02/font01/I<69>"
 mswk20131 = "TALKFONT02/font02/I<70>"
 mswk20132 = "TALKFONT02/font00/I<71>"

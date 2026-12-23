@@ -1,19 +1,26 @@
 -- matt13.lua
--- A living player who falls into this area loses all HP and is removed. If all players have fallen and no capsule is
--- left, the screen goes dark and everybody comes back at fixed places with 1 HP and the MP they had before.
+-- Runs when a player falls into this area: he loses all HP and is taken out of the stage until another player steps
+-- into an area of matt10 to matt12. If all have fallen and no backup chip is left, the screen goes dark and all come
+-- back at fixed places with 1 HP and the MP they had before. The quest does not fail by this.
 if be:MATisPlayer() == 1 then
+    -- Brings one player back at the place arg_1 after 'delay' frames, hidden at first, then with his entrance.
     local generatePlayer = function(playerIndex, arg_1, delay)
+    -- The MP he lacks, as a negative number. The game fills up HP and MP of a player with 0 HP; this takes the
+    -- surplus away again.
     local local_3 = (be:SYSctlPlayer("MP", "GETMMP", playerIndex, 0) - be:SYSctlPlayer("MP", "GETMP", playerIndex, 0)) * -1
     be:sd("PLAYER", be:SYSgetPlayerName(playerIndex), playerIndex, "GENERATE", arg_1, delay)
     be:sd("PLAYER", be:SYSgetPlayerName(playerIndex), playerIndex, "SQ_HIDE", delay)
     be:sd("PLAYER", be:SYSgetPlayerName(playerIndex), playerIndex, "SQ_ENTR", delay + 1)
+    -- The fourth value sets the HP instead of adding: he has 1 HP.
     be:sd("GAMERAM", nil, 0, "ADDHP", "I<" .. playerIndex .. ">/I<0>/I<0>/I<1>", delay + 2)
     be:sd("GAMERAM", nil, 0, "ADDMP", "I<" .. playerIndex .. ">/I<" .. local_3 .. ">", delay + 2)
 end
     local local_1
     for playerIndex = 0, 3 do
+        -- Each living player who has just come into the area.
         if be:MATisRidePlayer(playerIndex) == 1 and be:SYSctlPlayer("HP", "GETHP", playerIndex, 0) ~= 0 then
             be:sd("GAMERAM", nil, 0, "ADDHP", "I<" .. playerIndex .. ">/I<-99999>")
+            -- g_fall0 to g_fall3 remember who has fallen; the areas matt10 to matt12 bring these players back.
             if playerIndex == 0 then
                 g_fall0 = 1
             elseif playerIndex == 1 then
@@ -27,14 +34,20 @@ end
             local playerCount
             playerCount = be:SYSgetPlayerNinzu()
             local local_6
+            -- How many have fallen, compared with how many play.
             local_6 = g_fall0 + g_fall1 + g_fall2 + g_fall3
             if playerCount == local_6 then
                 local local_7 = 0
+                -- g_000bcaps is the backup chip a fallen player leaves. While one lies in the stage, nobody is
+                -- brought back here.
                 local_7 = be:MDLisLive("g_000bcaps", 0) + be:MDLisLive("g_000bcaps", 1) + be:MDLisLive("g_000bcaps", 2) + be:MDLisLive("g_000bcaps", 3)
                 if local_7 == 0 then
+                    -- All have fallen: enemies stand still, the screen goes dark and the areas pause so that they do
+                    -- not react.
                     be:sd("ENEMY", nil, -1, "OFCTRL")
                     be:DMsetSD("MODELCTRL", "i_fadewn01", 0, "GENERATE", "SQ_BLOUT30")
                     local local_8
+                    -- One fixed return place for each of the four players.
                     local_8 = g_posTbl61
                     be:DMsetSD("MATCTRL", nil, -1, "PAUSE", 0)
                     if g_fall0 == 1 then
@@ -53,6 +66,7 @@ end
                         generatePlayer(3, local_8[4], 30)
                         g_fall3 = 0
                     end
+                    -- The areas work again and the picture gets light; the enemies act again after 90 frames.
                     be:DMsetSD("MATCTRL", nil, -1, "RESTART", 40)
                     be:DMsetSD("MODELCTRL", "i_fadewn01", 0, "SQ_BLIN30", 40)
                     be:sd("ENEMY", nil, -1, "ONCTRL", 90)

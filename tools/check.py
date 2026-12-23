@@ -84,6 +84,8 @@ A whole-tree run ends with the section census of the last relink's objects
 must be in tools/verify.py's COMPARED_SECTIONS or DEBT_SECTIONS, and an unknown
 name is a failure (tools/test_section_census.py checks the same).
 
+The last line says in one sentence whether every function matches the original, or how many do not.
+
 `--changed-since REV` checks only the members of the units whose source, or a file they include, differs
 from REV in the working tree (tools/changedunits.py), with the cache as usual. It is for the edit-verify loop
 of a slice, not a gate: like `--cover-limit` it leaves data/ as it is, and it names the changed config/ tables,
@@ -282,6 +284,10 @@ def main(argv=None):
         a.jobs = buildlock.sweep_jobs(lock_path, forkpool.default_jobs())
     use_cache = buildcache.enabled(a.no_cache)
 
+    if not os.path.exists(a.symbols):
+        import verify
+        print("check: " + verify.missing_map(a.symbols), file=sys.stderr)
+        return 2
     img = read_elf(a.elf)
     syms = load_symbols(a.symbols)
     total = len(syms)
@@ -743,7 +749,29 @@ def main(argv=None):
         rc = 1
     if whole_tree:
         rc = max(rc, section_census_line(a))
+    print(verdict(total, categories, sum(1 for kind, _d, _l, _f in data_only.values() if kind != "match"), partial, rc))
     return rc
+
+
+def verdict(total, categories, other_files, partial, rc):
+    """The last line of a run, one sentence: whether every function has the original's bytes. `categories` is {name: (category,
+    diagnostic)} of the functions compared, `other_files` how many files without a function differ, `rc` the exit status."""
+    wrong = sum(1 for kind, _diagnostic in categories.values() if kind not in ("match", "assembly"))
+    absent = 0 if partial else total - len(categories)
+    said = []
+    if wrong:
+        said.append("%d of %d functions do not match the original" % (wrong, len(categories) if partial else total))
+    if absent:
+        said.append("%d of %d functions have no source" % (absent, total))
+    if other_files:
+        said.append("%d files of data do not match the original" % other_files)
+    if said:
+        return "; ".join(said) + "."
+    if partial:
+        good = "All %d functions checked match the original" % len(categories) if categories else "No function was checked"
+    else:
+        good = "Every function matches the original"
+    return good + (", but the check failed: the lines with !! above say why." if rc else ".")
 
 
 def section_census_line(a):

@@ -1,5 +1,7 @@
 -- bck_e_infermo.lua
--- Called by a sequence of the enemy Infermo: puts it into its SQ_BEND sequence, unless it is bound at that moment.
+-- Called by the sequence SQ_BINDCK of the enemy Infermo, which checks whether it is still bound. If it is not, it
+-- plays SQ_BEND: nothing the player sees, the enemy just takes up its usual way of moving again. While it is bound,
+-- nothing happens.
 local infoName = be:MDLgetInfoName()
 local ramNo = be:MDLgetRamNo()
 if be:MDLisStatus(infoName, ramNo, "BIND") == 0 then

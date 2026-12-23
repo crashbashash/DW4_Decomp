@@ -1,6 +1,7 @@
 -- hit_g_d2bkwall.lua
--- Works out a hit on the breakable wall: a normal blow takes 34 HP, a charged attack all that is left, and techniques
--- do nothing. Then plays the small-hit sequence, or the destruction sequence when no HP remain.
+-- Works out a hit on the breakable wall: a normal blow takes 34 HP, a charged attack all that is left. Only
+-- techniques such as Freeze, Power Down, sleep and bind do nothing; fire, ice, thunder, dark and poison techniques
+-- hit like any other blow. Then plays the small-hit sequence, or the destruction sequence when no HP remain.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

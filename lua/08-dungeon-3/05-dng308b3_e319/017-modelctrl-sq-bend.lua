@@ -1,5 +1,7 @@
 -- bck_e_mecha4.lua
--- Called by a sequence of the enemy Mecha4: makes it play its bend sequence, unless it is held by the bind status.
+-- Called by the standing and walking sequences of the boss e_mecha4. Unless the boss is bound, it plays SQ_BEND,
+-- which has no visible movement of its own: it sets the boss's usual way of moving (AIMAP) again and lets it stand.
+-- So a boss whose bind is over can move again; while it is still bound nothing happens.
 local infoName = be:MDLgetInfoName()
 local ramNo = be:MDLgetRamNo()
 if be:MDLisStatus(infoName, ramNo, "BIND") == 0 then

@@ -1,4 +1,4 @@
-# Stage cameras
+# A stage's cameras
 
 How a stage's camera is read from its pack, the stage projection, and the runtime camera controller's layout.
 

@@ -1,6 +1,7 @@
 -- bML02005.lua
--- Three pages of explanation in the talk with the lobby's save and load staff member (n_digilfm); then the scene runs
--- bML02006, which asks whether to go on or end the talk.
+-- Explanation of loading by the lobby's save and load staff member (n_digilfm), one of the three topics of bML02002:
+-- three pages on starting from saved data at the Title Screen and calling the saved Digimon, who appears in the
+-- Terminal Area. Then bML02006 asks whether to go back to the topics or end the talk.
 mswk201741 = "TALKFONT02/font00/I<11>"
 funcOneMessage(mswk201741)
 mswk201742 = "TALKFONT02/font00/I<12>"

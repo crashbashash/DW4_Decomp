@@ -1,6 +1,7 @@
 -- hit_g_box.lua
--- Runs when a box is hit: unless the hit was a technique, the box loses 100 HP and plays its destruction sequence.
--- Techniques do nothing to it.
+-- Runs when a box is hit: the box loses 100 HP and plays its destruction sequence. Only techniques such as Freeze,
+-- Power Down, sleep and bind (kinds 40040 to 40099) do nothing to it; fire, ice, thunder, dark and poison techniques
+-- hit like any other blow.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

@@ -1,4 +1,4 @@
-# A Digimon's values
+# A Digimon's values, skills and techniques
 
 How strength, skills and techniques grow. The computing is in [`beNDMWGameRam::recomputeStats`](../../src/game/beNDMWGameRam.cpp); the starting values and rates of the 16 Digimon are the table `shinka` in the [databases](items.md#the-databases).
 

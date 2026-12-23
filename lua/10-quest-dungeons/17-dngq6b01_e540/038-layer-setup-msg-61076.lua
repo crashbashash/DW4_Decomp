@@ -1,8 +1,10 @@
 -- start.lua
--- Prepares the stage once its files are loaded: clears flags 100 to 299, picks one of several random maps of linked
--- blocks with the places of Dorumon, Agumon and Girumon, and puts in the players, doors, devices and breakable
--- objects.
+-- Runs when the files of the Dungeon of Doom are loaded, before first.lua plays the opening scene. Clears the
+-- dungeon's flags 100 to 299, picks at random how the blocks of the maze are linked and where Dorumon, Agumon and
+-- Girumon can be met, and sets up the players, doors, devices and breakable objects.
 local local_0
+-- Texts kept in globals for the stage's other scripts: quest start, goal, return and failure, and the lines of the
+-- Digimon met in the maze.
 mswk61076 = "TALKFONT01/font00/I<13>"
 mswk61077 = "TALKFONT01/font00/I<14>"
 mswk61078 = "TALKFONT01/font00/I<15>"
@@ -13,14 +15,20 @@ mswk61082 = "TALKFONT02/font00/I<19>"
 mswk61083 = "TALKFONT02/font00/I<20>"
 mswk61084 = "TALKFONT02/font00/I<21>"
 mswk61090 = "TALKFONT01/font00/I<22>"
+-- Chooses the maze. Blocks are numbered from 1, where the party starts; the exit scripts and trans.lua move it from
+-- block to block.
 local sgBox = function()
     g_mapLink = {}
     g_mapBlockStartP = {}
+    -- The lucky block is always a high-numbered block without exits. What is special there is not shown here.
     g_luckyMapBlock = 0
     g_destMapBlock = 1
     g_curMapBlock = 1
+    -- Four mazes can come up on normal, five on hard, six on very hard.
     g_linkPtnNum = be:SYSgetRandom(4 + be:SYSgetDifficulty())
     if g_linkPtnNum == 0 then
+        -- g_mapLink[a] = {b, c}: the first exit of block a leads to block b, the second to c. A block without an
+        -- entry leads no further.
         g_mapLink[1] = {2, 3}
         g_mapLink[2] = {4, 5}
         g_mapLink[3] = {6}
@@ -37,6 +45,8 @@ local sgBox = function()
         g_mapLink[20] = {22}
         g_mapLink[21] = {23}
         g_mapLink[22] = {24, 25}
+        -- By its name the start point where the party arrives in a block. It goes with the number of exits: 1 and 2
+        -- none, 4 and 5 one, 3 and 8 two, 6 and 7 three.
         g_mapBlockStartP[2] = 3
         g_mapBlockStartP[3] = 4
         g_mapBlockStartP[4] = 4
@@ -62,12 +72,15 @@ local sgBox = function()
         g_mapBlockStartP[24] = 1
         g_mapBlockStartP[25] = 2
         g_luckyMapBlock = 23
+        -- Blocks where each Digimon is placed. List 01 holds blocks with start point 3 (Dorumon) or 6 (the others),
+        -- list 02 those with 4 or 7.
         g_dorumon01MapBlock = {2}
         g_dorumon02MapBlock = {3}
         g_agumon01MapBlock = {8, 17}
         g_agumon02MapBlock = {7}
         g_girumon01MapBlock = {8}
         g_girumon02MapBlock = {7}
+    -- The other mazes are built the same way, with other links and places.
     elseif g_linkPtnNum == 1 then
         g_mapLink[1] = {2, 3}
         g_mapLink[2] = {4, 5}
@@ -164,6 +177,7 @@ local sgBox = function()
         g_mapBlockStartP[26] = 2
         g_mapBlockStartP[27] = 2
         g_luckyMapBlock = 27
+        -- An empty list: Dorumon is in no block of this kind in this maze.
         g_dorumon01MapBlock = {}
         g_dorumon02MapBlock = {2, 3}
         g_agumon01MapBlock = {11, 13}
@@ -226,6 +240,7 @@ local sgBox = function()
         g_agumon02MapBlock = {20}
         g_girumon01MapBlock = {11, 13}
         g_girumon02MapBlock = {}
+    -- This maze comes up only on hard and very hard.
     elseif g_linkPtnNum == 4 then
         g_mapLink[1] = {2, 3}
         g_mapLink[2] = {4}
@@ -279,6 +294,7 @@ local sgBox = function()
         g_agumon02MapBlock = {18, 20}
         g_girumon01MapBlock = {11, 13}
         g_girumon02MapBlock = {}
+    -- This maze comes up only on very hard.
     elseif g_linkPtnNum == 5 then
         g_mapLink[1] = {2, 3}
         g_mapLink[2] = {4}
@@ -338,49 +354,65 @@ local sgBox = function()
         g_girumon01MapBlock = {11, 13}
         g_girumon02MapBlock = {}
     else
+        -- Developers' warning, not shown in the game: the range of the random number or the difficulty is not as
+        -- expected.
         be:MsgBox("乱数の範囲または難易度が想定外です。")
     end
 end
 funcStartLayerSet()
+-- The light setting of the options: unless it is 0, the stage's two lights get these colours.
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<0.9,1.0,0.9>/V<1.0,0.9,1.0>")
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape2/V<0.25,0.18,0.25>/V<0.0,0.0,0.0>/V<0.0,0.0,0.0>")
 end
 funcPlayerSet()
+-- All players wait for the opening scene.
 be:sd("PLAYER", nil, -1, "SQ_DEMOWAIT")
+-- Counter 2 remembers which dungeon flags 100 to 299 belong to; 906 is this one, Dungeon of Doom.
 local local_2 = 906
 be:COUNTERset(2, local_2)
 for flagNo = 100, 299 do
     be:FLGset(flagNo, 0)
 end
 sgBox()
+-- The wall that players can break.
 be:sd("MODELCTRL", "g_d4bkwall", 0, "GENERATE", "V<875,40,100>/V<0,-90,0>")
+-- The last value is the sign on the closed door. SQ_CLEAR: beat the enemies to open it.
 be:sd("MODELCTRL", "g_d4door", 0, "GENERATE", "V<-1080,40,460>/V<0,90,0>/SQ_CLEAR")
 be:sd("MODELCTRL", "g_d4door", 1, "GENERATE", "V<-660,40,400>/V<0,0,0>/SQ_CLEAR")
 be:sd("MODELCTRL", "g_d4door", 2, "GENERATE", "V<260,40,-120>/V<0,0,0>/SQ_CLEAR")
 be:sd("MODELCTRL", "g_d4door", 3, "GENERATE", "V<960,40,-20>/V<0,90,0>/SQ_CLEAR")
 be:sd("MODELCTRL", "g_d4door", 4, "GENERATE", "V<1020,40,-120>/V<0,0,0>/SQ_CLEAR")
+-- SQ_BUTTON: this door is opened by hitting the button g_dbutton1, created below.
 be:sd("MODELCTRL", "g_d4door", 5, "GENERATE", "V<900,40,-220>/V<0,0,0>/SQ_BUTTON")
 be:sd("MODELCTRL", "g_d4door", 6, "GENERATE", "V<900,65,-440>/V<0,0,0>/SQ_CLEAR")
+-- SQ_BOSS: the sign for a boss behind the door. Doors 7 to 10 open according to which of enemy groups 12, 13 and 15
+-- are finished.
 be:sd("MODELCTRL", "g_d4door", 7, "GENERATE", "V<1420,40,-120>/V<0,0,0>/SQ_BOSS")
 be:sd("MODELCTRL", "g_d4door", 8, "GENERATE", "V<1500,40,-120>/V<0,0,0>/SQ_CLEAR")
 be:sd("MODELCTRL", "g_d4door", 9, "GENERATE", "V<1580,40,-120>/V<0,0,0>/SQ_CLEAR")
 be:sd("MODELCTRL", "g_d4door", 10, "GENERATE", "V<1660,40,-120>/V<0,0,0>/SQ_BOSS")
 be:sd("MODELCTRL", "g_dbutton1", 0, "GENERATE", "V<940,40,-220>/V<0,0,0>")
+-- The healing place and its effect.
 be:sd("MODELCTRL", "g_dhpheal", 0, "GENERATE", "V<-220,40,520>/V<0,0,0>")
 be:sd("MODELCTRL", "g_dhphealeffect", 0, "GENERATE", "V<-220,40,520>/V<0,0,0>")
+-- Two laser guns; each is switched on while a player is in its area (matt01.lua, matt02.lua).
 be:sd("MODELCTRL", "g_dlasergun", 0, "GENERATE", "V<220,40,-265>/V<0,0,0>")
 be:sd("MODELCTRL", "g_dlasergun", 1, "GENERATE", "V<980,40,-265>/V<0,0,0>")
 be:sd("MODELCTRL", "g_dreturngate", 0, "GENERATE", "V<-660,40,-660>/V<0,0,0>")
 be:sd("MODELCTRL", "g_dreturngate", 1, "GENERATE", "V<-220,40,-690>/V<0,0,0>")
+-- Scrap that only a hit of the element thunder destroys.
 be:sd("MODELCTRL", "g_dscrap", 0, "GENERATE", "V<280,40,220>/V<0,-90,0>")
 be:sd("MODELCTRL", "g_dscrap", 1, "GENERATE", "V<880,40,220>/V<0,-90,0>")
 be:sd("MODELCTRL", "g_dscrap", 2, "GENERATE", "V<1480,40,220>/V<0,-90,0>")
+-- Five flat lids that hide the room behind the breakable wall. They go when the wall breaks or enemy group 8 is
+-- finished.
 be:sd("MODELCTRL", "g_dcap", 0, "GENERATE", "V<900,30,100>/V<0,0,0>")
 be:sd("MODELCTRL", "g_dcap", 1, "GENERATE", "V<940,30,100>/V<0,0,0>")
 be:sd("MODELCTRL", "g_dcap", 2, "GENERATE", "V<940,30,60>/V<0,0,0>")
 be:sd("MODELCTRL", "g_dcap", 3, "GENERATE", "V<940,30,20>/V<0,0,0>")
 be:sd("MODELCTRL", "g_dcap", 4, "GENERATE", "V<940,30,-20>/V<0,0,0>")
 be:sd("MODELCTRL", "g_dreturngate", -1, "SQ_POWERON")
+-- The picture starts out dark.
 be:sd("MODELCTRL", "i_fadewn01", 0, "GENERATE", "SQ_BLOUT00")
 funcPlayerStatusGenerate()

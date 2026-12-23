@@ -1,4 +1,4 @@
-# Status screen list windows
+# The windows of the status screen
 
 [beNDMWListCtrl.cpp](../../src/game/beNDMWListCtrl.cpp) holds the windows of the status screen. How windows open, wait for their children and close is in
 [windows](windows.md).

@@ -1,4 +1,4 @@
-# Units: the files of the original
+# Units: a source file, and all it compiles to
 
 A *unit* is one source file of the original: what one run of the compiler made. The compiler writes more into an object than the functions one sees in the file, such as destructors, vtables and initialisers, and the linker leaves some of it out. Each unit has a row that says what is in it and where it belongs. This page is about those rows.
 

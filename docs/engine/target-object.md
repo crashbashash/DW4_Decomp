@@ -1,4 +1,4 @@
-# Target object (`beTargetObj`)
+# Whom a model aims at (`beTargetObj`)
 
 `Gap::Bec::beTargetObj` answers one question for model controllers: which actor should this model aim at.
 Its source is [beTargetObj.cpp](../../src/game/beTargetObj.cpp).

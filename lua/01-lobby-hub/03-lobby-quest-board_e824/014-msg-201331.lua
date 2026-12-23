@@ -1,6 +1,7 @@
 -- bML01046.lua
--- Continues the talk with n_digilfm after the first answer in bML01045.lua: one page, then two answers. The first
--- runs quest07stop1.lua, which is empty in this stage; the second gets a last page and ends the talk.
+-- Asks again whether the player really wants to quit the Item Road game (quest 7), after bML01045.lua, and warns that
+-- the money is not given back. Quitting runs quest07stop1.lua, which is empty in this stage, so nothing is called off
+-- and the window is not closed here; going on gets the way there and ends the talk.
 mswk201331 = "TALKFONT02/font00/I<72>"
 funcOneMessage(mswk201331)
 mswk20134 = "TALKFONT02/font01/I<73>"

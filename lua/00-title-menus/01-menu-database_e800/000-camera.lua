@@ -1,7 +1,9 @@
 -- boot.lua
--- Runs first in the stage and clears the list of files to load, then puts only the DBBase files for the game's
--- country version on it. The helpers for player, weapon, enemy group, camera and light files are defined but never
--- called here.
+-- Runs first in the stage: clears the list of files to load, then puts only the DBBase files for the game's language
+-- version on it. Six more helpers, for player, weapon, enemy group, camera, region and light files, are defined but
+-- never called here; they are local, so no other script can use them. What DBBase holds is not shown here.
+
+-- Player models: those of the players who have joined, or all 16 forms when there is no player 1. Not called here.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -21,6 +23,8 @@ local setFileNames = function()
             for playerIndex = 0, 3 do
                 if be:SYSisJoinPlayer(playerIndex) == 1 then
                     local playerName = be:SYSgetPlayerName(playerIndex)
+                    -- With three or four players the q_ file of the same Digimon is loaded instead of the p_ file: a
+                    -- simpler model with fewer points and only one picture.
                     local local_6 = gsub(playerName, "p_", "q_")
                     be:CFLsetName("_common/" .. local_6 .. ".igb")
                 end
@@ -45,6 +49,7 @@ local setFileNames = function()
         be:CFLsetName("_common/p_bwargrey.igb")
     end
 end
+-- Weapon models: the three weapons of each player, or all weapons when there is no player 1. Not called here.
 local setFileNames2 = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -136,6 +141,7 @@ local setFileNames2 = function()
         be:CFLsetName("_common/w_sp0203.igb")
     end
 end
+-- The stage's enemy groups, one file per difficulty: N normal, H hard, V very hard. Not called here.
 local setFileNames3 = function()
     if be:SYSgetDifficulty() == 0 then
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorN.igb")
@@ -145,6 +151,8 @@ local setFileNames3 = function()
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorV.igb")
     end
 end
+-- Camera files: one of two by the camera setting in the options, then the scene cameras named by the caller. Not
+-- called here.
 local setFileNames4 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetCameraMode() == 0 then
@@ -154,6 +162,8 @@ local setFileNames4 = function(...)
     end
     if arg.n ~= 0 then
         be:CFLsetName(local_1 .. "ACMR_pack.igb")
+        -- In pack-only mode the single files are left out and only the pack file is loaded. This version always
+        -- answers 1, so it is always so.
         if be:SYSgetIsPackOnly() == 0 then
             local local_2
             for i = 1, arg.n do
@@ -162,6 +172,7 @@ local setFileNames4 = function(...)
         end
     end
 end
+-- Files that differ by the version's region; this version always takes the second prefix, AUS_. Not called here.
 local setFileNames5 = function(...)
     local list = {"AJP_", "AUS_", "AEU_"}
     local local_2 = be:SYSgetArea() + 1
@@ -174,6 +185,8 @@ local setFileNames5 = function(...)
         end
     end
 end
+-- Files that differ by the version's language; this version always takes the second prefix, USA_. The only helper
+-- used here.
 local setFileNames6 = function(...)
     local list = {"JPN_", "USA_", "ENG_", "FRA_", "ITA_", "GER_", "SPN_"}
     local local_2 = be:SYSgetCountry() + 1
@@ -186,6 +199,7 @@ local setFileNames6 = function(...)
         end
     end
 end
+-- Light files, LS_ or LH_ by the light setting in the options. What S and H stand for is not known. Not called here.
 local setFileNames7 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetLightMode() == 0 then
@@ -202,4 +216,5 @@ local setFileNames7 = function(...)
     end
 end
 be:CFLclear()
+-- Loads USA_pack.igb; the single file USA_DBBase.igb would be added only outside pack-only mode.
 setFileNames6("DBBase")

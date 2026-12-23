@@ -1,7 +1,11 @@
 -- boot.lua
--- Lists the files the stage has to load: cameras, the enemy groups for the chosen difficulty, the players' Digimon
--- and weapons, and the displays. Also defines the two helpers that switch slippery floor on and off for a player who
--- enters an area.
+-- Runs first when the stage is loaded, together with func.lua, and lists the files to load: cameras, the enemy groups
+-- for the chosen difficulty, the players' Digimon and weapons, and the displays. Also defines the two helpers that
+-- switch slippery floor on and off for a player who enters an area; matt22.lua to matt24.lua and the areas from
+-- matt25.lua on call them.
+
+-- The players' Digimon: only the forms in play, or all 16 forms if player 1 is not in the game. When that happens is
+-- not known.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -17,6 +21,8 @@ local setFileNames = function()
                     be:CFLsetName("_common/" .. be:SYSgetPlayerName(playerIndex) .. ".igb")
                 end
             end
+        -- With three or four players the q_ files are loaded in place of the p_ files: simpler models of the same
+        -- Digimon, with fewer points and one picture.
         else
             for playerIndex = 0, 3 do
                 if be:SYSisJoinPlayer(playerIndex) == 1 then
@@ -45,6 +51,7 @@ local setFileNames = function()
         be:CFLsetName("_common/p_bwargrey.igb")
     end
 end
+-- The weapons: those in the three places of each player, or all weapons if player 1 is not in the game.
 local setFileNames2 = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -136,6 +143,7 @@ local setFileNames2 = function()
         be:CFLsetName("_common/w_sp0203.igb")
     end
 end
+-- The groups of enemies and boxes, one file for each difficulty: N normal, H hard, V very hard.
 local setFileNames3 = function()
     if be:SYSgetDifficulty() == 0 then
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorN.igb")
@@ -145,6 +153,8 @@ local setFileNames3 = function()
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorV.igb")
     end
 end
+-- The cameras: the usual one by the camera setting of the options, then the pack ACMR_pack if any camera names are
+-- given.
 local setFileNames4 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetCameraMode() == 0 then
@@ -154,6 +164,8 @@ local setFileNames4 = function(...)
     end
     if arg.n ~= 0 then
         be:CFLsetName(local_1 .. "ACMR_pack.igb")
+        -- SYSgetIsPackOnly always answers 1 in this version, so only the pack is loaded and the single files named in
+        -- the call are not.
         if be:SYSgetIsPackOnly() == 0 then
             local local_2
             for i = 1, arg.n do
@@ -162,6 +174,7 @@ local setFileNames4 = function(...)
         end
     end
 end
+-- Files that depend on the version's region (Japan, USA, Europe). Never called in this stage.
 local setFileNames5 = function(...)
     local list = {"AJP_", "AUS_", "AEU_"}
     local local_2 = be:SYSgetArea() + 1
@@ -174,6 +187,8 @@ local setFileNames5 = function(...)
         end
     end
 end
+-- Files that depend on the version's language: fonts, numbers and panels of the displays. This version is always
+-- USA_.
 local setFileNames6 = function(...)
     local list = {"JPN_", "USA_", "ENG_", "FRA_", "ITA_", "GER_", "SPN_"}
     local local_2 = be:SYSgetCountry() + 1
@@ -186,6 +201,7 @@ local setFileNames6 = function(...)
         end
     end
 end
+-- Files that depend on the light setting of the options, LS_ or LH_. Never called in this stage.
 local setFileNames7 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetLightMode() == 0 then
@@ -201,20 +217,24 @@ local setFileNames7 = function(...)
         end
     end
 end
+-- The list itself begins here: emptied first, then filled by the functions above.
 be:CFLclear()
 setFileNames4("animCamera02", "animCamera03", "animCamera04", "animCamera05", "animCamera06", "animCamera07", "animCamera08", "animCamera09", "animCamera10", "animCamera11")
 setFileNames3()
 setFileNames()
 setFileNames2()
 setFileNames6("FontTree", "DBBase", "bcnumic", "bitnum", "expnum", "getitempnl01", "getitempnl02", "getitempnl03", "pcnumic", "rareicon01", "stdownic00", "stdownic01", "stdownic02", "stdownic03", "stdownic04", "stdownic05", "stdownic06", "stdownic07", "stdownic08", "stdownic09", "stdownic10", "stpnl05", "zzstchgwb", "zzstchgwn", "stpnl01", "stpnl03", "stpnl04", "healnum", "stbase")
+-- Helper for the areas with slippery floor. State 2 is a player who is just entering.
 stageLocalFuncSlippedFloorOn = function()
     local local_0
     for playerIndex = 0, 3 do
         if be:SYSisJoinPlayer(playerIndex) == 1 and be:MATgetPlayerMatStat(playerIndex) == 2 then
+            -- The first value 1 switches slipping on. What the two decimals set is not known.
             be:sd("PLAYER", nil, playerIndex, "SETSLIPPEDFLOOR", "I<1>/F<0.031>/F<0.01>")
         end
     end
 end
+-- Helper for the areas where the slippery floor ends; the value 0 switches it off for a player who enters.
 stageLocalFuncSlippedFloorOff = function()
     local local_0
     for playerIndex = 0, 3 do

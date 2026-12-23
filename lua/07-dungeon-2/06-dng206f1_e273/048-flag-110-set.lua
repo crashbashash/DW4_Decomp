@@ -1,3 +1,5 @@
 -- gbox01.lua
--- When box group 1 of this stage is finished, sets flag 110 to record it.
+-- Runs when box group 1 of this stage, a single box, is finished: sets flag 110. start.lua puts the group out only
+-- while that flag is off, so this box does not come back when the stage is next set up, until another dungeon clears
+-- the flag.
 be:FLGset(110, 1)

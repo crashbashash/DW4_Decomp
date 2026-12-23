@@ -1,5 +1,6 @@
 -- bML02004.lua
--- Second topic of the save and load staff member: shows two pages of explanation, then runs the next script of the
+-- Second topic of the lobby's save and load staff member (n_digilfm), chosen in bML02002: two pages on the four save
+-- boxes of a game file and on overwriting a used box. Then bML02006 asks whether to go back to the topics or end the
 -- talk.
 mswk201731 = "TALKFONT02/font00/I<9>"
 funcOneMessage(mswk201731)

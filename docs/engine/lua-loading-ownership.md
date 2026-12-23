@@ -34,4 +34,4 @@ The managers throw their infos away one after the other, in the order they were 
 
 Dropping the scripts alone would leave delayed messages alive, so all three belong together.
 
-Three savestates agree with this order: 35 managers in the title (`stagIS10`, one script info with 10 scripts), 38 in the lobby (`stagML11`, one with 64). A stage with more than one script info was not seen.
+The 63 managers stand in this order in memory, in the title as in the lobby; [the whole list, and what else ends with a stage](ownership.md#what-a-stage-change-does). The title (`stagIS10`) has one script info with 10 scripts, the lobby (`stagML11`) one with 64. A stage with more than one script info was not seen.

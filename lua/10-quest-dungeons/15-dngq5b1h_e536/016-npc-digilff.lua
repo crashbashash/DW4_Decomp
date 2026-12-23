@@ -1,6 +1,8 @@
 -- n_digilff_00.lua
--- A talk of the character n_digilff: opens the talk window, shows five pages and closes it. It offers no choice and
--- sets no flag.
+-- Talk of the first n_digilff (copy 0) in the quest Trader Hall, run by hit_n_digilff.lua when a player speaks to
+-- him: five pages, no choice, no trade and no flag. The words are not in the scripts; the mswk names find them in
+-- tables/texts/ (make mod-tables). Which script assigns these names, and who he is beyond his Japanese name
+-- 'Dejirufu', is not known.
 funcOpenMessage("talk", "n_digilff", "デジルフ")
 funcOneMessage(mswk61733)
 funcOneMessage(mswk61734)

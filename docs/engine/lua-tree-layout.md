@@ -1,4 +1,4 @@
-# `lua/`: decompiled Lua tree layout
+# Which script is where: the folders of `lua/`
 
 `lua/` holds every Lua chunk of `NDMW.AFS`, decompiled and filed by stage. A stage folder's `_e<N>` suffix is the pack entry and a file's numeric prefix its chunk index in that entry (`scripts/lua_tree.py` resolves the pair to a path). The column "stage" has the developers' name ([files](afs-archives.md#names)). This file is the index for the tree.
 

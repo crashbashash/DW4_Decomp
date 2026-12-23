@@ -39,12 +39,12 @@ In the archive the three follow each other in the order hard, normal, very hard.
 
 ## What happens
 
-A script sends `START` with the generator's name to `GENERATER`. From then on it goes through these steps, looked at once a frame:
+A script sends `START` with the generator's name to `GENERATER`. 732 of the 10,296 need none: they run from the start, because the file has `_isRun` of their `beGeneraterInfoRam` true ([values from the files](../engine/values-from-files.md#does-it-run-from-the-start-_isrun)). From then on it goes through these steps, looked at once a frame:
 
 1. **Wait** for the start condition. The enemy's line is read now, once: its model, its name and its HP. The players are counted now, too. While nobody is alive, nothing begins.
 2. **First group**: `_geneMaxCount` at once, whatever the fill mode.
 3. **Keep up** by the fill mode, until `_geneCount` have been made. Whatever died in the meantime drops its item.
-4. **End** when the last is dead: `_callLua` runs. `START` does nothing afterwards; `RESTART` begins anew, `RESET` makes it wait for a `START`.
+4. **End** when the last is dead: `_callLua` runs. `START` does nothing afterwards; `RESTART` begins anew, `RESET` makes it wait for a `START` ([what each leaves as it was](../engine/values-from-files.md#generators)).
 
 A new enemy is made with a message to its model (`MODELCTRL <model> GENERATE`), which takes a free place among the models of its kind ([model controller](../engine/model-controller.md)). When there is none, the group stays smaller and the rest comes later. That is the limit on how many of a kind can be about: the length of `_ramList` in the model's `beModelCtrlInfo`, in the stage's file. In `stag0102` it is 10 for `e_goburi` and 9 for `e_ogre`.
 `beNDMWMdlEnemy::onGenerate` then gives it line, HP and crown.

@@ -58,11 +58,11 @@ span away.
 
 ## Floating point is not host floating point
 
-The EE rounds toward zero, makes tiny numbers zero, knows no infinity and no NaN, and gives the largest number for a division by zero. The data shows it. A number of frames becomes nanoseconds by
+The EE cuts off instead of rounding ([all rules](arithmetic.md), and where they matter). The data shows it. A number of frames becomes nanoseconds by
 `(int64)(1e9f * frames / 60.0f)`, and for 30 frames that is:
 
 ```
-host:  1e9f * 30 = 0x50df8476    500,000,000 ns
+host:  1e9f * 30 = 0x50df8476    500,000,032 ns
 EE:    1e9f * 30 = 0x50df8475    499,999,968 ns
 ```
 

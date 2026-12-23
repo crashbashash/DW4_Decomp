@@ -1,16 +1,20 @@
 -- itemchange173.lua
--- Carries out an item trade with PrinceMamemon: takes the wanted item from the first player, gives the offered one
--- and sets flag 388 (the middle of the quest Trader Hall). If the item cannot be taken, no trade is made; then the
--- talk closes.
+-- Carries out the trade the player agreed to in a PrinceMamemon's talk: takes the wanted item from player 1, gives
+-- the offered one and sets flag 388 (the middle of the quest Trader Hall; no script of this stage asks for it). If
+-- the item is still equipped he says so and nothing is traded. Then the talk closes.
 local skip
+-- The talk script has set g_SItem... (what the player gives) and g_TItem... (what he gets). "impItem" is a key item.
 if g_SItemDB == "impItem" then
+    -- Equipment folder full: the key item is kept, and the talk closes without any explanation.
     if be:SYSctlDeviceFolder("ISMAX", 0, nil, 0, 0, 0) == 1 then
         skip = 1
     else
         be:SYSctlFlagFolder("CLR", g_SItemID)
     end
+-- "conItem" is a disk, one is taken. Any other name is a table of equipment, such as "weapon" or "armor2".
 elseif g_SItemDB == "conItem" then
     be:SYSctlDiskFolder("CLR", 0, g_SItemID, 1)
+-- 0: the item could not be taken. PrinceMamemon says it is still equipped and cannot be exchanged.
 elseif be:SYSctlDeviceFolder("CLR", 0, g_SItemDB, g_SItemID, 0, 0) == 0 then
     skip = 1
     mswk61984 = "TALKFONT02/font00/I<24>"
@@ -18,6 +22,7 @@ elseif be:SYSctlDeviceFolder("CLR", 0, g_SItemDB, g_SItemID, 0, 0) == 0 then
     mswk61985 = "TALKFONT02/font00/I<25>"
     funcOneMessage(mswk61985)
 end
+-- The item is taken: give the offered one, by the same three kinds.
 if skip ~= 1 then
     if g_TItemDB == "impItem" then
         be:SYSctlFlagFolder("SET", g_TItemID)

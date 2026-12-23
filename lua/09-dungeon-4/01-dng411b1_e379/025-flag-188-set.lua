@@ -1,6 +1,8 @@
 -- matt01.lua
--- The first time a player enters or leaves the area, plays the damage sequence on the five g_dcap objects. Sets flag
--- 188, so that this happens only once and the objects are not placed again when the stage starts.
+-- Runs when a player enters or leaves the area. The first time, it makes the five g_dcap objects, flat lids over
+-- squares of the floor plan, break up and vanish. Flag 188 (lids gone) makes this happen only once and keeps the
+-- start script from placing them again. Such lids usually hide a room until it is found; what these five cover is not
+-- known.
 local local_0
 if be:FLGisOn(188) ~= 1 then
     be:FLGset(188, 1)

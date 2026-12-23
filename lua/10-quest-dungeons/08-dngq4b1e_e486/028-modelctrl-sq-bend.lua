@@ -1,6 +1,6 @@
 -- bck_e_pharaoh.lua
--- Called by a sequence of the Pharaoh enemy: plays its SQ_BEND sequence, or puts it back to standing if it has the
--- BIND status at that moment.
+-- Called by Pharaohmon's sequence SQ_BINDCK to choose how the boss goes on. If it is not bound, SQ_BEND lets it take
+-- up its usual way of moving again; while it still has the status BIND it only stands (SQ_WAIT).
 local infoName = be:MDLgetInfoName()
 local ramNo = be:MDLgetRamNo()
 if be:MDLisStatus(infoName, ramNo, "BIND") == 0 then

@@ -1,7 +1,10 @@
 -- boot.lua
--- Runs first in the stage: lists the files to load, namely the joined players' m_ models and weapons plus language
--- and light files, or every one when nobody has joined. Also defines PintmessOpen, which shows a floor point's name
--- to each player who steps on it.
+-- Runs first in the stage and lists the files to load: the joined players' m_ models and weapons (every one when
+-- nobody has joined), then the language and light packs. Also defines PintmessOpen, with which the matf scripts show
+-- a floor point's name to each player who steps on it. Four of the seven file helpers are never called here.
+
+-- Players' p_ models, or for three or four players the simpler q_ ones (fewer points, one picture). Never called
+-- here: this stage loads the m_ models further down. How m_ differs is not known.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -26,6 +29,7 @@ local setFileNames = function()
                 end
             end
         end
+    -- Nobody has joined: load the models of all 16 forms.
     else
         be:CFLsetName("_common/p_agumon.igb")
         be:CFLsetName("_common/p_alpha.igb")
@@ -45,6 +49,7 @@ local setFileNames = function()
         be:CFLsetName("_common/p_bwargrey.igb")
     end
 end
+-- Weapon models: those in the three weapon places of each joined player, or all of them when nobody has joined.
 local setFileNames2 = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -136,6 +141,7 @@ local setFileNames2 = function()
         be:CFLsetName("_common/w_sp0203.igb")
     end
 end
+-- The enemy group file for normal, hard or very hard. Never called here.
 local setFileNames3 = function()
     if be:SYSgetDifficulty() == 0 then
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorN.igb")
@@ -145,6 +151,7 @@ local setFileNames3 = function()
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorV.igb")
     end
 end
+-- Camera files, by the camera setting of the options. Never called here.
 local setFileNames4 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetCameraMode() == 0 then
@@ -162,6 +169,7 @@ local setFileNames4 = function(...)
         end
     end
 end
+-- Files of the version's region; in this version always AUS_. Never called here.
 local setFileNames5 = function(...)
     local list = {"AJP_", "AUS_", "AEU_"}
     local local_2 = be:SYSgetArea() + 1
@@ -174,11 +182,13 @@ local setFileNames5 = function(...)
         end
     end
 end
+-- Files of the version's language; in this version always USA_.
 local setFileNames6 = function(...)
     local list = {"JPN_", "USA_", "ENG_", "FRA_", "ITA_", "GER_", "SPN_"}
     local local_2 = be:SYSgetCountry() + 1
     local local_3 = be:CFLgetFolderName() .. "/separate/" .. list[local_2]
     be:CFLsetName(local_3 .. "pack.igb")
+    -- SYSgetIsPackOnly is always 1 in this version, so only the pack is loaded and the names passed in are not used.
     if be:SYSgetIsPackOnly() == 0 then
         local local_4
         for i = 1, arg.n do
@@ -186,6 +196,7 @@ local setFileNames6 = function(...)
         end
     end
 end
+-- Light files, LS_ or LH_ by the light setting of the options.
 local setFileNames7 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetLightMode() == 0 then
@@ -201,6 +212,7 @@ local setFileNames7 = function(...)
         end
     end
 end
+-- The list itself starts here: empty it, then add the m_ model of each joined player.
 be:CFLclear()
 if be:SYSisJoinPlayer(0) == 1 then
     local local_7
@@ -232,6 +244,8 @@ end
 setFileNames2()
 setFileNames6("FontTree", "DBBase", "pcnumic", "zzstchgwb", "zzstchgwn", "stpnl01", "stpnl03", "stpnl04", "healnum", "stbase")
 setFileNames7("BGG00n", "BGG00s", "BGJ00n", "BGJ00s")
+-- arg_0 is the place where the pointer model i_pointcur appears; then the name's text for players 1 to 4 and for
+-- somebody playing alone.
 PintmessOpen = function(arg_0, text, text2, text3, text4, text5)
     local local_6 = 0
     local local_7 = 0
@@ -243,7 +257,9 @@ PintmessOpen = function(arg_0, text, text2, text3, text4, text5)
     end
     for playerIndex = 0, 3 do
         if be:SYSisJoinPlayer(playerIndex) == 1 then
+            -- 2: the player has just stepped onto the point, so open pointer, panel and name.
             if be:MATgetPlayerMatStat(playerIndex) == 2 then
+                -- Somebody playing alone gets number 4: the fifth text, with its own centred line, color and panel.
                 if g_joincount == 1 then
                     playerIndex = 4
                 end
@@ -271,6 +287,7 @@ PintmessOpen = function(arg_0, text, text2, text3, text4, text5)
                     be:sd("TEXTCTL", nil, -1, "TEXTSET", text5)
                 end
                 be:sd("TEXTCTL", nil, -1, "SWITCH", "POINTFONT00/font0" .. playerIndex .. "/SET")
+            -- 1: the player is just leaving the point, so close them again.
             elseif be:MATgetPlayerMatStat(playerIndex) == 1 then
                 if g_joincount == 1 then
                     playerIndex = 4

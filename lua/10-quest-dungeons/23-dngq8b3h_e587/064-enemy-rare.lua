@@ -1,7 +1,10 @@
 -- hck_e_rare.lua
--- Helper of the enemy e_rare, called from its sequences: it fires only while fewer than three of its x_028eblst01a
--- shots exist, otherwise it waits. For up to eight copies it also stores the current HP and turns a shield marker on,
--- or clears both.
+-- Helper of the enemy e_rare, called by its sequences with one of three words. 'chack' (in SQ_FIRE) lets it fire only
+-- while fewer than three of its shots exist; 'live' (in SQ_SWON) turns its shield on and stores its HP at that
+-- moment; 'set' (when it appears, is switched off or plays a call reaction) clears both.
+
+-- HP of each copy, 0 to 7, at the moment its shield went on. hit_e_rare.lua compares the HP with a stored value to
+-- choose the 'call' reaction.
 if not g_HP0 then
     g_HP0 = 0
 end
@@ -26,6 +29,7 @@ end
 if not g_HP7 then
     g_HP7 = 0
 end
+-- Shield of each copy: 1 on, 0 off. Whoever hits a shielded e_rare is poisoned.
 if not g_shield0 then
     g_shield0 = 0
 end
@@ -51,12 +55,14 @@ if not g_shield7 then
     g_shield7 = 0
 end
 local ramNo = be:MDLgetRamNo()
+-- May it fire? x_028eblst01a is its shot; with copies 0, 1 and 2 all in the air it stands and waits instead.
 if be:MDLisCallName("chack") == 1 then
     if be:MDLisLive("x_028eblst01a", 0) == 1 and be:MDLisLive("x_028eblst01a", 1) == 1 and be:MDLisLive("x_028eblst01a", 2) == 1 then
         be:sd("MODELCTRL", "e_rare", ramNo, "SQ_WAIT", 0)
     else
         be:sd("MODELCTRL", "e_rare", ramNo, "SQ_FIRE1", 0)
     end
+-- Shield goes on: remember the present HP of this copy.
 elseif be:MDLisCallName("live") == 1 then
     if ramNo == 0 then
         g_HP0 = be:MDLgetHp()
@@ -83,6 +89,7 @@ elseif be:MDLisCallName("live") == 1 then
         g_HP7 = be:MDLgetHp()
         g_shield7 = 1
     end
+-- Shield is off: called on appearing (SQ_ENTR), on switching off (SQ_SWOF) and in the three call reactions.
 elseif be:MDLisCallName("set") == 1 then
     if ramNo == 0 then
         g_HP0 = 0

@@ -1,7 +1,11 @@
 -- hit_e_geko.lua
--- Works out a player's hit on the enemy Geko: guard, damage, critical hits, sleep, bind, stun, poison and lowered
--- values, and the experience when it dies. Every hit also resets the counter g_magicCount to 0.
+-- Runs when a player's attack hits the enemy Geko. Works out guard, damage, sleep, bind, stun, poison and lowered
+-- values, plays the reaction and gives experience for the kill. Every hit also sets g_magicCount back to 0: Geko
+-- stops casting after four castings and only stands, until a hit lets it cast again.
+
+-- Count of castings, kept by mch_e_geko.lua and shared by all Geko of the stage.
 g_magicCount = 0
+-- PCBA is the push attack: Geko is moved back and takes no damage.
 if be:MDLgetBulletName() == "PCBA" then
     be:MDLsetSeq("SQ_PUSHED")
 elseif be:BLTisHitCheck() == 0 then
@@ -9,6 +13,8 @@ elseif be:BLTisHitCheck() == 0 then
 else
     local isCritical = be:BLTisCritical()
     local damageValue = be:BLTgetDamageValue(isCritical)
+    -- No damage: the hit may be a technique that only has an effect. The effects are tried in turn until one answers
+    -- with a time other than 0.
     if damageValue == 0 then
         local time = 0
         if time == 0 then
@@ -24,6 +30,8 @@ else
             end
         end
         if time == 0 then
+            -- The technique Freeze: lowers the chances of a critical hit, of stunning and of evading, for a time. A
+            -- lower speed is written too, but nothing reads it (a mistake of the original).
             time = be:BLTgetAttackDownTime("TIME")
             if time > 0 then
                 local attackDownTime = be:BLTgetAttackDownTime("SUBAYASA")
@@ -34,6 +42,7 @@ else
             end
         end
         if time == 0 then
+            -- The technique Power Down: lowers strength and defense for a time.
             time = be:BLTgetPowerDownTime("TIME")
             if time > 0 then
                 local powerDownTime = be:BLTgetPowerDownTime("TSUYOSA")
@@ -41,6 +50,7 @@ else
                 be:MDLsetSD("SETPOWERDOWN", "I<" .. time .. ">/I<" .. powerDownTime .. ">/I<" .. powerDownTime2 .. ">")
             end
         end
+        -- 0: the hit has no such effect, so Geko guards. Below 0: the effect did not take. Above 0: it took.
         if time == 0 then
             be:MDLsetSeq("SQ_GUARD")
             be:BLTcalcSkillUp(0, 0)
@@ -52,11 +62,16 @@ else
             be:BLTcalcSkillUp(1, 0)
         end
     else
+        -- The player's skill grows. The first value says whether the hit landed, but the program does not use it.
         be:BLTcalcSkillUp(1, isCritical)
         be:MDLaddHp(-damageValue)
         be:MDLdspDamage(damageValue)
+        -- How Geko reacts: 0 small, 1 middle, 2 large, 3 dead.
         local damageRank = be:BLTgetDamageRank(be:MDLgetHp(), isCritical)
+        -- While bound it only plays the small reaction, unless it dies.
         if damageRank < 3 and be:MDLisStatus(be:MDLgetInfoName(), be:MDLgetRamNo(), "BIND") == 1 then
+            -- SETLABEL makes the sequence begin at the part for the element of the hit, so that fire or ice looks
+            -- different.
             be:MDLsetSD("SETLABEL", "SQ_SDMG/" .. be:BLTgetAttributeStr())
             be:MDLsetSeq("SQ_SDMG")
         elseif damageRank == 0 then
@@ -73,12 +88,14 @@ else
             be:MDLsetSeq("SQ_DDMG")
             be:MDLdspExp(be:BLTcalcEXPUp())
         end
+        -- Only a middle or large hit can stun.
         if damageRank == 1 or damageRank == 2 then
             local stunTime = be:BLTgetStunTime(damageValue, isCritical)
             if stunTime > 0 then
                 be:MDLsetSD("SETSTUN", "I<" .. stunTime .. ">")
             end
         end
+        -- If it is still alive, the hit may poison it: for how long, and how much damage each time.
         if damageRank ~= 3 then
             local poisonTime = be:BLTgetPoisonTime("TIME")
             if poisonTime > 0 then

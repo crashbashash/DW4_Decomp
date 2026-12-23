@@ -1,6 +1,7 @@
 -- hit_g_d2bkwall.lua
 -- Works out the damage when a breakable wall is hit: 34 HP for an ordinary hit, all its HP for a charged one, nothing
--- for a technique. The sequence played depends on whether any HP are left.
+-- for techniques of kinds 40040 to 40099 (Freeze, Power Down, sleep, bind and the like). Fire, ice, thunder, dark and
+-- poison techniques hit like any other blow. The sequence played depends on whether any HP are left.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

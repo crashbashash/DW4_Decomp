@@ -1,6 +1,7 @@
 -- gbox30.lua
--- When box group 30 is finished, sets flag 143 and updates the quest number on the screen from counter 3, which goes
--- up by 5 on difficulty 2 and stays the same on any other.
+-- When box group 30 is finished, adds 5 to the quest's points (counter 3) on difficulty 2 (very hard) and nothing on
+-- normal and hard, the reverse of group 31, and shows the total on the screen. Sets flag 143, so that the stage's
+-- start does not put this box there again.
 be:FLGset(143, 1)
 local local_0
 if be:SYSgetDifficulty() == 2 then

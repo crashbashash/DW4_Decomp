@@ -1,4 +1,4 @@
-# The forms and the quests
+# The 16 forms, and the quests that give them
 
 ## The forms
 

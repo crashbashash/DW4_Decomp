@@ -1,3 +1,4 @@
 -- gbox09.lua
--- Sets flag 121 when box group 9 of this dungeon block is finished, recording that in the stage's own flags.
+-- Runs when box group 9 (GBOX-09) is finished and sets flag 121. start.lua puts this box out only while the flag is
+-- off, so it does not stand there again when the stage is loaded anew.
 be:FLGset(121, 1)

@@ -1,7 +1,10 @@
 -- boot.lua
--- Lists the files the stage has to load: cameras, the enemy generators for the chosen difficulty, the models of the
--- joined players and their weapons, and the display graphics for the country. With three or four players it takes the
--- q_ versions of the player models.
+-- Runs first when the stage is entered and lists the files to load: cameras, the enemy and box groups for the
+-- difficulty, the players' models and weapons, and the display graphics for the language. With three or four players
+-- it takes the q_ versions of the player models, simpler models of the same Digimon with fewer points and one
+-- picture.
+
+-- Models of the Digimon that play.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -11,6 +14,7 @@ local setFileNames = function()
                 count = count + 1
             end
         end
+        -- One or two players get the p_ models, three or four the q_ models.
         if count <= 2 then
             for playerIndex = 0, 3 do
                 if be:SYSisJoinPlayer(playerIndex) == 1 then
@@ -26,6 +30,7 @@ local setFileNames = function()
                 end
             end
         end
+    -- Without a player 1 all 16 playable Digimon are loaded.
     else
         be:CFLsetName("_common/p_agumon.igb")
         be:CFLsetName("_common/p_alpha.igb")
@@ -45,6 +50,7 @@ local setFileNames = function()
         be:CFLsetName("_common/p_bwargrey.igb")
     end
 end
+-- Models of the weapons in each player's three weapon places; without a player 1, all weapons.
 local setFileNames2 = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -136,6 +142,7 @@ local setFileNames2 = function()
         be:CFLsetName("_common/w_sp0203.igb")
     end
 end
+-- The groups of enemies and boxes: N for normal, H for hard, V for very hard.
 local setFileNames3 = function()
     if be:SYSgetDifficulty() == 0 then
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorN.igb")
@@ -145,6 +152,7 @@ local setFileNames3 = function()
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorV.igb")
     end
 end
+-- Cameras: the usual one, by the camera setting of the options, and the scene cameras named in the call.
 local setFileNames4 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetCameraMode() == 0 then
@@ -153,6 +161,8 @@ local setFileNames4 = function(...)
         be:CFLsetName(local_1 .. "aaaCameraL.igb")
     end
     if arg.n ~= 0 then
+        -- The pack file for the scene cameras. The single files are added only when pack-only is off; in this version
+        -- it is always on.
         be:CFLsetName(local_1 .. "ACMR_pack.igb")
         if be:SYSgetIsPackOnly() == 0 then
             local local_2
@@ -162,6 +172,7 @@ local setFileNames4 = function(...)
         end
     end
 end
+-- Files that depend on the version's region. Never called in this stage.
 local setFileNames5 = function(...)
     local list = {"AJP_", "AUS_", "AEU_"}
     local local_2 = be:SYSgetArea() + 1
@@ -174,6 +185,7 @@ local setFileNames5 = function(...)
         end
     end
 end
+-- Files that depend on the language; this version always takes USA_.
 local setFileNames6 = function(...)
     local list = {"JPN_", "USA_", "ENG_", "FRA_", "ITA_", "GER_", "SPN_"}
     local local_2 = be:SYSgetCountry() + 1
@@ -186,6 +198,7 @@ local setFileNames6 = function(...)
         end
     end
 end
+-- Light files, LS_ or LH_ by the light setting of the options. Never called in this stage.
 local setFileNames7 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetLightMode() == 0 then
@@ -201,9 +214,11 @@ local setFileNames7 = function(...)
         end
     end
 end
+-- The list itself starts here: empty it, then add each kind of file.
 be:CFLclear()
 setFileNames4("animCamera01", "animCamera02")
 setFileNames3()
 setFileNames()
 setFileNames2()
+-- Display graphics of the language. As pack-only is always on, only USA_pack.igb is loaded and these names go unused.
 setFileNames6("FontTree", "DBBase", "bcnumic", "bitnum", "expnum", "getitempnl01", "getitempnl02", "getitempnl03", "pcnumic", "rareicon01", "stdownic00", "stdownic01", "stdownic02", "stdownic03", "stdownic04", "stdownic05", "stdownic06", "stdownic07", "stdownic08", "stdownic09", "stdownic10", "stpnl05", "zzstchgwb", "zzstchgwn", "stpnl01", "stpnl03", "stpnl04", "healnum", "stbase")

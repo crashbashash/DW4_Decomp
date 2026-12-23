@@ -1,16 +1,23 @@
 -- n_prmame_00.lua
--- Talk with Prince Mamemon, by reward progress (flags 396 to 404). A lone player whose disk folder passes the check
--- for item 11 is led on to bML01055.lua; groups, and everyone once flag 3 (chapter: Death Valley's boss is beaten) is
--- on, get other lines.
+-- Talk with Prince Mamemon, who trades rewards for sets of Key Chains; runs when a player hits him. Flags 396 to 403
+-- (rewards 5 to 12 given) pick the block. With flag 3 (Death Valley's boss is beaten) off, a lone player with a full
+-- set is led to bML01055.lua, which asks whether to trade; with it on he only complains about the alarm.
+
+-- Flag 921: player 1 has as many of disk item 11, by the talk the Key Chains, as the folder holds; he asks for nine.
+-- Used only in this talk.
 be:FLGset(921, 0)
 if be:SYSctlDiskFolder("ISMAX", 0, 11, 0) == 1 then
     be:FLGset(921, 1)
 end
+-- Flag 935: only one player is in the game. He does business with nobody else.
 be:FLGset(935, 0)
 if be:SYSgetPlayerNinzu() == 1 then
     be:FLGset(935, 1)
 end
+-- Reward flag 396 is on, 397 is not yet. keychain.lua sets the next flag at each trade; the blocks up to flag 402
+-- repeat this one.
 if be:FLGisOn(396) == 1 and be:FLGisOn(397) == 0 and 1 == 1 then
+    -- Alone, but without a full set: he explains what he wants for a trade.
     if be:FLGisOn(935) == 1 and be:FLGisOn(921) == 0 and be:FLGisOn(3) == 0 then
         funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk11199 = "TALKFONT02/font00/I<217>"
@@ -23,6 +30,7 @@ if be:FLGisOn(396) == 1 and be:FLGisOn(397) == 0 and 1 == 1 then
         funcOneMessage(mswk11202)
         funcCloseMessage("talk", "n_prmame", "プリンスマメモン")
         be:DMrun()
+    -- Alone and with a full set: he offers the trade.
     elseif be:FLGisOn(935) == 1 and be:FLGisOn(921) == 1 and be:FLGisOn(3) == 0 then
         funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk11203 = "TALKFONT02/font00/I<221>"
@@ -35,8 +43,11 @@ if be:FLGisOn(396) == 1 and be:FLGisOn(397) == 0 and 1 == 1 then
         funcOneMessage(mswk11206)
         mswk11207 = "TALKFONT02/font00/I<225>"
         funcOneMessage(mswk11207)
+        -- Lets the player choose: the first answer runs keychain.lua, which takes the items and gives the reward, the
+        -- second ends the talk.
         be:DMsetLua("bML01055.lua")
         be:DMrun()
+    -- More than one player: he asks to be visited alone.
     elseif be:FLGisOn(935) == 0 and be:FLGisOn(3) == 0 then
         funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk11208 = "TALKFONT02/font00/I<226>"
@@ -47,6 +58,7 @@ if be:FLGisOn(396) == 1 and be:FLGisOn(397) == 0 and 1 == 1 then
         funcOneMessage(mswk11210)
         funcCloseMessage("talk", "n_prmame", "プリンスマメモン")
         be:DMrun()
+    -- While flag 3 (chapter: Death Valley's boss is beaten) is on there is no trade, only a line about the alarm.
     elseif be:FLGisOn(3) == 1 then
         funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk11211 = "TALKFONT02/font00/I<229>"
@@ -54,6 +66,7 @@ if be:FLGisOn(396) == 1 and be:FLGisOn(397) == 0 and 1 == 1 then
         funcCloseMessage("talk", "n_prmame", "プリンスマメモン")
         be:DMrun()
     else
+        -- Developers' warning that the talk has a gap; shows nothing.
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
 elseif be:FLGisOn(397) == 1 and be:FLGisOn(398) == 0 and 1 == 1 then
@@ -286,6 +299,7 @@ elseif be:FLGisOn(401) == 1 and be:FLGisOn(402) == 0 and 1 == 1 then
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- Last trade: flag 402 is on, and the next reward sets 403.
 elseif be:FLGisOn(402) == 1 and be:FLGisOn(403) == 0 and 1 == 1 then
     if be:FLGisOn(935) == 1 and be:FLGisOn(403) == 0 and be:FLGisOn(921) == 0 and be:FLGisOn(3) == 0 then
         funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
@@ -313,6 +327,7 @@ elseif be:FLGisOn(402) == 1 and be:FLGisOn(403) == 0 and 1 == 1 then
         funcOneMessage(mswk11285)
         be:DMsetLua("bML01055.lua")
         be:DMrun()
+    -- Never reached: the block runs only while flag 403 is off. The farewell is said in the last block instead.
     elseif be:FLGisOn(935) == 1 and be:FLGisOn(403) == 1 and be:FLGisOn(3) == 0 then
         funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
         mswk11286 = "TALKFONT02/font00/I<231>"
@@ -323,6 +338,8 @@ elseif be:FLGisOn(402) == 1 and be:FLGisOn(403) == 0 and 1 == 1 then
         funcOneMessage(mswk11288)
         funcCloseMessage("talk", "n_prmame", "プリンスマメモン")
         be:DMrun()
+        -- Never runs, as the branch is not reached. What flag 0 stands for is not known; no script of this stage asks
+        -- for it.
         be:FLGset(0, 0)
     elseif be:FLGisOn(935) == 0 and be:FLGisOn(3) == 0 then
         funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
@@ -343,6 +360,7 @@ elseif be:FLGisOn(402) == 1 and be:FLGisOn(403) == 0 and 1 == 1 then
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- All twelve rewards are given: he thanks the player and says that he will leave.
 elseif be:FLGisOn(403) == 1 and 1 == 1 then
     if be:FLGisOn(404) == 0 and be:FLGisOn(3) == 0 then
         funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
@@ -354,6 +372,7 @@ elseif be:FLGisOn(403) == 1 and 1 == 1 then
         funcOneMessage(mswk11295)
         funcCloseMessage("talk", "n_prmame", "プリンスマメモン")
         be:DMrun()
+        -- Flag 404: he has said his farewell. From now on he has only a short parting line.
         be:FLGset(404, 1)
     elseif be:FLGisOn(404) == 1 and be:FLGisOn(3) == 0 then
         funcOpenMessage("talk", "n_prmame", "プリンスマメモン")

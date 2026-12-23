@@ -1,4 +1,4 @@
-# Lighting
+# Light: from a stage's lights to a vertex's colour
 
 From the lights in a stage's file to the colour of a vertex.
 

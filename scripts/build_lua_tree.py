@@ -6,7 +6,8 @@ tree with descriptive stage + chunk names (the one copy of the scripts the repos
 scripts/lua_decompile.py writes `entry_NNNN/chunk_MMMM.lua` per pack entry into a scratch
 folder; this writes each chunk to `lua/<region>/<stage>_e<entry>/<MMM>-<name>.lua`
 (scripts/lua_tree.py resolves an entry and chunk number to that path). A comment at the top has
-the developers' names of the script, read from the pack, and what data/script-notes.tsv says about it.
+the developers' names of the script, read from the pack, and what data/script-notes.tsv says about it. The notes of
+data/script-inner-notes.tsv stand inside, each above the line it is about.
 
 The pack defaults to ../local/extracted/NDMW.AFS (override with DW4_NDMW).
 
@@ -28,6 +29,7 @@ import lua_tree
 SRC = sys.argv[1] if len(sys.argv) > 1 else "build/lua_decompiled"
 DST = sys.argv[2] if len(sys.argv) > 2 else "lua"
 NOTES = "data/script-notes.tsv"
+INNER_NOTES = "data/script-inner-notes.tsv"
 
 # ---------------------------------------------------------------------------
 # Entry -> (region, stage folder name, description)
@@ -401,6 +403,35 @@ def read_notes(path, chunk_counts):
     return notes
 
 
+def read_inner_notes(path, sources):
+    """{(entry, chunk): {line: note}} of the table at `path`. `sources` has the scripts as the decompiler writes them,
+    {entry: [text of each chunk]}, and a line counts in such a text. The table repeats the line, without its indentation:
+    a row whose line reads otherwise is refused, so a note cannot slip to another line."""
+    notes, last = defaultdict(dict), (-1, -1, -1)
+    with open(path, encoding="utf-8") as fh:
+        rows = fh.read().splitlines()
+    if rows[:1] != ["entry\tchunk\tline\ttext\tnote"]:
+        sys.exit(f"{path}: the first line must be entry, chunk, line, text, note")
+    for number, row in enumerate(rows[1:], 2):
+        m = re.fullmatch(r"(\d+)\t(\d+)\t(\d+)\t([^\t]+)\t([ -~]*)", row)
+        if not m or m[5] != m[5].strip() or not m[5]:
+            sys.exit(f"{path}:{number}: not an entry, a chunk, a line, its text and a note in ASCII")
+        key = (int(m[1]), int(m[2]), int(m[3]))
+        entry, chunk, line = key
+        if chunk >= len(sources.get(entry, [])):
+            sys.exit(f"{path}:{number}: no chunk {chunk} in entry {entry}")
+        lines = sources[entry][chunk].split("\n")[:-1]
+        if not 1 <= line <= len(lines):
+            sys.exit(f"{path}:{number}: no line {line} in entry {entry}, chunk {chunk}")
+        if lines[line - 1].strip() != m[4]:
+            sys.exit(f"{path}:{number}: line {line} of entry {entry}, chunk {chunk} is now: {lines[line - 1].strip()}")
+        if key <= last:
+            sys.exit(f"{path}:{number}: twice, or not in order")
+        notes[entry, chunk][line] = m[5]
+        last = key
+    return dict(notes)
+
+
 def read_names(entry, count):
     """The developers' names of each of the `count` scripts of a pack entry, in the order of the chunks. The game calls a
     script by such a name, and a script used for several things has one for each."""
@@ -415,19 +446,44 @@ def read_names(entry, count):
     return list(names.values())
 
 
-def comment(note):
-    """The text as a comment above a script; luac leaves it out."""
+def comment(note, indent=""):
+    """The text as a comment; luac leaves it out."""
     return "".join(line + "\n" for line in textwrap.wrap(
-        note, 118, initial_indent="-- ", subsequent_indent="-- ", break_long_words=False, break_on_hyphens=False))
+        note, 118, initial_indent=indent + "-- ", subsequent_indent=indent + "-- ",
+        break_long_words=False, break_on_hyphens=False))
+
+
+def with_inner_notes(text, notes):
+    """The script with each note of {line: note} above its line. An empty line keeps one on the first line apart from the
+    comment above the script."""
+    if not notes:
+        return text
+    out = ["\n"] if 1 in notes else []
+    for number, line in enumerate(text.split("\n")[:-1], 1):
+        out.append(comment(notes.get(number, ""), line[:len(line) - len(line.lstrip())]) + line + "\n")
+    return "".join(out)
+
+
+def read_sources(folder):
+    """{entry: [text of each chunk]} of the decompiler's output."""
+    sources = {}
+    for name in os.listdir(folder):
+        if re.fullmatch(r"entry_\d+", name):
+            texts = []
+            for chunk in sorted(c for c in os.listdir(os.path.join(folder, name)) if c.endswith(".lua")):
+                with open(os.path.join(folder, name, chunk), encoding="utf-8") as fh:
+                    texts.append(fh.read())
+            sources[int(name[len("entry_"):])] = texts
+    return sources
 
 
 def main():
     if not os.path.isdir(SRC):
         sys.exit(f"source dir not found: {SRC}")
-    chunk_counts = {int(name[len("entry_"):]): sum(c.endswith(".lua") for c in os.listdir(os.path.join(SRC, name)))
-                    for name in os.listdir(SRC) if re.fullmatch(r"entry_\d+", name)}
-    notes = read_notes(NOTES, chunk_counts)
-    developers_names = {entry: read_names(entry, count) for entry, count in chunk_counts.items()}
+    sources = read_sources(SRC)
+    notes = read_notes(NOTES, {entry: len(texts) for entry, texts in sources.items()})
+    inner_notes = read_inner_notes(INNER_NOTES, sources)
+    developers_names = {entry: read_names(entry, len(texts)) for entry, texts in sources.items()}
     os.makedirs(DST, exist_ok=True)
     for old in os.scandir(DST):  # the stages only: README.md is written by hand
         if old.is_dir():
@@ -447,7 +503,7 @@ def main():
         region_stages[r].append((e, s, d))
 
     # sanity: every AFS entry dir must be covered
-    src_entries = set(chunk_counts)
+    src_entries = set(sources)
     missing = src_entries - seen_entries
     if missing:
         print("WARNING: entries not covered by ENTRY_MAP:")
@@ -470,25 +526,18 @@ def main():
         for si, (entry, stage, desc) in enumerate(stages, 1):
             stage_dir = os.path.join(region_dir, f"{si:02d}-{stage}_e{entry}")
             os.makedirs(stage_dir, exist_ok=True)
-            src_entry_dir = os.path.join(SRC, f"entry_{entry:04d}")
-            chunks = sorted(
-                [c for c in os.listdir(src_entry_dir) if c.endswith(".lua")],
-                key=lambda c: int(re.search(r"(\d+)", c).group(1)),
-            )
-            texts = []
-            for c in chunks:
-                with open(os.path.join(src_entry_dir, c), encoding="utf-8") as fh:
-                    texts.append(fh.read())
+            texts = sources[entry]
             for cidx, (text, name) in enumerate(zip(texts, chunk_names(texts))):
                 out_name = f"{cidx:03d}-{name}.lua"
                 with open(os.path.join(stage_dir, out_name), "w", encoding="utf-8") as fh:
-                    fh.write(comment(", ".join(developers_names[entry][cidx])) + comment(notes.get((entry, cidx), "")) + text)
+                    fh.write(comment(", ".join(developers_names[entry][cidx])) + comment(notes.get((entry, cidx), ""))
+                             + with_inner_notes(text, inner_notes.get((entry, cidx))))
                 n_files += 1
             # stage readme note
             with open(os.path.join(stage_dir, "_origin.txt"), "w", encoding="utf-8") as fh:
                 fh.write(f"AFS entry {entry}  |  {stage}  |  {desc}\n")
                 fh.write("A file's numeric prefix is its chunk index in that pack entry.\n")
-                fh.write(f"{len(chunks)} chunks\n")
+                fh.write(f"{len(texts)} chunks\n")
 
     # layout doc, written into the documentation hub
     lines = [

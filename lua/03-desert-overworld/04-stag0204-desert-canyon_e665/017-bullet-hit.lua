@@ -1,8 +1,12 @@
 -- hit_e_mecha2.lua
--- Works out a player's hit on a Mecha enemy: damage, critical, experience on death, and effects such as sleep, bind,
--- stun and poison. A hit that fails the check is guarded; the bullets ENSP and PCBA do no damage.
+-- Runs when a player hits the enemy e_mecha2. Works out damage, critical hits, experience on death, and effects such
+-- as sleep, bind, stun and poison. A hit that does not land is guarded; the push (PCBA) only moves the enemy back,
+-- and a hit of kind ENSP does nothing.
+
+-- ENSP is hit kind 90000; no hit box in the game has it, so this case never comes up.
 if be:MDLgetBulletName() == "ENSP" then
     be:MDLsetDMGTurn(0)
+-- PCBA is the player's push (SQ_ATCK3): the enemy is moved back and takes no damage.
 elseif be:MDLgetBulletName() == "PCBA" then
     be:MDLsetSeq("SQ_PUSHED")
 elseif be:BLTisHitCheck() == 0 then
@@ -10,7 +14,10 @@ elseif be:BLTisHitCheck() == 0 then
 else
     local isCritical = be:BLTisCritical()
     local damageValue = be:BLTgetDamageValue(isCritical)
+    -- A hit without damage is a technique that only leaves an effect. Each one is asked in turn until one answers
+    -- something other than 0.
     if damageValue == 0 then
+        -- Time in frames. 0: the hit does not have this effect; below 0: it has it, but it did not take.
         local time = 0
         if time == 0 then
             time = be:BLTgetSleepTime()
@@ -25,6 +32,8 @@ else
             end
         end
         if time == 0 then
+            -- The technique Freeze: lowers the chances of a critical hit, to stun and to evade. The lower speed,
+            -- first in the order, is stored but never read (a mistake of the original), so it slows nothing.
             time = be:BLTgetAttackDownTime("TIME")
             if time > 0 then
                 local attackDownTime = be:BLTgetAttackDownTime("SUBAYASA")
@@ -35,6 +44,7 @@ else
             end
         end
         if time == 0 then
+            -- The technique Power Down: lowers strength (TSUYOSA) and defence (MAMORI).
             time = be:BLTgetPowerDownTime("TIME")
             if time > 0 then
                 local powerDownTime = be:BLTgetPowerDownTime("TSUYOSA")
@@ -42,22 +52,29 @@ else
                 be:MDLsetSD("SETPOWERDOWN", "I<" .. time .. ">/I<" .. powerDownTime .. ">/I<" .. powerDownTime2 .. ">")
             end
         end
+        -- No effect at all: the enemy guards.
         if time == 0 then
             be:MDLsetSeq("SQ_GUARD")
             be:BLTcalcSkillUp(0, 0)
+        -- The effect did not take: no reaction, and it does not turn towards the player.
         elseif time < 0 then
             be:MDLsetDMGTurn(0)
             be:BLTcalcSkillUp(0, 0)
         else
             be:MDLsetDMGTurn(0)
+            -- The effect took. The player's skill with the technique grows; the program does not use the first value.
             be:BLTcalcSkillUp(1, 0)
         end
     else
+        -- A hit with damage: skill grows, HP are taken and the number rises from the enemy.
         be:BLTcalcSkillUp(1, isCritical)
         be:MDLaddHp(-damageValue)
         be:MDLdspDamage(damageValue)
+        -- How it reacts: 0 small, 1 middle, 2 large wound, 3 dead.
         local damageRank = be:BLTgetDamageRank(be:MDLgetHp(), isCritical)
+        -- A bound enemy that survives always plays the small wound, however hard the hit was.
         if damageRank < 3 and be:MDLisStatus(be:MDLgetInfoName(), be:MDLgetRamNo(), "BIND") == 1 then
+            -- SETLABEL chooses the look of the wound by the element of the hit: common, fire, ice, thunder or dark.
             be:MDLsetSD("SETLABEL", "SQ_SDMG/" .. be:BLTgetAttributeStr())
             be:MDLsetSeq("SQ_SDMG")
         elseif damageRank == 0 then
@@ -72,14 +89,17 @@ else
         elseif damageRank == 3 then
             be:MDLsetSD("SETLABEL", "SQ_DDMG/" .. be:BLTgetAttributeStr())
             be:MDLsetSeq("SQ_DDMG")
+            -- Dead: gives experience for the kill and shows the share of the player who did it.
             be:MDLdspExp(be:BLTcalcEXPUp())
         end
+        -- Only a middle or large wound can stun.
         if damageRank == 1 or damageRank == 2 then
             local stunTime = be:BLTgetStunTime(damageValue, isCritical)
             if stunTime > 0 then
                 be:MDLsetSD("SETSTUN", "I<" .. stunTime .. ">")
             end
         end
+        -- Poison, if it is still alive: how long, and how much it takes each time.
         if damageRank ~= 3 then
             local poisonTime = be:BLTgetPoisonTime("TIME")
             if poisonTime > 0 then

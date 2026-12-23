@@ -1,6 +1,9 @@
 -- mch_e_geko.lua
--- Called by a sequence of the enemy Geko: the first four calls are only counted, in a global variable; every later
--- call puts the Geko back into its standing sequence. The count is not reset here.
+-- Limits how often the enemy Geko casts in a row. Its casting sequence SQ_MAGIC calls this: the first four castings
+-- are counted in g_magicCount, any later one is broken off and the Geko only stands. A player's hit on a Geko sets
+-- the count back to 0 (hit_e_geko.lua).
+
+-- One count for all Gekos of the stage, not one for each; it lasts until the stage is left.
 if not g_magicCount then
     g_magicCount = 0
 end

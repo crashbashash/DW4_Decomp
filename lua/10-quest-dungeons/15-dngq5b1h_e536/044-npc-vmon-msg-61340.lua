@@ -1,9 +1,14 @@
 -- n_vmon_00h.lua
--- Talk with Vmon, who offers a trade for the first thing on his list that the player carries: key item 11, an armor
--- or one of several weapons. On the first choice the trade script itemchange59 runs; without a fitting item he only
--- talks.
+-- Trade talk of the first Veemon (n_vmon, copy 0) on hard difficulty in the quest Trader Hall, started by
+-- hit_n_vmon.lua when a player speaks to him. He offers a fixed weapon, board or core for the first thing on his list
+-- that player 1 carries: the Strange Figurine (key item 11), a board or one of seven weapons. If the player accepts,
+-- itemchange59.lua carries out the trade; without a fitting item he only talks.
+
+-- g_SItem... is what he asks for, g_TItem... what he gives: DB is the table, ID the row in it. itemchange59.lua makes
+-- the trade. 0 means nothing fitting was found.
 g_SItemDB = 0
 funcOpenMessage("talk", "n_vmon", "ブイモン")
+-- Key item 11, the Strange Figurine, for the weapon Denji Prince alpha.
 if be:SYSctlFlagFolder("IS", 11) == 1 then
     mswk61340 = "TALKFONT02/font00/I<400>"
     funcOneMessage(mswk61340)
@@ -13,6 +18,8 @@ if be:SYSctlFlagFolder("IS", 11) == 1 then
     g_SItemID = 11
     g_TItemDB = "weapon"
     g_TItemID = 85
+-- Beast Board alpha for Astral Core alpha. The table armor2 holds the boards, armor1 the cores. The first 0 is player
+-- 1: only his folder is searched.
 elseif be:SYSctlDeviceFolder("IS", 0, "armor2", 24, 0, 0) == 1 then
     mswk61342 = "TALKFONT02/font00/I<402>"
     funcOneMessage(mswk61342)
@@ -22,6 +29,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "armor2", 24, 0, 0) == 1 then
     g_SItemID = 24
     g_TItemDB = "armor1"
     g_TItemID = 12
+-- Rune Blade alpha for Dbl Rapier beta.
 elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 60, 0, 0) == 1 then
     mswk61344 = "TALKFONT02/font00/I<404>"
     funcOneMessage(mswk61344)
@@ -31,6 +39,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 60, 0, 0) == 1 then
     g_SItemID = 60
     g_TItemDB = "weapon"
     g_TItemID = 151
+-- Hekatoncheir alpha for Dyno Tooth beta.
 elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 110, 0, 0) == 1 then
     mswk61346 = "TALKFONT02/font00/I<406>"
     funcOneMessage(mswk61346)
@@ -40,6 +49,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 110, 0, 0) == 1 then
     g_SItemID = 110
     g_TItemDB = "weapon"
     g_TItemID = 51
+-- Tri-edge alpha for Long Sword gamma.
 elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 135, 0, 0) == 1 then
     mswk61348 = "TALKFONT02/font00/I<408>"
     funcOneMessage(mswk61348)
@@ -49,6 +59,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 135, 0, 0) == 1 then
     g_SItemID = 135
     g_TItemDB = "weapon"
     g_TItemID = 27
+-- Grand Blade beta for Blaster Gun alpha.
 elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 226, 0, 0) == 1 then
     mswk61350 = "TALKFONT02/font00/I<410>"
     funcOneMessage(mswk61350)
@@ -58,6 +69,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 226, 0, 0) == 1 then
     g_SItemID = 226
     g_TItemDB = "weapon"
     g_TItemID = 210
+-- Bone Blade beta for Atlas Board alpha.
 elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 126, 0, 0) == 1 then
     mswk61352 = "TALKFONT02/font00/I<412>"
     funcOneMessage(mswk61352)
@@ -67,6 +79,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 126, 0, 0) == 1 then
     g_SItemID = 126
     g_TItemDB = "armor2"
     g_TItemID = 3
+-- Dbl Axe beta for EXP Board alpha.
 elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 101, 0, 0) == 1 then
     mswk61354 = "TALKFONT02/font00/I<414>"
     funcOneMessage(mswk61354)
@@ -76,6 +89,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 101, 0, 0) == 1 then
     g_SItemID = 101
     g_TItemDB = "armor2"
     g_TItemID = 30
+-- Flame Rose beta for Dbl Rapier delta.
 elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 166, 0, 0) == 1 then
     mswk61356 = "TALKFONT02/font00/I<416>"
     funcOneMessage(mswk61356)
@@ -85,6 +99,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 166, 0, 0) == 1 then
     g_SItemID = 166
     g_TItemDB = "weapon"
     g_TItemID = 153
+-- Nothing on the list: he declines, asks the player to come back with other items, and the talk ends.
 else
     mswk61358 = "TALKFONT02/font00/I<418>"
     funcOneMessage(mswk61358)
@@ -92,6 +107,7 @@ else
     funcOneMessage(mswk61359)
     funcCloseMessage("talk", "n_vmon", "ブイモン")
 end
+-- Something was found: the player chooses whether to trade.
 if g_SItemDB ~= 0 then
     mswk61360 = "TALKFONT02/font01/I<71>"
     mswk61361 = "TALKFONT02/font02/I<72>"
@@ -99,9 +115,12 @@ if g_SItemDB ~= 0 then
     mswk61363 = "TALKFONT02/font00/I<421>"
     funcChoiceMessage(mswk61360, mswk61361)
     be:DMswtSD("SELECTCTRL", "i_messcr", g_messPlayerNo, "GETSELECT")
+    -- Accepted: he gives thanks, and itemchange59.lua swaps the items and sets flag 388 (the middle of the quest
+    -- Trader Hall).
     be:DMcase(0)
     funcOneMessage(mswk61362)
     be:DMsetLua("itemchange59.lua")
+    -- Refused: he grumbles and the talk ends; nothing is swapped.
     be:DMcase(1)
     funcOneMessage(mswk61363)
     funcCloseMessage("talk", "n_vmon", "ブイモン")

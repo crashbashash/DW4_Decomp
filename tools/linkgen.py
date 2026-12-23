@@ -49,6 +49,7 @@ import struct
 import subprocess
 import sys
 import threading
+import time
 
 import asmsources
 import buildcache
@@ -192,6 +193,40 @@ def binutils_versions():
     return "|".join(out)
 
 
+class Keeper:
+    """Saves the cache while the objects are built and says how far the run is, so that a stopped run goes on where it was.
+
+    `watch` passes the results of forkpool.imap on. The cache holds an object only once it is built and verified, and a later run
+    takes it only when the file still has the digest noted there, so what a stop leaves half written is built again."""
+    OBJECTS, SECONDS = 300, 30      # new since the last save, or so long after it
+
+    def __init__(self, store):
+        self.store, self.done, self.saved, self.at = store, 0, self.built(store, 0), time.monotonic()
+
+    @staticmethod
+    def built(store, done):
+        """How many objects the run has made new: without the cache, all it is done with."""
+        return store.misses if store.active else done
+
+    def watch(self, what, results, total):
+        first = self.done
+        try:
+            for result in results:
+                yield result
+                self.done += 1
+                if (self.built(self.store, self.done) - self.saved >= self.OBJECTS
+                        or time.monotonic() - self.at >= self.SECONDS):
+                    self.save()
+                    print("linkgen: %s: %d of %d" % (what, self.done - first, total), flush=True)
+        except BaseException:       # stopped, or the caller gives up: keep what there is
+            self.save()
+            raise
+
+    def save(self):
+        self.store.save()
+        self.saved, self.at = self.built(self.store, self.done), time.monotonic()
+
+
 def reason(error):
     """What a failed step says: a tool's own message, not only the command line and the exit code."""
     said = getattr(error, "stderr", None) or b""
@@ -234,6 +269,9 @@ def main(argv=None):
     a = ap.parse_args(argv)
     use_cache = buildcache.enabled(a.no_cache)
 
+    if not os.path.exists(a.symbols):
+        print("linkgen: " + verify.missing_map(a.symbols), file=sys.stderr)
+        return 2
     img = open(a.elf, "rb").read()
     units = load_layout(a.layout)
     if a.section_start < VADDR_BASE or (a.section_size is not None and
@@ -287,6 +325,7 @@ def main(argv=None):
     # (tools/forkpool.py); every scratch path is process- and thread-tagged.
     built = {}
     store = buildcache.Store("linkgen", use_cache)
+    keeper = Keeper(store)
     profile_files = verify.profile_input_files(a.units)
     link_fp = buildcache.sha("link", buildcache.build_inputs_sha(
                                 a.elf, a.symbols, a.unit_objects,
@@ -636,8 +675,8 @@ def main(argv=None):
         (rank, -len(members), owner, u) for owner, members in by_unit.items() for rank, u in enumerate(members))]
     shared = (store, exception_stats, unit_objects_built)
     firsts = len(by_unit)
-    for part in (schedule[:firsts], schedule[firsts:]):
-        for va, info in forkpool.imap(build_one, part, a.jobs, shared):
+    for what, part in (("source files compiled and compared", schedule[:firsts]), ("their other functions", schedule[firsts:])):
+        for va, info in keeper.watch(what, forkpool.imap(build_one, part, a.jobs, shared), len(part)):
             built[va] = info
 
     # ---- the data-only units: files the retail linker kept the data of and no function ----------------
@@ -751,7 +790,7 @@ def main(argv=None):
         return va, {"obj": obj, "undef": undef}
 
     data_objects = {}
-    for va, info in forkpool.imap(build_data, sorted(chosen), a.jobs, shared):
+    for va, info in keeper.watch("files with data", forkpool.imap(build_data, sorted(chosen), a.jobs, shared), len(chosen)):
         if info.get("fatal"):
             print("linkgen: " + info["fatal"], file=sys.stderr)
             return 2
@@ -866,7 +905,8 @@ def main(argv=None):
             return va, {"obj": None, "undef": [], "use_c": False, "tables": {}, "fragments": fragments}
         return build_one(item)
 
-    for va, info in forkpool.imap(build_rest, [u for u in to_build if u[0] not in built], a.jobs, shared):
+    rest = [u for u in to_build if u[0] not in built]
+    for va, info in keeper.watch("other pieces", forkpool.imap(build_rest, rest, a.jobs, shared), len(rest)):
         built[va] = info
     # only a complete run over the repository's own tree may prune: the build-option tests
     # drive this tool on their own tree against the same cache directory

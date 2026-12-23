@@ -2,7 +2,7 @@
 
 The source code of *Digimon World 4* for the PS2, worked back from the finished game: C++ and C you can read, which the
 original compilers turn into the original program, byte for byte: the American one (`SLUS-20836`), the European (`SLES-53405`) and the
-Japanese (`SLPS-25453`). What stands below without a version is about the American one.
+Japanese (`SLPS-25453`). What stands below without a version is about the American one. **New here? [Begin with the documentation](docs/README.md).**
 
 <!-- progress:start -->
 Matched with the original: **100.0 %** of the 20,576 functions and **100.0 %** of the 3,472,700 bytes of code. 20,576 functions pass the test for readable source.
@@ -17,7 +17,7 @@ compares its result with it. On a copy of your disc it starts and plays like the
 - Look up how the game works: how damage is counted, what an enemy drops, what a script does. That needs no build.
 - Change the game and play the result ([changing the game](docs/changing-the-game.md)): a rule in the source, a script, the values of an item or an
   enemy, a text, a picture, the music. Models and short sounds cannot be changed yet.
-- Bring it to another machine: [what touches the hardware](docs/engine/platform-boundary.md).
+- Bring it to another machine, or [write it anew](docs/README.md#write-it-anew) in another language.
 
 To build anything you need your own disc of the game ([quick start](#quick-start)); none of its files are here.
 
@@ -25,17 +25,14 @@ The build makes `build/SLUS-20836/main.bin`, the game as it lies in memory (4,54
 
 ## Where to start reading
 
-| If you want to know | Read |
+**[The documentation's start page](docs/README.md)** has a way in for each of these:
+
+| You want to | |
 |---|---|
-| how the game is put together | [architecture](docs/engine/architecture.md), then [`src/README.md`](src/README.md) for the folders |
-| what happens when it starts | [engine boot](docs/engine/engine-boot.md) beside [`src/game/GameMain.cpp`](src/game/GameMain.cpp) |
-| how a game rule works: damage, drops, saves, enemies | [game data and mechanics](docs/systems/README.md) |
-| what the scripts do | [`lua/`](lua/README.md), and [the functions the game gives them](docs/engine/script-engine-lua.md) |
-| how a picture is drawn | [drawing](docs/engine/drawing.md) |
-| how to read the game's files | [the .igb format](docs/engine/igbinary-format.md) |
-| what a port has to replace | [the platform boundary](docs/engine/platform-boundary.md) |
-| how the classes are written | [the classes](docs/engine/classes.md) |
-| anything else | the [documentation index](docs/README.md) |
+| know the game: its rules, enemies, items, stages | [Understand the game](docs/README.md#understand-the-game) |
+| find your way in the source | [Read the code](docs/README.md#read-the-code) |
+| make a game like it in another language, or bring it to another machine | [Write it anew](docs/README.md#write-it-anew) |
+| see for yourself that the source is the game, or change it | [Check it and change it](docs/README.md#check-it-and-change-it) |
 
 ## Quick start
 
@@ -97,12 +94,12 @@ make link        # relink the executable and compare it with retail
 ```
 
 The first `make check` compiles everything: a minute or two on 16 free cores, ten and more on a small or busy machine. It says little
-meanwhile; the lines about `promoted` functions come from cutting up the original and are no errors. At the end the `cover :` line says how many
-functions `match byte-for-byte`. It stays a little below 100 %, because the functions in assembly are counted apart; the `progress:` line has both together. A
-function that doesn't match is listed with `!!`.
+meanwhile; the lines about `promoted` functions come from cutting up the original and are no errors. At the end one sentence says `Every function matches
+the original.`, or how many do not; the first of those are listed with `!!`. The `cover :` line above it stays a little below 100 %, because the functions in assembly are
+counted apart.
 
-The first `make link` takes about four times as long as the check and is silent until the end, where it should say `BYTE-IDENTICAL`. Let it finish: a
-run that is stopped begins again from nothing. Later runs only compile what changed. `DW4_JOBS=4 make check` uses four cores instead of all.
+The first `make link` takes about four times as long as the check. It says how far it is, and at the end `BYTE-IDENTICAL`. You can stop it: the next run
+goes on from there. Later runs only compile what changed. `DW4_JOBS=4 make check` uses four cores instead of all.
 
 ### Docker
 

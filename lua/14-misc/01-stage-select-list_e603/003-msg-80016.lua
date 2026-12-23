@@ -1,6 +1,7 @@
 -- b0001003.lua
--- Third and last page of the choice menu in the talk with the Digi-Elf (n_digilff) number 0. The first line ends the
--- talk; the other two run time06 or fieldquest.
+-- Third and last page of the developers' menu that sets the story, in the talk with the Digi-Elf (n_digilff) number
+-- 0. The first line changes nothing and ends the talk; the others run time06 (story finished, final boss defeated) or
+-- fieldquest (sets the flags of the valley river event and the shop counter if a player is level 16 or higher).
 mswk80016 = "TALKFONT02/font01/I<7>"
 mswk80017 = "TALKFONT02/font02/I<8>"
 mswk80027 = "TALKFONT02/font03/I<9>"

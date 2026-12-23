@@ -1,4 +1,4 @@
-# Materials that run a script
+# Areas of a stage that run a script
 
 `beMatCtrl` ([beMatCtrl.cpp](../../src/game/beMatCtrl.cpp)) watches areas of a stage. Each area, called a material, has boxes and a Lua script, and the script runs when a player enters or leaves. Gates, switches and moving
 platforms are made this way.

@@ -1,6 +1,7 @@
 -- gbox32.lua
--- When box group 32 is finished, sets flag 145, adds 5 to counter 3 and shows the new total in the quest number on
--- the screen. On difficulty 2 it also starts enemy group 14.
+-- When box group 32 is finished, adds 5 to the quest's points (counter 3) and shows the new total on the screen. On
+-- difficulty 2 (very hard) it also starts enemy group 14, so that opening the box brings enemies. Sets flag 145, so
+-- that the stage's start does not put this box there again.
 be:FLGset(145, 1)
 local local_0 = 5
 be:COUNTERset(3, be:COUNTERget(3) + local_0)

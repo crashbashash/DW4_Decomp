@@ -1,7 +1,11 @@
 -- n_digilff_02.lua
--- Talk of the third Digi-Elf (copy 2) in the lobby, with lines chosen by story chapter. During the opening lessons it
--- sets flag 0 as long as flag 406 is off; after the final boss, flag 352 makes her first line differ from later ones.
+-- Talk of the third Digi-Elf (copy 2) in the lobby, with lines chosen by story chapter: weapon slots, the way to the
+-- commander, hints about the open region, thanks at the end. She has no lines after Death Valley's boss (flag 3), nor
+-- in the Death Valley chapter once Leomon is free (flag 20).
+
+-- Flag 1: the lessons at the beginning.
 if be:FLGisOn(1) == 1 then
+    -- Flag 406 is not set in this stage and its meaning is not known. While it is off she explains the weapon slots.
     if be:FLGisOn(406) == 0 then
         funcOpenMessage("talk", "n_digilff", "デジルフ")
         mswk10374 = "TALKFONT02/font00/I<133>"
@@ -10,7 +14,9 @@ if be:FLGisOn(1) == 1 then
         funcOneMessage(mswk10375)
         funcCloseMessage("talk", "n_digilff", "デジルフ")
         be:DMrun()
+        -- What flag 0 stands for is not known; no script of this stage asks for it.
         be:FLGset(0, 1)
+    -- With flag 406 on she greets the new member and sends the party to the commander.
     elseif be:FLGisOn(406) == 1 then
         funcOpenMessage("talk", "n_digilff", "デジルフ")
         mswk10376 = "TALKFONT02/font00/I<135>"
@@ -24,6 +30,7 @@ if be:FLGisOn(1) == 1 then
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- Flag 2: Death Valley is open. Flag 20 off: Leomon is not yet free.
 elseif be:FLGisOn(2) == 1 and be:FLGisOn(20) == 0 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilff", "デジルフ")
@@ -36,6 +43,7 @@ elseif be:FLGisOn(2) == 1 and be:FLGisOn(20) == 0 then
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- Flag 4: Dry Land is open. With flag 82 on she says that Leomon is back at his booth; it is not set in this stage.
 elseif be:FLGisOn(4) == 1 and be:FLGisOn(82) == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilff", "デジルフ")
@@ -48,6 +56,7 @@ elseif be:FLGisOn(4) == 1 and be:FLGisOn(82) == 1 then
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- Flag 5: Venom Jungle is open.
 elseif be:FLGisOn(5) == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilff", "デジルフ")
@@ -60,6 +69,7 @@ elseif be:FLGisOn(5) == 1 then
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- Flag 6: Machine Pit is open.
 elseif be:FLGisOn(6) == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilff", "デジルフ")
@@ -72,6 +82,7 @@ elseif be:FLGisOn(6) == 1 then
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- Flag 86: the final boss is beaten. Flag 352: she has already welcomed the party back.
 elseif be:FLGisOn(86) == 1 then
     if be:FLGisOn(352) == 0 then
         funcOpenMessage("talk", "n_digilff", "デジルフ")
@@ -80,6 +91,7 @@ elseif be:FLGisOn(86) == 1 then
         funcCloseMessage("talk", "n_digilff", "デジルフ")
         be:DMrun()
         be:FLGset(352, 1)
+    -- From the second talk on she only reminds the players to save.
     elseif be:FLGisOn(352) == 1 then
         funcOpenMessage("talk", "n_digilff", "デジルフ")
         mswk10388 = "TALKFONT02/font00/I<147>"

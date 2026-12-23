@@ -1,11 +1,15 @@
 -- txt_status.lua
--- Fills status windows with their texts: the call number the game passes picks which lines are set, left-aligned and
--- shown. An unknown number brings up an error box.
+-- Runs when a window of the status screen needs its texts: the window's program gives a call number, and the lines
+-- that belong to it are set, left-aligned and shown. They cover the values, equipment, folders and techniques of a
+-- player, with the help lines and warnings. A call number is the number in the name of the first text it sets.
+
+-- Sets one text in its window, aligns it and shows it. Arguments: the text, window, line in the window, alignment.
 local showText = function(text, arg_1, arg_2, arg_3)
     be:sd("TEXTCTL", nil, -1, "TEXTSET", text)
     be:sd("TEXTCTL", nil, -1, "ALIGN", arg_1 .. "/" .. arg_2 .. "/" .. arg_3)
     be:sd("TEXTCTL", nil, -1, "SWITCH", arg_1 .. "/" .. arg_2 .. "/DISPON")
 end
+-- The help for the buttons: select, confirm, cancel.
 if be:TXTgetCallNo() == 0 then
     mswkPRG0000 = "STWINFONT34/font000/I<15>"
     showText(mswkPRG0000, "STWINFONT34", "font000", "LEFT")
@@ -13,6 +17,8 @@ if be:TXTgetCallNo() == 0 then
     showText(mswkPRG0001, "STWINFONT34", "font001", "LEFT")
     mswkPRG0002 = "STWINFONT34/font002/I<17>"
     showText(mswkPRG0002, "STWINFONT34", "font002", "LEFT")
+-- The player's values: strength to speed, four resistances, then data, BITS (the money) and what is missing to the
+-- next level.
 elseif be:TXTgetCallNo() == 3 then
     mswkPRG0003 = "STWINFONT06/font030/I<18>"
     showText(mswkPRG0003, "STWINFONT06", "font030", "LEFT")
@@ -38,6 +44,7 @@ elseif be:TXTgetCallNo() == 3 then
     showText(mswkPRG0013, "STWINFONT06", "font060", "LEFT")
     mswkPRG0014 = "STWINFONT06/font061/I<29>"
     showText(mswkPRG0014, "STWINFONT06", "font061", "LEFT")
+-- The main menu of the status screen: equipment, folder, techniques.
 elseif be:TXTgetCallNo() == 15 then
     mswkPRG0015 = "STWINFONT08/font000/I<30>"
     showText(mswkPRG0015, "STWINFONT08", "font000", "LEFT")
@@ -45,9 +52,13 @@ elseif be:TXTgetCallNo() == 15 then
     showText(mswkPRG0016, "STWINFONT08", "font001", "LEFT")
     mswkPRG0017 = "STWINFONT08/font002/I<32>"
     showText(mswkPRG0017, "STWINFONT08", "font002", "LEFT")
+-- Calls 30, 60 and 90 set one word each in window 12: equipment, folder or techniques, the same words as in the main
+-- menu.
 elseif be:TXTgetCallNo() == 30 then
     mswkPRG0030 = "STWINFONT12/font000/I<30>"
     showText(mswkPRG0030, "STWINFONT12", "font000", "LEFT")
+-- Equipment: the weapon, armor and sub slots, with the request to select one. Calls 35 to 37 explain what each slot
+-- takes.
 elseif be:TXTgetCallNo() == 31 then
     mswkPRG0031 = "STWINFONT09/font000/I<33>"
     showText(mswkPRG0031, "STWINFONT09", "font000", "LEFT")
@@ -66,6 +77,8 @@ elseif be:TXTgetCallNo() == 36 then
 elseif be:TXTgetCallNo() == 37 then
     mswkPRG0037 = "STWINFONT29/font000/I<39>"
     showText(mswkPRG0037, "STWINFONT29", "font000", "LEFT")
+-- Calls 38, 40 and 42: the name of the chosen slot; weapon and armor also have a line for mods, the sub slot has
+-- none.
 elseif be:TXTgetCallNo() == 38 then
     mswkPRG0038 = "STWINFONT10/font000/I<33>"
     showText(mswkPRG0038, "STWINFONT10", "font000", "LEFT")
@@ -79,6 +92,7 @@ elseif be:TXTgetCallNo() == 40 then
 elseif be:TXTgetCallNo() == 42 then
     mswkPRG0042 = "STWINFONT10/font000/I<35>"
     showText(mswkPRG0042, "STWINFONT10", "font000", "LEFT")
+-- Calls 43 to 45: requests to select an item, the old one or the new one.
 elseif be:TXTgetCallNo() == 43 then
     mswkPRG0043 = "STWINFONT29/font100/I<41>"
     showText(mswkPRG0043, "STWINFONT29", "font100", "LEFT")
@@ -88,6 +102,8 @@ elseif be:TXTgetCallNo() == 44 then
 elseif be:TXTgetCallNo() == 45 then
     mswkPRG0045 = "STWINFONT29/font100/I<43>"
     showText(mswkPRG0045, "STWINFONT29", "font100", "LEFT")
+-- What can be done with a weapon slot: equip, edit the slot, remove. Calls 120, 124 and 127 are similar menus for
+-- armor, exchange and chips.
 elseif be:TXTgetCallNo() == 46 then
     mswkPRG0046 = "STWINFONT29/font000/I<44>"
     showText(mswkPRG0046, "STWINFONT29", "font000", "LEFT")
@@ -100,6 +116,7 @@ elseif be:TXTgetCallNo() == 46 then
 elseif be:TXTgetCallNo() == 60 then
     mswkPRG0060 = "STWINFONT12/font000/I<31>"
     showText(mswkPRG0060, "STWINFONT12", "font000", "LEFT")
+-- The folders: devices, keys, disks and BITS. Calls 81 to 84 explain what each one holds.
 elseif be:TXTgetCallNo() == 61 then
     mswkPRG0061 = "STWINFONT09/font000/I<48>"
     showText(mswkPRG0061, "STWINFONT09", "font000", "LEFT")
@@ -111,6 +128,7 @@ elseif be:TXTgetCallNo() == 61 then
     showText(mswkPRG0064, "STWINFONT09", "font003", "LEFT")
     mswkPRG0085 = "STWINFONT29/font100/I<52>"
     showText(mswkPRG0085, "STWINFONT29", "font100", "LEFT")
+-- What can be done in a folder: sort and give; call 67 has breaking an item as well.
 elseif be:TXTgetCallNo() == 65 then
     mswkPRG0065 = "STWINFONT26/font000/I<53>"
     showText(mswkPRG0065, "STWINFONT26", "font000", "LEFT")
@@ -123,6 +141,7 @@ elseif be:TXTgetCallNo() == 67 then
     showText(mswkPRG0068, "STWINFONT26", "font001", "LEFT")
     mswkPRG0069 = "STWINFONT26/font002/I<54>"
     showText(mswkPRG0069, "STWINFONT26", "font002", "LEFT")
+-- Calls 70 to 72: the name of the device, key or disk folder alone, in window 13.
 elseif be:TXTgetCallNo() == 70 then
     mswkPRG0070 = "STWINFONT13/font000/I<48>"
     showText(mswkPRG0070, "STWINFONT13", "font000", "LEFT")
@@ -132,6 +151,7 @@ elseif be:TXTgetCallNo() == 71 then
 elseif be:TXTgetCallNo() == 72 then
     mswkPRG0072 = "STWINFONT13/font000/I<50>"
     showText(mswkPRG0072, "STWINFONT13", "font000", "LEFT")
+-- Calls 73, 74 and 76: giving to another player. To whom; for 74 also how many, for 76 how much money.
 elseif be:TXTgetCallNo() == 73 then
     mswkPRG0073 = "STWINFONT39/font000/I<56>"
     showText(mswkPRG0073, "STWINFONT39", "font000", "LEFT")
@@ -145,6 +165,7 @@ elseif be:TXTgetCallNo() == 76 then
     showText(mswkPRG0076, "STWINFONT39", "font000", "LEFT")
     mswkPRG0077 = "STWINFONT39/font001/I<58>"
     showText(mswkPRG0077, "STWINFONT39", "font001", "LEFT")
+-- Calls 78 and 79: the question whether to break an item, and the explanations of yes and no.
 elseif be:TXTgetCallNo() == 78 then
     mswkPRG0078 = "STWINFONT29/font000/I<59>"
     showText(mswkPRG0078, "STWINFONT29", "font000", "LEFT")
@@ -165,6 +186,7 @@ elseif be:TXTgetCallNo() == 83 then
 elseif be:TXTgetCallNo() == 84 then
     mswkPRG0084 = "STWINFONT29/font000/I<65>"
     showText(mswkPRG0084, "STWINFONT29", "font000", "LEFT")
+-- Calls 87 and 88: there is no Digimon to give an item or money to.
 elseif be:TXTgetCallNo() == 87 then
     mswkPRG0087 = "STWINFONT29/font000/I<66>"
     showText(mswkPRG0087, "STWINFONT29", "font000", "LEFT")
@@ -174,6 +196,8 @@ elseif be:TXTgetCallNo() == 88 then
 elseif be:TXTgetCallNo() == 90 then
     mswkPRG0090 = "STWINFONT12/font000/I<32>"
     showText(mswkPRG0090, "STWINFONT12", "font000", "LEFT")
+-- Techniques: digivolution, skills and MP techniques. Calls 95 to 97 set one of these names alone, 98 to 100 explain
+-- them.
 elseif be:TXTgetCallNo() == 91 then
     mswkPRG0091 = "STWINFONT09/font000/I<68>"
     showText(mswkPRG0091, "STWINFONT09", "font000", "LEFT")
@@ -201,6 +225,8 @@ elseif be:TXTgetCallNo() == 99 then
 elseif be:TXTgetCallNo() == 100 then
     mswkPRG0100 = "STWINFONT29/font000/I<74>"
     showText(mswkPRG0100, "STWINFONT29", "font000", "LEFT")
+-- The nine skills: six for kinds of weapons, three for kinds of MP techniques. Calls 111 to 119 explain them in the
+-- same order.
 elseif be:TXTgetCallNo() == 101 then
     mswkPRG0101 = "STWINFONT14/font000/I<75>"
     showText(mswkPRG0101, "STWINFONT14", "font000", "LEFT")
@@ -270,6 +296,8 @@ elseif be:TXTgetCallNo() == 127 then
     showText(mswkPRG0128, "STWINFONT29", "font001", "LEFT")
     mswkPRG0129 = "STWINFONT29/font100/I<47>"
     showText(mswkPRG0129, "STWINFONT29", "font100", "LEFT")
+-- Call 130 warns that the item cannot be equipped. Calls 131 to 140 are single help lines: what the chosen line does,
+-- or what is to be selected next.
 elseif be:TXTgetCallNo() == 130 then
     mswkPRG0130 = "STWINFONT29/font000/I<97>"
     showText(mswkPRG0130, "STWINFONT29", "font000", "LEFT")
@@ -303,6 +331,7 @@ elseif be:TXTgetCallNo() == 139 then
 elseif be:TXTgetCallNo() == 140 then
     mswkPRG0140 = "STWINFONT29/font100/I<107>"
     showText(mswkPRG0140, "STWINFONT29", "font100", "LEFT")
+-- From here on mostly reasons why something cannot be done, such as no disk, nobody to give it to, or a full folder.
 elseif be:TXTgetCallNo() == 141 then
     mswkPRG0141 = "STWINFONT29/font000/I<108>"
     showText(mswkPRG0141, "STWINFONT29", "font000", "LEFT")
@@ -330,6 +359,7 @@ elseif be:TXTgetCallNo() == 148 then
 elseif be:TXTgetCallNo() == 149 then
     mswkPRG0149 = "STWINFONT29/font000/I<116>"
     showText(mswkPRG0149, "STWINFONT29", "font000", "LEFT")
+-- A call number without texts: only a developers' warning, which shows nothing in the finished game.
 else
     be:MsgBox("error textSet", be:TXTgetCallNo())
 end

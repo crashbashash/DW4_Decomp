@@ -1,6 +1,7 @@
 -- hit_g_d2bkstone.lua
--- Works out a hit on the breakable stone (g_d2bkstone): techniques do nothing, a normal blow takes 20 HP, and a hit
--- that passes the funcTameWazaHitCheck test destroys it at once.
+-- Works out a hit on the breakable stone (g_d2bkstone): only techniques such as Freeze, Power Down, sleep and bind
+-- (kinds 40040 to 40099) do nothing. Any other hit, also a fire, ice, thunder, dark or poison technique, takes 20 HP,
+-- and one that passes the funcTameWazaHitCheck test destroys it at once.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

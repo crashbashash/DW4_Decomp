@@ -1,6 +1,7 @@
 -- gbox34.lua
--- When box group 34 is finished, sets flag 221, takes 1 off the quest's counter 3 and shows the new count on the
--- screen.
+-- When box group 34 is finished, takes 1 off counter 3, the quest's points, and shows the new count on the screen.
+-- The points decide which box groups appear after the boss Tonogeko dies, so this group is a loss. Sets flag 221
+-- (this group is done), which start.lua asks for.
 be:FLGset(221, 1)
 local local_0 = -1
 be:COUNTERset(3, be:COUNTERget(3) + local_0)

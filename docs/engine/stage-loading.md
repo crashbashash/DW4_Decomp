@@ -3,7 +3,7 @@
 ## Asking for a stage
 
 A script or a manager sends `NEXTSTAGE` with the stage's name to `STAGECTL` (`beNDMWStageCtl`, [source](../../src/game/beNDMWStageCtl.cpp)). That stores the name plus `.igb` in the system and ends the [frame loop](engine-boot.md#the-loop) for the present stage. The
-scene and every manager's infos are cleared, and the loop starts anew.
+scene and every manager's infos are cleared ([in which order, and what stays](ownership.md#what-a-stage-change-does)), and the loop starts anew.
 
 `STAGECTL` also switches the players' input off and on (`PADINPUT`). Its own update has nothing to do with the change: it is the **soft reset**. START pressed while SELECT is held stops the sound, closes an open menu, freezes
 everything and goes to `stagis10`. The stages `stagIS08`, `stagIS09`, `stagIS10` and `stagIS12` do not allow it.

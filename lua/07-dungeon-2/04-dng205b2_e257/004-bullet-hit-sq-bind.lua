@@ -1,21 +1,30 @@
 -- hit_e_pharaoh.lua
--- Works out what happens when a player's attack hits Pharaohmon: guard, damage and the matching flinch or death,
--- experience for the kill, and effects such as sleep, bind, stun, poison and lowered stats.
+-- Runs when Pharaohmon, the boss, is hit. A push moves it back, a failed hit or one on its hit box 0 is guarded, and
+-- any other costs HP with a fitting wound or its death, which gives experience. Hits can also bring sleep, bind,
+-- stun, poison and lowered values.
+
+-- Not used below. mag_e_mummy.lua, which lets one Mummy at a time cast, needs both variables; here they only get a
+-- first value.
 if not g_magic then
     g_magic = 0
 end
 if not g_switch then
     g_switch = 0
 end
+-- ENSP are kinds from 90000 on. No hit box in the game has one, so this branch is never reached.
 if be:MDLgetBulletName() == "ENSP" then
     be:MDLsetDMGTurn(0)
+-- PCBA is the player's push; it does no damage.
 elseif be:MDLgetBulletName() == "PCBA" then
     be:MDLsetSeq("SQ_PUSHED")
+-- A hit on its hit box 0 is always guarded. Which part of the body that box covers is not known.
 elseif be:BLTisHitCheck() == 0 or be:MDLgetBulletBoxNo() == 0 then
     be:MDLsetSeq("SQ_GUARD")
 else
     local isCritical = be:BLTisCritical()
     local damageValue = be:BLTgetDamageValue(isCritical)
+    -- No damage: a technique that only has an effect. The first that applies is used: sleep, bind, Freeze (attack
+    -- down), Power Down.
     if damageValue == 0 then
         local time = 0
         if time == 0 then
@@ -34,6 +43,8 @@ else
         if time == 0 then
             time = be:BLTgetAttackDownTime("TIME")
             if time > 0 then
+                -- What Freeze takes away: chance of a critical hit, to stun and to evade. A lower speed is stored
+                -- too, but nothing reads it (a mistake of the original), so the enemy is not slowed.
                 local attackDownTime = be:BLTgetAttackDownTime("SUBAYASA")
                 local attackDownTime2 = be:BLTgetAttackDownTime("CHIMEIRITSU")
                 local attackDownTime3 = be:BLTgetAttackDownTime("MAHIRITSU")
@@ -44,11 +55,13 @@ else
         if time == 0 then
             time = be:BLTgetPowerDownTime("TIME")
             if time > 0 then
+                -- What Power Down takes away: strength and defence.
                 local powerDownTime = be:BLTgetPowerDownTime("TSUYOSA")
                 local powerDownTime2 = be:BLTgetPowerDownTime("MAMORI")
                 be:MDLsetSD("SETPOWERDOWN", "I<" .. time .. ">/I<" .. powerDownTime .. ">/I<" .. powerDownTime2 .. ">")
             end
         end
+        -- Time 0: the hit has no such effect and is guarded. Below 0: the effect did not take. Above 0: it took.
         if time == 0 then
             be:MDLsetSeq("SQ_GUARD")
             be:BLTcalcSkillUp(0, 0)
@@ -60,10 +73,13 @@ else
             be:BLTcalcSkillUp(1, 0)
         end
     else
+        -- The player's skill with the weapon or technique grows; the second value says whether the hit was critical.
         be:BLTcalcSkillUp(1, isCritical)
         be:MDLaddHp(-damageValue)
         be:MDLdspDamage(damageValue)
+        -- Rank of the reaction: 0 small, 1 middle, 2 large, 3 dead.
         local damageRank = be:BLTgetDamageRank(be:MDLgetHp(), isCritical)
+        -- While bound it shows only the small wound, however large the hit was.
         if damageRank < 3 and be:MDLisStatus(be:MDLgetInfoName(), be:MDLgetRamNo(), "BIND") == 1 then
             be:MDLsetSD("SETLABEL", "SQ_SDMG/" .. be:BLTgetAttributeStr())
             be:MDLsetSeq("SQ_SDMG")
@@ -81,6 +97,7 @@ else
             be:MDLsetSeq("SQ_DDMG")
             be:MDLdspExp(be:BLTcalcEXPUp())
         end
+        -- Only a middle or large hit can also stun; any hit it survives can poison.
         if damageRank == 1 or damageRank == 2 then
             local stunTime = be:BLTgetStunTime(damageValue, isCritical)
             if stunTime > 0 then

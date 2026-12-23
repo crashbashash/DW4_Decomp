@@ -1,3 +1,4 @@
 -- gbox14.lua
--- When box group 14 of this stage is finished, records it by setting flag 196.
+-- Runs when box group 14 (GBOX-14, one box with something in it) is finished and sets flag 196. The stage's start.lua
+-- puts this box in place only while this flag is off, so the opened box does not stand there again on a later visit.
 be:FLGset(196, 1)

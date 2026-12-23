@@ -1,6 +1,7 @@
 -- bck_e_ldknight.lua
--- Called by a sequence of the enemy e_ldknight: makes that copy of the enemy play its switch-off sequence, unless it
--- has the status BIND.
+-- Called while the boss LordKnightmon (e_ldknight) stands or walks (SQ_WAIT, SQ_WALK): unless a bind effect holds it,
+-- that copy plays its switch-off sequence SQ_SWOF. Other enemies' bck_ scripts play SQ_BEND here, the return to their
+-- usual behaviour. What SQ_SWOF shows or ends on this boss is not known.
 local infoName = be:MDLgetInfoName()
 local ramNo = be:MDLgetRamNo()
 if be:MDLisStatus(infoName, ramNo, "BIND") == 0 then

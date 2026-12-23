@@ -1,4 +1,4 @@
-# Models
+# Models in the files: meshes, scenes, bones
 
 How a model is stored in an [`.igb` file](igbinary-format.md), how the pieces hang together, and what becomes of them in the running game.
 

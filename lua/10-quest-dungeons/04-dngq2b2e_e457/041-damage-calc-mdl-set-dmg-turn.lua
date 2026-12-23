@@ -1,5 +1,7 @@
 -- hit_g_box.lua
--- When a box is hit, takes 100 HP from it and plays its breaking sequence; hits by a technique do nothing.
+-- When a box is hit, takes 100 HP from it and plays its breaking sequence. Only techniques such as Freeze, Power
+-- Down, sleep and bind (kinds 40040 to 40099) do nothing; fire, ice, thunder, dark and poison techniques break it
+-- like any other blow.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

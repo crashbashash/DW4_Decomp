@@ -1,8 +1,11 @@
 -- hit_e_rare.lua
--- Works out a player's hit on the enemy e_rare: damage, status effects, reaction and experience. It plays a 'call'
--- reaction once its HP is 30% of the maximum below a stored value, and reactions specific to the attacking player
--- while its g_shield variable is 1.
+-- Runs when a player hits the enemy e_rare and works out damage, status effects, reaction and experience. While its
+-- shield is on (g_shield is 1), wounds use a sequence made for the attacking player, which strikes back at him with
+-- poison. Once it has lost 30% of its maximum HP since the shield went on, it plays a 'call' reaction instead; what
+-- that shows is not known.
 local shootRamNo = be:BLTgetShootRamNo()
+-- For copies 0 to 7 of the enemy: g_HP is its HP when the shield went on, g_shield is 1 while it is on.
+-- hck_e_rare.lua sets both.
 if not g_HP0 then
     g_HP0 = 0
 end
@@ -51,6 +54,7 @@ end
 if not g_shield7 then
     g_shield7 = 0
 end
+-- local_1 becomes this copy's stored HP, local_2 its shield state.
 local local_1 = 0
 local local_2 = 0
 local ramNo = be:MDLgetRamNo()
@@ -79,13 +83,17 @@ elseif ramNo == 7 then
     local_1 = g_HP7
     local_2 = g_shield7
 end
+-- PCBA is the players' push: it moves the enemy back and does no damage.
 if be:MDLgetBulletName() == "PCBA" then
     be:MDLsetSeq("SQ_PUSHED")
+-- The hit does not land: the enemy guards.
 elseif be:BLTisHitCheck() == 0 then
     be:MDLsetSeq("SQ_GUARD")
 else
     local isCritical = be:BLTisCritical()
     local damageValue = be:BLTgetDamageValue(isCritical)
+    -- No damage: a technique that only leaves an effect. The first that applies is used: sleep, bind, Freeze, Power
+    -- Down.
     if damageValue == 0 then
         local time = 0
         if time == 0 then
@@ -103,6 +111,8 @@ else
         if time == 0 then
             time = be:BLTgetAttackDownTime("TIME")
             if time > 0 then
+                -- What Freeze lowers: the chances of a critical hit, to stun and to evade. A lower speed is written
+                -- first, but the program never reads it (a mistake of the original), so the enemy is not slowed.
                 local attackDownTime = be:BLTgetAttackDownTime("SUBAYASA")
                 local attackDownTime2 = be:BLTgetAttackDownTime("CHIMEIRITSU")
                 local attackDownTime3 = be:BLTgetAttackDownTime("MAHIRITSU")
@@ -113,11 +123,13 @@ else
         if time == 0 then
             time = be:BLTgetPowerDownTime("TIME")
             if time > 0 then
+                -- What Power Down lowers: strength and defence.
                 local powerDownTime = be:BLTgetPowerDownTime("TSUYOSA")
                 local powerDownTime2 = be:BLTgetPowerDownTime("MAMORI")
                 be:MDLsetSD("SETPOWERDOWN", "I<" .. time .. ">/I<" .. powerDownTime .. ">/I<" .. powerDownTime2 .. ">")
             end
         end
+        -- 0: the hit has no such effect, so it is guarded. Below 0: the effect did not take. Above 0: it took.
         if time == 0 then
             be:MDLsetSeq("SQ_GUARD")
             be:BLTcalcSkillUp(0, 0)
@@ -133,11 +145,16 @@ else
         be:MDLaddHp(-damageValue)
         be:MDLdspDamage(damageValue)
         local damageRank = be:BLTgetDamageRank(be:MDLgetHp(), isCritical)
+        -- local_7 is the HP limit for the 'call' reaction: the HP at shield-on minus 30% of the maximum.
         local local_7 = local_1 - be:MDLgetMHp() * 0.3
+        -- Bound and not killed: always the small reaction, however hard the hit was.
         if damageRank < 3 and be:MDLisStatus(be:MDLgetInfoName(), be:MDLgetRamNo(), "BIND") == 1 then
             if be:MDLgetHp() <= local_7 then
+                -- SETLABEL makes the wound sequence begin at the part for the element of the hit.
                 be:MDLsetSD("SETLABEL", "SQ_SDMG/" .. be:BLTgetAttributeStr())
                 be:MDLsetSeq("SQ_SCALL")
+            -- Shield on: SQ_SDMGP0 to P3 carry a room-sized poison hit, one for each player; the players' hit scripts
+            -- let only the attacker's through.
             elseif local_2 == 1 then
                 if shootRamNo == 0 then
                     be:MDLsetSD("SETLABEL", "SQ_SDMG/" .. be:BLTgetAttributeStr())
@@ -156,6 +173,7 @@ else
                 be:MDLsetSD("SETLABEL", "SQ_SDMG/" .. be:BLTgetAttributeStr())
                 be:MDLsetSeq("SQ_SDMG")
             end
+        -- Not bound: the same choice for each rank of damage, 0 small, 1 middle, 2 large.
         elseif damageRank == 0 then
             if be:MDLgetHp() <= local_7 then
                 be:MDLsetSD("SETLABEL", "SQ_SDMG/" .. be:BLTgetAttributeStr())
@@ -222,6 +240,8 @@ else
                 be:MDLsetSD("SETLABEL", "SQ_LDMG/" .. be:BLTgetAttributeStr())
                 be:MDLsetSeq("SQ_LDMG")
             end
+        -- Rank 3, killed: the death sequence, with the shield again the one for the attacker, and experience is
+        -- given.
         elseif damageRank == 3 then
             if local_2 == 1 then
                 if shootRamNo == 0 then
@@ -243,12 +263,14 @@ else
             end
             be:MDLdspExp(be:BLTcalcEXPUp())
         end
+        -- Only a middle or large hit can stun.
         if damageRank == 1 or damageRank == 2 then
             local stunTime = be:BLTgetStunTime(damageValue, isCritical)
             if stunTime > 0 then
                 be:MDLsetSD("SETSTUN", "I<" .. stunTime .. ">")
             end
         end
+        -- Poison, unless the hit killed it.
         if damageRank ~= 3 then
             local poisonTime = be:BLTgetPoisonTime("TIME")
             if poisonTime > 0 then

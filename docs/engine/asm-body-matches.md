@@ -1,4 +1,4 @@
-# Asm-body matches
+# Why the original's instructions are not kept as `asm`
 
 **Asm bodies are not kept in the repository (owner decision).** An asm body is a function's retail instructions
 wrapped in an MWCC `asm` function. It recovers no source, no types and no behaviour, and it is the retail code as

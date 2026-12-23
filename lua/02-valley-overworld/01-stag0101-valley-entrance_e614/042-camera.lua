@@ -1,7 +1,11 @@
 -- boot.lua
--- Lists the files the stage has to load: the enemy groups for the chosen difficulty, the models of the joined players
--- and their weapons, and the pictures for the language and the light mode. With three or four players it takes the q_
--- versions of the player models.
+-- Runs first in the stage and lists the files it has to load: the enemy groups for the chosen difficulty, the models
+-- of the joined players and their weapons, and the pictures for the language and the light setting. With three or
+-- four players it takes the q_ versions of the player models: simpler models of the same Digimon, with fewer points
+-- and one picture.
+
+-- Models of the players. With one or two players the p_ files are loaded, with three or four the q_ files of the same
+-- Digimon.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -26,6 +30,7 @@ local setFileNames = function()
                 end
             end
         end
+    -- Player 1 has not joined: the models of all 16 playable forms are loaded instead.
     else
         be:CFLsetName("_common/p_agumon.igb")
         be:CFLsetName("_common/p_alpha.igb")
@@ -45,6 +50,7 @@ local setFileNames = function()
         be:CFLsetName("_common/p_bwargrey.igb")
     end
 end
+-- Weapon models: up to three for each joined player.
 local setFileNames2 = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -59,6 +65,7 @@ local setFileNames2 = function()
                 end
             end
         end
+    -- Again without player 1: the listed weapon models of every type are loaded.
     else
         be:CFLsetName("_common/w_arm01.igb")
         be:CFLsetName("_common/w_arm02.igb")
@@ -136,6 +143,7 @@ local setFileNames2 = function()
         be:CFLsetName("_common/w_sp0203.igb")
     end
 end
+-- The stage's enemy and box groups: N for normal, H for hard, V for very hard.
 local setFileNames3 = function()
     if be:SYSgetDifficulty() == 0 then
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorN.igb")
@@ -145,6 +153,7 @@ local setFileNames3 = function()
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorV.igb")
     end
 end
+-- Camera files, by the camera setting of the options. Not called in this stage's list below.
 local setFileNames4 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetCameraMode() == 0 then
@@ -154,6 +163,8 @@ local setFileNames4 = function(...)
     end
     if arg.n ~= 0 then
         be:CFLsetName(local_1 .. "ACMR_pack.igb")
+        -- SYSgetIsPackOnly always answers 1 in this version, so only the pack file is loaded and the single files
+        -- named by the caller are skipped. The same holds in the helpers below.
         if be:SYSgetIsPackOnly() == 0 then
             local local_2
             for i = 1, arg.n do
@@ -162,6 +173,7 @@ local setFileNames4 = function(...)
         end
     end
 end
+-- Files that depend on the version's region: Japan, America, Europe. Not called in this stage.
 local setFileNames5 = function(...)
     local list = {"AJP_", "AUS_", "AEU_"}
     local local_2 = be:SYSgetArea() + 1
@@ -174,6 +186,8 @@ local setFileNames5 = function(...)
         end
     end
 end
+-- Files that depend on the language, such as fonts and number pictures. This version always answers 1, so it takes
+-- USA_.
 local setFileNames6 = function(...)
     local list = {"JPN_", "USA_", "ENG_", "FRA_", "ITA_", "GER_", "SPN_"}
     local local_2 = be:SYSgetCountry() + 1
@@ -186,6 +200,8 @@ local setFileNames6 = function(...)
         end
     end
 end
+-- Files that depend on the light setting of the options: LS_ for 0, LH_ for any other value. What the letters stand
+-- for is not known.
 local setFileNames7 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetLightMode() == 0 then
@@ -201,6 +217,7 @@ local setFileNames7 = function(...)
         end
     end
 end
+-- The list itself starts here: emptied first, then enemy groups, players, weapons, language files and light files.
 be:CFLclear()
 setFileNames3()
 setFileNames()

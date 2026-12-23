@@ -1,7 +1,10 @@
 -- hck_e_rare.lua
--- Helper of the enemy e_rare, called from its sequences: it fires only while fewer than three of its x_028eblst01a
--- shots exist, otherwise it waits. For up to eight copies it also stores the current HP and turns a shield marker on,
--- or clears both.
+-- Shield and shots of the enemy e_rare, called by its sequences. 'chack' asks whether it may fire: at most three of
+-- its shots at a time. 'live' puts its shield on and notes its HP at that moment, 'set' takes the shield off again
+-- and clears the noted HP. While the shield is on, hit_e_rare.lua lets its wound strike back at the player who hits
+-- it.
+
+-- g_HP0 to g_HP7: HP of copies 0 to 7 when the shield went on. They start at 0 the first time any copy calls.
 if not g_HP0 then
     g_HP0 = 0
 end
@@ -26,6 +29,7 @@ end
 if not g_HP7 then
     g_HP7 = 0
 end
+-- g_shield0 to g_shield7: 1 while the shield of that copy is on. Whoever hits a shielded e_rare is poisoned.
 if not g_shield0 then
     g_shield0 = 0
 end
@@ -51,12 +55,15 @@ if not g_shield7 then
     g_shield7 = 0
 end
 local ramNo = be:MDLgetRamNo()
+-- Called from SQ_FIRE, before a shot.
 if be:MDLisCallName("chack") == 1 then
+    -- Three shots (x_028eblst01a) of any e_rare are already flying: it only stands. Otherwise it fires.
     if be:MDLisLive("x_028eblst01a", 0) == 1 and be:MDLisLive("x_028eblst01a", 1) == 1 and be:MDLisLive("x_028eblst01a", 2) == 1 then
         be:sd("MODELCTRL", "e_rare", ramNo, "SQ_WAIT", 0)
     else
         be:sd("MODELCTRL", "e_rare", ramNo, "SQ_FIRE1", 0)
     end
+-- Called from SQ_SWON: the shield goes on.
 elseif be:MDLisCallName("live") == 1 then
     if ramNo == 0 then
         g_HP0 = be:MDLgetHp()
@@ -83,6 +90,7 @@ elseif be:MDLisCallName("live") == 1 then
         g_HP7 = be:MDLgetHp()
         g_shield7 = 1
     end
+-- Called when it appears (SQ_ENTR), from SQ_SWOF and from the three 'call' reactions: shield off, noted HP cleared.
 elseif be:MDLisCallName("set") == 1 then
     if ramNo == 0 then
         g_HP0 = 0

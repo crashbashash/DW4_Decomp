@@ -1,4 +1,4 @@
-# The engine as a whole
+# The program as a whole: three layers and their managers
 
 Digimon World 4 is three layers in one program:
 
@@ -12,13 +12,14 @@ On top run the **Lua 4.0.1 scripts**, one set for each stage. Most of what happe
 
 The program carries the text `Intrinsic Alchemy  v3.2 -0810 (Static/Release)`. No copy of the kit 3.2 is known; the headers of later kits (5.0, and the one of September 2023) give names and layouts, and each was compared with this
 binary before use. Which stretch of the program is which library is in the [module map](module-map.md).
+How large each part is, what it needs from the others and where the thin places between them are is in [the parts of the program](parts.md).
 
 ## Everything is a managed object
 
 - Every class describes itself: its fields, their types, its parent ([objects and metadata](objects-and-metadata.md)).
 - So any object can be written to a file and read back. The game's data are such files, `.igb` ([format](igbinary-format.md)), packed in two [archives](afs-archives.md).
 - **Managers** do the work. Each takes the infos of its kind out of a stage's file: `beModelCtrl` takes models, `beSound` takes sounds. [Two plug-ins](#who-creates-the-managers) create about 60 of them.
-- An **info** is what the file says; a **ram** is one running copy of it. A stage has one info for a kind of enemy and a ram for each enemy.
+- An **info** is what the file says; a **ram** is one running copy of it. A stage has one info for a kind of enemy and a ram for each enemy. The rams, too, come from the file, and are used again and again ([what they start with, and what stays](values-from-files.md)).
 - Managers mostly do not call each other. They send [messages](messenger.md) to names such as `MODELCTRL` or `GAMERAM`, and scripts do the same. A few hold another manager they need: `beModelCtrl` has `beLua` and `beTargetObj`, `beGenerater` and `beTimer` have `beLua`, `beSound` has `beCri`.
 
 ## Who creates the managers
@@ -34,14 +35,4 @@ binary before use. Which stretch of the program is which library is in the [modu
 | a running model | its ram ([model controller](model-controller.md)) |
 | the model a script is about | globals `g_mdl...`, set before the script is called |
 
-## Prefixes of the script functions
-
-| Prefix | About |
-| --- | --- |
-| `SYS` | the game's values, stages, players |
-| `MDL` | the model the script belongs to |
-| `BLT`, `BLP` | a hit: on an enemy, on a player |
-| `DM` | scenes that run by themselves ([demo manager](demo-manager.md)) |
-| `MAT` | areas of the stage ([materials](material-contact.md)) |
-| `FLG` | story flags |
-| `TXT` | the number of the text to write |
+What the letters before a script's function mean (`SYS`, `MDL`, `BLT`, …) is in [the scripts' engine](script-engine-lua.md#be).

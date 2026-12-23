@@ -1,6 +1,10 @@
 -- n_digilfm_02.lua
--- Talk of the n_digilfm copy 2 in the lobby. During the lessons at the beginning (flag 1) it only talks, and flag 26
--- marks the first talk as done; in later chapters the talk goes on to bML01006.lua.
+-- Talk with the item researcher (n_digilfm, copy 2), who identifies unknown items; started when a player hits him.
+-- During the lessons at the beginning (flag 1) he only introduces himself; afterwards bML01006.lua asks whether to
+-- open the connoisseur's service window.
+
+-- Lessons at the beginning: the talk ends without offering the service. Flag 26 remembers that he has introduced
+-- himself.
 if be:FLGisOn(1) == 1 then
     if be:FLGisOn(26) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -22,6 +26,7 @@ if be:FLGisOn(1) == 1 then
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- After the lessons the global g_lFLG02 remembers the introduction, so it returns on each new visit to the lobby.
 elseif be:FLGisOn(1) == 0 then
     if g_lFLG02 ~= 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -29,6 +34,7 @@ elseif be:FLGisOn(1) == 0 then
         funcOneMessage(mswk10457)
         mswk10458 = "TALKFONT02/font00/I<277>"
         funcOneMessage(mswk10458)
+        -- Offers two answers: open the connoisseur's window (connoisseur.lua) or end the talk.
         be:DMsetLua("bML01006.lua")
         be:DMrun()
         g_lFLG02 = 1

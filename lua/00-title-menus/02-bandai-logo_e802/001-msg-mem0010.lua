@@ -1,12 +1,18 @@
 -- txt_mem.lua
--- Runs when a window needs its texts: by the call number the game passes, it sets, aligns and shows the matching
--- lines in the title and character selection text windows. Most numbers come back with 10000, 20000 or 30000 added,
--- for parallel sets of lines.
+-- Runs when a window of the title, options, character selection or save screens needs its texts: by the call number
+-- the window's program passes, it sets, aligns and shows the matching lines. Calls from 116 on exist four times, once
+-- per player: the program adds 10000 to the call number for each further player, and the same texts go to that
+-- player's own lines (font1xx, font2xx, font3xx).
+
+-- Sets the alignment of one line of a window, puts the text in and shows it. Arguments: text, window, line,
+-- alignment.
 local showText = function(text, arg_1, arg_2, arg_3)
     be:sd("TEXTCTL", nil, -1, "ALIGN", arg_1 .. "/" .. arg_2 .. "/" .. arg_3)
     be:sd("TEXTCTL", nil, -1, "TEXTSET", text)
     be:sd("TEXTCTL", nil, -1, "SWITCH", arg_1 .. "/" .. arg_2 .. "/DISPON")
 end
+-- Options screen: dungeon camera (near, far), light (soft, hard), return to the menu, and the button help in the last
+-- three lines.
 if be:TXTgetCallNo() == 10 then
     mswkMem0010 = "TITLEFONT01/font000/I<0>"
     showText(mswkMem0010, "TITLEFONT01", "font000", "CENTER")
@@ -28,6 +34,8 @@ if be:TXTgetCallNo() == 10 then
     showText(mswkMem0018, "TITLEFONT01", "font008", "LEFT")
     mswkMem0019 = "TITLEFONT01/font009/I<9>"
     showText(mswkMem0019, "TITLEFONT01", "font009", "LEFT")
+-- Texts 0, 1 and 6 to 9 of the options again, in lines font100 to font109 without the values; calls 40 to 43 supply
+-- those.
 elseif be:TXTgetCallNo() == 30 then
     mswkMem0030 = "TITLEFONT01/font100/I<0>"
     showText(mswkMem0030, "TITLEFONT01", "font100", "CENTER")
@@ -41,18 +49,21 @@ elseif be:TXTgetCallNo() == 30 then
     showText(mswkMem0034, "TITLEFONT01", "font108", "LEFT")
     mswkMem0035 = "TITLEFONT01/font109/I<9>"
     showText(mswkMem0035, "TITLEFONT01", "font109", "LEFT")
+-- Calls 40 and 41: the camera value, near or far. Both write to the same line, so one replaces the other.
 elseif be:TXTgetCallNo() == 40 then
     mswkMem0040 = "TITLEFONT01/font103/I<2>"
     showText(mswkMem0040, "TITLEFONT01", "font103", "CENTER")
 elseif be:TXTgetCallNo() == 41 then
     mswkMem0041 = "TITLEFONT01/font103/I<3>"
     showText(mswkMem0041, "TITLEFONT01", "font103", "CENTER")
+-- Calls 42 and 43: the light value, soft or hard, again in one shared line.
 elseif be:TXTgetCallNo() == 42 then
     mswkMem0042 = "TITLEFONT01/font104/I<4>"
     showText(mswkMem0042, "TITLEFONT01", "font104", "CENTER")
 elseif be:TXTgetCallNo() == 43 then
     mswkMem0043 = "TITLEFONT01/font104/I<5>"
     showText(mswkMem0043, "TITLEFONT01", "font104", "CENTER")
+-- Heading of the language setting; calls 45 to 51 put one country or language each into the line for its value.
 elseif be:TXTgetCallNo() == 44 then
     mswkMem0044 = "TITLEFONT01/font102/I<10>"
     showText(mswkMem0044, "TITLEFONT01", "font102", "CENTER")
@@ -77,6 +88,8 @@ elseif be:TXTgetCallNo() == 50 then
 elseif be:TXTgetCallNo() == 51 then
     mswkMem0051 = "TITLEFONT01/font105/I<17>"
     showText(mswkMem0051, "TITLEFONT01", "font105", "CENTER")
+-- Calls 116 to 153: the sign for no data. 116 puts it in the upper status line and 136 in the lower one (window
+-- CHRSELFONT09), 150 to 153 in save areas 1 to 4 (window CHRSELFONT08).
 elseif be:TXTgetCallNo() == 116 then
     mswkMem0116 = "CHRSELFONT09/font001/I<18>"
     showText(mswkMem0116, "CHRSELFONT09", "font001", "LEFT")
@@ -95,6 +108,8 @@ elseif be:TXTgetCallNo() == 152 then
 elseif be:TXTgetCallNo() == 153 then
     mswkMem0153 = "CHRSELFONT08/font003/I<18>"
     showText(mswkMem0153, "CHRSELFONT08", "font003", "LEFT")
+-- Character selection begins: the request to press a button, then (161) the choice to create a Digimon or call a
+-- saved one.
 elseif be:TXTgetCallNo() == 160 then
     mswkMem0160 = "CHRSELFONT01/font000/I<19>"
     showText(mswkMem0160, "CHRSELFONT01", "font000", "LEFT")
@@ -103,6 +118,8 @@ elseif be:TXTgetCallNo() == 161 then
     showText(mswkMem0161, "CHRSELFONT02", "font000", "LEFT")
     mswkMem0162 = "CHRSELFONT02/font001/I<21>"
     showText(mswkMem0162, "CHRSELFONT02", "font001", "LEFT")
+-- Difficulty with two choices, normal and hard; call 165 is the list with very hard as well, in its own window
+-- CHRSELFONT15.
 elseif be:TXTgetCallNo() == 163 then
     mswkMem0163 = "CHRSELFONT02/font000/I<22>"
     showText(mswkMem0163, "CHRSELFONT02", "font000", "LEFT")
@@ -115,14 +132,18 @@ elseif be:TXTgetCallNo() == 165 then
     showText(mswkMem0166, "CHRSELFONT15", "font001", "LEFT")
     mswkMem0167 = "CHRSELFONT15/font002/I<23>"
     showText(mswkMem0167, "CHRSELFONT15", "font002", "LEFT")
+-- CHRSELFONT06 is the message window: font000 and font001 hold the message, font003 the button help.
 elseif be:TXTgetCallNo() == 168 then
     mswkMem0168 = "CHRSELFONT06/font000/I<24>"
     showText(mswkMem0168, "CHRSELFONT06", "font000", "LEFT")
     mswkMem0169 = "CHRSELFONT06/font003/I<25>"
     showText(mswkMem0169, "CHRSELFONT06", "font003", "LEFT")
+-- Calls 200 to 220: saving. The question whether to save, the choice of a box, overwriting, and the report that it is
+-- done.
 elseif be:TXTgetCallNo() == 200 then
     mswkMem0200 = "CHRSELFONT06/font000/I<26>"
     showText(mswkMem0200, "CHRSELFONT06", "font000", "LEFT")
+-- CHRSELFONT16 holds the two answers to a question asked in CHRSELFONT06.
 elseif be:TXTgetCallNo() == 201 then
     mswkMem0201 = "CHRSELFONT16/font000/I<27>"
     showText(mswkMem0201, "CHRSELFONT16", "font000", "LEFT")
@@ -169,6 +190,7 @@ elseif be:TXTgetCallNo() == 218 then
     showText(mswkMem0219, "CHRSELFONT16", "font001", "LEFT")
     mswkMem0220 = "CHRSELFONT06/font003/I<29>"
     showText(mswkMem0220, "CHRSELFONT06", "font003", "LEFT")
+-- After saving: whether to return to the lobby; call 222 gives the answers, return or end the game.
 elseif be:TXTgetCallNo() == 221 then
     mswkMem0221 = "CHRSELFONT06/font000/I<42>"
     showText(mswkMem0221, "CHRSELFONT06", "font000", "LEFT")
@@ -179,6 +201,7 @@ elseif be:TXTgetCallNo() == 222 then
     showText(mswkMem0223, "CHRSELFONT16", "font001", "LEFT")
     mswkMem0224 = "CHRSELFONT06/font003/I<29>"
     showText(mswkMem0224, "CHRSELFONT06", "font003", "LEFT")
+-- Calls 225 to 231: selecting a Digimon, selecting one to call, and the notice that it has already been called.
 elseif be:TXTgetCallNo() == 225 then
     mswkMem0225 = "CHRSELFONT06/font000/I<45>"
     showText(mswkMem0225, "CHRSELFONT06", "font000", "LEFT")
@@ -196,6 +219,7 @@ elseif be:TXTgetCallNo() == 230 then
     showText(mswkMem0230, "CHRSELFONT06", "font000", "LEFT")
     mswkMem0231 = "CHRSELFONT06/font003/I<49>"
     showText(mswkMem0231, "CHRSELFONT06", "font003", "LEFT")
+-- Calls 232 to 238: entering the Digimon's name and confirming it.
 elseif be:TXTgetCallNo() == 232 then
     mswkMem0232 = "CHRSELFONT06/font000/I<50>"
     showText(mswkMem0232, "CHRSELFONT06", "font000", "LEFT")
@@ -213,9 +237,12 @@ elseif be:TXTgetCallNo() == 236 then
     showText(mswkMem0237, "CHRSELFONT16", "font001", "LEFT")
     mswkMem0238 = "CHRSELFONT06/font003/I<29>"
     showText(mswkMem0238, "CHRSELFONT06", "font003", "LEFT")
+-- A request to wait, in the second message line only.
 elseif be:TXTgetCallNo() == 239 then
     mswkMem0239 = "CHRSELFONT06/font001/I<56>"
     showText(mswkMem0239, "CHRSELFONT06", "font001", "LEFT")
+-- Calls 240 to 249: ready to log in. 240 and 246 ask for START, 243 and 248 ask to wait; 246 and 248 leave out the
+-- cancel help.
 elseif be:TXTgetCallNo() == 240 then
     mswkMem0240 = "CHRSELFONT06/font000/I<57>"
     showText(mswkMem0240, "CHRSELFONT06", "font000", "LEFT")
@@ -240,12 +267,14 @@ elseif be:TXTgetCallNo() == 248 then
     showText(mswkMem0248, "CHRSELFONT06", "font000", "LEFT")
     mswkMem0249 = "CHRSELFONT06/font001/I<60>"
     showText(mswkMem0249, "CHRSELFONT06", "font001", "LEFT")
+-- Calls 250 and 251 change only the button help: without and with cancel.
 elseif be:TXTgetCallNo() == 250 then
     mswkMem0250 = "CHRSELFONT06/font003/I<29>"
     showText(mswkMem0250, "CHRSELFONT06", "font003", "LEFT")
 elseif be:TXTgetCallNo() == 251 then
     mswkMem0251 = "CHRSELFONT06/font003/I<25>"
     showText(mswkMem0251, "CHRSELFONT06", "font003", "LEFT")
+-- Selecting where to save the Digimon.
 elseif be:TXTgetCallNo() == 252 then
     mswkMem0252 = "CHRSELFONT06/font000/I<61>"
     showText(mswkMem0252, "CHRSELFONT06", "font000", "LEFT")
@@ -253,6 +282,7 @@ elseif be:TXTgetCallNo() == 252 then
     showText(mswkMem0253, "CHRSELFONT06", "font001", "LEFT")
     mswkMem0254 = "CHRSELFONT06/font003/I<25>"
     showText(mswkMem0254, "CHRSELFONT06", "font003", "LEFT")
+-- Whether to quit without saving; call 257 gives the two answers.
 elseif be:TXTgetCallNo() == 255 then
     mswkMem0255 = "CHRSELFONT06/font000/I<63>"
     showText(mswkMem0255, "CHRSELFONT06", "font000", "LEFT")
@@ -265,6 +295,8 @@ elseif be:TXTgetCallNo() == 257 then
     showText(mswkMem0258, "CHRSELFONT16", "font001", "LEFT")
     mswkMem0259 = "CHRSELFONT06/font003/I<29>"
     showText(mswkMem0259, "CHRSELFONT06", "font003", "LEFT")
+-- Calls 260 to 267: notices while saving and while calling a Digimon, none found here, and the answers whether to
+-- call this one.
 elseif be:TXTgetCallNo() == 260 then
     mswkMem0260 = "CHRSELFONT06/font000/I<66>"
     showText(mswkMem0260, "CHRSELFONT06", "font000", "LEFT")
@@ -285,6 +317,7 @@ elseif be:TXTgetCallNo() == 265 then
     showText(mswkMem0266, "CHRSELFONT16", "font001", "LEFT")
     mswkMem0267 = "CHRSELFONT06/font003/I<25>"
     showText(mswkMem0267, "CHRSELFONT06", "font003", "LEFT")
+-- Waiting for the other players; call 270 is the same with the cancel help.
 elseif be:TXTgetCallNo() == 268 then
     mswkMem0268 = "CHRSELFONT06/font000/I<71>"
     showText(mswkMem0268, "CHRSELFONT06", "font000", "LEFT")
@@ -300,6 +333,7 @@ elseif be:TXTgetCallNo() == 270 then
 elseif be:TXTgetCallNo() == 300 then
     mswkMem0300 = "CHRSELFONT06/font003/I<25>"
     showText(mswkMem0300, "CHRSELFONT06", "font003", "LEFT")
+-- Second set: calls 116 to 300 again plus 10000, with the same texts in lines font100 to font103 of the same windows.
 elseif be:TXTgetCallNo() == 10116 then
     mswkMem10116 = "CHRSELFONT09/font101/I<18>"
     showText(mswkMem10116, "CHRSELFONT09", "font101", "LEFT")
@@ -523,6 +557,7 @@ elseif be:TXTgetCallNo() == 10270 then
 elseif be:TXTgetCallNo() == 10300 then
     mswkMem10300 = "CHRSELFONT06/font103/I<25>"
     showText(mswkMem10300, "CHRSELFONT06", "font103", "LEFT")
+-- Third set: the same calls plus 20000, in lines font200 to font203.
 elseif be:TXTgetCallNo() == 20116 then
     mswkMem20116 = "CHRSELFONT09/font201/I<18>"
     showText(mswkMem20116, "CHRSELFONT09", "font201", "LEFT")
@@ -564,6 +599,8 @@ elseif be:TXTgetCallNo() == 20165 then
 elseif be:TXTgetCallNo() == 20168 then
     mswkMem20168 = "CHRSELFONT06/font200/I<24>"
     showText(mswkMem20168, "CHRSELFONT06", "font200", "LEFT")
+    -- Goes to font103, the second set's line, while the rest of this set uses font203; probably a slip of the
+    -- developers.
     mswkMem20169 = "CHRSELFONT06/font103/I<25>"
     showText(mswkMem20169, "CHRSELFONT06", "font103", "LEFT")
 elseif be:TXTgetCallNo() == 20200 then
@@ -746,6 +783,7 @@ elseif be:TXTgetCallNo() == 20270 then
 elseif be:TXTgetCallNo() == 20300 then
     mswkMem20300 = "CHRSELFONT06/font203/I<25>"
     showText(mswkMem20300, "CHRSELFONT06", "font203", "LEFT")
+-- Fourth set: the same calls plus 30000, in lines font300 to font303.
 elseif be:TXTgetCallNo() == 30116 then
     mswkMem30116 = "CHRSELFONT09/font301/I<18>"
     showText(mswkMem30116, "CHRSELFONT09", "font301", "LEFT")
@@ -970,5 +1008,6 @@ elseif be:TXTgetCallNo() == 30300 then
     mswkMem30300 = "CHRSELFONT06/font303/I<25>"
     showText(mswkMem30300, "CHRSELFONT06", "font303", "LEFT")
 else
+    -- Unknown call number: the developers' own warning, which shows nothing in the finished game.
     be:MsgBox("error textSet", be:TXTgetCallNo())
 end

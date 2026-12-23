@@ -1,4 +1,4 @@
-# Texts in the scene
+# Texts in menus and windows
 
 `beFont` ([source](../../src/game/beFont.cpp)) puts texts into menus and windows that are part of a layer's scene. It is told what to do by [messages](../engine/messenger.md) to the group `TEXTCTL`.
 

@@ -1,17 +1,25 @@
 -- txt_shop.lua
--- Fills the text windows of the shop menus: runs when a shop window needs its texts, and puts the texts that belong
--- to the requested call number into their lines, with alignment and, for some windows, two text colours.
+-- Fills the windows of the service menus with their texts, each time such a window asks for one. The window's program
+-- picks the call number; the hundreds tell the menu: 1100 Data Keeper (raises values of a Digimon or Ability Chip),
+-- 1200 Digi-Lab (digivolution), 1300 bank, 1400 appraiser, 1500 disk, 1600 weapon, 1700 armor, 1800 chip and 1900
+-- junk shop, 2000 Card Keeper. An unknown number only gives a developers' warning.
+
+-- Puts a text into a line of a window, aligns it and shows it. arg_1 is the window, arg_2 the line in it (both as in
+-- the text's own value), arg_3 the alignment, LEFT or RIGHT.
 local showText = function(text, arg_1, arg_2, arg_3)
     be:sd("TEXTCTL", nil, -1, "TEXTSET", text)
     be:sd("TEXTCTL", nil, -1, "ALIGN", arg_1 .. "/" .. arg_2 .. "/" .. arg_3)
     be:sd("TEXTCTL", nil, -1, "SWITCH", arg_1 .. "/" .. arg_2 .. "/DISPON")
 end
+-- 1000 and 1001: headings of the two folders a player has, one for devices and one for disks.
 if be:TXTgetCallNo() == 1000 then
     mswkPRG1000 = "STWINFONT13/font000/I<251>"
     showText(mswkPRG1000, "STWINFONT13", "font000", "LEFT")
 elseif be:TXTgetCallNo() == 1001 then
     mswkPRG1001 = "STWINFONT13/font000/I<252>"
     showText(mswkPRG1001, "STWINFONT13", "font000", "LEFT")
+-- From here to 11793: the Data Keeper, where Data is spent to raise values. STWINFONT12 takes the name of the menu,
+-- STWINFONT13 the heading of a list.
 elseif be:TXTgetCallNo() == 1100 then
     mswkPRG1100 = "STWINFONT12/font000/I<253>"
     showText(mswkPRG1100, "STWINFONT12", "font000", "LEFT")
@@ -20,6 +28,7 @@ elseif be:TXTgetCallNo() == 1101 then
     showText(mswkPRG1101, "STWINFONT13", "font000", "LEFT")
     mswkPRG1102 = "STWINFONT35/font001/I<255>"
     showText(mswkPRG1102, "STWINFONT35", "font001", "LEFT")
+-- Names of the seven values: strength, defense, wisdom, spirit, speed, most HP, most MP.
 elseif be:TXTgetCallNo() == 1103 then
     mswkPRG1103 = "STWINFONT14/font000/I<256>"
     showText(mswkPRG1103, "STWINFONT14", "font000", "LEFT")
@@ -35,11 +44,14 @@ elseif be:TXTgetCallNo() == 1103 then
     showText(mswkPRG1108, "STWINFONT14", "font005", "LEFT")
     mswkPRG1109 = "STWINFONT14/font006/I<262>"
     showText(mswkPRG1109, "STWINFONT14", "font006", "LEFT")
+-- Heading of the list of Ability Chips. STWINFONT35 has the label for Data, here and in 1101.
 elseif be:TXTgetCallNo() == 1110 then
     mswkPRG1110 = "STWINFONT13/font000/I<263>"
     showText(mswkPRG1110, "STWINFONT13", "font000", "LEFT")
     mswkPRG1111 = "STWINFONT35/font000/I<255>"
     showText(mswkPRG1111, "STWINFONT35", "font000", "LEFT")
+-- First choice at the Data Keeper: raise a Digimon, raise an Ability Chip, or leave. STWINFONT29 holds the prompts,
+-- explanations and choices of these menus.
 elseif be:TXTgetCallNo() == 1150 then
     mswkPRG1150 = "STWINFONT29/font000/I<264>"
     showText(mswkPRG1150, "STWINFONT29", "font000", "LEFT")
@@ -50,6 +62,7 @@ elseif be:TXTgetCallNo() == 1150 then
 elseif be:TXTgetCallNo() == 1153 then
     mswkPRG1153 = "STWINFONT29/font100/I<267>"
     showText(mswkPRG1153, "STWINFONT29", "font100", "LEFT")
+-- 1154 to 1160: explanation of each of the seven values, in the same order as their names.
 elseif be:TXTgetCallNo() == 1154 then
     mswkPRG1154 = "STWINFONT29/font000/I<268>"
     showText(mswkPRG1154, "STWINFONT29", "font000", "LEFT")
@@ -71,12 +84,14 @@ elseif be:TXTgetCallNo() == 1159 then
 elseif be:TXTgetCallNo() == 1160 then
     mswkPRG1160 = "STWINFONT29/font000/I<274>"
     showText(mswkPRG1160, "STWINFONT29", "font000", "LEFT")
+-- Two reasons why a value cannot be raised: too little Data, or it is at its limit already.
 elseif be:TXTgetCallNo() == 1161 then
     mswkPRG1161 = "STWINFONT29/font000/I<275>"
     showText(mswkPRG1161, "STWINFONT29", "font000", "LEFT")
 elseif be:TXTgetCallNo() == 1162 then
     mswkPRG1162 = "STWINFONT29/font000/I<276>"
     showText(mswkPRG1162, "STWINFONT29", "font000", "LEFT")
+-- Choices for the value picked, then the question whether to raise another one and its two answers.
 elseif be:TXTgetCallNo() == 1163 then
     mswkPRG1163 = "STWINFONT29/font000/I<277>"
     showText(mswkPRG1163, "STWINFONT29", "font000", "LEFT")
@@ -90,6 +105,7 @@ elseif be:TXTgetCallNo() == 1166 then
     showText(mswkPRG1166, "STWINFONT29", "font000", "LEFT")
     mswkPRG1167 = "STWINFONT29/font001/I<281>"
     showText(mswkPRG1167, "STWINFONT29", "font001", "LEFT")
+-- 1168 to 1172: the same steps for an Ability Chip: pick one, none there, cannot be raised, raise it or take another.
 elseif be:TXTgetCallNo() == 1168 then
     mswkPRG1168 = "STWINFONT29/font100/I<282>"
     showText(mswkPRG1168, "STWINFONT29", "font100", "LEFT")
@@ -104,6 +120,8 @@ elseif be:TXTgetCallNo() == 1171 then
     showText(mswkPRG1171, "STWINFONT29", "font000", "LEFT")
     mswkPRG1172 = "STWINFONT29/font001/I<286>"
     showText(mswkPRG1172, "STWINFONT29", "font001", "LEFT")
+-- 11730 to 11760: STWINFONT41 asks to confirm the raise, one call for each of the seven values: name of the value,
+-- labels for what remains and for Data, and the final question.
 elseif be:TXTgetCallNo() == 11730 then
     mswkPRG11730 = "STWINFONT41/font000/I<254>"
     showText(mswkPRG11730, "STWINFONT41", "font000", "LEFT")
@@ -115,6 +133,8 @@ elseif be:TXTgetCallNo() == 11730 then
     showText(mswkPRG11733, "STWINFONT41", "font003", "LEFT")
     mswkPRG11734 = "STWINFONT29/font002/I<289>"
     showText(mswkPRG11734, "STWINFONT29", "font002", "LEFT")
+    -- Colours two more lines, light blue and orange, here and in the calls below. No text is put into them anywhere
+    -- in this file, so what they show is not known.
     be:sd("TEXTCTL", nil, -1, "COLOR", "STWINFONT41/font011/V<0.0, 0.96, 1.0>")
     be:sd("TEXTCTL", nil, -1, "COLOR", "STWINFONT41/font012/V<0.94, 0.4, 0.25>")
 elseif be:TXTgetCallNo() == 11735 then
@@ -195,6 +215,8 @@ elseif be:TXTgetCallNo() == 11760 then
     showText(mswkPRG11764, "STWINFONT29", "font002", "LEFT")
     be:sd("TEXTCTL", nil, -1, "COLOR", "STWINFONT41/font011/V<0.0, 0.96, 1.0>")
     be:sd("TEXTCTL", nil, -1, "COLOR", "STWINFONT41/font012/V<0.94, 0.4, 0.25>")
+-- 11765 to 11793: the same window without its heading, for eight values: strength, wisdom, spirit, speed and four
+-- resistances. That they are the Ability Chip's is likely, but not stated here.
 elseif be:TXTgetCallNo() == 11765 then
     mswkPRG11765 = "STWINFONT41/font001/I<256>"
     showText(mswkPRG11765, "STWINFONT41", "font001", "LEFT")
@@ -283,12 +305,15 @@ elseif be:TXTgetCallNo() == 11793 then
     showText(mswkPRG11796, "STWINFONT29", "font002", "LEFT")
     be:sd("TEXTCTL", nil, -1, "COLOR", "STWINFONT41/font011/V<0.0, 0.96, 1.0>")
     be:sd("TEXTCTL", nil, -1, "COLOR", "STWINFONT41/font012/V<0.94, 0.4, 0.25>")
+-- From here to 1275: the Digi-Lab, where a Digimon digivolves and weapon units are exchanged.
 elseif be:TXTgetCallNo() == 1200 then
     mswkPRG1200 = "STWINFONT12/font000/I<294>"
     showText(mswkPRG1200, "STWINFONT12", "font000", "LEFT")
 elseif be:TXTgetCallNo() == 1201 then
     mswkPRG1201 = "STWINFONT13/font001/I<295>"
     showText(mswkPRG1201, "STWINFONT13", "font001", "LEFT")
+-- Labels of the details page: most HP and MP, the five other values, then the nine skills with weapon kinds and
+-- techniques.
 elseif be:TXTgetCallNo() == 1202 then
     mswkPRG1202 = "STWINFONT22/font000/I<261>"
     showText(mswkPRG1202, "STWINFONT22", "font000", "LEFT")
@@ -322,11 +347,13 @@ elseif be:TXTgetCallNo() == 1202 then
     showText(mswkPRG1216, "STWINFONT22", "font027", "LEFT")
     mswkPRG1217 = "STWINFONT22/font028/I<304>"
     showText(mswkPRG1217, "STWINFONT22", "font028", "LEFT")
+-- STWINFONT37: heading for the digivolve techniques, and the label for details.
 elseif be:TXTgetCallNo() == 1218 then
     mswkPRG1218 = "STWINFONT37/font000/I<305>"
     showText(mswkPRG1218, "STWINFONT37", "font000", "LEFT")
     mswkPRG1219 = "STWINFONT37/font001/I<295>"
     showText(mswkPRG1219, "STWINFONT37", "font001", "LEFT")
+-- Asks which Digimon to adjust, offers digivolving or exchanging a weapon unit, or says that nobody can digivolve.
 elseif be:TXTgetCallNo() == 1250 then
     mswkPRG1250 = "TALKFONT01/font00/I<306>"
     showText(mswkPRG1250, "TALKFONT01", "font00", "LEFT")
@@ -338,6 +365,7 @@ elseif be:TXTgetCallNo() == 1251 then
 elseif be:TXTgetCallNo() == 1253 then
     mswkPRG1253 = "TALKFONT01/font00/I<309>"
     showText(mswkPRG1253, "TALKFONT01", "font00", "LEFT")
+-- 1254 to 1260: choosing the digivolve technique, with the warning that all items of this Digimon will be reset.
 elseif be:TXTgetCallNo() == 1254 then
     mswkPRG1254 = "STWINFONT29/font100/I<310>"
     showText(mswkPRG1254, "STWINFONT29", "font100", "LEFT")
@@ -357,6 +385,7 @@ elseif be:TXTgetCallNo() == 1258 then
 elseif be:TXTgetCallNo() == 1260 then
     mswkPRG1260 = "STWINFONT29/font100/I<316>"
     showText(mswkPRG1260, "STWINFONT29", "font100", "LEFT")
+-- 1261 to 1266: whether to set the new form's equipment, and whether to adjust another Digimon.
 elseif be:TXTgetCallNo() == 1261 then
     mswkPRG1261 = "TALKFONT01/font00/I<317>"
     showText(mswkPRG1261, "TALKFONT01", "font00", "LEFT")
@@ -373,6 +402,8 @@ elseif be:TXTgetCallNo() == 1265 then
     showText(mswkPRG1265, "TALKFONT01", "font01", "LEFT")
     mswkPRG1266 = "TALKFONT01/font02/I<322>"
     showText(mswkPRG1266, "TALKFONT01", "font02", "LEFT")
+-- 1267 to 1275: last confirmation before the change, registering the chosen items, and the messages when the access
+-- is done or there was nothing to do.
 elseif be:TXTgetCallNo() == 1267 then
     mswkPRG1267 = "TALKFONT01/font00/I<323>"
     showText(mswkPRG1267, "TALKFONT01", "font00", "LEFT")
@@ -398,6 +429,7 @@ elseif be:TXTgetCallNo() == 1274 then
 elseif be:TXTgetCallNo() == 1275 then
     mswkPRG1275 = "TALKFONT01/font00/I<329>"
     showText(mswkPRG1275, "TALKFONT01", "font00", "LEFT")
+-- From here to 1378: the bank. STWINFONT36 has the labels beside the sums of money.
 elseif be:TXTgetCallNo() == 1300 then
     mswkPRG1300 = "STWINFONT12/font000/I<330>"
     showText(mswkPRG1300, "STWINFONT12", "font000", "LEFT")
@@ -409,6 +441,7 @@ elseif be:TXTgetCallNo() == 1301 then
 elseif be:TXTgetCallNo() == 1303 then
     mswkPRG1303 = "STWINFONT13/font000/I<333>"
     showText(mswkPRG1303, "STWINFONT13", "font000", "LEFT")
+-- First choice at the bank: two services, or back to the Main Lobby.
 elseif be:TXTgetCallNo() == 1350 then
     mswkPRG1350 = "STWINFONT29/font000/I<334>"
     showText(mswkPRG1350, "STWINFONT29", "font000", "LEFT")
@@ -416,6 +449,8 @@ elseif be:TXTgetCallNo() == 1350 then
     showText(mswkPRG1351, "STWINFONT29", "font001", "LEFT")
     mswkPRG1352 = "STWINFONT29/font002/I<266>"
     showText(mswkPRG1352, "STWINFONT29", "font002", "LEFT")
+-- 1353 to 1374: the bank's prompts, answers and messages: item or BITS, what and how much to deposit or withdraw,
+-- bank or folder full, nothing deposited, and whether to do another transaction.
 elseif be:TXTgetCallNo() == 1353 then
     mswkPRG1353 = "STWINFONT29/font000/I<336>"
     showText(mswkPRG1353, "STWINFONT29", "font000", "LEFT")
@@ -481,6 +516,7 @@ elseif be:TXTgetCallNo() == 1373 then
 elseif be:TXTgetCallNo() == 1374 then
     mswkPRG1374 = "STWINFONT29/font000/I<356>"
     showText(mswkPRG1374, "STWINFONT29", "font000", "LEFT")
+-- 1375 and 1378: the money labels of 1301 again, once with a third label between the two, once the first alone.
 elseif be:TXTgetCallNo() == 1375 then
     mswkPRG1375 = "STWINFONT36/font000/I<331>"
     showText(mswkPRG1375, "STWINFONT36", "font000", "LEFT")
@@ -491,6 +527,8 @@ elseif be:TXTgetCallNo() == 1375 then
 elseif be:TXTgetCallNo() == 1378 then
     mswkPRG1378 = "STWINFONT36/font000/I<331>"
     showText(mswkPRG1378, "STWINFONT36", "font000", "LEFT")
+-- 1400 to 1457: the appraiser: name, choice of the item, too few BITS, the question whether to pay 300 BITS with its
+-- answers, and whether to appraise another item.
 elseif be:TXTgetCallNo() == 1400 then
     mswkPRG1400 = "STWINFONT12/font000/I<358>"
     showText(mswkPRG1400, "STWINFONT12", "font000", "LEFT")
@@ -517,12 +555,16 @@ elseif be:TXTgetCallNo() == 1456 then
 elseif be:TXTgetCallNo() == 1457 then
     mswkPRG1457 = "STWINFONT29/font001/I<365>"
     showText(mswkPRG1457, "STWINFONT29", "font001", "LEFT")
+-- 1500, 1600, 1700 and 1800 begin four menus built alike, with many texts in common: disk shop, weapon shop, armor
+-- shop and chip shop, in this order.
 elseif be:TXTgetCallNo() == 1500 then
     mswkPRG1500 = "STWINFONT12/font000/I<366>"
     showText(mswkPRG1500, "STWINFONT12", "font000", "LEFT")
 elseif be:TXTgetCallNo() == 1501 then
     mswkPRG1501 = "STWINFONT13/font000/I<366>"
     showText(mswkPRG1501, "STWINFONT13", "font000", "LEFT")
+-- STWINFONT32 here and STWINFONT30 below get the same labels: one text twice, aligned to the right, which is empty in
+-- the text list, and 'How many?' to the left.
 elseif be:TXTgetCallNo() == 1502 then
     mswkPRG1502 = "STWINFONT32/font010/I<367>"
     showText(mswkPRG1502, "STWINFONT32", "font010", "RIGHT")
@@ -537,6 +579,8 @@ elseif be:TXTgetCallNo() == 1505 then
     showText(mswkPRG1506, "STWINFONT30", "font021", "RIGHT")
     mswkPRG1507 = "STWINFONT30/font020/I<368>"
     showText(mswkPRG1507, "STWINFONT30", "font020", "LEFT")
+-- First choice of this menu: two services, or back to the Main Lobby. The second service has the same text in all
+-- four menus.
 elseif be:TXTgetCallNo() == 1550 then
     mswkPRG1550 = "STWINFONT29/font000/I<369>"
     showText(mswkPRG1550, "STWINFONT29", "font000", "LEFT")
@@ -544,6 +588,8 @@ elseif be:TXTgetCallNo() == 1550 then
     showText(mswkPRG1551, "STWINFONT29", "font001", "LEFT")
     mswkPRG1552 = "STWINFONT29/font002/I<266>"
     showText(mswkPRG1552, "STWINFONT29", "font002", "LEFT")
+-- 1553 to 1572: prompts, answers and messages for buying disks and selling items: pick, confirm, another one, stay or
+-- leave, too few BITS, folder full, how many. Many come back in the next three menus.
 elseif be:TXTgetCallNo() == 1553 then
     mswkPRG1553 = "STWINFONT29/font100/I<371>"
     showText(mswkPRG1553, "STWINFONT29", "font100", "LEFT")
@@ -602,6 +648,8 @@ elseif be:TXTgetCallNo() == 1571 then
 elseif be:TXTgetCallNo() == 1572 then
     mswkPRG1572 = "STWINFONT29/font100/I<389>"
     showText(mswkPRG1572, "STWINFONT29", "font100", "LEFT")
+-- Two texts go into line font000, so the first is replaced at once by the name of the device folder; the disk folder
+-- stands below it.
 elseif be:TXTgetCallNo() == 1573 then
     mswkPRG1573 = "STWINFONT29/font000/I<390>"
     showText(mswkPRG1573, "STWINFONT29", "font000", "LEFT")
@@ -612,6 +660,7 @@ elseif be:TXTgetCallNo() == 1573 then
 elseif be:TXTgetCallNo() == 1576 then
     mswkPRG1576 = "STWINFONT29/font000/I<391>"
     showText(mswkPRG1576, "STWINFONT29", "font000", "LEFT")
+-- Second of the four menus built alike: name, heading, first choice, then its prompts and messages.
 elseif be:TXTgetCallNo() == 1600 then
     mswkPRG1600 = "STWINFONT12/font000/I<392>"
     showText(mswkPRG1600, "STWINFONT12", "font000", "LEFT")
@@ -681,6 +730,7 @@ elseif be:TXTgetCallNo() == 1669 then
 elseif be:TXTgetCallNo() == 1670 then
     mswkPRG1670 = "STWINFONT29/font000/I<401>"
     showText(mswkPRG1670, "STWINFONT29", "font000", "LEFT")
+-- Third of the four menus built alike.
 elseif be:TXTgetCallNo() == 1700 then
     mswkPRG1700 = "STWINFONT12/font000/I<402>"
     showText(mswkPRG1700, "STWINFONT12", "font000", "LEFT")
@@ -747,6 +797,7 @@ elseif be:TXTgetCallNo() == 1768 then
 elseif be:TXTgetCallNo() == 1769 then
     mswkPRG1769 = "STWINFONT29/font001/I<410>"
     showText(mswkPRG1769, "STWINFONT29", "font001", "LEFT")
+-- Fourth of the four menus built alike.
 elseif be:TXTgetCallNo() == 1800 then
     mswkPRG1800 = "STWINFONT12/font000/I<411>"
     showText(mswkPRG1800, "STWINFONT12", "font000", "LEFT")
@@ -813,6 +864,8 @@ elseif be:TXTgetCallNo() == 1868 then
 elseif be:TXTgetCallNo() == 1869 then
     mswkPRG1869 = "STWINFONT29/font001/I<419>"
     showText(mswkPRG1869, "STWINFONT29", "font001", "LEFT")
+-- 1900 to 1970: MetalEtemon's junk shop, a menu of similar form, but with services of its own: donating BITS to him
+-- and buying junk parts. 1970 says that the development of an item will start.
 elseif be:TXTgetCallNo() == 1900 then
     mswkPRG1900 = "STWINFONT12/font000/I<420>"
     showText(mswkPRG1900, "STWINFONT12", "font000", "LEFT")
@@ -878,6 +931,8 @@ elseif be:TXTgetCallNo() == 1968 then
 elseif be:TXTgetCallNo() == 1970 then
     mswkPRG1970 = "STWINFONT29/font000/I<437>"
     showText(mswkPRG1970, "STWINFONT29", "font000", "LEFT")
+-- 2000 to 2040: the Card Keeper (booster packs, album), which shares choices with the Digi-Lab. Most of its questions
+-- and answers stand in the message window TALKFONT01.
 elseif be:TXTgetCallNo() == 2000 then
     mswkPRG2000 = "STWINFONT12/font000/I<438>"
     showText(mswkPRG2000, "STWINFONT12", "font000", "LEFT")
@@ -922,6 +977,8 @@ elseif be:TXTgetCallNo() == 2020 then
 elseif be:TXTgetCallNo() == 2021 then
     mswkPRG2021 = "STWINFONT29/font000/I<451>"
     showText(mswkPRG2021, "STWINFONT29", "font000", "LEFT")
+-- A choice of four lines: the first digivolves, the last goes back to the Main Lobby. 2034 is the same without the
+-- third line.
 elseif be:TXTgetCallNo() == 2030 then
     mswkPRG2030 = "TALKFONT01/font01/I<307>"
     showText(mswkPRG2030, "TALKFONT01", "font01", "LEFT")
@@ -942,5 +999,6 @@ elseif be:TXTgetCallNo() == 2040 then
     mswkPRG2040 = "STWINFONT29/font000/I<453>"
     showText(mswkPRG2040, "STWINFONT29", "font000", "LEFT")
 else
+    -- No text belongs to this call number: a developers' warning, which shows nothing in the finished game.
     be:MsgBox("error textSet", be:TXTgetCallNo())
 end

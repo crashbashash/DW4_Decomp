@@ -1,4 +1,4 @@
-# The oracle runner: the byte oracle on demand
+# The full check from a clean checkout, and the record of passed checks
 
 `.github/workflows/oracle.yml` runs the byte oracle on a private, self-hosted GitHub Actions runner labelled
 `dw4-oracle`, when it is started by hand (the Actions tab, or `gh workflow run oracle`, with `fresh` to ignore

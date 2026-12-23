@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 import check
 import buildcache
+import forkpool
 import layout
 import linkcheck
 import linkgen
@@ -45,6 +46,21 @@ class SectionOptions(unittest.TestCase):
                     self.assertEqual(linkcheck.main(args), 0)
                 with patch.object(linkcheck, "section_bytes", return_value=(0x100000, b"fixtures")):
                     self.assertEqual(linkcheck.main(args), 1)
+
+
+class LastLine(unittest.TestCase):
+    """The sentence `make check` ends with."""
+    GOOD, WRONG = {"a": ("match", "-"), "b": ("assembly", "-")}, {"a": ("match", "-"), "b": ("code-only", "exc")}
+
+    def test_it_says_all_only_when_all_match(self):
+        self.assertEqual(check.verdict(2, self.GOOD, 0, False, 0), "Every function matches the original.")
+        self.assertEqual(check.verdict(2, self.GOOD, 0, True, 0), "All 2 functions checked match the original.")
+        self.assertEqual(check.verdict(2, self.WRONG, 0, False, 0), "1 of 2 functions do not match the original.")
+        self.assertEqual(check.verdict(5, self.WRONG, 1, False, 1), "1 of 5 functions do not match the original; "
+                         "3 of 5 functions have no source; 1 files of data do not match the original.")
+
+    def test_another_failure_is_not_hidden_by_it(self):
+        self.assertIn("but the check failed", check.verdict(2, self.GOOD, 0, False, 1))
 
 
 @unittest.skipUnless(Path(verify.WIBO_DEFAULT).is_file() and Path(verify.MWCC_DEFAULT).is_file()
@@ -162,6 +178,70 @@ class BuildFixture(unittest.TestCase):
              contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
             self.assertEqual(check.main(args), 0, output.getvalue())
             self.assertNotEqual(check.main(changed), 0, output.getvalue())
+
+    def relink(self, cache, stop_after=None):
+        """Run linkgen with its cache in `cache` and compare the link -> (what it printed, linkcheck's status). With `stop_after`
+        it is interrupted once it has built that many objects, and the status is None."""
+        script, linked, output, objects = self.root / "resumed.ld", self.root / "resumed.elf", io.StringIO(), [0]
+        original = forkpool.imap
+
+        def imap(*args, **kwargs):
+            for result in original(*args, **kwargs):
+                if stop_after is not None and objects[0] >= stop_after:
+                    raise KeyboardInterrupt
+                objects[0] += 1
+                yield result
+
+        with patch.object(buildcache, "CACHE_DIR", str(cache)), patch.object(forkpool, "imap", imap), \
+             patch.object(linkgen.Keeper, "OBJECTS", 1), \
+             contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            try:
+                status = linkgen.main([*self.profile_args(), "--layout", str(self.layout), "--src", str(self.src),
+                                       "--out", str(self.root / "resumed"), "--ld", str(script),
+                                       "--section-size", hex(self.span), "--all", "--jobs", "1"])
+            except KeyboardInterrupt:
+                return output.getvalue(), None
+            self.assertEqual(status, 0, output.getvalue())
+            subprocess.run(["mipsel-linux-gnu-ld", "--no-warn-mismatch", "-G0", "-T", str(script),
+                            "-o", str(linked)], capture_output=True, check=True)
+            return output.getvalue(), linkcheck.main([str(linked), "--retail", str(self.retail),
+                                                      "--section-start", hex(self.START), "--section-size", hex(self.span)])
+
+    def test_a_stopped_link_goes_on_where_it_was(self):
+        cache = self.root / "cache"
+        said, status = self.relink(cache, stop_after=1)
+        self.assertIsNone(status)
+        self.assertIn("source files compiled and compared: 1 of 1", said)
+        said, status = self.relink(cache)
+        self.assertEqual(status, 0, said)
+        self.assertIn("cache : 2 hits, 1 recomputed", said)
+
+    def test_a_link_that_goes_on_still_refuses_a_wrong_function(self):
+        cache = self.root / "cache"
+        self.relink(cache, stop_after=1)
+        self.source.write_text(self.source.read_text().replace("return FIXTURE_VALUE", "return FIXTURE_VALUE + 1"))
+        said, status = self.relink(cache)
+        self.assertEqual(status, 1, said)
+
+    def test_an_object_spoilt_by_the_stop_is_built_again(self):
+        cache = self.root / "cache"
+        self.relink(cache, stop_after=1)
+        obj = self.root / "resumed" / f"u_{self.VA:08x}.o"
+        whole = obj.read_bytes()
+        obj.write_bytes(whole[:100])
+        said, status = self.relink(cache)
+        self.assertEqual(status, 0, said)
+        self.assertEqual(obj.read_bytes(), whole)
+
+    def test_no_program_starts_without_the_symbol_map(self):
+        self.symbols.unlink()
+        for run in (lambda: verify.main([hex(self.VA), str(self.source), *self.profile_args()]),
+                    lambda: check.main([*self.profile_args(), "--src", str(self.src), "--no-cache"]),
+                    lambda: linkgen.main([*self.profile_args(), "--layout", str(self.layout), "--all", "--no-cache"])):
+            said = io.StringIO()
+            with contextlib.redirect_stderr(said):
+                self.assertEqual(run(), 2)
+            self.assertIn("there is no symbol map at", said.getvalue())
 
     def test_linkgen_explicit_global_compiler_and_flags(self):
         empty = self.root / "empty-units.tsv"

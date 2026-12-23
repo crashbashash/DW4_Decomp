@@ -1,4 +1,4 @@
-# What is compared
+# What the check compares, and what it cannot see
 
 `make check` is only worth something if wrong source cannot pass. This page is what `tools/verify.py` looks at in a compiled object, and the two things it cannot see.
 

@@ -7,6 +7,7 @@ Tools that read the original program, its data and a running game. What compiles
 | Script | |
 | --- | --- |
 | `igb.py` | reads any [.igb file](../docs/engine/igbinary-format.md): objects, fields, pictures, a stage's lights, and with `--names` the names of the [archives'](../docs/engine/afs-archives.md) entries, from the disc or the developers'. `--check` reads a whole archive |
+| `igb_values.py` | what the files set in the game's own objects, beside what the code would set: `data/file-values.tsv` ([values from the files](../docs/engine/values-from-files.md)) |
 | `igb_models.py` | [models](../docs/engine/model-format.md) as points and triangles |
 | `igb_database.py` | the 12 databases: [items](../docs/systems/items.md), enemies, techniques; a stage's [enemies](../docs/systems/enemy-spawn-system.md) and [drops](../docs/systems/drop-tables.md) |
 | `modelctrl_dump.py` | a model's sequences |

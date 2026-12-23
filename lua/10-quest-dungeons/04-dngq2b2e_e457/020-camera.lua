@@ -1,7 +1,10 @@
 -- boot.lua
--- Lists the files a stage loads first: camera, enemy groups for the difficulty, the joined players' Digimon and
--- weapons, and fonts and display pictures for the country. With three or four players it takes other Digimon models
--- (q_ instead of p_).
+-- Runs when the stage is loaded, before start.lua, and lists the files to load: camera, enemy groups for the
+-- difficulty, the Digimon and weapons of those who play, and fonts and display pictures for the language. With three
+-- or four players it takes the q_ models of the Digimon instead of p_: simpler models of the same Digimon, with fewer
+-- points and one picture.
+
+-- The players' Digimon.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -11,6 +14,7 @@ local setFileNames = function()
                 count = count + 1
             end
         end
+        -- One or two players: the p_ models. Three or four: the q_ models of the same Digimon.
         if count <= 2 then
             for playerIndex = 0, 3 do
                 if be:SYSisJoinPlayer(playerIndex) == 1 then
@@ -26,6 +30,7 @@ local setFileNames = function()
                 end
             end
         end
+    -- Player 1 does not play, so nobody has been chosen: load all 16 Digimon.
     else
         be:CFLsetName("_common/p_agumon.igb")
         be:CFLsetName("_common/p_alpha.igb")
@@ -45,6 +50,7 @@ local setFileNames = function()
         be:CFLsetName("_common/p_bwargrey.igb")
     end
 end
+-- The weapons in the three places of each player; all weapons if player 1 does not play.
 local setFileNames2 = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -136,6 +142,7 @@ local setFileNames2 = function()
         be:CFLsetName("_common/w_sp0203.igb")
     end
 end
+-- The stage's enemy and box groups: N normal, H hard, V very hard.
 local setFileNames3 = function()
     if be:SYSgetDifficulty() == 0 then
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorN.igb")
@@ -145,6 +152,8 @@ local setFileNames3 = function()
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorV.igb")
     end
 end
+-- The camera, one of two files by the camera setting in the options. Extra camera files only if names are given; here
+-- none are.
 local setFileNames4 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetCameraMode() == 0 then
@@ -154,6 +163,8 @@ local setFileNames4 = function(...)
     end
     if arg.n ~= 0 then
         be:CFLsetName(local_1 .. "ACMR_pack.igb")
+        -- SYSgetIsPackOnly is always 1 in this version: only the pack file is loaded, never the single files named in
+        -- the call.
         if be:SYSgetIsPackOnly() == 0 then
             local local_2
             for i = 1, arg.n do
@@ -162,6 +173,7 @@ local setFileNames4 = function(...)
         end
     end
 end
+-- Files by the version's region (Japan, America, Europe). Never called in this stage.
 local setFileNames5 = function(...)
     local list = {"AJP_", "AUS_", "AEU_"}
     local local_2 = be:SYSgetArea() + 1
@@ -174,6 +186,7 @@ local setFileNames5 = function(...)
         end
     end
 end
+-- Fonts and display pictures by language. SYSgetCountry is always 1 in this version, so USA_ is taken.
 local setFileNames6 = function(...)
     local list = {"JPN_", "USA_", "ENG_", "FRA_", "ITA_", "GER_", "SPN_"}
     local local_2 = be:SYSgetCountry() + 1
@@ -186,6 +199,7 @@ local setFileNames6 = function(...)
         end
     end
 end
+-- Light files, LS_ or LH_ by the light setting in the options. Never called in this stage.
 local setFileNames7 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetLightMode() == 0 then
@@ -201,9 +215,11 @@ local setFileNames7 = function(...)
         end
     end
 end
+-- Begins an empty list, then adds camera, groups, Digimon, weapons and pictures.
 be:CFLclear()
 setFileNames4()
 setFileNames3()
 setFileNames()
 setFileNames2()
+-- These names would count only if the files were loaded singly; as it is, USA_pack.igb is loaded in their place.
 setFileNames6("FontTree", "DBBase", "bcnumic", "bitnum", "expnum", "getitempnl01", "getitempnl02", "getitempnl03", "pcnumic", "rareicon01", "stdownic00", "stdownic01", "stdownic02", "stdownic03", "stdownic04", "stdownic05", "stdownic06", "stdownic07", "stdownic08", "stdownic09", "stdownic10", "stpnl05", "zzstchgwb", "zzstchgwn", "stpnl01", "stpnl03", "stpnl04", "healnum", "stbase")

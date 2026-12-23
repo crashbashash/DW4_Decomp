@@ -1,3 +1,4 @@
 -- gbox09.lua
--- When box group 9 is finished, sets flag 131, which records that for this stage.
+-- When box group 9 of this stage is finished, sets flag 131, so that the stage's setup (start.lua) does not put this
+-- box out again when the party comes back.
 be:FLGset(131, 1)

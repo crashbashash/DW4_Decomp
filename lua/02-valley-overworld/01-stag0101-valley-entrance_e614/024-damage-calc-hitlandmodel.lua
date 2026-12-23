@@ -1,6 +1,7 @@
 -- hit_g_wall01z01.lua
--- Runs when the breakable wall is hit: techniques do nothing here, other hits take 50 HP off or break it at once.
--- When it breaks, the invisible wall behind it is switched off so that players can pass.
+-- Runs when the breakable wall is hit: techniques such as Freeze, Power Down, sleep and bind (kinds 40040 to 40099)
+-- do nothing here; other hits, also fire, ice, thunder, dark and poison techniques, take 50 HP off or break it at
+-- once. When it breaks, the invisible wall behind it is switched off so that players can pass.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 elseif funcTameWazaHitCheck() == 0 then

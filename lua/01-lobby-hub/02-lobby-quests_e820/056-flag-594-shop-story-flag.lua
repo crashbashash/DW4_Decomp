@@ -1,5 +1,7 @@
 -- gateclear.lua
--- Clears flag 594 if it is on and resets the stored gate stage to 'GateOff', so that no gate is remembered any more.
+-- Closes the Terminal's return gate: forgets the stage and entrance it led back to, so that the area script mate02 in
+-- the lobby has nowhere to take the party. Also clears flag 594, known only as a shop story flag; no other script of
+-- this stage asks for it. What calls this script, and why the gate is closed at that moment, is not known.
 if be:FLGisOn(594) == 1 then
     be:FLGset(594, 0)
 end

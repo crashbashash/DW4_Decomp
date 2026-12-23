@@ -1,6 +1,7 @@
 -- n_digilfm_02.lua
--- Talk with the Digi-Elf (n_digilfm) number 2: one message, then three choices. The first ends the talk; the other
--- two run the scripts hard and veryhard.
+-- Talk with the Digi-Elf (n_digilfm) number 2 of the developers' stage, who sets the mode of play. The first choice
+-- changes nothing and ends the talk; the others run hard or veryhard, which set the story flags to a fixed state for
+-- that difficulty, with the final boss Devimon defeated. hit_n_digilfm starts it.
 funcOpenMessage("talk", "n_digilfm", "デジルフ")
 mswk80096 = "TALKFONT02/font00/I<77>"
 funcOneMessage(mswk80096)

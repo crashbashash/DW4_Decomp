@@ -1,6 +1,7 @@
 -- bML02072.lua
--- Answer to the third topic in the battle system staff member's menu: shows four pages of talk, then goes on to the
--- choice between returning to the topics and ending the talk.
+-- Answer to the third topic in the battle system staff member's menu (bML02069), MP techniques: they damage enemies,
+-- which ones can be learned depends on the Digimon, and a higher MP skill rank gives attack techniques more spheres
+-- and more damage. Then bML02073 offers to return to the topics or end the talk.
 mswk203301 = "TALKFONT02/font00/I<164>"
 funcOneMessage(mswk203301)
 mswk203302 = "TALKFONT02/font00/I<165>"

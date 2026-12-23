@@ -1,4 +1,4 @@
-# Player model controller: `beNDMWMdlPlayer`
+# The player's model: pad, attacks, guard (`beNDMWMdlPlayer`)
 
 `beNDMWMdlPlayer` (kind `KIND_PLAYER`, messenger name `PLAYER`) is the model controller of a
 player's Digimon. It is a [model controller](model-controller.md)

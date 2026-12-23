@@ -1,6 +1,7 @@
 -- bML02109.lua
--- Shows the two-page answer to the third line of the four-line menu in bML02107, then continues the lobby talk with
--- bML02097.
+-- Answer to the third topic in the weapon unit staff member's menu (bML02107), changing weapon units: two pages, the
+-- second saying that this is only possible at the Digi-Lab in the main lobby. Then bML02097 asks whether to go back
+-- into the talk or end it.
 mswk204231 = "TALKFONT02/font00/I<223>"
 funcOneMessage(mswk204231)
 mswk204232 = "TALKFONT02/font00/I<243>"

@@ -208,6 +208,13 @@ class SharedResolver(unittest.TestCase):
         found = verify.defined_outside({name: (1, 0, 4)}, [], [(0x100000, 0x100004)])
         self.assertEqual(found, [(name, verify.data_symbols()[name])])
 
+    def test_a_missing_symbol_map_is_no_empty_one(self):
+        with tempfile.TemporaryDirectory() as folder:
+            missing = os.path.join(folder, "symbols.txt")
+            for ask in (verify.load_symbols, lambda path: verify.code_owner(VA + 4, path)):
+                with self.assertRaisesRegex(FileNotFoundError, "there is no symbol map"):
+                    ask(missing)
+
     def test_linkgen_shares_the_resolver(self):
         import linkgen
         source = Path(linkgen.__file__).read_text()

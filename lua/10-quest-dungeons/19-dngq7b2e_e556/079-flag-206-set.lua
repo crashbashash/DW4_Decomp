@@ -1,6 +1,7 @@
 -- gbox19.lua
--- When box group 19 is finished, adds 1 to counter 3 and updates the number on the screen. Sets flag 206, so that the
--- boxes do not come again.
+-- When box group 19 is finished, adds 1 to the quest's points (counter 3) and shows the new sum on the screen. When
+-- the boss Tonogeko dies, these points decide which box groups come. Sets flag 206, so that start.lua does not place
+-- this box again.
 be:FLGset(206, 1)
 local local_0 = 1
 be:COUNTERset(3, be:COUNTERget(3) + local_0)

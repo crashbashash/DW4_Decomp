@@ -1,10 +1,12 @@
 -- hit_e_mecha5.lua
--- Works out a player's hit on the boss e_mecha5: damage, status effects, reaction, experience and the boss's HP bar.
--- While its g_Rocksh variable is 1, it reacts differently by the part hit and the kind of attack, and status effects
--- do not take hold.
+-- Works out a player's hit on the enemy e_mecha5: damage, status effects, reaction, experience and its HP bar if one
+-- is shown. While its shield is up (g_Rocksh0 to g_Rocksh3, set by shp_e_mecha5.lua for copies 0 to 3), status
+-- effects do not take hold, and blows on hit boxes 1 and 2 do no damage but make it strike back at the attacker.
 be:MDLsetDMGTurn(0)
 local shootRamNo = be:BLTgetShootRamNo()
 local ramNo = be:MDLgetRamNo()
+-- local_2: 1 while the shield of this copy is up. The g_Rocksh globals are set by shp_e_mecha5.lua, one for each
+-- copy.
 local local_2 = 0
 if not g_Rocksh0 then
     g_Rocksh0 = 0
@@ -27,12 +29,17 @@ elseif g_Rocksh2 == 1 and ramNo == 2 then
 elseif g_Rocksh3 == 1 and ramNo == 3 then
     local_2 = 1
 end
+-- local_3: 1 once the hit has been dealt with, so that the later steps leave it alone.
 local local_3 = 0
+-- Shield up, hit box 0 touched. Which part of the body each box is is not known.
 if local_3 == 0 and local_2 == 1 and be:MDLgetBulletBoxNo() == 0 then
+    -- Techniques of rows 40 to 90 of the table pcTech, among them Freeze (70), Power Down (85) and sleep (90): no
+    -- effect.
     if be:MDLgetBulletKind() >= 40040 and be:MDLgetBulletKind() <= 40090 then
         be:MDLsetSeq("SQ_WAIT")
         local_3 = 1
         be:BLTcalcSkillUp(0, 0)
+    -- PCBA is the push: the shielded enemy stays where it is and the player who pushed is parried.
     elseif be:MDLgetBulletName() == "PCBA" then
         be:MDLsetDMGTurn(0)
         local shootRamNo2 = be:BLTgetShootRamNo()
@@ -40,7 +47,10 @@ if local_3 == 0 and local_2 == 1 and be:MDLgetBulletBoxNo() == 0 then
         local_3 = 1
     end
 end
+-- Shield up, hit box 1 or 2 touched: no damage from blows and from most techniques.
 if local_3 == 0 and local_2 == 1 and (be:MDLgetBulletBoxNo() == 1 or be:MDLgetBulletBoxNo() == 2) then
+    -- Blows and techniques of rows 0 to 34 (fire, ice, thunder, dark, poison and others): it strikes back, with one
+    -- sequence for each player.
     if be:MDLgetBulletKind() < 40035 then
         if shootRamNo == 0 then
             be:MDLsetSeq("SQ_DMGP0")
@@ -61,6 +71,7 @@ if local_3 == 0 and local_2 == 1 and (be:MDLgetBulletBoxNo() == 1 or be:MDLgetBu
         be:BLTcalcSkillUp(0, 0)
     end
 end
+-- All other hits, with or without the shield: push, miss, technique without damage, or damage.
 if local_3 == 0 then
     if be:MDLgetBulletName() == "PCBA" then
         be:MDLsetDMGTurn(0)
@@ -73,6 +84,8 @@ if local_3 == 0 then
     else
         local isCritical = be:BLTisCritical()
         local damageValue = be:BLTgetDamageValue(isCritical)
+        -- No damage: sleep, bind, Freeze and Power Down are tried in turn. local_6 is the time of the effect; below 0
+        -- it did not take.
         if damageValue == 0 then
             local local_6 = 0
             if local_6 == 0 then
@@ -80,6 +93,8 @@ if local_3 == 0 then
                 if local_6 > 0 then
                     if local_2 ~= 1 then
                         be:MDLsetSD("SETSLEEP", "I<" .. local_6 .. ">")
+                    -- The shield is up: the effect counts as one that did not take. The same below for the other
+                    -- three.
                     else
                         local_6 = -1
                     end
@@ -127,6 +142,7 @@ if local_3 == 0 then
                     be:BLTcalcSkillUp(0, 0)
                 elseif local_2 == 1 and be:MDLgetBulletBoxNo() == 0 then
                     be:MDLsetDMGTurn(0)
+                    -- Reaction to a hit with the shield up. What SQ_DMGOF shows exactly is not known.
                     be:MDLsetSeq("SQ_DMGOF")
                     local_3 = 1
                 end
@@ -137,15 +153,19 @@ if local_3 == 0 then
                 be:MDLsetDMGTurn(0)
                 be:BLTcalcSkillUp(1, 0)
             end
+        -- The hit does damage: take the HP, show the number, then choose the reaction by its rank.
         else
             be:BLTcalcSkillUp(1, isCritical)
             be:MDLaddHp(-damageValue)
             be:MDLdspDamage(damageValue)
             local damageRank = be:BLTgetDamageRank(be:MDLgetHp(), isCritical)
+            -- Bound and still alive: never more than the small reaction.
             if damageRank < 3 and be:MDLisStatus(be:MDLgetInfoName(), be:MDLgetRamNo(), "BIND") == 1 then
                 if local_2 == 1 and be:MDLgetBulletBoxNo() == 0 then
                     be:MDLsetSeq("SQ_DMGOF")
                     local_3 = 1
+                -- Techniques of rows 35 to 39 of pcTech get SQ_DMGOF on any hit box while the shield is up. Which
+                -- technique this is is not known.
                 elseif local_2 == 1 and be:MDLgetBulletKind() >= 40035 and be:MDLgetBulletKind() <= 40039 then
                     be:MDLsetSeq("SQ_DMGOF")
                     local_3 = 1
@@ -190,6 +210,7 @@ if local_3 == 0 then
                     be:MDLsetSeq("SQ_LDMG")
                     local_3 = 1
                 end
+            -- Rank 3 is death: experience for the players, and the HP bar i_bosshp16 closes if it is shown.
             elseif damageRank == 3 then
                 if local_2 == 1 then
                     be:MDLsetSD("SETLABEL", "SQ_DDMG/" .. be:BLTgetAttributeStr())
@@ -206,6 +227,7 @@ if local_3 == 0 then
                     be:sd("MODELCTRL", "i_bosshp16", 0, "SQ_CLOSE")
                 end
             end
+            -- Stun and poison that come with a damaging hit take hold only while the shield is down.
             if local_2 == 0 and (damageRank == 1 or damageRank == 2) then
                 local stunTime = be:BLTgetStunTime(damageValue, isCritical)
                 if stunTime > 0 then
@@ -219,6 +241,7 @@ if local_3 == 0 then
                     be:MDLsetSD("SETPOISON", "I<" .. poisonTime .. ">/I<" .. poisonTime2 .. ">")
                 end
             end
+            -- Brings the HP bar up to date, in percent of the most HP.
             if be:MDLisLive("i_bosshp16", 0) == 1 then
                 be:sd("METERCTRL", "bshp16", 0, "SETPERCENT", "F<" .. be:MDLgetHp() * 100 / be:MDLgetMHp() .. ">")
             end

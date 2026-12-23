@@ -1,6 +1,6 @@
 # What touches the hardware
 
-Which parts of the program work only on a PlayStation 2, and through what the rest reaches them.
+Which parts of the program work only on a PlayStation 2, and through what the rest reaches them. How many functions that is for each part is in [the parts of the program](parts.md#where-to-cut).
 
 ## Three layers
 

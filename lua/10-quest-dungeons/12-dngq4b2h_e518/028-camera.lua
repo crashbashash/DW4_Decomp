@@ -1,7 +1,10 @@
 -- boot.lua
--- Lists the files the stage loads: cameras, the enemy generators for the difficulty, the models of the joined players
--- and their weapons, and display pictures by country. Also defines two helpers that switch quicksand on and off for
--- players entering an area.
+-- Runs first when the stage is entered and lists the files to load: cameras, the enemy groups for the difficulty, the
+-- models of the players and their weapons, and the display pictures in the version's language. Also defines two
+-- helpers for the stage's quicksand areas, which switch the quicksand on or off for each player who has just entered.
+
+-- Models of the players. With one or two players the p_ files are loaded, with three or four the q_ files of the same
+-- names.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -26,6 +29,7 @@ local setFileNames = function()
                 end
             end
         end
+    -- Player 1 has not joined: all sixteen playable Digimon are loaded.
     else
         be:CFLsetName("_common/p_agumon.igb")
         be:CFLsetName("_common/p_alpha.igb")
@@ -45,6 +49,7 @@ local setFileNames = function()
         be:CFLsetName("_common/p_bwargrey.igb")
     end
 end
+-- The weapons in the three weapon places of each player; all weapons if player 1 has not joined.
 local setFileNames2 = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -136,6 +141,7 @@ local setFileNames2 = function()
         be:CFLsetName("_common/w_sp0203.igb")
     end
 end
+-- The groups of enemies and boxes: generatorN for normal, H for hard, V for very hard.
 local setFileNames3 = function()
     if be:SYSgetDifficulty() == 0 then
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorN.igb")
@@ -145,6 +151,7 @@ local setFileNames3 = function()
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorV.igb")
     end
 end
+-- Cameras: the usual one by the camera setting of the options, then the scene cameras named in the call.
 local setFileNames4 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetCameraMode() == 0 then
@@ -154,6 +161,8 @@ local setFileNames4 = function(...)
     end
     if arg.n ~= 0 then
         be:CFLsetName(local_1 .. "ACMR_pack.igb")
+        -- SYSgetIsPackOnly is always 1 in this version: only the pack file is loaded, the single files never are. The
+        -- same holds below.
         if be:SYSgetIsPackOnly() == 0 then
             local local_2
             for i = 1, arg.n do
@@ -162,6 +171,7 @@ local setFileNames4 = function(...)
         end
     end
 end
+-- Files that differ by the version's region. Not called in this stage.
 local setFileNames5 = function(...)
     local list = {"AJP_", "AUS_", "AEU_"}
     local local_2 = be:SYSgetArea() + 1
@@ -174,6 +184,7 @@ local setFileNames5 = function(...)
         end
     end
 end
+-- Files that differ by language; in this version always the American ones, USA_.
 local setFileNames6 = function(...)
     local list = {"JPN_", "USA_", "ENG_", "FRA_", "ITA_", "GER_", "SPN_"}
     local local_2 = be:SYSgetCountry() + 1
@@ -186,6 +197,7 @@ local setFileNames6 = function(...)
         end
     end
 end
+-- Light files, LS_ or LH_ by the light setting of the options. Not called in this stage.
 local setFileNames7 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetLightMode() == 0 then
@@ -201,12 +213,16 @@ local setFileNames7 = function(...)
         end
     end
 end
+-- The list itself begins here: emptied first, then filled by the functions above.
 be:CFLclear()
 setFileNames4("animCamera02", "animCamera03", "animCamera04")
 setFileNames3()
 setFileNames()
 setFileNames2()
+-- Pictures of the displays, such as fonts, numbers and status panels.
 setFileNames6("FontTree", "DBBase", "bitnum", "expnum", "getitempnl01", "getitempnl02", "getitempnl03", "pcnumic", "rareicon01", "stdownic00", "stdownic01", "stdownic02", "stdownic03", "stdownic04", "stdownic05", "stdownic06", "stdownic07", "stdownic08", "stdownic09", "stdownic10", "stpnl05", "zzstchgwb", "zzstchgwn", "stpnl01", "stpnl03", "stpnl04", "healnum", "stbase")
+-- Quicksand pulls in each player who has just entered the area (state 2). The caller gives the first value; what the
+-- numbers after it stand for is not known.
 stageLocalFuncQuickSandOn = function(arg_0)
     local local_1
     for playerIndex = 0, 3 do
@@ -215,6 +231,7 @@ stageLocalFuncQuickSandOn = function(arg_0)
         end
     end
 end
+-- Ends the quicksand for a player who has just entered the area this is called for, not for one who leaves it.
 stageLocalFuncQuickSandOff = function()
     local local_0
     for playerIndex = 0, 3 do

@@ -2,6 +2,9 @@
 -- Runs first in the Bandai logo stage and lists the files to load: the logo and icon data for the game's sales area,
 -- and the fonts and text database for its country. Its helpers for players, weapons, enemy groups, cameras and lights
 -- are defined but not used.
+
+-- Player models: those of the players who take part or, when player 1 does not play, all 16 forms. Not called in this
+-- stage.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -17,6 +20,8 @@ local setFileNames = function()
                     be:CFLsetName("_common/" .. be:SYSgetPlayerName(playerIndex) .. ".igb")
                 end
             end
+        -- With three or four players the files q_... are loaded instead of p_...: simpler models of the same Digimon,
+        -- with fewer points and one picture.
         else
             for playerIndex = 0, 3 do
                 if be:SYSisJoinPlayer(playerIndex) == 1 then
@@ -45,6 +50,8 @@ local setFileNames = function()
         be:CFLsetName("_common/p_bwargrey.igb")
     end
 end
+-- Weapon models: the up to three weapons of each player or, when player 1 does not play, every weapon. Not called in
+-- this stage.
 local setFileNames2 = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -136,6 +143,7 @@ local setFileNames2 = function()
         be:CFLsetName("_common/w_sp0203.igb")
     end
 end
+-- The stage's enemy and box groups for the difficulty: N normal, H hard, V very hard. Not called in this stage.
 local setFileNames3 = function()
     if be:SYSgetDifficulty() == 0 then
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorN.igb")
@@ -145,6 +153,8 @@ local setFileNames3 = function()
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorV.igb")
     end
 end
+-- Camera files: one of two by the camera setting of the options, then the extra cameras named by the caller. Not
+-- called in this stage.
 local setFileNames4 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetCameraMode() == 0 then
@@ -154,6 +164,8 @@ local setFileNames4 = function(...)
     end
     if arg.n ~= 0 then
         be:CFLsetName(local_1 .. "ACMR_pack.igb")
+        -- IsPackOnly is always 1 in this version, so only the pack file is listed and the single files named by the
+        -- caller are skipped. The same holds in the helpers below.
         if be:SYSgetIsPackOnly() == 0 then
             local local_2
             for i = 1, arg.n do
@@ -162,6 +174,7 @@ local setFileNames4 = function(...)
         end
     end
 end
+-- Files for the sales area: AJP_, AUS_ or AEU_. This version always answers 1, which picks AUS_ (American).
 local setFileNames5 = function(...)
     local list = {"AJP_", "AUS_", "AEU_"}
     local local_2 = be:SYSgetArea() + 1
@@ -174,6 +187,7 @@ local setFileNames5 = function(...)
         end
     end
 end
+-- Files for the country and its language. This version always answers 1, which picks USA_.
 local setFileNames6 = function(...)
     local list = {"JPN_", "USA_", "ENG_", "FRA_", "ITA_", "GER_", "SPN_"}
     local local_2 = be:SYSgetCountry() + 1
@@ -186,6 +200,8 @@ local setFileNames6 = function(...)
         end
     end
 end
+-- Light files, LS_ or LH_ by the light setting of the options; what S and H stand for is not known. Not called in
+-- this stage.
 local setFileNames7 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetLightMode() == 0 then
@@ -201,6 +217,9 @@ local setFileNames7 = function(...)
         end
     end
 end
+-- The script's real work starts here: empty the list of files, then add this stage's own.
 be:CFLclear()
+-- In this version only AUS_pack.igb and, by the next line, USA_pack.igb are listed; the names given here would count
+-- only if IsPackOnly were 0.
 setFileNames5("bandailogo", "icondata")
 setFileNames6("FontTree", "DBBase")

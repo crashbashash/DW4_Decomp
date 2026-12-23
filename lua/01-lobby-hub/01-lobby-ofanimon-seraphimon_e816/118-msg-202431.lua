@@ -1,6 +1,7 @@
 -- bML02034.lua
--- Six pages of explanation in the talk with the lobby's level, HP and MP staff member (n_digilfm); then the scene
--- runs bML02036, which asks whether to go on or end the talk.
+-- Explanation of HP by the lobby's level, HP and MP staff member (n_digilfm), one of the four topics of bML02031: six
+-- pages on defeat at 0 HP, the backup chip left behind, the loss of EXP and BITS, and being revived. Then bML02036
+-- asks whether to go back to the topics or end the talk.
 mswk202431 = "TALKFONT02/font00/I<76>"
 funcOneMessage(mswk202431)
 mswk202432 = "TALKFONT02/font00/I<77>"

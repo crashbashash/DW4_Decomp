@@ -1,7 +1,8 @@
 -- hit_g_boxfield.lua
--- Runs when a field box (g_boxfield) is hit: any hit that is not a technique takes 100 HP and breaks it. The first
--- time, while flag 514 is off, it also makes the g_tcounter00 object appear and sets the flag, so that this happens
--- only once.
+-- Runs when a box of the practice stage's Charge Attack lesson is hit: any hit breaks it, except techniques such as
+-- Freeze, Power Down, sleep and bind. The first broken box also makes g_tcounter00 appear, the object whose end
+-- closes this lesson (ded_g_tcounter00.lua). Flag 514 means that it has already appeared; first.lua clears it when
+-- the stage begins.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

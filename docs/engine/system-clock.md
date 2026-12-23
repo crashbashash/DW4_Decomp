@@ -1,4 +1,4 @@
-# The clock
+# The world clock
 
 The world clock is `igInsightCore::_worldTime`, a 64-bit number of nanoseconds. Everything that moves reads it.
 

@@ -1,4 +1,4 @@
-# Objects and their metadata
+# Creating, describing and freeing an object
 
 How an Alchemy object comes to life, what its class description does for it, and how it dies. The code is in `src/engine/core/`:
 [igObject.inc](../../src/engine/core/igObject.inc), [igMetaObject.inc](../../src/engine/core/igMetaObject.inc),
@@ -39,7 +39,8 @@ the caller's, else the one `_poolName` of the class names, else the pool of the 
 6. the class counts the instance.
 
 An object read from a file gets steps 1 and 2 before its fields are read. `finishConstructDerivedFromFile` runs the hooks afterwards and calls
-`userInstantiate(1)`: the argument tells a hook whether the object came from a file.
+`userInstantiate(1)`: the argument tells a hook whether the object came from a file. So it never
+gets its defaults; [what the files set instead](values-from-files.md).
 
 A failed allocation is noticed only for a class without run-time fields: `createInstance` adds their size to the address before it compares it with 0. `igObject::operator new` has a fault of its own: when no pool exists, it falls back to
 `malloc` and returns the block without skipping the room for the run-time fields.
@@ -52,6 +53,8 @@ reference field uses `_destruct` in the first and `_refCounted` in the second, s
 with only `_destruct` set releases its object once and is zero afterwards.
 
 While the object system is down, only `userRelease`, `releaseDefaults` and `__bootstrapDestruct` run.
+
+Which object of the game keeps which alive, and which pointers are not counted, is in [who owns what](ownership.md).
 
 ## What a field does
 

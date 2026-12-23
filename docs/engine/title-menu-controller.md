@@ -1,4 +1,4 @@
-# The title menu
+# The title menu and the options
 
 `beNDMWTitle2` ([beNDMWTitle2.cpp](../../src/game/beNDMWTitle2.cpp)) runs the title screen, its menu and the options. The scene it runs in is described in [front-end boot](front-end-boot.md), what follows Game Start in
 [load screens](load-screens.md), and how a model opens and closes in [the model controller](model-controller.md).

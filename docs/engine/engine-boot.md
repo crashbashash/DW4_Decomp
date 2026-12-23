@@ -1,4 +1,4 @@
-# From power-on to the frame loop
+# How the program starts, and its frame loop
 
 ## Before `main`
 
@@ -37,8 +37,9 @@ The first frames show Alchemy's logo: `handleEvents` removes its renderer after 
 
 ### Order of the managers
 
-`handleEvents` calls each manager's `update` in the order they were scheduled, from a copy of the list, since an update may change it. All of them see the same time. A manager's `update`
-calls `updateRam` for each of its running infos. It does nothing while the system is not active, in the first frame of a stage, or in a skipped frame. The [clock](system-clock.md) goes on regardless.
+`handleEvents` calls each manager's `update` in the order they were scheduled. That order, what each does in its turn and what follows from it are in [what happens in which order in one tick](tick-order.md).
+
+It is **not** the order in which the plug-ins register the managers: a manager is scheduled when it gets its first info from the stage's file, and taken out again when the stage goes.
 
 ## Leftovers of development
 

@@ -1,4 +1,4 @@
-# Shop windows
+# The windows of the shops, the bank and the Digilab
 
 [beNDMWShopCtrl00.cpp](../../src/game/beNDMWShopCtrl00.cpp) holds the windows of the shops, the bank, the card shop and the Digilab. How a window opens, waits for its children and closes is in [windows](windows.md); who opens the
 first one is in [service menus](service-menus.md). Messages in a message window are numbers of `txt_shop.lua`.

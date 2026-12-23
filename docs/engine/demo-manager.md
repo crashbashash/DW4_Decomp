@@ -1,4 +1,4 @@
-# Demo manager
+# Scripted scenes: the demo manager
 
 How the `be:DM*` script functions queue messages and how the demo manager plays them back
 (`src/game/beDemoManager.cpp`, class `beDemoManager`).

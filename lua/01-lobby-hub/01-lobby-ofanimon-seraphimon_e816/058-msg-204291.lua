@@ -1,6 +1,7 @@
 -- bML02112.lua
--- Shows the two-page answer to the second line of the three-line menu in bML02111, then continues the lobby talk with
--- bML02100.
+-- Answer to the second topic in the armor board staff member's menu (bML02111), changing equipment: an empty slot can
+-- be filled at once, a board already set is changed in the Status Screen or at the Digi-Lab. Then bML02100 asks
+-- whether to go back into the talk or end it.
 mswk204291 = "TALKFONT02/font00/I<251>"
 funcOneMessage(mswk204291)
 mswk204292 = "TALKFONT02/font00/I<252>"

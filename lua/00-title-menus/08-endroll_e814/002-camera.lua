@@ -1,7 +1,9 @@
 -- boot.lua
--- Puts together the list of files the staff credits stage loads: the end roll files for the game's area and the
--- DBBase files for its country. It also defines loaders for players, weapons, enemy groups, cameras and lights, but
--- does not call them here.
+-- Puts together the list of files the staff credits stage loads, before the stage starts: only the end roll files for
+-- the version's region and the DBBase files for its language. The loaders for players, weapons, enemy groups, cameras
+-- and lights are defined too, but not called here, so none of those are loaded.
+
+-- Models of the players. Not called in this stage.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -17,6 +19,8 @@ local setFileNames = function()
                     be:CFLsetName("_common/" .. be:SYSgetPlayerName(playerIndex) .. ".igb")
                 end
             end
+        -- With three or four players the files q_ are loaded instead of p_: simpler models of the same Digimon, with
+        -- fewer points and one picture.
         else
             for playerIndex = 0, 3 do
                 if be:SYSisJoinPlayer(playerIndex) == 1 then
@@ -26,6 +30,7 @@ local setFileNames = function()
                 end
             end
         end
+    -- Without a player 1, all 16 playable forms are loaded.
     else
         be:CFLsetName("_common/p_agumon.igb")
         be:CFLsetName("_common/p_alpha.igb")
@@ -45,6 +50,7 @@ local setFileNames = function()
         be:CFLsetName("_common/p_bwargrey.igb")
     end
 end
+-- The weapons in each player's three places; without a player 1, all weapons. Not called in this stage.
 local setFileNames2 = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -136,6 +142,7 @@ local setFileNames2 = function()
         be:CFLsetName("_common/w_sp0203.igb")
     end
 end
+-- Enemy groups for the difficulty: N normal, H hard, V very hard. Not called in this stage.
 local setFileNames3 = function()
     if be:SYSgetDifficulty() == 0 then
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorN.igb")
@@ -145,6 +152,8 @@ local setFileNames3 = function()
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorV.igb")
     end
 end
+-- Cameras: one of two files by the camera setting of the options, and the scene cameras named by the caller. Not
+-- called in this stage.
 local setFileNames4 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetCameraMode() == 0 then
@@ -154,6 +163,8 @@ local setFileNames4 = function(...)
     end
     if arg.n ~= 0 then
         be:CFLsetName(local_1 .. "ACMR_pack.igb")
+        -- In pack-only mode, always on in this version, the one pack file is enough; otherwise each file is also
+        -- loaded by itself.
         if be:SYSgetIsPackOnly() == 0 then
             local local_2
             for i = 1, arg.n do
@@ -162,6 +173,7 @@ local setFileNames4 = function(...)
         end
     end
 end
+-- Files that differ by the version's region. This version answers 1, so AUS_ (American) is taken.
 local setFileNames5 = function(...)
     local list = {"AJP_", "AUS_", "AEU_"}
     local local_2 = be:SYSgetArea() + 1
@@ -174,6 +186,7 @@ local setFileNames5 = function(...)
         end
     end
 end
+-- Files that differ by language. This version answers 1, so USA_ is taken.
 local setFileNames6 = function(...)
     local list = {"JPN_", "USA_", "ENG_", "FRA_", "ITA_", "GER_", "SPN_"}
     local local_2 = be:SYSgetCountry() + 1
@@ -186,6 +199,8 @@ local setFileNames6 = function(...)
         end
     end
 end
+-- Lights: LS_ or LH_ by the light setting of the options. What the two letters stand for is not known. Not called in
+-- this stage.
 local setFileNames7 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetLightMode() == 0 then
@@ -201,6 +216,8 @@ local setFileNames7 = function(...)
         end
     end
 end
+-- The work itself: empties the list, then adds the two packs. The names 'endroll' and 'DBBase' count only outside
+-- pack-only mode.
 be:CFLclear()
 setFileNames5("endroll")
 setFileNames6("DBBase")

@@ -1,3 +1,4 @@
 -- gbox06.lua
--- Runs when box group 6 is finished and sets flag 118, which records this for the stage.
+-- When box group 6 is finished, sets flag 118, so that the stage's start script does not put this box out again on
+-- later visits.
 be:FLGset(118, 1)

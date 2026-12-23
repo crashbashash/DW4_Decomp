@@ -1,4 +1,4 @@
-# Layer control (`beLayerCtl`)
+# Showing and hiding layers of a scene (`beLayerCtl`)
 
 `beLayerCtl` ([`src/game/beLayerCtl.cpp`](../../src/game/beLayerCtl.cpp)) splits a stage's scene into named
 layers that scripts and controllers show, hide and fetch by name. It registers with the messenger under the

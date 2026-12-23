@@ -1,4 +1,4 @@
-# Hand-written assembly sources
+# Routines that were assembly in the original
 
 A few retail routines were written in assembly, not compiled, and so were the renderer's VU1 programs
 ([below](#the-vu1-microcode)). A routine's source is a `.S` file under

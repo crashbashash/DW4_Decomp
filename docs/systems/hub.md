@@ -1,4 +1,4 @@
-# The lobby
+# The lobby: its places and services
 
 The places between the missions, and where the things one can do there are described.
 

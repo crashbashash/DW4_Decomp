@@ -1,7 +1,9 @@
 -- n_digilfm_00.lua
--- Talk of the n_digilfm copy 0 in the lobby: a longer greeting the first time, a short one afterwards, and then the
--- scene runs bML01002.lua. Flag 24 remembers the first talk during the lessons at the beginning (flag 1), a script
--- global does so later.
+-- Talk with the Digi-Elf who saves the game (n_digilfm, copy 0), started when a player hits him. After a longer
+-- greeting the first time and a short one later, bML01002.lua offers two answers: the first leads to the save shop,
+-- stage stagIS12, the second ends the talk.
+
+-- During the lessons at the beginning (flag 1) the first greeting is remembered in flag 24, which is saved.
 if be:FLGisOn(1) == 1 then
     if be:FLGisOn(24) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -9,6 +11,7 @@ if be:FLGisOn(1) == 1 then
         funcOneMessage(mswk10436)
         mswk10437 = "TALKFONT02/font00/I<264>"
         funcOneMessage(mswk10437)
+        -- Asks for the answer: go to the save shop or end the talk. The talk window stays open for it.
         be:DMsetLua("bML01002.lua")
         be:DMrun()
         be:FLGset(24, 1)
@@ -21,6 +24,8 @@ if be:FLGisOn(1) == 1 then
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- After the lessons only the global g_lFLG00 remembers it, so the long greeting returns on each new visit to the
+-- lobby.
 elseif be:FLGisOn(1) == 0 then
     if g_lFLG00 ~= 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")

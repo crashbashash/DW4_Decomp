@@ -1,4 +1,4 @@
-# Enemies
+# Enemies: their values and models
 
 The enemies' values are the table `enemy` in the game's [databases](items.md#the-databases): 649 lines, 580 of them used. A [generator](enemy-spawn-system.md) gives an enemy by its line, so the same creature exists in many strengths.
 

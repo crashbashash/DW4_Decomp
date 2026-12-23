@@ -1,7 +1,8 @@
 -- treasure01.lua
--- Ends the quest Barbarian Cave: clears its progress flags, marks it done for the difficulty (426 normal, 433 hard)
--- and pays Bits or a weapon by counter 0. If a weapon is due but player 1's folder is full, the quest flags are set
--- again instead.
+-- Ends the quest Barbarian Cave at the Digi-Elf who gave it, marks it done for the difficulty (426 normal, 433 hard,
+-- 440 very hard) and pays Bits or a weapon by counter 0 (the quest's clock or points): from 900 up is the poorest
+-- reward, 600 or less brings a weapon the first time. If player 1's Device Folder is full then, the quest flags are
+-- set again, so that the reward can be fetched later.
 mswk25092 = "TALKFONT02/font00/I<278>"
 mswk25093 = "TALKFONT02/font00/I<279>"
 mswk25094 = "TALKFONT01/font00/I<280>"
@@ -82,25 +83,36 @@ mswk25382 = "TALKFONT01/font00/I<352>"
 mswk25383 = "TALKFONT01/font00/I<353>"
 mswk25384 = "TALKFONT01/font00/I<354>"
 mswk25385 = "TALKFONT01/font00/I<355>"
+-- The quest is over: 409 and 424 quest in progress, 376 Barbarian Cave under way, 384 its middle reached, 571 quest
+-- in progress (first Digi-Elf then speaks only two lines).
 be:FLGset(409, 0)
 be:FLGset(376, 0)
 be:FLGset(384, 0)
 be:FLGset(571, 0)
 be:FLGset(424, 0)
+-- The lobby device g_cytrerp2 works again; it is off while flag 424 (quest in progress) is on, and so is the exit to
+-- stagML02.
 be:sd("MODELCTRL", "g_cytrerp2", 0, "SQ_POWERON")
 funcCloseMessage("talk", "n_digilfm", "デジルフ", 1, "noturn")
+-- Normal difficulty. Counter 0 decides the reward: 900 or more 100 Bits, 601 to 899 500 Bits, 600 or less a weapon.
 if be:SYSgetDifficulty() == 0 then
     if be:COUNTERget(0) >= 900 then
+        -- Quest done on normal; start.lua copies this to flag 928 when the lobby is set up.
         be:FLGset(426, 1)
+        -- 416 to 420 are marks of the quest givers' talks, 416 to 418 set by the talks of the other quests. No script
+        -- of this stage asks for them.
         be:FLGset(416, 0)
         be:FLGset(417, 0)
         be:FLGset(418, 0)
         be:FLGset(419, 0)
         be:FLGset(420, 0)
+        -- Bits for players 1 to 4; it is not checked who plays.
         be:SYSctlBit("ADD", 0, 100)
         be:SYSctlBit("ADD", 1, 100)
         be:SYSctlBit("ADD", 2, 100)
         be:SYSctlBit("ADD", 3, 100)
+        -- A jingle and the message about the reward; then the players' displays and the lobby's sounds come back. The
+        -- same in every branch below that pays a reward.
         be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
         funcOpenMessage("mess")
         funcOneMessage(mswk25094)
@@ -129,8 +141,11 @@ if be:SYSgetDifficulty() == 0 then
         be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
         be:DMsetSD("SOUND", nil, -1, "PLAY", "ST_LOBBY", 180)
     elseif be:COUNTERget(0) >= 0 then
+        -- 509: the weapon for normal has already been given. Later times bring 1500 Bits for each player instead.
         if be:FLGisOn(509) == 0 then
+            -- Player 1's Device Folder is full: no weapon yet, the Digi-Elf asks to make room and to come back.
             if be:SYSctlDeviceFolder("ISMAX", 0, 0, 0, 0, 0) == 1 then
+                -- What g_IFLG08 stands for is not known; it is only set here.
                 g_IFLG08 = 0
                 if be:SYSgetPlayerNinzu() == 1 then
                     funcOpenMessage("talk", "n_digilfm", "デジルフ", 1)
@@ -139,6 +154,8 @@ if be:SYSgetDifficulty() == 0 then
                     funcCloseMessage("talk", "n_digilfm", "デジルフ", 1)
                     be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
                     be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
+                    -- Puts the quest back to in progress with its middle reached (384), so that the reward is still
+                    -- due; g_cytrerp2 goes off again.
                     be:FLGset(409, 1)
                     be:FLGset(376, 1)
                     be:FLGset(384, 1)
@@ -146,6 +163,8 @@ if be:SYSgetDifficulty() == 0 then
                     be:FLGset(415, 0)
                     be:FLGset(424, 1)
                     be:sd("MODELCTRL", "g_cytrerp2", 0, "SQ_POWEROF")
+                -- The same with several players; the words then speak of the team leader's folder, which is player
+                -- 1's.
                 elseif be:SYSgetPlayerNinzu() >= 2 then
                     funcOpenMessage("talk", "n_digilfm", "デジルフ", 1)
                     funcOneMessage(mswk25146)
@@ -167,10 +186,14 @@ if be:SYSgetDifficulty() == 0 then
                 be:FLGset(418, 0)
                 be:FLGset(419, 0)
                 be:FLGset(420, 0)
+                -- Remembers that the weapon for normal has been given, and marks the quest as done.
                 be:FLGset(509, 1)
                 be:FLGset(426, 1)
                 if be:SYSgetPlayerNinzu() == 1 then
+                    -- Which weapon depends on player 1's present form: six groups of forms, one weapon for each.
                     if be:SYSgetPlayerName(0) == "p_agumon" or be:SYSgetPlayerName(0) == "p_hekabut" or be:SYSgetPlayerName(0) == "p_susanoo" then
+                        -- Gives player 1 a weapon: row 0 of the weapon table, revision 20, 1 socket. Here the Battle
+                        -- Hawk; the other rows are the weapons of the other groups.
                         be:SYSctlDeviceFolder("SET", 0, "weapon", 0, 20, 1)
                         be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
                         funcOpenMessage("mess")
@@ -231,6 +254,7 @@ if be:SYSgetDifficulty() == 0 then
                         be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
                         be:DMsetSD("SOUND", nil, -1, "PLAY", "ST_LOBBY", 180)
                     end
+                -- With several players only player 1 gets the weapon; players 2 to 4 get 1500 Bits each.
                 elseif be:SYSgetPlayerNinzu() >= 2 then
                     if be:SYSgetPlayerName(0) == "p_agumon" or be:SYSgetPlayerName(0) == "p_hekabut" or be:SYSgetPlayerName(0) == "p_susanoo" then
                         be:SYSctlDeviceFolder("SET", 0, "weapon", 0, 20, 1)
@@ -319,6 +343,7 @@ if be:SYSgetDifficulty() == 0 then
                     end
                 end
             end
+        -- Weapon already given on an earlier run: Bits for everybody instead.
         elseif be:FLGisOn(509) == 1 then
             be:SYSctlBit("ADD", 0, 1500)
             be:SYSctlBit("ADD", 1, 1500)
@@ -334,6 +359,7 @@ if be:SYSgetDifficulty() == 0 then
             be:DMsetSD("SOUND", nil, -1, "PLAY", "ST_LOBBY", 180)
         end
     end
+-- Hard difficulty: 900 or more 500 Bits, 601 to 899 2500 Bits, exactly 600 the best weapon, below 600 a lesser one.
 elseif be:SYSgetDifficulty() == 1 then
     if be:COUNTERget(0) >= 900 then
         be:FLGset(416, 0)
@@ -341,6 +367,7 @@ elseif be:SYSgetDifficulty() == 1 then
         be:FLGset(418, 0)
         be:FLGset(419, 0)
         be:FLGset(420, 0)
+        -- Quest done on hard; start.lua copies this to flag 929.
         be:FLGset(433, 1)
         be:SYSctlBit("ADD", 0, 500)
         be:SYSctlBit("ADD", 1, 500)
@@ -373,6 +400,7 @@ elseif be:SYSgetDifficulty() == 1 then
         be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
         be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
         be:DMsetSD("SOUND", nil, -1, "PLAY", "ST_LOBBY", 180)
+    -- Exactly 600 is the best result. Flag 510: this weapon has already been given; then 10000 Bits each instead.
     elseif be:COUNTERget(0) == 600 then
         if be:FLGisOn(510) == 0 then
             if be:SYSctlDeviceFolder("ISMAX", 0, 0, 0, 0, 0) == 1 then
@@ -416,6 +444,8 @@ elseif be:SYSgetDifficulty() == 1 then
                 be:FLGset(433, 1)
                 if be:SYSgetPlayerNinzu() == 1 then
                     if be:SYSgetPlayerName(0) == "p_agumon" or be:SYSgetPlayerName(0) == "p_hekabut" or be:SYSgetPlayerName(0) == "p_susanoo" then
+                        -- The better weapon of the group: revision 46, 2 sockets. Only with two or more players, in
+                        -- the branch further down, do players 2 to 4 get 10000 Bits each.
                         be:SYSctlDeviceFolder("SET", 0, "weapon", 14, 46, 2)
                         be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
                         funcOpenMessage("mess")
@@ -578,6 +608,7 @@ elseif be:SYSgetDifficulty() == 1 then
             be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
             be:DMsetSD("SOUND", nil, -1, "PLAY", "ST_LOBBY", 180)
         end
+    -- Below 600 on hard. Flag 511: this weapon has already been given; then 5000 Bits each instead.
     elseif be:COUNTERget(0) >= 0 then
         if be:FLGisOn(511) == 0 then
             if be:SYSctlDeviceFolder("ISMAX", 0, 0, 0, 0, 0) == 1 then
@@ -621,6 +652,8 @@ elseif be:SYSgetDifficulty() == 1 then
                 be:FLGset(433, 1)
                 if be:SYSgetPlayerNinzu() == 1 then
                     if be:SYSgetPlayerName(0) == "p_agumon" or be:SYSgetPlayerName(0) == "p_hekabut" or be:SYSgetPlayerName(0) == "p_susanoo" then
+                        -- The lesser weapon of the group: revision 20, 2 sockets. Only with two or more players, in
+                        -- the branch further down, do players 2 to 4 get 5000 Bits each.
                         be:SYSctlDeviceFolder("SET", 0, "weapon", 12, 20, 2)
                         be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
                         funcOpenMessage("mess")
@@ -784,6 +817,7 @@ elseif be:SYSgetDifficulty() == 1 then
             be:DMsetSD("SOUND", nil, -1, "PLAY", "ST_LOBBY", 180)
         end
     end
+-- Very hard difficulty: 900 or more 2000 Bits, 601 to 899 5000 Bits, exactly 600 the best weapon.
 elseif be:SYSgetDifficulty() == 2 then
     if be:COUNTERget(0) >= 900 then
         be:FLGset(416, 0)
@@ -791,6 +825,7 @@ elseif be:SYSgetDifficulty() == 2 then
         be:FLGset(418, 0)
         be:FLGset(419, 0)
         be:FLGset(420, 0)
+        -- Quest done on very hard; start.lua copies this to flag 930.
         be:FLGset(440, 1)
         be:SYSctlBit("ADD", 0, 2000)
         be:SYSctlBit("ADD", 1, 2000)
@@ -824,6 +859,7 @@ elseif be:SYSgetDifficulty() == 2 then
         be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
         be:DMsetSD("SOUND", nil, -1, "PLAY", "ST_LOBBY", 180)
     elseif be:COUNTERget(0) == 600 then
+        -- Flag 512: the weapon for exactly 600 on very hard has already been given.
         if be:FLGisOn(512) == 0 then
             if be:SYSctlDeviceFolder("ISMAX", 0, 0, 0, 0, 0) == 1 then
                 g_IFLG08 = 0
@@ -866,6 +902,7 @@ elseif be:SYSgetDifficulty() == 2 then
                 be:FLGset(440, 1)
                 if be:SYSgetPlayerNinzu() == 1 then
                     if be:SYSgetPlayerName(0) == "p_agumon" or be:SYSgetPlayerName(0) == "p_hekabut" or be:SYSgetPlayerName(0) == "p_susanoo" then
+                        -- The best weapon of the group on very hard: revision 128, 2 sockets.
                         be:SYSctlDeviceFolder("SET", 0, "weapon", 19, 128, 2)
                         be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
                         funcOpenMessage("mess")

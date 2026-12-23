@@ -1,18 +1,24 @@
 -- metaete.lua
--- MetalEtemon's talk at his junk shop: he says one of ten pairs of lines, chosen by how high counter 1 has risen
--- (from under 1,000 to 3,956,000 and more), then the choice that leads into the junk shop follows.
+-- MetalEtemon's talk about what he can make at his junk shop. Counter 1 holds the sum of bits given to him there; by
+-- it he says one of ten pairs of lines, mostly naming the amount he needs for the next better item. Then bML01012.lua
+-- lets the player choose whether to enter the junk shop.
 be:sd("MODELCTRL", "n_metete", 0, "SQ_TALK")
+-- Hides the players' displays and stops players and enemies during the talk. No talk window is opened here, only
+-- pages are shown.
 be:sd("LAYERCTL", nil, -1, "SWITCH", "WN01/CLR")
 be:sd("LAYERCTL", nil, -1, "SWITCH", "WN00/CLR")
 be:sd("PLAYER", nil, -1, "OFCTRL")
 be:sd("ENEMY", nil, -1, "OFCTRL")
+-- Counter 1: all bits given so far. Under 1000 he has no materials yet and wishes for the first 1000.
 if be:COUNTERget(1) < 1000 then
     mswk25041 = "TALKFONT02/font00/I<62>"
     funcOneMessage(mswk25041)
     mswk25042 = "TALKFONT02/font00/I<63>"
     funcOneMessage(mswk25042)
+    -- The choice whether to enter the junk shop; the same after every pair of lines.
     be:DMsetLua("bML01012.lua")
     be:DMrun()
+-- Each limit is the one before plus the amount he names: 1000 + 5000 here, then + 20000, + 60000 and so on.
 elseif be:COUNTERget(1) < 6000 then
     mswk25043 = "TALKFONT02/font00/I<64>"
     funcOneMessage(mswk25043)
@@ -69,6 +75,7 @@ elseif be:COUNTERget(1) < 3956000 then
     funcOneMessage(mswk25058)
     be:DMsetLua("bML01012.lua")
     be:DMrun()
+-- 3956000 bits and more: he has made everything he wanted and needs no more money.
 else
     mswk25059 = "TALKFONT02/font00/I<80>"
     funcOneMessage(mswk25059)

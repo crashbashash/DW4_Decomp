@@ -1,4 +1,4 @@
-# Player/enemy model base: status effects (`beNDMWMdlPEBase`) and the evolution list (`beNDMWShinkaCtrl`)
+# What players and enemies share: states (`beNDMWMdlPEBase`), and the list of forms (`beNDMWShinkaCtrl`)
 
 `beNDMWMdlPEBase` is the `beModelCtrl` that `beNDMWMdlPlayer` and `beNDMWMdlEnemy` derive from
 ([player model controller](mdl-player.md)). It adds the status effects (poison, sleep, stun, bind,

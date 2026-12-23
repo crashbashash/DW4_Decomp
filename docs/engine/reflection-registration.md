@@ -1,4 +1,4 @@
-# Class registration
+# How a class registers itself
 
 How a class tells the object system what it is: `igArkRegister` in [igMetaObject.inc](../../src/engine/core/igMetaObject.inc). What the
 description is used for afterwards is in [objects and metadata](objects-and-metadata.md).

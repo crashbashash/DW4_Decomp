@@ -1,6 +1,7 @@
 -- mch_e_geko.lua
--- Called by a sequence of the enemy Geko: counts the first four calls, in one counter for the whole stage, and from
--- the fifth on puts the calling Geko back into its standing sequence.
+-- Called by Geko's casting sequence SQ_MAGIC: counts the castings of all Gekos in the stage together. After four, a
+-- Geko that wants to cast only stands, until a player's hit on any Geko sets the counter g_magicCount back to 0
+-- (hit_e_geko.lua). Why the limit is four is not known.
 if not g_magicCount then
     g_magicCount = 0
 end

@@ -1,4 +1,4 @@
-# Textures
+# Textures in the files, and on the meshes
 
 How the game's textures are stored and how they reach the meshes.
 

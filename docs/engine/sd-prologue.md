@@ -1,4 +1,4 @@
-# Sony's compilers
+# Sony's compilers, and how to tell their code
 
 About a seventh of the program is library code that Sony's GCC compiled. One recognises it by its first instructions: GCC saves registers with `sd`, 8 bytes each (16 apart in 2.9), Metrowerks' compiler with `sq`. No option of Metrowerks' makes `sd`.
 

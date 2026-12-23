@@ -1,6 +1,10 @@
 -- wht_g_dmovescaffold.lua
--- Called by a sequence of a moving scaffold: starts its movement SQ_MVMI or SQ_MVPL in turn, using the model's HP
--- (100 or 99) as the memory of which one comes next.
+-- Keeps a moving scaffold going to and fro: called from its sequence SQ_SWON when it runs into a wall, it starts the
+-- movements SQ_MVMI and SQ_MVPL in turn. The scaffolds are switched on by matt11.lua and matt12.lua when a player
+-- comes near.
+
+-- The HP only serve as a memory: 100 means SQ_MVMI comes next, 99 means SQ_MVPL. Which way each one goes is not shown
+-- here.
 if be:MDLgetHp() == 100 then
     be:MDLsetSeq("SQ_MVMI")
     be:MDLaddHp(-1)

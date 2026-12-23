@@ -1,17 +1,24 @@
 -- txt_Tar.lua
--- Runs when a window needs its texts: by the call number the game passes, it fills in and shows the matching lines,
--- left-aligned, in the CHRSELFONT windows. The same messages come in several sets, each for its own group of text
--- lines.
+-- Texts of the memory card windows at character selection: creating, loading, saving and formatting, with their
+-- questions and errors. Runs whenever such a window asks for a text; the window's program chooses the call number.
+-- The same messages come in four sets (1000, 11000, 21000, 31000), one for each of the four players: 10000 is added
+-- to the call number for each further player. Each set has its own text lines.
+
+-- Aligns, fills in and shows one text line: text with its number, window, line in it, alignment.
 local showText = function(text, arg_1, arg_2, arg_3)
     be:sd("TEXTCTL", nil, -1, "ALIGN", arg_1 .. "/" .. arg_2 .. "/" .. arg_3)
     be:sd("TEXTCTL", nil, -1, "TEXTSET", text)
     be:sd("TEXTCTL", nil, -1, "SWITCH", arg_1 .. "/" .. arg_2 .. "/DISPON")
 end
+-- First set, for player 1, lines font000 to font011. Window 06 has messages and questions, 16 the answers to choose
+-- from, 07 mostly the names of the card slots.
 if be:TXTgetCallNo() == 1000 then
     mswkMem1000 = "CHRSELFONT06/font000/I<72>"
     showText(mswkMem1000, "CHRSELFONT06", "font000", "LEFT")
     mswkMem1001 = "CHRSELFONT06/font001/I<73>"
     showText(mswkMem1001, "CHRSELFONT06", "font001", "LEFT")
+-- Answers to the question before: create a new file or take another card. What the extra line font003 says is not
+-- known; it comes with most choices.
 elseif be:TXTgetCallNo() == 1002 then
     mswkMem1002 = "CHRSELFONT16/font000/I<74>"
     showText(mswkMem1002, "CHRSELFONT16", "font000", "LEFT")
@@ -19,6 +26,7 @@ elseif be:TXTgetCallNo() == 1002 then
     showText(mswkMem1003, "CHRSELFONT16", "font001", "LEFT")
     mswkMem1004 = "CHRSELFONT06/font003/I<29>"
     showText(mswkMem1004, "CHRSELFONT06", "font003", "LEFT")
+-- Notices while the card is in use: creating the file, then accessing the card, with the warning not to remove it.
 elseif be:TXTgetCallNo() == 1005 then
     mswkMem1005 = "CHRSELFONT06/font000/I<76>"
     showText(mswkMem1005, "CHRSELFONT06", "font000", "LEFT")
@@ -29,6 +37,7 @@ elseif be:TXTgetCallNo() == 1007 then
     showText(mswkMem1007, "CHRSELFONT06", "font000", "LEFT")
     mswkMem1008 = "CHRSELFONT06/font001/I<79>"
     showText(mswkMem1008, "CHRSELFONT06", "font001", "LEFT")
+-- The card is not formatted: the question, the two answers, and the notice while it is being formatted.
 elseif be:TXTgetCallNo() == 1009 then
     mswkMem1009 = "CHRSELFONT06/font000/I<80>"
     showText(mswkMem1009, "CHRSELFONT06", "font000", "LEFT")
@@ -46,6 +55,7 @@ elseif be:TXTgetCallNo() == 1015 then
     showText(mswkMem1015, "CHRSELFONT06", "font000", "LEFT")
     mswkMem1016 = "CHRSELFONT06/font001/I<79>"
     showText(mswkMem1016, "CHRSELFONT06", "font001", "LEFT")
+-- Choosing the card from which a Digimon is loaded, then the notices while loading and while saving.
 elseif be:TXTgetCallNo() == 1017 then
     mswkMem1017 = "CHRSELFONT06/font000/I<85>"
     showText(mswkMem1017, "CHRSELFONT06", "font000", "LEFT")
@@ -61,11 +71,14 @@ elseif be:TXTgetCallNo() == 1021 then
     showText(mswkMem1021, "CHRSELFONT06", "font000", "LEFT")
     mswkMem1022 = "CHRSELFONT06/font001/I<79>"
     showText(mswkMem1022, "CHRSELFONT06", "font001", "LEFT")
+-- The names of the two memory card slots, to choose from.
 elseif be:TXTgetCallNo() == 1050 then
     mswkMem1050 = "CHRSELFONT07/font000/I<88>"
     showText(mswkMem1050, "CHRSELFONT07", "font000", "LEFT")
     mswkMem1051 = "CHRSELFONT07/font001/I<89>"
     showText(mswkMem1051, "CHRSELFONT07", "font001", "LEFT")
+-- Errors from here on: reading or writing failed, no game data, card damaged, not ready or not initialized, damaged
+-- data.
 elseif be:TXTgetCallNo() == 1100 then
     mswkMem1100 = "CHRSELFONT06/font000/I<90>"
     showText(mswkMem1100, "CHRSELFONT06", "font000", "LEFT")
@@ -101,6 +114,7 @@ elseif be:TXTgetCallNo() == 1112 then
     showText(mswkMem1112, "CHRSELFONT06", "font000", "LEFT")
     mswkMem1113 = "CHRSELFONT06/font001/I<102>"
     showText(mswkMem1113, "CHRSELFONT06", "font001", "LEFT")
+-- No new file can be made: too little free space on the card.
 elseif be:TXTgetCallNo() == 1114 then
     mswkMem1114 = "CHRSELFONT06/font000/I<103>"
     showText(mswkMem1114, "CHRSELFONT06", "font000", "LEFT")
@@ -111,6 +125,7 @@ elseif be:TXTgetCallNo() == 1117 then
     showText(mswkMem1117, "CHRSELFONT06", "font000", "LEFT")
     mswkMem1118 = "CHRSELFONT06/font001/I<106>"
     showText(mswkMem1118, "CHRSELFONT06", "font001", "LEFT")
+-- No card is in the slot: the plain notice, then the question whether to insert one and its two answers.
 elseif be:TXTgetCallNo() == 1119 then
     mswkMem1119 = "CHRSELFONT06/font001/I<107>"
     showText(mswkMem1119, "CHRSELFONT06", "font001", "LEFT")
@@ -126,6 +141,7 @@ elseif be:TXTgetCallNo() == 1122 then
     showText(mswkMem1123, "CHRSELFONT16", "font001", "LEFT")
     mswkMem1124 = "CHRSELFONT06/font003/I<29>"
     showText(mswkMem1124, "CHRSELFONT06", "font003", "LEFT")
+-- The game cannot be saved, followed by the choice to continue or to go back.
 elseif be:TXTgetCallNo() == 1125 then
     mswkMem1125 = "CHRSELFONT06/font000/I<112>"
     showText(mswkMem1125, "CHRSELFONT06", "font000", "LEFT")
@@ -138,6 +154,7 @@ elseif be:TXTgetCallNo() == 1127 then
     showText(mswkMem1128, "CHRSELFONT16", "font001", "LEFT")
     mswkMem1129 = "CHRSELFONT06/font003/I<29>"
     showText(mswkMem1129, "CHRSELFONT06", "font003", "LEFT")
+-- Progress again: checking the card, formatting it, formatting done.
 elseif be:TXTgetCallNo() == 1130 then
     mswkMem1130 = "CHRSELFONT06/font000/I<115>"
     showText(mswkMem1130, "CHRSELFONT06", "font000", "LEFT")
@@ -151,6 +168,7 @@ elseif be:TXTgetCallNo() == 1132 then
 elseif be:TXTgetCallNo() == 1134 then
     mswkMem1134 = "CHRSELFONT06/font000/I<117>"
     showText(mswkMem1134, "CHRSELFONT06", "font000", "LEFT")
+-- The next three calls all put the same text, number 118, into every line; it seems to be empty.
 elseif be:TXTgetCallNo() == 1135 then
     mswkMem1135 = "CHRSELFONT06/font000/I<118>"
     showText(mswkMem1135, "CHRSELFONT06", "font000", "LEFT")
@@ -184,6 +202,7 @@ elseif be:TXTgetCallNo() == 1147 then
     showText(mswkMem1147, "CHRSELFONT06", "font000", "LEFT")
     mswkMem1148 = "CHRSELFONT06/font001/I<104>"
     showText(mswkMem1148, "CHRSELFONT06", "font001", "LEFT")
+-- This card cannot be used for saving, has no file of this game, cannot give a Digimon, or is not formatted.
 elseif be:TXTgetCallNo() == 1150 then
     mswkMem1150 = "CHRSELFONT06/font000/I<120>"
     showText(mswkMem1150, "CHRSELFONT06", "font000", "LEFT")
@@ -204,6 +223,7 @@ elseif be:TXTgetCallNo() == 1156 then
     showText(mswkMem1156, "CHRSELFONT06", "font000", "LEFT")
     mswkMem1157 = "CHRSELFONT06/font001/I<126>"
     showText(mswkMem1157, "CHRSELFONT06", "font001", "LEFT")
+-- The name of one single slot: slot 1, slot 2, then slots 1-A to 1-D.
 elseif be:TXTgetCallNo() == 1200 then
     mswkMem1200 = "CHRSELFONT07/font010/I<88>"
     showText(mswkMem1200, "CHRSELFONT07", "font010", "LEFT")
@@ -222,6 +242,7 @@ elseif be:TXTgetCallNo() == 1204 then
 elseif be:TXTgetCallNo() == 1205 then
     mswkMem1205 = "CHRSELFONT07/font010/I<130>"
     showText(mswkMem1205, "CHRSELFONT07", "font010", "LEFT")
+-- The game file is corrupted: the notice, the question whether to save over it, and the answers in one text.
 elseif be:TXTgetCallNo() == 1300 then
     mswkMem1300 = "CHRSELFONT06/font000/I<131>"
     showText(mswkMem1300, "CHRSELFONT06", "font000", "LEFT")
@@ -236,6 +257,8 @@ elseif be:TXTgetCallNo() == 1302 then
 elseif be:TXTgetCallNo() == 1304 then
     mswkMem1304 = "CHRSELFONT07/font011/I<134>"
     showText(mswkMem1304, "CHRSELFONT07", "font011", "LEFT")
+-- Second set, for player 2: the call numbers of the first plus 10000, in the lines font100 to font111. Only the
+-- wording for a damaged card differs.
 elseif be:TXTgetCallNo() == 11000 then
     mswkMem11000 = "CHRSELFONT06/font100/I<72>"
     showText(mswkMem11000, "CHRSELFONT06", "font100", "LEFT")
@@ -465,6 +488,7 @@ elseif be:TXTgetCallNo() == 11302 then
 elseif be:TXTgetCallNo() == 11304 then
     mswkMem11304 = "CHRSELFONT07/font111/I<134>"
     showText(mswkMem11304, "CHRSELFONT07", "font111", "LEFT")
+-- Third set, for player 3: the first plus 20000, in the lines font200 to font211.
 elseif be:TXTgetCallNo() == 21000 then
     mswkMem21000 = "CHRSELFONT06/font200/I<72>"
     showText(mswkMem21000, "CHRSELFONT06", "font200", "LEFT")
@@ -694,6 +718,7 @@ elseif be:TXTgetCallNo() == 21302 then
 elseif be:TXTgetCallNo() == 21304 then
     mswkMem21304 = "CHRSELFONT07/font211/I<134>"
     showText(mswkMem21304, "CHRSELFONT07", "font211", "LEFT")
+-- Fourth set, for player 4: the first plus 30000, in the lines font300 to font311.
 elseif be:TXTgetCallNo() == 31000 then
     mswkMem31000 = "CHRSELFONT06/font300/I<72>"
     showText(mswkMem31000, "CHRSELFONT06", "font300", "LEFT")
@@ -923,6 +948,7 @@ elseif be:TXTgetCallNo() == 31302 then
 elseif be:TXTgetCallNo() == 31304 then
     mswkMem31304 = "CHRSELFONT07/font311/I<134>"
     showText(mswkMem31304, "CHRSELFONT07", "font311", "LEFT")
+-- From here on the ordinary message window TALKFONT01. No card is inserted: go on without saving, or insert one?
 elseif be:TXTgetCallNo() == 91000 then
     mswkMem91000 = "TALKFONT01/font00/I<136>"
     showText(mswkMem91000, "TALKFONT01", "font00", "LEFT")
@@ -931,6 +957,7 @@ elseif be:TXTgetCallNo() == 91001 then
     showText(mswkMem91001, "TALKFONT01", "font01", "LEFT")
     mswkMem91002 = "TALKFONT01/font02/I<138>"
     showText(mswkMem91002, "TALKFONT01", "font02", "LEFT")
+-- Too little free space on the card: the question whether to go on, then the two answers.
 elseif be:TXTgetCallNo() == 91010 then
     mswkMem91010 = "TALKFONT01/font02/I<139>"
     showText(mswkMem91010, "TALKFONT01", "font02", "LEFT")
@@ -939,6 +966,7 @@ elseif be:TXTgetCallNo() == 91011 then
     showText(mswkMem91011, "TALKFONT01", "font01", "LEFT")
     mswkMem91012 = "TALKFONT01/font02/I<140>"
     showText(mswkMem91012, "TALKFONT01", "font02", "LEFT")
+-- The card is corrupted and nothing can be saved: the same question and answers.
 elseif be:TXTgetCallNo() == 91020 then
     mswkMem91020 = "TALKFONT01/font02/I<141>"
     showText(mswkMem91020, "TALKFONT01", "font02", "LEFT")
@@ -947,6 +975,7 @@ elseif be:TXTgetCallNo() == 91021 then
     showText(mswkMem91021, "TALKFONT01", "font01", "LEFT")
     mswkMem91022 = "TALKFONT01/font02/I<140>"
     showText(mswkMem91022, "TALKFONT01", "font02", "LEFT")
+-- The card is not formatted: whether to format it, and the two answers.
 elseif be:TXTgetCallNo() == 91030 then
     mswkMem91030 = "TALKFONT01/font02/I<142>"
     showText(mswkMem91030, "TALKFONT01", "font02", "LEFT")
@@ -955,9 +984,11 @@ elseif be:TXTgetCallNo() == 91031 then
     showText(mswkMem91031, "TALKFONT01", "font01", "LEFT")
     mswkMem91032 = "TALKFONT01/font02/I<83>"
     showText(mswkMem91032, "TALKFONT01", "font02", "LEFT")
+-- Asks for a memory card to be inserted.
 elseif be:TXTgetCallNo() == 91100 then
     mswkMem91100 = "TALKFONT01/font00/I<143>"
     showText(mswkMem91100, "TALKFONT01", "font00", "LEFT")
+-- What the four messages 91200 to 91203 say is not known.
 elseif be:TXTgetCallNo() == 91200 then
     mswkMem91200 = "TALKFONT01/font00/I<144>"
     showText(mswkMem91200, "TALKFONT01", "font00", "LEFT")
@@ -970,6 +1001,7 @@ elseif be:TXTgetCallNo() == 91202 then
 elseif be:TXTgetCallNo() == 91203 then
     mswkMem91203 = "TALKFONT01/font00/I<147>"
     showText(mswkMem91203, "TALKFONT01", "font00", "LEFT")
+-- Slot names once more, in the message window: slot 1, slot 2, then 1-A to 1-D.
 elseif be:TXTgetCallNo() == 91204 then
     mswkMem91204 = "TALKFONT01/font01/I<88>"
     showText(mswkMem91204, "TALKFONT01", "font01", "LEFT")
@@ -988,6 +1020,8 @@ elseif be:TXTgetCallNo() == 91208 then
 elseif be:TXTgetCallNo() == 91209 then
     mswkMem91209 = "TALKFONT01/font01/I<130>"
     showText(mswkMem91209, "TALKFONT01", "font01", "LEFT")
+-- Slot names in the window TALKFONT06, each in a line of its own: slots 1 and 2, or 1-A to 1-D with slot 2 below
+-- them.
 elseif be:TXTgetCallNo() == 91300 then
     mswkMem91300 = "TALKFONT06/font01/I<88>"
     showText(mswkMem91300, "TALKFONT06", "font01", "LEFT")
@@ -1010,5 +1044,6 @@ elseif be:TXTgetCallNo() == 91306 then
     mswkMem91306 = "TALKFONT06/font05/I<89>"
     showText(mswkMem91306, "TALKFONT06", "font05", "LEFT")
 else
+    -- A call number without a text: only the developers' warning, which shows nothing in the finished game.
     be:MsgBox("error textSet", be:TXTgetCallNo())
 end

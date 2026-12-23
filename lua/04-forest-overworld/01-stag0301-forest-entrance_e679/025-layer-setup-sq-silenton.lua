@@ -1,14 +1,20 @@
 -- start.lua
--- Sets up the stage once its files are loaded: light, players, plants, rocks, levers, two Gate Disk pads, a puddle,
--- recorders and sound. With flag 56 all levers are already on; with flag 57 the puddle is switched on and its
--- invisible wall is open.
+-- Sets up the stage once its files are loaded: light, players, bushes, rocks, levers, two Gate Disk pads, a puddle,
+-- recorders and sound. With flag 56 (the seventh lever was switched on earlier) all levers are already on; with flag
+-- 57 the puddle is switched on and its invisible wall is open.
+
+-- Input is off while the stage is being set up.
 funcStartLayerSet()
+-- The light mode is a setting of the options; unless it is 0, two lights of the stage get their own colours.
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<1.0,0.7,1.0>/V<1.0,0.7,1.0>")
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape2/V<0.15,0.23,0.2>/V<0.0,0.0,0.0>/V<0.0,0.0,0.0>")
 end
+-- The areas on the ground are paused, so that no exit or pad reacts during the setup.
 be:sd("MATCTRL", nil, -1, "PAUSE")
 funcPlayerSet()
+-- Entrance 0 is the usual one, 2 and 4 belong to the two Gate Disk pads. There the players are hidden at first;
+-- first.lua brings them in.
 if be:PLAYERgetPos() == 0 then
     be:sd("PLAYER", nil, -1, "SQ_HIDE")
 elseif be:PLAYERgetPos() == 2 then
@@ -16,20 +22,25 @@ elseif be:PLAYERgetPos() == 2 then
 elseif be:PLAYERgetPos() == 4 then
     be:sd("PLAYER", nil, -1, "SQ_HIDE")
 else
+    -- At any other entrance the players are not hidden but stand waiting. The order is sent again one frame later;
+    -- why is not known.
     be:sd("PLAYER", nil, -1, "SQ_DEMOWAIT")
     be:sd("PLAYER", nil, -1, "SQ_DEMOWAIT", 1)
 end
+-- Five breakable objects (hit_g_poison01z03.lua). What they look like is not shown by the scripts.
 be:sd("MODELCTRL", "g_poison01z03", 0, "GENERATE", "V<-125,6,225>/V<0,90,0>")
 be:sd("MODELCTRL", "g_poison01z03", 1, "GENERATE", "V<205,6,415>/V<0,180,0>")
 be:sd("MODELCTRL", "g_poison01z03", 2, "GENERATE", "V<205,10,245>/V<0,270,0>")
 be:sd("MODELCTRL", "g_poison01z03", 3, "GENERATE", "V<275,10,415>/V<0,0,0>")
 be:sd("MODELCTRL", "g_poison01z03", 4, "GENERATE", "V<445,10,325>/V<0,90,0>")
+-- Six boss symbols, which can be broken like the bushes. They are not the recorders. What they mark is not known.
 be:sd("MODELCTRL", "g_bossymbolz03", 0, "GENERATE", "V<45,200,-305>/V<0,0,0>")
 be:sd("MODELCTRL", "g_bossymbolz03", 1, "GENERATE", "V<65,200,-305>/V<0,0,0>")
 be:sd("MODELCTRL", "g_bossymbolz03", 2, "GENERATE", "V<165,100,75>/V<0,-135,0>")
 be:sd("MODELCTRL", "g_bossymbolz03", 3, "GENERATE", "V<195,100,45>/V<0,-135,0>")
 be:sd("MODELCTRL", "g_bossymbolz03", 4, "GENERATE", "V<455,6.25,45>/V<0,0,0>")
 be:sd("MODELCTRL", "g_bossymbolz03", 5, "GENERATE", "V<495,10,45>/V<0,0,0>")
+-- From here 79 bushes of the first kind; they can be broken.
 be:sd("MODELCTRL", "g_bush01z03", 0, "GENERATE", "V<-25,190,-235>/V<0,0,0>")
 be:sd("MODELCTRL", "g_bush01z03", 1, "GENERATE", "V<5,190,-285>/V<0,130,0>")
 be:sd("MODELCTRL", "g_bush01z03", 2, "GENERATE", "V<-125,5.625,235>/V<0,270,0>")
@@ -109,6 +120,7 @@ be:sd("MODELCTRL", "g_bush01z03", 75, "GENERATE", "V<385,10,125>/V<0,0,0>")
 be:sd("MODELCTRL", "g_bush01z03", 76, "GENERATE", "V<385,10,145>/V<0,90,0>")
 be:sd("MODELCTRL", "g_bush01z03", 77, "GENERATE", "V<415,10,155>/V<0,270,0>")
 be:sd("MODELCTRL", "g_bush01z03", 78, "GENERATE", "V<435,8.75,65>/V<0,0,0>")
+-- 36 bushes of the second kind.
 be:sd("MODELCTRL", "g_bush02z03", 0, "GENERATE", "V<5,190,-265>/V<0,0,0>")
 be:sd("MODELCTRL", "g_bush02z03", 1, "GENERATE", "V<-105,7.5,265>/V<0,270,0>")
 be:sd("MODELCTRL", "g_bush02z03", 2, "GENERATE", "V<-65,10,255>/V<0,280,0>")
@@ -145,6 +157,7 @@ be:sd("MODELCTRL", "g_bush02z03", 32, "GENERATE", "V<325,10,35>/V<0,270,0>")
 be:sd("MODELCTRL", "g_bush02z03", 33, "GENERATE", "V<325,10,165>/V<0,90,0>")
 be:sd("MODELCTRL", "g_bush02z03", 34, "GENERATE", "V<355,10,45>/V<0,0,0>")
 be:sd("MODELCTRL", "g_bush02z03", 35, "GENERATE", "V<405,10,105>/V<0,180,0>")
+-- The seven levers. A hit switches one on for good; the seventh sets flag 56.
 be:sd("MODELCTRL", "g_lever01z03", 0, "GENERATE", "V<-92.5,6,195>/V<0,-90,0>")
 be:sd("MODELCTRL", "g_lever01z03", 1, "GENERATE", "V<-67.5,10,375>/V<0,90,0>")
 be:sd("MODELCTRL", "g_lever01z03", 2, "GENERATE", "V<-17.5,10,425>/V<0,90,0>")
@@ -152,6 +165,7 @@ be:sd("MODELCTRL", "g_lever01z03", 3, "GENERATE", "V<127.5,10,425>/V<0,-90,0>")
 be:sd("MODELCTRL", "g_lever01z03", 4, "GENERATE", "V<155,10,430>/V<0,90,0>")
 be:sd("MODELCTRL", "g_lever01z03", 5, "GENERATE", "V<380,10,382.5>/V<0,0,0>")
 be:sd("MODELCTRL", "g_lever01z03", 6, "GENERATE", "V<455,10,272.5>/V<0,0,0>")
+-- Rocks of the first kind, copies 6 to 28. Copies 0 to 5 are not placed here; why is not known.
 be:sd("MODELCTRL", "g_rock01z03", 6, "GENERATE", "V<-65,100,-5>/V<0,90,0>")
 be:sd("MODELCTRL", "g_rock01z03", 7, "GENERATE", "V<-65,100,5>/V<0,180,0>")
 be:sd("MODELCTRL", "g_rock01z03", 8, "GENERATE", "V<-55,100,-5>/V<0,180,0>")
@@ -175,17 +189,23 @@ be:sd("MODELCTRL", "g_rock01z03", 25, "GENERATE", "V<135,10,225>/V<0,0,0>")
 be:sd("MODELCTRL", "g_rock01z03", 26, "GENERATE", "V<105,10,385>/V<0,90,0>")
 be:sd("MODELCTRL", "g_rock01z03", 27, "GENERATE", "V<95,10,265>/V<0,90,0>")
 be:sd("MODELCTRL", "g_rock01z03", 28, "GENERATE", "V<-55,10,345>/V<0,0,0>")
+-- Three rocks of the second kind.
 be:sd("MODELCTRL", "g_rock02z03", 0, "GENERATE", "V<0,10,300>/V<0,0,0>")
 be:sd("MODELCTRL", "g_rock02z03", 1, "GENERATE", "V<80,6.25,320>/V<0,180,0>")
 be:sd("MODELCTRL", "g_rock02z03", 2, "GENERATE", "V<410,10,330>/V<0,90,0>")
+-- The two Gate Disk pads (matx02.lua, matx03.lua). Both work from the start.
 be:sd("MODELCTRL", "g_security", 0, "GENERATE", "V<-60,200,-210>/V<0,0,0>")
 be:sd("MODELCTRL", "g_security", 0, "SQ_POWERON")
 be:sd("MODELCTRL", "g_security", 1, "GENERATE", "V<490,10,80>/V<0,0,0>")
 be:sd("MODELCTRL", "g_security", 1, "SQ_POWERON")
+-- The puddle; it is switched on further down when flag 57 is set.
 be:sd("MODELCTRL", "g_puddlez03", 0, "GENERATE", "V<-87.5,177.5,-366.25>/V<0,0,0>")
+-- Flag 0 is set at every visit; no script of this stage asks for it, and what it stands for is not known.
 be:FLGset(0, 1)
+-- Runs startnpc.lua in a scene: it puts the two recorders, which the players can talk to, in their places.
 be:DMsetLua("startnpc.lua")
 be:DMrun()
+-- Flag 56: the seventh lever was switched on earlier. All seven are shown as on already.
 if be:FLGisOn(56) == 1 then
     be:sd("MODELCTRL", "g_lever01z03", 0, "SQ_SILENTON")
     be:sd("MODELCTRL", "g_lever01z03", 1, "SQ_SILENTON")
@@ -195,11 +215,15 @@ if be:FLGisOn(56) == 1 then
     be:sd("MODELCTRL", "g_lever01z03", 5, "SQ_SILENTON")
     be:sd("MODELCTRL", "g_lever01z03", 6, "SQ_SILENTON")
 end
+-- Flag 57: the puddle is on and one can pass its invisible wall. No script of this stage sets it; what sets it is not
+-- shown here.
 if be:FLGisOn(57) == 1 then
     be:sd("MODELCTRL", "g_puddlez03", 0, "SQ_SWON")
     be:sd("HITLANDMODEL", "hitpuddlez03", 0, "OFFHIT")
 end
+-- Two sounds of the stage begin; by their names perhaps music and forest noises, but this is not certain.
 be:sd("SOUND", nil, -1, "PLAY", "ST_VENOM")
 be:sd("SOUND", nil, -1, "PLAY", "AM_FORR1")
+-- The model that covers the picture starts dark, so that the setup is not seen.
 be:sd("MODELCTRL", "i_fadewn01", 0, "GENERATE", "SQ_BLOUT00")
 funcPlayerStatusGenerate()

@@ -1,6 +1,7 @@
 -- gbox03.lua
--- When box group 3 is finished, sets flag 116, adds 1 to counter 3 and shows the new total in the quest number on the
--- screen.
+-- Runs when box group 3 is finished. Adds 1 to counter 3, the quest's count, and shows the new total in the quest
+-- number on the screen. Flag 116 records that the group is done: start.lua sets this box up only while it is off, so
+-- it does not stand there again.
 be:FLGset(116, 1)
 local local_0 = 1
 be:COUNTERset(3, be:COUNTERget(3) + local_0)

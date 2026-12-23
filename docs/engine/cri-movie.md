@@ -1,4 +1,4 @@
-# CRI movies
+# How a movie is played
 
 How the opening movie is played: the engine's codec, the player (MWSFD) and its engine (SFD). [What the libraries are](cri.md).
 

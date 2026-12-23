@@ -7,7 +7,7 @@
 #define BATCH_ARRAYS    1           /* addresses: x positions, y normals, z colours, w texture coordinates (EXECUTE_PATH) */
 #define BATCH_MOTION    2           /* particles: x positions, y colours, z sizes: below 0 none, 0 steady, 1 accelerated */
 #define BATCH_LIFETIME  3           /* particles: x, y the span of ages drawn (p2DrawParticles) */
-#define BATCH_PACKET    2           /* EXECUTE_SWITCHCONTEXT: x the passes, y 0x1234 when a packet follows */
+#define BATCH_PACKET    2           /* EXECUTE_SWITCHCONTEXT: x the pass's number, y 0x1234 with the packet of pass 0 */
 
 ; -- matrices, a row a quadword
 #define MODEL_VIEW      0x00        /* p2SetMatrix, slot 0 */

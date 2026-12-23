@@ -1,22 +1,12 @@
-# Original Compiler (Metrowerks CodeWarrior for PS2)
+# The original compilers: how they were found, and running them
 
-The compilers are identified and running, and every function of the game matches under them: MWCCPS2 3.0b52 (build
-`030722`) for the game, its engine, Lua and the C++ runtime, 3.0b38 (`030307`) for zlib and libpng, and two builds of
-Sony EE GCC for the libraries Metrowerks did not compile. Which unit takes which, and the flags, are in
+Four compilers made the program: MWCCPS2 3.0b52 (build
+`030722`) the game, its engine, Lua and the C++ runtime, 3.0b38 (`030307`) zlib and libpng, and two builds of
+Sony's EE GCC the libraries Metrowerks did not compile. Which unit takes which, and the flags, are in
 [build profiles](build-profiles.md#what-each-library-was-built-with). Builds next to b52 that behave alike on
 everything measured (b50) are not ruled out.
 
-## Summary
-
-`game.elf` was built with **Metrowerks CodeWarrior for PlayStation 2**. This is the
-proprietary (never open-sourced) MWCCPS2 toolchain, discontinued ~2005 and now owned
-by NXP (via Motorola → Freescale). It is *not* legally redistributable, but the decomp
-community (decomp.me ecosystem) archives it as abandonware, exactly like the IDO/SGI
-compilers the SM64/OOT decomp projects use.
-
-The compiler is **not** in this repo (proprietary, and the rule here is that only
-analysis text is committed). Put your copy under the gitignored `local/mwcps2`, or,
-anywhere else, with `DW4_MWCC` pointing at it.
+`python3 tools/download_tools.py` fetches them all from their public releases ([quick start](../../README.md#quick-start)). They are not in this repository, since they are not free.
 
 ## Evidence in the binary
 
@@ -128,13 +118,6 @@ When hundreds of functions of one form resist every spelling, the compiler or it
 The `.init`/`.ctor` static-initialiser layout is reproduced: b52 emits a file's initialiser into `.init` and its table entry
 into `.ctor`, as retail laid them out ([static initialisers](emitted-functions.md#static-initialisers)). How the original
 linker merged everything into the one `main` section is not.
-
-## Legal note
-
-CodeWarrior for PS2 is proprietary (Metrowerks / NXP). These archives circulate
-as abandonware; using them to *understand* the original codegen is the same
-gray area as the N64 decomp scene, not a clean open-source tool. The compiler
-itself should not be redistributed further from here.
 
 ## References
 

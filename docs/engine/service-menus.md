@@ -1,4 +1,4 @@
-# The service menus
+# Who opens the status screen and the shops
 
 `beNDMWStatus` ([beNDMWStatus.cpp](../../src/game/beNDMWStatus.cpp)) opens the status screen and every shop. The scripts reach it by [messages](messenger.md) to `SUBWND`. It holds one window at a time, the root of
 a [window tree](windows.md).

@@ -1,4 +1,4 @@
-# Binary & Toolchain
+# The disc and the program file
 
 ## Disc / product identity
 
@@ -17,7 +17,7 @@ SYSTEM.CNF            boot config
 SLUS_208.36           main EE executable (ELF)
 NDMW.AFS              727 MB  CRI AFS archive (game data + Lua scripts)
 AREA.AFS              511 MB  CRI AFS archive (FMV + level data)
-OUTER.DAT             204 MB  (unexplored)
+OUTER.DAT             204 MB  zeros
 NDMW.IGB              106 KB  igBinary serialized data
 CDVD.FIC              lists ndmw.igb / area.afs / ndmw.afs
 MODULES/              IOP modules + IOPRP280.IMG
@@ -35,7 +35,7 @@ MODULES/              IOP modules + IOPRP280.IMG
 | Entry point | `0x00100008` |
 | Type | `EXEC` |
 | Section headers | 8 (`.shstrtab`, `.strtab`(0), `.symtab`(0), code, bss, `.comment`, `.reginfo`) |
-| Symbols | **stripped** (`.symtab` size 0); game code is `FUN_*` |
+| Symbols | **stripped** (`.symtab` size 0); the names in this source were [recovered](naming.md) |
 
 ### Program headers
 
@@ -68,57 +68,12 @@ save state:
 - the stack's live frames sit just below `0x02000000` (`0x01FFF000` holds words that are return
   addresses into the loaded section), and `0x01E00000`–`0x01F00000` is untouched.
 
-**So the space above the BSS is not free: it is the game's working memory.** It is nevertheless
-*movable*: `heap_start` is an argument to a call that this repo **re-links**, so a mod region can be
-placed at `0x0058D280`…`0x0058D280+N` with `SetupHeap` given `0x0058D280+N`, and segment 0's
-`FileSz`/`MemSz` grown by `N` so the region is file-backed. The cost is `N` bytes off the game's
-heap (≈8.3 MB live against ≈26 MB of address space; the game's *peak* is unmeasured). The call
-is in `src/runtime/crt0.S`.
+**So the space above the BSS is not free: it is the game's working memory.** Where it begins is an argument of a call in the start-up code (`src/runtime/crt0.S`), so a longer program moves it up and has that much less heap
+([changing the game](../changing-the-game.md#how-the-program-is-put-together)). How much the game needs at its peak has not been measured.
 
-Two addresses in that range recur as code immediates (`0x008BA000`, `0x00979680`) and are **not**
-anywhere as data; whether they are hardcoded pool bases or bit patterns is unresolved, and it only
-matters if a mod region is megabytes deep.
+### On the disc
 
-### Rebuilding the image with a mod
-
-The loadable image is one flat blob, and the build reproduces it **only while every unit keeps its
-size**, which the generated linker script enforces a unit at a time.
-
-- `tools/linkgen.py` emits `. = <offset>;` before every unit, pinning it to its retail address
-  (`. ` is an offset from the section start inside an output section, so an absolute VA would prefix
-  1 MB of zeros; measured). For a matched build this changes nothing and the byte-for-byte
-  comparison still holds; what it buys is that a **modified** unit may compile smaller or larger than
-  its retail slot without shifting any neighbour, so every absolute address in the data taken from the
-  retail image stays valid. A unit that outgrows its slot is a loud ld error, not a silent
-  misplacement.
-- **`make link`'s own output boots.** Measured: `build/game.elf` goes onto a disc and the game plays
-  (one LOAD at `0x00100000`, entry `0x100008`, and the CRT clears BSS itself, so the segment's
-  `MemSiz == FileSz` is fine).
-- A later step splices the linked section back into a copy of the retail ELF.
-  That is not needed to boot; it is what makes a mod *small*: the linked file is 7.3 MB because ld
-  pads its segment and adds a separately named `.exceptix` section. Retail retains exception-index
-  data within its flat image. A retail-shaped file
-  of 4,541,744 bytes lets the disc be patched **in place**, so the ISO keeps its exact size and a mod
-  is the bytes it actually changes.
-- The file is then written into the disc image (see below).
-
-**Measured end to end** (a patch that forces Very Hard by ignoring
-the difficulty argument): the patch compiles, `linkcheck` reports **15 differing bytes**, all inside
-`SYSsetDifficulty` (`0x371dd4`–`0x371de7`); the spliced ELF is retail-sized with those same
-15 bytes; the repacked ISO is **the same 1,448,902,656 bytes as the master and differs in exactly 15
-bytes**; and that disc boots and plays.
-
-What that means for how much a mod can change:
-
-- **Any function can be changed in its source.** The constraint is space: a
-  unit may grow only into slack a shrunk unit left, and retail's tiling is gap-free.
-- **Additions beyond the section** need the two things the memory map implies: the ELF container
-  grown (`FileSz`/`MemSz`) and the heap moved up, because the heap starts at the image's end.
-- On the disc the boot ELF sits at **LBA 289** with 17 files behind it (down to `OUTER.DAT` at
-  607458) and only **14 free sectors** at the end of the volume, so a section that *does* grow cannot
-  be written in place: the file is appended and its ISO9660 directory record re-pointed (a record
-  holds its extent and length as 8-byte both-endian fields, and the volume space size likewise). This
-  was verified by booting a grown image.
+The program begins at sector 289, with 17 files behind it, down to `OUTER.DAT` at sector 607,458. Only 14 sectors are free at the end of the volume. A program that needs no more sectors can be written in place; a longer one goes behind everything else, and its directory record, which has the place and the length, is changed.
 
 ### Entry point (`0x00100008`)
 
@@ -136,7 +91,7 @@ confirms the `r5900` language is required (plain MIPS would mis-decode it):
 
 - Language: **`r5900:LE:32:default`** (correct; the ELF's `5900` flag lets the
   opinion system select it automatically; no `EF_MIPS_MACH_5900` patch needed).
-- Dumps produced: **15,167 functions**, **28,784 strings**.
+- Its own analysis finds 15,167 of the [20,576 functions](function-inventory.md).
 
 ## Compiler & middleware
 
@@ -195,15 +150,4 @@ Sample of the non-`i` stubs:
 **No game-specific *symbol* survives.** Every gameplay function name in `data/functions.json`
 is a later recovery (RTTI/vtables, reflection), not an original symbol.
 
-## Notes for re-analysis
-
-- Never re-import into a new Ghidra project: reuse `ghidra-projects/dw4/dw4`.
-- Run a PyGhidra script with the project's own launcher (the `pyghidra-run` and `ghidra-post` wrapper names used on
-  other pages are the same thing; they are not installed commands):
-  `GHIDRA_INSTALL_DIR=<ghidra> local/pyghidra312-venv/bin/pyghidra --project-path ghidra-projects/dw4 --project-name dw4 --skip-analysis orig/SLUS-20836/SLUS_208.36 scripts/<script>.py <script args>`.
-  The options go before the binary and the script path comes right after it. `--project-path` is the folder that
-  holds `dw4.gpr`; passing the project folder itself creates a stray nested project. Run one Ghidra process at a time.
-  For a one-off decompile, `<ghidra>/support/analyzeHeadless ghidra-projects/dw4 dw4 -readOnly -noanalysis -process
-  -postScript <script>` also works.
-- The ELF's BSS region (`0x00554b00`+) holds every runtime global referenced in
-  these docs; addresses are stable across loads (no PIE/ASLR on PS2).
+The zeroed memory from `0x00554b00` on holds the variables these pages name. Their addresses are the same in every run.

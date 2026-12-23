@@ -1,6 +1,7 @@
 -- b0001009.lua
--- Last page of a menu in the talk with the person n_digilff: the first two lines run the scripts sinka14 and sinka15,
--- the third ends the talk.
+-- Last page of the digivolution menu of the Digi-Elf n_digilff number 1, a developers' shortcut, reached from
+-- b0001008. The talking player can unlock one form: Dukemon CM (Crimson Mode, sinka14) or Susanoomon (sinka15). The
+-- third line learns nothing and ends the talk.
 mswk80065 = "TALKFONT02/font01/I<25>"
 mswk80066 = "TALKFONT02/font02/I<26>"
 mswk80083 = "TALKFONT02/font03/I<27>"

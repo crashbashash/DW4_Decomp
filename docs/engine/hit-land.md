@@ -1,4 +1,4 @@
-# Hit and land checks (`beHitLandDeliv`, `beHitLandModel`)
+# Walls and floors (`beHitLandDeliv`, `beHitLandModel`)
 
 Two controllers answer a model's wall and floor checks. `beHitLandDeliv` ([beHitLandDeliv.cpp](../../src/game/beHitLandDeliv.cpp)) is the per-model side: it reads the model's transform and its ray settings and talks to the
 shared `beHitLandModel` ([beHitLandModel.cpp](../../src/game/beHitLandModel.cpp)), which

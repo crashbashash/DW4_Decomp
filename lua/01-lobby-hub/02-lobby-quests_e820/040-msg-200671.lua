@@ -1,6 +1,7 @@
 -- bML01023.lua
--- Shows two more pages in the talk with n_digilfm, then offers two choices: the first runs the scene script quest04,
--- the second shows one more line and closes the talk.
+-- Choice in the talk with the Digi-Elf n_digilfm whether to take the quest Captive Dungeon while the party is already
+-- on another one. He points this out and asks whether to drop it: the first answer starts Captive Dungeon in its
+-- place with quest04.lua, the second gets one more line and ends the talk.
 mswk200671 = "TALKFONT02/font00/I<28>"
 funcOneMessage(mswk200671)
 mswk200672 = "TALKFONT02/font00/I<29>"

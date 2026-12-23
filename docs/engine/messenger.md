@@ -1,4 +1,4 @@
-# The messenger
+# Messages between managers and scripts
 
 `beMessenger` ([beMessenger.cpp](../../src/game/beMessenger.cpp)) is how the game's managers and the scripts talk to each other. A message is a text, sent to a named group, and
 answered through lists of typed values.

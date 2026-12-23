@@ -1,7 +1,10 @@
 -- boot.lua
 -- Lists the files the stage has to load: the enemy groups for the chosen difficulty, the models and weapons of the
--- players who take part, the texts and signs in the game's language, and the scenery for the light mode.
+-- players who take part, the texts and signs in the game's language, and the scenery for the light mode. Runs first
+-- in the stage, before anything is placed. The names setFileNames to setFileNames7 are ours; the calls at the end
+-- show which are used.
 local setFileNames = function()
+    -- Models of the Digimon being played. Only if player 1 does not play are all 16 forms loaded instead.
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
         local count = 0
@@ -20,6 +23,8 @@ local setFileNames = function()
             for playerIndex = 0, 3 do
                 if be:SYSisJoinPlayer(playerIndex) == 1 then
                     local playerName = be:SYSgetPlayerName(playerIndex)
+                    -- With three or four players the q_ files are loaded instead of the p_ files: simpler models of
+                    -- the same Digimon, with fewer points and one picture.
                     local local_6 = gsub(playerName, "p_", "q_")
                     be:CFLsetName("_common/" .. local_6 .. ".igb")
                 end
@@ -45,6 +50,7 @@ local setFileNames = function()
     end
 end
 local setFileNames2 = function()
+    -- Models of the weapons in each player's three places; all weapons if player 1 does not play.
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
         local local_1
@@ -136,6 +142,7 @@ local setFileNames2 = function()
     end
 end
 local setFileNames3 = function()
+    -- Enemy and box groups of the stage: N normal, H hard, V very hard.
     if be:SYSgetDifficulty() == 0 then
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorN.igb")
     elseif be:SYSgetDifficulty() == 1 then
@@ -145,6 +152,7 @@ local setFileNames3 = function()
     end
 end
 local setFileNames4 = function(...)
+    -- Camera files, by the camera setting of the options. This function is never called in this script.
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetCameraMode() == 0 then
         be:CFLsetName(local_1 .. "aaaCamera.igb")
@@ -162,6 +170,7 @@ local setFileNames4 = function(...)
     end
 end
 local setFileNames5 = function(...)
+    -- Files by the version's region: Japan, America, Europe. This function is never called in this script.
     local list = {"AJP_", "AUS_", "AEU_"}
     local local_2 = be:SYSgetArea() + 1
     local local_3 = be:CFLgetFolderName() .. "/separate/" .. list[local_2]
@@ -174,10 +183,13 @@ local setFileNames5 = function(...)
     end
 end
 local setFileNames6 = function(...)
+    -- Texts and signs by language. In this version the answer is always 1, so USA_ is taken.
     local list = {"JPN_", "USA_", "ENG_", "FRA_", "ITA_", "GER_", "SPN_"}
     local local_2 = be:SYSgetCountry() + 1
     local local_3 = be:CFLgetFolderName() .. "/separate/" .. list[local_2]
     be:CFLsetName(local_3 .. "pack.igb")
+    -- Pack-only is always 1 in this version: only the pack file is loaded, and the single files named in the call are
+    -- skipped.
     if be:SYSgetIsPackOnly() == 0 then
         local local_4
         for i = 1, arg.n do
@@ -187,6 +199,7 @@ local setFileNames6 = function(...)
 end
 local setFileNames7 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
+    -- Scenery, in one of two sets by the light setting of the options: LS_ for 0, LH_ otherwise.
     if be:SYSgetLightMode() == 0 then
         local_1 = local_1 .. "LS_"
     else
@@ -200,9 +213,12 @@ local setFileNames7 = function(...)
         end
     end
 end
+-- Begins a new list, then adds the files group by group.
 be:CFLclear()
 setFileNames3()
 setFileNames()
 setFileNames2()
+-- Fonts, number signs, status icons and panels. The names matter only if pack-only were off.
 setFileNames6("FontTree", "DBBase", "bcnumic", "bitnum", "expnum", "getitempnl01", "getitempnl02", "getitempnl03", "pcnumic", "rareicon01", "stdownic00", "stdownic01", "stdownic02", "stdownic03", "stdownic04", "stdownic05", "stdownic06", "stdownic07", "stdownic08", "stdownic09", "stdownic10", "stpnl05", "zzstchgwb", "zzstchgwn", "stpnl01", "stpnl03", "stpnl04", "healnum", "stbase")
+-- Parts of the scenery and the breakable wall; again used only if pack-only were off.
 setFileNames7("BGG00n", "BGG00s", "BGJ00n", "BGJ00s", "BGG01n", "wall02z01")

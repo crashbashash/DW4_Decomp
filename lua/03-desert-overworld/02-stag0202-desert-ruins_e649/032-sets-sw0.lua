@@ -1,13 +1,19 @@
 -- mag_e_mummy.lua
--- Called by a Mummy's sequence to let only one of up to twelve Mummies have its magic request granted at a time: a
--- request sets that Mummy's own switch if no magic is under way, a reset clears the switch again.
+-- Called by the Mummy's sequences: with 'request' when it begins one of its three magic sequences, with 'reset' from
+-- SQ_NENTR. A request is granted to one Mummy only and noted in that copy's switch, g_sw0 to g_sw11. hit_e_mummy.lua
+-- reads the switch, but only for a healing that no hit in the game sets off.
 local ramNo = be:MDLgetRamNo()
+-- 1 once a request was granted. Neither this script nor hit_e_mummy.lua sets it back, so by these two only the first
+-- request of a visit is granted.
 if not g_magic then
     g_magic = 0
 end
+-- hit_e_mummy.lua gives g_switch its start value 0. Until a Mummy has been hit it is nil, and a request is then
+-- refused.
 if g_switch == 1 then
     g_switch = 0
 end
+-- One switch for each of up to twelve copies: 1 request granted, 2 hit since then (set by hit_e_mummy.lua).
 if not g_sw0 then
     g_sw0 = 0
 end
@@ -44,6 +50,7 @@ end
 if not g_sw11 then
     g_sw11 = 0
 end
+-- Comes from SQ_SMAGC, SQ_MMAGC and SQ_LMAGC, the small, middle and large magic.
 if be:MDLisCallName("request") == 1 then
     if g_magic == 0 and g_switch == 0 then
         g_magic = 1
@@ -73,6 +80,7 @@ if be:MDLisCallName("request") == 1 then
             g_sw11 = 1
         end
     end
+-- Comes from SQ_NENTR. Clears only this copy's switch, not g_magic.
 elseif be:MDLisCallName("reset") == 1 then
     if ramNo == 0 then
         g_sw0 = 0

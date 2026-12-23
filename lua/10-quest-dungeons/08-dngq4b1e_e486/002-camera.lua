@@ -1,7 +1,10 @@
 -- boot.lua
--- Lists the files the stage has to load: two camera animations, the enemy generators for the chosen difficulty, the
--- joined players' Digimon and weapons, and the fonts and display parts for the language. If player 1 has not joined,
--- it lists every Digimon and weapon.
+-- Lists the files the stage has to load, first thing when the stage is entered: camera, enemy groups for the chosen
+-- difficulty, the Digimon and weapons of the joined players, and the display pack of the language. If player 1 has
+-- not joined, it lists every weapon and 16 Digimon models. Five of its seven functions are used; setFileNames5 and
+-- setFileNames7 are never called.
+
+-- The players' Digimon. With one or two players their p_ models are loaded.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -17,6 +20,8 @@ local setFileNames = function()
                     be:CFLsetName("_common/" .. be:SYSgetPlayerName(playerIndex) .. ".igb")
                 end
             end
+        -- With three or four players the q_ file of the same Digimon is loaded instead: a simpler model with fewer
+        -- points and one picture.
         else
             for playerIndex = 0, 3 do
                 if be:SYSisJoinPlayer(playerIndex) == 1 then
@@ -26,6 +31,7 @@ local setFileNames = function()
                 end
             end
         end
+    -- Player 1 has not joined: a fixed list of 16 Digimon, whoever plays.
     else
         be:CFLsetName("_common/p_agumon.igb")
         be:CFLsetName("_common/p_alpha.igb")
@@ -45,6 +51,7 @@ local setFileNames = function()
         be:CFLsetName("_common/p_bwargrey.igb")
     end
 end
+-- The weapons: up to three for each player who has joined, or all of them when player 1 has not.
 local setFileNames2 = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -136,6 +143,7 @@ local setFileNames2 = function()
         be:CFLsetName("_common/w_sp0203.igb")
     end
 end
+-- The enemy generators, which hold what is in each group: N normal, H hard, V very hard.
 local setFileNames3 = function()
     if be:SYSgetDifficulty() == 0 then
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorN.igb")
@@ -145,6 +153,7 @@ local setFileNames3 = function()
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorV.igb")
     end
 end
+-- The camera file for the camera setting of the options, then the scene cameras named in the call.
 local setFileNames4 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetCameraMode() == 0 then
@@ -154,6 +163,8 @@ local setFileNames4 = function(...)
     end
     if arg.n ~= 0 then
         be:CFLsetName(local_1 .. "ACMR_pack.igb")
+        -- SYSgetIsPackOnly is always 1 in this version: only the pack is listed, never the single files named in the
+        -- call. The same holds below.
         if be:SYSgetIsPackOnly() == 0 then
             local local_2
             for i = 1, arg.n do
@@ -162,6 +173,7 @@ local setFileNames4 = function(...)
         end
     end
 end
+-- Files by the region of the version: Japan, America, Europe. Not called in this stage.
 local setFileNames5 = function(...)
     local list = {"AJP_", "AUS_", "AEU_"}
     local local_2 = be:SYSgetArea() + 1
@@ -174,6 +186,7 @@ local setFileNames5 = function(...)
         end
     end
 end
+-- Files by language: fonts, number signs, status panels. This version always takes the USA_ pack.
 local setFileNames6 = function(...)
     local list = {"JPN_", "USA_", "ENG_", "FRA_", "ITA_", "GER_", "SPN_"}
     local local_2 = be:SYSgetCountry() + 1
@@ -186,6 +199,7 @@ local setFileNames6 = function(...)
         end
     end
 end
+-- Files by the light setting of the options, LS_ for 0 and LH_ otherwise. Not called in this stage.
 local setFileNames7 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetLightMode() == 0 then
@@ -201,6 +215,7 @@ local setFileNames7 = function(...)
         end
     end
 end
+-- The list is begun anew and filled from here on.
 be:CFLclear()
 setFileNames4("animCamera01", "animCamera02")
 setFileNames3()

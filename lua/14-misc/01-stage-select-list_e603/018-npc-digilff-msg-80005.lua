@@ -1,6 +1,7 @@
 -- n_digilff_00.lua
--- Talk with the Digi-Elf (n_digilff) number 0: one message, then two choices. The first opens a menu of several pages
--- (b0001001) that leads to the time scripts and fieldquest; the second ends the talk.
+-- Talk with the Digi-Elf (n_digilff) number 0 of the developers' stage, who changes the story flags. The first choice
+-- opens a menu of three pages (b0001001) that puts the story at a chosen chapter, from its beginning to its finished
+-- state; the second ends the talk. hit_n_digilff starts it when a player talks to her.
 funcOpenMessage("talk", "n_digilff", "デジルフ")
 mswk80005 = "TALKFONT02/font00/I<48>"
 funcOneMessage(mswk80005)

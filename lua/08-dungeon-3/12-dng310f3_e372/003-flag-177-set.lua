@@ -1,3 +1,4 @@
 -- gbox18.lua
--- When box group 18 of this final dungeon area is finished, sets flag 177, a flag of this stage.
+-- Runs when box group 18 of this stage is finished and sets flag 177. The stage's setup (start.lua) brings this box
+-- only while that flag is off, so it does not stand there again on a later visit. Nothing else follows from it.
 be:FLGset(177, 1)

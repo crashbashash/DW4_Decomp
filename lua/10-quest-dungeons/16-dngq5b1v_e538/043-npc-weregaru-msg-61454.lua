@@ -1,9 +1,14 @@
 -- n_weregaru_00h.lua
--- Talk with WereGarurumon, who offers a weapon or armor for the first item on his list of seven weapons and two
--- armors that the player carries. On the first choice the trade script itemchange135 runs; without a fitting item he
--- only talks.
+-- Trade talk of WereGarurumon on hard difficulty (h), started by hit_n_weregaru.lua when a player hits, that is
+-- addresses, him. He offers a fixed weapon or armor for the first item on his list of seven weapons and two armors
+-- that player 1 has. If the player accepts, itemchange135.lua swaps them; without a fitting item he only talks.
+
+-- g_SItem... is what he wants from the player, g_TItem... what he gives; itemchange135.lua reads both. 0 means
+-- nothing suitable has been found yet.
 g_SItemDB = 0
 funcOpenMessage("talk", "n_weregaru", "ワーガルルモン")
+-- The equipment of player 1 (number 0) is searched; the first find counts. He does not ask for key item 11. Victor
+-- Sword alpha for Sword Break alpha.
 if be:SYSctlDeviceFolder("IS", 0, "weapon", 35, 0, 0) == 1 then
     mswk61454 = "TALKFONT02/font00/I<457>"
     funcOneMessage(mswk61454)
@@ -13,6 +18,7 @@ if be:SYSctlDeviceFolder("IS", 0, "weapon", 35, 0, 0) == 1 then
     g_SItemID = 35
     g_TItemDB = "weapon"
     g_TItemID = 235
+-- Denji Prince alpha for Kamikiri Maru beta.
 elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 85, 0, 0) == 1 then
     mswk61456 = "TALKFONT02/font00/I<459>"
     funcOneMessage(mswk61456)
@@ -22,6 +28,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 85, 0, 0) == 1 then
     g_SItemID = 85
     g_TItemDB = "weapon"
     g_TItemID = 76
+-- Hekatoncheir alpha for Dyno Tooth gamma.
 elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 110, 0, 0) == 1 then
     mswk61458 = "TALKFONT02/font00/I<461>"
     funcOneMessage(mswk61458)
@@ -31,6 +38,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 110, 0, 0) == 1 then
     g_SItemID = 110
     g_TItemDB = "weapon"
     g_TItemID = 52
+-- Atlas Board alpha for Onslaught alpha. armor2 are the Boards, armor1 the Cores.
 elseif be:SYSctlDeviceFolder("IS", 0, "armor2", 3, 0, 0) == 1 then
     mswk61460 = "TALKFONT02/font00/I<463>"
     funcOneMessage(mswk61460)
@@ -40,6 +48,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "armor2", 3, 0, 0) == 1 then
     g_SItemID = 3
     g_TItemDB = "weapon"
     g_TItemID = 45
+-- Spirit Core alpha for Drill Bunker alpha.
 elseif be:SYSctlDeviceFolder("IS", 0, "armor1", 21, 0, 0) == 1 then
     mswk61462 = "TALKFONT02/font00/I<465>"
     funcOneMessage(mswk61462)
@@ -49,6 +58,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "armor1", 21, 0, 0) == 1 then
     g_SItemID = 21
     g_TItemDB = "weapon"
     g_TItemID = 195
+-- Grand Blade beta for the armor Beast Board alpha.
 elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 226, 0, 0) == 1 then
     mswk61464 = "TALKFONT02/font00/I<467>"
     funcOneMessage(mswk61464)
@@ -58,6 +68,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 226, 0, 0) == 1 then
     g_SItemID = 226
     g_TItemDB = "armor2"
     g_TItemID = 24
+-- Apocalypse alpha for the armor Meteor Board alpha.
 elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 160, 0, 0) == 1 then
     mswk61466 = "TALKFONT02/font00/I<469>"
     funcOneMessage(mswk61466)
@@ -67,6 +78,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 160, 0, 0) == 1 then
     g_SItemID = 160
     g_TItemDB = "armor2"
     g_TItemID = 6
+-- Battle Hawk beta for the armor Rack Board alpha.
 elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 1, 0, 0) == 1 then
     mswk61468 = "TALKFONT02/font00/I<471>"
     funcOneMessage(mswk61468)
@@ -76,6 +88,7 @@ elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 1, 0, 0) == 1 then
     g_SItemID = 1
     g_TItemDB = "armor2"
     g_TItemID = 27
+-- Dragoon alpha for Infinity alpha.
 elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 70, 0, 0) == 1 then
     mswk61470 = "TALKFONT02/font00/I<473>"
     funcOneMessage(mswk61470)
@@ -85,6 +98,8 @@ elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 70, 0, 0) == 1 then
     g_SItemID = 70
     g_TItemDB = "weapon"
     g_TItemID = 245
+-- Nothing he wants: he claims to have finished trading and sends the player to the others. No flag is asked, so he
+-- says so even before any trade.
 else
     mswk61472 = "TALKFONT02/font00/I<475>"
     funcOneMessage(mswk61472)
@@ -92,6 +107,7 @@ else
     funcOneMessage(mswk61473)
     funcCloseMessage("talk", "n_weregaru", "ワーガルルモン")
 end
+-- Something was found: the player chooses whether to trade.
 if g_SItemDB ~= 0 then
     mswk61474 = "TALKFONT02/font01/I<71>"
     mswk61475 = "TALKFONT02/font02/I<72>"
@@ -101,7 +117,9 @@ if g_SItemDB ~= 0 then
     be:DMswtSD("SELECTCTRL", "i_messcr", g_messPlayerNo, "GETSELECT")
     be:DMcase(0)
     funcOneMessage(mswk61476)
+    -- First choice, accepted: this script swaps the items and sets flag 388 (the middle of the quest Trader Hall).
     be:DMsetLua("itemchange135.lua")
+    -- Second choice, declined: he complains, and nothing is swapped.
     be:DMcase(1)
     funcOneMessage(mswk61477)
     funcCloseMessage("talk", "n_weregaru", "ワーガルルモン")

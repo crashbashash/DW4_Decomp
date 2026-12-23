@@ -1,6 +1,7 @@
 -- hit_g_rock01z02.lua
--- Runs when the second rock (g_rock01z02) is hit: unless the hit was a technique or a scene is playing, gives every
--- player in the game nine each of the disks 0 to 11 and shows a message.
+-- Runs when the second rock (g_rock01z02) is hit: unless the hit was a technique of the kinds 40040 to 40099 (Freeze,
+-- Power Down, sleep, bind and the like) or a scene is playing, gives every player in the game nine each of the disks
+-- 0 to 11 and shows a message. Fire, ice, thunder, dark and poison techniques work like any other blow.
 if funcTechWazaHitCheck() == 1 then
 elseif be:DMgetCount() == 0 then
     be:MDLsetDMGTurn(0)

@@ -1,6 +1,9 @@
 -- boot.lua
--- Runs first in the stage and lists the files to load: the models of the joined players' Digimon (the q_ versions
--- with three or more players), their weapons, and the fonts and display pictures of the game's language.
+-- Runs first in the stage and lists the files to load: the models of the Digimon being played (with three or more
+-- players the q_ files instead of the p_ ones), the weapons they carry, and the pack of fonts and display pictures
+-- for the game's language. The helpers for enemy groups, cameras, region and light are defined but not used here.
+
+-- The players' Digimon: one model file for each player who takes part.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -16,6 +19,8 @@ local setFileNames = function()
                     be:CFLsetName("_common/" .. be:SYSgetPlayerName(playerIndex) .. ".igb")
                 end
             end
+        -- Three or four players: the same names with q_ in place of p_. These are simpler models of the same Digimon,
+        -- with fewer points and one picture.
         else
             for playerIndex = 0, 3 do
                 if be:SYSisJoinPlayer(playerIndex) == 1 then
@@ -25,6 +30,7 @@ local setFileNames = function()
                 end
             end
         end
+    -- No player 1 has joined: load all 16 playable Digimon.
     else
         be:CFLsetName("_common/p_agumon.igb")
         be:CFLsetName("_common/p_alpha.igb")
@@ -44,6 +50,8 @@ local setFileNames = function()
         be:CFLsetName("_common/p_bwargrey.igb")
     end
 end
+-- The players' weapons: up to three places for each player; an empty place gives nil. Without a player 1 all weapon
+-- models are loaded.
 local setFileNames2 = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0
@@ -135,6 +143,7 @@ local setFileNames2 = function()
         be:CFLsetName("_common/w_sp0203.igb")
     end
 end
+-- Enemy groups, one file for each difficulty: N normal, H hard, V very hard. Never called: this stage has no groups.
 local setFileNames3 = function()
     if be:SYSgetDifficulty() == 0 then
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorN.igb")
@@ -144,6 +153,7 @@ local setFileNames3 = function()
         be:CFLsetName(be:CFLgetFolderName() .. "/separate/generatorV.igb")
     end
 end
+-- Camera files, chosen by the camera setting of the options. Never called in this stage.
 local setFileNames4 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetCameraMode() == 0 then
@@ -161,6 +171,7 @@ local setFileNames4 = function(...)
         end
     end
 end
+-- Files that differ by the version's region (list: Japan, USA, Europe). Never called in this stage.
 local setFileNames5 = function(...)
     local list = {"AJP_", "AUS_", "AEU_"}
     local local_2 = be:SYSgetArea() + 1
@@ -173,11 +184,14 @@ local setFileNames5 = function(...)
         end
     end
 end
+-- Files that differ by language, such as fonts and display pictures. The country is always 1 in this version, so USA_
+-- is used.
 local setFileNames6 = function(...)
     local list = {"JPN_", "USA_", "ENG_", "FRA_", "ITA_", "GER_", "SPN_"}
     local local_2 = be:SYSgetCountry() + 1
     local local_3 = be:CFLgetFolderName() .. "/separate/" .. list[local_2]
     be:CFLsetName(local_3 .. "pack.igb")
+    -- Pack only is always 1 in this version: the pack holds everything and the single files are not loaded.
     if be:SYSgetIsPackOnly() == 0 then
         local local_4
         for i = 1, arg.n do
@@ -185,6 +199,7 @@ local setFileNames6 = function(...)
         end
     end
 end
+-- Light files, LS_ or LH_ by the light setting of the options. Never called in this stage.
 local setFileNames7 = function(...)
     local local_1 = be:CFLgetFolderName() .. "/separate/"
     if be:SYSgetLightMode() == 0 then
@@ -200,6 +215,7 @@ local setFileNames7 = function(...)
         end
     end
 end
+-- The work itself: empty the list, then add Digimon, weapons and the language pack.
 be:CFLclear()
 setFileNames()
 setFileNames2()

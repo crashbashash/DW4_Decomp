@@ -1,6 +1,7 @@
 -- gbox06.lua
--- When box group 6 is finished, sets flag 193, adds 2 to counter 3 on difficulty 0 or 1 on any other, and shows the
--- new count in the quest's number on the screen.
+-- Runs when box group 6 is finished. Adds 2 on normal difficulty, 1 on hard and very hard, to counter 3, the quest's
+-- points, which decide how many box groups come after the boss Tonogeko dies, and shows the new count. Sets flag 193,
+-- so that start.lua does not put this box there again when the stage is loaded anew.
 be:FLGset(193, 1)
 local local_0
 if be:SYSgetDifficulty() == 0 then

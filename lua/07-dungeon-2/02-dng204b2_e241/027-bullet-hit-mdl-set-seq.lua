@@ -1,12 +1,18 @@
 -- hit_e_mummy.lua
--- Works out a hit on a Mummy enemy: damage, effects and experience, with a magic sequence when its HP falls below 60
--- percent. Bullet kind 90026 can instead give it back half its full HP, once for each Mummy.
+-- Runs when a Mummy is hit and works out damage, effects such as sleep, bind, stun or poison, and experience. The hit
+-- that takes it below 60 percent of its HP makes it cast a magic at once. Two more reactions, one of them healing
+-- half its HP, belong to kinds of hits that no hit box in the game has.
+
+-- g_magic and g_sw0 to g_sw11 hold which Mummy's turn it is to cast (see mag_e_mummy.lua). g_magic is only given its
+-- first value here.
 if not g_magic then
     g_magic = 0
 end
+-- Only asked for in the healing below. What sets g_switch to 1 is not known.
 if not g_switch then
     g_switch = 0
 end
+-- One switch for each of up to twelve Mummies: 1 its request to cast was granted, 2 it has been hit since then.
 if not g_sw0 then
     g_sw0 = 0
 end
@@ -44,6 +50,8 @@ if not g_sw11 then
     g_sw11 = 0
 end
 local ramNo = be:MDLgetRamNo()
+-- local_1 is 1 at the first hit after the request was granted, 2 at later ones, 0 without a request. Only the healing
+-- below uses it.
 local local_1 = 0
 if ramNo == 0 then
     if g_sw0 == 1 then
@@ -130,6 +138,7 @@ elseif ramNo == 11 then
         local_1 = 2
     end
 end
+-- Kinds from 90000 on are carried by no hit box in the game, so this branch and the next, the healing, never run.
 if be:MDLgetBulletKind() == 90123 then
     be:MDLsetSeq("SQ_SWON")
 elseif be:MDLgetBulletKind() == 90026 then
@@ -139,6 +148,7 @@ elseif be:MDLgetBulletKind() == 90026 then
     else
         be:MDLsetSeq("SQ_NRECV")
     end
+-- PCBA is the players' push: the Mummy is moved back and takes no damage.
 elseif be:MDLgetBulletName() == "PCBA" then
     be:MDLsetSeq("SQ_PUSHED")
 elseif be:BLTisHitCheck() == 0 then
@@ -146,6 +156,8 @@ elseif be:BLTisHitCheck() == 0 then
 else
     local isCritical = be:BLTisCritical()
     local damageValue = be:BLTgetDamageValue(isCritical)
+    -- A hit without damage: a technique that puts to sleep, binds, or lowers values. The first effect that applies is
+    -- used.
     if damageValue == 0 then
         local time = 0
         if time == 0 then
@@ -161,6 +173,8 @@ else
             end
         end
         if time == 0 then
+            -- The technique Freeze: lowers the chances of a critical hit, of stunning and of evading. A lower speed
+            -- is written too, but nothing reads it (a mistake of the original), so the Mummy is not slowed.
             time = be:BLTgetAttackDownTime("TIME")
             if time > 0 then
                 local attackDownTime = be:BLTgetAttackDownTime("SUBAYASA")
@@ -171,6 +185,7 @@ else
             end
         end
         if time == 0 then
+            -- The technique Power Down: lowers strength and defence.
             time = be:BLTgetPowerDownTime("TIME")
             if time > 0 then
                 local powerDownTime = be:BLTgetPowerDownTime("TSUYOSA")
@@ -178,6 +193,8 @@ else
                 be:MDLsetSD("SETPOWERDOWN", "I<" .. time .. ">/I<" .. powerDownTime .. ">/I<" .. powerDownTime2 .. ">")
             end
         end
+        -- 0: the hit has no such effect, the Mummy guards. Below 0: the effect did not take. Above 0: it did. The
+        -- player's skill grows in all three cases.
         if time == 0 then
             be:MDLsetSeq("SQ_GUARD")
             be:BLTcalcSkillUp(0, 0)
@@ -192,11 +209,14 @@ else
         be:BLTcalcSkillUp(1, isCritical)
         be:MDLaddHp(-damageValue)
         be:MDLdspDamage(damageValue)
+        -- How it reacts: 0 small, 1 middle, 2 large wound, 3 dead.
         local damageRank = be:BLTgetDamageRank(be:MDLgetHp(), isCritical)
+        -- While bound it shows only the small wound, or the small magic when this hit takes it below 60 percent.
         if damageRank < 3 and be:MDLisStatus(be:MDLgetInfoName(), be:MDLgetRamNo(), "BIND") == 1 then
             if be:MDLgetHp() < be:MDLgetMHp() * 0.6 and be:MDLgetHp() + damageValue >= be:MDLgetMHp() * 0.6 then
                 be:MDLsetSD("SETLABEL", "SQ_SDMG/" .. be:BLTgetAttributeStr())
                 be:MDLsetSeq("SQ_SMAGC")
+            -- Falling below 30 percent changes nothing while it is bound: the same small wound as in the last branch.
             elseif be:MDLgetHp() < be:MDLgetMHp() * 0.3 and be:MDLgetHp() + damageValue >= be:MDLgetMHp() * 0.3 then
                 be:MDLsetSD("SETLABEL", "SQ_SDMG/" .. be:BLTgetAttributeStr())
                 be:MDLsetSeq("SQ_SDMG")
@@ -204,9 +224,11 @@ else
                 be:MDLsetSD("SETLABEL", "SQ_SDMG/" .. be:BLTgetAttributeStr())
                 be:MDLsetSeq("SQ_SDMG")
             end
+        -- Not bound, and this hit took it below 60 percent: a large wound followed by the large magic.
         elseif damageRank < 3 and be:MDLgetHp() < be:MDLgetMHp() * 0.6 and be:MDLgetHp() + damageValue >= be:MDLgetMHp() * 0.6 then
             be:MDLsetSD("SETLABEL", "SQ_LDMG/" .. be:BLTgetAttributeStr())
             be:MDLsetSeq("SQ_LMAGC")
+        -- This hit took it below 30 percent: always a large wound, but no magic.
         elseif damageRank < 3 and be:MDLgetHp() < be:MDLgetMHp() * 0.3 and be:MDLgetHp() + damageValue >= be:MDLgetMHp() * 0.3 then
             be:MDLsetSD("SETLABEL", "SQ_LDMG/" .. be:BLTgetAttributeStr())
             be:MDLsetSeq("SQ_LDMG")
@@ -219,11 +241,13 @@ else
         elseif damageRank == 2 then
             be:MDLsetSD("SETLABEL", "SQ_LDMG/" .. be:BLTgetAttributeStr())
             be:MDLsetSeq("SQ_LDMG")
+        -- Dead: the experience is given and its number shown.
         elseif damageRank == 3 then
             be:MDLsetSD("SETLABEL", "SQ_DDMG/" .. be:BLTgetAttributeStr())
             be:MDLsetSeq("SQ_DDMG")
             be:MDLdspExp(be:BLTcalcEXPUp())
         end
+        -- Only a middle or large wound can stun; poison can come with any wound that does not kill.
         if damageRank == 1 or damageRank == 2 then
             local stunTime = be:BLTgetStunTime(damageValue, isCritical)
             if stunTime > 0 then

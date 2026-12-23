@@ -1,6 +1,7 @@
 -- mch_e_geko.lua
--- Counts its calls by the enemy e_geko in one counter for the whole stage; the first four only raise the count, and
--- every later call puts the calling model back into its waiting sequence.
+-- Called by the sequence SQ_MAGIC of the enemy e_geko each time it casts. All copies of e_geko in the stage share the
+-- count g_magicCount: after four castings, each further attempt sends the caster back to standing, until a hit on an
+-- e_geko sets the count back (hit_e_geko.lua).
 if not g_magicCount then
     g_magicCount = 0
 end

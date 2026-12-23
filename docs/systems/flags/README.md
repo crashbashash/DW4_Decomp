@@ -1,4 +1,4 @@
-# `flags/`: flag and progression data
+# The story's flags, and every place that uses one
 
 The authoritative mapping of every flag operation in the game's Lua. The big per-flag xref is
 kept as **TSV**, not markdown, so it stays machine-readable and greppable.

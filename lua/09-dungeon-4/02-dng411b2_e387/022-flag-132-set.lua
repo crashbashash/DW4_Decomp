@@ -1,3 +1,3 @@
 -- gbox04.lua
--- When box group 4 is finished, sets flag 132, so that the stage's start script does not put these boxes there again.
+-- When box group 4 is finished, sets flag 132, so that the stage's start script does not put this box there again.
 be:FLGset(132, 1)

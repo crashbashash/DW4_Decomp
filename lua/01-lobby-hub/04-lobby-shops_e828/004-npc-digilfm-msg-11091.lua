@@ -1,7 +1,10 @@
 -- n_digilfm_02.lua
--- Talk with the Digi-Elf number 2, once flag 98 (valley river story event done) is on. The pages depend on the first
--- player's level (16, 46, 76), flag 86 (main story cleared) and flags 371 to 373 and 375; some talks set flag 64
--- (shop counter interaction) or 375 (shop story event).
+-- Talk with the male Digi-Elf number 2, who stands here once flag 98 (valley river story event done) is on. He
+-- reports up to three energy build-ups in the Venom Jungle, one more at each of player 1's levels 16, 46 and 76, and
+-- gives thanks when they are dealt with (flags 371 to 373). Reporting one sets flag 64; no script of this stage asks
+-- for it.
+
+-- Flags 908, 909 and 910: player 1 has reached level 16, 46, 76. Worked out anew at each talk, as start.lua does too.
 be:FLGset(908, 0)
 if be:SYSgetPlayerLevel(0) >= 16 then
     be:FLGset(908, 1)
@@ -14,6 +17,7 @@ be:FLGset(910, 0)
 if be:SYSgetPlayerLevel(0) >= 76 then
     be:FLGset(910, 1)
 end
+-- Below level 16: only thanks for the help so far, and no new trouble is reported.
 if be:FLGisOn(98) == 1 and be:FLGisOn(908) == 0 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -26,7 +30,9 @@ if be:FLGisOn(98) == 1 and be:FLGisOn(908) == 0 then
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- Level 16 to 45, main story not cleared (flag 86 off): only the first incident can come up.
 elseif be:FLGisOn(98) == 1 and be:FLGisOn(908) == 1 and be:FLGisOn(909) == 0 and be:FLGisOn(86) == 0 then
+    -- Flag 371: the first Venom Jungle incident is settled. No script of this stage sets it.
     if be:FLGisOn(371) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
         mswk11093 = "TALKFONT02/font00/I<167>"
@@ -35,6 +41,8 @@ elseif be:FLGisOn(98) == 1 and be:FLGisOn(908) == 1 and be:FLGisOn(909) == 0 and
         funcOneMessage(mswk11094)
         funcCloseMessage("talk", "n_digilfm", "デジルフ")
         be:DMrun()
+        -- Flag 64: he has reported an incident. It is set the same way for all three; what it starts is not shown in
+        -- this stage.
         be:FLGset(64, 1)
     elseif be:FLGisOn(371) == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -47,6 +55,7 @@ elseif be:FLGisOn(98) == 1 and be:FLGisOn(908) == 1 and be:FLGisOn(909) == 0 and
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- Level 46 to 75, main story not cleared: a second incident can follow the first.
 elseif be:FLGisOn(98) == 1 and be:FLGisOn(909) == 1 and be:FLGisOn(910) == 0 and be:FLGisOn(86) == 0 then
     if be:FLGisOn(371) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -57,6 +66,8 @@ elseif be:FLGisOn(98) == 1 and be:FLGisOn(909) == 1 and be:FLGisOn(910) == 0 and
         funcCloseMessage("talk", "n_digilfm", "デジルフ")
         be:DMrun()
         be:FLGset(64, 1)
+    -- Flag 372: the second incident is settled. While it is off he reports the energy again. No script of this stage
+    -- sets it.
     elseif be:FLGisOn(371) == 1 and be:FLGisOn(372) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
         mswk11099 = "TALKFONT02/font00/I<171>"
@@ -77,6 +88,7 @@ elseif be:FLGisOn(98) == 1 and be:FLGisOn(909) == 1 and be:FLGisOn(910) == 0 and
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- Level 76 and more, main story not cleared: a third incident can follow.
 elseif be:FLGisOn(98) == 1 and be:FLGisOn(910) == 1 and be:FLGisOn(86) == 0 then
     if be:FLGisOn(371) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -96,6 +108,8 @@ elseif be:FLGisOn(98) == 1 and be:FLGisOn(910) == 1 and be:FLGisOn(86) == 0 then
         funcCloseMessage("talk", "n_digilfm", "デジルフ")
         be:DMrun()
         be:FLGset(64, 1)
+    -- Flag 373: the third incident is settled. While it is off he reports the third one. No script of this stage sets
+    -- it.
     elseif be:FLGisOn(371) == 1 and be:FLGisOn(372) == 1 and be:FLGisOn(373) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
         mswk11107 = "TALKFONT02/font00/I<174>"
@@ -116,7 +130,9 @@ elseif be:FLGisOn(98) == 1 and be:FLGisOn(910) == 1 and be:FLGisOn(86) == 0 then
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- Level 76 and more, main story cleared (flag 86): the same three incidents, after one talk about the victory.
 elseif be:FLGisOn(98) == 1 and be:FLGisOn(910) == 1 and be:FLGisOn(86) == 1 then
+    -- Flag 375: he has spoken about the party's victory over the final boss. That talk comes only once.
     if be:FLGisOn(375) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
         mswk11111 = "TALKFONT02/font00/I<176>"
@@ -153,6 +169,7 @@ elseif be:FLGisOn(98) == 1 and be:FLGisOn(910) == 1 and be:FLGisOn(86) == 1 then
         funcCloseMessage("talk", "n_digilfm", "デジルフ")
         be:DMrun()
         be:FLGset(64, 1)
+    -- All three incidents are settled: thanks, with a last page of its own.
     elseif be:FLGisOn(375) == 1 and be:FLGisOn(371) == 1 and be:FLGisOn(372) == 1 and be:FLGisOn(373) == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
         mswk11119 = "TALKFONT02/font00/I<169>"
@@ -164,6 +181,7 @@ elseif be:FLGisOn(98) == 1 and be:FLGisOn(910) == 1 and be:FLGisOn(86) == 1 then
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- Level 16 to 45, main story cleared: the talk about the victory, then the first incident only.
 elseif be:FLGisOn(98) == 1 and be:FLGisOn(908) == 1 and be:FLGisOn(909) == 0 and be:FLGisOn(86) == 1 then
     if be:FLGisOn(375) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -194,6 +212,7 @@ elseif be:FLGisOn(98) == 1 and be:FLGisOn(908) == 1 and be:FLGisOn(909) == 0 and
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- Level 46 to 75, main story cleared: the talk about the victory, then the first and second incident.
 elseif be:FLGisOn(98) == 1 and be:FLGisOn(909) == 1 and be:FLGisOn(910) == 0 and be:FLGisOn(86) == 1 then
     if be:FLGisOn(375) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")

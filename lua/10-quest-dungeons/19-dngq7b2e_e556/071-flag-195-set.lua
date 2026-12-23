@@ -1,6 +1,7 @@
 -- gbox08.lua
--- When box group 8 is finished, adds 5 to counter 3 on the highest difficulty but resets it to 0 on the others, and
--- updates the number on the screen. Sets flag 195, so that the boxes do not come again.
+-- When box group 8 is finished, changes the quest's points (counter 3, the number on the screen): 5 more on very
+-- hard, but all points lost on normal and hard. When the boss Tonogeko dies, these points decide which reward boxes
+-- come. Sets flag 195, so that start.lua does not place this box again.
 be:FLGset(195, 1)
 local local_0
 if be:SYSgetDifficulty() == 2 then

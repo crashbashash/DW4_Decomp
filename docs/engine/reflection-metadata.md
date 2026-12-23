@@ -1,4 +1,4 @@
-# Reflection metadata: MetaObjects, MetaFields and the `be*` structures
+# What the classes say about themselves: fields, types, enums
 
 Every class of the engine and the game describes itself: a `MetaObject` for the class and a `MetaField` for each field, with **name, offset and type**. The `.igb` files are written and read by these descriptions, and they are the only
 place where a program without symbols still spells out its data structures. [Objects and metadata](objects-and-metadata.md) tells what the engine does with them; this page is about reading them out of the binary.

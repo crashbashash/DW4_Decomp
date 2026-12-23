@@ -1,4 +1,4 @@
-# Metrowerks runtime: start-up, double support, new/delete and C++ exceptions
+# Metrowerks' runtime: start-up, `new` and `delete`, C++ exceptions
 
 The front of the image, `0x100008` up to `0x1029f8`, is the CodeWarrior for PlayStation 2 runtime the game links
 before Sony's libraries: the start-up file, the conversions and comparisons MWCC calls for `double`, array

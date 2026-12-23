@@ -1,8 +1,10 @@
 -- hit_e_rare.lua
--- Works out a player's hit on the enemy e_rare: damage, status effects, reaction and experience. It plays a 'call'
--- reaction once its HP is 30% of the maximum below a stored value, and reactions specific to the attacking player
--- while its g_shield variable is 1.
+-- Works out a player's hit on the enemy e_rare: damage, status effects, reaction and experience. While its shield is
+-- up (g_shield0 to g_shield7, one for each copy), a damaging hit makes it strike back and poison the attacker. Once
+-- its HP is 30% of the maximum below the value stored in g_HP when the shield went up, it plays a 'call' reaction
+-- instead.
 local shootRamNo = be:BLTgetShootRamNo()
+-- g_HP0 to g_HP7: the HP each copy had when its shield went up. hck_e_rare.lua stores them; 0 until then.
 if not g_HP0 then
     g_HP0 = 0
 end
@@ -27,6 +29,7 @@ end
 if not g_HP7 then
     g_HP7 = 0
 end
+-- g_shield0 to g_shield7: 1 while the shield of that copy is up, also kept by hck_e_rare.lua.
 if not g_shield0 then
     g_shield0 = 0
 end
@@ -51,6 +54,7 @@ end
 if not g_shield7 then
     g_shield7 = 0
 end
+-- local_1 and local_2 become the stored HP and the shield state of the copy that was hit.
 local local_1 = 0
 local local_2 = 0
 local ramNo = be:MDLgetRamNo()
@@ -79,6 +83,7 @@ elseif ramNo == 7 then
     local_1 = g_HP7
     local_2 = g_shield7
 end
+-- PCBA is the push: the enemy is moved back and takes no damage, shield or not.
 if be:MDLgetBulletName() == "PCBA" then
     be:MDLsetSeq("SQ_PUSHED")
 elseif be:BLTisHitCheck() == 0 then
@@ -86,6 +91,8 @@ elseif be:BLTisHitCheck() == 0 then
 else
     local isCritical = be:BLTisCritical()
     local damageValue = be:BLTgetDamageValue(isCritical)
+    -- No damage: sleep, bind, Freeze and Power Down are tried in turn. A time of 0 is no such effect, below 0 it did
+    -- not take.
     if damageValue == 0 then
         local time = 0
         if time == 0 then
@@ -128,16 +135,24 @@ else
             be:MDLsetDMGTurn(0)
             be:BLTcalcSkillUp(1, 0)
         end
+    -- The hit does damage: take the HP, show the number, then choose the reaction by its rank.
     else
         be:BLTcalcSkillUp(1, isCritical)
         be:MDLaddHp(-damageValue)
         be:MDLdspDamage(damageValue)
         local damageRank = be:BLTgetDamageRank(be:MDLgetHp(), isCritical)
+        -- local_7: the HP at which it 'calls', 30% of its maximum below the stored HP. With nothing stored it is
+        -- below 0 and never reached.
         local local_7 = local_1 - be:MDLgetMHp() * 0.3
+        -- Bound and still alive: never more than the small reactions.
         if damageRank < 3 and be:MDLisStatus(be:MDLgetInfoName(), be:MDLgetRamNo(), "BIND") == 1 then
             if be:MDLgetHp() <= local_7 then
                 be:MDLsetSD("SETLABEL", "SQ_SDMG/" .. be:BLTgetAttributeStr())
+                -- The 'call' reaction, in a small, middle and large form (SCALL, MCALL, LCALL). What it does beyond
+                -- the wound is not known.
                 be:MDLsetSeq("SQ_SCALL")
+            -- Shield up: the wound sequence itself strikes back. There is one for each player (P0 to P3), so that
+            -- only the attacker is poisoned.
             elseif local_2 == 1 then
                 if shootRamNo == 0 then
                     be:MDLsetSD("SETLABEL", "SQ_SDMG/" .. be:BLTgetAttributeStr())
@@ -222,6 +237,8 @@ else
                 be:MDLsetSD("SETLABEL", "SQ_LDMG/" .. be:BLTgetAttributeStr())
                 be:MDLsetSeq("SQ_LDMG")
             end
+        -- Rank 3 is death: with the shield up it has a sequence for each player here too. Then the experience is
+        -- given.
         elseif damageRank == 3 then
             if local_2 == 1 then
                 if shootRamNo == 0 then
@@ -243,6 +260,8 @@ else
             end
             be:MDLdspExp(be:BLTcalcEXPUp())
         end
+        -- Stun can come with middle and large hits, poison with any hit it survives; the shield does not prevent
+        -- either.
         if damageRank == 1 or damageRank == 2 then
             local stunTime = be:BLTgetStunTime(damageValue, isCritical)
             if stunTime > 0 then

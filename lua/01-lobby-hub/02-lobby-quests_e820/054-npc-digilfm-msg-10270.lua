@@ -1,6 +1,9 @@
 -- n_digilfm_04.lua
--- Talk with the Digi-Elf who gives the quest Captive Dungeon, for at most two players; by difficulty, player 1 needs
--- 25, 35 or 45 cards. Once flag 387 (middle of the quest) is on, player 1 gets the reward scene and flag 418 is set.
+-- Talk with the Digi-Elf who gives the quest Captive Dungeon, called when a player talks to copy 4 of n_digilfm. At
+-- most two may play, and player 1 needs 25, 35 or 45 cards by difficulty; only he can take or stop the quest. Once
+-- flag 387 (middle of the quest) is on, player 1 gets the reward scene and flag 418 (reward given) is set.
+
+-- Flags 931, 932, 933 stand for the difficulty normal, hard, very hard. They are worked out anew at each talk.
 be:FLGset(931, 0)
 be:FLGset(932, 0)
 be:FLGset(933, 0)
@@ -11,6 +14,7 @@ elseif be:SYSgetDifficulty() == 1 then
 else
     be:FLGset(931, 1)
 end
+-- Flags 925, 926, 927: player 1 has at least 25, 35, 45 cards, the number needed on normal, hard, very hard.
 be:FLGset(925, 0)
 if be:SYSctlCardFolder("KAZU", 0) >= 25 then
     be:FLGset(925, 1)
@@ -23,14 +27,18 @@ be:FLGset(927, 0)
 if be:SYSctlCardFolder("KAZU", 0) >= 45 then
     be:FLGset(927, 1)
 end
+-- Flag 934: the one who talks is player 1, whom the Digi-Elf calls the leader.
 be:FLGset(934, 0)
 if g_messPlayerNo == 0 then
     be:FLGset(934, 1)
 end
+-- Flag 936: at most two players are in the game.
 be:FLGset(936, 0)
 if be:SYSgetPlayerNinzu() <= 2 then
     be:FLGset(936, 1)
 end
+-- Normal difficulty from here on. Flag 92 on: this Digi-Elf stands in the lobby. Too few cards: he wants nothing to
+-- do with the player. Flag 3: Death Valley's boss is beaten.
 if be:FLGisOn(931) == 1 and be:FLGisOn(92) == 1 and be:FLGisOn(925) == 0 and be:FLGisOn(3) == 0 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -43,7 +51,9 @@ if be:FLGisOn(931) == 1 and be:FLGisOn(92) == 1 and be:FLGisOn(925) == 0 and be:
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- Enough cards, at most two players, reward not yet given (418), middle of the quest not reached (387).
 elseif be:FLGisOn(931) == 1 and be:FLGisOn(92) == 1 and be:FLGisOn(925) == 1 and be:FLGisOn(936) == 1 and be:FLGisOn(418) == 0 and be:FLGisOn(387) == 0 and be:FLGisOn(3) == 0 then
+    -- No quest in progress (409 off): he asks for his lost Booster Pack, and bML01022 asks whether to take the quest.
     if be:FLGisOn(934) == 1 and be:FLGisOn(409) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
         mswk10272 = "TALKFONT02/font00/I<224>"
@@ -60,6 +70,8 @@ elseif be:FLGisOn(931) == 1 and be:FLGisOn(92) == 1 and be:FLGisOn(925) == 1 and
         funcOneMessage(mswk10277)
         be:DMsetLua("bML01022.lua")
         be:DMrun()
+    -- Another quest is in progress (379 is Captive Dungeon under way): same request, then bML01023 asks whether to
+    -- start this one.
     elseif be:FLGisOn(934) == 1 and be:FLGisOn(409) == 1 and be:FLGisOn(379) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
         mswk10278 = "TALKFONT02/font00/I<224>"
@@ -76,12 +88,14 @@ elseif be:FLGisOn(931) == 1 and be:FLGisOn(92) == 1 and be:FLGisOn(925) == 1 and
         funcOneMessage(mswk10283)
         be:DMsetLua("bML01023.lua")
         be:DMrun()
+    -- Captive Dungeon itself is under way: bML01024 asks whether to stop it.
     elseif be:FLGisOn(934) == 1 and be:FLGisOn(409) == 1 and be:FLGisOn(379) == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
         mswk10284 = "TALKFONT02/font00/I<230>"
         funcOneMessage(mswk10284)
         be:DMsetLua("bML01024.lua")
         be:DMrun()
+    -- Not player 1: he asks to have the leader brought to him.
     elseif be:FLGisOn(934) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
         mswk10285 = "TALKFONT02/font00/I<231>"
@@ -93,6 +107,7 @@ elseif be:FLGisOn(931) == 1 and be:FLGisOn(92) == 1 and be:FLGisOn(925) == 1 and
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- The reward has been given (418): he only gives thanks for the help.
 elseif be:FLGisOn(931) == 1 and be:FLGisOn(92) == 1 and be:FLGisOn(925) == 1 and be:FLGisOn(418) == 1 and be:FLGisOn(387) == 0 and be:FLGisOn(3) == 0 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -105,6 +120,7 @@ elseif be:FLGisOn(931) == 1 and be:FLGisOn(92) == 1 and be:FLGisOn(925) == 1 and
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- Back from the quest (387 on): treasure04 gives player 1 the reward; anybody else is asked to bring the leader.
 elseif be:FLGisOn(931) == 1 and be:FLGisOn(92) == 1 and be:FLGisOn(925) == 1 and be:FLGisOn(418) == 0 and be:FLGisOn(387) == 1 and be:FLGisOn(3) == 0 then
     if be:FLGisOn(934) == 1 and 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -113,6 +129,8 @@ elseif be:FLGisOn(931) == 1 and be:FLGisOn(92) == 1 and be:FLGisOn(925) == 1 and
         be:DMsetLua("treasure04.lua")
         be:DMrun()
         be:FLGset(418, 1)
+        -- Clears flag 0 three times, which has no further effect. The hard and very hard branches do not do it; the
+        -- reason is not known.
         be:FLGset(0, 0)
         be:FLGset(0, 0)
         be:FLGset(0, 0)
@@ -127,6 +145,7 @@ elseif be:FLGisOn(931) == 1 and be:FLGisOn(92) == 1 and be:FLGisOn(925) == 1 and
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- More than two players: he begins to speak of the matter, then puts it off to a more private place.
 elseif be:FLGisOn(931) == 1 and be:FLGisOn(92) == 1 and be:FLGisOn(925) == 1 and be:FLGisOn(936) == 0 and be:FLGisOn(3) == 0 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -141,6 +160,7 @@ elseif be:FLGisOn(931) == 1 and be:FLGisOn(92) == 1 and be:FLGisOn(925) == 1 and
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- The same talks again for hard difficulty (932), with 35 cards needed (926).
 elseif be:FLGisOn(932) == 1 and be:FLGisOn(92) == 1 and be:FLGisOn(926) == 0 and be:FLGisOn(3) == 0 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -248,6 +268,7 @@ elseif be:FLGisOn(932) == 1 and be:FLGisOn(92) == 1 and be:FLGisOn(926) == 1 and
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- The same talks once more for very hard difficulty (933), with 45 cards needed (927).
 elseif be:FLGisOn(933) == 1 and be:FLGisOn(92) == 1 and be:FLGisOn(927) == 0 and be:FLGisOn(3) == 0 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")
@@ -355,6 +376,8 @@ elseif be:FLGisOn(933) == 1 and be:FLGisOn(92) == 1 and be:FLGisOn(927) == 1 and
     else
         be:MsgBox("デバッグ：会話の制御に抜けがあります")
     end
+-- After Death Valley's boss is beaten (flag 3), at any difficulty: no quest, only his fear that the enemy will come
+-- again.
 elseif be:FLGisOn(3) == 1 and be:FLGisOn(92) == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")

@@ -1,4 +1,4 @@
-# Lua script decompilation
+# How the scripts were decompiled
 
 The game's runtime logic is written in **Lua 4.0.1** and shipped as compiled
 bytecode chunks concatenated inside `NDMW.AFS` entries (the "stage packs").
@@ -20,6 +20,11 @@ The first line of a script has the developers' names for it, which the tree buil
 stands below as a comment. It comes from `data/script-notes.tsv` (entry, chunk, note; ASCII, in
 order), which the tree builder refuses when a row names no script or says nothing; after a change to it, run the builder and then
 `python3 scripts/flag_meanings.py lua docs/systems/flags`, whose table cites the scripts' lines.
+
+A long script also has notes inside, each above the line it is about, from `data/script-inner-notes.tsv` (entry, chunk,
+line, text, note; in order). The line counts in the script as `build/lua_decompiled` has it, without any comment, and
+the text is that line without its indentation: when the decompiler writes the line another way, the tree builder stops
+and names the row, so a note cannot slip to another line.
 
 ## Bytecode facts (verified against reference Lua 4.0.1 source)
 

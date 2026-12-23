@@ -93,7 +93,7 @@ Paths are repository-relative, and commands run from the repository root.
   folder of the library whose unit defines its subject, and `support/` holds the project-wide utilities no single library owns); `tools/` build and matching tools ([README](tools/README.md)); `scripts/`
   analysis; `data/` recovered data; `lua/` the game's Lua scripts decompiled and filed by stage
   (`scripts/lua_tree.py` resolves a pack entry and chunk to its file); `docs/` the documentation
-  ([index](docs/README.md), whose Conventions cover how documents are written).
+  ([start page](docs/README.md), [rules](docs/conventions.md)).
 - The build follows the [dtk-template](https://github.com/encounter/dtk-template) layout
   ([build system](docs/build-system.md)): each version's address-bearing tables live in `config/<GAMEID>/`
   (`config.yml`, `symbols.txt`, `units.tsv` as the splits, `regions.tsv`, `data-owners.tsv`, `unit-*`,
@@ -101,7 +101,7 @@ Paths are repository-relative, and commands run from the repository root.
   (`debt-baseline.json`, `typed-*`). `make` extracts the executable from a disc image in `orig/<GAMEID>/`,
   and `python3 tools/download_tools.py` fetches the pinned compilers into `local/`.
 - Documentation states the current state, never tallies of matched functions, and a method document names
-  no function ([conventions](docs/README.md#conventions); `make hygiene` enforces the function names).
+  no function ([conventions](docs/conventions.md#rules); `make hygiene` enforces the function names).
   Preserve unrelated changes.
 
 ## Decompilation
@@ -139,7 +139,7 @@ scratch; what lands is both matched and readable.
   `stripped` for an out-of-line destructor copy the retail linker dead-stripped);
   [emitted functions](docs/engine/emitted-functions.md).
 - **Progress is fully matched source** (`functions.fully_matched` in `docs/progress.json`; what counts is
-  in the [conventions](docs/README.md#conventions)). No partial score for a near miss, and no figure summed
+  in the [conventions](docs/conventions.md#rules)). No partial score for a near miss, and no figure summed
   with asm bodies.
 - **No asm bodies.** Every function has its source in `src/`. Retail instructions wrapped in an `asm`
   function recover nothing and are not committed; `make check` files any that appear as `asm-body`, counted in no figure. The exception is a
@@ -291,7 +291,7 @@ How it is enforced:
 
 ## Retail-game work
 
-Read [testing tools](testing/tools.md), the [game reference](docs/reference/game-reference.md),
+Read [testing tools](testing/tools.md), [controls, screens and places](docs/systems/screens-and-places.md),
 [stage selection](docs/systems/dev-stage-debug-menu.md) and the documentation for the build under test.
 Live-memory claims need a running-game or offline savestate read; a savestate carries the loaded world, so
 test a disc change by booting the disc and loading the stage afterwards. Menus accept stick and D-pad; in the

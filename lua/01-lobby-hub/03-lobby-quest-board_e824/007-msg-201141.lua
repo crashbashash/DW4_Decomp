@@ -1,6 +1,7 @@
 -- bML01039.lua
--- Continues the talk with n_digilfm after the first answer in bML01038.lua: one page, then two answers. The first
--- runs quest06stop.lua, the second gets a last page and ends the talk.
+-- After the player said in bML01038.lua that the quest Dungeon of Doom goes badly, the Digi-Elf (n_digilfm) asks
+-- whether to cancel it. Yes runs quest06stop.lua, which clears the quest's flags; the other answer continues the
+-- quest, and he mentions the open gate and ends the talk.
 mswk201141 = "TALKFONT02/font00/I<51>"
 funcOneMessage(mswk201141)
 mswk20115 = "TALKFONT02/font01/I<52>"

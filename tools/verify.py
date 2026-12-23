@@ -279,6 +279,14 @@ def loaded_bytes(img, va, n):
     return b""
 
 
+def missing_map(path):
+    """The sentence that stops a program without its symbol map. It is no empty map: names that contradict it would pass."""
+    path = os.path.abspath(path)
+    inside = path.startswith(ROOT + os.sep)
+    return (f"there is no symbol map at {os.path.relpath(path, ROOT) if inside else path}, and without it no name can be checked "
+            "against its address. Another version's is made by `make tables GAMEID=<GAMEID>`")
+
+
 def load_symbols(path):
     """config/SLUS-20836/symbols.txt -> {name: (va, size)} plus {(va): name}. Cached per path.
 
@@ -294,7 +302,7 @@ def load_symbols(path):
 def _load_symbols(path):
     by_name, by_va = {}, {}
     if not os.path.exists(path):
-        return by_name, by_va      # a fixture without a map: nothing resolves by name
+        raise FileNotFoundError(missing_map(path))
     for ln in open(path):
         if ln.startswith("#") or not ln.strip():
             continue
@@ -2917,6 +2925,9 @@ def main(argv=None):
     ap.add_argument("--verbose", action="store_true")
     a = ap.parse_args(argv)
     va = int(a.address, 0)
+    if not os.path.exists(a.symbols):
+        print("verify: " + missing_map(a.symbols), file=sys.stderr)
+        return 2
     source, tmp = a.source, None
     # A translation unit defines many functions; verify the one at this address by
     # splitting it out first (tools/units.py).  A one-function file is used as-is.

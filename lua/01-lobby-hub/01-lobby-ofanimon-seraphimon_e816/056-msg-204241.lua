@@ -1,6 +1,7 @@
 -- bML02110.lua
--- Shows the five-page answer to the fourth line of the four-line menu in bML02107, then continues the lobby talk with
--- bML02097.
+-- Answer to the fourth topic in the weapon unit staff member's menu (bML02107): five pages on the colors of weapon
+-- names, which show how much the values of a weapon are raised. Then bML02097 asks whether to go back into the talk
+-- or end it.
 mswk204241 = "TALKFONT02/font00/I<244>"
 funcOneMessage(mswk204241)
 mswk204242 = "TALKFONT02/font00/I<245>"

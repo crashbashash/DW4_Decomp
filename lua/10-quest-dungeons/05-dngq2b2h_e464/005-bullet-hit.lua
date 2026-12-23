@@ -1,22 +1,30 @@
 -- hit_e_pharaoh.lua
--- Works out a player's hit on the enemy Pharaoh: guarding, damage, and effects such as sleep, bind, stun and poison.
--- When the hit kills it, experience is shown and the kill is added to that player's counter and the total on the
--- screen.
+-- Works out a player's hit on the enemy Pharaohmon (e_pharaoh): guarding, damage, reaction, and ailments such as
+-- sleep, bind, stun and poison. When the hit kills it, experience is shown and the kill is added to that player's
+-- counter and to the total on the screen.
+
+-- g_magic and g_switch are only prepared here; this script does not use them further.
 if not g_magic then
     g_magic = 0
 end
 if not g_switch then
     g_switch = 0
 end
+-- ENSP is the name for hits of kind 90000 and up, which are not players' attacks. They do nothing here, and it does
+-- not turn round.
 if be:MDLgetBulletName() == "ENSP" then
     be:MDLsetDMGTurn(0)
+-- PCBA is the player's push: it is moved back and takes no damage.
 elseif be:MDLgetBulletName() == "PCBA" then
     be:MDLsetSeq("SQ_PUSHED")
+-- Hit box 0 always guards; only its other hit boxes can be wounded. Which part of the body box 0 is, is not known.
 elseif be:BLTisHitCheck() == 0 or be:MDLgetBulletBoxNo() == 0 then
     be:MDLsetSeq("SQ_GUARD")
 else
     local isCritical = be:BLTisCritical()
     local damageValue = be:BLTgetDamageValue(isCritical)
+    -- A hit without damage can still leave an ailment. They are tried in turn until one answers something other than
+    -- 0.
     if damageValue == 0 then
         local time = 0
         if time == 0 then
@@ -32,6 +40,8 @@ else
             end
         end
         if time == 0 then
+            -- Technique Freeze: lowers critical chance, stun chance and evasion for a time. A lower speed is written
+            -- too, but nothing reads it (a mistake of the original).
             time = be:BLTgetAttackDownTime("TIME")
             if time > 0 then
                 local attackDownTime = be:BLTgetAttackDownTime("SUBAYASA")
@@ -42,6 +52,7 @@ else
             end
         end
         if time == 0 then
+            -- Technique Power Down: lowers strength and defence for a time.
             time = be:BLTgetPowerDownTime("TIME")
             if time > 0 then
                 local powerDownTime = be:BLTgetPowerDownTime("TSUYOSA")
@@ -49,10 +60,12 @@ else
                 be:MDLsetSD("SETPOWERDOWN", "I<" .. time .. ">/I<" .. powerDownTime .. ">/I<" .. powerDownTime2 .. ">")
             end
         end
+        -- 0: the hit has no such effect, so it is guarded. Below 0: the effect did not take. Above 0: it took.
         if time == 0 then
             be:MDLsetSeq("SQ_GUARD")
             be:BLTcalcSkillUp(0, 0)
         elseif time < 0 then
+            -- Keeps it from turning towards the player who hit it.
             be:MDLsetDMGTurn(0)
             be:BLTcalcSkillUp(0, 0)
         else
@@ -60,10 +73,13 @@ else
             be:BLTcalcSkillUp(1, 0)
         end
     else
+        -- The skill of the player with this weapon or technique grows.
         be:BLTcalcSkillUp(1, isCritical)
         be:MDLaddHp(-damageValue)
         be:MDLdspDamage(damageValue)
+        -- Rank of the reaction: 0 small, 1 middle, 2 large, 3 dead.
         local damageRank = be:BLTgetDamageRank(be:MDLgetHp(), isCritical)
+        -- While bound it only shows the small wound, however strong the hit, unless it dies.
         if damageRank < 3 and be:MDLisStatus(be:MDLgetInfoName(), be:MDLgetRamNo(), "BIND") == 1 then
             be:MDLsetSD("SETLABEL", "SQ_SDMG/" .. be:BLTgetAttributeStr())
             be:MDLsetSeq("SQ_SDMG")
@@ -76,6 +92,8 @@ else
         elseif damageRank == 2 then
             be:MDLsetSD("SETLABEL", "SQ_LDMG/" .. be:BLTgetAttributeStr())
             be:MDLsetSeq("SQ_LDMG")
+        -- Dead: shows the experience and adds one to the kill count of the player who did it (counters 3 to 6 for
+        -- players 0 to 3).
         elseif damageRank == 3 then
             be:MDLsetSD("SETLABEL", "SQ_DDMG/" .. be:BLTgetAttributeStr())
             be:MDLsetSeq("SQ_DDMG")
@@ -97,9 +115,12 @@ else
                 be:COUNTERset(6, local_3)
                 be:sd("NUMBERCTRL", "questnm0", 3, "SETVALUE", "I<" .. be:COUNTERget(6) .. ">")
             end
+            -- Total of all players' kills. The gene scripts compare the sum of these counters with the stage's
+            -- target.
             g_counter_total = be:COUNTERget(3) + be:COUNTERget(4) + be:COUNTERget(5) + be:COUNTERget(6)
             be:sd("NUMBERCTRL", "questnm1", 0, "SETVALUE", "I<" .. g_counter_total .. ">")
         end
+        -- Only a middle or large hit can stun; poison can follow any hit that does not kill.
         if damageRank == 1 or damageRank == 2 then
             local stunTime = be:BLTgetStunTime(damageValue, isCritical)
             if stunTime > 0 then

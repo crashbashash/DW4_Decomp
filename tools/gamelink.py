@@ -16,6 +16,7 @@ Where the original's order cannot be had from the source, config/<GAMEID>/link-e
 with it, unchanged source gives the original's bytes. tools/modbuild.py is the program to run.
 """
 import bisect
+import difflib
 import os
 import re
 import struct
@@ -602,15 +603,47 @@ def link(units, exceptions, script, folder, elf):
     return program
 
 
-def read_exceptions(path):
-    """The rows of link-exceptions.tsv."""
+def read_exceptions(path, shared=None):
+    """The rows of link-exceptions.tsv. A version's own file holds only what differs from `shared`, the USA version's rows: `not` and
+    one of them, and behind it the rows that take its place. The place counts, for moves are carried out one after the other."""
     with open(path) as fh:
-        return [line.rstrip("\n").split("\t") for line in fh if line.strip() and not line.startswith("#")]
+        rows = [line.rstrip("\n").split("\t") for line in fh if line.strip() and not line.startswith("#")]
+    if shared is None:
+        return rows
+    instead, last = {}, []
+    behind = last
+    for row in rows:
+        if row[0] != "not":
+            behind.append(row)
+        elif row[1:] in shared:
+            behind = instead.setdefault(shared.index(row[1:]), [])
+        else:
+            raise LinkError("%s takes away a row that config/SLUS-20836/link-exceptions.tsv does not have: %s"
+                            % (os.path.relpath(path, ROOT), " ".join(row[1:])))
+    return [row for i, held in enumerate(shared) for row in instead.get(i, [held])] + last
 
 
-def write_exceptions(path, rows):
-    """Write the rows below the comment the file has."""
-    with open(path) as fh:
-        head = [line for line in fh if line.startswith("#")]
+VERSION_HEAD = """# What this version's link has differently from config/SLUS-20836/link-exceptions.tsv, which says what the rows mean: `not` and one of
+# its rows, then the rows that take its place, if any. Written by `python3 tools/modbuild.py --exceptions --version <GAMEID>`.
+"""
+
+
+def write_exceptions(path, rows, shared=None):
+    """Write the rows below the comment the file has; for a version's own file only what differs from `shared`."""
+    head = VERSION_HEAD
+    if os.path.exists(path):
+        with open(path) as fh:
+            head = "".join(line for line in fh if line.startswith("#"))
+    if shared is not None:
+        steps = difflib.SequenceMatcher(None, [tuple(row) for row in shared], [tuple(row) for row in rows], False).get_opcodes()
+        own = []
+        for what, lo, hi, first, end in steps:
+            if what == "insert" and lo:     # stands behind a row that stays, or before the very first
+                lo, first = lo - 1, first - 1
+            elif what == "insert":
+                hi, end = 1, end + 1
+            if what != "equal":
+                own += [["not"] + row for row in shared[lo:hi]] + rows[first:end]
+        rows = own
     with open(path, "w") as fh:
-        fh.write("".join(head) + "".join("\t".join(row) + "\n" for row in rows))
+        fh.write(head + "".join("\t".join(row) + "\n" for row in rows))

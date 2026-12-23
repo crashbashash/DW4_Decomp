@@ -1,3 +1,4 @@
 -- gbox01.lua
--- When box group 1 is finished, sets flag 164, a flag of this stage, to record it.
+-- Runs when box group 1 is finished. Sets flag 164, by which the stage's start script does not put this box out again
+-- on a later visit.
 be:FLGset(164, 1)

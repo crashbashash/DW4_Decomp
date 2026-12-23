@@ -3,6 +3,7 @@
 import os
 import struct
 import sys
+import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -50,6 +51,23 @@ class Order(unittest.TestCase):
     def test_what_stands_elsewhere_has_the_originals_neighbours(self):
         at = {"a": 8, "b": 16, "c": 24, "d": 32, "e": 0}
         self.assertEqual(list(gamelink.misplaced(list("cabxde"), at)), [("e", None, "a"), ("c", "b", "d")])
+
+
+class Exceptions(unittest.TestCase):
+    SHARED = [["name", "a", "b"], ["move", ".text", "x", "y"], ["move", ".text", "z", "x"]]
+
+    def test_a_version_holds_only_what_differs(self):
+        w, v = ["move", ".text", "w", "y"], ["move", ".text", "v", "w"]
+        name, x, z = self.SHARED
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "link-exceptions.tsv")
+            for rows in ([name, w, v, z], [name, x, z], [name, z], [name, x, w, z], [name, x, z, w], [w, name, x, z], [w]):
+                gamelink.write_exceptions(path, rows, self.SHARED)
+                self.assertEqual(gamelink.read_exceptions(path, self.SHARED), rows)
+            gamelink.write_exceptions(path, [name, w, v, z], self.SHARED)
+            self.assertEqual(gamelink.read_exceptions(path), [["not"] + x, w, v])
+            with self.assertRaisesRegex(gamelink.LinkError, "does not have"):
+                gamelink.read_exceptions(path, self.SHARED[:1])
 
 
 if __name__ == "__main__":

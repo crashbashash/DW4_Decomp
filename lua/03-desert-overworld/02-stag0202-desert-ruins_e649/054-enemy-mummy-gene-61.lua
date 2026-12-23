@@ -1,6 +1,7 @@
 -- mata00.lua
--- The first time all players stand in the area together, makes all Mummymon and Tyrannomon vanish and starts enemy
--- group 61; a variable keeps it from happening again during the same visit.
+-- Runs when a player enters or leaves its area. The first time all players stand in it together, all Mummymon and
+-- Tyrannomon in the stage vanish and enemy group 61 starts in their place. The variable g_IFLG00 keeps this from
+-- happening again during the same visit. What group 61 contains is not known here.
 if be:MATisAllPlayer() == 1 and g_IFLG00 ~= 1 then
     be:sd("ENEMY", "e_mummy", -1, "SQ_ERAS")
     be:sd("ENEMY", "e_tyrano", -1, "SQ_ERAS")

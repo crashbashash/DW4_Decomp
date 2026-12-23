@@ -1,4 +1,4 @@
-# Game RAM: `beNDMWGameRam`
+# The players' data in memory (`beNDMWGameRam`)
 
 `Gap::Bec::beNDMWGameRam`, a `beBaseInfoManager` (messenger name `GAMERAM`) holds the run-time game state: one common data list
 shared by all players and one player data list per player (four). The flags, key items and counters of the common list are the first player's own. Each list is a list of named

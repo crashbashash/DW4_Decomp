@@ -1,6 +1,7 @@
 -- bML02010.lua
--- Second of the two explanations by the lobby's gate staff member (n_digilfm), five pages long; then the scene runs
--- bML02011, which asks whether to return to the topics.
+-- Second topic of the lobby's gate staff member (n_digilfm), chosen in bML02008, coming back from a different server:
+-- five pages on the Gate Disk and on the Emergency Gate, which leads back to a Security Hole once. Then bML02011 asks
+-- whether to return to the topics or end the talk.
 mswk201861 = "TALKFONT02/font00/I<20>"
 funcOneMessage(mswk201861)
 mswk201862 = "TALKFONT02/font00/I<21>"

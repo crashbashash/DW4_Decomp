@@ -1,7 +1,8 @@
 -- treasure05.lua
--- Ends the quest Trader Hall with the Digi-Elf (copy 7): if player 1 has one of the difficulty's listed weapons or
--- armors unequipped, it is swapped for an improved copy, once per difficulty, setting flag 430, 437 or 444 (quest
--- done). If it is equipped, the quest stays open.
+-- Ends the quest Trader Hall in the talk with the Digi-Elf (n_digilfm, copy 7). If player 1 has one of the
+-- difficulty's listed weapons or armors, not equipped, it is swapped for a better copy, once per difficulty, and flag
+-- 430, 437 or 444 (quest done) is set. If it is equipped, the quest stays open; without such an item it ends with no
+-- reward.
 mswk25246 = "TALKFONT02/font00/I<583>"
 mswk25247 = "TALKFONT02/font00/I<584>"
 mswk25248 = "TALKFONT02/font00/I<585>"
@@ -34,34 +35,52 @@ mswk25274 = "TALKFONT01/font00/I<603>"
 mswk25275 = "TALKFONT01/font00/I<604>"
 mswk25276 = "TALKFONT01/font00/I<605>"
 mswk25277 = "TALKFONT01/font00/I<606>"
+-- First the quest's flags are cleared; the branches for an equipped item set them on again, except 424. While 409
+-- (quest act in progress) is on, n_digilff copy 1 does not offer the Digi-Lab.
 be:FLGset(409, 0)
+-- 380: quest under way, Trader Hall. 388: the middle of this quest.
 be:FLGset(380, 0)
 be:FLGset(388, 0)
+-- 571 to 575: progress of the quest. While 572 is on, n_digilff copy 0 does not offer the bank; no script of this
+-- stage asks for the others.
 be:FLGset(571, 0)
 be:FLGset(572, 0)
 be:FLGset(573, 0)
 be:FLGset(574, 0)
 be:FLGset(575, 0)
+-- Another marker of a quest in progress; no script of this stage asks for it.
 be:FLGset(424, 0)
+-- Starts a device of the lobby. What g_cytrerp2 is, is not known.
 be:sd("MODELCTRL", "g_cytrerp2", 0, "SQ_POWERON")
+-- Closes the window of the talk that led here. 7 is the copy of n_digilfm; the names in Japanese letters say
+-- Digi-Elf.
 funcCloseMessage("talk", "n_digilfm", "デジルフ", 7, "noturn")
+-- Normal difficulty: six weapons are looked for in a fixed order, and only the first one found counts.
 if be:SYSgetDifficulty() == 0 then
+    -- 576: the reward on normal has been given. It is never cleared in this stage, so there is only one exchange.
     if be:FLGisOn(576) == 0 then
+        -- Weapon 12 is the Crusher (gamma). The first 0 is player 1, the last two are revision and sockets.
         if be:SYSctlDeviceFolder("IS", 0, "weapon", 12, 0, 0) == 1 then
             if be:SYSctlDeviceFolder("ISEQUIP", 0, "weapon", 12, 0, 0) == 0 then
+                -- 415 to 420: sub-flags of the quest board; no script of this stage asks for them. 419 is left as it
+                -- is here.
                 be:FLGset(415, 0)
                 be:FLGset(416, 0)
                 be:FLGset(417, 0)
                 be:FLGset(418, 0)
                 be:FLGset(420, 0)
                 be:FLGset(576, 1)
+                -- Quest done on normal. start.lua and n_digilfm_10.lua copy it to flag 928; the latter has more to
+                -- say once all seven quests are done.
                 be:FLGset(430, 1)
                 be:SYSctlDeviceFolder("CLR", 0, "weapon", 12, 0, 0)
+                -- The same weapon comes back with revision 30 and 2 sockets.
                 be:SYSctlDeviceFolder("SET", 0, "weapon", 12, 30, 2)
                 funcOpenMessage("talk", "n_digilfm", "デジルフ", 7)
                 funcOneMessage(mswk25246)
                 funcOneMessage(mswk25247)
                 funcCloseMessage("talk", "n_digilfm", "デジルフ", 7, "noturn")
+                -- The sound that goes with the reward, then a message naming the item given and received.
                 be:DMsetSD("SOUND", nil, -1, "PLAY", "QS_DOIT", 5)
                 funcOpenMessage("mess")
                 funcOneMessage(mswk25251)
@@ -69,11 +88,14 @@ if be:SYSgetDifficulty() == 0 then
                 funcOpenMessage("talk", "n_digilfm", "デジルフ", 7)
                 funcOneMessage(mswk25248)
                 funcCloseMessage("talk", "n_digilfm", "デジルフ", 7)
+                -- The players' displays come back, and after 180 frames (3 seconds) the lobby's sounds.
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
                 be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_LOBBY", 180)
                 be:DMsetSD("SOUND", nil, -1, "PLAY", "ST_LOBBY", 180)
             elseif be:SYSctlDeviceFolder("ISEQUIP", 0, "weapon", 12, 0, 0) == 1 then
+                -- The weapon is equipped and cannot be taken: the quest flags go on again, so the player can unequip
+                -- it and come back.
                 be:FLGset(409, 1)
                 be:FLGset(380, 1)
                 be:FLGset(388, 1)
@@ -82,13 +104,17 @@ if be:SYSgetDifficulty() == 0 then
                 be:FLGset(573, 1)
                 be:FLGset(574, 1)
                 be:FLGset(575, 1)
+                -- n_digilfm_07.lua sets 419; no script of this stage asks for it.
                 be:FLGset(419, 0)
                 funcOpenMessage("talk", "n_digilfm", "デジルフ", 7)
                 funcOneMessage(mswk25246)
                 funcOneMessage(mswk25247)
                 funcOneMessage(mswk25249)
+                -- Unlike the same branch for the other items, this one does not switch the players' displays on
+                -- again.
                 funcCloseMessage("talk", "n_digilfm", "デジルフ", 7)
             end
+        -- Weapon 37: Victor Sword (gamma). From here on the same steps are repeated for each item.
         elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 37, 0, 0) == 1 then
             if be:SYSctlDeviceFolder("ISEQUIP", 0, "weapon", 37, 0, 0) == 0 then
                 be:FLGset(415, 0)
@@ -133,6 +159,7 @@ if be:SYSgetDifficulty() == 0 then
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
             end
+        -- Weapon 62: Rune Blade (gamma).
         elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 62, 0, 0) == 1 then
             if be:SYSctlDeviceFolder("ISEQUIP", 0, "weapon", 62, 0, 0) == 0 then
                 be:FLGset(415, 0)
@@ -177,6 +204,7 @@ if be:SYSgetDifficulty() == 0 then
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
             end
+        -- Weapon 87: Denji Prince (gamma).
         elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 87, 0, 0) == 1 then
             if be:SYSctlDeviceFolder("ISEQUIP", 0, "weapon", 87, 0, 0) == 0 then
                 be:FLGset(415, 0)
@@ -221,6 +249,7 @@ if be:SYSgetDifficulty() == 0 then
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
             end
+        -- Weapon 212: Blaster Gun (gamma).
         elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 212, 0, 0) == 1 then
             if be:SYSctlDeviceFolder("ISEQUIP", 0, "weapon", 212, 0, 0) == 0 then
                 be:FLGset(415, 0)
@@ -265,6 +294,7 @@ if be:SYSgetDifficulty() == 0 then
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
             end
+        -- Weapon 187: D Slayer (gamma).
         elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 187, 0, 0) == 1 then
             if be:SYSctlDeviceFolder("ISEQUIP", 0, "weapon", 187, 0, 0) == 0 then
                 be:FLGset(415, 0)
@@ -310,6 +340,8 @@ if be:SYSgetDifficulty() == 0 then
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
             end
         else
+            -- None of the six weapons: the Digi-Elf puts the player off until next time. The quest is over, but flag
+            -- 430 (quest done) is not set.
             be:FLGset(415, 0)
             be:FLGset(416, 0)
             be:FLGset(417, 0)
@@ -321,6 +353,7 @@ if be:SYSgetDifficulty() == 0 then
             be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
             be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
         end
+    -- The reward on normal was given earlier: the same refusal, whatever the player carries.
     elseif be:FLGisOn(576) == 1 then
         be:FLGset(415, 0)
         be:FLGset(416, 0)
@@ -333,8 +366,10 @@ if be:SYSgetDifficulty() == 0 then
         be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
         be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
     end
+-- Hard: the same with six other weapons. Flag 582 marks the reward as given, 437 the quest as done.
 elseif be:SYSgetDifficulty() == 1 then
     if be:FLGisOn(582) == 0 then
+        -- Weapon 220: Omega Raptor (alpha).
         if be:SYSctlDeviceFolder("IS", 0, "weapon", 220, 0, 0) == 1 then
             if be:SYSctlDeviceFolder("ISEQUIP", 0, "weapon", 220, 0, 0) == 0 then
                 be:FLGset(415, 0)
@@ -345,6 +380,7 @@ elseif be:SYSgetDifficulty() == 1 then
                 be:FLGset(582, 1)
                 be:FLGset(437, 1)
                 be:SYSctlDeviceFolder("CLR", 0, "weapon", 220, 0, 0)
+                -- On hard the new copy has revision 80 and 2 sockets.
                 be:SYSctlDeviceFolder("SET", 0, "weapon", 220, 80, 2)
                 funcOpenMessage("talk", "n_digilfm", "デジルフ", 7)
                 funcOneMessage(mswk25257)
@@ -379,6 +415,7 @@ elseif be:SYSgetDifficulty() == 1 then
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
             end
+        -- Weapon 120: Meteor Force (alpha).
         elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 120, 0, 0) == 1 then
             if be:SYSctlDeviceFolder("ISEQUIP", 0, "weapon", 120, 0, 0) == 0 then
                 be:FLGset(415, 0)
@@ -423,6 +460,7 @@ elseif be:SYSgetDifficulty() == 1 then
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
             end
+        -- Weapon 195: Drill Bunker (alpha).
         elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 195, 0, 0) == 1 then
             if be:SYSctlDeviceFolder("ISEQUIP", 0, "weapon", 195, 0, 0) == 0 then
                 be:FLGset(415, 0)
@@ -467,6 +505,7 @@ elseif be:SYSgetDifficulty() == 1 then
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
             end
+        -- Weapon 245: Infinity (alpha).
         elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 245, 0, 0) == 1 then
             if be:SYSctlDeviceFolder("ISEQUIP", 0, "weapon", 245, 0, 0) == 0 then
                 be:FLGset(415, 0)
@@ -511,6 +550,7 @@ elseif be:SYSgetDifficulty() == 1 then
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
             end
+        -- Weapon 170: Photon Edge (alpha).
         elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 170, 0, 0) == 1 then
             if be:SYSctlDeviceFolder("ISEQUIP", 0, "weapon", 170, 0, 0) == 0 then
                 be:FLGset(415, 0)
@@ -555,6 +595,7 @@ elseif be:SYSgetDifficulty() == 1 then
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
             end
+        -- Weapon 145: Doom Bringer (alpha).
         elseif be:SYSctlDeviceFolder("IS", 0, "weapon", 145, 0, 0) == 1 then
             if be:SYSctlDeviceFolder("ISEQUIP", 0, "weapon", 145, 0, 0) == 0 then
                 be:FLGset(415, 0)
@@ -565,6 +606,8 @@ elseif be:SYSgetDifficulty() == 1 then
                 be:FLGset(582, 1)
                 be:FLGset(437, 1)
                 be:SYSctlDeviceFolder("CLR", 0, "weapon", 145, 0, 0)
+                -- Only revision 30 here, while the other five weapons on hard get 80. Whether that is intended is not
+                -- known.
                 be:SYSctlDeviceFolder("SET", 0, "weapon", 145, 30, 2)
                 funcOpenMessage("talk", "n_digilfm", "デジルフ", 7)
                 funcOneMessage(mswk25257)
@@ -600,6 +643,7 @@ elseif be:SYSgetDifficulty() == 1 then
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
             end
         else
+            -- None of the six weapons on hard: refusal, and the quest ends without a reward.
             be:FLGset(415, 0)
             be:FLGset(416, 0)
             be:FLGset(417, 0)
@@ -623,8 +667,11 @@ elseif be:SYSgetDifficulty() == 1 then
         be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
         be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
     end
+-- Very hard: four pieces from the table armor2 instead of weapons. Flag 588 marks the reward as given, 444 the quest
+-- as done.
 elseif be:SYSgetDifficulty() == 2 then
     if be:FLGisOn(588) == 0 then
+        -- Armor 38: Mana Board (gamma).
         if be:SYSctlDeviceFolder("IS", 0, "armor2", 38, 0, 0) == 1 then
             if be:SYSctlDeviceFolder("ISEQUIP", 0, "armor2", 38, 0, 0) == 0 then
                 be:FLGset(415, 0)
@@ -635,6 +682,7 @@ elseif be:SYSgetDifficulty() == 2 then
                 be:FLGset(588, 1)
                 be:FLGset(444, 1)
                 be:SYSctlDeviceFolder("CLR", 0, "armor2", 38, 0, 0)
+                -- The new armor has revision 180 and no sockets.
                 be:SYSctlDeviceFolder("SET", 0, "armor2", 38, 180, 0)
                 funcOpenMessage("talk", "n_digilfm", "デジルフ", 7)
                 funcOneMessage(mswk25268)
@@ -669,6 +717,7 @@ elseif be:SYSgetDifficulty() == 2 then
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
             end
+        -- Armor 29: Rack Board (gamma).
         elseif be:SYSctlDeviceFolder("IS", 0, "armor2", 29, 0, 0) == 1 then
             if be:SYSctlDeviceFolder("ISEQUIP", 0, "armor2", 29, 0, 0) == 0 then
                 be:FLGset(415, 0)
@@ -713,6 +762,7 @@ elseif be:SYSgetDifficulty() == 2 then
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
             end
+        -- Armor 41: Resist Board (gamma).
         elseif be:SYSctlDeviceFolder("IS", 0, "armor2", 41, 0, 0) == 1 then
             if be:SYSctlDeviceFolder("ISEQUIP", 0, "armor2", 41, 0, 0) == 0 then
                 be:FLGset(415, 0)
@@ -757,6 +807,7 @@ elseif be:SYSgetDifficulty() == 2 then
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET", 10)
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
             end
+        -- Armor 32: EXP Board (gamma). There is also a text for a BIT Board (mswk25276), but no branch uses it.
         elseif be:SYSctlDeviceFolder("IS", 0, "armor2", 32, 0, 0) == 1 then
             if be:SYSctlDeviceFolder("ISEQUIP", 0, "armor2", 32, 0, 0) == 0 then
                 be:FLGset(415, 0)
@@ -802,6 +853,7 @@ elseif be:SYSgetDifficulty() == 2 then
                 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
             end
         else
+            -- None of the four armors: refusal, and the quest ends without a reward.
             be:FLGset(415, 0)
             be:FLGset(416, 0)
             be:FLGset(417, 0)
@@ -826,4 +878,5 @@ elseif be:SYSgetDifficulty() == 2 then
         be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET", 10)
     end
 end
+-- Only now are the talk and sounds listed above played; the flags and the exchange have already been done.
 be:DMrun()

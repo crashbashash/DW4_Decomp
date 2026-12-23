@@ -1,15 +1,21 @@
 -- hit_e_mecha2.lua
--- Works out a player's hit on a Mecha enemy: damage, critical, experience on death, and effects such as sleep, bind,
--- stun and poison. A hit that fails the check is guarded; the bullets ENSP and PCBA do no damage.
+-- Runs when a player hits the enemy e_mecha2: works out damage, critical hit, experience on death, and effects such
+-- as sleep, bind, stun and poison. A hit that does not land is guarded, and the players' push only moves the enemy
+-- back.
+
+-- ENSP is the group of kinds from 90000 on. No hit box in the game has it, so this branch is not reached in play.
 if be:MDLgetBulletName() == "ENSP" then
     be:MDLsetDMGTurn(0)
+-- PCBA is the players' push (SQ_ATCK3): the enemy is moved back without damage.
 elseif be:MDLgetBulletName() == "PCBA" then
     be:MDLsetSeq("SQ_PUSHED")
+-- The hit does not land: the enemy guards.
 elseif be:BLTisHitCheck() == 0 then
     be:MDLsetSeq("SQ_GUARD")
 else
     local isCritical = be:BLTisCritical()
     local damageValue = be:BLTgetDamageValue(isCritical)
+    -- A hit without damage can still bring sleep, bind, Freeze or Power Down; the first one that applies is taken.
     if damageValue == 0 then
         local time = 0
         if time == 0 then
@@ -25,6 +31,8 @@ else
             end
         end
         if time == 0 then
+            -- Freeze: for this time it lowers the chances of a critical hit, to stun and to evade, in this order. The
+            -- lower speed, given first, is stored but never read (a mistake of the original): no slowing.
             time = be:BLTgetAttackDownTime("TIME")
             if time > 0 then
                 local attackDownTime = be:BLTgetAttackDownTime("SUBAYASA")
@@ -35,6 +43,7 @@ else
             end
         end
         if time == 0 then
+            -- Power Down: for this time it lowers strength (TSUYOSA) and defence (MAMORI).
             time = be:BLTgetPowerDownTime("TIME")
             if time > 0 then
                 local powerDownTime = be:BLTgetPowerDownTime("TSUYOSA")
@@ -42,6 +51,8 @@ else
                 be:MDLsetSD("SETPOWERDOWN", "I<" .. time .. ">/I<" .. powerDownTime .. ">/I<" .. powerDownTime2 .. ">")
             end
         end
+        -- 0: the hit has no such effect and is guarded. Below 0: the effect did not take. Above 0: it worked. The
+        -- program ignores the first value of BLTcalcSkillUp, so the skill grows in all three cases.
         if time == 0 then
             be:MDLsetSeq("SQ_GUARD")
             be:BLTcalcSkillUp(0, 0)
@@ -56,8 +67,12 @@ else
         be:BLTcalcSkillUp(1, isCritical)
         be:MDLaddHp(-damageValue)
         be:MDLdspDamage(damageValue)
+        -- How it reacts, by the HP left: 0 small wound, 1 middle, 2 large, 3 dead.
         local damageRank = be:BLTgetDamageRank(be:MDLgetHp(), isCritical)
+        -- A bound enemy that survives shows only the small wound, however strong the hit.
         if damageRank < 3 and be:MDLisStatus(be:MDLgetInfoName(), be:MDLgetRamNo(), "BIND") == 1 then
+            -- SETLABEL makes the wound sequence begin at the part for the element of the hit, so that fire, ice and
+            -- so on look different.
             be:MDLsetSD("SETLABEL", "SQ_SDMG/" .. be:BLTgetAttributeStr())
             be:MDLsetSeq("SQ_SDMG")
         elseif damageRank == 0 then
@@ -69,11 +84,13 @@ else
         elseif damageRank == 2 then
             be:MDLsetSD("SETLABEL", "SQ_LDMG/" .. be:BLTgetAttributeStr())
             be:MDLsetSeq("SQ_LDMG")
+        -- Dead: plays its end and shows the experience gained.
         elseif damageRank == 3 then
             be:MDLsetSD("SETLABEL", "SQ_DDMG/" .. be:BLTgetAttributeStr())
             be:MDLsetSeq("SQ_DDMG")
             be:MDLdspExp(be:BLTcalcEXPUp())
         end
+        -- Only a middle or large hit can stun; poison can come with any hit that does not kill.
         if damageRank == 1 or damageRank == 2 then
             local stunTime = be:BLTgetStunTime(damageValue, isCritical)
             if stunTime > 0 then

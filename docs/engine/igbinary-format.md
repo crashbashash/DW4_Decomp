@@ -113,6 +113,8 @@ An object goes into the pool its entry names. That can be switched off per file 
 
 ## A stage's objects
 
+Which values the files give the fields of the game's own classes, and where these are not the ones the code would set: [values from the files](values-from-files.md).
+
 An object's fields in the file are what the authors set, and the running game changes some: a generator's `_pos` is moved after loading. To find out which file a running game has loaded, compare fields it leaves alone, such as
 `_geneEnemyId`, `_startData` and `_callLua` of the generators.
 

@@ -1,9 +1,10 @@
-# `systems/`: the game's rules and data
+# The game's rules and data, page by page
 
-How the game plays: items, enemies, damage, drops, progress, saves. How the program does it is in [`../engine/`](../engine/README.md).
+How the game plays: items, enemies, damage, drops, progress, saves. How the program does it is in [`../engine/`](../engine/README.md); where to begin, on [the start page](../README.md).
 
 | Page | About |
 |---|---|
+| [what the player sees](screens-and-places.md) | controls, screens, the lobby's people, every stage's name and enemies |
 | [items](items.md) | what an item is, how it is written down, prices, and the game's databases |
 | [enemies](enemy-data.md) | their values, who has which lines of the table, crowns |
 | [generators](enemy-spawn-system.md) | when and where enemies appear, crowns, putting another enemy into a stage |

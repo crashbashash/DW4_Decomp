@@ -1,13 +1,19 @@
 -- mag_e_mummy.lua
--- Called by a Mummy's sequence to let only one of up to twelve Mummies have its magic request granted at a time: a
--- request sets that Mummy's own switch if no magic is under way, a reset clears the switch again.
+-- Sees to it that only one Mummy at a time has a magic request open. A Mummy's magic sequences call it with
+-- 'request', its entrance sequence with 'reset'. A granted request sets g_magic, which Pharaohmon's script
+-- cal_e_pharaoh.lua answers with a magic sequence and later clears.
 local ramNo = be:MDLgetRamNo()
+-- g_magic: 1 while a request is open. Only the 'reset' in cal_e_pharaoh.lua clears it, not the one below.
 if not g_magic then
     g_magic = 0
 end
+-- g_switch: 1 once Pharaohmon has taken up a request. Any Mummy's call takes it back to 0; while it is nil no request
+-- is granted.
 if g_switch == 1 then
     g_switch = 0
 end
+-- One switch for each of the 12 possible Mummies: 1 means that this one's request was granted. cal_e_pharaoh.lua only
+-- gives them their first value.
 if not g_sw0 then
     g_sw0 = 0
 end
@@ -44,6 +50,7 @@ end
 if not g_sw11 then
     g_sw11 = 0
 end
+-- From the sequences SQ_SMAGC, SQ_MMAGC and SQ_LMAGC: granted only if no other request is open.
 if be:MDLisCallName("request") == 1 then
     if g_magic == 0 and g_switch == 0 then
         g_magic = 1
@@ -73,6 +80,7 @@ if be:MDLisCallName("request") == 1 then
             g_sw11 = 1
         end
     end
+-- From the entrance sequence SQ_NENTR: a newly arrived Mummy begins with its own switch off.
 elseif be:MDLisCallName("reset") == 1 then
     if ramNo == 0 then
         g_sw0 = 0
